@@ -591,3 +591,58 @@ Static reading of the M3 code; the T4 probe was **not** re-run.
 
 7.4 (invariant limits) and 7.5 (PARTIAL, GAP and TARGET reading, composition entries) are not re-derived; they are text about
 T4. The files they cite in `intergrax/runtime/hooks` are unchanged since T4. CI-source results have no per-node evidence.
+
+### 8.6 Run evidence added (2026-12-30, item AFS-W7-05-P439)
+
+**Section 8 is still awaiting independent confirmation.** This subsection adds results; it replaces nothing above and changes no
+status, verdict or classification.
+
+Runs: Windows 11 local, tree `c9eeb21e3a` (non-docs tree equal to M3 `af686cd4`), `uv run --extra dev-ci --extra dev-unit-cert
+pytest -q -p no:randomly`, one area per call, no xdist. These are local results only. Targets are the ones of the T3 verdict
+file that T4 carries ([`rows_m3_ef79ae44/WP_E_ROW_VERDICTS.md`](rows_m3_ef79ae44/WP_E_ROW_VERDICTS.md), section 4 and note on
+`toolprov`, `websearch`). JUnit files: [`AFS_W7_05_HRN02_evidence/`](AFS_W7_05_HRN02_evidence/); sha256 is of the LF line ending
+form. Nothing was fixed or rerun.
+
+| Row | Target | Free RAM GB | Result (passed / failed / errors / skipped) | Time s | JUnit file and sha256 |
+|---|---|---|---|---|---|
+| B | `tests/unit/tools/providers` | 20.62 | 566 / 3 / 19 / 4 (exit 1) | 389.8 | `B_toolprov.xml` `7688993c78f1b1e44d51caabbe6c076bdb177b643089f952a3ce97fa56cd8ba1` |
+| B | `websearch/test_fetch_batch.py`, `test_read_url.py`, with `--extra parsing-web` | 17.6 | 2 / 0 / 0 / 0 | 9.4 | `B_websearch.xml` `9337cb7db43bedae2ce090c669888f6fadfff59663a74aa72fd23aecbd15fdce` |
+| D | `tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py` | 15.67 | 5 / 0 / 0 / 0 | 44.9 | `D.xml` `5873feb5478f02658266e4e8d7693edc82f4475c6e1726fad6c814a6a26f6688` |
+| I | `tests/qualification/sched_01/test_sched_01_gates.py` | 5.32 | 18 / 0 / 0 / 0 | 251.6 | `I.xml` `ef89b87b5f3f420c73d8e0b2de3a041ed53bdd8bed539c25436e235421843b13` |
+| L, N | `tests/qualification/governance/gr12` | 19.85 | 139 / 0 / 0 / 0 | 496.6 | `L_N.xml` `82a96baed11ba1df875a31ee676e13e0cc82d777d044fea9ce80812c6a4a914f` |
+| O | `probe_inv27_nexus_hitl.py` | 16.82 | 13 / 0 / 0 / 0 | 14.3 | `O_nexus_hitl.xml` `c82bd979eb8e3b5cae83c3bcab4a4bb418076b2f30ad029e3dbae6f21eb29b92` |
+| O | `probe_inv27_external_operation_gate.py` | 15.61 | 17 / 0 / 0 / 0 | 1.6 | `O_external_operation_gate.xml` `c28b8fb4f6fdd639d9367dd59ddafad34ae10262b0162b598ad92cadaa287fc0` |
+| O | `probe_inv27_recovery_human_decision.py` | 15.47 | 5 / 0 / 0 / 0 | 2.1 | `O_recovery_human_decision.xml` `b74e25f6a303c46641d82d4f62d13a811d6d0700ac4ce7ee80fad2d945ae82c7` |
+| R | `tests/unit/rag/vectorstore/test_vectorstore_cross_tenant_isolation.py` | 15.79 | 8 / 0 / 0 / 1 | 16.5 | `R.xml` `ebe6798afd4dd08ac45dd9ce6df0fc5a1217d73354da1f581e119715fd33aad5` |
+| X | `tests/unit/applications/test_production_capability_discovery_architecture_gate.py` | 19.09 | 3 / 0 / 0 / 0 | 0.9 | `X.xml` `2e9fd238747ee12bd05133eaf2cf0f6a1fdcfa91a7a29628f842a342313447ad` |
+| Z | `tests/unit/runtime/security/test_sec_ent.py` (the cross-tenant file is the R run) | 16.25 | 14 / 0 / 0 / 0 | 21.2 | `Z.xml` `c67e6c7da438d7704fd5d7f26bd8588e6eba020572678592fb2ae651212ef242` |
+
+Failures, errors and skips, as recorded:
+
+- B, 2 failures: `websearch/test_fetch_batch.py::test_websearch_fetch_batch_returns_multiple_pages` and
+  `test_read_url.py::test_websearch_read_url_extracts_text`, `ModuleNotFoundError: bs4` (run without `parsing-web`, as at T3);
+  both pass in the `B_websearch` run.
+- B, **1 failure not present in the T3 run**:
+  `test_tool_life_x_l3_r1_consolidated_qualification.py::test_l3_http_4xx_response_differs_from_lost_ack_uncertainty`, `:333`,
+  `result.success` false with error code `abandoned`. Cause not diagnosed; not rerun.
+- B, 19 errors: `test_tool_life_x_l3_physical_postgresql_qualification.py`, which needs a live PostgreSQL (the 19 nodes of 8.1).
+- B, 4 skips: three `opencv-python-headless runtime unavailable`, one Windows symlink privilege.
+- R, 1 skip: the PgVector case (`test_vectorstore_cross_tenant_isolation.py:311`, needs the Docker-backed runtime).
+
+Notes per row:
+
+- I: the 18 nodes here plus the 2 batch-file nodes of 8.1 are 20, the count T3 recorded for `sched_01`.
+- L, N: the T4 `governance` 141 was one call of `test_governance_e2e_pluginability.py` and `gr12`; the e2e file has its F result
+  (8.1), and `gr12` alone gives 139 here.
+- O: the probe scripts are the three of `AFS_W7_05_9D91C812_NONRUN_evidence/`, sha256 equal to the T3 published values
+  (`ea2664b3...`, `ccad7bda...`, `25cd2251...`). They are probes, not suite tests (OD-AF-47 ruling 7). The three INV-27 absence
+  paths without a node (7.3, 7.4) are unchanged by this run.
+- **S (no run; explanation from records and collection):** `pytest --collect-only -q tests/qualification/config_x` collects 199
+  nodes in 8 files, the T3 count. The final run's per-file digest
+  ([52758776104](AFS_W7_05_FINAL_CERT_RUN_52758776104_digest.json)) has 7 of them, 181 passed with the same per-file counts. The
+  missing file is `test_config_x_final_reconciliation_gates.py` (18 nodes): `tests/qualification/_lists/w7_final_m3_files.txt` at
+  the workflow ref `b0021e2d58` lists only the other seven (lines 40-46). 199 - 18 = 181. Why the list omits the file is **not
+  established**; these 18 nodes have no M3 result, and none was run here.
+
+Run conditions to know: other projects' pytest processes ran on the machine (7 to 10 processes at the measurements). The
+row S `--collect-only` call had no own RAM measurement and overlapped the last minute of the L, N run.

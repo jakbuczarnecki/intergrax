@@ -819,7 +819,7 @@ Audit against typical agent stacks (LangGraph, CrewAI, LlamaIndex, enterprise VP
 | **Medium** | `arize` / `phoenix` | observability_backend | **Done** | ML/RAG eval + drift |
 | **Future** | `opensearch`, `vespa`, `wandb` | various | **Done** (M.8) | Search/RAG scale, experiment tracking |
 | **Low** | `reddit`, `google_places` | search_provider | **Done** | Social/geo search (full packages) |
-| **Future** | `slash_command` | interaction_surface | **Done** (M.9) | Generic slash intake |
+| **Future** | `slash_command` | none (runtime interaction adapter) | **Superseded** (M.9) | Generic slash intake; not a catalog slug, see "Inbound interaction adapters" above |
 
 **Strong harness coverage today:** **194** integrations - observability (24+), notification (11+), issue trackers (9), vectors (9 incl. typesense), secrets (6 incl. infisical), feature flags (3), CI/CD (8 incl. argocd), security scanners (3), sandbox hosts (3), identity (3), speech (2), workflow (2), CRM (2), plus M.7 stack (Vault, Neo4j, Temporal, …).
 

@@ -1,0 +1,734 @@
+diff --git a/intergrax/applications/_shared/application_owned_tool_conformance.py b/intergrax/applications/_shared/application_owned_tool_conformance.py
+index ba6780dcd1..d94ec574b9 100644
+--- a/intergrax/applications/_shared/application_owned_tool_conformance.py
++++ b/intergrax/applications/_shared/application_owned_tool_conformance.py
+@@ -2,7 +2,7 @@
+ 
+ """Conformance checks for application-owned tool declarations (PLATFORM-5B)."""
+ 
+-from __future__ import annotations
++from __future__ import annotations  # noqa: I001
+ 
+ from intergrax.applications._shared.registry_snapshot import HarnessRegistrySnapshot
+ from intergrax.applications.contracts.application_owned_tools import ApplicationOwnedToolDeclaration
+@@ -41,6 +41,7 @@ def merge_application_owned_tool_registry(
+     catalog_registry: ToolRegistry,
+     application_registry: ToolRegistry,
+     declared_tool_ids: frozenset[str],
++    wiring_tenant_id: str | None = None,
+ ) -> ToolRegistry:
+     """Merge declared application-owned tools into the catalog-backed registry."""
+     for tool_id in application_registry.tool_ids():
+@@ -61,6 +62,7 @@ def merge_application_owned_tool_registry(
+             registered.contract,
+             registered.handler,
+             activation=registered.activation,
++            wiring_tenant_id=wiring_tenant_id or registered.wiring_tenant_id,
+         )
+     return catalog_registry
+ 
+diff --git a/intergrax/applications/_shared/application_owned_tool_wiring.py b/intergrax/applications/_shared/application_owned_tool_wiring.py
+index c762aa195a..5e5dbcbcde 100644
+--- a/intergrax/applications/_shared/application_owned_tool_wiring.py
++++ b/intergrax/applications/_shared/application_owned_tool_wiring.py
+@@ -32,6 +32,7 @@ def apply_application_owned_tool_registry(
+         catalog_registry=tool_wiring.registry,
+         application_registry=application_tool_registry,
+         declared_tool_ids=declared,
++        wiring_tenant_id=(tool_wiring.wiring_context.tenant_id if tool_wiring.wiring_context is not None else None),
+     )
+     return ApplicationToolWiring(
+         profile=tool_wiring.profile,
+diff --git a/intergrax/applications/_shared/harness_host_runtime.py b/intergrax/applications/_shared/harness_host_runtime.py
+index 13cf044432..5b2a674485 100644
+--- a/intergrax/applications/_shared/harness_host_runtime.py
++++ b/intergrax/applications/_shared/harness_host_runtime.py
+@@ -248,6 +248,7 @@ from intergrax.runtime.long_running.persistence_contract import (
+ from intergrax.runtime.notifications.adapter_contract import NotificationAdapter
+ from intergrax.runtime.registry.agent_registry import AgentRegistry
+ from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
++from intergrax.runtime.task.host_tenant_gate import TenantBoundHostTaskExecution
+ from intergrax.skills.execution_binding import SkillExecutionPinningStore
+ from intergrax.skills.registry.runtime import SkillRegistry
+ from intergrax.tools.providers.hitl.bundle import HITL_BUNDLE_ID, HITL_TOOL_IDS
+@@ -323,6 +324,8 @@ def build_harness_host_runtime(
+     settings: Any = None,
+     tenant_id: str | None = None,
+     sandbox_session_tenant_id: str | None = None,
++    execution_tenant_id: str | None = None,
++    gate_execution_tenant: bool = True,
+     trace_db_path: Path | None = None,
+     trace_store: RunTraceStore | None = None,
+     runtime_events_db_path: Path | None = None,
+@@ -624,6 +627,11 @@ def build_harness_host_runtime(
+         ),
+     )
+     resolved_tenant_id = (tenant_id or "").strip()
++    # One host serves one tenant. A host whose runs execute under another identifier than
++    # ``tenant_id`` names it here; the tool wiring then compares runs against that value.
++    run_tenant_id = (execution_tenant_id or "").strip()
++    if run_tenant_id:
++        env_wiring.tool_wiring.wiring_context.tenant_id = run_tenant_id
+     orchestration_governance_evidence_recorder = (
+         build_orchestration_governance_evidence_recorder(
+             governance_evidence_persistence=strict_governance_evidence_persistence,
+@@ -846,6 +854,11 @@ def build_harness_host_runtime(
+             admit_root_governance_identity=harness_execution_governance.admit_root_governance_identity,
+             decision_finalization_persistence=resolved_decision_finalization_persistence,
+         )
++        if gate_execution_tenant:
++            execution = TenantBoundHostTaskExecution.bind(
++                execution,
++                tenant_id=run_tenant_id or resolved_tenant_id,
++            )
+         orchestration_topology_wiring: HarnessHostOrchestrationTopologyWiring | None = None
+         if require_strict_orchestration_topology_reliability:
+             orchestration_topology_wiring = build_harness_host_orchestration_topology_wiring(
+diff --git a/intergrax/runtime/nexus/tools/invoker.py b/intergrax/runtime/nexus/tools/invoker.py
+index f51fc283b1..44c924d21d 100644
+--- a/intergrax/runtime/nexus/tools/invoker.py
++++ b/intergrax/runtime/nexus/tools/invoker.py
+@@ -156,6 +156,7 @@ from intergrax.tools.invocation_wiring import (
+     validate_invocation_wiring,
+ )
+ from intergrax.tools.invocation_wiring_adapter import (
++    effective_wiring_for_request,
+     merge_invocation_into_handler_context,
+     registration_wiring_for_handler,
+     registration_wiring_view_for_handler,
+@@ -671,6 +672,49 @@ class RuntimeToolInvoker:
+                 policy_results=(),
+             )
+ 
++    def _require_run_tenant_matches_wiring(
++        self,
++        *,
++        state: RuntimeState,
++        agent_id: str,
++        request: ToolExecutionRequest[BaseModel],
++    ) -> None:
++        """Refuse a run of a tenant other than the one the tool wiring is bound to."""
++        registered = self._registry.get(request.tool_id)
++        wiring = effective_wiring_for_request(request, registration_wiring_for_handler(registered.handler))
++        wired = (wiring.tenant_id or registered.wiring_tenant_id or "").strip()
++        if not wired:
++            return
++        active = (_run_tenant_id(state) or "").strip()
++        if active == wired:
++            return
++        from intergrax.runtime.nexus.errors.tool_scope_violation_error import (
++            TOOL_HOST_TENANT_MISMATCH,
++            TOOL_HOST_TENANT_RUN_MISSING,
++            ToolHostTenantViolationError,
++        )
++
++        reason = TOOL_HOST_TENANT_MISMATCH if active else TOOL_HOST_TENANT_RUN_MISSING
++        msg = f"Tool execution denied by host tenant boundary: {reason}."
++        state.trace_event(
++            component=TraceComponent.TOOLS,
++            step="tool_invocation_denied",
++            message=msg,
++            level=TraceLevel.ERROR,
++            payload=ToolInvocationErrorDiagV1(
++                tool_id=request.tool_id,
++                step_id=str(request.step_id),
++                error_code=RuntimeErrorCode.TOOL_ERROR,
++                error_message=msg,
++            ),
++        )
++        raise ToolHostTenantViolationError(
++            run_id=state.run_id,
++            agent_id=agent_id,
++            tool_id=request.tool_id,
++            reason=reason,
++        )
++
+     def _require_current_attempt_authorization(
+         self,
+         *,
+@@ -680,6 +724,8 @@ class RuntimeToolInvoker:
+         request: ToolExecutionRequest[BaseModel],
+     ) -> None:
+         """Attempt-scoped authorization before each physical tool execution."""
++        # Tenant boundary first: governance grants cannot reopen it.
++        self._require_run_tenant_matches_wiring(state=state, agent_id=agent_id, request=request)
+         self._require_agent_runtime_governance(
+             state=state,
+             agent_id=agent_id,
+@@ -2205,6 +2251,8 @@ class RuntimeToolInvoker:
+     ) -> BaseModel:
+         request = self._apply_invocation_wiring(contract=contract, request=request)
+         request = replace(request, run_tenant_id=_run_tenant_id(state))
++        # Also here: redrive paths execute without the attempt authorization above.
++        self._require_run_tenant_matches_wiring(state=state, agent_id=agent_id, request=request)
+         dep_boundary = self._dependency_attempt_boundary
+         ext_op = self._build_tool_external_operation_attempt(
+             state,
+diff --git a/intergrax/runtime/task/host_tenant_gate.py b/intergrax/runtime/task/host_tenant_gate.py
+new file mode 100644
+index 0000000000..8b67dabbe2
+--- /dev/null
++++ b/intergrax/runtime/task/host_tenant_gate.py
+@@ -0,0 +1,99 @@
++# © Artur Czarnecki. All rights reserved.
++
++"""One host serves one tenant: a task of another tenant is refused before execution."""
++
++from __future__ import annotations
++
++import logging
++from dataclasses import dataclass
++
++from intergrax.contracts.execution_identity import AttemptId, ExecutionId, RunId
++from intergrax.runtime.execution.host_task import HostTaskExecution
++from intergrax.runtime.long_running.models import TaskCheckpoint
++from intergrax.runtime.task.task import Task, TaskResult
++
++_LOGGER = logging.getLogger(__name__)
++
++HOST_TENANT_MISMATCH = "host_tenant_mismatch"
++
++
++class HostTenantRefused(PermissionError):
++    """A task of another tenant; the message never names the host's tenant."""
++
++
++def refuse_foreign_host_tenant(
++    *,
++    task_tenant_id: str,
++    host_tenant_id: str,
++    task_id: str,
++    code: str = HOST_TENANT_MISMATCH,
++    refusal: type[HostTenantRefused] = HostTenantRefused,
++) -> None:
++    """Fail closed when a host bound to a tenant is asked to run a task of another one."""
++    if host_tenant_id and task_tenant_id != host_tenant_id:
++        _LOGGER.warning("run refused: %s (task_id=%s)", code, task_id)
++        raise refusal(code)
++
++
++@dataclass(frozen=True, slots=True)
++class TenantBoundHostTaskExecution(HostTaskExecution):
++    """Host task execution of a composed host: it runs only the host tenant's tasks."""
++
++    _host_tenant_id: str = ""
++
++    @classmethod
++    def bind(cls, execution: HostTaskExecution, *, tenant_id: str) -> TenantBoundHostTaskExecution:
++        """``execution`` bound to ``tenant_id``; every dependency is carried over unchanged."""
++        return cls(
++            _agent_engine=execution._agent_engine,
++            _agent_router=execution._agent_router,
++            _orchestration_executor=execution._orchestration_executor,
++            _orchestration_triggers=execution._orchestration_triggers,
++            _pipeline_capability_suffix=execution._pipeline_capability_suffix,
++            _ledger_factory=execution._ledger_factory,
++            _run_budget=execution._run_budget,
++            _root_authority_admission=execution._root_authority_admission,
++            _admit_root_governance_identity=execution._admit_root_governance_identity,
++            _terminal_publisher=execution._terminal_publisher,
++            _revision_admission=execution._revision_admission,
++            _execution_lineage_persistence=execution._execution_lineage_persistence,
++            _failure_evidence_recorder=execution._failure_evidence_recorder,
++            _recovery_admission=execution._recovery_admission,
++            _execution_capacity_admission=execution._execution_capacity_admission,
++            _continuation_state_store=execution._continuation_state_store,
++            _declarative_tool_invoker=execution._declarative_tool_invoker,
++            _skill_host_wiring=execution._skill_host_wiring,
++            _run_budget_persistence=execution._run_budget_persistence,
++            _deadline_authority_resolver=execution._deadline_authority_resolver,
++            _root_child_work_ingress=execution._root_child_work_ingress,
++            _post_run_governance=execution._post_run_governance,
++            _governance_evidence_recorder=execution._governance_evidence_recorder,
++            _trace_store=execution._trace_store,
++            _decision_finalization_persistence=execution._decision_finalization_persistence,
++            _host_tenant_id=tenant_id.strip(),
++        )
++
++    async def execute(
++        self,
++        task: Task,
++        *,
++        run_id: RunId | None = None,
++        attempt_id: AttemptId | None = None,
++        execution_id: ExecutionId | None = None,
++        resume_checkpoint: TaskCheckpoint | None = None,
++        restore_existing_execution: bool = False,
++    ) -> TaskResult:
++        refuse_foreign_host_tenant(
++            task_tenant_id=task.tenant_id,
++            host_tenant_id=self._host_tenant_id,
++            task_id=task.task_id,
++        )
++        # ``slots=True`` rebuilds the class, so the zero-argument ``super()`` cannot be used.
++        return await super(TenantBoundHostTaskExecution, self).execute(
++            task,
++            run_id=run_id,
++            attempt_id=attempt_id,
++            execution_id=execution_id,
++            resume_checkpoint=resume_checkpoint,
++            restore_existing_execution=restore_existing_execution,
++        )
+diff --git a/intergrax/tools/core/run_tenant_handler.py b/intergrax/tools/core/run_tenant_handler.py
+index 8cd7c47d33..ad707351cd 100644
+--- a/intergrax/tools/core/run_tenant_handler.py
++++ b/intergrax/tools/core/run_tenant_handler.py
+@@ -6,12 +6,31 @@
+ from __future__ import annotations
+ 
+ from dataclasses import replace
++from typing import Any, ClassVar
+ 
+ from intergrax.tools.core.handler import ServiceToolHandler
+ from intergrax.tools.execution_models import ToolExecutionRequest
+ from intergrax.tools.invocation_wiring_adapter import effective_wiring_for_request
+ from intergrax.tools.tool_executor import InModelT, OutModelT
+ 
++RUN_TENANT_MISSING = "run_tenant_missing"
++RUN_TENANT_MISMATCH = "run_tenant_mismatch"
++
++
++class RunTenantRefusedError(PermissionError):
++    """A tool call is not bound to the run's tenant; no backend was touched."""
++
++    def __init__(self, reason: str) -> None:
++        super().__init__(reason)
++        self.reason = reason
++
++
++def _asserted_tenants(fields: dict[str, Any]) -> list[Any]:
++    """Every place a tool input can name a tenant: the field itself and its carriers."""
++    carriers = [fields.get("metadata"), fields.get("filters")]
++    carriers.extend(item.get("metadata") for item in fields.get("messages") or [])
++    return [fields.get("tenant_id"), *((carrier or {}).get("tenant_id") for carrier in carriers)]
++
+ 
+ class RunTenantScopedToolHandler(ServiceToolHandler[InModelT, OutModelT]):
+     """Service handler whose wiring context carries the run's tenant (tenant-bound resources)."""
+@@ -23,3 +42,28 @@ class RunTenantScopedToolHandler(ServiceToolHandler[InModelT, OutModelT]):
+             run_tenant_id=request.run_tenant_id,
+         )
+         return service(ctx, request.input)
++
++
++class RunTenantBoundToolHandler(ServiceToolHandler[InModelT, OutModelT]):
++    """
++    Service handler whose ``tenant_id`` input is always the run's tenant.
++
++    The tool argument is model/caller controlled and never selects a tenant: it may
++    only be omitted or repeat the run tenant. A call without a run tenant is refused.
++    """
++
++    _refusal: ClassVar[type[RunTenantRefusedError]] = RunTenantRefusedError
++    _missing_reason: ClassVar[str] = RUN_TENANT_MISSING
++    _mismatch_reason: ClassVar[str] = RUN_TENANT_MISMATCH
++
++    def execute(self, request: ToolExecutionRequest[InModelT]) -> OutModelT:
++        run_tenant = (request.run_tenant_id or "").strip()
++        if not run_tenant:
++            raise self._refusal(self._missing_reason)
++        for value in _asserted_tenants(request.input.model_dump()):
++            if value is not None and value != "" and str(value).strip() != run_tenant:
++                raise self._refusal(self._mismatch_reason)
++
++        service = type(self)._service
++        ctx = effective_wiring_for_request(request, self._ctx)
++        return service(ctx, request.input.model_copy(update={"tenant_id": run_tenant}))
+diff --git a/intergrax/tools/providers/codecraft/service.py b/intergrax/tools/providers/codecraft/service.py
+index 659ed95030..9b8e142581 100644
+--- a/intergrax/tools/providers/codecraft/service.py
++++ b/intergrax/tools/providers/codecraft/service.py
+@@ -20,7 +20,7 @@ from intergrax.runtime.codecraft.ownership import (
+     resolve_codecraft_ownership,
+ )
+ from intergrax.runtime.codecraft.sandbox_resolver import resolve_craft_sandbox_with_evidence
+-from intergrax.runtime.codecraft.session_manager import CodeCraftSessionManager
++from intergrax.runtime.codecraft.session_manager import get_session_manager
+ from intergrax.runtime.codecraft.trace import CodeCraftTraceEmitter
+ from intergrax.tools.providers.codecraft.contracts import (
+     CodeCraftDisposeToolInput,
+@@ -152,13 +152,11 @@ def codecraft_list_ephemeral_tools(
+         )
+     except CodeCraftOwnershipError:
+         return CodeCraftListEphemeralToolsOutput(craft_id=params.craft_id, tool_ids=[])
+-    manager = ctx.extras.get("codecraft_session_manager")
+-    if isinstance(manager, CodeCraftSessionManager):
+-        try:
+-            if manager.get_owned(params.craft_id, ownership) is None:
+-                return CodeCraftListEphemeralToolsOutput(craft_id=params.craft_id, tool_ids=[])
+-        except CodeCraftOwnershipError:
++    try:
++        if get_session_manager(ctx).get_owned(params.craft_id, ownership) is None:
+             return CodeCraftListEphemeralToolsOutput(craft_id=params.craft_id, tool_ids=[])
++    except CodeCraftOwnershipError:
++        return CodeCraftListEphemeralToolsOutput(craft_id=params.craft_id, tool_ids=[])
+     registry = get_ephemeral_registry_store(ctx).for_craft(params.craft_id)
+     return CodeCraftListEphemeralToolsOutput(
+         craft_id=params.craft_id,
+diff --git a/intergrax/tools/providers/database/handlers.py b/intergrax/tools/providers/database/handlers.py
+index 0fc4c113ff..c8193845d0 100644
+--- a/intergrax/tools/providers/database/handlers.py
++++ b/intergrax/tools/providers/database/handlers.py
+@@ -3,7 +3,11 @@
+ 
+ from __future__ import annotations
+ 
++from intergrax.integrations.relational_store_execution_adapter import RelationalStoreExecutionAdapter
+ from intergrax.tools.core.handler import ServiceToolHandler
++from intergrax.tools.core.run_tenant_handler import RunTenantRefusedError
++from intergrax.tools.execution_models import ToolExecutionRequest
++from intergrax.tools.invocation_wiring_adapter import effective_wiring_for_request
+ from intergrax.tools.providers.database.contracts import (
+     DatabaseDescribeSchemaInput,
+     DatabaseDescribeSchemaOutput,
+@@ -13,13 +17,26 @@ from intergrax.tools.providers.database.contracts import (
+     DatabaseQueryOutput,
+ )
+ from intergrax.tools.providers.database.service import database_describe_schema, database_execute, database_query
++from intergrax.tools.tool_executor import InModelT, OutModelT
+ 
++DATABASE_PROFILE_STORE_NOT_TENANT_BOUND = "database_profile_store_not_tenant_bound"
+ 
+-class DatabaseQueryHandler(ServiceToolHandler[DatabaseQueryInput, DatabaseQueryOutput]):
++
++class _InvocationBoundSqlHandler(ServiceToolHandler[InModelT, OutModelT]):
++    """Raw SQL runs only on a configured, tenant-checked port, never on the platform's profile store."""
++
++    def execute(self, request: ToolExecutionRequest[InModelT]) -> OutModelT:
++        port = effective_wiring_for_request(request, self._ctx).relational_store_execution
++        if isinstance(port, RelationalStoreExecutionAdapter):
++            raise RunTenantRefusedError(DATABASE_PROFILE_STORE_NOT_TENANT_BOUND)
++        return super().execute(request)
++
++
++class DatabaseQueryHandler(_InvocationBoundSqlHandler[DatabaseQueryInput, DatabaseQueryOutput]):
+     _service = database_query
+ 
+ 
+-class DatabaseExecuteHandler(ServiceToolHandler[DatabaseExecuteInput, DatabaseExecuteOutput]):
++class DatabaseExecuteHandler(_InvocationBoundSqlHandler[DatabaseExecuteInput, DatabaseExecuteOutput]):
+     _service = database_execute
+ 
+ 
+diff --git a/intergrax/tools/providers/eval/handlers.py b/intergrax/tools/providers/eval/handlers.py
+index d3f5e68cb2..08690d3a57 100644
+--- a/intergrax/tools/providers/eval/handlers.py
++++ b/intergrax/tools/providers/eval/handlers.py
+@@ -4,6 +4,7 @@
+ from __future__ import annotations
+ 
+ from intergrax.tools.core.handler import ServiceToolHandler
++from intergrax.tools.core.run_tenant_handler import RunTenantBoundToolHandler
+ from intergrax.tools.providers.eval.contracts import (
+     EvalCompareReleasesInput,
+     EvalCompareReleasesOutput,
+@@ -21,7 +22,6 @@ from intergrax.tools.providers.eval.contracts import (
+     EvalTrajectoryOutput,
+ )
+ from intergrax.tools.providers.eval.judge import eval_judge
+-from intergrax.tools.providers.eval.trajectory import eval_trajectory
+ from intergrax.tools.providers.eval.service import (
+     eval_compare_releases,
+     eval_export_observations,
+@@ -29,6 +29,7 @@ from intergrax.tools.providers.eval.service import (
+     eval_record_observation,
+     eval_summarize_release,
+ )
++from intergrax.tools.providers.eval.trajectory import eval_trajectory
+ 
+ 
+ class EvalRecordObservationHandler(ServiceToolHandler[EvalRecordObservationInput, EvalRecordObservationOutput]):
+@@ -47,9 +48,7 @@ class EvalCompareReleasesHandler(ServiceToolHandler[EvalCompareReleasesInput, Ev
+     _service = eval_compare_releases
+ 
+ 
+-class EvalExportObservationsHandler(
+-    ServiceToolHandler[EvalExportObservationsInput, EvalExportObservationsOutput]
+-):
++class EvalExportObservationsHandler(ServiceToolHandler[EvalExportObservationsInput, EvalExportObservationsOutput]):
+     _service = eval_export_observations
+ 
+ 
+@@ -57,5 +56,5 @@ class EvalJudgeHandler(ServiceToolHandler[EvalJudgeInput, EvalJudgeOutput]):
+     _service = eval_judge
+ 
+ 
+-class EvalTrajectoryHandler(ServiceToolHandler[EvalTrajectoryInput, EvalTrajectoryOutput]):
++class EvalTrajectoryHandler(RunTenantBoundToolHandler[EvalTrajectoryInput, EvalTrajectoryOutput]):
+     _service = eval_trajectory
+diff --git a/intergrax/tools/providers/rag/ingest_job_service.py b/intergrax/tools/providers/rag/ingest_job_service.py
+index f3a1077be8..f8d21034ab 100644
+--- a/intergrax/tools/providers/rag/ingest_job_service.py
++++ b/intergrax/tools/providers/rag/ingest_job_service.py
+@@ -13,6 +13,7 @@ from intergrax.tools.providers.rag.ingest_contracts import (
+     RagScheduleIngestJobInput,
+     RagScheduleIngestJobOutput,
+ )
++from intergrax.tools.providers.rag.run_tenant import bind_idempotency_key_to_tenant
+ from intergrax.tools.registry.wiring import ToolWiringContext
+ 
+ RAG_SCHEDULE_INGEST_JOB_TOOL_ID = "rag.schedule_ingest_job"
+@@ -88,7 +89,7 @@ def perform_rag_schedule_ingest_job(
+         source_path=str(path),
+         tenant_id=params.tenant_id,
+         workspace_id=params.workspace_id,
+-        explicit_key=params.idempotency_key,
++        explicit_key=bind_idempotency_key_to_tenant(params.tenant_id, params.idempotency_key),
+     )
+ 
+     existing_run_id = _find_active_run(
+diff --git a/intergrax/tools/providers/rag/ingest_service.py b/intergrax/tools/providers/rag/ingest_service.py
+index 1483999ff3..cc38551562 100644
+--- a/intergrax/tools/providers/rag/ingest_service.py
++++ b/intergrax/tools/providers/rag/ingest_service.py
+@@ -4,19 +4,19 @@
+ from __future__ import annotations
+ 
+ from pathlib import Path
+-from typing import Any, Optional
++from typing import Any
+ 
+ from intergrax.rag.ingest.ingest_pipeline import IngestPipeline, IngestRequest
+ from intergrax.rag.profiles.rag_profile import RagProfile
+ from intergrax.tools.providers.rag.ingest_contracts import RagIngestInput, RagIngestOutput
+-from intergrax.tools.providers.rag.source_operation_wiring import (
+-    bind_source_operation_coordinator,
+-    shared_source_operation_coordinator,
+-)
+ from intergrax.tools.providers.rag.scope import (
+-    TENANT_ID_METADATA_CONFLICT,
+     authoritative_tenant_id,
+     resolve_tenant_scoped_vectorstore,
++    vectorstore_tenant_id,
++)
++from intergrax.tools.providers.rag.source_operation_wiring import (
++    bind_source_operation_coordinator,
++    shared_source_operation_coordinator,
+ )
+ from intergrax.tools.registry.wiring import ToolWiringContext
+ 
+@@ -35,6 +35,9 @@ def perform_rag_ingest(ctx: ToolWiringContext, params: RagIngestInput) -> RagIng
+     embedding_manager = ctx.embedding_manager
+     if vectorstore is None or embedding_manager is None:
+         return RagIngestOutput(used=False, reason="vectorstore_or_embedding_not_configured")
++    bound_tenant = vectorstore_tenant_id(vectorstore)
++    if tenant_id is not None and bound_tenant is not None and bound_tenant != tenant_id:
++        return RagIngestOutput(used=False, reason="tenant_scope_conflict")
+ 
+     bind_source_operation_coordinator(ctx, vectorstore)
+ 
+@@ -77,7 +80,7 @@ def perform_rag_ingest(ctx: ToolWiringContext, params: RagIngestInput) -> RagIng
+     if tenant_id is not None:
+         base_metadata["tenant_id"] = tenant_id
+ 
+-    strategy_id: Optional[str] = base_metadata.pop("chunking_strategy_id", None)
++    strategy_id: str | None = base_metadata.pop("chunking_strategy_id", None)
+ 
+     result = pipeline.run(
+         IngestRequest(
+diff --git a/intergrax/tools/providers/rag/run_tenant.py b/intergrax/tools/providers/rag/run_tenant.py
+new file mode 100644
+index 0000000000..bd38cf7986
+--- /dev/null
++++ b/intergrax/tools/providers/rag/run_tenant.py
+@@ -0,0 +1,71 @@
++# © Artur Czarnecki. All rights reserved.
++# Intergrax framework – proprietary and confidential.
++
++"""Run-tenant binding for RAG tools (AFS-W7-05-P336, AFS-W7-05-P339)."""
++
++from __future__ import annotations
++
++from intergrax.tools.core.handler import ServiceToolHandler
++from intergrax.tools.core.run_tenant_handler import RunTenantBoundToolHandler, RunTenantRefusedError
++from intergrax.tools.execution_models import ToolExecutionRequest
++from intergrax.tools.invocation_wiring_adapter import effective_wiring_for_request
++from intergrax.tools.providers.rag.scope import vectorstore_tenant_id
++from intergrax.tools.tool_executor import InModelT, OutModelT
++
++RAG_RUN_TENANT_MISSING = "rag_run_tenant_missing"
++RAG_RUN_TENANT_MISMATCH = "rag_run_tenant_mismatch"
++RAG_STORE_TENANT_UNBOUND = "rag_store_tenant_unbound"
++
++
++class RagRunTenantRefusedError(RunTenantRefusedError):
++    """A RAG tool call is not bound to the run's tenant; no backend was touched."""
++
++
++def _required_run_tenant(request: ToolExecutionRequest[InModelT]) -> str:
++    run_tenant = (request.run_tenant_id or "").strip()
++    if not run_tenant:
++        raise RagRunTenantRefusedError(RAG_RUN_TENANT_MISSING)
++    return run_tenant
++
++
++def bind_idempotency_key_to_tenant(tenant_id: str | None, explicit_key: str | None) -> str | None:
++    """Namespace a caller-chosen job key so that it can only match runs of the same tenant."""
++    key = (explicit_key or "").strip()
++    tenant = (tenant_id or "").strip()
++    if not key or not tenant:
++        return explicit_key
++    return f"rag-tenant:{len(tenant)}:{tenant}:{key}"
++
++
++class RagRunTenantToolHandler(RunTenantBoundToolHandler[InModelT, OutModelT]):
++    """Run-tenant bound handler that refuses with the RAG error and reason codes."""
++
++    _refusal = RagRunTenantRefusedError
++    _missing_reason = RAG_RUN_TENANT_MISSING
++    _mismatch_reason = RAG_RUN_TENANT_MISMATCH
++
++
++class RagWiredStoreToolHandler(ServiceToolHandler[InModelT, OutModelT]):
++    """
++    Service handler for tools without a tenant argument that act on the wired store.
++
++    The wired store's tenant is its manager's ``bound_scope.tenant_id``; it must be the
++    run tenant. A store without a bound scope cannot prove its tenant and is refused.
++    With ``_requires_wired_store`` a call without any wired store is refused as well.
++    """
++
++    _requires_wired_store = False
++
++    def execute(self, request: ToolExecutionRequest[InModelT]) -> OutModelT:
++        run_tenant = _required_run_tenant(request)
++        service = type(self)._service
++        ctx = effective_wiring_for_request(request, self._ctx)
++        if ctx.vectorstore_manager is not None:
++            store_tenant = vectorstore_tenant_id(ctx.vectorstore_manager)
++            if store_tenant is None:
++                raise RagRunTenantRefusedError(RAG_STORE_TENANT_UNBOUND)
++            if store_tenant != run_tenant:
++                raise RagRunTenantRefusedError(RAG_RUN_TENANT_MISMATCH)
++        elif self._requires_wired_store:
++            raise RagRunTenantRefusedError(RAG_STORE_TENANT_UNBOUND)
++        return service(ctx, request.input)
+diff --git a/intergrax/tools/providers/records/handlers.py b/intergrax/tools/providers/records/handlers.py
+index 6e6bb88ddc..8d846b37a9 100644
+--- a/intergrax/tools/providers/records/handlers.py
++++ b/intergrax/tools/providers/records/handlers.py
+@@ -1,9 +1,14 @@
+ # © Artur Czarnecki. All rights reserved.
+ # Intergrax framework – proprietary and confidential.
+ 
+-from __future__ import annotations
++from __future__ import annotations  # noqa: I001
++
++from dataclasses import replace
+ 
+ from intergrax.tools.core.handler import ServiceToolHandler
++from intergrax.tools.core.run_tenant_handler import RUN_TENANT_MISSING, RunTenantRefusedError
++from intergrax.tools.execution_models import ToolExecutionRequest
++from intergrax.tools.invocation_wiring_adapter import effective_wiring_for_request
+ from intergrax.tools.providers.records.contracts import (
+     RecordsDeleteInput,
+     RecordsDeleteOutput,
+@@ -26,29 +31,42 @@ from intergrax.tools.providers.records.service import (
+     records_put,
+     records_query,
+ )
++from intergrax.tools.tool_executor import InModelT, OutModelT
++
++
++class _RunTenantPartitionHandler(ServiceToolHandler[InModelT, OutModelT]):
++    """The partitions reached are the run tenant's; a call without a run tenant is refused."""
++
++    def execute(self, request: ToolExecutionRequest[InModelT]) -> OutModelT:
++        run_tenant = (request.run_tenant_id or "").strip()
++        if not run_tenant:
++            raise RunTenantRefusedError(RUN_TENANT_MISSING)
++        service = type(self)._service
++        ctx = replace(effective_wiring_for_request(request, self._ctx), tenant_id=run_tenant)
++        return service(ctx, request.input)
+ 
+ 
+-class RecordsGetHandler(ServiceToolHandler[RecordsGetInput, RecordsGetOutput]):
++class RecordsGetHandler(_RunTenantPartitionHandler[RecordsGetInput, RecordsGetOutput]):
+     _service = records_get
+ 
+ 
+-class RecordsPutHandler(ServiceToolHandler[RecordsPutInput, RecordsPutOutput]):
++class RecordsPutHandler(_RunTenantPartitionHandler[RecordsPutInput, RecordsPutOutput]):
+     _service = records_put
+ 
+ 
+-class RecordsDeleteHandler(ServiceToolHandler[RecordsDeleteInput, RecordsDeleteOutput]):
++class RecordsDeleteHandler(_RunTenantPartitionHandler[RecordsDeleteInput, RecordsDeleteOutput]):
+     _service = records_delete
+ 
+ 
+-class RecordsQueryHandler(ServiceToolHandler[RecordsQueryInput, RecordsQueryOutput]):
++class RecordsQueryHandler(_RunTenantPartitionHandler[RecordsQueryInput, RecordsQueryOutput]):
+     _service = records_query
+ 
+ 
+ class RecordsDescribeCollectionHandler(
+-    ServiceToolHandler[RecordsDescribeCollectionInput, RecordsDescribeCollectionOutput]
++    _RunTenantPartitionHandler[RecordsDescribeCollectionInput, RecordsDescribeCollectionOutput]
+ ):
+     _service = records_describe_collection
+ 
+ 
+-class RecordsCountHandler(ServiceToolHandler[RecordsCountInput, RecordsCountOutput]):
++class RecordsCountHandler(_RunTenantPartitionHandler[RecordsCountInput, RecordsCountOutput]):
+     _service = records_count
+diff --git a/intergrax/tools/registry/runtime.py b/intergrax/tools/registry/runtime.py
+index 1dadd5c2f5..e39d4aaf81 100644
+--- a/intergrax/tools/registry/runtime.py
++++ b/intergrax/tools/registry/runtime.py
+@@ -5,7 +5,7 @@
+ from __future__ import annotations
+ 
+ from dataclasses import dataclass
+-from typing import Dict, List
++from typing import Dict, List  # noqa: UP035
+ 
+ from pydantic import BaseModel
+ 
+@@ -23,6 +23,8 @@ class RegisteredTool:
+     contract: ToolContract
+     handler: ToolHandler[BaseModel, BaseModel]
+     activation: ToolRuntimeActivationMetadata | None = None
++    # Tenant of a handler that holds no wiring context of its own (application-owned tools).
++    wiring_tenant_id: str | None = None
+ 
+ 
+ class ToolRegistry:
+@@ -35,7 +37,7 @@ class ToolRegistry:
+     """
+ 
+     def __init__(self) -> None:
+-        self._tools: Dict[str, RegisteredTool] = {}
++        self._tools: Dict[str, RegisteredTool] = {}  # noqa: UP006
+ 
+     def register(
+         self,
+@@ -43,6 +45,7 @@ class ToolRegistry:
+         handler: ToolHandler[BaseModel, BaseModel],
+         *,
+         activation: ToolRuntimeActivationMetadata | None = None,
++        wiring_tenant_id: str | None = None,
+     ) -> None:
+         if contract.tool_id in self._tools:
+             raise ValueError(f"Tool already registered: {contract.tool_id}")
+@@ -50,6 +53,7 @@ class ToolRegistry:
+             contract=contract,
+             handler=handler,
+             activation=activation,
++            wiring_tenant_id=wiring_tenant_id,
+         )
+ 
+     def get(self, tool_id: str) -> RegisteredTool:
+@@ -67,10 +71,10 @@ class ToolRegistry:
+             return None
+         return registered.activation
+ 
+-    def list(self) -> List[RegisteredTool]:
++    def list(self) -> List[RegisteredTool]:  # noqa: UP006
+         return list(self._tools.values())
+ 
+-    def tool_ids(self) -> List[str]:
++    def tool_ids(self) -> List[str]:  # noqa: UP006
+         return sorted(self._tools)
+ 
+     def unregister(self, tool_id: str) -> None:
