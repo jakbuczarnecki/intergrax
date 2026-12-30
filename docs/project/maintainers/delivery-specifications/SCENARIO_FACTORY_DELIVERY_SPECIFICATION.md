@@ -363,7 +363,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 
 **Critical path:** longest chain of hard dependencies (8 tasks): W0-02 → W0-07 → W2-12 → W3-05 → W5-06 → W5-04 → W5-08 → W6-01. Longest chain with soft entries, which is the implementation and acceptance order (20 tasks): W0-02 → W0-07 → W1-01 → W1-02 → W1-03 → W1-04 → W1-05 → W1-06 → W2-03 → W2-05 → W2-06 → W2-07 → W2-09 → W2-10 → W2-12 → W5-01 → W5-05 → W5-04 → W5-08 → W6-01. The second chain is the critical path of the roadmap (RM section 5.2) preceded by the entry gate tasks and with SFS-W5-05 added, because the GEN reveal waits for it. Both chains count tasks of this document only; the external work behind SFS-W0-02, SFS-W0-07, SFS-W0-08 and SFS-W2-01 is not counted.
 
-**Parallelism:** once the GEN set is in custody (SFS-W0-03), all implementation tasks of W1..W4 except SFS-W4-02 may start at once, as far as their code interfaces allow, independently of the state of the three gates and of SFS-W0-01. The settlement of the gates, round 0 and the other Operator actions of section 3.5 run beside implementation. The assisted path to M2 never waits for W3; the bounded-autonomous path never waits for SFS-W4-01, SFS-W4-02 or SFS-W4-03.
+**Parallelism:** once the GEN set is in custody (SFS-W0-03), all implementation tasks of W1..W4 except SFS-W4-02 may start at once, as far as their code interfaces allow, independently of the state of the three gates and of SFS-W0-01. The settlement of the gates, round 0 and the Operator actions of section 3.5 run beside implementation. The assisted path to M2 never waits for W3; the bounded-autonomous path never waits for SFS-W4-01, SFS-W4-02 or SFS-W4-03.
 
 ### Stage W0 – Entry readiness
 
@@ -918,7 +918,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Depends:** SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME), SFS-W1-01, SFS-W1-02, SFS-W1-03, SFS-W1-04, SFS-W1-05, SFS-W1-06, SFS-W2-02, SFS-W2-03, SFS-W2-04, SFS-W2-05, SFS-W2-06, SFS-W2-07, SFS-W2-09, SFS-W2-11, SFS-W3-02, SFS-W4-01, SFS-W4-02, SFS-W4-03, SFS-W4-06; soft: SFS-W5-01, SFS-W5-02, SFS-W5-03.
 - **Evidence inputs:** qualification inputs SFS-W5-01, SFS-W5-02, SFS-W5-03.
 - **Results:** usability reports of rounds 1 to 3; refinement backlog; cockpit rehearsal record.
-- **Acceptance:** 0 critical defects open; targets of RM section 8.3 [SFX-P12-05]; no safety ambiguity in the rehearsal; it does not replace the three rounds [R2-W7-05]; SFS-W5-01, SFS-W5-02, SFS-W5-03 are accepted before the evidence of this task counts; OD-SFX-07 is signed for the usability targets.
+- **Acceptance:** 0 critical defects open; targets of RM section 8.3 [SFX-P12-05], as OD-SFX-07 sets them for rounds played by sessions (without that statement the criterion stays open; it is never read as met); no safety ambiguity in the rehearsal; it does not replace the three rounds [R2-W7-05]; SFS-W5-01, SFS-W5-02, SFS-W5-03 are accepted before the evidence of this task counts; OD-SFX-07 is signed for the usability targets.
 - **Evidence:** V-RUN (usability reports for rounds 1 to 3 [SFX-P12-05]; protocol; report [R2-W7-05]).
 - **Sources:** RM 4.7 (SFX-U33); RT.
 
