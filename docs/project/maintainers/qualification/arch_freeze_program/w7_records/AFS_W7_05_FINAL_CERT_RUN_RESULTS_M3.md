@@ -156,3 +156,13 @@ The freshness pytest session reported `16 passed in 133.37s`; seven of its nodes
 - Skipped nodes give no evidence for what they assert. Nodes that need a live Redis, RabbitMQ or Kafka broker are not proven by this run.
 - Tests that resolve `origin/development` saw the branch as it was at run time.
 - The run does not settle row verdicts, the W8 rows, ENTRY, admission or CLOSED.
+
+## DF-292 repair: local result at a docs-only successor of M3 (2026-12-30, AFS-W7-05-P429)
+
+The sections above are unchanged: M3 (`af686cd497310f2133eae49caac86428a2a77546`) stays red for the fifth node. This result is from a docs-only successor of M3, not from M3 itself. The ruling on it is left to an independent reviewer.
+
+- Change: docs only. Six paths are appended to `later_membership` of [the ECS-S2-01 exact delta](../../enterprise_campaign/ECS-S2-01/COMPAT_EXACT_DELTA.json) (five under OD-AF-90, one under OD-AF-93); no product, test or fixture change. No hash or fingerprint pin of that file was found in `tests/`, `scripts/` or `governance/`.
+- Tested commit: `2da23656032064f16f600be374e2001ca60cdb50` (local, before this section was added).
+- Non-docs tree: `git diff --stat af686cd497310f2133eae49caac86428a2a77546 HEAD -- . ':(exclude)docs'` on that commit printed nothing (empty output), so its non-docs tree equals M3.
+- Command: `uv run pytest tests/qualification/compat_x/test_ec04_compat_exact_delta_negative_controls.py -q`, run once, locally on Windows, no xdist.
+- Result: 12 passed, 0 failed, 0 skipped, 85.48 s.
