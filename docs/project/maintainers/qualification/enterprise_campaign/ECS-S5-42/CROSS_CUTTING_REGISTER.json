@@ -6947,7 +6947,7 @@
       "commit": "fa1087beec4d9fc53c3cf33bf36ee1c9720795cf",
       "group": "curated",
       "id": "FIXGH-G1",
-      "note": "The host execution gate already refused a job of a covered foreign tenant (host_tenant_mismatch, test_lkw_background_foreign_tenant.py). Product change: a tenant-bound host refuses at start an enabled file watcher of another tenant. Shared Kafka topic and consumer group: documented in .env.example and README only, no code change.",
+      "note": "The host execution gate already refused a job of a covered foreign tenant (host_tenant_mismatch, test_lkw_background_foreign_tenant.py). Product change: a tenant-bound host refuses at start an enabled file watcher of another tenant. Only that part is repaired. The shared Kafka topic and consumer group is row FIXJ-J1, open.",
       "refs": [],
       "severity": "MEDIUM",
       "source": {
@@ -7096,6 +7096,41 @@
       "status": "OPEN_EC",
       "title": "Resent conditional write returns False after a landed write; ttl_seconds is ignored",
       "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "FIXJ-J1",
+      "refs": [],
+      "settle": "Waiting for the Operator decision: accept the shared default topic and group as a limitation that .env.example and README document, or order a repair (per-tenant topic and group, or a refusal to consume a foreign tenant's job without failing it). Known by reading; no Kafka was run.",
+      "severity": "MEDIUM",
+      "source": {
+        "line": 21,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXJ.md",
+        "quote": "### J1 (MEDIUM)"
+      },
+      "status": "OPEN_EC",
+      "title": "LKW hosts of different tenants on the default Kafka topic and consumer group take and fail each other's jobs",
+      "work": "waits"
+    },
+    {
+      "files": [
+        "applications/local_workspace_application/docker/file-watcher-e2e.compose.yml",
+        "applications/local_workspace_application/.env.example"
+      ],
+      "group": "curated",
+      "id": "FIXJ-J3",
+      "refs": [],
+      "settle": "Set LOCAL_WORKSPACE_HOST_TENANT_ID to the watcher tenant for the services of the proof stack, or change the watcher tenant, then run the proof. Known by reading file-watcher-e2e.compose.yml and .env.example; not run.",
+      "severity": "LOW",
+      "source": {
+        "line": 46,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXJ.md",
+        "quote": "### J3 (LOW"
+      },
+      "status": "OPEN_EC",
+      "test": "applications/local_workspace_application/tests/host/test_lkw_sync_worker_host_binding.py",
+      "title": "The file watcher proof overlay uses tenant lkw-file-watcher-e2e while .env.example sets the host tenant default, so the worker would refuse the watcher's jobs",
+      "work": "now"
     },
     {
       "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
@@ -8515,6 +8550,7 @@
       "ECS-S5-42/INDEPENDENT_CHECK_FIXD.md",
       "ECS-S5-42/INDEPENDENT_CHECK_FIXF.md",
       "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
+      "ECS-S5-42/INDEPENDENT_CHECK_FIXJ.md",
       "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
       "ECS-S5-42/INDEPENDENT_CHECK_SCH.md",
       "ECS-S5-42/INDEPENDENT_CHECK_SCH2.md",
@@ -8636,6 +8672,7 @@
       "ECS-S2-01/REPIN_15.md",
       "ECS-S2-01/REPIN_16.md",
       "ECS-S2-01/REPIN_17.md",
+      "ECS-S2-01/REPIN_18.md",
       "ECS-S2-01/REPIN_2.md",
       "ECS-S2-01/REPIN_2_INDEPENDENT_VERDICT.md",
       "ECS-S2-01/REPIN_3.md",
@@ -8792,6 +8829,10 @@
       "ECS-S2-01/REPIN_17.md": {
         "disposition": "no_finding",
         "statement": "Read (scan). Implementer re-pin record; it lists the tests it left not green with their causes as far as known, and no row is opened for them."
+      },
+      "ECS-S2-01/REPIN_18.md": {
+        "disposition": "no_finding",
+        "statement": "Read. Implementer re-pin record of the product state of the batches FIXE to FIXJ; it states what was not rerun, and no row is opened from it."
       },
       "ECS-S2-01/REPIN_2.md": {
         "disposition": "covered_by_rows",
@@ -9081,7 +9122,7 @@
     "acceptance": {
       "claim": "Producer view only. No clause is claimed as met by this record.",
       "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
-      "clause_1_reason": "34 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_1_reason": "36 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
       "clause_2_reason": "OPEN_EC rows with severity BLOCKER: none",
       "clause_2_zero_ec_owned_unresolved_blocker": "MET",
       "clause_3_independent_verification_recorded": "OPEN",
@@ -9091,8 +9132,8 @@
       "BLOCKER": 2,
       "HIGH": 17,
       "INFO": 42,
-      "LOW": 97,
-      "MEDIUM": 44,
+      "LOW": 98,
+      "MEDIUM": 45,
       "MEDIUM-LOW": 1,
       "UNRATED": 240
     },
@@ -9100,11 +9141,12 @@
       "DISPOSITIONED": 147,
       "EXACT_BLOCKED": 115,
       "FIXED": 147,
-      "OPEN_EC": 34
+      "OPEN_EC": 36
     },
     "ec_owned_unresolved_blocker": [],
     "open_ec_now": [
-      "FIXF-NO-EXTRA"
+      "FIXF-NO-EXTRA",
+      "FIXJ-J3"
     ],
     "open_ec_waits": [
       "A2-001",
@@ -9130,6 +9172,7 @@
       "FIXGH-H2",
       "FIXGH-I3",
       "FIXGH-I5",
+      "FIXJ-J1",
       "R-J-REUSE-STALE",
       "R-REG6-A2029-CITING",
       "R-REG6-FRZ-EVOL",
@@ -9169,12 +9212,12 @@
       "OPEN_EC": {
         "HIGH": 2,
         "INFO": 6,
-        "LOW": 5,
-        "MEDIUM": 3,
+        "LOW": 6,
+        "MEDIUM": 4,
         "UNRATED": 18
       }
     },
-    "total": 443
+    "total": 445
   },
   "version": 1
 }
