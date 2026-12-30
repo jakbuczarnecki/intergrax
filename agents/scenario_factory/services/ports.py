@@ -24,7 +24,7 @@ from ..engineering.delegated import DelegatedEngineeringAdapter
 from ..evaluation import ScenarioEvaluationService
 from ..execution import DeliveredPackage, SandboxRuntime, SandboxScenarioRunner
 from ..intake import MalwareScanner
-from ..jobs import EngineeringJobService
+from ..jobs import EngineeringJobService, SandboxRunClaims
 from ..mission.step_job import MissionStepService
 from ..persistence import ScenarioSessionStore, SfxArtifactStore
 from ..persistence.lifecycle import DecisionApprovalReader
@@ -55,6 +55,8 @@ class SfxPorts:
     safety: SafetyGateService | None = None
     recorded_safety: RecordedSafetyGates | None = None
     sandbox: SandboxScenarioRunner | None = None
+    #: The read side of the claim the sandbox runner holds while it runs a package.
+    sandbox_runs: SandboxRunClaims | None = None
     #: The sandbox runtime of one tenant.
     sandbox_runtime: Callable[[str, DeliveredPackage], SandboxRuntime] | None = None
     evaluation: ScenarioEvaluationService | None = None

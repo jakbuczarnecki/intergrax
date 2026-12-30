@@ -42,6 +42,7 @@ from agents.scenario_factory.execution import (
     SandboxRunRecorder,
     SandboxScenarioRunner,
 )
+from agents.scenario_factory.execution.ports import ExclusiveRuns
 from agents.scenario_factory.persistence import SfxArtifactStore, SfxScope
 from agents.scenario_factory.testplan import CaseInput, parse_planning_request, plan_scenario_tests
 from agents.scenario_factory.tests.persistence.support import Platform
@@ -248,6 +249,7 @@ class World:
     replay: Replay = field(default_factory=Replay)
     composition: Composition = field(default_factory=lambda: Composition(environment()))
     monotonic: Callable[[], float] = time.monotonic
+    exclusive_runs: ExclusiveRuns | None = None
 
     def runner(self) -> SandboxScenarioRunner:
         return SandboxScenarioRunner(
@@ -256,6 +258,7 @@ class World:
             requests=self.requests,
             inputs=Inputs(),
             monotonic=self.monotonic,
+            exclusive_runs=self.exclusive_runs,
             replay=self.replay,  # type: ignore[arg-type]
             metrics=Metrics(),  # type: ignore[arg-type]
             recorder=SandboxRunRecorder(

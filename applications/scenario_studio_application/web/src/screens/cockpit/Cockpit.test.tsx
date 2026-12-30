@@ -157,7 +157,7 @@ function handlers(overrides: Handlers = {}): Handlers {
       candidates: [candidate("candidate-7", "job-7"), candidate("candidate-8", null)],
       next_after_id: null,
     }),
-    list_sandbox_runs: () => ({ scenario_id: "REF-1", runs: [run], next_after_id: null }),
+    list_sandbox_runs: () => ({ scenario_id: "REF-1", runs: [run], unfinished: [], next_after_id: null }),
     list_versions: () => ({
       scenario_id: "REF-1",
       artifact_id: "sfx:REF-1:specification",

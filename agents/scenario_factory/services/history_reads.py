@@ -109,9 +109,21 @@ class SandboxRunSummary(SfxContractModel):
     evaluations: ArrayOf[EvaluationSummary]
 
 
+class UnfinishedRunSummary(SfxContractModel):
+    """A started run without a run record; it says nothing about the package."""
+
+    run_id: Identifier
+    job_id: Identifier
+    started_at: Timestamp
+    #: ``STOPPED``: it ended or its process died before a result was recorded; another may start.
+    state: Literal["IN_PROGRESS", "STOPPED"]
+
+
 class SandboxRunListView(SfxContractModel):
     scenario_id: Identifier
     runs: ArrayOf[SandboxRunSummary]
+    #: The latest start of each package, where it has no record; ``None``: this host cannot tell.
+    unfinished: ArrayOf[UnfinishedRunSummary] | None
     next_after_id: Identifier | None
 
 
@@ -364,6 +376,23 @@ def _run_summary(
     )
 
 
+def unfinished_runs(ports: SfxPorts, scope: SfxScope, scenario_id: str) -> tuple[UnfinishedRunSummary, ...] | None:
+    """Started runs without a run record, one per package at most."""
+    if ports.sandbox_runs is None:
+        return None
+    records = records_of(ports)
+    recorded = {item.run.run_id for item in recorded_runs(records, scope, scenario_id)}
+    found: list[UnfinishedRunSummary] = []
+    for tree_digest, job_id in _jobs_by_tree(records, scope, scenario_id).items():
+        run = ports.sandbox_runs.unfinished(scope, scenario_id=scenario_id, package_tree_digest=tree_digest)
+        # A process may die after the record is written: the record then says how the run ended.
+        if run is not None and run.run_id not in recorded:
+            found.append(
+                UnfinishedRunSummary(run_id=run.run_id, job_id=job_id, started_at=run.started_at, state=run.state)
+            )
+    return tuple(sorted(found, key=lambda item: (item.started_at, item.run_id), reverse=True))
+
+
 def _list_runs(ports: SfxPorts, command: ListScenarioRecordsCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
     records = records_of(ports)
@@ -377,6 +406,7 @@ def _list_runs(ports: SfxPorts, command: ListScenarioRecordsCommand, context: Sf
         runs=tuple(
             _run_summary(records, scope, command.scenario_id, item, versions, jobs, evaluations) for item in page
         ),
+        unfinished=unfinished_runs(ports, scope, command.scenario_id),
         next_after_id=last,
     )
     return view_result("sfx.list_sandbox_runs", "sfx.sandbox_run_list_view.v1", view)

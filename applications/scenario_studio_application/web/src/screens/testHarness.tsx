@@ -231,7 +231,7 @@ export function store(records: Record<string, unknown>): Handlers {
     ),
     read_version: (body) => all[body.artifact_id],
     list_scenarios: () => ({ workspace_id: "ws-1", scenarios: [], next_after_scenario_id: null }),
-    list_sandbox_runs: () => ({ scenario_id: "REF-1", runs: [], next_after_id: null }),
+    list_sandbox_runs: () => ({ scenario_id: "REF-1", runs: [], unfinished: [], next_after_id: null }),
     list_missions: () => ({ scenario_id: "REF-1", missions: [], next_after_id: null }),
     list_candidates: () => ({ scenario_id: "REF-1", candidates: [], next_after_id: null }),
     read_rule_checks: () => ruleChecks([]),

@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from contextlib import AbstractAsyncContextManager
+from contextlib import AbstractAsyncContextManager, AbstractContextManager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol, runtime_checkable
@@ -21,6 +21,7 @@ from agents.scenario_factory.contracts import (
     ScenarioApprovalRef,
     SfxArtifactRecord,
 )
+from agents.scenario_factory.persistence import SfxScope
 
 
 class BlueprintApprovalCheck(Protocol):
@@ -55,6 +56,16 @@ class SafetyGateSource(Protocol):
     def verdict(
         self, *, tenant_id: str, workspace_id: str, scenario_id: str, package_tree_digest: str
     ) -> SafetyVerdict | None: ...
+
+
+class ExclusiveRuns(Protocol):
+    """Satisfied by ``jobs.SandboxRunClaims``: at most one run of a package at a time."""
+
+    def exclusive(
+        self, scope: SfxScope, *, scenario_id: str, package_tree_digest: str, run_id: str
+    ) -> AbstractContextManager[None]:
+        """Raise ``RunInProgress`` while another run of the package goes on."""
+        ...
 
 
 class TaskOutcome(Protocol):

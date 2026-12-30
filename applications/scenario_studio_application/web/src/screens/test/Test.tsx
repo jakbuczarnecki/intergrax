@@ -9,6 +9,7 @@ import { Table } from "../../components/Table";
 import { idPart, latestOfKind, listArtifacts, ofKind, type Schemas, type Scope } from "../shared/api";
 import { useDraft } from "../common-c/drafts";
 import { bindingWords, handlingWords } from "../common-c/rules";
+import { when } from "../common-c/words";
 import { useAction, useLoad, useScope } from "../shared/hooks";
 import { ActionFeedback, Load, ScreenFrame, Tech } from "../shared/parts";
 import { EvidenceLinks } from "../shared/record";
@@ -18,17 +19,54 @@ import { words } from "../shared/words";
 type Plan = Schemas["ScenarioTestPlan"];
 type Run = Schemas["SandboxRunResult"];
 type Verdict = Schemas["ScenarioEvaluationVerdict"];
+type Unfinished = Schemas["UnfinishedRunSummary"];
 
 async function readTests(scope: Scope) {
   const artifacts = await listArtifacts(scope);
   const [plan] = await latestOfKind<Plan>(scope, artifacts, "test-plan");
   const [spec] = await latestOfKind<Schemas["BusinessScenarioSpecification"]>(scope, artifacts, "specification");
+  const { record: started } = await scope.client.call(
+    "list_sandbox_runs",
+    { workspace_id: scope.workspace, scenario_id: scope.scenarioId, after_id: null, limit: 1 },
+    { workspace: scope.workspace },
+  );
   return {
     plan,
+    unfinished: started.unfinished,
     criteria: new Map(spec?.acceptance_criteria.map((item) => [item.criterion_id, item.statement])),
     runs: ofKind(artifacts, "sandbox-run").length,
     jobs: ofKind(artifacts, "engineering-job").map((item) => idPart(item.artifact_id)),
   };
+}
+
+/** What the server knows of a started run that has no result: still going on, or stopped without one. */
+function StartedRun({ run, onReload }: { run: Unfinished; onReload: () => void }) {
+  return run.state === "IN_PROGRESS" ? (
+    <Banner tone="info">
+      <p>
+        A sandbox run of this package has been in progress since {when(run.started_at)}. It has no result yet, and a second
+        run cannot start until it ends. You may leave this page.
+      </p>
+      <Button onClick={onReload}>Check again</Button>
+      <Tech>
+        <p>
+          Run <code>{run.run_id}</code>
+        </p>
+      </Tech>
+    </Banner>
+  ) : (
+    <Banner tone="warning">
+      <p>
+        The sandbox run started {when(run.started_at)} stopped before it had a result. It says nothing about the package.
+        You can start the tests again.
+      </p>
+      <Tech>
+        <p>
+          Run <code>{run.run_id}</code>
+        </p>
+      </Tech>
+    </Banner>
+  );
 }
 
 function RunResult({ scenarioId, run, plan }: { scenarioId: string; run: Run; plan: Plan }) {
@@ -207,6 +245,19 @@ function BusinessVerdict({
   );
 }
 
+const runBody = (scope: Scope, plan: Plan, jobId: string, runId: string) => ({
+  workspace_id: scope.workspace,
+  scenario_id: scope.scenarioId,
+  job_id: jobId,
+  run_id: runId.trim(),
+  test_plan_ref: {
+    schema_id: plan.schema_version,
+    artifact_id: plan.artifact_id,
+    version: plan.version,
+    canonical_digest: plan.canonical_digest,
+  },
+});
+
 const freshRunId = () => `run-${new Date().toISOString().slice(0, 19).replace(/[^0-9]/g, "")}`;
 
 export function Test({ scenarioId }: { scenarioId: string }) {
@@ -226,8 +277,9 @@ export function Test({ scenarioId }: { scenarioId: string }) {
     <ScreenFrame title="Sandbox tests" scenarioId={scenarioId} stateKey={turn}>
       <GeneratedNotCertifiedBanner />
       <Load state={tests} label="the test plan">
-        {({ plan, criteria, runs, jobs }) => {
+        {({ plan, criteria, runs, jobs, unfinished }) => {
           const chosen = job || jobs.at(-1) || "";
+          const started = unfinished?.find((item) => item.job_id === chosen);
           return (
             <>
               <Banner tone="warning">
@@ -264,35 +316,29 @@ export function Test({ scenarioId }: { scenarioId: string }) {
                   </select>
                 )}
               </Field>
+              {started ? <StartedRun run={started} onReload={tests.reload} /> : null}
+              {unfinished === null ? (
+                <Banner tone="warning">Studio cannot tell whether a run of this package is in progress.</Banner>
+              ) : null}
               <Button
                 authority="L2"
                 disabledReason={
-                  !plan
-                    ? "There is no test plan."
-                    : !chosen
-                      ? "There is no build job."
-                      : newRunId.trim()
-                        ? undefined
-                        : "The new run needs an ID; see the technical details."
+                  started?.state === "IN_PROGRESS"
+                    ? "A run of this package is in progress."
+                    : !plan
+                      ? "There is no test plan."
+                      : !chosen
+                        ? "There is no build job."
+                        : newRunId.trim()
+                          ? undefined
+                          : "The new run needs an ID; see the technical details."
                 }
                 onClick={() =>
                   runAction.run(async () => {
-                    const { record } = await scope.client.call(
-                      "run_sandbox",
-                      {
-                        workspace_id: scope.workspace,
-                        scenario_id: scenarioId,
-                        job_id: chosen,
-                        run_id: newRunId.trim(),
-                        test_plan_ref: {
-                          schema_id: (plan as Plan).schema_version,
-                          artifact_id: (plan as Plan).artifact_id,
-                          version: (plan as Plan).version,
-                          canonical_digest: (plan as Plan).canonical_digest,
-                        },
-                      },
-                      options,
-                    );
+                    // Read again after a refusal too: another door may have started the run.
+                    const { record } = await scope.client
+                      .call("run_sandbox", runBody(scope, plan as Plan, chosen, newRunId), options)
+                      .finally(tests.reload);
                     setRun(record);
                     setVerdict(undefined);
                     setIds({ missionId: "", candidateId: "", runId: record.run_id, blueprintVersion: null });
@@ -307,8 +353,8 @@ export function Test({ scenarioId }: { scenarioId: string }) {
               {plan ? (
                 <p className="muted">
                   The {plan.test_cases.length} cases run one after another, each in its own process. This can take many
-                  minutes; the result appears here at the end. The run goes on if you leave this page; when it has
-                  ended, it is listed under Results of a recorded run. Do not start it twice.
+                  minutes; the result appears here at the end. The run goes on if you leave this page; when you come back,
+                  this page says since when it runs. When it has ended, it is listed under Results of a recorded run.
                 </p>
               ) : null}
               <Tech>
