@@ -7,7 +7,7 @@ Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DEL
 - Recorder's map. It rules on nothing, records no ENTRY, promotes no row and closes no stage. An independent auditor judges it.
 - Replaces [`RM499_ENTRY_MAP.md`](../RM499_ENTRY_MAP.md) (base `332c5217c`), which stays as history.
 - M3 = `af686cd497310f2133eae49caac86428a2a77546`. Records were read at HEAD `ec3fc98e59`.
-- Paths: `Q` = `docs/project/maintainers/qualification`; `AFP` = `Q/arch_freeze_program`; `W7` = `AFP/w7_records`; `W6-13` = `AFP/w6_audits/AFS_W6_13_PREDECESSOR_CLOSURE_TABLE.md`; `Spec` = the specification above; `OD-109` = `AFP/operator_decisions/OD-AF-109-M3-PACKAGE-EIGHT-POINTS-AF686CD4-2026-12-30.md`; `OD-112` = the `OD-AF-112` record in the same folder; `Carry` = `W7/AFS_W7_05_M3_G9_ROW_CARRY_RECORD.md`; `Final`/`Second` = `W7/AFS_W7_05_FINAL_ROW_RULINGS_M3.md` / `W7/AFS_W7_05_SECOND_ROW_RULINGS_M3.md`; `W7-02`/`W7-03`/`W7-04` = `W7/AFS_W7_02_FREEZE_CERTIFYING_RUN_RECORD.md` / `W7/AFS_W7_03_ECAP_2C_M3_AF686CD4_RECORD.md` / `W7/AFS_W7_04_PT_VBN_M3_AF686CD4_EQUIVALENCE_RECORD.md`; `Checklist` = `Q/PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md`.
+- Paths: `Q` = `docs/project/maintainers/qualification`; `AFP` = `Q/arch_freeze_program`; `W7` = `AFP/w7_records`; `W6-13` = `AFP/w6_audits/AFS_W6_13_PREDECESSOR_CLOSURE_TABLE.md`; `Spec` = the specification above; `OD-109` = `AFP/operator_decisions/OD-AF-109-M3-PACKAGE-EIGHT-POINTS-AF686CD4-2026-12-30.md`; `OD-112` = the `OD-AF-112` record in the same folder; `OD-113` = the `OD-AF-113` record in the same folder; `Carry` = `W7/AFS_W7_05_M3_G9_ROW_CARRY_RECORD.md`; `Final`/`Second` = `W7/AFS_W7_05_FINAL_ROW_RULINGS_M3.md` / `W7/AFS_W7_05_SECOND_ROW_RULINGS_M3.md`; `W7-02`/`W7-03`/`W7-04` = `W7/AFS_W7_02_FREEZE_CERTIFYING_RUN_RECORD.md` / `W7/AFS_W7_03_ECAP_2C_M3_AF686CD4_RECORD.md` / `W7/AFS_W7_04_PT_VBN_M3_AF686CD4_EQUIVALENCE_RECORD.md`; `Checklist` = `Q/PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md`.
 
 ## Source row at M3
 
@@ -36,8 +36,8 @@ No condition is added or removed. The 46 ids of the old map are kept (M10.A is t
 |---|---|---|---|
 | P1 | After `MCP-SERVER-X` and `PDC-X` CLOSED (requires `EBH-7`, `EVOL-X`, `ENT-AUDIT-X`, `MCP-SERVER-X`, `PDC-X` CLOSED) | W6-13:61, :126-129 | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-109 point 4, point 5) |
 | P2 | No applicable `FRZ-TEN-*` criterion `OPEN` or `BLOCKED` | Carry:346-357; Checklist:333-344; counters TEN 12 PASS | EVIDENCED AT M3 |
-| M01 | Mandatory roadmap `OPEN` = 0 and `BLOCKED` = 0 except the `PROD-Q` live slice; `INTELLIGENCE-X` not mandatory (reworded) | Missing: no M3-bound record counts or classifies the mandatory roadmap rows. W6-13 covers only the named predecessors. Roadmap at M3 keeps unchecked rows, for example :486 (SCHED-01, ready for audit), :496 and :505 (`TRACE-X` residuals, ready for audit); `PROD-Q` :581 is excepted | NOT EVIDENCED AT M3 |
-| M02 | Checklist architecture-scoped criteria: `OPEN` = 0, `BLOCKED` = 0 (live-scoped parts may stay `OPEN`) | Missing: the A sub-row status cells of the X-1 parents still read `OPEN` (Checklist:85-97), while Checklist:74 and Spec:60 require `PASS` or `N/A`; `W7/AFS_W7_21_PROMOTION_MAP_M3.md`:121 leaves them unchanged. M3 verdicts on the A parts exist but are not applied: SEC-01, REL-08, REL-10, PRD-11 STANDS (Carry); REG-08, SEC-04, SEC-09, REL-09, PRD-03, PRD-08 CLOSED (Final:18); PRD-12 CLOSED (Second:26); REL-03, REL-05, REL-11 (Final:28) and PRD-04 (Second:33) residual under OD-AF-107. Parent rows: see the counters section | NOT EVIDENCED AT M3 |
+| M01 | Mandatory roadmap `OPEN` = 0 and `BLOCKED` = 0 except the `PROD-Q` live slice; `INTELLIGENCE-X` not mandatory (reworded) | Count of the section 3 ledger at M3 (addendum A3): 167 rows; the only rows with `OPEN` or `BLOCKED` in the status outside the exceptions are :496 and :505, accepted as closed with declared residual (OD-113 point 3); PROD-Q :578, :579, :581 excepted, post-freeze rows outside the counter, :486 does not block (OD-113 point 4). :582 (`QUAL-X-P0`) is not `CLOSED` and no decision covers it | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-113 point 3, point 4) |
+| M02 | Checklist architecture-scoped criteria: `OPEN` = 0, `BLOCKED` = 0 (live-scoped parts may stay `OPEN`) | A status cells of the 15 X-1 rows read `PASS`, four with declared residual (Checklist, per-row classification table; OD-113 point 2). Parent and B cells stay `OPEN` (live part); DEBT-02 and DOC-06 stay `OPEN` as X-1 exclusions: counters section | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-113 point 2; OD-AF-107) |
 | M03 | Unresolved architecture debt in frozen scope = 0 | `W7/AFS_W7_21_PROMOTION_MAP_M3.md`:88-92, :101-107; `W7/AFS_W7_05_SEVENTH_ROW_RULINGS_M3.md`:11; OD-109:41, :43. DEBT-02 stays `OPEN` as an X-1 exclusion | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-109 point 8.1, point 8.3) |
 | M04 | Unresolved Harness invariant = 0 (read through `FRZ-HRN-01`, INV-1..INV-34; the roadmap defines no counter) | Final:18 (HRN-01 CLOSED); Checklist:290 | EVIDENCED AT M3 |
 | M05 | Unresolved Top-Tier frozen-scope gap = 0 (read through `FRZ-HRN-02` and `-08`) | OD-109:42 (HRN-08); OD-112:33 (HRN-02); `W7/AFS_W7_05_SEVENTH_ROW_RULINGS_M3.md`:35-38 | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-109 point 8.2; OD-AF-112 point 1) |
@@ -74,12 +74,12 @@ No condition is added or removed. The 46 ids of the old map are kept (M10.A is t
 | M25e | Expired debt = 0 | W7-03:36; limit :80-82 (not taken from the debt register) | EVIDENCED AT M3 |
 | M25f | Unresolved enterprise BLOCKER findings = 0 | W7-03:36 | EVIDENCED AT M3 |
 | M26 | Enterprise audit baseline SHA recorded | `tests/qualification/ent_audit_x/ENTERPRISE_AUDIT_BASELINE.json` in the M3 tree: `accepted_baseline_sha` `38db01540ecb797108ae6d9a054f23205f96f675`; `Q/ent_audit_x/ENT_AUDIT_X_SHA_LADDER.md`:76; delegated decision `OD_ENT_01_AFS_W5_11.json`. Not the post-freeze baseline of AFS-W8-02 (open). Reading points: addendum A2 | EVIDENCED AT M3 |
-| M27 | Explicit resolution of data lifecycle/security, capacity/overload, backup/restore and operability through the applicable architecture-scoped SEC, REL, REC, PRD and TEN rows | Parent rows: counters section; TEN and REC all PASS. Missing: the same X-1 A sub-row cells as M02 (Checklist:85-97 read `OPEN`) | NOT EVIDENCED AT M3 |
+| M27 | Explicit resolution of data lifecycle/security, capacity/overload, backup/restore and operability through the applicable architecture-scoped SEC, REL, REC, PRD and TEN rows | Parent rows: counters section; TEN and REC all PASS. The X-1 A sub-row cells as in M02 (OD-113 point 2) | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-113 point 2; OD-AF-107) |
 | M28 | Contract, layer, ownership and composition manifests frozen | `W7/AFS_W7_21_PROMOTION_MAP_M3.md`:95-98; Carry:38 (manifest drift OK); OD-109:44 (FRZ-08: EX-L-04, EX-L-14) | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-109 point 8.4) |
 | M29 | Mandatory qualification suite green | `W7/AFS_W7_05_FOURTH_ROW_RULINGS_M3.md`:13 (FRZ-03 CLOSED); `W7/AFS_W7_05_FINAL_CERT_RUN_RESULTS_M3.md`; known reds tolerated by OD-AF-107, OD-AF-111 point 2 and OD-AF-112 point 6 | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-111 point 2; OD-AF-107) |
 | M30 | Non-blocking debt register frozen (`FRZ-FRZ-09`) | Spec:106 places FRZ-FRZ-09 in the W8 set | W8 SCOPE |
 | M31 | Post-freeze change policy (`FRZ-FRZ-10`) | Spec:106, :1354-1362 (AFS-W8-01 verifies). Activation: `Q/AFS_W5_07_PFP_ACTIVATION_RECORD.md`:5 (not M3-bound, claims no verification) | W8 SCOPE |
-| PB1 | Path B predecessor (roadmap :269): mandatory stages CLOSED except the `PROD-Q` live slice; architecture-scoped criteria `PASS` or `N/A` | Restates M01 and M02; both are not evidenced | NOT EVIDENCED AT M3 |
+| PB1 | Path B predecessor (roadmap :269): mandatory stages CLOSED except the `PROD-Q` live slice; architecture-scoped criteria `PASS` or `N/A` | Restates M01 and M02; the reading and limits of those two rows apply | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-113 points 2-4) |
 
 ## Counters
 
@@ -90,17 +90,12 @@ No condition is added or removed. The 46 ids of the old map are kept (M10.A is t
 | Status | Count |
 |---|---|
 | EVIDENCED AT M3 | 27 |
-| EVIDENCED WITH DECLARED RESIDUAL | 13 |
-| NOT EVIDENCED AT M3 | 4 |
+| EVIDENCED WITH DECLARED RESIDUAL | 17 |
+| NOT EVIDENCED AT M3 | 0 |
 | W8 SCOPE | 2 |
 | Total | 46 |
 
-NOT EVIDENCED AT M3:
-
-- M01: an M3-bound count of mandatory roadmap `OPEN`/`BLOCKED` rows.
-- M02: the X-1 A sub-row statuses in the checklist.
-- M27: the same X-1 A sub-row statuses as M02.
-- PB1: follows M01 and M02.
+NOT EVIDENCED AT M3: none. M01, M02, M27 and PB1 moved on 2026-12-31 by OD-AF-113 (AFS-W7-22-P453); this is not ENTRY.
 
 ## Evidence located after first issue (2026-12-31)
 
@@ -133,3 +128,33 @@ Points for the auditor (scope reading):
 - Not edited (outside this item): the `FRZ-FRZ-13` annotation at `Checklist`:322 still cites `480550d8...`.
 
 Points for the auditor: the baseline SHA is not M3; the roadmap clause stands inside "exact-freeze-SHA enterprise audit" and says "reference for post-freeze scenario development". The map reads it as recording the accepted pre-freeze baseline, not the AFS-W8-02 one.
+
+## Update after OD-AF-113 (2026-12-31)
+
+Recorder's addendum (AFS-W7-22-P453). It updates rows M01, M02, M27, PB1 and the summary counts, adds the I-2 note, and rules on nothing.
+
+### A3. M01 count of the section 3 ledger
+
+Parsed from the roadmap at M3 (table rows of section 3, lines 431-602), classified by the status cell; `git diff --stat af686cd4 HEAD` reports no change to the file.
+
+| Status in the cell | Rows | Lines | Reading |
+|---|---|---|---|
+| `CLOSED` | 119 | - | closed |
+| `REJECTED` | 27 | - | not mandatory work |
+| `SUPERSEDED` | 8 | - | not mandatory work |
+| `BLOCKED` | 4 | 578, 579, 581, 600 | PROD-Q-P1, PROD-Q-R1, PROD-Q: roadmap PROD-Q exception; SCENARIO-GATE: post-freeze (OD-113 point 4) |
+| `OPEN RESIDUAL` | 2 | 496, 505 | accepted as closed with declared residual (OD-113 point 3) |
+| `SCOPED EVIDENCE` | 1 | 486 | SCHED-01: not literally `OPEN` or `BLOCKED`, does not block; no independent acceptance stamp (OD-113 point 4) |
+| `INDEPENDENTLY VERIFIED - SCOPED` | 1 | 582 | QUAL-X-P0: see below |
+| `PLANNED` | 4 | 597, 598, 599, 601 | post-freeze (OD-113 point 4) |
+| `FINAL / MANDATORY` | 1 | 596 | ARCH-FREEZE, the stage under certification |
+| Total | 167 | | |
+
+Points for the auditor:
+
+- :582 (`QUAL-X-P0`) has an unchecked status, is not `CLOSED` and is named by none of the OD-AF-113 points. Its cell says "not a stage closure", PASS_SCOPED at `a70b68cf94`, accepted as separate verification by `OD-QUALXP0-VERIFIED-2026-11-07` (operator-delegate). It reads neither `OPEN` nor `BLOCKED`; the map rests on that literal reading for this row, and no Operator decision confirms it.
+- Roadmap line 335 (EQOA-A1-010) says counters treat :496 and :505 as open until signed closure publication or supersession with SHA. OD-AF-113 point 3 is recorded in the decision register; the roadmap text is corrected after CLOSED (DF-301).
+
+### I-2 note (OD-AF-113 point 1)
+
+The seven documentation paths that `executable_identity_violations(M3, HEAD)` returns (DF-296; listed in OD-113) stay at ENTRY as a declared, explained difference. No new G2; the EBH-7 allowlist is corrected after CLOSED (DF-301); PR 2424 is closed unmerged. This supersedes the route of OD-AF-112 point 4. The note does not say that the check returns no violation.
