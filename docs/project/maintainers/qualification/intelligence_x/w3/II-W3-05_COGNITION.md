@@ -40,3 +40,7 @@ Trace: `DECISION_EMITTED` holds the proposal; `PLAN_UPDATED` holds the decision 
 - The reason code is derived from tool verdicts; with no tool evidence it is `local_observation`.
 - Step definitions in `add_nodes` / `replace_nodes` are plan content and still carry their descriptions; plan validators admit them.
 - Plan revision `reason` no longer holds the agent's wording for a UAEP proposal.
+
+## Feedback delivery
+
+IMPLEMENTED: `scope_agent_context` puts `replan_feedback` of an affected node into that agent's mandatory context block; other nodes do not receive it.

@@ -107,7 +107,10 @@ def scope_agent_context(
     accepted_revision: GoalRevisionRef | None = None,
 ) -> AgentContextScope:
     """Build the never-trimmed part of one agent's context from the goal and its own plan step."""
-    if plan_step is None and accepted_goal is None and task.accepted_goal_ref is None:
+    # Set only on the nodes a revision of the strategy affects.
+    feedback = node.metadata.get("replan_feedback")
+    feedback = [str(item) for item in feedback] if isinstance(feedback, list) else []
+    if plan_step is None and accepted_goal is None and task.accepted_goal_ref is None and not feedback:
         return AgentContextScope(accepted_revision, "", ())
     if accepted_goal is not None and accepted_goal.tenant_id != task.tenant_id:
         raise ContextDistributionRefused(ContextDistributionRefusal.FOREIGN_TENANT)
@@ -179,6 +182,8 @@ def scope_agent_context(
     else:
         for index, constraint in enumerate(accepted_goal.constraints):
             _add("constraint", str(index), f"Constraint: {constraint}")
+    for index, item in enumerate(feedback):
+        _add("replan_feedback", f"{node.node_id}:{index}", f"Feedback on the earlier strategy: {item}")
     lines.append(_DATA_NOTICE)
     return AgentContextScope(revision, "\n".join(lines), tuple(manifest))
 
