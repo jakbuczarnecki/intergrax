@@ -1,0 +1,16 @@
+2026-12-31T20:50:10Z run=dk2-p3 before cpu=99% free_ram_mb=5368 pg_sessions=142704 time_wait_5434=5
+2026-12-31T21:14:17Z run=dk2-p3 after cpu=100% free_ram_mb=3872 pg_sessions=143011 time_wait_5434=2
+2026-12-31T21:15:55Z run=dk2-pg-runtime before cpu=100% free_ram_mb=5619 pg_sessions=143031 time_wait_5434=2
+2026-12-31T21:17:03Z run=dk2-pg-runtime after cpu=100% free_ram_mb=4040 pg_sessions=143109 time_wait_5434=64
+2026-12-31T21:18:33Z run=dk2-p5 before cpu=100% free_ram_mb=6103 pg_sessions=143127 time_wait_5434=60
+2026-12-31T21:21:49Z run=dk2-p5 after cpu=100% free_ram_mb=7775 pg_sessions=143438 time_wait_5434=286
+2026-12-31T21:23:35Z run=dk2-p6-chaos before cpu=100% free_ram_mb=12349 pg_sessions=143459 time_wait_5434=3
+2026-12-31T21:26:40Z run=dk2-p6-chaos after cpu=100% free_ram_mb=12453 pg_sessions=143815 time_wait_5434=312
+2026-12-31T21:27:53Z run=dk2-p2 before cpu=100% free_ram_mb=10508 pg_sessions=143830 time_wait_5434=29
+2026-12-31T21:46:54Z run=dk2-p2 after cpu=100% free_ram_mb=7858 pg_sessions=144080 time_wait_5434=6
+2026-12-31T21:48:33Z run=dk2-p4 before cpu=99% free_ram_mb=7916 pg_sessions=144100 time_wait_5434=6
+2026-12-31T21:57:02Z run=dk2-p4 after cpu=57% free_ram_mb=9246 pg_sessions=157083 time_wait_5434=5164
+2026-12-31T21:58:33Z run=dk2-pg-tools before cpu=100% free_ram_mb=8723 pg_sessions=157102 time_wait_5434=810
+2026-12-31T21:59:11Z run=dk2-pg-tools after cpu=100% free_ram_mb=7479 pg_sessions=157187 time_wait_5434=80
+2026-12-31T21:59:25Z run=dk2-pg-integrations before cpu=100% free_ram_mb=6772 pg_sessions=157190 time_wait_5434=80
+2026-12-31T21:59:51Z run=dk2-pg-integrations after cpu=100% free_ram_mb=6916 pg_sessions=157214 time_wait_5434=97

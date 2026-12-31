@@ -1,0 +1,44 @@
+{
+  "catalog_integrity_sha256": "118155c03887d12d04184526018bf8020f7a124ceb513b39ec2c025e0c826268",
+  "code_sha": "878edcfddc5cf5fdff3d91b46d9d438fcfb1c3dc",
+  "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN taken from the INTERGRAX_POSTGRESQL_DSN environment variable (never recorded); PostgreSQL server version declared, not detected; ACTUAL RUN ENVIRONMENT NOT DECLARED (the harness does not detect it; the locked profile is only claimed, not verified; set DIST_SCALE_X_ACTUAL_ENV_LABEL for any other environment); P3 envelope DIST-SCALE-X-ENVELOPE-P3-v1; local HTTP loopback; ENVELOPE_ONLY; NOT_LOCKED",
+  "qualification_phase": "P3",
+  "records": [
+    {
+      "code_sha": "878edcfddc5cf5fdff3d91b46d9d438fcfb1c3dc",
+      "container_service_versions": [],
+      "correctness_violations": [],
+      "dimension_ids": [
+        "A",
+        "E"
+      ],
+      "disposition": "PASS",
+      "duration_seconds": 180.0,
+      "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN taken from the INTERGRAX_POSTGRESQL_DSN environment variable (never recorded); PostgreSQL server version declared, not detected; ACTUAL RUN ENVIRONMENT NOT DECLARED (the harness does not detect it; the locked profile is only claimed, not verified; set DIST_SCALE_X_ACTUAL_ENV_LABEL for any other environment); P3 envelope DIST-SCALE-X-ENVELOPE-P3-v1; local HTTP loopback; ENVELOPE_ONLY; NOT_LOCKED",
+      "fault_description": "ok",
+      "historical_reconciliation": null,
+      "mandatory_fields_complete": true,
+      "metrics": {
+        "error_rate": null,
+        "extra": {
+          "http_requests": 0.0,
+          "logical_failure": 0.0,
+          "logical_success": 1554.0,
+          "physical_attempts": 1554.0
+        },
+        "max_queue_depth": null,
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "retry_amplification_factor": 1.0,
+        "throughput_per_sec": 8.633333333333333
+      },
+      "performance_threshold_metric_ids": [],
+      "record_id": "wl04-ok-aaa5918fc46f-ok",
+      "topology_description": "P3 WL-4 HTTP; fault_mode=ok; duration_s=180.0; invoker=RuntimeToolInvoker+declarative; loopback=127.0.0.1",
+      "workload_id": "WL-4"
+    }
+  ],
+  "run_id": "wl04-ok-aaa5918fc46f",
+  "schema_version": 1,
+  "topology_description": "P3 WL-4 HTTP; fault_mode=ok; duration_s=180.0; invoker=RuntimeToolInvoker+declarative; loopback=127.0.0.1"
+}
