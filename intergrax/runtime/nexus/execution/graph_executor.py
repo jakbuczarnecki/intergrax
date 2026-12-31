@@ -1781,6 +1781,15 @@ class GraphExecutor:
             node_id=node.node_id,
         )
 
+    def has_unsettled_effect(self, task: Task, node: ExecutionNode) -> bool:
+        """Whether running ``node`` again could repeat an external effect that may already have happened."""
+        if UNKNOWN_EFFECT_NODE_KEY in node.metadata:
+            return True
+        agent_ids = {agent_id for agent_id, _ in node.metadata.get(_ATTEMPT_TOOLS_NODE_KEY, [])}
+        if node.agent_id:
+            agent_ids.add(node.agent_id)
+        return self._effect_unsettled(task, node, frozenset(agent_ids))
+
     def _effect_unsettled(self, task: Task, node: ExecutionNode, agent_ids: frozenset[str]) -> bool:
         """
         Whether an external effect of an earlier attempt may still be open.

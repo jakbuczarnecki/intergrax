@@ -4,13 +4,17 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 from intergrax.applications._shared.recovery_contract_wiring import (
     HostRecoveryCompositionError,
     HostRecoverySettings,
     compose_host_recovery,
 )
+from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.contracts.autonomous_work.obstacle_recovery import RecoveryStrategy
+from intergrax.contracts.execution_identity import mint_run_id
 from intergrax.contracts.execution_retry import (
     ExecutionFailureKind,
     ExecutionRetryEligibilityRequest,
@@ -21,8 +25,19 @@ from intergrax.contracts.resilience_policy import FailureClass
 from intergrax.runtime.execution.reliability.default_failure_classifier import resolve_obstacle
 from intergrax.runtime.execution.retry import service
 from intergrax.runtime.execution.retry.service import classify_retry_failure, select_execution_recovery
+from intergrax.runtime.execution.strategy_router import StrategyExecutionRouter
+from intergrax.runtime.human.pause import CONTROLLED_STOP_REASON_KEY
 from intergrax.runtime.nexus.errors.error_codes import RuntimeErrorCode
+from intergrax.runtime.nexus.nexus_loop import NexusLoop
+from intergrax.runtime.nexus.orchestration.graph_runner import NexusGraphRunner
 from intergrax.runtime.nexus.retry.coordinator import RetryCoordinator
+from intergrax.runtime.nexus.retry.retry_engine import RetryPolicy
+from intergrax.runtime.registry.agent_registry import AgentRegistry
+from intergrax.runtime.task.task import Task, TaskContext
+from intergrax.runtime.task.task_state import ControlledStopReason, TaskState
+from testing_support.root_execution import handle_task_in_root_execution
+
+from echo.echo_agent import EchoAgent
 
 pytestmark = pytest.mark.unit
 
@@ -116,3 +131,52 @@ def test_unconfigured_recovery_composes_nothing() -> None:
 def test_configured_but_unusable_recovery_is_refused(settings: HostRecoverySettings) -> None:
     with pytest.raises(HostRecoveryCompositionError):
         compose_host_recovery(settings, tenant_id="t")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("used_tools", "expected_retries"),
+    [(["payments.transfer"], 0), ([], 1)],
+    ids=["unsettled_effect", "no_effect"],
+)
+async def test_run_retry_never_repeats_a_step_whose_effect_may_have_happened(
+    monkeypatch: pytest.MonkeyPatch, used_tools: list[str], expected_retries: int
+) -> None:
+    admitted_retries: list[str] = []
+
+    def transition(self: NexusGraphRunner, task: Task, **_identity: object) -> None:
+        admitted_retries.append(task.task_id)
+
+    monkeypatch.setattr(NexusGraphRunner, "_transition_attempt_for_retry", transition)
+
+    async def execute(self: StrategyExecutionRouter, request: object) -> object:
+        agent_id = request.input.agent_id  # type: ignore[attr-defined]
+        return SimpleNamespace(
+            output=AgentExecutionResult(
+                agent_id=agent_id,
+                run_id=str(mint_run_id()),
+                status=AgentExecutionStatus.FAILED,
+                summary="",
+                errors=["boom"],
+                used_tools=list(used_tools),
+            )
+        )
+
+    monkeypatch.setattr(StrategyExecutionRouter, "execute", execute)
+    registry = AgentRegistry()
+    registry.register(EchoAgent())
+    loop = NexusLoop(registry, retry_policy=RetryPolicy(max_retries=0), max_run_retries=1, production_mode=False)
+    task = Task(
+        tenant_id="t1",
+        user_id="u1",
+        message="hello",
+        metadata={"workspace_id": "ws-test"},
+        context=TaskContext(capability="echo.basic"),
+    )
+
+    result = await handle_task_in_root_execution(loop, task)
+
+    assert result.state is TaskState.FAILED
+    assert len(admitted_retries) == expected_retries
+    stopped = task.metadata.get(CONTROLLED_STOP_REASON_KEY) == ControlledStopReason.AWAITING_RECONCILIATION.value
+    assert stopped is bool(used_tools)

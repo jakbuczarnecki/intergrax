@@ -74,3 +74,9 @@ and neither identical-failure nor the progress verdict.
 Run `tests/unit/runtime/execution/test_iis_w6_02_recovery_selection.py`,
 `test_iis_w6_01_obstacle_classes.py`, the retry coordinator tests, the NPSC-5E retry tests,
 type check and the TYP ratchet.
+
+## Run retry and unsettled effects
+
+IMPLEMENTED: the whole-run retry refuses when a failed node has an effect that may already have happened (`GraphExecutor.has_unsettled_effect`: unknown effect, tool without a side-effect-free declaration, uncertain compensation job) and records `awaiting_reconciliation`.
+
+Open: the whole-run retry itself cannot complete through `NexusLoop`: `rebind_active_attempt_for_retry` clears the ExecutionId and publishing the retry-started event requires one.
