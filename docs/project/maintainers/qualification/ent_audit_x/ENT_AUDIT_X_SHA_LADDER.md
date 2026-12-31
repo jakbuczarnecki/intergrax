@@ -75,6 +75,8 @@
 | B6_ACCEPTANCE_PUBLICATION_SHA | `79a157bd00b5ea55fa9da06b5a48dde49145d771` | AFS-W5-11 cycle: merge of PR #2149, IIAC certifier publication `PASS_SCOPED` @ `iiac_evidence/ENT-AUDIT-X/certification/w5_11_38db015/` (certifier `4518a427…`), adopting the audit publication `26fda4a48` (PR #2148, auditor `9e846b32…`); the earlier row `add6a6ce...` is historical for this cycle |
 | ACCEPTED_BASELINE_SHA | `38db01540ecb797108ae6d9a054f23205f96f675` | AFS-W5-11 cycle: OD-ENT-01 delegated promotion (`operator_decisions/OD_ENT_01_AFS_W5_11.json`, delegation `DELEGATION_ENT_OD_ENT_01_AFS_W5_11.md@20babb0c9`) of candidate `38db01540ecb797108ae6d9a054f23205f96f675` (candidate_baseline_sha, digest `81c2635e...`) via `iiac_baseline_promotion.py`; the earlier accepted baseline `480550d8...` is archived (`baselines/ENTERPRISE_AUDIT_BASELINE.480550d8.archived.json`) |
 
+AFS-W8-02 post-freeze cycle: no table rows for this cycle yet. All four role rows (test execution, evidence publication, B6 acceptance, accepted baseline) are added in the promotion-preparation commit; until then the AFS-W5-11 rows above stay in force. Run and evidence: TES = M3 `af686cd497310f2133eae49caac86428a2a77546`, published by PR #2439 as `01b6ee2afcd041b950943c9cfc015b82d72c1028` (`arch_freeze_program/w8_records/AFS_W8_02_CERTIFYING_RUN_RECORD.md`).
+
 ## Lineage rules
 
 1. Do **not** rewrite historical SHAs; append new rows for each documentation or evidence publication commit.

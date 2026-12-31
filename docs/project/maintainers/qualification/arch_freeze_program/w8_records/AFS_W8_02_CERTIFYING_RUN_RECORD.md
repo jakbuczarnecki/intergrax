@@ -116,3 +116,10 @@ Checked at `01c33f3314d1babc43d091be83dedcfc034a30eb`, this publication merged w
 - Pre-flight: the orchestrator reports that it waived an idle pytest process of another project (PID 13080). This is the
   orchestrator's decision; the recorder did not observe the process.
 - DF-275: the FREEZE stage of this run finished in 2089.9 s on the certifying machine.
+
+## Note 2026-12-31: ENT-AUDIT-X ladder rows (AFS-W8-02-P469)
+
+Added after this record: `ENT_AUDIT_X_SHA_LADDER.md` holds a prose note for this cycle and still no table row.
+All four role rows are added in the promotion-preparation commit. A TES or evidence publication row added earlier
+would make `iiac_baseline_promotion.py` reject the promoted AFS-W5-11 record (ladder pin mismatch).
+No acceptance, promotion or status change.
