@@ -5,7 +5,7 @@ export function NotBuilt({ name }: { name: string }) {
   return (
     <section className="panel">
       <h1>{name} is not built yet</h1>
-      <p>This screen shows no data. Use the command line or an IDE door for this step.</p>
+      <p>This screen shows no data. Use an IDE over MCP or the API for this step.</p>
     </section>
   );
 }

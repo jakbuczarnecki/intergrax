@@ -1,0 +1,311 @@
+// SCR-05 Design: a property form over the design. A person says which platform part, if any, meets each need; the
+// service resolves those claims against the capability catalog and publishes a design version. No free wiring.
+import { Button } from "../../components/Button";
+import { Field } from "../../components/Field";
+import { useDraft } from "../common-c/drafts";
+import type { Blueprint, Resolution, Specification } from "../common-c/types";
+import type { Schemas } from "../shared/api";
+import { useAction, useScope } from "../shared/hooks";
+import { ActionFeedback, Tech } from "../shared/parts";
+
+type How = "" | Schemas["CapabilityClaim"]["resolution"];
+type Kind = "" | Schemas["CapabilityKind"];
+type Stage = Schemas["BlueprintAgent"]["lifecycle_state"];
+type Effect = Schemas["AllowedTool"]["side_effect"];
+
+interface Claim {
+  how: How;
+  kind: Kind;
+  name: string;
+  source: string;
+  settings: string;
+  evidence: string | null;
+}
+
+interface Agent {
+  id: string;
+  role: string;
+  stage: Stage;
+}
+
+interface Tool {
+  id: string;
+  effect: Effect;
+}
+
+interface Form {
+  claims: Record<string, Claim>;
+  agents: Agent[];
+  tools: Tool[];
+}
+
+const NONE: Claim = { how: "", kind: "", name: "", source: "", settings: "", evidence: null };
+
+const HOW = [
+  ["NEW_REQUIRED", "New code has to be written"],
+  ["REUSE_AS_IS", "Use an existing part as it is"],
+  ["REUSE_WITH_CONFIGURATION", "Use an existing part with settings"],
+  ["EXTEND", "Extend an existing part"],
+] as const;
+
+/** Every need of the summary, in its own words. */
+function needs(specification: Specification): [string, string][] {
+  const { latency_p95_target_ms: latency, volume_per_day: volume } = specification.non_functional;
+  return [
+    ...specification.business_rules.map((item): [string, string] => [item.rule_id, item.statement]),
+    ...specification.decision_points.map((item): [string, string] => [item.decision_id, item.description]),
+    ...specification.integrations_required.map((item): [string, string] => [item.integration_id, item.purpose]),
+    ...specification.inputs.map((item): [string, string] => [item.input_id, item.description]),
+    ...specification.outputs.map((item): [string, string] => [item.output_id, item.description]),
+    ...specification.acceptance_criteria.map((item): [string, string] => [item.criterion_id, item.statement]),
+    ...(latency === null || latency === undefined ? [] : [["nfr:latency", `Answer within ${latency} ms`] as [string, string]]),
+    ...(volume === null || volume === undefined ? [] : [["nfr:volume", `Handle ${volume} cases per day`] as [string, string]]),
+  ];
+}
+
+/** A later version starts from what the previous design and its capability report say; a first one from nothing. */
+function start(previous: { blueprint: Blueprint; report: Resolution } | null): Form {
+  if (!previous) {
+    return { claims: {}, agents: [], tools: [] };
+  }
+  const { blueprint, report } = previous;
+  const claims: Record<string, Claim> = {};
+  for (const row of report.resolutions) {
+    if (row.resolution === "UNRESOLVED") {
+      continue;
+    }
+    const [kind = "", source = "", ...name] = row.capability_id?.split(":") ?? [];
+    claims[row.requirement_id] = {
+      how: row.resolution as How,
+      kind: kind as Kind,
+      source,
+      name: name.join(":"),
+      settings:
+        blueprint.capability_bindings.find((item) => item.requirement_id === row.requirement_id)?.configuration_ref ?? "",
+      evidence: row.evidence_ref,
+    };
+  }
+  return {
+    claims,
+    agents: blueprint.agents.map((item) => ({ id: item.agent_id, role: item.role, stage: item.lifecycle_state })),
+    tools: blueprint.tool_allowlist.map((item) => ({ id: item.tool_id, effect: item.side_effect })),
+  };
+}
+
+const reuses = (claim: Claim) => claim.how !== "" && claim.how !== "NEW_REQUIRED";
+
+function claimBody(requirement: string, claim: Claim): Schemas["CapabilityClaim"] {
+  const reused = reuses(claim);
+  return {
+    requirement_id: requirement,
+    resolution: claim.how as Schemas["CapabilityClaim"]["resolution"],
+    kind: reused && claim.kind ? claim.kind : null,
+    logical_id: reused ? claim.name.trim() || null : null,
+    source_id: reused ? claim.source.trim() || null : null,
+    evidence_ref: claim.evidence,
+  };
+}
+
+function TextField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  return (
+    <Field label={label}>
+      {(control) => <input {...control} type="text" value={value} onChange={(event) => onChange(event.target.value)} />}
+    </Field>
+  );
+}
+
+function Select({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: readonly (readonly [string, string])[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <Field label={label}>
+      {(control) => (
+        <select {...control} value={value} onChange={(event) => onChange(event.target.value)}>
+          {options.map(([key, text]) => (
+            <option key={key} value={key}>
+              {text}
+            </option>
+          ))}
+        </select>
+      )}
+    </Field>
+  );
+}
+
+export function Compose({
+  scenarioId,
+  specification,
+  previous,
+  onPublished,
+}: {
+  scenarioId: string;
+  specification: Specification;
+  previous: { blueprint: Blueprint; report: Resolution } | null;
+  onPublished: () => void;
+}) {
+  const scope = useScope(scenarioId);
+  const version = previous?.blueprint.version ?? 0;
+  const [form, setForm, forget] = useDraft<Form>(`compose ${scenarioId} ${version}`, start(previous), { unsaved: true });
+  const action = useAction();
+  const rows = needs(specification);
+  const claim = (id: string) => form.claims[id] ?? NONE;
+  const change = (id: string, next: Partial<Claim>) =>
+    setForm({ ...form, claims: { ...form.claims, [id]: { ...claim(id), ...next } } });
+  const unnamed = rows.some(([id]) => reuses(claim(id)) && !(claim(id).kind && claim(id).name.trim()));
+  const unfinished =
+    form.agents.some((item) => !item.id.trim() || !item.role.trim()) || form.tools.some((item) => !item.id.trim());
+
+  return (
+    <section aria-label="Compose the design">
+      <h2>{previous ? "Make a new design version" : "Compose the design"}</h2>
+      <p>
+        Say for each need how the platform meets it. A need you leave undecided stays unresolved in the capability report;
+        Studio claims nothing for you. Publishing needs at least one existing part, and the new version needs its own
+        approval.
+      </p>
+      {rows.map(([id, text]) => (
+        <fieldset key={id}>
+          <legend className="user-text">{text}</legend>
+          <Select
+            label={`How is it met: ${text}`}
+            value={claim(id).how}
+            options={[["", "Not decided"], ...HOW]}
+            onChange={(how) => change(id, { how: how as How })}
+          />
+          {reuses(claim(id)) ? (
+            <>
+              <Select
+                label={`Kind of part: ${text}`}
+                value={claim(id).kind}
+                options={[
+                  ["", "Choose"],
+                  ["agent", "Agent"],
+                  ["skill", "Skill"],
+                  ["tool", "Tool"],
+                ]}
+                onChange={(kind) => change(id, { kind: kind as Kind })}
+              />
+              <TextField label={`Name of the part: ${text}`} value={claim(id).name} onChange={(name) => change(id, { name })} />
+              <TextField
+                label={`Source of the part (only if several offer it): ${text}`}
+                value={claim(id).source}
+                onChange={(source) => change(id, { source })}
+              />
+              {claim(id).how === "REUSE_WITH_CONFIGURATION" ? (
+                <TextField
+                  label={`Settings reference: ${text}`}
+                  value={claim(id).settings}
+                  onChange={(settings) => change(id, { settings })}
+                />
+              ) : null}
+            </>
+          ) : null}
+          <Tech>
+            <p>
+              Requirement <code>{id}</code>
+            </p>
+          </Tech>
+        </fieldset>
+      ))}
+
+      <h3>Agents</h3>
+      {form.agents.map((agent, index) => {
+        const set = (next: Partial<Agent>) =>
+          setForm({ ...form, agents: form.agents.map((item, at) => (at === index ? { ...item, ...next } : item)) });
+        return (
+          <fieldset key={index}>
+            <legend>Agent {index + 1}</legend>
+            <TextField label={`Agent ${index + 1}: ID`} value={agent.id} onChange={(id) => set({ id })} />
+            <TextField label={`Agent ${index + 1}: what it does`} value={agent.role} onChange={(role) => set({ role })} />
+            <Select
+              label={`Agent ${index + 1}: maturity`}
+              value={agent.stage}
+              options={["experimental", "development", "candidate", "staging"].map((item) => [item, item] as const)}
+              onChange={(stage) => set({ stage: stage as Stage })}
+            />
+            <Button onClick={() => setForm({ ...form, agents: form.agents.filter((_, at) => at !== index) })}>
+              Remove agent {index + 1}
+            </Button>
+          </fieldset>
+        );
+      })}
+      <Button onClick={() => setForm({ ...form, agents: [...form.agents, { id: "", role: "", stage: "experimental" }] })}>
+        Add an agent
+      </Button>
+
+      <h3>Tools the design may use</h3>
+      {form.tools.map((tool, index) => {
+        const set = (next: Partial<Tool>) =>
+          setForm({ ...form, tools: form.tools.map((item, at) => (at === index ? { ...item, ...next } : item)) });
+        return (
+          <fieldset key={index}>
+            <legend>Tool {index + 1}</legend>
+            <TextField label={`Tool ${index + 1}: ID`} value={tool.id} onChange={(id) => set({ id })} />
+            <Select
+              label={`Tool ${index + 1}: effect`}
+              value={tool.effect}
+              options={[
+                ["NONE", "Changes nothing and reads nothing outside"],
+                ["READ", "Reads"],
+                ["WRITE", "Writes"],
+              ]}
+              onChange={(effect) => set({ effect: effect as Effect })}
+            />
+            <Button onClick={() => setForm({ ...form, tools: form.tools.filter((_, at) => at !== index) })}>
+              Remove tool {index + 1}
+            </Button>
+          </fieldset>
+        );
+      })}
+      <Button onClick={() => setForm({ ...form, tools: [...form.tools, { id: "", effect: "NONE" }] })}>Add a tool</Button>
+      <p className="muted">
+        A tool is named by the full ID of a part the design uses, as the Design view lists it under Platform parts used.
+      </p>
+
+      <Button
+        authority="L1"
+        disabledReason={
+          unnamed ? "Give the kind and name of every existing part." : unfinished ? "Complete or remove the empty rows." : undefined
+        }
+        onClick={() =>
+          action.run(async () => {
+            const { record } = await scope.client.call(
+              "store_blueprint",
+              {
+                workspace_id: scope.workspace,
+                scenario_id: scenarioId,
+                claims: rows.filter(([id]) => claim(id).how).map(([id]) => claimBody(id, claim(id))),
+                agents: form.agents.map((item) => ({
+                  agent_id: item.id.trim(),
+                  role: item.role.trim(),
+                  lifecycle_state: item.stage,
+                })),
+                tools: form.tools.map((item) => ({ tool_id: item.id.trim(), side_effect: item.effect })),
+                configuration_refs: Object.fromEntries(
+                  rows
+                    .filter(([id]) => claim(id).how === "REUSE_WITH_CONFIGURATION" && claim(id).settings.trim())
+                    .map(([id]) => [id, claim(id).settings.trim()]),
+                ),
+              },
+              { workspace: scope.workspace },
+            );
+            forget();
+            onPublished();
+            return `Design version ${record.version} is published. It needs approval.`;
+          })
+        }
+      >
+        Publish the design version
+      </Button>
+      <ActionFeedback action={action} />
+    </section>
+  );
+}

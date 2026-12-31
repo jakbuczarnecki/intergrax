@@ -78,11 +78,13 @@ describe, discover, understand, design, configure, approve, build, test, run, pr
 for the scenario list, the approval inbox and one approval, the catalog, and per scenario the
 dossier, the timeline and the mission cockpit.
 
-Not in the client: Help says that it is not built. In the panel beside each step only the version
+The browser walks the steps with its own forms: a design is composed and published, the test plan is
+made and an approved design is submitted for building. In the panel beside each step only the version
 named by the link is shown (no explanations, validation issues or evidence), and the stepper shows no
-step status. These operations have no form and are started over MCP, the API or the command line; the
-result is then shown on the screens: storing a mission and a design, planning the tests, submitting a
-build job, recording an iteration and evaluating a run.
+step status. These operations have no form and are started by an IDE over MCP or by the API (the
+command line refuses them); the result is then shown on the screens: storing a mission, recording an
+iteration, recording an autonomy grant (by a person) and evaluating a recorded run, which needs the
+locked acceptance cases that the service does not give out.
 Node `^22.13` or `^24`; packages come from the public npm registry into `web/node_modules`.
 
 ```bash

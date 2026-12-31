@@ -1,7 +1,8 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Schemas } from "../shared/api";
-import { artifact, artifacts, button, click, digest, installDom, notPermitted, renderSignedIn } from "../testHarness";
+import { artifact, artifacts, button, click, digest, installDom, notPermitted, refuse, renderSignedIn } from "../testHarness";
+import { approvedDesign, caller } from "../buildPath.fixtures";
 import { Build } from "./Build";
 
 installDom();
@@ -70,7 +71,7 @@ describe("Build", () => {
   it("does not offer to run a failed job again and says what to do", async () => {
     renderSignedIn(<Build scenarioId="REF-1" />, { list_artifacts: listed, show_job: () => job });
 
-    expect(await screen.findByText(/^This job has ended\. To build again, submit the approved blueprint/)).toBeTruthy();
+    expect(await screen.findByText(/^This job has ended\. To build again, submit the approved design/)).toBeTruthy();
     expect(button("Run this job").getAttribute("aria-disabled")).toBe("true");
   });
 
@@ -85,5 +86,56 @@ describe("Build", () => {
     click("Run this job");
 
     expect(await screen.findByText("You may not do this here.")).toBeTruthy();
+  });
+});
+
+describe("Submitting an approved design", () => {
+  it("shows what is sent and submits it in the name of the person, the same on a retry", async () => {
+    const calls = renderSignedIn(
+      <Build scenarioId="REF-1" />,
+      approvedDesign(false, {
+        canonicalize: () => ({}),
+        submit_engineering: () => refuse("sfx.port.unavailable", "Not reachable.", 503),
+      }),
+    );
+    expect(await screen.findByText(/approved by maria/)).toBeTruthy();
+    const sent = () => calls.filter((call) => call.operation === "submit_engineering").map((call) => call.body);
+    for (const count of [1, 2]) {
+      click("Submit for building");
+      await waitFor(() => expect(sent()).toHaveLength(count));
+      await screen.findByText("Not reachable.");
+    }
+
+    expect(sent()[1]).toEqual(sent()[0]);
+    expect(sent()[0]?.["request"]).toMatchObject({
+      approval_ref: "bind-1",
+      mode: "DETERMINISTIC_SCAFFOLD",
+      created_by: caller,
+      blueprint_digest: digest("6"),
+      canonical_digest: digest("9"),
+      sef_intent_draft: null,
+    });
+    expect(button(/^Prepare an engineering draft/).getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("shows the prepared draft before it can be sent", async () => {
+    const calls = renderSignedIn(
+      <Build scenarioId="REF-1" />,
+      approvedDesign(true, {
+        canonicalize: () => ({}),
+        prepare_engineering_draft: () => ({ text_untrusted: "Build the invoice matcher." }),
+        submit_agentic_handoff: () => ({}),
+      }),
+    );
+    await screen.findByText(/approved by maria/);
+
+    click(/^Prepare an engineering draft/);
+    expect(await screen.findByText("Build the invoice matcher.")).toBeTruthy();
+    expect(calls.some((call) => call.operation === "submit_agentic_handoff")).toBe(false);
+    click(/^Submit this draft/);
+
+    await waitFor(() => expect(calls.some((call) => call.operation === "submit_agentic_handoff")).toBe(true));
+    const body = calls.find((call) => call.operation === "submit_agentic_handoff")?.body;
+    expect(body?.["request"]).toMatchObject({ mode: "AGENTIC_ENGINEERING", created_by: caller });
   });
 });

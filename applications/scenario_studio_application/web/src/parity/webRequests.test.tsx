@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import schema from "../api/schema.gen.ts?raw";
+import { approvedDesign } from "../screens/buildPath.fixtures";
 import { open, discovery, ref, scenarioHost, summary } from "../screens/common-c/testing/host";
 import { digest, installDom, recordedRun, store, typeRunIds } from "../screens/testHarness";
 
@@ -176,6 +177,69 @@ describe("the requests of the web", () => {
     visit("/scenarios/inv/configure", scenarioHost(undefined));
     await press("Save connections");
     await sent("store_integration_plan");
+  });
+
+  it("skips a question of the interview", async () => {
+    const view = () => ({
+      scenario_id: "inv",
+      discovery_ref: ref("discovery", 2, "b"),
+      completeness_bp: 6250,
+      next_question_id: "q-1",
+      next_question_text: "Who receives the invoices?",
+      open_questions: [],
+      open_assumptions: [],
+    });
+    const turn = () => ({ discovery, next_question_id: null, next_question_text: null });
+    visit("/scenarios/inv/discover", scenarioHost(["problem-statement", "discovery"], { read_interview: view, discovery_turn: turn }));
+    await press("Skip this question");
+    await waitFor(() =>
+      expect(captured.some((item) => item.operation === "discovery_turn" && (item.body as { answer: unknown }).answer === null &&
+        (item.body as { action: string }).action === "ANSWER")).toBe(true),
+    );
+  });
+
+  it("composes a design", async () => {
+    visit("/scenarios/inv/design", scenarioHost(undefined, { store_blueprint: () => ({ version: 2 }) }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add an agent" }, { timeout: 5000 }));
+    await fill("Agent 1: ID", "matcher");
+    await fill("Agent 1: what it does", "matches");
+    fireEvent.click(screen.getByRole("button", { name: "Add a tool" }));
+    await fill("Tool 1: ID", "rules.engine");
+    await fill("Kind of part: Unknown supplier is rejected", "tool");
+    await fill("Name of the part: Unknown supplier is rejected", "rules.engine");
+    await press("Publish the design version");
+    await sent("store_blueprint");
+  });
+
+  it("plans the tests and submits an approved design", async () => {
+    visit("/scenarios/REF-1/test", approvedDesign(false, { plan_tests: () => ({}) }));
+    for (const [title, kind] of [
+      ["Main case", "POSITIVE"],
+      ["Refused case", "NEGATIVE"],
+    ] as const) {
+      await fill(`${title}: kind of case`, kind);
+      await fill(`${title}: what happens`, "An invoice");
+      await fill(`${title}: what must come out`, "Routed");
+    }
+    await press("Make the test plan");
+    await sent("plan_tests");
+
+    const host = () =>
+      approvedDesign(true, {
+        canonicalize: () => ({}),
+        submit_engineering: () => ({}),
+        prepare_engineering_draft: () => ({
+          text_untrusted: "Build it.",
+        }),
+        submit_agentic_handoff: () => ({}),
+      });
+    visit("/scenarios/REF-1/build", host());
+    await press("Submit for building");
+    await sent("submit_engineering");
+    visit("/scenarios/REF-1/build", host());
+    await press("Prepare an engineering draft");
+    await press("Submit this draft");
+    await sent("submit_agentic_handoff");
   });
 
   it("approves and rejects a design", async () => {
@@ -372,6 +436,26 @@ describe("the requests of the web", () => {
     fireEvent.click(screen.getByRole("checkbox"));
     await press("Approve version 1");
     await sent("dossier_export");
+
+    // The request of a dossier with a run, an engineering job, connections and a qualification.
+    const filled = store({
+      "sfx:REF-1:lifecycle": { engineering_job_ref: ref("engineering-job", 1, "3") },
+      "sfx:REF-1:blueprint": blueprint,
+      "sfx:REF-1:integration-plan": { ...ref("integration-plan", 1, "4"), schema_version: "sfx.integration_setup_plan.v1" },
+      "sfx:REF-1:qualification": { ...ref("qualification", 1, "5"), schema_version: "sfx.qualification_record.v1", implementer: anna, verifier: null, checks: [], qualification_level: "SANDBOX", verdict: "PASS" },
+      "sfx:REF-1:admission-dossier": null,
+    });
+    visit("/scenarios/REF-1/dossier", {
+      ...filled,
+      run_report: () => ({ artifact_id: "sfx:REF-1:run-report", version: 1, evidence_refs: [] }),
+      dossier_assemble: () => ({ dossier: null, missing: [] }),
+    });
+    await screen.findByLabelText("Mission ID", {}, { timeout: 5000 });
+    typeRunIds();
+    await press("Assemble");
+    await waitFor(() =>
+      expect(captured.some((item) => item.operation === "dossier_assemble" && (item.body as { run_id: unknown }).run_id === "run-1")).toBe(true),
+    );
 
     visit("/scenarios/REF-1/timeline", scenarioD());
     await sent("lifecycle_read");

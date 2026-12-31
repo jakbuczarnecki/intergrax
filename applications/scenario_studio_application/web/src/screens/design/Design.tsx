@@ -11,6 +11,7 @@ import { useScenario } from "../common-c/scenario";
 import type { Blueprint, Resolution, Specification } from "../common-c/types";
 import { useLoad } from "../common-c/useLoad";
 import { levelWords } from "../common-c/words";
+import { Compose } from "./Compose";
 import { buildModel, type Group } from "./model";
 
 const LANES = [
@@ -79,12 +80,14 @@ export function Design() {
   const load = useCallback(async () => {
     const found = artifacts ?? [];
     const blueprint = await readLatest<Blueprint>(door, scenarioId, found, "blueprint");
+    const summary = await readLatest<Specification>(door, scenarioId, found, "specification");
     if (!blueprint) {
-      return { design: null };
+      return { summary, design: null };
     }
     const spec = blueprint.specification_ref;
     const report = blueprint.resolution_report_ref;
     return {
+      summary,
       design: {
         blueprint,
         specification: await readVersion<Specification>(door, scenarioId, spec.artifact_id, spec.version),
@@ -104,14 +107,25 @@ export function Design() {
         <Ready load={scenario} label="the scenario">
           {() => (
             <Ready load={records} label="the design">
-              {({ design }) => {
+              {({ summary, design }) => {
+                const compose = summary ? (
+                  <Compose
+                    scenarioId={scenarioId}
+                    specification={summary}
+                    previous={design}
+                    key="compose"
+                    onPublished={scenario.reload}
+                  />
+                ) : null;
                 if (!design) {
                   return (
-                    <p>
-                      There is no design yet. A design is composed from the summary and from claims about which platform
-                      parts meet each need. Studio cannot propose those claims; compose it in the command line or the IDE.{" "}
-                      <Link to={stepPath(scenarioId, "understand")}>Check the summary</Link>
-                    </p>
+                    <>
+                      <p>
+                        There is no design yet. A design is composed from the summary and from what you say about which
+                        platform parts meet each need. <Link to={stepPath(scenarioId, "understand")}>Check the summary</Link>
+                      </p>
+                      {compose}
+                    </>
                   );
                 }
                 const { blueprint, specification, report, newerSummary } = design;
@@ -144,8 +158,8 @@ export function Design() {
                     </fieldset>
                     {view === "canvas" ? <Canvas model={model} /> : <List model={model} />}
                     <p>
-                      To change the design, <Link to={stepPath(scenarioId, "understand")}>correct the summary</Link>;
-                      then compose the design again in the command line or the IDE.
+                      To change the design, publish a new version below. If the need itself is wrong,{" "}
+                      <Link to={stepPath(scenarioId, "understand")}>correct the summary</Link> first.
                     </p>
                     <details>
                       <summary>Technical details</summary>
@@ -161,6 +175,7 @@ export function Design() {
                       </p>
                       <p>Requirement IDs: {model.flatMap((group) => group.nodes.map((node) => node.id)).join(", ")}</p>
                     </details>
+                    {compose}
                   </>
                 );
               }}

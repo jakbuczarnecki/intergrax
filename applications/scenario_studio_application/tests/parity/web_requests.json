@@ -56,6 +56,68 @@
     }
   },
   {
+    "operation": "canonicalize",
+    "method": "POST",
+    "path": "/v1/sfx/canonicalize?workspace=workspace-a",
+    "body": {
+      "approval_ref": "bind-1",
+      "artifact_id": "sfx:REF-1:handoff-mjwaid1k",
+      "blueprint_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+      "blueprint_ref": {
+        "artifact_id": "sfx:REF-1:blueprint",
+        "canonical_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "schema_id": "sfx.scenario_blueprint.v1",
+        "version": 1
+      },
+      "created_at": "2026-01-02T03:04:05.000Z",
+      "created_by": {
+        "actor_kind": "HUMAN",
+        "principal_id": "anna"
+      },
+      "mode": "AGENTIC_ENGINEERING",
+      "scenario_id": "REF-1",
+      "schema_version": "sfx.engineering_handoff_request.v1",
+      "sef_intent_draft": {
+        "text_untrusted": "Build it."
+      },
+      "tenant_id": "tenant-1",
+      "version": 1,
+      "work_item_id": "work-1",
+      "workspace_id": "workspace-a",
+      "workspace_path": "applications/invoices_scenario/"
+    }
+  },
+  {
+    "operation": "canonicalize",
+    "method": "POST",
+    "path": "/v1/sfx/canonicalize?workspace=workspace-a",
+    "body": {
+      "approval_ref": "bind-1",
+      "artifact_id": "sfx:REF-1:handoff-mjwaid1k",
+      "blueprint_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+      "blueprint_ref": {
+        "artifact_id": "sfx:REF-1:blueprint",
+        "canonical_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "schema_id": "sfx.scenario_blueprint.v1",
+        "version": 1
+      },
+      "created_at": "2026-01-02T03:04:05.000Z",
+      "created_by": {
+        "actor_kind": "HUMAN",
+        "principal_id": "anna"
+      },
+      "mode": "DETERMINISTIC_SCAFFOLD",
+      "scenario_id": "REF-1",
+      "schema_version": "sfx.engineering_handoff_request.v1",
+      "sef_intent_draft": null,
+      "tenant_id": "tenant-1",
+      "version": 1,
+      "work_item_id": "work-1",
+      "workspace_id": "workspace-a",
+      "workspace_path": "applications/invoices_scenario/"
+    }
+  },
+  {
     "operation": "catalog_list",
     "method": "POST",
     "path": "/v1/sfx/catalog_list?workspace=workspace-a",
@@ -168,10 +230,64 @@
     "method": "POST",
     "path": "/v1/sfx/discovery_turn?workspace=workspace-a",
     "body": {
+      "action": "ANSWER",
+      "answer": null,
+      "question_id": "q-1",
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "discovery_turn",
+    "method": "POST",
+    "path": "/v1/sfx/discovery_turn?workspace=workspace-a",
+    "body": {
       "action": "START",
       "answer": null,
       "question_id": null,
       "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "dossier_assemble",
+    "method": "POST",
+    "path": "/v1/sfx/dossier_assemble?workspace=workspace-a",
+    "body": {
+      "adversarial_result_refs": [],
+      "candidate_id": "candidate-1",
+      "engineering_job_ref": {
+        "artifact_id": "sfx:inv:engineering-job",
+        "canonical_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "schema_id": "sfx.engineering-job.v1",
+        "version": 1
+      },
+      "integration_plan_ref": {
+        "artifact_id": "sfx:inv:integration-plan",
+        "canonical_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+        "schema_id": "sfx.integration_setup_plan.v1",
+        "version": 1
+      },
+      "mission_id": "mission-1",
+      "qualification_record_refs": [
+        {
+          "artifact_id": "sfx:inv:qualification",
+          "canonical_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+          "schema_id": "sfx.qualification_record.v1",
+          "version": 1
+        }
+      ],
+      "report_refs": [
+        {
+          "artifact_id": "sfx:REF-1:run-report",
+          "canonical_digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+          "schema_id": "sfx.test.v1",
+          "version": 1
+        }
+      ],
+      "run_id": "run-1",
+      "scenario_id": "REF-1",
+      "schema_version": "sfx.dossier_request.v1",
       "workspace_id": "workspace-a"
     }
   },
@@ -491,6 +607,155 @@
     }
   },
   {
+    "operation": "plan_tests",
+    "method": "POST",
+    "path": "/v1/sfx/plan_tests?workspace=workspace-a",
+    "body": {
+      "approval_ref": "bind-1",
+      "planning": {
+        "acceptance_truth": {
+          "criteria": [
+            {
+              "adversarial_cases": [
+                {
+                  "case_id": "refused",
+                  "description": "An invoice",
+                  "expected_outcome": "Routed",
+                  "fixture_ref": null,
+                  "kind": "NEGATIVE"
+                }
+              ],
+              "criterion_id": "AC-1",
+              "oracle": {
+                "case_id": "main",
+                "description": "An invoice",
+                "expected_outcome": "Routed",
+                "fixture_ref": null,
+                "kind": "POSITIVE"
+              }
+            }
+          ],
+          "eval_suites": [],
+          "specification_ref": {
+            "artifact_id": "sfx:REF-1:specification",
+            "canonical_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+            "schema_id": "sfx.business_scenario_specification.v1",
+            "version": 1
+          }
+        },
+        "blueprint": {
+          "artifact_id": "sfx:REF-1:blueprint",
+          "canonical_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "schema_version": "sfx.scenario_blueprint.v1",
+          "specification_ref": {
+            "artifact_id": "sfx:REF-1:specification",
+            "canonical_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+            "schema_id": "sfx.business_scenario_specification.v1",
+            "version": 1
+          },
+          "tenant_id": "tenant-1",
+          "version": 1,
+          "work_item_id": "work-1",
+          "workspace_path": "applications/invoices_scenario/"
+        },
+        "created_at": "2026-01-02T03:04:05.000Z",
+        "created_by": {
+          "actor_kind": "HUMAN",
+          "principal_id": "anna"
+        },
+        "specification": {
+          "acceptance_criteria": [
+            {
+              "criterion_id": "AC-1",
+              "measured_by": "every case",
+              "statement": "Routed"
+            }
+          ],
+          "actors": [],
+          "artifact_id": "sfx:REF-1:specification",
+          "authority_level_requested": "L1",
+          "business_rules": [
+            {
+              "deterministic": true,
+              "rule_id": "R1",
+              "statement": "Over 5000 goes to a person"
+            }
+          ],
+          "canonical_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "created_at": "2026-01-02T03:04:05.000000Z",
+          "created_by": {
+            "actor_kind": "HUMAN",
+            "principal_id": "anna"
+          },
+          "decision_points": [
+            {
+              "decision_id": "D1",
+              "description": "Payment release",
+              "requires_human_approval": true
+            }
+          ],
+          "discovery_record_ref": {
+            "artifact_id": "sfx:REF-1:discovery",
+            "canonical_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+            "schema_id": "sfx.discovery_record.v1",
+            "version": 1
+          },
+          "field_provenance": {
+            "business_rules": "ANSWERED",
+            "decision_points": "INFERRED",
+            "objective": "MANUAL_EDIT"
+          },
+          "inputs": [],
+          "integrations_required": [],
+          "non_functional": {
+            "latency_p95_target_ms": null,
+            "volume_per_day": 40
+          },
+          "objective": "Route invoices",
+          "outputs": [],
+          "scenario_id": "REF-1",
+          "scenario_slug": "invoices",
+          "schema_version": "sfx.business_scenario_specification.v1",
+          "tenant_id": "tenant-1",
+          "title": "Invoice intake",
+          "version": 1,
+          "work_item_id": "work-1",
+          "workspace_id": "ws-1"
+        },
+        "version": 1
+      },
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "prepare_engineering_draft",
+    "method": "POST",
+    "path": "/v1/sfx/prepare_engineering_draft?workspace=workspace-a",
+    "body": {
+      "approval_ref": "bind-1",
+      "blueprint_ref": {
+        "artifact_id": "sfx:REF-1:blueprint",
+        "canonical_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "schema_id": "sfx.scenario_blueprint.v1",
+        "version": 1
+      },
+      "scenario_id": "REF-1",
+      "specification_ref": {
+        "artifact_id": "sfx:REF-1:specification",
+        "canonical_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "schema_id": "sfx.business_scenario_specification.v1",
+        "version": 1
+      },
+      "test_plan_ref": {
+        "artifact_id": "sfx:REF-1:test-plan",
+        "canonical_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+        "schema_id": "sfx.scenario_test_plan.v1",
+        "version": 1
+      },
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "preview_specification",
     "method": "POST",
     "path": "/v1/sfx/preview_specification?workspace=workspace-a",
@@ -519,7 +784,7 @@
     "method": "POST",
     "path": "/v1/sfx/read_approval_package?workspace=workspace-a",
     "body": {
-      "scenario_id": "inv",
+      "scenario_id": "REF-1",
       "version": 1,
       "workspace_id": "workspace-a"
     }
@@ -698,6 +963,39 @@
     }
   },
   {
+    "operation": "store_blueprint",
+    "method": "POST",
+    "path": "/v1/sfx/store_blueprint?workspace=workspace-a",
+    "body": {
+      "agents": [
+        {
+          "agent_id": "matcher",
+          "lifecycle_state": "experimental",
+          "role": "matches"
+        }
+      ],
+      "claims": [
+        {
+          "evidence_ref": null,
+          "kind": "tool",
+          "logical_id": "rules.engine",
+          "requirement_id": "BR-001",
+          "resolution": "REUSE_AS_IS",
+          "source_id": null
+        }
+      ],
+      "configuration_refs": {},
+      "scenario_id": "inv",
+      "tools": [
+        {
+          "side_effect": "NONE",
+          "tool_id": "rules.engine"
+        }
+      ],
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "store_integration_plan",
     "method": "POST",
     "path": "/v1/sfx/store_integration_plan?workspace=workspace-a",
@@ -748,6 +1046,88 @@
       },
       "scenario_id": "inv",
       "scenario_slug": "invoice_check",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "submit_agentic_handoff",
+    "method": "POST",
+    "path": "/v1/sfx/submit_agentic_handoff?workspace=workspace-a",
+    "body": {
+      "request": {
+        "approval_ref": "bind-1",
+        "artifact_id": "sfx:REF-1:handoff-mjwaid1k",
+        "blueprint_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "blueprint_ref": {
+          "artifact_id": "sfx:REF-1:blueprint",
+          "canonical_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "schema_id": "sfx.scenario_blueprint.v1",
+          "version": 1
+        },
+        "canonical_digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+        "created_at": "2026-01-02T03:04:05.000Z",
+        "created_by": {
+          "actor_kind": "HUMAN",
+          "principal_id": "anna"
+        },
+        "mode": "AGENTIC_ENGINEERING",
+        "scenario_id": "REF-1",
+        "schema_version": "sfx.engineering_handoff_request.v1",
+        "sef_intent_draft": {
+          "text_untrusted": "Build it."
+        },
+        "tenant_id": "tenant-1",
+        "version": 1,
+        "work_item_id": "work-1",
+        "workspace_id": "workspace-a",
+        "workspace_path": "applications/invoices_scenario/"
+      },
+      "specification_ref": {
+        "artifact_id": "sfx:REF-1:specification",
+        "canonical_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "schema_id": "sfx.business_scenario_specification.v1",
+        "version": 1
+      },
+      "test_plan_ref": {
+        "artifact_id": "sfx:REF-1:test-plan",
+        "canonical_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+        "schema_id": "sfx.scenario_test_plan.v1",
+        "version": 1
+      },
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "submit_engineering",
+    "method": "POST",
+    "path": "/v1/sfx/submit_engineering?workspace=workspace-a",
+    "body": {
+      "request": {
+        "approval_ref": "bind-1",
+        "artifact_id": "sfx:REF-1:handoff-mjwaid1k",
+        "blueprint_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "blueprint_ref": {
+          "artifact_id": "sfx:REF-1:blueprint",
+          "canonical_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "schema_id": "sfx.scenario_blueprint.v1",
+          "version": 1
+        },
+        "canonical_digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+        "created_at": "2026-01-02T03:04:05.000Z",
+        "created_by": {
+          "actor_kind": "HUMAN",
+          "principal_id": "anna"
+        },
+        "mode": "DETERMINISTIC_SCAFFOLD",
+        "scenario_id": "REF-1",
+        "schema_version": "sfx.engineering_handoff_request.v1",
+        "sef_intent_draft": null,
+        "tenant_id": "tenant-1",
+        "version": 1,
+        "work_item_id": "work-1",
+        "workspace_id": "workspace-a",
+        "workspace_path": "applications/invoices_scenario/"
+      },
       "workspace_id": "workspace-a"
     }
   },
