@@ -89,7 +89,9 @@ from intergrax.runtime.architecture.multi_agent_coordination import Coordination
 from intergrax.runtime.cancellation.coordinator import CancellationCoordinator
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
-from intergrax.runtime.execution.active_execution_budget import peek_active_execution_budget
+from intergrax.runtime.execution.active_execution_budget import (
+    peek_active_remaining_run_budget,
+)
 from intergrax.runtime.execution.active_execution_resume import (
     peek_active_execution_resume_plan,
 )
@@ -1182,14 +1184,13 @@ class GraphExecutor:
             delta = None if node is None else admitted_plan_revision(execution)
             if node is None or delta is None or CancellationCoordinator.is_requested(task.metadata):
                 continue
-            budget = peek_active_execution_budget()
             application, accepted = apply_plan_revision(
                 graph,
                 PlanRevisionContext.from_metadata(task.metadata.get(PLAN_REVISION_CONTEXT_METADATA_KEY)),
                 delta,
                 registry=self._registry,
                 requested_by=execution.agent_id,
-                remaining_budget=None if budget is None else budget.ledger.snapshot_root_available(),
+                remaining_budget=peek_active_remaining_run_budget(),
             )
             record = application.record
             if accepted is not None:

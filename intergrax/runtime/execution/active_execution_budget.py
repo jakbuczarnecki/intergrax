@@ -8,14 +8,14 @@ import time
 from contextvars import ContextVar, Token
 from dataclasses import dataclass
 
+from intergrax.contracts.execution_deadline.projection import ExecutionDeadlineProjection
 from intergrax.contracts.execution_identity import ExecutionId
-from intergrax.runtime.execution.budget.wall_time_checkpoint import reset_wall_time_accounting
 from intergrax.runtime.execution.budget.ledger import (
-    ExecutionBudgetLedger,
     ROOT_BUDGET_POOL_PARENT,
+    ExecutionBudgetLedger,
 )
 from intergrax.runtime.execution.budget.models import ExecutionBudgetAllocationMode
-from intergrax.contracts.execution_deadline.projection import ExecutionDeadlineProjection
+from intergrax.runtime.execution.budget.wall_time_checkpoint import reset_wall_time_accounting
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
 
 
@@ -68,6 +68,12 @@ def require_active_execution_budget() -> ActiveExecutionBudgetState:
     return state
 
 
+def peek_active_remaining_run_budget() -> RunBudget | None:
+    """What the active Run's budget still allows; ``None`` when no budget is bound."""
+    state = peek_active_execution_budget()
+    return None if state is None else state.ledger.snapshot_root_available()
+
+
 def bind_root_execution_budget(
     *,
     execution_id: ExecutionId,
@@ -80,9 +86,7 @@ def bind_root_execution_budget(
     if deadline_projection is not None:
         global_deadline_monotonic = deadline_projection.global_deadline_monotonic
     elif run_budget is not None and run_budget.max_wall_time_seconds is not None:
-        global_deadline_monotonic = (
-            time.monotonic() + run_budget.max_wall_time_seconds
-        )
+        global_deadline_monotonic = time.monotonic() + run_budget.max_wall_time_seconds
     return bind_active_execution_budget(
         ActiveExecutionBudgetState(
             execution_id=execution_id,

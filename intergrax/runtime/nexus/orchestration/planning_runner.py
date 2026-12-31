@@ -31,7 +31,7 @@ from intergrax.contracts.uaep_decision_record import DecisionRecord
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.events.trace_bridge import runtime_event_from_task_state
-from intergrax.runtime.execution.active_execution_budget import peek_active_execution_budget
+from intergrax.runtime.execution.active_execution_budget import peek_active_remaining_run_budget
 from intergrax.runtime.execution.budget.consumption import consume_replan
 from intergrax.runtime.execution.budget.models import ExecutionBudgetError
 from intergrax.runtime.governance.active_execution_governance_identity import (
@@ -892,14 +892,13 @@ class NexusPlanningRunner:
         if plan_signature(proposed) == plan_signature(context.plan):
             return _stop([REFUSAL_EQUIVALENT_STRATEGY], ["the planner returned the same strategy"])
 
-        budget = peek_active_execution_budget()
         application, accepted = apply_plan_revision(
             graph,
             context,
             _delta_to(context, proposed, claim),
             registry=self.registry,
             requested_by=_ASSUMPTION_REQUESTER,
-            remaining_budget=None if budget is None else budget.ledger.snapshot_root_available(),
+            remaining_budget=peek_active_remaining_run_budget(),
             failed_assumption=claim,
         )
         if accepted is None:
@@ -1001,14 +1000,13 @@ class NexusPlanningRunner:
         return plan
 
     def _validate(self, task: Task, plan: NexusPlan, goal: AcceptedGoal | None) -> list[str]:
-        budget = peek_active_execution_budget()
         return validate_nexus_plan(
             plan,
             self.registry,
             production_mode=self.production_mode,
             requested_capability=task.context.capability,
             goal=goal,
-            remaining_budget=None if budget is None else budget.ledger.snapshot_root_available(),
+            remaining_budget=peek_active_remaining_run_budget(),
         )
 
     def _plan_and_admit(
