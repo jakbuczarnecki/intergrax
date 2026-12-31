@@ -86,27 +86,30 @@ dimension remains OPEN" and "Historical gate PASS at scoped SHA does not imply c
    passed 91 of 91 with no findings, but its output has no evidence manifest; it is not published. Its report, outside
    git at `log-dir/wave-artifacts/freeze-candidate-run/enterprise_audit_report.json`, has sha256
    `6b1d04773f5361ca5310ea0d05366f64debc9f346f133e3f9f1f00536a04f9b1`. The specification (AFS-W8-02) says "FREEZE
-   evidence bundle". Operator decision pending.
+   evidence bundle". The orchestrator reports that Operator decision OD-AF-119 point 1 addresses this question; its
+   record follows in a separate PR and was not read by the recorder. AFS-W8-02 stays not met until promotion.
 2. **Independence.** OD-AF-118 point 6 covers AFS-W8-03. It does not cover the independence of AI auditor and certifier
    sessions for this ENT-AUDIT-X cycle. Pending.
 3. **Baseline.** Not promoted. OD-AF-16b stays `OPEN`. The delegation signature named in OD-AF-118 point 7 is not given.
    AFS-W8-02 is not met.
 
-## Publication base: freeze checks do not hold
+## Publication base
 
-Checked at `f6021440b4bd2ac78c34fc1b6def5ede2eb5e7a4`, this publication on `development` at
-`b54522df57f84c995db72a0a6a759efc6f21edb1`. The run above is bound to M3 and does not cover this later tree.
+Checked at `01c33f3314d1babc43d091be83dedcfc034a30eb`, this publication merged with `development` at
+`0dfea6397a90240b2cb69ba19443aedc2407bf97`. The run above is bound to M3 and does not cover this later tree.
 
-- `verify_held_path_freeze --head HEAD`: `FREEZE_HOLD: 2 held path(s) changed since
-  4d605cc0ce7ed1a469ee4b9a42441a91e411d999, 2 without a valid exception` (`pyproject.toml`, `uv.lock`: DENIED).
-- `executable_identity_violations(M3, HEAD)` returned 10 paths, not the seven of OD-AF-113 point 1. The three additional
-  paths are `pyproject.toml`, `uv.lock` and
-  `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md`. OD-AF-118 point 3
-  accepts only the seven.
-- The publication commit changes nothing outside `docs/`. The three paths come from `development`: commits `8366d12551`,
-  `0614ce3ba2`, `29be4b3551`, `96a66ce457`, `2ae9272686`, `16be2c17c5` (dependency updates) and `b54522df57` (the
-  specification), all after M3.
-- Not repaired and not decided here.
+- Six dependency bumps merged after M3 (`8366d12551`, `0614ce3ba2`, `29be4b3551`, `96a66ce457`, `2ae9272686`,
+  `16be2c17c5`) changed `pyproject.toml` and `uv.lock` and broke the freeze checks on the earlier publication base
+  `b54522df57`. PR #2437 (`0dfea6397a`) reverted them, under the Operator decision of 2026-12-31 (option A) as reported
+  by the orchestrator.
+- `verify_held_path_freeze --head HEAD`: `FREEZE_HOLD: 0 held path(s) changed since
+  4d605cc0ce7ed1a469ee4b9a42441a91e411d999, 0 without a valid exception`.
+- `git diff --name-only M3 0dfea6397a -- . ':!docs'` is empty.
+- `verify_arch_freeze_plan_traceability`: all checks passed.
+- `executable_identity_violations(M3, HEAD)` returned 8 paths: the seven of OD-AF-113 point 1 and
+  `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md` (changed by
+  `b54522df57`, PR #2365). The eighth path is **not accepted**: OD-AF-118 point 3 accepts only the seven. Operator
+  decision pending.
 
 ## Run conditions
 
