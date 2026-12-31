@@ -649,8 +649,11 @@ async def governed_resume_checkpoint_task(
             resume_token=resume_token,
         )
     except CheckpointResumeValidationError as exc:
-        return _refused_checkpoint_load(task_id, exc)
-    if not _checkpoints_identity_match(
+        if exc.result.reason != RESUME_CHECKPOINT_MISSING:
+            return _refused_checkpoint_load(task_id, exc)
+        # It named a checkpoint before authorization, so its disappearance is staleness.
+        reloaded = None
+    if reloaded is None or not _checkpoints_identity_match(
         original=checkpoint,
         reloaded=reloaded,
         expected_current_revision=mutation_request.current_revision,
@@ -898,8 +901,11 @@ async def governed_resume_checkpoint_task_with_host_execution(
             resume_token=resume_token,
         )
     except CheckpointResumeValidationError as exc:
-        return _refused_checkpoint_load(task_id, exc)
-    if not _checkpoints_identity_match(
+        if exc.result.reason != RESUME_CHECKPOINT_MISSING:
+            return _refused_checkpoint_load(task_id, exc)
+        # It named a checkpoint before authorization, so its disappearance is staleness.
+        reloaded = None
+    if reloaded is None or not _checkpoints_identity_match(
         original=checkpoint,
         reloaded=reloaded,
         expected_current_revision=mutation_request.current_revision,
