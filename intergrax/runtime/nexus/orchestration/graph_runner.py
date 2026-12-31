@@ -145,6 +145,7 @@ from intergrax.runtime.nexus.orchestration.non_progress import PROGRESS_VERDICT_
 from intergrax.runtime.nexus.orchestration.task_events import NexusRuntimeEventPublisher
 from intergrax.runtime.nexus.planning.plan_revision import (
     PLAN_REVISION_CONTEXT_METADATA_KEY,
+    UNKNOWN_EFFECT_NODE_KEY,
     PlanRevisionContext,
 )
 from intergrax.runtime.nexus.planning.task_planner import NexusPlan
@@ -824,6 +825,9 @@ class NexusGraphRunner:
                 _record_controlled_stop(task, ControlledStopReason.NON_PROGRESS)
                 break
             if not failed_nodes:
+                break
+            if any(UNKNOWN_EFFECT_NODE_KEY in n.metadata for n in graph.nodes if n.node_id in failed_nodes):
+                _record_controlled_stop(task, ControlledStopReason.AWAITING_RECONCILIATION)
                 break
             # No policy decision reserves a step here, so an ESCALATE choice stops like STOP.
             node_reason = _failed_run_stop_reason(graph)

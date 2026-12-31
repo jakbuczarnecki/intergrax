@@ -1670,6 +1670,7 @@ class GraphExecutor:
             and node.status is ExecutionNodeStatus.FAILED
             and "handoff_validation_errors" not in node.metadata
             and "context_distribution_refusal" not in node.metadata
+            and UNKNOWN_EFFECT_NODE_KEY not in node.metadata
             and not is_safe_stop(recorded_stop_reason(result.execution))
         )
 
@@ -2222,8 +2223,25 @@ class GraphExecutor:
         agent_id: str,
         denial: PermissionError,
     ) -> AgentExecutionResult:
-        """Fail ``node`` with a recorded policy denial, so no retry or exchange repeats the effect."""
+        """
+        Fail ``node``; no retry or exchange repeats the effect.
+
+        A ``PermissionError`` without ``errno`` is a policy denial and is recorded as one. With ``errno``
+        it is an operating system error: an ordinary failure, after which the effect may have started.
+        """
         reason = str(denial) or type(denial).__name__
+        if denial.errno is not None:
+            os_failed = AgentExecutionResult(
+                agent_id=agent_id,
+                run_id=self._require_run_id(),
+                status=AgentExecutionStatus.FAILED,
+                summary="",
+                errors=[reason],
+            )
+            node.execution_result = os_failed
+            node.status = ExecutionNodeStatus.FAILED
+            node.metadata[UNKNOWN_EFFECT_NODE_KEY] = True
+            return os_failed
         decision = AgentDecision(type=AgentDecisionType.FAIL, reason=reason)
         resolution = GovernanceResolution(
             policy_decision=PolicyDecision(action=PolicyAction.DENY, reason=reason),

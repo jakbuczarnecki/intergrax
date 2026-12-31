@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import errno
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -62,7 +63,7 @@ from intergrax.runtime.nexus.orchestration.goal_completion import (
     verify_goal_criteria,
 )
 from intergrax.runtime.task.task import Task
-from intergrax.runtime.task.task_state import TaskState
+from intergrax.runtime.task.task_state import ControlledStopReason, TaskState
 from intergrax.tools.providers.eval.contracts import EvalJudgeInput, EvalJudgeOutput
 from testing_support.builder import canonical_run_id_for_tests, canonical_task_id_for_tests
 
@@ -266,6 +267,36 @@ async def test_every_end_of_a_goal_run_reports_its_unmet_criteria(
     assert completion["remaining_criteria"] == [_KEY]
     assert completion["execution_state"] == result.state.value
     assert result.metadata[GOAL_END_REASON_METADATA_KEY]
+    assert result.metadata[GOAL_OUTCOME_KEY] != "accepted"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("error", "stop_reason"),
+    [
+        (PermissionError("effect denied by policy"), ControlledStopReason.DENIED),
+        (PermissionError(errno.EACCES, "file is not writable"), ControlledStopReason.AWAITING_RECONCILIATION),
+    ],
+    ids=["policy_denial", "os_error"],
+)
+async def test_permission_error_kind_decides_the_stop_and_the_effect_is_not_repeated(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error: PermissionError, stop_reason: ControlledStopReason
+) -> None:
+    calls: list[str] = []
+
+    async def act(self, step_ctx, reasoning):
+        calls.append("act")
+        raise error
+
+    monkeypatch.setattr(EchoAgent, "act", act)
+    goal = _goal()
+    task = _goal_task(goal)
+
+    result = await _execute_goal_task(tmp_path, goal, task)
+
+    assert calls == ["act"]
+    assert result.state is TaskState.FAILED
+    assert result.metadata[GOAL_END_REASON_METADATA_KEY] == stop_reason.value
     assert result.metadata[GOAL_OUTCOME_KEY] != "accepted"
 
 
