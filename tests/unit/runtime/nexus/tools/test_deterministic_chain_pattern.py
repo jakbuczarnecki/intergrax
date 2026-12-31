@@ -28,7 +28,7 @@ from pydantic import BaseModel, Field
 from testing_support.builder import (
     FakeLLMAdapter,
     build_in_memory_session_manager,
-    canonical_execution_identity_scope,
+    canonical_governed_execution_scope,
     canonical_run_id_for_tests,
 )
 
@@ -152,7 +152,7 @@ def test_deterministic_chain_maps_output_to_next_input() -> None:
     invoker = state.context.config.tool_invoker
     assert invoker is not None
     pattern = DeterministicChainPattern()
-    with canonical_execution_identity_scope(state.run_id):
+    with canonical_governed_execution_scope(state.run_id):
         result = pattern.execute(
             state=state,
             invoker=invoker,
