@@ -63,7 +63,7 @@ from intergrax.runtime.task.task import Task, TaskContext, TaskResult
 from intergrax.tools.registry.runtime import ToolRegistry
 
 if TYPE_CHECKING:
-    from intergrax.runtime.nexus.config import RuntimeConfig
+    from intergrax.runtime.execution.host_runtime_config import RuntimeConfig
 
 MCP_IDENTITY_ASSERTION_METADATA_KEY = "mcp_identity_assertion"
 

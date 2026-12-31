@@ -22,7 +22,6 @@ from enum import StrEnum
 from hashlib import sha256
 from typing import Protocol
 
-from intergrax.applications._shared.verified_outcome_feed_wiring import _SIGNAL_ID_PREFIX
 from intergrax.runtime.adaptive.adaptation_models import (
     AdaptationEngineContext,
     AdaptationProposalCandidate,
@@ -41,6 +40,7 @@ from intergrax.runtime.architecture.adaptive_governance import (
     AdaptiveLoopKind,
     AdaptiveLoopProposal,
 )
+from intergrax.runtime.execution.verified_outcome_feed import VERIFIED_SIGNAL_ID_PREFIX
 
 SOURCE_ENGINE = "optimization_recommendation"
 # SQLiteSignalStore returns the oldest rows up to the limit, so a full page means "not all seen".
@@ -202,7 +202,7 @@ class OptimizationRecommender:
             return RecommendationResult(refusal=refusal)
 
         stored = self._signal_store.list_signals(tenant_id=request.tenant_id, limit=_SIGNAL_SCAN_LIMIT)
-        verified = {item.signal_id: item for item in stored if item.signal_id.startswith(_SIGNAL_ID_PREFIX)}
+        verified = {item.signal_id: item for item in stored if item.signal_id.startswith(VERIFIED_SIGNAL_ID_PREFIX)}
         cited = [work.signal_id for work in (*request.current_works, *request.candidate_works) if work.signal_id]
         if any(signal_id not in verified for signal_id in cited):
             if len(stored) >= _SIGNAL_SCAN_LIMIT:

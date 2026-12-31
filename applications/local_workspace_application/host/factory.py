@@ -51,8 +51,11 @@ from intergrax.contracts.execution_mode import ExecutionMode
 from intergrax.fastapi_core.app_factory import create_app
 from intergrax.fastapi_core.auth.api_key import ApiKeyConfig
 from intergrax.fastapi_core.config import ApiConfig
+from intergrax.integrations.contracts.document_store import DocumentStore
+from intergrax.integrations.registry.bootstrap_conformance import assert_conditional_document_store
 from intergrax.runtime.execution.authority.goal_binding import AcceptedGoalSource
 from intergrax.runtime.interactions.router import create_interaction_intake_router
+from intergrax.runtime.long_running.accepted_goal_store import DocumentAcceptedGoalStore
 from intergrax.runtime.observability.operator_wiring import (
     ObservabilityExportOperatorConfig,
 )
@@ -67,6 +70,7 @@ from local_workspace_application.host.host_runtime_composition import (
     LocalWorkspaceHostRuntimeComposition,
     build_local_workspace_harness_host_runtime,
     build_local_workspace_host_environment,
+    resolve_local_workspace_host_tenant_binding,
 )
 from local_workspace_application.host.indexing_governance import LkwIndexingGovernanceConflictError
 from local_workspace_application.host.lifecycle import (
@@ -105,6 +109,9 @@ from local_workspace_application.serving.tenant_authority import (
 )
 from local_workspace_application.serving.workspace_routes import (
     mount_managed_workspace_routes,
+)
+from local_workspace_application.workspaces.document_store_factory import (
+    resolve_lkw_runtime_document_store,
 )
 from local_workspace_application.workspaces.models import WorkspaceStatus
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
@@ -165,8 +172,20 @@ def create_local_workspace_backend_app(
         env,
         integration_profile=env.integration_profile,
     )
+    goal_document_store: DocumentStore | None = None
+    accepted_goals: DocumentAcceptedGoalStore | None = None
+    if resolved_settings.accepted_goals_enabled:
+        if accepted_goal_source is not None:
+            raise ValueError("local_workspace_accepted_goal_source_ambiguous")
+        goal_document_store = resolve_lkw_runtime_document_store(resolved_settings)
+        accepted_goals = DocumentAcceptedGoalStore(
+            assert_conditional_document_store(goal_document_store),
+            serving_tenant_id=resolve_local_workspace_host_tenant_binding(resolved_settings).tenant_id,
+        )
+        accepted_goal_source = accepted_goals
     harness_host_runtime = build_local_workspace_harness_host_runtime(
         own_indexing_governance=True,
+        document_store=goal_document_store,
         settings=resolved_settings,
         registry_projection=registry_projection,
         manifest=manifest,
@@ -204,7 +223,6 @@ def create_local_workspace_backend_app(
         build_declarative_invoker_for_application_host,
     )
     from intergrax.applications._shared.diagnostic_cursor_secret import resolve_problem_list_cursor_secret
-    from intergrax.integrations.registry.bootstrap_conformance import assert_conditional_document_store
     from intergrax.runtime.observability.functional_evidence_runtime_wiring import (
         functional_evidence_wiring_extra_key,
         wire_functional_evidence_runtime,
@@ -556,6 +574,10 @@ def create_local_workspace_backend_app(
     # Shared goal consumer boundary (IIS-W8-07), through the one LKW execution boundary. Without a
     # composed accepted-goal source, root admission refuses a goal request with a typed reason.
     app.state.submit_goal = LkwGoalSubmission(
-        GoalConsumerAdapter(consumer=LKW_GOAL_CONSUMER, execution=lkw_task_executor),
+        GoalConsumerAdapter(
+            consumer=LKW_GOAL_CONSUMER,
+            execution=lkw_task_executor,
+            recorder=accepted_goals,
+        ),
     ).submit
     return app

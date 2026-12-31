@@ -7,9 +7,13 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi import FastAPI
+from intergrax.applications._shared.application_decision_composition import (
+    GoalCriterionVerificationRecipe,
+)
 from intergrax.applications._shared.colocated_serving_unit_task_execution import (
     ColocatedServingUnitAdmissionTaskExecutionPort,
 )
+from intergrax.applications._shared.goal_consumer_adapter import GoalConsumer, GoalConsumerAdapter
 from intergrax.applications._shared.governed_contractor_orchestration_topology_production import (
     build_governed_contractor_production_orchestration_topology_submission_port,
 )
@@ -48,6 +52,7 @@ from intergrax.applications._shared.production_platform_persistence import (
 from intergrax.applications._shared.production_process_composition import (
     ProductionProcessComposition,
 )
+from intergrax.applications._shared.recovery_contract_wiring import HostRecoverySettings
 from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
 from intergrax.applications._shared.run_route_identity import fail_closed_identity_source
 from intergrax.applications._shared.serving_runtime_handoff import (
@@ -64,6 +69,7 @@ from intergrax.applications._shared.strict_production_serving_http_ingress impor
 from intergrax.applications._shared.strict_production_serving_tenant_authority_task_execution import (
     StrictProductionServingTenantAuthorityTaskExecutionPort,
 )
+from intergrax.applications._shared.strict_serving_goal_submission import StrictServingGoalSubmission
 from intergrax.applications._shared.task_control_wiring import (
     build_reliability_task_enricher,
     wire_harness_task_control,
@@ -82,11 +88,13 @@ from intergrax.fastapi_core.app_factory import create_app
 from intergrax.fastapi_core.auth.api_key import ApiKeyConfig
 from intergrax.fastapi_core.config import ApiConfig
 from intergrax.integrations.contracts.document_store import DocumentStore
+from intergrax.integrations.registry.bootstrap_conformance import assert_conditional_document_store
 from intergrax.runtime.execution.continuation.durability_policy import (
     validate_execution_continuation_for_composition,
 )
 from intergrax.runtime.governance.service import GovernanceService
 from intergrax.runtime.interactions.router import create_interaction_intake_router
+from intergrax.runtime.long_running.accepted_goal_store import DocumentAcceptedGoalStore
 from intergrax.runtime.observability.operator_wiring import (
     ObservabilityExportOperatorConfig,
     build_observability_export_runtime_plugin,
@@ -166,6 +174,8 @@ def create_governed_contractor_backend_app(
     key_value_cache: DistributedKVStore | None = None,
     execution_continuation_state_store: ExecutionContinuationStateStore | None = None,
     observability_export: ObservabilityExportOperatorConfig | None = None,
+    goal_criterion_recipes: tuple[GoalCriterionVerificationRecipe, ...] = (),
+    recovery_settings: HostRecoverySettings | None = None,
 ) -> FastAPI:
     settings = settings or GovernedContractorBackendSettings.from_env()
     bootstrap_application_integration_catalog(
@@ -268,6 +278,17 @@ def create_governed_contractor_backend_app(
             include_interaction_routes=settings.include_interaction_routes,
             include_mcp=settings.include_mcp,
             identity_source=settings.identity_source,
+        )
+    accepted_goals = None
+    if settings.accepted_goals_enabled:
+        # The goal owner serves one tenant, and only the resolved binding names it.
+        if strict_serving_tenant_binding is None:
+            raise ValueError("governed_contractor_accepted_goals_require_strict_serving_tenant_binding")
+        if profile_persistence_kwargs.document_store is None:
+            raise ValueError("governed_contractor_accepted_goals_require_document_store")
+        accepted_goals = DocumentAcceptedGoalStore(
+            assert_conditional_document_store(profile_persistence_kwargs.document_store),
+            serving_tenant_id=strict_serving_tenant_binding.authoritative_execution_tenant_id,
         )
     package_contract_authority = None
     post_run_governance = None
@@ -437,6 +458,9 @@ def create_governed_contractor_backend_app(
         document_store=profile_persistence_kwargs.document_store,
         key_value_cache=profile_persistence_kwargs.key_value_cache,
         agent_contract_authority=package_contract_authority,
+        accepted_goal_source=accepted_goals,
+        goal_criterion_recipes=goal_criterion_recipes,
+        recovery_settings=recovery_settings,
         strict_production_serving_execution_tenant_binding=strict_serving_tenant_binding,
         notification_adapter=host_notification_adapter,
         human_decision_store=create_sqlite_human_decision_store(
@@ -601,4 +625,14 @@ def create_governed_contractor_backend_app(
     app.state.governed_contractor_host_runtime = resolved_host_runtime
     if external_work_session_resources is not None:
         app.state.governed_external_work_host_session_resources = external_work_session_resources
+    if accepted_goals is not None and strict_serving_tenant_binding is not None:
+        # Shared goal consumer boundary (IIS-W8-07), through the guarded serving execution. No route is added.
+        app.state.submit_goal = StrictServingGoalSubmission(
+            GoalConsumerAdapter(
+                consumer=GoalConsumer(manifest.app_id, requires_human_submission=True),
+                execution=host_execution,
+                recorder=accepted_goals,
+            ),
+            binding=strict_serving_tenant_binding,
+        ).submit
     return app

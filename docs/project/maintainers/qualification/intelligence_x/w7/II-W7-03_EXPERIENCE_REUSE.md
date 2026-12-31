@@ -6,7 +6,7 @@ Base commit `78aab7a7fe` (IIS-W7-02). Phase A: code and tests written; tests not
 
 | Concern | Where |
 |---|---|
-| Opt-in planner wrapper: retrieval, arm, provenance | `intergrax/applications/_shared/experience_reuse_wiring.py`, `ExperienceAwarePlanner` |
+| Opt-in planner wrapper: retrieval, arm, provenance | `intergrax/runtime/execution/experience_aware_planner.py`, `ExperienceAwarePlanner` |
 | Planner input, off by default, typed references only, at most 5, marked untrusted advisory | `intergrax/runtime/nexus/planning/nexus_llm_plan_builder.py`, `PLAN_EXPERIENCE_METADATA_KEY`, `_advisory_experience`, `_experience_context` |
 | Retrieval | `StrategyPatternPublisher.applicable` over `TrustedExperiencePort.retrieve`; no new store, no promotion |
 

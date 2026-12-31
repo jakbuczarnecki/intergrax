@@ -24,11 +24,16 @@ class ProfileResolutionChildContextInheritanceAdapter(ChildExecutionContextInher
 
     tenant_id: str
     pinning_store: EffectiveProfileExecutionPinningStore
+    # The tenant the host serves runs for, when a root can be pinned under its task tenant.
+    run_tenant_id: str | None = None
 
     def inherit_child_context(self, request: ChildExecutionContextInheritanceRequest) -> None:
         tenant = self.tenant_id.strip()
         if not tenant:
             raise ValueError("tenant_id must be non-empty")
+        run_tenant = (self.run_tenant_id or "").strip()
+        if run_tenant and self.pinning_store.get(tenant_id=tenant, execution_id=request.parent_execution_id) is None:
+            tenant = run_tenant
         inherit_child_execution_pinned_revision(
             tenant_id=tenant,
             parent_execution_id=request.parent_execution_id,
@@ -41,11 +46,13 @@ def build_profile_resolution_child_context_inheritance_adapter(
     *,
     tenant_id: str,
     pinning_store: EffectiveProfileExecutionPinningStore,
+    run_tenant_id: str | None = None,
 ) -> ProfileResolutionChildContextInheritanceAdapter:
     """Single composition helper for profile-aware host child context propagation."""
     return ProfileResolutionChildContextInheritanceAdapter(
         tenant_id=tenant_id,
         pinning_store=pinning_store,
+        run_tenant_id=run_tenant_id,
     )
 
 

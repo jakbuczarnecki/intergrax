@@ -10,7 +10,6 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
-from intergrax.applications._shared.artifact_receipt_evidence import compose_artifact_receipt_stage
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.contracts.artifact_ref import ArtifactClass, ArtifactLineage, ArtifactProvenance
 from intergrax.contracts.decision_identity import (
@@ -30,6 +29,7 @@ from intergrax.contracts.execution_identity import (
     reset_active_execution_identity,
 )
 from intergrax.runtime.execution.agent_runtime_context import RuntimeContext
+from intergrax.runtime.execution.artifact_receipt_composition import compose_artifact_receipt_stage
 from intergrax.runtime.nexus.artifacts.context_reference import ArtifactReferenceToken
 from intergrax.runtime.nexus.artifacts.models import Artifact
 from intergrax.runtime.nexus.artifacts.sqlite_artifact_store import SQLiteArtifactStore

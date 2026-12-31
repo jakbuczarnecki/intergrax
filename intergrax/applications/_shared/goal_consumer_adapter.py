@@ -8,6 +8,9 @@ no verification and no run path of its own. It decides only who may submit, then
 ``consume_goal`` on the host execution. Admission, progress and outcome are read from the
 shared ``GoalConsumptionResult``; a boundary refusal raises ``GoalSubmissionRefusedError``.
 
+A host that owns accepted goals passes its recorder: the admitted human submission is the
+acceptance, recorded before the run so admission reads it from the durable owner.
+
 ``actor`` is the identity the host authenticated. It is never taken from the payload, so a
 payload cannot declare itself human.
 """
@@ -18,6 +21,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from intergrax.applications._shared.harness_host_runtime import GoalExecutionPort, consume_goal
+from intergrax.contracts.accepted_goal import AcceptedGoalRecorder
 from intergrax.contracts.actor_identity import ActorIdentity, ActorKind
 from intergrax.contracts.goal_consumption import (
     GoalConsumptionRequest,
@@ -45,6 +49,7 @@ class GoalConsumer:
 class GoalConsumerAdapter:
     consumer: GoalConsumer
     execution: GoalExecutionPort
+    recorder: AcceptedGoalRecorder | None = None
 
     async def submit(
         self,
@@ -53,6 +58,8 @@ class GoalConsumerAdapter:
         actor: ActorIdentity,
     ) -> GoalConsumptionResult:
         self._admit_submitter(request, actor)
+        if self.recorder is not None:
+            self.recorder.accept(request.goal, actor=actor, human_submission_ref=request.human_submission_ref)
         return await consume_goal(self.execution, request)
 
     async def submit_payload(

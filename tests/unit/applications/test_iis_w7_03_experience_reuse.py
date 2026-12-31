@@ -7,14 +7,6 @@ from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
-from intergrax.applications._shared.experience_reuse_wiring import (
-    ARM_KEY,
-    DISABLED_ARM,
-    ENABLED_ARM,
-    RETRIEVED_KEY,
-    STATUS_KEY,
-    ExperienceAwarePlanner,
-)
 from intergrax.applications._shared.strategy_pattern_wiring import StrategyPatternPublisher
 from intergrax.memory.contracts.trusted_experience import (
     ExperienceOutcomeKind,
@@ -23,6 +15,14 @@ from intergrax.memory.contracts.trusted_experience import (
     ExperienceScope,
 )
 from intergrax.memory.trusted_experience_service import InMemoryTrustedExperienceService
+from intergrax.runtime.execution.experience_aware_planner import (
+    ARM_KEY,
+    DISABLED_ARM,
+    ENABLED_ARM,
+    RETRIEVED_KEY,
+    STATUS_KEY,
+    ExperienceAwarePlanner,
+)
 from intergrax.runtime.nexus.planning.nexus_llm_plan_builder import (
     PLAN_EXPERIENCE_METADATA_KEY,
     _advisory_experience,

@@ -56,11 +56,11 @@ Not added. `docs/project/architecture/DECISION_VERIFICATION.md` marks the archit
 
 ## Receipt producer (IMPLEMENTED, not qualified)
 
-`compose_artifact_receipt_stage(store)` (`applications/_shared/artifact_receipt_evidence.py`) returns the required `receipt` stage over the execution `ArtifactStore`. The result cites `{"artifact_ref": <ArtifactReferenceToken>}` in `evidence`; the store supplies the digest. Refused: no citation, unknown or malformed reference, digest mismatch, foreign tenant, another run, task or attempt, no attempt on the artifact, an artifact no tool produced. An unreadable store makes the stage unavailable.
+`compose_artifact_receipt_stage(store)` (`runtime/execution/artifact_receipt_composition.py`) returns the required `receipt` stage over the execution `ArtifactStore`. The result cites `{"artifact_ref": <ArtifactReferenceToken>}` in `evidence`; the store supplies the digest. Refused: no citation, unknown or malformed reference, digest mismatch, foreign tenant, another run, task or attempt, no attempt on the artifact, an artifact no tool produced. An unreadable store makes the stage unavailable.
 
 Open:
 
-- No host adds the stage to a recipe yet (`harness_host_runtime.py`, before `compose_goal_criterion_verifiers`).
+- The LKW and GCA host factories accept `goal_criterion_recipes` (empty by default), so a caller can add the stage. No shipped configuration does: the `verification_ref` and its `AgentContract` are a product choice.
 - Tool output spill, the artifact gateway (`RuntimeContext.create_artifact`) and the retention sweep evidence stamp `attempt_id` from the writer's active execution identity (`nexus/artifacts/execution_lineage.py`), `task_id` likewise. Written outside that identity, or for another run, an artifact has none and stays unresolved. The `RunArtifactBundle.durable_refs` projection carries no attempt: its sources record none.
 - Artifacts record no goal revision, so a receipt made under an earlier goal revision within the same attempt is not told apart.
 - Nothing puts the citation into `evidence`; the producing agent must. No result assembly point holds the produced references: `RuntimeAnswer` carries none, and `RuntimeState.artifacts` records no digest and no spilled output.

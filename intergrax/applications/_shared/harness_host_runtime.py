@@ -231,6 +231,9 @@ from intergrax.runtime.execution.application_declarative_tool_composition import
 )
 from intergrax.runtime.execution.authority.goal_binding import AcceptedGoalSource
 from intergrax.runtime.execution.authority.goal_source_composition import with_accepted_goal_source
+from intergrax.runtime.execution.budget.run_budget_ledger_selection import (
+    compose_configured_run_budget_ledger_factory,
+)
 from intergrax.runtime.execution.decision_finalization_composition import (
     default_decision_finalization_persistence,
     require_strict_decision_finalization_persistence,
@@ -250,6 +253,7 @@ from intergrax.runtime.execution.harness_host_internal_composition import (
 from intergrax.runtime.execution.harness_host_orchestration_wiring import (
     orchestration_application_wiring_target_from_materialization,
 )
+from intergrax.runtime.execution.host_goal_runtime import GoalRuntimeHost
 from intergrax.runtime.execution.host_task import HostTaskExecution
 from intergrax.runtime.execution.reasoning_tool_planning_composition import accepted_plan_ref
 from intergrax.runtime.execution.root_execution_transport_detachment_supervision import (
@@ -271,7 +275,6 @@ from intergrax.runtime.human.persistence_contract import HumanDecisionPersistenc
 from intergrax.runtime.long_running.persistence_contract import (
     TaskCheckpointPersistence,
 )
-from intergrax.runtime.nexus.orchestration.goal_completion import GoalCriterionVerifierResolver
 from intergrax.runtime.notifications.adapter_contract import NotificationAdapter
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
@@ -385,17 +388,6 @@ async def consume_goal(execution: GoalExecutionPort, request: GoalConsumptionReq
 @runtime_checkable
 class _GraphCouncilHost(Protocol):
     def apply_graph_council(self, council: ApplicationCouncil) -> None: ...
-
-
-@runtime_checkable
-class _GoalRuntimeHost(Protocol):
-    def apply_goal_runtime(
-        self,
-        *,
-        source: AcceptedGoalSource,
-        verifiers: GoalCriterionVerifierResolver | None = None,
-        finalization: DecisionFinalizationPersistence | None = None,
-    ) -> None: ...
 
 
 def build_harness_host_runtime(
@@ -785,6 +777,8 @@ def build_harness_host_runtime(
 
         profile_child_context_inheritance = build_profile_resolution_child_context_inheritance_adapter(
             tenant_id=revision_scope.tenant_id,
+            # A root is pinned under its task tenant; a child reads the pin under that same tenant.
+            run_tenant_id=run_tenant_id or None,
             pinning_store=profile_persistence.pinning_store,
         )
         orchestration_spec = build_host_orchestration_loop_init_spec_from_environment(
@@ -812,6 +806,8 @@ def build_harness_host_runtime(
             guardrail_wiring=guardrail_wiring,
             decision_wiring=decision_wiring,
             run_budget=cost_wiring.run_budget,
+            # ``None`` unless the durable ledger file is configured; the loop then keeps its default.
+            execution_budget_ledger_factory=compose_configured_run_budget_ledger_factory(cost_wiring.run_budget),
             key_value_cache=key_value_cache,
             document_store=document_store,
             execution_continuation_state_store=execution_continuation_state_store,
@@ -842,7 +838,7 @@ def build_harness_host_runtime(
                 raise ValueError("Council declared but the orchestration backend cannot use it")
             orchestration_host.apply_graph_council(decision_wiring.council)
         if accepted_goal_source is not None:
-            if not isinstance(orchestration_host, _GoalRuntimeHost):
+            if not isinstance(orchestration_host, GoalRuntimeHost):
                 raise ValueError("accepted goal source configured but the orchestration backend cannot use it")
             goal_verifiers = compose_goal_criterion_verifiers(goal_criterion_recipes)
             orchestration_host.apply_goal_runtime(

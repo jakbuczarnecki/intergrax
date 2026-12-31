@@ -6,7 +6,7 @@ State: candidate prepared in phase A on branch `ii-w7-01-verified-outcome-feed`,
 
 ## 1. Signal mapping
 
-`intergrax/applications/_shared/verified_outcome_feed_wiring.py`: `VerifiedOutcomeFeed.feed` projects the goal with `project_goal_completion` over `VerifiedGoalEvidence`, then appends one `HarnessOutcomeSignal` through `SignalCollector.assemble_signal` and `SignalStore.append`. `runtime/adaptive/**` is unchanged. No new store, verifier or promotion path.
+`intergrax/runtime/execution/verified_outcome_feed.py`: `VerifiedOutcomeFeed.feed` projects the goal with `project_goal_completion` over `VerifiedGoalEvidence`, then appends one `HarnessOutcomeSignal` through `SignalCollector.assemble_signal` and `SignalStore.append`. `runtime/adaptive/**` is unchanged. No new store, verifier or promotion path.
 
 | Signal field | Source |
 |---|---|
