@@ -119,6 +119,7 @@ Checked at `01c33f3314d1babc43d091be83dedcfc034a30eb`, this publication merged w
 
 ## Note 2026-12-31: ENT-AUDIT-X ladder rows (AFS-W8-02-P469)
 
-Added after this record: `ENT_AUDIT_X_SHA_LADDER.md` holds four rows for this cycle. TES (M3) and
-`EVIDENCE_PUBLICATION_SHA` (`01b6ee2afcd041b950943c9cfc015b82d72c1028`, PR #2439) are set;
-`B6_ACCEPTANCE_PUBLICATION_SHA` and `ACCEPTED_BASELINE_SHA` are pending. No acceptance, promotion or status change.
+Added after this record: `ENT_AUDIT_X_SHA_LADDER.md` holds a prose note for this cycle and still no table row.
+All four role rows are added in the promotion-preparation commit. A TES or evidence publication row added earlier
+would make `iiac_baseline_promotion.py` reject the promoted AFS-W5-11 record (ladder pin mismatch).
+No acceptance, promotion or status change.
