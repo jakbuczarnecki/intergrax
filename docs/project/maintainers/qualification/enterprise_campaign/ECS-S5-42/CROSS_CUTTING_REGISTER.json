@@ -2290,7 +2290,7 @@
       "commit": "4308b265e6e6ef0082dc5a00a71419218fb7fc7b",
       "group": "curated",
       "id": "S2-F1",
-      "note": "Gate green per the final and delta verdicts (957adb4496, 6a7888927e). Clause 1 is row S2-D-CLAUSE1 and waits for PR 2365.",
+      "note": "Gate green per the final and delta verdicts (957adb4496, 6a7888927e). Clause 1 is row S2-D-CLAUSE1, checked after the merge of PR 2365.",
       "refs": [
         {
           "line": 11,
@@ -4807,22 +4807,25 @@
       "unblock": "The Operator consents; the run is made in a bounded task with the exit code recorded, failures become rows, and the owner decides which part joins a CI shard."
     },
     {
-      "decision": [],
+      "basis": "Pull request 2365 is merged (b54522df57). Clause 1 was checked again at d5f5bf2734, an unpublished candidate, by a separate read-only AI review session (not an external audit) and found met: 34 added, 2 removed. The result has to hold again on the published revision (ECS-S6-01).",
       "group": "curated",
       "id": "S2-D-CLAUSE1",
-      "missing": "The Operator's merge of pull request 2365 (amends the specification member list); it was open and unmerged when this row was written.",
-      "owner": "Operator (merges PR 2365)",
-      "refs": [],
-      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 14,
+          "path": "ECS-S2-01/ACCEPTANCE_CHECK_AFTER_PR_2365.md",
+          "quote": "| 1. Recorded delta equals the reviewed member list | MET |"
+        }
+      ],
       "severity": "UNRATED",
       "source": {
         "line": 16,
         "path": "ECS-S2-01/INDEPENDENT_VERDICT_DELTA.md",
         "quote": "| 1. Recorded delta equals exactly the reviewed member list |"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "S2-01 clause 1: recorded delta equals the reviewed member list only after PR 2365",
-      "unblock": "PR 2365 is merged and clause 1 is checked again at the revision that holds it."
+      "status": "DISPOSITIONED",
+      "title": "S2-01 clause 1: recorded delta equals the reviewed member list only after PR 2365"
     },
     {
       "basis": "OD-AF-64 point 10, ratified by OD-AF-67, accepts the member by name. The stale 'pending' notes are in ARCH-FREEZE documents, outside EC scope.",
@@ -4861,19 +4864,50 @@
       "title": "Stale counts in COMPAT_EXACT_DELTA.json and EVIDENCE.md (delta verdict F2, F3)"
     },
     {
+      "basis": "Commit f3a5f1ffef updates the freeze_label, the RP14 and P19 texts of accepted_shim_delta_replay_x_05549f9.json, the RP14 and RP15 decision texts of COMPAT_EXACT_DELTA.json and the stale sentences of EVIDENCE.md; text only. The P126 decision text of COMPAT_EXACT_DELTA.json already read ACCEPTED and was not changed.",
       "group": "curated",
       "id": "S2-D-F4",
-      "refs": [],
-      "settle": "After PR 2365 is merged, the next EC re-pin updates the freeze_label and repin_additions texts of tests/fixtures/compat_x/accepted_shim_delta_replay_x_05549f9.json and the stale P126 text of COMPAT_EXACT_DELTA.json.",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 39,
+          "path": "ECS-S2-01/ACCEPTANCE_CHECK_AFTER_PR_2365.md",
+          "quote": "- INFO, the fixture's P19 block says twelve paths and lists thirteen"
+        }
+      ],
       "severity": "INFO",
       "source": {
         "line": 135,
         "path": "ECS-S2-01/INDEPENDENT_VERDICT_DELTA.md",
         "quote": "| F4 | INFO |"
       },
+      "status": "DISPOSITIONED",
+      "title": "COMPAT-X fixture texts stale once PR 2365 merges (freeze_label of RP14, P19 label of RP10, P126 text)"
+    },
+    {
+      "files": [
+        "intergrax/runtime/execution/worker_recovery_governed_fulfillment_composition.py",
+        "intergrax/tools/core/run_tenant_handler.py",
+        "intergrax/integrations/contracts/document_parser.py",
+        "intergrax/tools/providers/database/handlers.py",
+        "intergrax/tools/providers/document/handlers.py",
+        "intergrax/tools/providers/graph/handlers.py",
+        "intergrax/tools/providers/records/handlers.py"
+      ],
+      "group": "curated",
+      "id": "S2-AC-REVIEW7",
+      "refs": [],
+      "settle": "A reviewer who wrote neither the modules nor their re-pins records a TRANSLATION_ONLY classification review of the seven paths; they rest today on the decisions that name them.",
+      "severity": "LOW",
+      "source": {
+        "line": 37,
+        "path": "ECS-S2-01/ACCEPTANCE_CHECK_AFTER_PR_2365.md",
+        "quote": "- LOW, no separate classification review exists"
+      },
       "status": "OPEN_EC",
-      "title": "COMPAT-X fixture texts stale once PR 2365 merges (freeze_label of RP14, P19 label of RP10, P126 text)",
-      "work": "waits"
+      "test": "tests/qualification/compat_x/test_ec04_compat_exact_delta_negative_controls.py",
+      "title": "No separate classification review for seven shim members (two COMPAT-REPIN paths, document_parser.py, four tool handler modules)",
+      "work": "now"
     },
     {
       "basis": "Repaired by the register refresh ECS-S5-42-REG (33024f41874070e47d7967853c25f0cd105617c4, 19 passed). Not independently verified.",
@@ -5069,19 +5103,25 @@
       "title": "Stale counts in COMPAT_EXACT_DELTA.json and EVIDENCE.md"
     },
     {
+      "basis": "ECS-S2-01/PDC_X_EXCLUSION_ID_DELTA.md lists the 53 unlisted current ids, the 61 unlisted vanished ids and the 8 listed removed ids that exist at neither revision, computed at f3a5f1ffef with the method stated there. The fixture itself is unchanged; no limitation is accepted.",
       "group": "curated",
       "id": "S2-R8-V4",
-      "refs": [],
-      "settle": "The owner of the PDC-X re-pin ledger lists the unlisted current and vanished ids, or records why id exactness is not required; no record read settles it.",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 12,
+          "path": "ECS-S2-01/PDC_X_EXCLUSION_ID_DELTA.md",
+          "quote": "The exclusion id delta between the two revisions is exactly"
+        }
+      ],
       "severity": "Low",
       "source": {
         "line": 118,
         "path": "ECS-S2-01/REPIN_8_INDEPENDENT_VERDICT.md",
         "quote": "| V-4 | Low (not"
       },
-      "status": "OPEN_EC",
-      "title": "Exclusion id delta of repin_pdc_x_p7_delta.json is not id-exact against 05549f9",
-      "work": "waits"
+      "status": "DISPOSITIONED",
+      "title": "Exclusion id delta of repin_pdc_x_p7_delta.json is not id-exact against 05549f9"
     },
     {
       "decision": [],
@@ -8672,6 +8712,7 @@
       "ECS-S5-40/BLOCKS_VERIFICATION_RECORD.md",
       "ECS-S5-40/V_AUD_INDEPENDENT_VERIFICATION.md",
       "ECS-S5-41/ECS-S5-41_A2-025_MERGE_IDENTITY_V-AUD.md",
+      "ECS-S2-01/ACCEPTANCE_CHECK_AFTER_PR_2365.md",
       "ECS-S2-01/COMPAT_EXACT_DELTA.json",
       "ECS-S2-01/EVIDENCE.md",
       "ECS-S2-01/FINAL_INDEPENDENT_VERDICT.md",
@@ -8682,6 +8723,7 @@
       "ECS-S2-01/INDEPENDENT_CHECK_RP16.md",
       "ECS-S2-01/INDEPENDENT_SHIM_CHECK_RUN_TENANT.md",
       "ECS-S2-01/INDEPENDENT_VERDICT_DELTA.md",
+      "ECS-S2-01/PDC_X_EXCLUSION_ID_DELTA.md",
       "ECS-S2-01/REPIN_10.md",
       "ECS-S2-01/REPIN_11.md",
       "ECS-S2-01/REPIN_12.md",
@@ -8717,11 +8759,13 @@
       "ECS-S5-36/PATH_REQUALIFICATION.json": "Not read: data file behind a record that was read; its content is not a finding source. "
     },
     "read": [
+      "ECS-S2-01/ACCEPTANCE_CHECK_AFTER_PR_2365.md",
       "ECS-S2-01/FINAL_INDEPENDENT_VERDICT.md",
       "ECS-S2-01/GATE_VERDICT.md",
       "ECS-S2-01/INDEPENDENT_CHECK_RP16.md",
       "ECS-S2-01/INDEPENDENT_SHIM_CHECK_RUN_TENANT.md",
       "ECS-S2-01/INDEPENDENT_VERDICT_DELTA.md",
+      "ECS-S2-01/PDC_X_EXCLUSION_ID_DELTA.md",
       "ECS-S2-01/REPIN_18.md",
       "ECS-S2-01/REPIN_5.md",
       "ECS-S2-01/REPIN_6.md",
@@ -8836,7 +8880,7 @@
           "SCH2-10",
           "S2-D-CLAUSE1"
         ],
-        "statement": "Read (scan). Its open points are the SCH2 findings and the clause 1 wait."
+        "statement": "Read (scan). Its open points are the SCH2 findings and clause 1 (row S2-D-CLAUSE1, dispositioned after the merge of PR 2365)."
       },
       "ECS-S2-01/REPIN_16.md": {
         "disposition": "covered_by_rows",
@@ -9142,7 +9186,7 @@
     "acceptance": {
       "claim": "Producer view only. No clause is claimed as met by this record.",
       "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
-      "clause_1_reason": "33 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_1_reason": "32 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
       "clause_2_reason": "OPEN_EC rows with severity BLOCKER: none",
       "clause_2_zero_ec_owned_unresolved_blocker": "MET",
       "clause_3_independent_verification_recorded": "OPEN",
@@ -9152,20 +9196,21 @@
       "BLOCKER": 2,
       "HIGH": 17,
       "INFO": 42,
-      "LOW": 98,
+      "LOW": 99,
       "MEDIUM": 45,
       "MEDIUM-LOW": 1,
       "UNRATED": 240
     },
     "by_status": {
-      "DISPOSITIONED": 151,
-      "EXACT_BLOCKED": 112,
+      "DISPOSITIONED": 154,
+      "EXACT_BLOCKED": 111,
       "FIXED": 149,
-      "OPEN_EC": 33
+      "OPEN_EC": 32
     },
     "ec_owned_unresolved_blocker": [],
     "open_ec_now": [
-      "FIXF-NO-EXTRA"
+      "FIXF-NO-EXTRA",
+      "S2-AC-REVIEW7"
     ],
     "open_ec_waits": [
       "A2-001",
@@ -9195,8 +9240,6 @@
       "R-REG6-A2029-CITING",
       "R-REG6-FRZ-EVOL",
       "REC-E2-G3",
-      "S2-D-F4",
-      "S2-R8-V4",
       "TEN3-F5",
       "TEN3-F6-F8",
       "TLXV3-NV-7"
@@ -9205,11 +9248,11 @@
       "DISPOSITIONED": {
         "BLOCKER": 1,
         "HIGH": 5,
-        "INFO": 24,
-        "LOW": 23,
+        "INFO": 25,
+        "LOW": 24,
         "MEDIUM": 12,
         "MEDIUM-LOW": 1,
-        "UNRATED": 85
+        "UNRATED": 86
       },
       "EXACT_BLOCKED": {
         "BLOCKER": 1,
@@ -9217,7 +9260,7 @@
         "INFO": 3,
         "LOW": 14,
         "MEDIUM": 10,
-        "UNRATED": 78
+        "UNRATED": 77
       },
       "FIXED": {
         "HIGH": 4,
@@ -9228,13 +9271,13 @@
       },
       "OPEN_EC": {
         "HIGH": 2,
-        "INFO": 5,
+        "INFO": 4,
         "LOW": 5,
         "MEDIUM": 3,
         "UNRATED": 18
       }
     },
-    "total": 445
+    "total": 446
   },
   "version": 1
 }
