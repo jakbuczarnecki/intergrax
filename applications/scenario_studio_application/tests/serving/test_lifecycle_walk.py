@@ -12,6 +12,7 @@ from typing import Any
 
 import pytest
 from agents.scenario_factory.persistence import LifecycleStore
+from agents.scenario_factory.services.certification import UNSTATED_CHECKS
 from agents.scenario_factory.tests.blueprint.support import proposal
 from intergrax.contracts.decision_record import DecisionProposalRef
 from pydantic import TypeAdapter
@@ -127,6 +128,18 @@ def test_the_implementer_does_not_certify_the_build(studio: Studio) -> None:
 
     assert code == "sfx.policy.self_certification"
     assert studio.state() == "SANDBOX_TESTED"
+
+
+def test_a_check_nobody_stated_is_a_named_limitation_up_to_the_dossier(studio: Studio) -> None:
+    """One stated check is no proof of the others: the certifier and the dossier reader see which ones."""
+    studio.walk_to("ADMISSION_DOSSIER_READY")
+
+    [unstated] = [text for text in studio.qualification["limitations"] if text.startswith(UNSTATED_CHECKS)]
+
+    assert "HO-1," not in unstated
+    assert "HO-2, " in unstated and "NO_SELF_ESCALATION." in unstated
+    assert unstated in studio.certified["limitations"]
+    assert unstated in studio.assembly["dossier"]["known_limitations"]
 
 
 def test_a_failed_evaluation_is_never_recorded_as_a_pass(studio: Studio) -> None:

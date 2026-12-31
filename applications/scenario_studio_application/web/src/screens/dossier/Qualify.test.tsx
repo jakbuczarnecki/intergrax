@@ -27,6 +27,7 @@ const qualification = {
   implementer: { actor_kind: "HUMAN", principal_id: "anna" },
   verifier: null,
   checks: [{ check_id: "HO-1", status: "PASS", evidence_ref: null }],
+  limitations: ["Checks nobody stated a result for: HO-2."],
 };
 
 const host = (extra: Handlers, records: Record<string, unknown> = {}): Handlers => ({
@@ -69,6 +70,7 @@ describe("Qualification", () => {
     await screen.findByRole("button", { name: /^Certify in the sandbox/ });
     click("Certify in the sandbox");
     expect(screen.getByText(digest("7"))).toBeTruthy();
+    expect(screen.getByText("Checks nobody stated a result for: HO-2.")).toBeTruthy();
     expect(button("Certify version 1").getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(screen.getByRole("checkbox"));
     click("Certify version 1");

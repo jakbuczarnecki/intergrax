@@ -85,9 +85,13 @@ class _Collector:
     def use(self, ref: ArtifactVersionRef) -> None:
         self.artifacts[(ref.schema_id, ref.artifact_id)] = ref
 
-    def load[R: SfxArtifactRecord](self, part: str, ref: ArtifactVersionRef | None, record_type: type[R]) -> R | None:
+    def load[R: SfxArtifactRecord](
+        self, part: str, ref: ArtifactVersionRef | None, record_type: type[R], *, named_by: str | None = None
+    ) -> R | None:
+        """``named_by`` is the part that holds the reference; without that part this one is not checked."""
         if ref is None:
-            self.lack(part, "no recorded reference")
+            unread = f"not checked, because the part that names it is missing: {named_by}"
+            self.lack(part, "no recorded reference" if named_by is None else unread)
             return None
         try:
             record = load_ref(self.records, self.scope, self.scenario_id, ref, record_type)
@@ -121,28 +125,40 @@ class DossierAssembler:
         if output is None:
             found.lack("package", "no succeeded engineering job recorded a package")
         handoff = found.load(
-            "handoff_request", None if job is None else job.handoff_request_ref, EngineeringHandoffRequest
+            "handoff_request",
+            None if job is None else job.handoff_request_ref,
+            EngineeringHandoffRequest,
+            named_by="engineering_job",
         )
-        blueprint = found.load("blueprint", None if handoff is None else handoff.blueprint_ref, ScenarioBlueprint)
+        blueprint = found.load(
+            "blueprint",
+            None if handoff is None else handoff.blueprint_ref,
+            ScenarioBlueprint,
+            named_by="handoff_request",
+        )
         specification = found.load(
             "specification",
             None if blueprint is None else blueprint.specification_ref,
             BusinessScenarioSpecification,
+            named_by="blueprint",
         )
         discovery = found.load(
             "discovery_record",
             None if specification is None else specification.discovery_record_ref,
             DiscoveryRecord,
+            named_by="specification",
         )
         found.load(
             "problem_statement",
             None if discovery is None else discovery.problem_statement_ref,
             BusinessProblemStatement,
+            named_by="discovery_record",
         )
         found.load(
             "resolution_report",
             None if blueprint is None else blueprint.resolution_report_ref,
             CapabilityResolutionReport,
+            named_by="blueprint",
         )
         plan = found.load("integration_plan", request.integration_plan_ref, IntegrationSetupPlan)
         if plan is not None and (blueprint is None or plan.blueprint_ref != blueprint.artifact_ref()):

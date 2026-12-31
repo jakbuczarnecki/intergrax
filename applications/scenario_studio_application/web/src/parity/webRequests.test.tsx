@@ -328,6 +328,7 @@ describe("the requests of the web", () => {
       implementer: anna,
       verifier: null,
       checks: [],
+      limitations: [],
     };
     visit(
       "/scenarios/REF-1/dossier",
@@ -539,7 +540,7 @@ describe("the requests of the web", () => {
       "sfx:REF-1:lifecycle": { engineering_job_ref: ref("engineering-job", 1, "3") },
       "sfx:REF-1:blueprint": blueprint,
       "sfx:REF-1:integration-plan": { ...ref("integration-plan", 1, "4"), schema_version: "sfx.integration_setup_plan.v1" },
-      "sfx:REF-1:qualification": { ...ref("qualification", 1, "5"), schema_version: "sfx.qualification_record.v1", implementer: anna, verifier: null, checks: [], qualification_level: "SANDBOX", verdict: "PASS" },
+      "sfx:REF-1:qualification": { ...ref("qualification", 1, "5"), schema_version: "sfx.qualification_record.v1", implementer: anna, verifier: null, checks: [], limitations: [], qualification_level: "SANDBOX", verdict: "PASS" },
       "sfx:REF-1:admission-dossier": null,
     });
     visit("/scenarios/REF-1/dossier", {

@@ -66,7 +66,8 @@ export function RecordQualification({
       <h2>Record a qualification</h2>
       <p>
         A person states what was checked on an evaluated run and the verdict. It is recorded in your name. A pass needs a
-        passing evaluation and no failed or blocked check. Sandbox only.
+        passing evaluation and no failed or blocked check. Checks left as "Not stated" are listed in the record as a
+        known limitation. Sandbox only.
       </p>
       {CHECKS.map(([id, text]) => {
         const entry = checks[id] ?? { status: "", evidence: "" };
@@ -203,6 +204,18 @@ export function Certify({ scope, record, onCertified }: { scope: Scope; record: 
           {record.checks.length} checks stated, built by {record.implementer.principal_id}. Sandbox only; it does not
           certify production.
         </p>
+        {record.limitations.length > 0 ? (
+          <>
+            <p>Known limitations of this record:</p>
+            <ul>
+              {record.limitations.map((text) => (
+                <li key={text} className="user-text">
+                  {text}
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
         <Tech>
           <p>
             Digest <code>{record.canonical_digest}</code>

@@ -17,7 +17,8 @@ second layer. The API key's tenant is `INTERGRAX_HARNESS_TENANT_ID`: a value nam
 or several stops the start, and an unset one leaves the key refused. The local operator commands
 below act only for the host tenant.
 
-Start-up fails closed without `SCENARIO_STUDIO_IDENTITY_PROVIDER` (integration slug). Also read:
+Start-up fails closed without `SCENARIO_STUDIO_IDENTITY_PROVIDER` (integration slug) and
+`SCENARIO_STUDIO_TOKEN_AUDIENCE` (a token issued for another audience is refused). Also read:
 `SCENARIO_STUDIO_CORS_ALLOW_ORIGINS` (exact origins, `*` refused), `SCENARIO_STUDIO_WORKSPACE_ROOT`
 (outside every platform checkout, else the start stops: generated code is never written into one),
 `SCENARIO_STUDIO_JOB_WORKER_PRINCIPAL_ID`, `SCENARIO_STUDIO_INCLUDE_MCP` (needs `fastmcp`).
@@ -40,7 +41,8 @@ Run it with `applications/` on `PYTHONPATH`. `package.json` in this folder is th
 ## Started LAB host
 
 Set in `.env` (see `.env.example`): `SCENARIO_STUDIO_BACKEND_ENV=dev`,
-`SCENARIO_STUDIO_HOST_TENANT_ID`, `SCENARIO_STUDIO_IDENTITY_PROVIDER`, `SCENARIO_STUDIO_DATA_DIR`, then
+`SCENARIO_STUDIO_HOST_TENANT_ID`, `SCENARIO_STUDIO_IDENTITY_PROVIDER`, `SCENARIO_STUDIO_TOKEN_AUDIENCE`,
+`SCENARIO_STUDIO_DATA_DIR`, then
 `uvicorn scenario_studio_application.host.main:app`. Loading settings from the environment needs
 the repository `mcp` extra (`uv sync --extra mcp`).
 

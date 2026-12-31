@@ -10,7 +10,7 @@ record repeats what was reviewed and names the verifier. Nothing here certifies 
 
 from __future__ import annotations
 
-from typing import Final, Literal
+from typing import Final, Literal, get_args
 
 from intergrax.contracts.collaborative_work import WorkArtifactVersionRef
 
@@ -24,6 +24,7 @@ from ..contracts import (
     ScenarioLifecycleRecord,
     ScenarioQualificationRecord,
 )
+from ..contracts.evidence import QualificationCheckId
 from ..execution import RecordedSandboxRuns
 from ..persistence import SfxArtifactStore, SfxScope, SfxTransitionRejected, sfx_artifact_id
 from . import commands as c
@@ -39,6 +40,8 @@ QUALIFICATION_KIND: Final = "qualification"
 SCAFFOLD_LIMITATION: Final = (
     "DETERMINISTIC_SCAFFOLD: factory determinism and conformance only; no business logic is certified."
 )
+
+UNSTATED_CHECKS: Final = "Checks nobody stated a result for: "
 
 #: What a certified record takes unchanged from the record the certifier reviewed.
 _REVIEWED_FIELDS: Final = (
@@ -61,6 +64,16 @@ def _current_build(
         raise SfxTransitionRejected("the scenario has no build in its lifecycle")
     job_id = head.engineering_job_ref.artifact_id.rsplit(":", 1)[1]
     return head, bound(ports.jobs, "engineering jobs").job(scope, scenario_id, job_id)
+
+
+def _with_unstated_checks(command: c.RecordQualificationCommand) -> tuple[str, ...]:
+    """The stated limitations, and by name every check the tester said nothing about."""
+    stated = {check.check_id for check in command.checks}
+    unstated = [check_id for check_id in get_args(QualificationCheckId) if check_id not in stated]
+    limitations = set(command.limitations)
+    if unstated:
+        limitations.add(f"{UNSTATED_CHECKS}{', '.join(unstated)}.")
+    return tuple(sorted(limitations))
 
 
 def _publish(
@@ -149,7 +162,7 @@ def _record_qualification(
             "implementer": request.created_by,
             "verifier": None,
             "evidence_bundle_digest": output.evidence_bundle_digest,
-            "limitations": command.limitations,
+            "limitations": _with_unstated_checks(command),
         },
     )
     return record_result("sfx.record_qualification", record)

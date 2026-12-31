@@ -119,6 +119,23 @@ def test_each_missing_part_refuses_completeness(
     assert part in {item.part for item in result.missing}
 
 
+def test_a_part_below_a_superseded_one_is_named_as_not_checked() -> None:
+    world = World()
+    chain = world.chain()
+    mission(world)
+    content = chain.records["spec"].model_dump(exclude={"canonical_digest"})
+    newer = {**content, "version": 2, "created_at": "2026-02-01T00:00:00.000000Z"}
+    world.records.append(SCOPE, c.BusinessScenarioSpecification.sealed(**newer))
+
+    reasons = {item.part: item.reason for item in assembled(world, chain).missing}
+
+    assert reasons == {
+        "specification": "superseded by a newer version",
+        "discovery_record": "not checked, because the part that names it is missing: specification",
+        "problem_statement": "not checked, because the part that names it is missing: discovery_record",
+    }
+
+
 def test_a_candidate_other_than_the_champion_is_not_exported() -> None:
     world = World()
     chain = world.chain()
