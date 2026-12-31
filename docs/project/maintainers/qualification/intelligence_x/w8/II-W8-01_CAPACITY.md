@@ -94,3 +94,18 @@ profiles LOAD to MIXED-TENANT (04.14). No throughput or latency was measured; al
   DS-COUNCIL-01); the change is additive, the owner should confirm it.
 - No pytest was run. The author executed the new test functions once through a small script to
   catch errors; that is not test evidence.
+
+## 8. Queue wait and degradation report (IMPLEMENTED, not qualified)
+
+Since this note was written the host composes root admission
+(`harness_host_runtime.py`, `max_waiting_root_executions`); section 1 describes the older base.
+
+- `LocalExecutionCapacityAdmission.snapshot()` reports active, waiting, admitted, queued, refused and
+  timed-out counts and nearest-rank p50/p95/max queue wait of the last 256 queued admissions. It is
+  counted whether or not `on_backpressure` is passed; nothing measured reads as `None`.
+- Process-local root admission only. It is not execution latency, resource saturation or a load profile.
+- Not connected by a host: `on_backpressure` and `make_process_local_admission_depth_provider` are not
+  passed to the capacity collector. `wire_application_scaling` reads broker depth for the provider name
+  `celery` only, so another provider reads as depth 0.
+- Controlled degradation (04.11) and workload-aware allocation (04.03) need a product decision.
+
