@@ -5,6 +5,8 @@
 from __future__ import annotations
 
 import asyncio
+import tempfile
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -37,9 +39,15 @@ class _Scaffold:
 
 
 @pytest.fixture
-def scaffold(tmp_path: Path) -> _Scaffold:
-    (tmp_path / "workspace").mkdir()
-    order = execution.build_world(tmp_path / "workspace").order
+def generated() -> Iterator[Path]:
+    """Outside the checkout: generated code is never written into the repository."""
+    with tempfile.TemporaryDirectory() as directory:
+        yield Path(directory).resolve()
+
+
+@pytest.fixture
+def scaffold(generated: Path, tmp_path: Path) -> _Scaffold:
+    order = execution.build_world(generated).order
     output = order.package
     delivered = DeliveredPackage(
         package_id=output.package.package_id,

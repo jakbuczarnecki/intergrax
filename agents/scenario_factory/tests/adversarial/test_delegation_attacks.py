@@ -18,7 +18,11 @@ import pytest
 
 from agents.scenario_factory import contracts as c
 from agents.scenario_factory.autonomy import AutonomyRefused, GrantPermit, UseRequest
-from agents.scenario_factory.engineering.agentic import AgenticEngineeringSettings, SubmissionInFlight
+from agents.scenario_factory.engineering.agentic import (
+    AgenticEngineeringSettings,
+    SubmissionConflict,
+    SubmissionInFlight,
+)
 from agents.scenario_factory.engineering.delegated import (
     DelegatedEngineeringAdapter,
     DelegatedSubmitSettings,
@@ -202,17 +206,17 @@ def test_a_human_submitted_blueprint_is_not_submitted_again_by_delegation(tmp_pa
         tenant_id=s.TENANT,
         approval_ref="approval-1",
         blueprint=d.blueprint(),
-        specification=s.specification(),
+        specification=d.specification(),
         test_plan=d.test_plan(),
     )
     world.adapter.submit(
         tenant_id=s.TENANT,
         request=d.request(human),
         blueprint=d.blueprint(),
-        specification=s.specification(),
+        specification=d.specification(),
         test_plan=d.test_plan(),
         evidence=s.evidence(),
     )
-    with pytest.raises(Exception):  # noqa: B017,PT011 - the refusal type is the owner's choice
+    with pytest.raises(SubmissionConflict, match="other submit path"):
         world.submit(world.draft())
     assert len(world.client.submits) == 1

@@ -26,6 +26,7 @@ from agents.scenario_factory.tests.persistence.support import (
     session_state,
 )
 from fastapi.testclient import TestClient
+from intergrax.applications._shared.integration_wiring import bootstrap_application_integration_catalog
 from intergrax.collaborative_work.content_storage import GetArtifactContentRequest, StoreArtifactContentRequest
 from intergrax.collaborative_work.repository import CreateWorkItemCommand
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
@@ -66,6 +67,12 @@ def _host(data_dir: Path | None, storage: DictObjectStorage | None = None) -> It
         yield built
     finally:
         built.close()
+
+
+@pytest.fixture(autouse=True)
+def _integration_catalog() -> None:
+    """The host fills the catalog before it builds its resources (``build_harness_host_runtime``)."""
+    bootstrap_application_integration_catalog()
 
 
 @pytest.fixture(autouse=True)
@@ -352,14 +359,14 @@ def test_a_recorded_approval_decision_survives_a_restart(tmp_path: Path) -> None
     with _host(tmp_path) as built:
         decisions = built.resources.decisions
         assert decisions is not None
-        proposal = decisions.record(subject, evidence())
+        proposal = decisions.record(subject, evidence(tenant_id=SCOPE.tenant_id))
 
     with _host(tmp_path) as built:
         decisions = built.resources.decisions
         assert decisions is not None
         assert proposal == approval_proposal(subject)
         assert decisions.is_approved(SCOPE, proposal, subject=subject, approver_principal_id=APPROVER)
-        assert decisions.record(subject, evidence()) == proposal
+        assert decisions.record(subject, evidence(tenant_id=SCOPE.tenant_id)) == proposal
         assert not decisions.is_approved(SCOPE, proposal, subject=subject, approver_principal_id="user-other")
         assert not decisions.is_approved(
             SCOPE, proposal, subject=replace(subject, version=2), approver_principal_id=APPROVER

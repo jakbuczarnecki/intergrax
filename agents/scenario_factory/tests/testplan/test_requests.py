@@ -54,6 +54,7 @@ def test_a_case_outside_the_plan_is_refused() -> None:
 @pytest.mark.parametrize(
     ("media_type", "content"),
     [("text/plain", "zażółć " * 2000), ("application/pdf", "x" * 8000), ("text/plain", "x" * 20_000)],
+    ids=["polish_text", "pdf", "plain_text"],
 )
 def test_an_input_the_context_budget_cannot_hold_is_refused(media_type: str, content: str) -> None:
     plan = plan_scenario_tests(SCOPE, parse_planning_request(payload()))

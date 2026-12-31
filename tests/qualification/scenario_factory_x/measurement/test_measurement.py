@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -12,6 +11,7 @@ from agents.scenario_factory import contracts as c
 from agents.scenario_factory.mission.operations import MissionStatusView
 from agents.scenario_factory.persistence.contracts import CandidateIteration
 from agents.scenario_factory.specification.validation_record import SpecificationValidationRecord
+from agents.scenario_factory.tests.ref1_fixtures import payloads
 
 from . import autonomy
 from .records import Observations, ScenarioRecords, SideEffect, parse_records
@@ -124,19 +124,15 @@ def test_first_pass_validity_is_the_first_recorded_verdict() -> None:
 
 
 def test_latency_percentiles_need_twenty_case_runs() -> None:
-    def report(cases: int) -> Any:
-        return c.ScenarioRunReport.model_construct(
-            test_results=tuple(SimpleNamespace(status="PASS") for _ in range(cases)),
-            measurements=SimpleNamespace(
-                latency_p50_ms=7, latency_p95_ms=9, throughput_per_minute=30, tokens_total=None,
-                cost_minor_units=None, currency=None,
-            ),
-            canonical_digest="sha256:" + "1" * 64,
-        )  # fmt: skip
+    def report(cases: int) -> c.ScenarioRunReport:
+        results = [{"test_id": f"case-{n}", "status": "PASS", "evidence_ref": None} for n in range(cases)]
+        return c.ScenarioRunReport.sealed(
+            **{**payloads()[c.ScenarioRunReport], "scenario_id": "toy-a", "test_results": results}
+        )
 
     few = measure_scenario(ScenarioRecords((report(19),)), context()).metric("M-6.p95")
     assert few.status == INSUFFICIENT_EVIDENCE
-    assert measure_scenario(ScenarioRecords((report(20),)), context()).metric("M-6.p95").value == 9
+    assert measure_scenario(ScenarioRecords((report(20),)), context()).metric("M-6.p95").value == 400
 
 
 def test_one_key_with_two_effects_is_a_violation() -> None:

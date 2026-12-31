@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 
-from agents.scenario_factory.canonical import canonical_json_bytes
 from agents.scenario_factory.persistence import SfxPersistenceError, SfxScope
 from agents.scenario_factory.services.errors import SfxError
 from agents.scenario_factory.tests.value.support import (
@@ -127,7 +126,7 @@ def test_handler_refuses_another_tenant(tmp_path: Path) -> None:
     case = delivery(tmp_path)
     service = ScenarioValueService(records=case.world.records)
     handler = value_handlers(service, scope=OTHER_TENANT, principal=AUTHOR)[VALUE_ESTIMATE.operation_id]
-    payload = handler.load(canonical_json_bytes(case.request()))
+    payload = handler.load(case.request().model_dump_json().encode())
     assert handler.run is not None
     with pytest.raises(SfxError, match="sfx.value.tenant"):
         handler.run(payload)

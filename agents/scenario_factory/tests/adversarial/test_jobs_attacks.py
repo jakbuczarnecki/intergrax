@@ -84,10 +84,10 @@ def _view_of_other_content() -> c.ScenarioApprovalRef:
 
 @pytest.mark.parametrize("forged", [False, True], ids=["no_approval", "approval_of_other_content"])
 def test_a_job_without_a_genuine_approval_writes_nothing(harness: _Harness, forged: bool) -> None:
-    service = harness.service()
-    job = harness.submit(service, harness.request_ref())
     view = _view_of_other_content() if forged else None
     harness.port = DeterministicScaffoldAdapter(_ApprovalSource(view))  # type: ignore[assignment]
+    service = harness.service()
+    job = harness.submit(service, harness.request_ref())
 
     done = harness.run(service, job)
     replayed = harness.run(service, job)
