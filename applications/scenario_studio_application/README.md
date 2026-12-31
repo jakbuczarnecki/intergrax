@@ -81,11 +81,15 @@ dossier, the timeline and the mission cockpit.
 The browser walks the steps with its own forms: a design is composed and published, the test plan is
 made and an approved design is submitted for building. In the panel beside each step only the version
 named by the link is shown (no explanations, validation issues or evidence), and the stepper shows no
-step status. These operations have no form and are started by an IDE over MCP or by the API (the
-command line refuses them); the result is then shown on the screens: storing a mission, recording an
-iteration, recording an autonomy grant (by a person) and evaluating a recorded run, which needs the
-locked acceptance cases that the service does not give out. So a scenario begun in the browser gets no
-run report and no value report until an IDE or the API has stored its mission and an iteration.
+step status.
+
+After the approval the Test step locks the mission (the goal and the acceptance cases, led by hand or
+assisted; neither can be changed afterwards), records which attempt a delivered build is, and evaluates a
+recorded run. The service gives the locked cases to nobody: whoever locks them saves them as a JSON file
+on that step (made in the browser), evaluation needs this file, and Studio cannot restore it. The dossier
+screen records the qualification of an evaluated run; a second person, not its author, certifies it.
+Each of these is an act of a person; locking and certifying also ask for a confirmation. No form records an autonomy
+grant: bounded autonomy is off by an open Operator decision.
 Node `^22.13` or `^24`; packages come from the public npm registry into `web/node_modules`.
 
 ```bash

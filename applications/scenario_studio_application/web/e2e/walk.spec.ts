@@ -1,7 +1,6 @@
-// A new scenario walked through the eleven steps in the browser, against the seeded host (see setup.ts). One person
-// writes, another approves. The walk stops short at two steps, and asserts that the screens say so: Run (step 9) and
-// Present (step 10) need a mission and a candidate, which have no form in Studio (an IDE over MCP or the API records
-// them), and their reports need platform run evidence, which this offline host does not compose.
+// A new scenario walked in the browser from the description to the certification and the dossier, against the seeded
+// host (see setup.ts). One person writes, another approves and certifies. The host's sandbox and run evidence are
+// test doubles, so the walk proves the screens and the service rules, never a run.
 import { expect, test, type Page } from "@playwright/test";
 import { authorSignedInAt, requireHost, signedInAt } from "./setup";
 
@@ -13,8 +12,8 @@ const said = (page: Page, text: RegExp | string) => expect(page.getByText(text).
 /** A link of the step navigation: the token lives in memory, so a reload would sign the person out. */
 const step = (page: Page, name: string) => page.getByRole("link", { name, exact: true }).click();
 
-test("a new scenario goes from the description to an improved version", async ({ page }) => {
-  test.setTimeout(180_000);
+test("a new scenario goes from the description to the certification and the dossier", async ({ page }) => {
+  test.setTimeout(300_000);
   const id = `walk-${Date.now()}`;
 
   await test.step("describe", async () => {
@@ -85,11 +84,14 @@ test("a new scenario goes from the description to an improved version", async ({
     await said(page, "Version 1 is approved for the sandbox.");
   });
 
-  await test.step("test plan", async () => {
-    await page.getByRole("link", { name: "Scenarios" }).click();
+  let casesFile = "";
+
+  await test.step("test plan and mission", async () => {
+    // The author goes on: whoever builds cannot certify, so the approver stays out of the work until then.
+    await authorSignedInAt(page, "/");
     await page.getByRole("row").filter({ hasText: id }).getByRole("link", { name: /^Resume / }).click();
     await page.getByRole("link", { name: "Open Test" }).click();
-    const plan = page.getByRole("region", { name: "Make the test plan" });
+    const plan = page.getByRole("region", { name: "Acceptance cases" });
     await expect(plan).toBeVisible();
     for (const kind of await plan.getByLabel("Main case: kind of case").all()) {
       await kind.selectOption("NEGATIVE");
@@ -100,6 +102,14 @@ test("a new scenario goes from the description to an improved version", async ({
     for (const field of await plan.getByLabel("Main case: what must come out").all()) {
       await field.fill("ACCEPTED");
     }
+    const download = page.waitForEvent("download");
+    await press(page, "Save the acceptance cases as a file");
+    casesFile = await (await download).path();
+    await page.getByLabel("How the work is led").selectOption("MANUAL");
+    await press(page, "Lock the mission");
+    await page.getByRole("dialog").getByRole("checkbox").check();
+    await press(page, "Lock goal and cases");
+    await said(page, /The mission is locked/);
     await press(page, "Make the test plan");
     await said(page, /Test plan version 1/);
   });
@@ -119,21 +129,68 @@ test("a new scenario goes from the description to an improved version", async ({
     await said(page, "Sandbox run recorded. Read its results below.");
   });
 
+  await test.step("iteration and evaluation", async () => {
+    await press(page, "Record the iteration");
+    await said(page, "The iteration is recorded.");
+    await page.getByLabel("Sandbox run").selectOption({ index: 1 });
+    const chooser = page.getByRole("group", { name: "Which run" });
+    await chooser.getByLabel("Mission", { exact: true }).selectOption({ index: 1 });
+    await chooser.getByLabel("Candidate", { exact: true }).selectOption({ index: 1 });
+    // The saved file, not the memory of the page, is what a person has on another day.
+    await page.getByLabel("File of the acceptance cases").setInputFiles(casesFile);
+    await press(page, "Evaluate this run");
+    await said(page, "The run is evaluated.");
+  });
+
   await test.step("run", async () => {
     await step(page, "Run");
-    await page.getByLabel("Sandbox run").selectOption({ index: 1 });
-    await said(page, /No mission is recorded for this scenario/);
-    await expect(page.getByRole("button", { name: "Make and show the run report" })).toBeDisabled();
+    await press(page, "Make and show the run report");
+    await said(page, "Run report recorded and shown below.");
   });
 
   await test.step("present", async () => {
     await step(page, "Present");
-    await said(page, /No mission is recorded for this scenario/);
-    await expect(page.getByRole("button", { name: "Record the value estimate" })).toBeDisabled();
+    // An estimate needs every number with its source.
+    await expect(page.getByLabel("Currency")).toBeVisible();
+    for (const number of await page.getByRole("group").filter({ has: page.getByLabel("Where it comes from") }).all()) {
+      await number.getByLabel("Number").fill("12");
+      await number.getByLabel("How it is known").selectOption("ESTIMATED");
+      await number.getByLabel("Where it comes from").fill("note-1");
+    }
+    await page.getByLabel("Currency").fill("EUR");
+    await press(page, "Record the value estimate");
+    await said(page, "Value report recorded and shown below.");
+  });
+
+  const dossier = `/scenarios/${id}/dossier`;
+  const chooseRun = () => page.getByLabel("Sandbox run").selectOption({ index: 1 });
+
+  await test.step("qualification", async () => {
+    await page.getByRole("link", { name: "Qualification and dossier" }).click();
+    await chooseRun();
+    await page.getByLabel(/\(TEST_PLAN\)$/).selectOption("PASS");
+    await page.getByLabel("Verdict").selectOption("PASS");
+    await press(page, "Record the qualification");
+    await said(page, "The qualification is recorded.");
+  });
+
+  await test.step("certification by the second person", async () => {
+    await signedInAt(page, dossier);
+    await press(page, "Certify in the sandbox");
+    await page.getByRole("dialog").getByRole("checkbox").check();
+    await press(page, "Certify version 1");
+    await said(page, "The sandbox qualification is certified.");
+  });
+
+  await test.step("dossier", async () => {
+    await chooseRun();
+    await press(page, "Assemble");
+    await said(page, "The dossier is assembled.");
   });
 
   await test.step("improve", async () => {
-    await step(page, "Improve");
+    // Last: a new version supersedes the specification the certification and the dossier rest on.
+    await authorSignedInAt(page, `/scenarios/${id}/improve`);
     const rule = page.getByLabel(/^Rule /).first();
     await rule.fill(`${await rule.inputValue()} (improved)`);
     await press(page, "Preview before saving");

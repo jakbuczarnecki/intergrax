@@ -9,6 +9,8 @@ import { Table } from "../../components/Table";
 import { idPart, latestOfKind, listArtifacts, ofKind, readVersion, type Schemas, type Scope } from "../shared/api";
 import { useDraft } from "../common-c/drafts";
 import { SfxError } from "../../api/errors";
+import { Evaluate } from "./Evaluate";
+import { Iteration } from "./Iteration";
 import { PlanTests } from "./PlanTests";
 import { bindingWords, handlingWords } from "../common-c/rules";
 import { when } from "../common-c/words";
@@ -393,6 +395,15 @@ export function Test({ scenarioId }: { scenarioId: string }) {
               </Tech>
               <ActionFeedback action={runAction} />
               {run && plan ? <RunResult scenarioId={scenarioId} run={run} plan={plan} /> : null}
+              <Iteration
+                scope={scope}
+                jobs={jobs}
+                turn={turn}
+                onRecorded={(missionId, candidateId) => {
+                  setIds({ ...ids, missionId, candidateId });
+                  setTurn((value) => value + 1);
+                }}
+              />
               <h2>Results of a recorded run</h2>
               <RunChooser
                 scenarioId={scenarioId}
@@ -405,11 +416,16 @@ export function Test({ scenarioId }: { scenarioId: string }) {
               />
               {ids.runId.trim() ? <RuleChecks scope={scope} runId={ids.runId.trim()} /> : null}
               <h2>Business result (evaluation record)</h2>
-              <p className="muted">
-                Studio cannot evaluate a recorded run: the evaluation needs the locked acceptance cases of the mission,
-                and the service does not give them out. An IDE over MCP or the API can evaluate it (
-                <code>sfx.evaluate_run</code>).
-              </p>
+              <Evaluate
+                scope={scope}
+                ids={ids}
+                missing={missing}
+                job={chosen}
+                onEvaluated={(found) => {
+                  setVerdict(found);
+                  setTurn((value) => value + 1);
+                }}
+              />
               <Button
                 disabledReason={missing}
                 onClick={() =>

@@ -4,6 +4,9 @@
 
 The two tokens come from the environment and are never written out: ``SFX_E2E_TOKEN`` signs in the person who
 decides, ``SFX_E2E_AUTHOR_TOKEN`` the person who writes. The port is ``SFX_E2E_PORT`` (default 8097).
+
+The real host takes run evidence from the platform events. This offline host has none, so it composes a test double
+that resolves any evidence reference: a run report shown here proves the screens, never a run.
 """
 
 from __future__ import annotations
@@ -12,11 +15,13 @@ import os
 import secrets
 import tempfile
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
 import uvicorn
 from agents.scenario_factory.services.operations import build_service_layer
+from agents.scenario_factory.tests.reporting.support import FakeEvidence
 from fastapi import FastAPI
 from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.integrations.contracts.identity_provider import IdentityTenant, IdentityUser
@@ -57,6 +62,7 @@ def main() -> None:
         with mock.patch.object(studio_support, "work_item_resource_scope", lambda **_: APPROVAL_SCOPE):
             studio = studio_support.Studio(Path(root))
         seed_reference(studio)
+        studio.ports = replace(studio.ports, run_evidence=FakeEvidence(tenant_id=studio_support.TENANT))
         app = FastAPI()
         auth = HarnessAuthState(
             identity_provider=_Tokens(users),
