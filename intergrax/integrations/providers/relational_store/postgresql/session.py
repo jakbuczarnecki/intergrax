@@ -203,8 +203,12 @@ def _discard_all(idle: deque[tuple[Any, float, int]]) -> None:
         _discard(connection, pid)
 
 
-def _rolled_back(connection: Any) -> bool:
-    """Roll back uncommitted work; True only when the connection is safe to hand out again."""
+def _rolled_back(connection: Any, answer_seconds: Callable[[], float]) -> bool:
+    """
+    Roll back uncommitted work; True only when the connection is safe to hand out again.
+
+    Waits at most ``answer_seconds()`` for the server. Never raises: the caller already has its outcome.
+    """
 
     def unusable() -> bool:
         return any(attribute_access.optional_bool(connection, name) for name in ("closed", "broken", "autocommit"))
@@ -212,7 +216,15 @@ def _rolled_back(connection: Any) -> bool:
     if unusable():
         return False
     try:
-        connection.rollback()
+        pgconn = attribute_access.optional(connection, "pgconn", None)
+        if pgconn is None:
+            connection.rollback()
+        else:
+            psycopg, _, _, _ = import_psycopg()
+            # As the driver does: nothing is sent outside a transaction.
+            idle = pgconn.transaction_status == psycopg.pq.TransactionStatus.IDLE
+            if not idle and not _command_answered(pgconn, b"ROLLBACK", answer_seconds()):
+                return False
     except Exception:
         return False
     return not unusable()
@@ -241,11 +253,26 @@ class _IdleConnections:
                 return connection
             _discard(connection, pid)
 
-    def give_back(self, connection: Any, *, reusable: bool, pid: int, generation: int) -> None:
-        if pid != os.getpid() or not reusable or generation != self.generation or not _rolled_back(connection):
+    def give_back(
+        self,
+        connection: Any,
+        *,
+        reusable: bool,
+        pid: int,
+        generation: int,
+        answer_seconds: Callable[[], float],
+    ) -> None:
+        if (
+            pid != os.getpid()
+            or not reusable
+            or generation != self.generation
+            or not _rolled_back(connection, answer_seconds)
+        ):
             _discard(connection, pid)
             return
         self._idle.append((connection, time.monotonic(), pid))
+        if generation != self.generation:  # closed between the check above and the append
+            self.drop_idle()
         self._trim()
 
     def _trim(self) -> None:
@@ -274,14 +301,22 @@ def _session_reset_answered(pgconn: Any, timeout: float) -> bool:
     """
     Run ``DISCARD ALL`` on an idle connection within ``timeout`` seconds.
 
-    Proves the server still answers and clears session state left by the previous borrower. The driver's
-    blocking ``execute`` has no time limit, so the libpq calls are driven here.
+    Proves the server still answers and clears session state left by the previous borrower.
+    """
+    return _command_answered(pgconn, b"DISCARD ALL", timeout)
+
+
+def _command_answered(pgconn: Any, command: bytes, timeout: float) -> bool:
+    """
+    True when ``command`` succeeds within ``timeout`` seconds.
+
+    The driver's blocking calls have no time limit, so the libpq calls are driven here.
     """
     psycopg, _, _, _ = import_psycopg()
     deadline = time.monotonic() + timeout
     with selectors.DefaultSelector() as selector:
         selector.register(pgconn.socket, selectors.EVENT_READ | selectors.EVENT_WRITE)
-        pgconn.send_query(b"DISCARD ALL")
+        pgconn.send_query(command)
         while pgconn.flush():
             remaining = deadline - time.monotonic()
             if remaining <= 0 or not selector.select(remaining):
@@ -352,14 +387,21 @@ class PostgreSQLConnectionProvider:
             finally:
                 connection.close()
             return
+        generation = pool.generation  # before the borrow: a close during it must reach this connection
         connection = self._borrow(pool)
-        pid, generation = os.getpid(), pool.generation
+        pid = os.getpid()
         completed = False
         try:
             yield PostgreSQLSession(connection)
             completed = True
         finally:
-            pool.give_back(connection, reusable=completed, pid=pid, generation=generation)
+            pool.give_back(
+                connection,
+                reusable=completed,
+                pid=pid,
+                generation=generation,
+                answer_seconds=self._reuse_check_seconds,
+            )
 
     def close_idle_connections(self) -> None:
         """Close reused connections; the provider stays usable."""
@@ -429,9 +471,21 @@ class PostgreSQLConnectionProvider:
         schema = validate_schema_identifier(schema_name or self._tenant_schema)
         if schema == "public":
             return
+        # CREATE SCHEMA checks the database privilege even with IF NOT EXISTS, so ask first. The lock
+        # keeps concurrent creators, which IF NOT EXISTS does not serialize, apart until commit.
+        if self._schema_present(session, schema):
+            return
+        session.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (f"schema:{schema}",))
+        if self._schema_present(session, schema):
+            return
         _, _, _, sql = import_psycopg()
         statement = sql.SQL("CREATE SCHEMA IF NOT EXISTS {}").format(sql.Identifier(schema))
         session.execute_statement(statement)
+
+    @staticmethod
+    def _schema_present(session: PostgreSQLSession, schema: str) -> bool:
+        statement = "SELECT 1 AS found FROM pg_namespace WHERE nspname = %s"
+        return session.execute(statement, (schema,)).fetchone() is not None
 
     def _open_raw_connection(self) -> Any:
         if self._connection_factory is not None:

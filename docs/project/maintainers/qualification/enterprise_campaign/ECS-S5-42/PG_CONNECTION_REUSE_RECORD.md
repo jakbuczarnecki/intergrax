@@ -22,8 +22,12 @@ they do not measure it at that instant.
   caller of the provider still opens one connection per use, as before. `intergrax/runtime/execution` is
   unchanged.
 - At most 4 idle connections per provider (one DSN, one schema). Borrowing never blocks: with no idle
-  connection a new one is opened, so concurrency is not limited. A connection has one borrower at a time.
-- On return: rollback. A connection that is closed, broken, in autocommit, cannot be rolled back, or whose
+  connection a new one is opened, so the provider does not limit concurrency. A connection has one borrower
+  at a time. The document store itself runs almost all operations under one lock
+  (`document_store/postgresql/client.py`), so a borrow check or a rollback blocks that whole store instance
+  for up to its deadline.
+- On return: rollback, under the same deadline as the check below; on expiry the connection is closed and
+  the caller's result or exception is unchanged. A connection that is closed, broken, in autocommit, cannot be rolled back, or whose
   block raised is closed.
 - Before reuse, `DISCARD ALL` proves the server answers and resets session state; `search_path` is then set
   as on every use. A connection that fails here is closed, the other idle ones too, and a fresh one is
@@ -58,6 +62,15 @@ extra round trip (`DISCARD ALL`), and reads also send a rollback.
 - One run of these with the existing PostgreSQL unit files of both folders, the autonomous and
   collaborative work platform-reuse files and the restart-durability file, `-m "not network"`:
   94 passed, 5 deselected.
+
+## Review follow-up (V5, V7)
+
+- V5: the rollback on return had no time limit; a server silent after a successful read hung the caller.
+  Red: the libpq stub test did not finish within 10 s.
+- V7: `close_idle_connections()` between the borrow and the generation read, or between the generation
+  check and the append, left one idle connection open. The generation is now read before the borrow and
+  checked again after the append. Red: two new tests found the connection open.
+- Still unbounded, as before: the caller's own statements, commit and rollback inside its block.
 
 ## Not run
 
