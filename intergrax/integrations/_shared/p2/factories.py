@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import hashlib
-import logging
 import time
 from collections.abc import Callable
 from typing import Any
@@ -26,6 +25,7 @@ from intergrax.integrations._shared.p2.clients import (
     SqlRelationalStore,
     brave_hits,
     serpapi_hits,
+    warn_no_compare_and_set,
 )
 from intergrax.integrations._shared.p2.configs import (
     DynamoDBIntegrationConfig,
@@ -57,8 +57,6 @@ from intergrax.integrations.contracts.relational_store import RelationalStore
 from intergrax.integrations.contracts.search_provider import SearchProvider
 from intergrax.integrations.contracts.wiki_knowledge import WikiKnowledge
 from intergrax.integrations.providers.object_storage.azure_blob.bundle import create_azure_blob_object_storage
-
-_LOG = logging.getLogger(__name__)
 
 
 def _resolve[T](
@@ -100,15 +98,6 @@ def create_gcs_object_storage(
 # --- document_store ---
 
 
-def _warn_no_compare_and_set(injected: object) -> None:
-    """Refusing would break reading and writing over such an object, so the gap is announced."""
-    _LOG.warning(
-        "DynamoDB document store built over %s has no compare-and-set: conditional writes are not offered "
-        "and callers that require them refuse this store",
-        type(injected).__name__,
-    )
-
-
 def create_dynamodb_document_store(
     *,
     document_store: DocumentStore | None = None,
@@ -126,8 +115,6 @@ def create_dynamodb_document_store(
             callable(getattr(resolved, name, None))
             for name in ("put_item_if_absent", "put_item_if_data_matches", "delete_item_if_data_matches")
         )
-        if not conditional:
-            _warn_no_compare_and_set(resolved)
         store_type = ConditionalDynamoDBDocumentStore if conditional else DynamoDBDocumentStore
         return store_type(
             resolved,
@@ -141,14 +128,21 @@ def create_dynamodb_document_store(
             table if table is not None else (table_factory() if table_factory else _open_dynamodb_table(config))
         )
 
+    def _take(resolved: Any) -> DynamoDBDocumentStore:
+        if not isinstance(resolved, DynamoDBDocumentStore):
+            return _build(resolved)
+        if not isinstance(resolved, ConditionalDocumentStore):
+            warn_no_compare_and_set(resolved)
+        return resolved
+
     if document_store is not None and not isinstance(document_store, ConditionalDocumentStore):
-        _warn_no_compare_and_set(document_store)
+        warn_no_compare_and_set(document_store)
     return _resolve(
         implementation=document_store,
         backend=table,
         backend_factory=table_factory,
         open_fn=_open,
-        adapter_fn=lambda x: x if isinstance(x, DynamoDBDocumentStore) else _build(x),
+        adapter_fn=_take,
     )
 
 
@@ -216,7 +210,9 @@ class _DynamoDBTableFacade:
     def put_item_if_absent(self, item: dict[str, Any]) -> bool:
         from boto3.dynamodb.conditions import Attr
 
-        absent = Attr(self._partition_attr).not_exists() | Attr("expires_at").lte(int(time.time()))
+        # As for reads, only an item with ``data`` expires.
+        expired = Attr("data").exists() & Attr("expires_at").lte(int(time.time()))
+        absent = Attr(self._partition_attr).not_exists() | expired
         return _condition_held(self._table.put_item, Item=item, ConditionExpression=absent)
 
     def put_item_if_data_matches(self, item: dict[str, Any], expected_data: dict[str, Any]) -> bool:

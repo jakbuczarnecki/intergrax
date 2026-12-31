@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import logging
 import math
 import secrets
 import time
@@ -46,7 +47,11 @@ from intergrax.integrations.contracts.wiki_knowledge import WikiPageRecord, Wiki
 from intergrax.utils import attribute_access
 from intergrax.websearch.schemas.search_hit import SearchHit
 
+_LOG = logging.getLogger(__name__)
+
 _DYNAMODB_FULL_READ_PAGE = 1000
+# Fewest rows asked for while reading past expired ones, so a long run of them does not cost one query each.
+_DYNAMODB_LOOK_AHEAD_PAGE = 100
 
 
 # The service returns a number by value, so an integral float would come back as an int: it is stored tagged.
@@ -54,6 +59,8 @@ _DYNAMODB_FLOAT_TAG = "intergrax:float"
 # The precision and range boto3 and the service accept for a number.
 _DYNAMODB_NUMBER = Context(prec=38, Emin=-128, Emax=126, traps=[Clamped, Overflow, Inexact, Rounded, Underflow])
 _DYNAMODB_MAX_EXPONENT = 125
+# The context would let smaller (subnormal) numbers through, which only the service then refuses.
+_DYNAMODB_MIN_EXPONENT = -130
 _DYNAMODB_EXPIRES_AT = "expires_at"
 _DYNAMODB_WRITE_ID = "write_id"
 
@@ -63,19 +70,22 @@ def _dynamodb_number(number: Decimal) -> Decimal:
         _DYNAMODB_NUMBER.create_decimal(number)
     except ArithmeticError as exc:
         raise ValueError(f"DynamoDB cannot store this number: {number}") from exc
-    if number and number.adjusted() > _DYNAMODB_MAX_EXPONENT:
+    if number and not _DYNAMODB_MIN_EXPONENT <= number.adjusted() <= _DYNAMODB_MAX_EXPONENT:
         raise ValueError(f"DynamoDB cannot store this number: {number}")
     return number
 
 
 def _to_dynamodb(value: Any) -> Any:
     """boto3 refuses float; every number keeps its type and value or the write is refused."""
+    if isinstance(value, Decimal):
+        # It would read back as an int or a float.
+        raise ValueError(f"DynamoDB cannot store this number: a Decimal ({value}) would not keep its type")
     if isinstance(value, float):
         if not math.isfinite(value):
             raise ValueError(f"DynamoDB cannot store this number: {value}")
         if value.is_integer():
-            return {_DYNAMODB_FLOAT_TAG: repr(value)}
-        return _dynamodb_number(Decimal(repr(value)))
+            return {_DYNAMODB_FLOAT_TAG: float.__repr__(value)}
+        return _dynamodb_number(Decimal(float.__repr__(value)))
     if isinstance(value, int) and not isinstance(value, bool):
         _dynamodb_number(Decimal(value))
         return value
@@ -91,7 +101,7 @@ def _to_dynamodb(value: Any) -> Any:
 def _to_dynamodb_plain(value: Any) -> Any:
     """The untagged form: rows stored with every float as a plain number hold this."""
     if isinstance(value, float):
-        return _dynamodb_number(Decimal(repr(value)))
+        return _dynamodb_number(Decimal(float.__repr__(value)))
     if isinstance(value, Mapping):
         return {key: _to_dynamodb_plain(item) for key, item in value.items()}
     if isinstance(value, list | tuple):
@@ -121,6 +131,15 @@ def _from_dynamodb(value: Any) -> Any:
     return value
 
 
+def warn_no_compare_and_set(injected: object) -> None:
+    """Refusing would break reading and writing over such an object, so the gap is announced."""
+    _LOG.warning(
+        "DynamoDB document store built over %s has no compare-and-set: conditional writes are not offered "
+        "and callers that require them refuse this store",
+        type(injected).__name__,
+    )
+
+
 def _is_expired_item(item: Mapping[str, Any]) -> bool:
     expires_at = item.get(_DYNAMODB_EXPIRES_AT) if "data" in item else None
     return expires_at is not None and expires_at <= int(time.time())
@@ -140,6 +159,8 @@ class DynamoDBDocumentStore:
         self._sort_attr = sort_attr
         self._cursor_codec = cursor_codec or DocumentQueryCursorCodec(secret=secrets.token_bytes(32))
         self._closed = False
+        if type(self) is DynamoDBDocumentStore:
+            warn_no_compare_and_set(table)
 
     def get(self, partition_key: str, row_key: str) -> DocumentRecord | None:
         self._require_open()
@@ -254,8 +275,11 @@ class DynamoDBDocumentStore:
         after_row_key: str | None,
     ) -> list[DocumentRecord]:
         documents: list[DocumentRecord] = []
+        examined = False
         while True:
-            requested = limit - len(documents)
+            missing = limit - len(documents)
+            # After the first round the rows still missing sit behind expired ones.
+            requested = max(missing, _DYNAMODB_LOOK_AHEAD_PAGE) if examined else missing
             rows = self._table.query(
                 partition_key,
                 limit=requested,
@@ -274,7 +298,8 @@ class DynamoDBDocumentStore:
             )
             # Expired rows leave the page short, so the read goes on past them.
             if len(rows) < requested or len(documents) >= limit:
-                return documents
+                return documents[:limit]
+            examined = True
             last_row_key = self._row_key(rows[-1])
             if after_row_key is not None and last_row_key <= after_row_key:
                 return documents

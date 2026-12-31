@@ -13,8 +13,10 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 from typing import Any
 
+from dotenv import dotenv_values
 from intergrax.integrations.providers.document_store.mongodb.bundle import create_mongodb_integration
 from intergrax.integrations.providers.document_store.mongodb.integration import (
     MONGODB_DOCUMENT_STORE_PROVIDER_ID,
@@ -27,6 +29,13 @@ from intergrax.proofs.receipts.recording import (
     record_and_verify_proof_receipt,
 )
 
+from local_workspace_application.host.host_runtime_composition import (
+    LocalWorkspaceHostRuntimeAuthorityError,
+    resolve_local_workspace_host_tenant_binding,
+)
+from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
+
+_APPLICATION_ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
 _PROOF_REQUESTED_BY = "lkw.background_task_proof"
 _PROOF_RUNNER = "run-lkw-background-task-proof.py"
 _RECEIPT_TASK = "PROOF-RECEIPTS-1E"
@@ -68,6 +77,7 @@ def build_background_task_proof_receipt(
     has_result: bool = True,
     handler_resolved: bool = True,
     worker_runtime_received: bool = True,
+    task_topic: str | None = None,
 ) -> ProofReceipt:
     """Build a structured ProofReceipt from live background-task proof evidence."""
     kafka_inspection_available = kafka_messages >= 0
@@ -79,7 +89,8 @@ def build_background_task_proof_receipt(
         "task_result_available": has_result,
         "handler_resolved": handler_resolved,
         "worker_runtime_received": worker_runtime_received,
-        "kafka_topics": list(_KAFKA_TOPICS),
+        # The task topic is the one derived from the host tenant; the other names are the configured ones.
+        "kafka_topics": [task_topic or _KAFKA_TOPICS[0], *_KAFKA_TOPICS[1:]],
     }
     if kafka_inspection_available:
         provider_evidence["kafka_topic_messages"] = kafka_messages
@@ -326,6 +337,56 @@ def _inspect_kafka_topic(*, bootstrap: str, topic: str) -> int:
         consumer.close()
 
 
+def _topic_holds_task(*, bootstrap: str, topic: str, task_id: str, timeout_seconds: float = 30.0) -> bool:
+    """True when the job itself is on ``topic``; a count alone is also met by retention sweeps."""
+    from confluent_kafka import Consumer, TopicPartition
+
+    consumer = Consumer(
+        {
+            "bootstrap.servers": bootstrap,
+            "group.id": f"lkw-proof-reader-{int(time.time())}",
+            "enable.auto.commit": False,
+        }
+    )
+    try:
+        partitions = consumer.list_topics(topic=topic, timeout=5).topics[topic].partitions
+        pending: dict[int, int] = {}
+        assignment = []
+        for partition in partitions:
+            low, high = consumer.get_watermark_offsets(TopicPartition(topic, partition), timeout=5)
+            if high > low:
+                pending[partition] = high
+                assignment.append(TopicPartition(topic, partition, low))
+        consumer.assign(assignment)
+        deadline = time.monotonic() + timeout_seconds
+        while pending and time.monotonic() < deadline:
+            message = consumer.poll(1.0)
+            if message is None or message.error() is not None:
+                continue
+            try:
+                record = json.loads(message.value())
+            except (TypeError, ValueError):
+                record = None
+            if isinstance(record, dict) and record.get("task_id") == task_id:
+                return True
+            if message.offset() + 1 >= pending.get(message.partition(), 0):
+                pending.pop(message.partition(), None)
+        return False
+    finally:
+        consumer.close()
+
+
+def _host_tenant_id() -> str:
+    """The host tenant as the stack resolves it: named, or derived from the single API key tenant.
+
+    The containers read the application ``.env``; values already set in this process win.
+    """
+    for name, value in dotenv_values(_APPLICATION_ENV_FILE).items():
+        if value is not None:
+            os.environ.setdefault(name, value)
+    return resolve_local_workspace_host_tenant_binding(LocalWorkspaceBackendSettings.from_env()).tenant_id
+
+
 def _fail(reason: str, **fields: object) -> int:
     print("proof_result=FAIL")
     print(f"failure_reason={reason}")
@@ -359,10 +420,11 @@ def _print_pass_output(
     kafka_ui_url: str,
     mongo_express_url: str,
     kafka_messages: int,
+    task_topic: str,
     verified_receipt: ProofReceipt,
     integration_class: str,
 ) -> None:
-    kafka_topics = ",".join(_KAFKA_TOPICS)
+    kafka_topics = ",".join((task_topic, *_KAFKA_TOPICS[1:]))
     print("proof_result=PASS")
     print(f"proof_kind={_PROOF_KIND}")
     print(f"task_name={_TASK_NAME}")
@@ -566,11 +628,15 @@ def main() -> int:
         )
 
     # The host publishes to the topic derived from its host tenant, not to the base name.
-    host_tenant_id = os.environ.get("LOCAL_WORKSPACE_HOST_TENANT_ID", "").strip() or "default"
-    task_topic = tenant_kafka_name(args.topic, host_tenant_id)
+    try:
+        task_topic = tenant_kafka_name(args.topic, _host_tenant_id())
+    except (LocalWorkspaceHostRuntimeAuthorityError, ValueError) as exc:
+        return _fail("host_tenant_unresolved", detail=str(exc))
     kafka_messages = _inspect_kafka_topic(bootstrap=args.kafka_bootstrap, topic=task_topic)
     if kafka_messages == 0:
         return _fail("kafka_task_topic_empty", kafka_topic=task_topic)
+    if kafka_messages > 0 and not _topic_holds_task(bootstrap=args.kafka_bootstrap, topic=task_topic, task_id=task_id):
+        return _fail("kafka_task_not_on_topic", kafka_topic=task_topic, task_id=task_id)
 
     receipt = build_background_task_proof_receipt(
         run_id=run_id,
@@ -585,6 +651,7 @@ def main() -> int:
         kafka_messages=kafka_messages,
         mongo_express_url=args.mongo_express,
         has_result=has_result,
+        task_topic=task_topic,
     )
 
     try:
@@ -604,6 +671,7 @@ def main() -> int:
         kafka_ui_url=args.kafka_ui,
         mongo_express_url=args.mongo_express,
         kafka_messages=kafka_messages,
+        task_topic=task_topic,
         verified_receipt=verified_receipt,
         integration_class=type(integration).__name__,
     )

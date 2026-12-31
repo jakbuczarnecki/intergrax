@@ -10,7 +10,6 @@ this module or ``profile.resolve(IntegrationCategory.MESSAGE_BUS)``.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass
 
 from intergrax.contracts.idempotency_store import IdempotencyStore
@@ -28,6 +27,7 @@ from intergrax.integrations.providers.message_bus.kafka.opens import (
     open_kafka_consumer,
     open_kafka_producer,
     open_kafka_task_queue,
+    open_kafka_topic,
     open_kafka_worker,
 )
 from intergrax.queueing.contracts.message_consumer import MessageConsumer
@@ -51,6 +51,11 @@ class KafkaIntegrationBundle:
 
 def resolve_kafka_config(**overrides: object) -> KafkaIntegrationConfig:
     return KafkaIntegrationConfig.from_env(**overrides)
+
+
+def ensure_kafka_bus_topic(topic: str) -> bool:
+    """Create a task topic ahead of the first publish; False when it already exists."""
+    return open_kafka_topic(resolve_kafka_config(), topic=topic)
 
 
 def _require_kv_store(kv_store: DistributedKVStore | None) -> DistributedKVStore:
@@ -129,16 +134,19 @@ def create_kafka_message_bus(
     producer: MessageProducer | None = None,
     **config_overrides: object,
 ) -> KafkaMessageBusIntegration:
-    """Catalog factory for ``"kafka"`` / ``MESSAGE_BUS``."""
+    """Catalog factory for ``"kafka"`` / ``MESSAGE_BUS``.
+
+    The bus only publishes, so no consumer is opened: one would join the workers' group and take partitions.
+    """
     if kv_store is None:
         return create_kafka_message_bus_integration(enabled=False)
-    bus = create_kafka_integration(
-        kv_store=kv_store,
-        bootstrap_servers=bootstrap_servers,
-        topic=topic,
-        producer=producer,
-        **config_overrides,
-    ).message_bus
+    overrides: dict[str, object] = dict(config_overrides)
+    if bootstrap_servers is not None:
+        overrides["bootstrap_servers"] = bootstrap_servers
+    if topic is not None:
+        overrides["topic"] = topic
+    config = resolve_kafka_config(**overrides)
+    bus = open_kafka_task_queue(config, kv_store=kv_store, topic=topic, producer=producer)
     return KafkaMessageBusIntegration.from_client(bus, enabled=True)
 
 
@@ -153,7 +161,6 @@ def create_kafka_worker(
     consumer: MessageConsumer | None = None,
     poll_timeout_seconds: float = 1.0,
     causal_evidence_persistence: CausalEvidencePersistence,
-    owner_topic: Callable[[str, str], str | None] | None = None,
     **config_overrides: object,
 ) -> object:
     overrides: dict[str, object] = dict(config_overrides)
@@ -175,7 +182,6 @@ def create_kafka_worker(
         consumer=consumer,
         poll_timeout_seconds=poll_timeout_seconds,
         causal_evidence_persistence=causal_evidence_persistence,
-        owner_topic=owner_topic,
     )
 
 

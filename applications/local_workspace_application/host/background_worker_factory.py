@@ -64,8 +64,8 @@ from local_workspace_application.host.host_runtime_composition import (
 from local_workspace_application.host.message_bus_wiring import (
     create_local_workspace_kafka_message_bus,
     lkw_kafka_task_names,
-    lkw_record_owner_topic,
 )
+from local_workspace_application.host.recovery_tenants import require_recovery_tenants_of_host
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 
 
@@ -126,6 +126,8 @@ def build_local_workspace_background_worker_wiring(
     )
     runtime = host_runtime.runtime
     environment = host_runtime.environment
+    if wiring_fails_closed(environment):
+        require_recovery_tenants_of_host(resolved_settings, host_runtime.tenant_binding.tenant_id)
     task_enricher = build_reliability_task_enricher(
         environment,
         agent_checkpoint_store=runtime.agent_checkpoint_store,
@@ -169,16 +171,10 @@ def build_local_workspace_background_worker_wiring(
     queue_dependencies = resolve_host_queue_execution_dependencies(runtime)
     host_tenant_id = host_runtime.tenant_binding.tenant_id
     topic, consumer_group = lkw_kafka_task_names(host_tenant_id)
-    # A fail-closed host serves its own tenant; a laboratory host every tenant it covers.
-    served_tenant_ids = (host_tenant_id,) if wiring_fails_closed(environment) else retention.tenant_ids
     resolved_worker_constructor = worker_constructor or partial(
         create_default_background_worker,
         topic=topic,
         consumer_group=consumer_group,
-        owner_topic=lkw_record_owner_topic(
-            served_tenant_ids=served_tenant_ids,
-            swept_tenant_ids=retention.tenant_ids,
-        ),
     )
     worker = resolved_worker_constructor(
         kv_store=queue_dependencies.kv_store,

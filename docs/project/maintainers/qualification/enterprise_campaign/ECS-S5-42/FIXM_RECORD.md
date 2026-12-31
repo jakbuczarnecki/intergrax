@@ -12,18 +12,12 @@ Nothing under `intergrax/runtime/execution`, `pyproject.toml`, `uv.lock`, `.gith
   `<base>.<label>-<digest>`; producer, sweep bus, worker and file watcher use it through
   `applications/local_workspace_application/host/message_bus_wiring.py:37,64`, `host/background_worker_factory.py:173`
   and `file_watcher/sidecar.py:610`. The digest ends the name, so an operator setting a common base cannot make
-  two tenants share. A record of a tenant the worker does not serve is republished unchanged to its owner's topic
-  before any status write, then committed (`intergrax/queueing/providers/kafka/kafka_worker.py:244`); if the publish
-  fails it stays uncommitted. A production-posture host serves its host tenant only (retention sweeps: the swept
-  tenants, which it enqueues itself).
-- Red first: `tests/host/test_lkw_kafka_tenant_isolation.py` (4 failed before). Added
-  `tests/unit/queueing/test_kafka_worker_owner_handover.py`.
+  two tenants share. A record of a tenant the host does not serve is refused by the execution gate, recorded
+  `FAILED` and committed (the hand-over to the owner's topic described here before was removed in FIXO).
+- Red first: `tests/host/test_lkw_kafka_tenant_isolation.py` (4 failed before).
 - Compatibility: messages left on an unsuffixed topic or under the unsuffixed group are not consumed after upgrade
-  (drain first). A broker without automatic topic creation needs the derived topic created; compose topic setup still
-  creates the base names. Events, status and results topics are not suffixed.
-- Limits: hosts configured with different base names receive a handed-over record on a topic the owner does not read
-  (kept on the broker, not delivered). The hand-over needs write access to the owner's topic; without it the worker
-  stops on that record.
+  (drain first). The derived topic is created by compose since FIXO. Events, status and results topics are not
+  suffixed.
 - Observation, not changed: with the message bus and Redis enabled, the HTTP host's catalog-built Kafka bus has no
   key-value store (read in code and a local probe), so it cannot publish. This predates the change.
 
@@ -63,7 +57,8 @@ Nothing under `intergrax/runtime/execution`, `pyproject.toml`, `uv.lock`, `.gith
 - Change: each conditional write stamps the item with its own `write_id`; after a failed condition the row is
   re-read and only the own stamp counts (`clients.py:318-352`). `ttl_seconds` is stored as `expires_at` (epoch
   seconds); reads, queries and conditions treat an expired row as absent (`clients.py:124,167`,
-  `factories.py:186,219`), as the MongoDB store does.
+  `factories.py:186,219`), as the MongoDB store does for reads and queries
+  (its conditions do not check expiry).
 - Red first: same file as I3.
 - Compatibility: rows written earlier carry no `expires_at` and do not expire. Removing expired rows from the table
   needs DynamoDB TTL enabled on `expires_at` by the operator. Expiry uses the client clock.

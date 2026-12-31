@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from intergrax.integrations.providers.message_bus.kafka.tenant_routing import tenant_kafka_name
 
 pytestmark = pytest.mark.unit
 
@@ -113,7 +114,7 @@ def test_build_file_watcher_e2e_proof_receipt_maps_live_evidence() -> None:
     assert provider["vector_store_provider"] == "qdrant"
     assert provider["persistent_index"] is True
     assert provider["document_store_provider"] == "mongodb"
-    assert provider["kafka_task_topic"] == "intergrax.tasks"
+    assert provider["kafka_task_topic"] == tenant_kafka_name("intergrax.tasks", "lkw-file-watcher-e2e")
     assert provider["task_count_before_file"] == evidence.task_count_before_file
     assert provider["task_count_after_file"] == evidence.task_count_after_file
     assert provider["task_topic_increased"] is evidence.task_topic_increased
