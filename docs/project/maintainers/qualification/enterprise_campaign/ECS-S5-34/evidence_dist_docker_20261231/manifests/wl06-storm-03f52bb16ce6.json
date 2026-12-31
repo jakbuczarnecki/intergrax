@@ -1,0 +1,45 @@
+{
+  "catalog_integrity_sha256": "118155c03887d12d04184526018bf8020f7a124ceb513b39ec2c025e0c826268",
+  "code_sha": "b2ffb31304dc52e1a0987ad9299b162627e094f4",
+  "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN taken from the INTERGRAX_POSTGRESQL_DSN environment variable (never recorded); ACTUAL RUN ENVIRONMENT (out of locked profile): local Windows 11; Docker postgres:16.6 + rabbitmq:3.13-management (the images of the locked profile; the harness prints out-of-profile wording for any label); P3 envelope DIST-SCALE-X-ENVELOPE-P3-v1; local HTTP loopback; ENVELOPE_ONLY; NOT_LOCKED",
+  "qualification_phase": "P3",
+  "records": [
+    {
+      "code_sha": "b2ffb31304dc52e1a0987ad9299b162627e094f4",
+      "container_service_versions": [],
+      "correctness_violations": [],
+      "dimension_ids": [
+        "C",
+        "E"
+      ],
+      "disposition": "PASS",
+      "duration_seconds": 180.0,
+      "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN taken from the INTERGRAX_POSTGRESQL_DSN environment variable (never recorded); ACTUAL RUN ENVIRONMENT (out of locked profile): local Windows 11; Docker postgres:16.6 + rabbitmq:3.13-management (the images of the locked profile; the harness prints out-of-profile wording for any label); P3 envelope DIST-SCALE-X-ENVELOPE-P3-v1; local HTTP loopback; ENVELOPE_ONLY; NOT_LOCKED",
+      "fault_description": "20% transient HTTP mix",
+      "historical_reconciliation": null,
+      "mandatory_fields_complete": true,
+      "metrics": {
+        "error_rate": null,
+        "extra": {
+          "drain_logical_success": 1230.0,
+          "fault_http_requests": 1313.0,
+          "fault_logical_failure": 5841.0,
+          "fault_logical_success": 1230.0,
+          "total_physical_attempts": 14142.0
+        },
+        "max_queue_depth": null,
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "retry_amplification_factor": 5.748780487804878,
+        "throughput_per_sec": null
+      },
+      "performance_threshold_metric_ids": [],
+      "record_id": "wl06-storm-03f52bb16ce6-wl06-http",
+      "topology_description": "P3 WL-6; fault_window_s=120.0; drain_cap_s=600.0; fault_mix=20% class via HTTP mix handler; supplementary HTTP slice (RabbitMQ M in wl_06_rabbit_broker_storm)",
+      "workload_id": "WL-6"
+    }
+  ],
+  "run_id": "wl06-storm-03f52bb16ce6",
+  "schema_version": 1,
+  "topology_description": "P3 WL-6; fault_window_s=120.0; drain_cap_s=600.0; fault_mix=20% class via HTTP mix handler; supplementary HTTP slice (RabbitMQ M in wl_06_rabbit_broker_storm)"
+}

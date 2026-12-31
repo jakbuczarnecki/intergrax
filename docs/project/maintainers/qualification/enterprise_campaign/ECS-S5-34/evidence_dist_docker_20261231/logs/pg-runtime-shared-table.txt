@@ -1,0 +1,5 @@
+Read after the dk-pg-runtime run, before any cleanup: public.scheduled_resumes (schedule_id|task_id|run_at_utc|fence|started_fence|started_count|status)
+sched_084ca66d35204521|task-sched|2026-12-31T19:49:39.602881+00:00|1||0|completed
+sched_1e3b7757a6444509|task_41face76|2026-03-01T00:00:00+00:00|2|2|1|running
+sched_9a2a93f54d5b4850|task_383218f6|2026-03-01T00:01:00+00:00|1||0|uncertain
+sched_e026e234a2464a30|t|2026-03-01T00:00:00+00:00|1||0|running

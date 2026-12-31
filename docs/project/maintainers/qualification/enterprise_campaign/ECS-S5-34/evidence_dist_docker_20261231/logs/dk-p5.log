@@ -1,0 +1,482 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- <REPO>\.venv\Scripts\python.exe
+cachedir: build\pytest\35192-4851e0d3\pytest-cache
+rootdir: <REPO>
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Faker-40.23.0, Intergrax-ai-0.1.0, langsmith-0.6.4, asyncio-0.25.3, xdist-3.8.0
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 1 item
+
+tests/qualification/dist_scale_x/test_dist_scale_x_p5_qualification_batch.py::test_dist_scale_x_p5_consolidated_batch_passes FAILED [100%]
+
+================================== FAILURES ===================================
+_______________ test_dist_scale_x_p5_consolidated_batch_passes ________________
+
+    def test_dist_scale_x_p5_consolidated_batch_passes() -> None:
+>       run_selection_batch(
+            tuple(str(_REPO_ROOT / target) for target in DIST_SCALE_X_P5_SELECTION_BATCH),
+            argv=(f"--confcutdir={_CONFCUTDIR}",),
+        )
+
+tests\qualification\dist_scale_x\test_dist_scale_x_p5_qualification_batch.py:22:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+targets = ('<REPO>\\tests\\qualification\\dist_scale_x\\p5_network_unavailable.py', 'D:\\Projekt..._contract.py', '<REPO>\\tests\\qualification\\dist_scale_x\\p5_resource_exhaustion.py')
+
+    def run_selection_batch(targets: Sequence[str], *, argv: Sequence[str]) -> None:
+        """Fail on a failed target; report the batch NOT RUN when any target skipped tests."""
+        not_run: list[str] = []
+        for target in targets:
+            tally = _OutcomeTally()
+            exit_code = pytest.main([*argv, target, "-q", "--tb=short"], plugins=[tally])
+>           assert exit_code == 0, f"selection target failed: {target} (exit={exit_code})"
+                   ^^^^^^^^^^^^^^
+E           AssertionError: selection target failed: <REPO>\tests\qualification\dist_scale_x\p5_network_unavailable.py (exit=1)
+
+tests\qualification\dist_scale_x\selection.py:120: AssertionError
+---------------------------- Captured stdout setup ----------------------------
+Wrote build\agent_fleet_inventory.json (21 agents)
+
+---------------------------- Captured stdout call -----------------------------
+.F                                                                       [100%]
+================================== FAILURES ===================================
+__________________ test_p5_i_rabbit_outage_bounded_recovery ___________________
+tests\qualification\dist_scale_x\p5_network_unavailable.py:237: in test_p5_i_rabbit_outage_bounded_recovery
+    assert outcome.recovered, "publish must recover after the outage"
+E   AssertionError: publish must recover after the outage
+E   assert False
+E    +  where False = OutageWorkloadOutcome(attempts=93, errors=92, max_attempt_seconds=0.062000000005355105, recovered=False, duration_seconds=47.60899999999674).recovered
+------------------------------ Captured log call ------------------------------
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:1145 _AsyncBaseTransport._consume() failed, aborting connection: error=ConnectionAbortedError(10053, 'Nawi�zane po��czenie zosta�o przerwane przez oprogramowanie zainstalowane w komputerze-ho�cie', None, 10053, None); sock=<socket.socket fd=1816, family=23, type=1, proto=6, laddr=('::1', 58241, 0, 0), raddr=('::1', 5672, 0, 0)>; Caller's stack:
+Traceback (most recent call last):
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\utils\io_services_utils.py", line 1118, in _on_socket_readable
+    self._consume()
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\utils\io_services_utils.py", line 846, in _consume
+    data = self._sigint_safe_recv(self._sock, self._MAX_RECV_BYTES)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\utils\io_services_utils.py", line 84, in retry_sigint_wrap
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\utils\io_services_utils.py", line 902, in _sigint_safe_recv
+    return sock.recv(max_bytes)
+           ^^^^^^^^^^^^^^^^^^^^
+ConnectionAbortedError: [WinError 10053] Nawi�zane po��czenie zosta�o przerwane przez oprogramowanie zainstalowane w komputerze-ho�cie
+Traceback (most recent call last):
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\utils\io_services_utils.py", line 1118, in _on_socket_readable
+    self._consume()
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\utils\io_services_utils.py", line 846, in _consume
+    data = self._sigint_safe_recv(self._sock, self._MAX_RECV_BYTES)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\utils\io_services_utils.py", line 84, in retry_sigint_wrap
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\utils\io_services_utils.py", line 902, in _sigint_safe_recv
+    return sock.recv(max_bytes)
+           ^^^^^^^^^^^^^^^^^^^^
+ConnectionAbortedError: [WinError 10053] Nawi�zane po��czenie zosta�o przerwane przez oprogramowanie zainstalowane w komputerze-ho�cie
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ("Stream connection lost: ConnectionAbortedError(10053, 'Nawi�zane po��czenie zosta�o przerwane przez oprogramowanie zainstalowane w komputerze-ho�cie', None, 10053, None)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:549 Unexpected connection close detected: StreamLostError: ("Stream connection lost: ConnectionAbortedError(10053, 'Nawi�zane po��czenie zosta�o przerwane przez oprogramowanie zainstalowane w komputerze-ho�cie', None, 10053, None)",)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1464, family=23, type=1, proto=6, laddr=('::1', 55794, 0, 0), raddr=('::1', 5672, 0, 0)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1264, family=2, type=1, proto=6, laddr=('127.0.0.1', 55795), raddr=('127.0.0.1', 5672)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:797 AMQP connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",).
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:774 AMQPConnectionWorkflow - reporting failure: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:477 Connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:484 Error in _create_connection().
+Traceback (most recent call last):
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\blocking_connection.py", line 478, in _create_connection
+    raise self._reap_last_connection_workflow_error(error)
+pika.exceptions.IncompatibleProtocolError: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1216, family=23, type=1, proto=6, laddr=('::1', 55810, 0, 0), raddr=('::1', 5672, 0, 0)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1292, family=2, type=1, proto=6, laddr=('127.0.0.1', 55811), raddr=('127.0.0.1', 5672)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:797 AMQP connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",).
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:774 AMQPConnectionWorkflow - reporting failure: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:477 Connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:484 Error in _create_connection().
+Traceback (most recent call last):
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\blocking_connection.py", line 478, in _create_connection
+    raise self._reap_last_connection_workflow_error(error)
+pika.exceptions.IncompatibleProtocolError: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1136, family=23, type=1, proto=6, laddr=('::1', 55824, 0, 0), raddr=('::1', 5672, 0, 0)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1292, family=2, type=1, proto=6, laddr=('127.0.0.1', 55825), raddr=('127.0.0.1', 5672)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:797 AMQP connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",).
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:774 AMQPConnectionWorkflow - reporting failure: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:477 Connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:484 Error in _create_connection().
+Traceback (most recent call last):
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\blocking_connection.py", line 478, in _create_connection
+    raise self._reap_last_connection_workflow_error(error)
+pika.exceptions.IncompatibleProtocolError: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1160, family=23, type=1, proto=6, laddr=('::1', 55925, 0, 0), raddr=('::1', 5672, 0, 0)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1136, family=2, type=1, proto=6, laddr=('127.0.0.1', 55926), raddr=('127.0.0.1', 5672)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:797 AMQP connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",).
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:774 AMQPConnectionWorkflow - reporting failure: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:477 Connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:484 Error in _create_connection().
+Traceback (most recent call last):
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\blocking_connection.py", line 478, in _create_connection
+    raise self._reap_last_connection_workflow_error(error)
+pika.exceptions.IncompatibleProtocolError: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1984, family=23, type=1, proto=6, laddr=('::1', 55964, 0, 0), raddr=('::1', 5672, 0, 0)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1732, family=2, type=1, proto=6, laddr=('127.0.0.1', 55965), raddr=('127.0.0.1', 5672)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:797 AMQP connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",).
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:774 AMQPConnectionWorkflow - reporting failure: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:477 Connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:484 Error in _create_connection().
+Traceback (most recent call last):
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\blocking_connection.py", line 478, in _create_connection
+    raise self._reap_last_connection_workflow_error(error)
+pika.exceptions.IncompatibleProtocolError: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1976, family=23, type=1, proto=6, laddr=('::1', 55983, 0, 0), raddr=('::1', 5672, 0, 0)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=644, family=2, type=1, proto=6, laddr=('127.0.0.1', 55984), raddr=('127.0.0.1', 5672)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:797 AMQP connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",).
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:774 AMQPConnectionWorkflow - reporting failure: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:477 Connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:484 Error in _create_connection().
+Traceback (most recent call last):
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\blocking_connection.py", line 478, in _create_connection
+    raise self._reap_last_connection_workflow_error(error)
+pika.exceptions.IncompatibleProtocolError: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1560, family=23, type=1, proto=6, laddr=('::1', 56027, 0, 0), raddr=('::1', 5672, 0, 0)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1424, family=2, type=1, proto=6, laddr=('127.0.0.1', 56028), raddr=('127.0.0.1', 5672)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:797 AMQP connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",).
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:774 AMQPConnectionWorkflow - reporting failure: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:477 Connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:484 Error in _create_connection().
+Traceback (most recent call last):
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\blocking_connection.py", line 478, in _create_connection
+    raise self._reap_last_connection_workflow_error(error)
+pika.exceptions.IncompatibleProtocolError: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1776, family=23, type=1, proto=6, laddr=('::1', 56036, 0, 0), raddr=('::1', 5672, 0, 0)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=932, family=2, type=1, proto=6, laddr=('127.0.0.1', 56037), raddr=('127.0.0.1', 5672)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:797 AMQP connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",).
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:774 AMQPConnectionWorkflow - reporting failure: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:477 Connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:484 Error in _create_connection().
+Traceback (most recent call last):
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\blocking_connection.py", line 478, in _create_connection
+    raise self._reap_last_connection_workflow_error(error)
+pika.exceptions.IncompatibleProtocolError: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1452, family=23, type=1, proto=6, laddr=('::1', 56052, 0, 0), raddr=('::1', 5672, 0, 0)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1492, family=2, type=1, proto=6, laddr=('127.0.0.1', 56053), raddr=('127.0.0.1', 5672)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:797 AMQP connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",).
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:774 AMQPConnectionWorkflow - reporting failure: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:477 Connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:484 Error in _create_connection().
+Traceback (most recent call last):
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\blocking_connection.py", line 478, in _create_connection
+    raise self._reap_last_connection_workflow_error(error)
+pika.exceptions.IncompatibleProtocolError: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=932, family=23, type=1, proto=6, laddr=('::1', 56058, 0, 0), raddr=('::1', 5672, 0, 0)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=2020, family=2, type=1, proto=6, laddr=('127.0.0.1', 56059), raddr=('127.0.0.1', 5672)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:797 AMQP connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",).
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:774 AMQPConnectionWorkflow - reporting failure: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:477 Connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:484 Error in _create_connection().
+Traceback (most recent call last):
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\blocking_connection.py", line 478, in _create_connection
+    raise self._reap_last_connection_workflow_error(error)
+pika.exceptions.IncompatibleProtocolError: StreamLostError: ('Transport indicated EOF',)
+=========================== short test summary info ===========================
+FAILED tests/qualification/dist_scale_x/p5_network_unavailable.py::test_p5_i_rabbit_outage_bounded_recovery
+1 failed, 1 passed in 127.76s (0:02:07)
+------------------------------ Captured log call ------------------------------
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:1145 _AsyncBaseTransport._consume() failed, aborting connection: error=ConnectionAbortedError(10053, 'Nawi�zane po��czenie zosta�o przerwane przez oprogramowanie zainstalowane w komputerze-ho�cie', None, 10053, None); sock=<socket.socket fd=1816, family=23, type=1, proto=6, laddr=('::1', 58241, 0, 0), raddr=('::1', 5672, 0, 0)>; Caller's stack:
+Traceback (most recent call last):
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\utils\io_services_utils.py", line 1118, in _on_socket_readable
+    self._consume()
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\utils\io_services_utils.py", line 846, in _consume
+    data = self._sigint_safe_recv(self._sock, self._MAX_RECV_BYTES)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\utils\io_services_utils.py", line 84, in retry_sigint_wrap
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\utils\io_services_utils.py", line 902, in _sigint_safe_recv
+    return sock.recv(max_bytes)
+           ^^^^^^^^^^^^^^^^^^^^
+ConnectionAbortedError: [WinError 10053] Nawi�zane po��czenie zosta�o przerwane przez oprogramowanie zainstalowane w komputerze-ho�cie
+Traceback (most recent call last):
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\utils\io_services_utils.py", line 1118, in _on_socket_readable
+    self._consume()
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\utils\io_services_utils.py", line 846, in _consume
+    data = self._sigint_safe_recv(self._sock, self._MAX_RECV_BYTES)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\utils\io_services_utils.py", line 84, in retry_sigint_wrap
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\utils\io_services_utils.py", line 902, in _sigint_safe_recv
+    return sock.recv(max_bytes)
+           ^^^^^^^^^^^^^^^^^^^^
+ConnectionAbortedError: [WinError 10053] Nawi�zane po��czenie zosta�o przerwane przez oprogramowanie zainstalowane w komputerze-ho�cie
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ("Stream connection lost: ConnectionAbortedError(10053, 'Nawi�zane po��czenie zosta�o przerwane przez oprogramowanie zainstalowane w komputerze-ho�cie', None, 10053, None)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:549 Unexpected connection close detected: StreamLostError: ("Stream connection lost: ConnectionAbortedError(10053, 'Nawi�zane po��czenie zosta�o przerwane przez oprogramowanie zainstalowane w komputerze-ho�cie', None, 10053, None)",)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1464, family=23, type=1, proto=6, laddr=('::1', 55794, 0, 0), raddr=('::1', 5672, 0, 0)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1264, family=2, type=1, proto=6, laddr=('127.0.0.1', 55795), raddr=('127.0.0.1', 5672)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:797 AMQP connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",).
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:774 AMQPConnectionWorkflow - reporting failure: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:477 Connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:484 Error in _create_connection().
+Traceback (most recent call last):
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\blocking_connection.py", line 478, in _create_connection
+    raise self._reap_last_connection_workflow_error(error)
+pika.exceptions.IncompatibleProtocolError: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1216, family=23, type=1, proto=6, laddr=('::1', 55810, 0, 0), raddr=('::1', 5672, 0, 0)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1292, family=2, type=1, proto=6, laddr=('127.0.0.1', 55811), raddr=('127.0.0.1', 5672)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:797 AMQP connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",).
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:774 AMQPConnectionWorkflow - reporting failure: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:477 Connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:484 Error in _create_connection().
+Traceback (most recent call last):
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\blocking_connection.py", line 478, in _create_connection
+    raise self._reap_last_connection_workflow_error(error)
+pika.exceptions.IncompatibleProtocolError: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1136, family=23, type=1, proto=6, laddr=('::1', 55824, 0, 0), raddr=('::1', 5672, 0, 0)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1292, family=2, type=1, proto=6, laddr=('127.0.0.1', 55825), raddr=('127.0.0.1', 5672)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:797 AMQP connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",).
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:774 AMQPConnectionWorkflow - reporting failure: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:477 Connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:484 Error in _create_connection().
+Traceback (most recent call last):
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\blocking_connection.py", line 478, in _create_connection
+    raise self._reap_last_connection_workflow_error(error)
+pika.exceptions.IncompatibleProtocolError: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1160, family=23, type=1, proto=6, laddr=('::1', 55925, 0, 0), raddr=('::1', 5672, 0, 0)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1136, family=2, type=1, proto=6, laddr=('127.0.0.1', 55926), raddr=('127.0.0.1', 5672)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:797 AMQP connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",).
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:774 AMQPConnectionWorkflow - reporting failure: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:477 Connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:484 Error in _create_connection().
+Traceback (most recent call last):
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\blocking_connection.py", line 478, in _create_connection
+    raise self._reap_last_connection_workflow_error(error)
+pika.exceptions.IncompatibleProtocolError: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1984, family=23, type=1, proto=6, laddr=('::1', 55964, 0, 0), raddr=('::1', 5672, 0, 0)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1732, family=2, type=1, proto=6, laddr=('127.0.0.1', 55965), raddr=('127.0.0.1', 5672)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:797 AMQP connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",).
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:774 AMQPConnectionWorkflow - reporting failure: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:477 Connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:484 Error in _create_connection().
+Traceback (most recent call last):
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\blocking_connection.py", line 478, in _create_connection
+    raise self._reap_last_connection_workflow_error(error)
+pika.exceptions.IncompatibleProtocolError: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1976, family=23, type=1, proto=6, laddr=('::1', 55983, 0, 0), raddr=('::1', 5672, 0, 0)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=644, family=2, type=1, proto=6, laddr=('127.0.0.1', 55984), raddr=('127.0.0.1', 5672)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:797 AMQP connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",).
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:774 AMQPConnectionWorkflow - reporting failure: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:477 Connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:484 Error in _create_connection().
+Traceback (most recent call last):
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\blocking_connection.py", line 478, in _create_connection
+    raise self._reap_last_connection_workflow_error(error)
+pika.exceptions.IncompatibleProtocolError: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1560, family=23, type=1, proto=6, laddr=('::1', 56027, 0, 0), raddr=('::1', 5672, 0, 0)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1424, family=2, type=1, proto=6, laddr=('127.0.0.1', 56028), raddr=('127.0.0.1', 5672)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:797 AMQP connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",).
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:774 AMQPConnectionWorkflow - reporting failure: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:477 Connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:484 Error in _create_connection().
+Traceback (most recent call last):
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\blocking_connection.py", line 478, in _create_connection
+    raise self._reap_last_connection_workflow_error(error)
+pika.exceptions.IncompatibleProtocolError: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1776, family=23, type=1, proto=6, laddr=('::1', 56036, 0, 0), raddr=('::1', 5672, 0, 0)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=932, family=2, type=1, proto=6, laddr=('127.0.0.1', 56037), raddr=('127.0.0.1', 5672)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:797 AMQP connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",).
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:774 AMQPConnectionWorkflow - reporting failure: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:477 Connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:484 Error in _create_connection().
+Traceback (most recent call last):
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\blocking_connection.py", line 478, in _create_connection
+    raise self._reap_last_connection_workflow_error(error)
+pika.exceptions.IncompatibleProtocolError: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1452, family=23, type=1, proto=6, laddr=('::1', 56052, 0, 0), raddr=('::1', 5672, 0, 0)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=1492, family=2, type=1, proto=6, laddr=('127.0.0.1', 56053), raddr=('127.0.0.1', 5672)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:797 AMQP connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",).
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:774 AMQPConnectionWorkflow - reporting failure: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:477 Connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:484 Error in _create_connection().
+Traceback (most recent call last):
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\blocking_connection.py", line 478, in _create_connection
+    raise self._reap_last_connection_workflow_error(error)
+pika.exceptions.IncompatibleProtocolError: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=932, family=23, type=1, proto=6, laddr=('::1', 56058, 0, 0), raddr=('::1', 5672, 0, 0)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.io_services_utils:io_services_utils.py:851 Socket EOF; <socket.socket fd=2020, family=2, type=1, proto=6, laddr=('127.0.0.1', 56059), raddr=('127.0.0.1', 5672)>
+ERROR    pika.adapters.base_connection:base_connection.py:481 Transport indicated EOF.
+ERROR    pika.adapters.base_connection:base_connection.py:464 connection_lost: StreamLostError: ('Transport indicated EOF',)
+ERROR    pika.connection:connection.py:2134 Probably incompatible Protocol Versions
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:317 AMQPConnector - reporting failure: AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:797 AMQP connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",).
+ERROR    pika.adapters.utils.connection_workflow:connection_workflow.py:774 AMQPConnectionWorkflow - reporting failure: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:477 Connection workflow failed: AMQPConnectionWorkflowFailed: 2 exceptions in all; last exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",); first exception - AMQPConnectorAMQPHandshakeError: IncompatibleProtocolError: The protocol returned by the server is not supported: ("StreamLostError: ('Transport indicated EOF',)",)
+ERROR    pika.adapters.blocking_connection:blocking_connection.py:484 Error in _create_connection().
+Traceback (most recent call last):
+  File "<REPO>\.venv\Lib\site-packages\pika\adapters\blocking_connection.py", line 478, in _create_connection
+    raise self._reap_last_connection_workflow_error(error)
+pika.exceptions.IncompatibleProtocolError: StreamLostError: ('Transport indicated EOF',)
+============================== warnings summary ===============================
+tests/qualification/dist_scale_x/test_dist_scale_x_p5_qualification_batch.py::test_dist_scale_x_p5_consolidated_batch_passes
+  <REPO>\.venv\Lib\site-packages\pytest_asyncio\plugin.py:207: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+  The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+    warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/qualification/dist_scale_x/test_dist_scale_x_p5_qualification_batch.py::test_dist_scale_x_p5_consolidated_batch_passes
+================== 1 failed, 1 warning in 128.86s (0:02:08) ===================

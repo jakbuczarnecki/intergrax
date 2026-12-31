@@ -1,0 +1,123 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- <REPO>\.venv\Scripts\python.exe
+cachedir: build\pytest\53588-56806421\pytest-cache
+rootdir: <REPO>
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Faker-40.23.0, Intergrax-ai-0.1.0, langsmith-0.6.4, asyncio-0.25.3, xdist-3.8.0
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 1 item
+
+tests/qualification/dist_scale_x/test_dist_scale_x_p3_qualification_batch.py::test_dist_scale_x_p3_consolidated_batch_passes FAILED [100%]
+
+================================== FAILURES ===================================
+_______________ test_dist_scale_x_p3_consolidated_batch_passes ________________
+
+    def test_dist_scale_x_p3_consolidated_batch_passes() -> None:
+        proc = subprocess.run(
+            [sys.executable, "-m", "pytest", *DIST_SCALE_X_P3_SELECTION_BATCH, "-q", "--tb=short"],
+            cwd=_REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+>       assert proc.returncode == 0, proc.stdout + proc.stderr
+E       AssertionError: .F........                                                               [100%]
+E         ================================== FAILURES ===================================
+E         ___________ test_p3_wl03_hot_idempotency_key_single_logical_effect ____________
+E         tests\qualification\dist_scale_x\wl_03_hot_key_contention.py:102: in test_p3_wl03_hot_idempotency_key_single_logical_effect
+E             rows = queue.list_tasks(tenant, limit=200)
+E                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E         intergrax\queueing\providers\document_store\document_store_task_queue.py:767: in list_tasks
+E             rows = self._list_task_rows(tenant_id=tenant_id, limit=max(limit * 2, 100))
+E                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E         intergrax\queueing\providers\document_store\document_store_task_queue.py:1619: in _list_task_rows
+E             result = self._store.query(_partition(tenant_id), limit=limit)
+E                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E         intergrax\integrations\providers\document_store\postgresql\adapter.py:104: in query
+E             return self._client.query(
+E         intergrax\integrations\providers\document_store\postgresql\client.py:169: in query
+E             rows = self._load_partition_rows(partition_key)
+E                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E         intergrax\integrations\providers\document_store\postgresql\client.py:140: in _load_partition_rows
+E             with self._provider.connection() as session:
+E                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E         <HOME>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\contextlib.py:137: in __enter__
+E             return next(self.gen)
+E                    ^^^^^^^^^^^^^^
+E         intergrax\integrations\providers\relational_store\postgresql\session.py:210: in connection
+E             connection = self._open_raw_connection()
+E                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E         intergrax\integrations\providers\relational_store\postgresql\session.py:245: in _open_raw_connection
+E             return psycopg.connect(
+E         .venv\Lib\site-packages\psycopg\connection.py:130: in connect
+E             raise new_ex.with_traceback(None)
+E         E   psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 5434 failed: Address already in use (0x00002740/10048)
+E         E   	Is the server running on that host and accepting TCP/IP connections?
+E         E   Multiple connection attempts failed. All failures were:
+E         E   - host: 'localhost', port: '5434', hostaddr: '::1': connection failed: connection to server at "::1", port 5434 failed: Address already in use (0x00002740/10048)
+E         E   	Is the server running on that host and accepting TCP/IP connections?
+E         E   - host: 'localhost', port: '5434', hostaddr: '127.0.0.1': connection failed: connection to server at "127.0.0.1", port 5434 failed: Address already in use (0x00002740/10048)
+E         E   	Is the server running on that host and accepting TCP/IP connections?
+E         ---------------------------- Captured stderr call -----------------------------
+E         laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+E
+E         laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+E
+E         laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+E
+E         laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+E
+E         Traceback (most recent call last):
+E
+E           File "<frozen runpy>", line 198, in _run_module_as_main
+E
+E           File "<frozen runpy>", line 88, in _run_code
+E
+E           File "<REPO>\tests\qualification\dist_scale_x\p3_multiprocess_worker.py", line 134, in <module>
+E
+E             main()
+E
+E           File "<REPO>\tests\qualification\dist_scale_x\p3_multiprocess_worker.py", line 130, in main
+E
+E             drain_loop(require_worker_dsn(), args.schema, args.task_name, args.stop_idle_s, args.effect_db)
+E
+E           File "<REPO>\tests\qualification\dist_scale_x\p3_multiprocess_worker.py", line 97, in drain_loop
+E
+E             count = worker.drain_once()
+E
+E                     ^^^^^^^^^^^^^^^^^^^
+E
+E           File "<REPO>\intergrax\queueing\providers\document_store\colocated_worker.py", line 219, in drain_once
+E
+E             return self._drain(claim_slot_held=False)
+E
+E                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E
+E           File "<REPO>\intergrax\queueing\providers\document_store\colocated_worker.py", line 225, in _drain
+E
+E             claimed = self._queue.claim_pending(
+E
+E                       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E
+E           File "<REPO>\intergrax\queueing\providers\document_store\document_store_task_queue.py", line 861, in claim_pending
+E
+E             for page in self._index_pages(
+E
+E                         ^^^^^^^^^^^^^^^^^^
+E
+E           File "<REPO>\intergrax\queueing\providers\document_store\document_store_task_queue.py", line 823, in _index_pages
+E
+E         =========================== short test summary info ===========================
+E         FAILED tests/qualification/dist_scale_x/wl_03_hot_key_contention.py::test_p3_wl03_hot_idempotency_key_single_logical_effect
+E         1 failed, 9 passed in 1352.07s (0:22:32)
+E
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['<REPO>\\.venv\\Scripts\\python.exe', '-m', 'pytest', 'tests/qualification/dist_scale_x/wl_02_hot_tenant_p3.py', 'tests/qualification/dist_scale_x/wl_03_hot_key_contention.py', 'tests/qualification/dist_scale_x/wl_04_http_physical_qualification.py', 'tests/qualification/dist_scale_x/wl_06_retry_storm.py', 'tests/qualification/dist_scale_x/wl_06_rabbit_broker_storm.py', '-q', '--tb=short'], returncode=1, stdout='.F........                                                               [100%]\n================================== FAILURES ===================================\n___________ test_p3_wl03_hot_idempotency_key_single_logical_effect ____________\ntests\\qualification\\dist_scale_x\\wl_03_hot_key_contention.py:102: in test_p3_wl03_hot_idempotency_key_single_logical_effect\n    rows = queue.list_tasks(tenant, limit=200)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nintergrax\\queueing\\providers\\document_store\\document_store_task_queue.py:767: in list_tasks\n    rows = self._list_task_rows(tenant_id=tenant_id, limit=max(limit * 2, 100))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nin...oop\n\n    count = worker.drain_once()\n\n            ^^^^^^^^^^^^^^^^^^^\n\n  File "<REPO>\\intergrax\\queueing\\providers\\document_store\\colocated_worker.py", line 219, in drain_once\n\n    return self._drain(claim_slot_held=False)\n\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  File "<REPO>\\intergrax\\queueing\\providers\\document_store\\colocated_worker.py", line 225, in _drain\n\n    claimed = self._queue.claim_pending(\n\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n  File "<REPO>\\intergrax\\queueing\\providers\\document_store\\document_store_task_queue.py", line 861, in claim_pending\n\n    for page in self._index_pages(\n\n                ^^^^^^^^^^^^^^^^^^\n\n  File "<REPO>\\intergrax\\queueing\\providers\\document_store\\document_store_task_queue.py", line 823, in _index_pages\n\n=========================== short test summary info ===========================\nFAILED tests/qualification/dist_scale_x/wl_03_hot_key_contention.py::test_p3_wl03_hot_idempotency_key_single_logical_effect\n1 failed, 9 passed in 1352.07s (0:22:32)\n', stderr='').returncode
+
+tests\qualification\dist_scale_x\test_dist_scale_x_p3_qualification_batch.py:28: AssertionError
+---------------------------- Captured stdout setup ----------------------------
+Wrote build\agent_fleet_inventory.json (21 agents)
+
+=========================== short test summary info ===========================
+FAILED tests/qualification/dist_scale_x/test_dist_scale_x_p3_qualification_batch.py::test_dist_scale_x_p3_consolidated_batch_passes
+======================= 1 failed in 1360.41s (0:22:40) ========================

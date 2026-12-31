@@ -1,0 +1,49 @@
+{
+  "catalog_integrity_sha256": "118155c03887d12d04184526018bf8020f7a124ceb513b39ec2c025e0c826268",
+  "code_sha": "b2ffb31304dc52e1a0987ad9299b162627e094f4",
+  "environment_definition": "PostgreSQL M; 90/10 write/read; ENVELOPE_ONLY; NOT_LOCKED; envelope DIST-SCALE-X-ENVELOPE-P4-v1",
+  "qualification_phase": "P4",
+  "records": [
+    {
+      "code_sha": "b2ffb31304dc52e1a0987ad9299b162627e094f4",
+      "container_service_versions": [],
+      "correctness_violations": [],
+      "dimension_ids": [
+        "A"
+      ],
+      "disposition": "PASS",
+      "duration_seconds": 180.0,
+      "environment_definition": "PostgreSQL M; 90/10 write/read; ENVELOPE_ONLY; NOT_LOCKED; envelope DIST-SCALE-X-ENVELOPE-P4-v1",
+      "fault_description": "baseline fault rate 0%",
+      "historical_reconciliation": null,
+      "mandatory_fields_complete": true,
+      "metrics": {
+        "error_rate": 0.0,
+        "extra": {
+          "measure_errors": 0.0,
+          "measure_offered": 4800.0,
+          "measure_read_share": 0.1394422310756972,
+          "measure_reads": 105.0,
+          "measure_writes": 648.0,
+          "warmup_errors": 0.0,
+          "warmup_offered": 2400.0,
+          "warmup_reads": 66.0,
+          "warmup_writes": 404.0,
+          "write_rate_cap": 40.0
+        },
+        "max_queue_depth": null,
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "retry_amplification_factor": null,
+        "throughput_per_sec": 6.275
+      },
+      "performance_threshold_metric_ids": [],
+      "record_id": "wl05-p4-bde99d5cc610-wl5-base",
+      "topology_description": "P4 WL-5 PG M; schema=dist_scale_x_p4_wl05_p4_bde99d5cc610; writers=2; tenants=('tenant-a', 'tenant-b'); worker_pids=[53820, 36648]; session=p4-wl05-wl05-p4-bde99d5cc610",
+      "workload_id": "WL-5"
+    }
+  ],
+  "run_id": "wl05-p4-bde99d5cc610",
+  "schema_version": 1,
+  "topology_description": "P4 WL-5 PG M; schema=dist_scale_x_p4_wl05_p4_bde99d5cc610; writers=2; tenants=('tenant-a', 'tenant-b'); worker_pids=[53820, 36648]; session=p4-wl05-wl05-p4-bde99d5cc610"
+}
