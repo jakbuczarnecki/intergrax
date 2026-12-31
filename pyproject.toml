@@ -62,7 +62,7 @@ dependencies = [
   # -----------------
   # LLM providers
   # -----------------
-  "openai>=1.0,<4",
+  "openai>=1.0,<3",
   "tiktoken>=0.7,<1",
   "boto3>=1.34,<2",
   # -----------------
@@ -99,7 +99,7 @@ quality = [
 ]
 # Offline dataset tooling for platform_proofs/scenarios/verified_product_identification.
 platform-proofs-vpi-dataset = [
-  "pyarrow>=18,<27",
+  "pyarrow>=18,<22",
 ]
 
 [tool.uv]
@@ -192,7 +192,7 @@ vector-qdrant = [
   "qdrant-client>=1.9,<2",
 ]
 vector-pinecone = [
-  "pinecone>=3.0,<12",
+  "pinecone>=3.0,<9",
 ]
 parsing-web = [
   "beautifulsoup4>=4.12,<5",
@@ -269,7 +269,7 @@ observability-otlp = [
 # Optional legacy adapters only — not required for Nexus / Harness runtime.
 langgraph-legacy = ["langgraph>=0.0.40,<2"]
 # Explicit native LLM provider ownership boundaries.
-llm-openai = ["openai>=1.0,<4", "tiktoken>=0.7,<1"]
+llm-openai = ["openai>=1.0,<3", "tiktoken>=0.7,<1"]
 llm-anthropic = ["anthropic>=0.25,<1", "tiktoken>=0.7,<1"]
 llm-mistral = ["mistralai>=0.4,<2", "tiktoken>=0.7,<1"]
 llm-ollama = ["ollama>=0.1,<1", "tiktoken>=0.7,<1"]
@@ -278,19 +278,19 @@ llm-ollama = ["ollama>=0.1,<1", "tiktoken>=0.7,<1"]
 llm-langchain-ollama = ["langchain-core>=0.3,<2.0", "langchain-ollama>=0.2,<2.0"]
 llm-gemini = ["google-genai>=0.3,<4", "tiktoken>=0.7,<1"]
 llm-bedrock = ["boto3>=1.34,<2", "tiktoken>=0.7,<1"]
-llm-groq = ["openai>=1.0,<4", "tiktoken>=0.7,<1"]
-llm-vllm = ["openai>=1.0,<4", "tiktoken>=0.7,<1"]
-llm-compat = ["openai>=1.0,<4", "tiktoken>=0.7,<1"]
+llm-groq = ["openai>=1.0,<3", "tiktoken>=0.7,<1"]
+llm-vllm = ["openai>=1.0,<3", "tiktoken>=0.7,<1"]
+llm-compat = ["openai>=1.0,<3", "tiktoken>=0.7,<1"]
 llm-vertex = ["google-genai>=0.3,<4", "tiktoken>=0.7,<1"]
-llm-cohere-native = ["cohere>=5.5,<8", "tiktoken>=0.7,<1"]
+llm-cohere-native = ["cohere>=5.5,<6", "tiktoken>=0.7,<1"]
 llm-all = [
-  "openai>=1.0,<4",
+  "openai>=1.0,<3",
   "anthropic>=0.25,<1",
   "mistralai>=0.4,<2",
   "ollama>=0.1,<1",
   "google-genai>=0.3,<4",
   "boto3>=1.34,<2",
-  "cohere>=5.5,<8",
+  "cohere>=5.5,<6",
   "tiktoken>=0.7,<1",
 ]
 dev = [
