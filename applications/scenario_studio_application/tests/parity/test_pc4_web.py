@@ -58,7 +58,7 @@ NOT_SENT: dict[str, str] = {
 }
 
 #: Replays the service refuses in these worlds, on both doors alike; the set must not grow silently.
-#: Resume: the mission of the world is active, and the service resumes only a paused one.
+#: Resume: it needs an activated grant, and the composed Studio wires no autonomy activation.
 REFUSED: frozenset[str] = frozenset({"sfx.mission_resume"})
 
 #: Members whose value names a record, so it belongs to the world and not to the screen.
