@@ -17,7 +17,18 @@ pytestmark = pytest.mark.unit
 
 _REPOSITORY = Path(__file__).resolve().parents[4]
 _PACKAGES = ("agents/scenario_factory", "applications/scenario_studio_application")
-_RETRIEVAL = frozenset({"rag", "knowledge", "websearch", "retrieval", "vector_store", "vectorstore", "embeddings"})
+_RETRIEVAL = frozenset(
+    {
+        "rag",
+        "knowledge",
+        "vendor_knowledge",
+        "websearch",
+        "retrieval",
+        "vector_store",
+        "vectorstore",
+        "embeddings",
+    }
+)
 
 
 def _sources(package: str) -> list[Path]:
@@ -43,11 +54,17 @@ def test_no_module_imports_a_retrieval_component(package: str) -> None:
     sources = _sources(package)
     assert sources
 
-    found = {path.name: _retrieval_imports(path.read_text(encoding="utf-8")) for path in sources}
+    found = {
+        path.relative_to(_REPOSITORY).as_posix(): _retrieval_imports(path.read_text(encoding="utf-8"))
+        for path in sources
+    }
 
     assert {name: imports for name, imports in found.items() if imports} == {}
 
 
-@pytest.mark.parametrize("source", ["from intergrax.rag import x", "import intergrax.knowledge", "from a import rag"])
+@pytest.mark.parametrize(
+    "source",
+    ["from intergrax.rag import x", "import intergrax.knowledge", "from a import rag", "import a.vendor_knowledge"],
+)
 def test_the_check_sees_a_retrieval_import(source: str) -> None:
     assert _retrieval_imports(source)

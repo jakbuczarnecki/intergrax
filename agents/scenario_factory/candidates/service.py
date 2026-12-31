@@ -135,7 +135,11 @@ class CandidateComparisonService:
                 raise
 
     def compare(self, scope: SfxScope, request: ComparisonRequest) -> ComparisonOutcome:
-        """Compare every evaluated candidate and keep or replace the champion."""
+        """Compare every evaluated candidate and keep or replace the champion.
+
+        The same request again, after a lost answer or a crash between the writes, returns the stored
+        comparison and completes what is missing. The id with other content is a conflict.
+        """
         declaration = self._declaration(scope, request)
         evidence = read_mission_evidence(
             self._records,
@@ -165,11 +169,12 @@ class CandidateComparisonService:
         if not assessed:
             raise CandidateInputError("sfx.candidates.nothing_to_compare", "no candidate has a recorded verdict")
 
-        champion = mission.champion_candidate_id
-        selection = select_champion(assessed, champion, declaration.rules)
         comparison_key = (request.mission_id, request.comparison_id)
         comparison_id = _artifact_id(request.scenario_id, CANDIDATE_COMPARISON_KIND, *comparison_key)
         report_id = _artifact_id(request.scenario_id, CANDIDATE_COMPARISON_REPORT_KIND, *comparison_key)
+        stored = self._records.current(scope, report_id, CandidateComparisonReport)
+        champion = mission.champion_candidate_id if stored is None else stored.champion_before
+        selection = select_champion(assessed, champion, declaration.rules)
         compared = []
         for candidate_id, item in assessed.items():
             sources = (item.finding.evaluation_report_ref, item.finding.safety_report_ref)
@@ -198,7 +203,7 @@ class CandidateComparisonService:
             scenario_id=request.scenario_id,
             artifact_id=report_id,
             version=1,
-            created_at=request.compared_at,
+            created_at=request.compared_at if stored is None else stored.created_at,
             created_by=request.compared_by,
             mission_id=mission.mission_id,
             comparison_id=request.comparison_id,
@@ -211,18 +216,26 @@ class CandidateComparisonService:
             not_evaluated=tuple(item.candidate_id for item in evidence.candidates if item.candidate_id not in assessed),
         )
         # Report and comparison first: a champion never changes without its explanation.
-        # A reused comparison id is a conflict here, before the mission is touched.
-        self._records.append_envelope(scope, report)
-        self._records.publish(
-            scope,
-            comparison,
-            work_item_id=request.work_item_id,
-            artifact_id=comparison_id,
-            version=1,
-            at=datetime.fromisoformat(report.created_at),
-            principal_id=report.created_by.principal_id,
+        # A comparison id reused for other content is a conflict here, before the mission is touched.
+        if stored is None:
+            self._records.append_envelope(scope, report)
+        elif stored != report:
+            raise SfxConflict("this comparison id already names another comparison")
+        if self._records.current(scope, comparison_id, CandidateComparison) is None:
+            self._records.publish(
+                scope,
+                comparison,
+                work_item_id=request.work_item_id,
+                artifact_id=comparison_id,
+                version=1,
+                at=datetime.fromisoformat(report.created_at),
+                principal_id=report.created_by.principal_id,
+            )
+        # A mission revision later than the comparison already took it into account.
+        pending = mission.champion_candidate_id == champion and (
+            datetime.fromisoformat(mission.created_at) <= datetime.fromisoformat(report.created_at)
         )
-        if selection.champion_after != champion:
+        if selection.champion_after != champion and (stored is None or pending):
             self._record_champion(scope, mission, evidence.mission_version, selection.champion_after, request)
         return ComparisonOutcome(comparison=comparison, report=report)
 

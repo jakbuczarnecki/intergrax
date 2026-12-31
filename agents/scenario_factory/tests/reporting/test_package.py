@@ -144,6 +144,11 @@ def test_demonstration_package_expires(ref1: World, tmp_path: Path) -> None:
     "content",
     [
         b"password = hunter22",
+        b"session: " + b".".join([b"eyJ" + b"hbGciOiJIUzI1", b"eyJ" + b"zdWIiOiIxMjM0", b"c2lnbmF0dXJlLXBhcnQ"]),
+        b"AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMIbPxRfiCY",
+        b"export DB_PASSWORD=changeme",
+        b'SIGNING_KEY = "a1b2c3d4e5f6"',
+        b"config%3A%20sk%2D" + b"a1B2c3D4" * 6,
         b"INTERGRAX_LAKERA_API_KEY=a1b2c3d4e5",
         b"# INTERGRAX_LAKERA_API_KEY= a1b2c3d4e5",
         b"-----BEGIN PRIVATE KEY-----",
@@ -161,7 +166,7 @@ def test_secret_path_or_url_is_never_packaged(ref1: World, content: bytes) -> No
 
 def test_a_template_that_names_a_variable_without_a_value_is_packaged(ref1: World) -> None:
     """The scaffold ships ``.env.example``; an unset variable is a name, not a secret."""
-    content = b"# INTERGRAX_LAKERA_API_KEY=\r\nSERVICE_API_KEY=\n"
+    content = b"# INTERGRAX_LAKERA_API_KEY=\r\nSERVICE_API_KEY=\nAWS_SECRET_ACCESS_KEY=\nMAX_TOKENS=1000\n"
     request = ref1.package_request(sources=(PackageSource("env.example", content, "SYNTHETIC"),))
 
     assert dict(build_package(SCOPE, request, approvals=Approvals()).files)["fixtures/env.example"] == content

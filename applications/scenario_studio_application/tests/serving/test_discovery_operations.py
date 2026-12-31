@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from typing import Any
 
@@ -13,6 +14,7 @@ from agents.scenario_factory.contracts import BusinessProblemStatement, Business
 from agents.scenario_factory.persistence import sfx_artifact_id
 from agents.scenario_factory.services.product import DISCOVERY_KIND
 from agents.scenario_factory.specification.statement_sources import statement_sources
+from agents.scenario_factory.tests.adversarial.synthetic import credential
 
 from scenario_studio_application.tests.serving import lifecycle_support as support
 
@@ -216,3 +218,38 @@ def test_a_query_without_tenant_and_digest_is_completed_and_a_wrong_one_refused(
     assert studio.ok("sfx.lifecycle_read", **query)
     assert studio.refused("sfx.lifecycle_read", **query, tenant_id="tenant-other") == "sfx.policy.tenant_mismatch"
     assert studio.refused("sfx.lifecycle_read", **query, canonical_digest="sha256:" + "1" * 64) != ""
+
+
+@pytest.mark.parametrize(
+    ("operation_id", "body"),
+    [
+        (
+            "sfx.discovery_turn",
+            lambda secret: {"action": "ANSWER", "question_id": "q.actors", "answer": f"Use {secret}."},
+        ),
+        ("sfx.edit_discovery", lambda secret: {"set_facts": {"group:actors": secret}}),
+        ("sfx.edit_discovery", lambda secret: {"set_facts": {f"group:{secret}": "Accountant"}}),
+        ("sfx.edit_discovery", lambda secret: {"open_questions": [f"Is {secret} valid?"]}),
+        (
+            "sfx.store_specification",
+            lambda secret: {"scenario_slug": _SLUG, "edits": {"business_rules": [{"x": secret}]}},
+        ),
+        ("sfx.store_blueprint", lambda secret: {"claims": [], "configuration_refs": {"erp": secret}}),
+    ],
+)
+@pytest.mark.parametrize("form", ["key", "bearer", "jwt"])
+def test_a_credential_in_any_written_text_is_refused_stored_nowhere_and_not_echoed(
+    studio: support.Studio, operation_id: str, body: Any, form: str
+) -> None:
+    studio.walk_to("DRAFT")
+    studio.on("sfx.discovery_turn", action="START")
+    part = "a1B2c3D4" * 3
+    secret = {"key": credential(), "bearer": f"Bearer {part}", "jwt": f"eyJ{part}.eyJ{part}.{part}"}[form]
+    before = studio.stored()
+
+    status, result = studio.post(operation_id, support.OPERATOR, scenario_id=support.SCENARIO, **body(secret))
+
+    assert status == 403
+    assert result["sfx.error"]["code"] == "sfx.policy.secret_value"
+    assert secret not in json.dumps(result)
+    assert studio.stored() == before

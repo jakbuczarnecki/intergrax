@@ -28,7 +28,6 @@ from ..discovery.interview import confirm_assumption, edit_record, next_question
 from ..discovery.ports import DiscoveryRecords
 from ..dossier.export import DossierExportService
 from ..intake import IntakeScope, SourceIntakeService, SourceUpload
-from ..intake.secrets import holds_secret_value
 from ..persistence import (
     LifecycleStore,
     MissionRecord,
@@ -46,7 +45,7 @@ from ..specification.validation_record import (
 )
 from ..specification.validator import SpecificationInvalidError
 from . import commands as c
-from .errors import SfxError, SfxPolicyError
+from .errors import SfxError
 from .layer import SfxResult
 from .lifecycle import ScenarioProgress
 from .policy import SfxRequestContext
@@ -118,16 +117,6 @@ def _discovered(
 def _open_scenario(ports: SfxPorts, command: c.OpenScenarioCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
     records = bound(ports.records, "records")
-    texts = (
-        command.problem_text_untrusted,
-        command.domain,
-        command.business_objective,
-        *command.constraints,
-        *(item.concern for item in command.stakeholders),
-        *(item.statement for item in command.success_criteria),
-    )
-    if any(holds_secret_value(text, field_name="problem_statement") for text in texts):
-        raise SfxPolicyError("sfx.policy.secret_value", "the problem statement holds a secret value")
     lifecycle_id = sfx_artifact_id(command.scenario_id, LIFECYCLE_KIND)
     if records.current_version_number(scope, lifecycle_id) != 0:
         raise SfxError("sfx.persistence.conflict", "the scenario already exists")

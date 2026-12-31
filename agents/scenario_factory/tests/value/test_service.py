@@ -38,6 +38,19 @@ def test_estimate_is_recorded_and_sourced(tmp_path: Path) -> None:
     assert all(item.sources for item in outcome.numbers)
 
 
+def test_the_same_inputs_again_give_the_stored_report_and_other_inputs_a_new_version(tmp_path: Path) -> None:
+    case = delivery(tmp_path)
+    service = ScenarioValueService(records=case.world.records)
+    first = service.estimate(SCOPE, case.request(), created_by=AUTHOR)
+
+    again = service.estimate(SCOPE, case.request(requested_at="2027-01-01T00:00:00+00:00"), created_by=AUTHOR)
+    changed = service.estimate(SCOPE, case.request(cases_per_month=number(999)), created_by=AUTHOR)
+
+    assert again == first
+    assert first.report is not None and changed.report is not None
+    assert (first.report.version, changed.report.version) == (1, 2)
+
+
 def test_business_fail_yields_no_claim(tmp_path: Path) -> None:
     case = delivery(tmp_path, passing=False)
     assert case.report.outcome == "SUCCEEDED"

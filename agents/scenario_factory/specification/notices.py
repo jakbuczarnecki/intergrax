@@ -20,6 +20,8 @@ TARGETS_NOT_SET = "sfx.spec.targets_not_set"
 GOAL_REWORDED = "sfx.spec.goal_reworded"
 MEASURE_REWORDED = "sfx.spec.measure_reworded"
 
+_TARGETS = {"latency_p95_target_ms": "speed", "volume_per_day": "volume"}
+
 
 def specification_notices(
     document: Mapping[str, Any], *, problem: BusinessProblemStatement, discovery: DiscoveryRecord
@@ -29,12 +31,14 @@ def specification_notices(
     notices: list[ValidationIssue] = []
     answer = " / ".join(answer_lines(group_answers(facts).get("non_functional", "")))
     targets = document.get("non_functional")
-    if answer and isinstance(targets, Mapping) and all(value is None for value in targets.values()):
+    missing = [name for name, value in targets.items() if value is None] if isinstance(targets, Mapping) else []
+    if answer and missing:
+        words = " and ".join(_TARGETS.get(str(name), str(name)) for name in missing)
         notices.append(
             ValidationIssue(
                 pointer("non_functional"),
                 TARGETS_NOT_SET,
-                f"no volume or speed target is set, although the answer was: {answer}",
+                f"no target is set for {words}, although the answer was: {answer}",
             )
         )
     criteria = document.get("acceptance_criteria")

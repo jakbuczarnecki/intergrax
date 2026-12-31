@@ -9,7 +9,7 @@ a technical success alone never does.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 
 from ..canonical import canonical_json_bytes, parse_json_strict
 from ..contracts import Assumption, PrincipalRef, ScenarioRunReport, ScenarioValueReport
@@ -79,13 +79,20 @@ class ValueOutcome:
     reasons: tuple[str, ...]
 
 
+def _content(report: ScenarioValueReport) -> dict[str, Any]:
+    return report.model_dump(exclude={"version", "created_at", "canonical_digest"})
+
+
 class ScenarioValueService:
     def __init__(self, *, records: SfxArtifactStore, measurements: BusinessMeasurementReader | None = None) -> None:
         self._records = records
         self._measurements = measurements
 
     def estimate(self, scope: SfxScope, request: ValueRequest, *, created_by: PrincipalRef) -> ValueOutcome:
-        """Record CON-10, or record nothing and say why."""
+        """Record CON-10, or record nothing and say why.
+
+        The same person with the same inputs again gets the report already stored.
+        """
         scope.require(tenant_id=request.tenant_id, workspace_id=request.workspace_id)
         request.verify_digest()
         runs = self._runs(scope, request.scenario_id, request.runs)
@@ -125,8 +132,12 @@ class ScenarioValueService:
             },
             basis=estimate.basis,
         )
-        # The owner path of the kind, so it stays valid once the kind is reserved.
-        self._records.append_envelope(scope, report)
+        current = self._records.current(scope, artifact_id, ScenarioValueReport)
+        if current is not None and _content(current) == _content(report):
+            report = current
+        else:
+            # The owner path of the kind, so it stays valid once the kind is reserved.
+            self._records.append_envelope(scope, report)
         numbers = sourced_numbers(
             inputs,
             estimate,

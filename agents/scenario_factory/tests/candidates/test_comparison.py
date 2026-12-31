@@ -10,6 +10,7 @@ case of REF1-O-01. So all passing is 10000 bp and one failing case is
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -20,6 +21,8 @@ from agents.scenario_factory.candidates import (
 )
 from agents.scenario_factory.contracts.base import SfxRecord
 from agents.scenario_factory.persistence import (
+    MissionStore,
+    SfxArtifactStore,
     SfxConflict,
     SfxIntegrityError,
     SfxNotFound,
@@ -204,8 +207,60 @@ def test_only_predeclared_metrics_are_compared(tmp_path: Path) -> None:
         world.declare(changed)
     with pytest.raises(CandidateDeclarationError):
         world.service.compare(s.SCOPE, world.request("cmp-2", declaration_digest="sha256:" + "0" * 64))
+
+
+def test_the_same_comparison_again_returns_the_stored_one(tmp_path: Path) -> None:
+    world = _with_champion(tmp_path)
+    first = world.service.comparison(s.SCOPE, s.SCENARIO, s.MISSION_ID, "cmp-1")
+
+    again = world.service.compare(s.SCOPE, world.request("cmp-1", compared_at="2027-01-01T00:00:00+00:00"))
+
+    assert again == first
+    history = world.missions.mission_history(s.SCOPE, s.SCENARIO, s.MISSION_ID)
+    assert [item.champion_candidate_id for item in history] == [None, "candidate-1"]
+
+
+def test_a_comparison_id_used_for_other_candidates_is_a_conflict(tmp_path: Path) -> None:
+    world = _with_champion(tmp_path)
+    world.evaluate("candidate-2", counters=s.counters(200, 1000))
+    world.judged(s.safety("candidate-2"))
+
     with pytest.raises(SfxConflict):
         world.compare("cmp-1")
+    assert world.mission().champion_candidate_id == "candidate-1"
+
+
+@pytest.mark.parametrize("lost", ["publish", "append_mission"])
+def test_a_comparison_cut_short_is_completed_by_the_same_request(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, lost: str
+) -> None:
+    world = _with_champion(tmp_path)
+    world.evaluate("candidate-2", counters=s.counters(200, 1000))
+    world.judged(s.safety("candidate-2"))
+
+    def cut(*_args: object, **_kwargs: object) -> None:
+        raise ConnectionError("the process died here")
+
+    append = SfxArtifactStore.append_envelope
+
+    def cut_after_the_report(self: SfxArtifactStore, scope: SfxScope, record: Any) -> None:
+        append(self, scope, record)
+        cut()
+
+    with monkeypatch.context() as mp:
+        if lost == "publish":
+            mp.setattr(SfxArtifactStore, "append_envelope", cut_after_the_report)
+        else:
+            mp.setattr(MissionStore, "append_mission", cut)
+        with pytest.raises(ConnectionError):
+            world.compare("cmp-2")
+    assert world.mission().champion_candidate_id == "candidate-1"
+
+    outcome = world.compare("cmp-2")
+
+    assert outcome == world.service.comparison(s.SCOPE, s.SCENARIO, s.MISSION_ID, "cmp-2")
+    assert outcome.report.champion_before == "candidate-1"
+    assert world.mission().champion_candidate_id == "candidate-2"
 
 
 def test_declaration_is_required_and_cannot_follow_a_run(tmp_path: Path) -> None:

@@ -157,8 +157,14 @@ def test_a_missing_target_and_reworded_goals_are_noticed(ref1, human, now):
 
     assert notices(document) == [("/non_functional", "sfx.spec.targets_not_set")]
 
+    half = json.loads(json.dumps(document))
+    half["non_functional"]["volume_per_day"] = 1
+    (left,) = specification_notices(half, problem=problem, discovery=record)
+    assert left.code == "sfx.spec.targets_not_set"
+    assert "no target is set for speed," in left.message
+
     reworded = json.loads(json.dumps(document))
-    reworded["non_functional"][next(iter(reworded["non_functional"]))] = 1
+    reworded["non_functional"] = dict.fromkeys(reworded["non_functional"], 1)
     reworded["acceptance_criteria"][0]["statement"] = "Something easier."
     reworded["acceptance_criteria"][0]["measured_by"] = "A look at the result."
     assert notices(reworded) == [

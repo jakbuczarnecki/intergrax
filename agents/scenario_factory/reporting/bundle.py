@@ -27,6 +27,7 @@ from agents.scenario_factory.canonical import canonical_json_bytes
 from agents.scenario_factory.contracts import PrincipalRef, ScenarioApprovalRef
 from agents.scenario_factory.contracts.base import SfxRecord
 from agents.scenario_factory.execution import BlueprintApprovalCheck
+from agents.scenario_factory.intake.secrets import content_holds_secret
 from agents.scenario_factory.persistence import SfxScope
 from agents.scenario_factory.safety.confinement import read_confined_tree
 
@@ -239,6 +240,8 @@ def _require_clean(files: dict[str, bytes], sealed_digests: frozenset[str]) -> N
             text = _UNSET_VARIABLE.sub("", content.decode("utf-8", errors="replace"))
             assert_no_secrets_in_audit_payload([text])
         except ValueError:
+            kinds = [*kinds, "secret"]
+        if content_holds_secret(content):
             kinds = [*kinds, "secret"]
         if kinds:
             raise PackageExportRefused(

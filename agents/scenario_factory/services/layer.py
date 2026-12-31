@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any, Final
 
@@ -12,6 +12,7 @@ from pydantic import BaseModel
 
 from ..canonical import canonical_json_bytes
 from ..contracts import SfxRecord
+from ..intake.secrets import holds_secret_value
 from .artifacts import load_artifact, load_draft
 from .catalog import CANONICALIZE, CORE_CATALOG, SHOW, VALIDATE, OperationCatalog, SfxOperation
 from .errors import SfxError, SfxPolicyError
@@ -103,6 +104,27 @@ def _caller_scope(record: BaseModel, context: SfxRequestContext) -> SfxRequestCo
     return context.model_copy(update={"workspace_id": declared})
 
 
+def _texts(node: object) -> Iterator[str]:
+    """Every member name and string value; uploaded content is left out, intake screens it decoded."""
+    if isinstance(node, str):
+        yield node
+    elif isinstance(node, Mapping):
+        for name, value in node.items():
+            if name != "content_base64":
+                yield str(name)
+                yield from _texts(value)
+    elif isinstance(node, (list, tuple)):
+        for value in node:
+            yield from _texts(value)
+
+
+def _refuse_secrets(record: BaseModel) -> None:
+    """Records are immutable, so a credential is refused before anything is stored; it is never echoed."""
+    for name, value in record.model_dump(mode="json").items():
+        if any(holds_secret_value(text, field_name="input") for text in _texts(value)):
+            raise SfxPolicyError("sfx.policy.secret_value", "the input holds a secret value", pointer=f"/{name}")
+
+
 class SfxServiceLayer:
     """Authorizes, then runs one catalog operation. Doors parse transport and render."""
 
@@ -143,6 +165,8 @@ class SfxServiceLayer:
             scoped = _caller_scope(record, context)
             if self._guard is not None:
                 self._guard(operation, scoped)
+            if operation.writes_shared_state:
+                _refuse_secrets(record)
             return handler.run_as(record, scoped)
         _reconcile_tenant(record, context)
         assert handler.run is not None

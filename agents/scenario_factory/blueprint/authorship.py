@@ -19,13 +19,21 @@ def artifact_author(
 def blueprint_contributors(
     records: SfxArtifactStore, scope: SfxScope, blueprint: ScenarioBlueprint
 ) -> tuple[PrincipalRef, ...]:
-    """Every author of any blueprint version, and of the specification up to the version it was composed from."""
+    """Every author of this blueprint and its specification, up to the exact versions a person decides on.
+
+    A person who only answered discovery questions wrote no artifact and is not named: the business
+    owner whose answers were written up by somebody else may decide.
+    """
     ref = blueprint.specification_ref
     recorded = artifact_author(records, scope, blueprint.scenario_id, ref)
     authors = {
         item.created_by.principal_id: item.created_by
         for item in (
-            *records.history(scope, blueprint.artifact_id, ScenarioBlueprint),
+            *(
+                item
+                for item in records.history(scope, blueprint.artifact_id, ScenarioBlueprint)
+                if item.version <= blueprint.version
+            ),
             *(
                 item
                 for item in records.history(scope, ref.artifact_id, BusinessScenarioSpecification)

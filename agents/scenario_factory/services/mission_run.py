@@ -19,7 +19,6 @@ from ..contracts import (
 from ..evaluation import VERDICT_KIND, PersistedEvaluation, evaluation_artifact_id
 from ..evaluation.contracts import ScenarioEvaluationVerdict
 from ..execution import RecordedSandboxRuns
-from ..intake.secrets import holds_secret_value
 from ..persistence import (
     CandidateIteration,
     MissionStore,
@@ -197,8 +196,6 @@ def _record_iteration(ports: SfxPorts, command: c.RecordIterationCommand, contex
     if mission.execution_mode == "BOUNDED_AUTONOMOUS" or mission.goal_digest is None:
         raise SfxPolicyError("sfx.policy.mission_mode", "only a human-led mission with a locked goal is recorded here")
     hypothesis = command.improvement_hypothesis
-    if hypothesis is not None and holds_secret_value(hypothesis, field_name="improvement_hypothesis"):
-        raise SfxPolicyError("sfx.policy.secret_value", "the improvement hypothesis holds a secret value")
     build = _delivered_build(ports, scope, scenario_id, command.job_id, mission.goal_digest)
     history = missions.candidate_history(scope, scenario_id, command.mission_id, command.candidate_id)
     of_build = build.of(history)

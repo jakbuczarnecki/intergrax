@@ -212,6 +212,7 @@ class Studio:
             runtime_policy_evaluator=_UnusedRuntimeEvaluator(),
         )
         self.human_records = InMemoryHumanDecisionPersistence()
+        self._content = DictObjectStorage()
         resources = StudioResources(
             decisions=PlatformApprovalDecisions(
                 human_records=self.human_records,
@@ -222,7 +223,7 @@ class Studio:
                 artifacts=artifacts.artifact,
                 versions=artifacts.version,
                 publication=artifacts.publication,
-                content=ObjectStorageArtifactContentStore(DictObjectStorage()),
+                content=ObjectStorageArtifactContentStore(self._content),
                 decision_bindings=bindings,
                 enforcement_gate=gate,
                 memberships=memberships,
@@ -313,6 +314,10 @@ class Studio:
         status, result = self.post(operation_id, user, **body)
         assert status != 200, (operation_id, result)
         return result["sfx.error"]["code"]
+
+    def stored(self) -> tuple[str, ...]:
+        """The key of every record body kept so far."""
+        return tuple(sorted(self._content.objects))
 
     # What the lifecycle says.
 

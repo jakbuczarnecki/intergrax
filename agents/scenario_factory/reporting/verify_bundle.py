@@ -45,6 +45,10 @@ RECORDS = (
 # Records that carry their own tenant; the verdict contract (CON-R2-05) has none.
 _TENANT_RECORDS = ("approval", "blueprint", "evaluation_report", "run_report", "run_result", "test_plan")
 
+_SECRET_VARIABLE = (
+    r"(?-i:\b[A-Z0-9_]*(?:SECRET|TOKEN(?!S)|PASSWORD|PASSWD|CREDENTIAL"
+    r"|API_KEY|ACCESS_KEY|PRIVATE_KEY|SIGNING_KEY)[A-Z0-9_]*)"
+)
 _SECRETS = tuple(
     re.compile(pattern, re.IGNORECASE)
     for pattern in (
@@ -54,6 +58,10 @@ _SECRETS = tuple(
         r"\bxox[abprs]-[A-Za-z0-9-]{10,}",
         r"\bAKIA[0-9A-Z]{16}\b",
         r"\bbearer\s+[A-Za-z0-9._\-]{20,}",
+        r"\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}",
+        # An environment variable named as a secret, with a value: a line of a settings file, or a mixed value anywhere.
+        rf"(?m:^)[ \t]*(?:\#[ \t]*)?(?:export[ \t]+)?{_SECRET_VARIABLE}=[ \t]*[\"']?[^\s\"'$<{{]{{4,}}",
+        rf"{_SECRET_VARIABLE}[ \t]*=[ \t]*[\"']?(?=[^\s\"']*[0-9])(?=[^\s\"']*[A-Za-z])[A-Za-z0-9/+=_.\-]{{8,}}",
         r"\b(password|passwd|client_secret|api[_-]?key|access[_-]?token)\b[\"']?\s*[:=]\s*[\"']?[^\s\"',}]{4,}",
     )
 )
