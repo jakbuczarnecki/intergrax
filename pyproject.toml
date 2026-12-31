@@ -192,7 +192,7 @@ vector-qdrant = [
   "qdrant-client>=1.9,<2",
 ]
 vector-pinecone = [
-  "pinecone>=3.0,<12",
+  "pinecone>=3.0,<9",
 ]
 parsing-web = [
   "beautifulsoup4>=4.12,<5",
