@@ -47,11 +47,27 @@ a receipt therefore stays unmet and the goal `incomplete`.
    The strict serving caller principal is also not bound by LKW HTTP. Reserved product decision.
 6. The background worker composes no goal path.
 
-## 5. Open
+## 5. Strict GCA host
+
+`governed_contractor_application/host/factory.py` composes the same store, adapter and recorder over its
+resolved serving binding (`GOVERNED_CONTRACTOR_ACCEPTED_GOALS_ENABLED`, default off, `app.state.submit_goal`,
+no HTTP route). The tenant comes from the binding; startup refuses the setting without one. The
+never-verified-without-a-receipt-owner case is checked on this host: the agent runs and the criterion is refused
+`no_verifier`.
+
+A goal run on this host does not end completed:
+
+- `runtime/nexus/nexus_loop.py` passes `agent_id=task.agent_id or ""` to post-run governance; a goal task names
+  no agent, so `runtime/governance/post_run_governance_binding.py` fails the run (`blank agent_id`), and the
+  refusal reason is replaced by that error. Which agent a goal run is judged under is a contract decision.
+- The only agent requires `external_work.*` task metadata, which the goal contract does not carry.
+
+## 6. Open
 
 | Item | State |
 | --- | --- |
 | Strict serving tenant binding for LKW | reserved decision |
+| Agent identity of a goal run for post-run governance | decision |
 | Receipt owner, real oracle-backed adoption run | not done |
 
 Rollback: turn the setting off or revert; accepted-goal records stay in the document store.

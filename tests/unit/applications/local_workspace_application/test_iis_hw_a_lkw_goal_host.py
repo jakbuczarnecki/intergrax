@@ -161,19 +161,6 @@ def test_lkw_without_a_goal_source_refuses_the_goal_at_admission() -> None:
 
 
 @pytest.mark.usefixtures("lkw_strict_host")
-def test_lkw_goal_without_a_receipt_owner_is_never_verified() -> None:
-    goal = _goal()
-    goals = _Goals(goal)
-    app = _app(accepted_goal_source=goals)
-
-    with TestClient(app):
-        result = asyncio.run(app.state.submit_goal(_http_request(), _payload(goal)))
-
-    assert goals.asked
-    assert result.status is GoalConsumptionStatus.INCOMPLETE
-    assert result.unmet_criteria == ("note-found",)
-
-
 def test_lkw_accepted_goals_are_off_unless_set(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("LOCAL_WORKSPACE_ACCEPTED_GOALS_ENABLED", raising=False)
     assert LocalWorkspaceBackendSettings.from_env().accepted_goals_enabled is False
