@@ -67,6 +67,10 @@ from local_workspace_application.host.lifecycle import (
 from local_workspace_application.host.lkw_task_enricher import (
     build_lkw_combined_task_enricher,
 )
+from local_workspace_application.host.message_bus_wiring import (
+    create_local_workspace_kafka_message_bus,
+    local_workspace_message_bus_enabled,
+)
 from local_workspace_application.host.observability_wiring import (
     build_local_workspace_observability_plugins,
 )
@@ -169,6 +173,12 @@ def create_local_workspace_backend_app(
     lkw_document_store = harness_host_runtime.document_store
     host_tenant_id = harness_host_runtime.tenant_binding.tenant_id
     runtime = harness_host_runtime.runtime
+    if local_workspace_message_bus_enabled():
+        # The catalog-built bus has no key-value store and cannot publish. Set on the built context: it is
+        # the object the proof routes and the registered message_bus tools hold.
+        runtime.env_wiring.tool_wiring.wiring_context.message_bus = create_local_workspace_kafka_message_bus(
+            tenant_id=host_tenant_id
+        )
     lkw_managed_workspace_repository = ManagedWorkspaceRepository(lkw_document_store)
     if harness_host_runtime.collaborative_work_repositories is not None:
         # Workspaces created before the indexing profile existed get it on the next host start.

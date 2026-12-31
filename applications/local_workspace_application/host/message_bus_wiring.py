@@ -78,9 +78,9 @@ def materialize_local_workspace_message_bus_profile(
     """
     When message bus is enabled, keep serializable catalog bindings on the profile.
 
-    Live Kafka bus + Redis KV are composed at explicit composition roots
-    (for example ``create_local_workspace_kafka_message_bus`` or
-    ``profile.resolve``), not during host environment wiring.
+    The live Kafka bus with Redis KV is composed by
+    ``create_local_workspace_kafka_message_bus`` at each process composition root;
+    a bus resolved from these catalog bindings alone has no KV store and cannot publish.
     """
     if not local_workspace_message_bus_enabled():
         return profile
