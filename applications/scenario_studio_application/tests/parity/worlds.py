@@ -173,8 +173,12 @@ class World:
     transitions: Callable[[], list[Transition]] = field(default=lambda: [])
 
 
+#: Stored record types with a door member (SFX-CON-12 session state, SFX-CON-14 lifecycle).
+_DOOR_RECORDS = (c.SfxSessionState.SCHEMA_ID, c.ScenarioLifecycleRecord.SCHEMA_ID)
+
+
 def without_door(value: Any) -> Any:
-    """SFX-CON-12 stores the door, so only it and the digest differ by door."""
+    """For the results of ``DOOR_STAMPED``: only the door and the digests over it differ."""
     if isinstance(value, dict):
         return {k: without_door(v) for k, v in value.items() if k not in ("door", "canonical_digest")}
     if isinstance(value, list):
@@ -186,8 +190,15 @@ def _data(model: BaseModel) -> dict[str, Any]:
     return model.model_dump(mode="json", by_alias=True)
 
 
+def _stored_body(record: dict[str, Any]) -> dict[str, Any]:
+    """A record with a door loses only its own door and digest; every other record is whole."""
+    if record.get("schema_version") not in _DOOR_RECORDS:
+        return record
+    return {k: v for k, v in record.items() if k not in ("door", "canonical_digest")}
+
+
 def _bodies(objects: Any) -> list[str]:
-    bodies = (without_door(json.loads(item.body)) for item in objects.values())
+    bodies = (_stored_body(json.loads(item.body)) for item in objects.values())
     return sorted(json.dumps(body, sort_keys=True) for body in bodies)
 
 
@@ -983,6 +994,7 @@ WORLDS: dict[str, Callable[[Path], World]] = {
             "sfx.autonomy_revoke",
             "sfx.mission_status",
             "sfx.mission_pause",
+            "sfx.mission_resume",
             "sfx.mission_revoke_grant",
             "sfx.mission_stop",
         )
@@ -1017,10 +1029,11 @@ WORLDS: dict[str, Callable[[Path], World]] = {
     "sfx.value_handoff": _value_world("sfx.value_handoff"),
 }
 
-NO_WORLD: dict[str, str] = {
-    "sfx.mission_resume": "resume needs an activated grant; the composed Studio wires no autonomy "
-    "activation, so bounded autonomy stays off and the operation only refuses",
-}
+#: Operations this composition only refuses: the refusal and the untouched store are compared.
+#: Resume needs an activated grant, and the composed Studio wires no autonomy activation.
+REFUSED: tuple[str, ...] = ("sfx.mission_resume",)
+
+NO_WORLD: dict[str, str] = {}
 
 #: Core operations read one artifact and write nothing.
 READ_ONLY: tuple[str, ...] = ("sfx.validate", "sfx.show", "sfx.canonicalize")

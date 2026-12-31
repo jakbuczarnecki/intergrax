@@ -87,15 +87,19 @@ def _run(door: str, operation_id: str, root: Path) -> tuple[dict[str, Any], Any,
 
     def invoke(target: str, command: dict[str, Any]) -> dict[str, Any]:
         body = DOORS[door](world.layer, target, encode(command), caller, workspace=world.workspace_id)
-        assert "sfx.error" not in body, body
+        assert ("sfx.error" in body) == (target in worlds.REFUSED), body
         return body
 
     try:
         command = world.prepare(invoke, door)
         before = set(world.transitions())
+        untouched = world.stored()
         body = invoke(operation_id, command)
         added = [item for item in world.transitions() if item not in before]
-        return body, world.stored(), added
+        stored = world.stored()
+        if operation_id in worlds.REFUSED:
+            assert stored == untouched
+        return body, stored, added
     finally:
         world.close()
 
