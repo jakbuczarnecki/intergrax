@@ -37,9 +37,6 @@ X1_IDS = (
     *_ids("REG", 8),
     *_ids("REL", 3, 5, 8, 9, 10, 11),
     *_ids("SEC", 1, 4, 9),
-    # Held-path exception: OD-AF-82 point 2, OD-AF-109 point 8.1, OD-AF-112 point 7.
-    *_ids("DEBT", 2),
-    *_ids("DOC", 6),
 )
 X3_IDS = _ids("PLG", 2)
 W8_IDS = _ids("FRZ", 1, 2, 9, 10, 13)

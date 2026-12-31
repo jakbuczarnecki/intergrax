@@ -47,8 +47,6 @@ _EXECUTABLE_IDENTITY_ALLOWLIST_EXACT: frozenset[str] = frozenset(
         "docs/project/technical/guides/HARNESS_ENVIRONMENT.md",
         "docs/project/capabilities/plan/SCENARIO_FACTORY.md",
         "docs/project/maintainers/delivery-specifications/SCENARIO_FACTORY_DELIVERY_SPECIFICATION.md",
-        # Held-path exception for the X1_IDS edit, OD-AF-112 point 7: this exact script only.
-        "scripts/governance/arch_freeze_counters.py",
     }
 )
 
