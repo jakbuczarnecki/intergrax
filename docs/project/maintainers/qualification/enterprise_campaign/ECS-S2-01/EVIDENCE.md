@@ -33,6 +33,10 @@ The record holds **34 added / 2 removed**. **Correction 2026-12-28:** the Accept
 revision still names **28 added / 2 removed**; the six further members are those of the RP13, RP14 and RP15 rows. The
 text changes with pull request 2365, which is open and not merged. The acceptance is not claimed as met.
 
+**Update 2026-12-31:** pull request 2365 is merged (`b54522df57`) and the Acceptance text names 34 added / 2 removed.
+The clauses were checked again at `d5f5bf2734`, an unpublished candidate: see `ACCEPTANCE_CHECK_AFTER_PR_2365.md`, which
+states who judged each clause and the limits of the result. It supersedes the correction above.
+
 When the record held 28 added members, the Acceptance text named **24 added / 2 removed** (finding V-1 of
 `REPIN_8_INDEPENDENT_VERDICT.md`).
 
@@ -93,7 +97,7 @@ the unseeded tree.
 
 | Criterion | State |
 |---|---|
-| Recorded delta equals the reviewed member list | **Not met**: record +28/-2, specification names +24/-2; awaits an Operator amendment |
+| Recorded delta equals the reviewed member list | Met at `d5f5bf2734` (34 added, 2 removed, text of pull request 2365); see `ACCEPTANCE_CHECK_AFTER_PR_2365.md` |
 | Classifier source byte-identical to the baseline | Met under the amended clause (four sources identical; `_compat_x_closed_world.py` differs only by `b7b6dce70`) |
 | Each negative control fails the gate | Met |
 | COMPAT-X gates exit 0 | Met on the five affected files (122 passed); the other 15 files passed on the earlier head. Re-run at `a93c9bf74`: the negative-control and repin-delta files pass |
@@ -269,7 +273,8 @@ Moved by line, same call by syntax tree (1); old id (module::scope:line:ordinal)
 
 Status of the path: **ACCEPTED by name as a heuristic hit**: OD-AF-64 point 10 (decided by the delegate under OD-AF-61),
 ratified by the Operator on 2026-12-25 (OD-AF-67). When this re-pin was made the decision was still pending. The
-acceptance does not add the path to the Acceptance member list of the specification.
+acceptance did not by itself add the path to the Acceptance member list of the specification; pull request 2365
+(merged 2026-12-31) names it, see `ACCEPTANCE_CHECK_AFTER_PR_2365.md`.
 Negative controls and the classifier are unchanged. Measured at `fca028eaa196ae85e531a765109afaaebdbe738c`.
 
 | Path | Trigger | Introduced by |
@@ -395,8 +400,8 @@ Each shim entry is a heuristic hit, not a compatibility shim:
 
 **The Operator accepted these four paths and `rag/run_tenant.py` by name as heuristic false hits, OD-AF-90**
 (`arch_freeze_program/operator_decisions/OD-AF-90-COMPAT-X-FIVE-FALSE-HITS-2026-12-27.md`); `rag/run_tenant.py` also
-keeps the RP13 record above (OPD-139). The member list in the ECS-S2-01 acceptance text of the specification is not
-amended yet and needs its own specification change. The ARCH-FREEZE block `repin_additions_p353` is kept with its own
+keeps the RP13 record above (OPD-139). The member list in the ECS-S2-01 acceptance text of the specification includes
+these members since pull request 2365 (merged 2026-12-31), see `ACCEPTANCE_CHECK_AFTER_PR_2365.md`. The ARCH-FREEZE block `repin_additions_p353` is kept with its own
 status text. `core/run_tenant_handler.py` keeps its earlier record (evidence line 13 in this tree). A new hit outside
 these five paths stays PENDING OPERATOR DECISION.
 

@@ -298,7 +298,7 @@
     {
       "repin": "ECS-S2-01 RP14",
       "repin_commit": "the commit that adds this entry, on ecs-s5-42-ten3",
-      "decision": "Accepted by the Operator as heuristic false hits, OD-AF-90 (2026-12-27); the member list in the ECS-S2-01 acceptance text of the specification is not amended yet and needs its own specification change; see EVIDENCE.md",
+      "decision": "Accepted by the Operator as heuristic false hits, OD-AF-90 (2026-12-27); the member list in the ECS-S2-01 acceptance text of the specification includes these members since pull request 2365 (merged 2026-12-31; ACCEPTANCE_CHECK_AFTER_PR_2365.md); see EVIDENCE.md",
       "measured_at_sha": "d79cf0743e02bba61b4200f612a3153a35b2be5d",
       "added": [
         {
@@ -336,7 +336,7 @@
     {
       "repin": "ECS-S2-01 RP15",
       "repin_commit": "the commit that adds this entry, on ecs-s2-01-rp15",
-      "decision": "Accepted by the Operator by name as a heuristic false hit, OD-AF-93 (2026-12-27); the member list in the ECS-S2-01 acceptance text of the specification is not amended yet and needs its own specification change; see REPIN_15.md",
+      "decision": "Accepted by the Operator by name as a heuristic false hit, OD-AF-93 (2026-12-27); the member list in the ECS-S2-01 acceptance text of the specification includes these members since pull request 2365 (merged 2026-12-31; ACCEPTANCE_CHECK_AFTER_PR_2365.md); see REPIN_15.md",
       "measured_at_sha": "00349f4ae3edc0b8f4e5dc045f86f374e779814f",
       "added": [
         {
