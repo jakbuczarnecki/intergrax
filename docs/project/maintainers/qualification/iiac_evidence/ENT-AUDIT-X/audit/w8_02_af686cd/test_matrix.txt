@@ -1,0 +1,65 @@
+ENT-AUDIT-X AFS-W8-02 independent audit - command matrix
+Auditor session: 2f6424f9-054a-4bc0-8209-626b4bafa3d6 (independent-quality-auditor)
+Implementation session: c1bf33ea-94f4-4b21-8fdb-e94cbb991fd1
+Worktree: D:/Projekty/intergrax/.claude/worktrees/zealous-booth-bf06b6 (own worktree, no .venv)
+Toolchain: system Python 3.13.1 (stdlib only), git, gh, uv 0.13.4 (prepush only)
+No pytest, no qualification wave, no CI dispatch (Operator constraint). Nothing below executes a test.
+
+TES=af686cd497310f2133eae49caac86428a2a77546
+PUB=01b6ee2afcd041b950943c9cfc015b82d72c1028
+TREE=docs/project/maintainers/qualification/ent_audit_x/b6_independent_handoff/qualification_at_$TES
+OFFGIT=<parent of main checkout>/_wt/intergrax/_evidence/w8-02-wave
+
+## Genealogy and delta (repo at PUB = origin/development after git fetch origin development)
+git rev-parse HEAD origin/development                                              -> PUB, PUB
+git merge-base --is-ancestor $TES origin/development                              -> exit 0
+git merge-base --is-ancestor $PUB origin/development                              -> exit 0
+git diff --stat $TES origin/development -- . ':!docs'                              -> empty, exit 0
+git diff --stat $TES origin/development                                            -> 201 files changed (all under docs/)
+git diff --stat $TES $PUB -- intergrax agents applications tests scripts pyproject.toml uv.lock .github -> empty
+git log --oneline $TES..origin/development                                         -> six dependency bumps and their revert 0dfea6397a (PR #2437) are in range; net non-docs delta empty
+gh pr view 2439 --json files,mergeCommit,headRefOid                                -> 10 files, all under docs/; mergeCommit PUB (squash); head 6e0d6dad0fe0381f6c6c1a8b3253d18b399cba74
+git ls-files --eol $TREE                                                           -> 8 files, attr/-text (7 i/crlf, 1 i/lf)
+
+## Integrity at PUB (sha256sum; python -I .tmp/session/w8-02-audit/inspect.py $TREE -> exit 0)
+sha256 of the 8 files on disk in $TREE                                             -> 8/8 equal to the run record table
+sha256 vs publication_index.v1.json (6 artifacts + qual_wave_report)               -> 7/7 match; 8 files on disk, none extra
+sha256 publication_index.v1.json                                                   -> 9de9a71f89d70f1868621181ef37afe46417c8f1aa290c5b1b7726c6c4dea92c
+sha256 l3-cli-full/evidence_manifest.v1.json                                       -> f66a8dc6aa625285b6117b23122c021b2bd9deedaa7fa724274309fc87a4d7ec
+sha256 vs evidence_manifest.v1.json artifacts                                      -> 5/5 match; 6 files in l3-cli-full, none extra, none missing
+sha256 qual_wave_report.json                                                       -> 07c315f7d1f5f30293d911532cfb9c34857bbb8b64cd57e14ec6b77c28d733d1
+publication_index.v1.json: qualification_sha TES, publication_role EVIDENCE_CANDIDATE_TREE
+evidence_manifest.v1.json: qualification_sha = audit_execution_sha = TES, certifying_run true, run_id l3-cli-full, check_manifest_digest 81c2635e...
+qual_wave_report.json: status PASS, profile certifying, certifying true, clean_tree true, pinned_sha = qualification_sha = TES, error "", 11/11 stages exit 0, none skipped
+  l1 342, l2 42, semantic_acceptance 69, semantic_matrix 91, adv31 33, ten13 13, vbn9 9, d31 2, l3_cli_full exit 0, l3_validate FULL 91/91, first_freeze_candidate exit 0
+enterprise_audit_report.json: FULL, certifying_run true, current_sha TES, baseline_sha 38db0154..., PASS, exit 0, findings [], planned/executed/skipped 91/91/0, 31 VBN domains
+enterprise_audit_outcomes.json: 91 entries, 91 unique check_id, executed 91, skipped 0, exit_code 0 x 91, findings [] x 91
+frz_coverage.v1.json: row_count 91, executable 91; stage_gate_only 6 checks, 60 criteria_not_exercised
+vbn_domains.v1.json: domains_total 31, qualification_sha TES, check_manifest_digest 81c2635e..., limitations []
+python -c "from intergrax.platform.enterprise_audit.digests import manifest_digest" (repo root on sys.path, at PUB; code equal to TES)
+  -> 81c2635edb720399cb3607ad3a50ebb30c0f5ddece276236cb60587681f1d7ab, exit 0
+
+## Records at PUB (sha256sum)
+AFS_W8_02_CERTIFYING_RUN_RECORD.md                                                 -> 1afcc9a4d9ed923d407db23d5cf7f80c36840fc48dca75e0a8665c14587e1422
+OD-AF-118-CLOSURE-PACKAGE-EIGHT-POINTS-AF686CD4-2026-12-31.md                      -> e5760d5fdda3bcf598737127b5bcdd9a8b724544c037899e09222e456bb718a3
+OD-AF-119-W8-02-BUNDLE-INDEPENDENCE-AND-RESIDUALS-AF686CD4-2026-12-31.md           -> f8a1c341bc8fc0537ec9053d1668f3301c40d455329e3eb875ed030f39018fce
+tests/qualification/ent_audit_x/ENTERPRISE_AUDIT_BASELINE.json                     -> accepted_baseline_sha 38db0154..., check_manifest_digest 81c2635e..., findings {}
+IIAC_POLICY_ACTIVATION_RECORD.json (read only, validator not run)                  -> status IN_FORCE, policy_version IIAC-2026-11-05.1
+
+## Off-git files (read only; not preserved by git)
+sha256 $OFFGIT/CANDIDATE_ENTERPRISE_AUDIT_BASELINE.json                            -> 00bd800ddf93be03b9559505593863f5278df8fa013538ee676c0aeaa4b920ad (equal to the run record)
+  content: candidate_baseline_sha TES, check_manifest_digest 81c2635e..., findings {}, schema_version 1
+sha256 $OFFGIT/qual_wave_report.json and $OFFGIT/l3-cli-full/* (6 files)           -> 7/7 equal to the published files
+sha256 $OFFGIT/log-dir/wave-artifacts/freeze-candidate-run/enterprise_audit_report.json -> 6b1d04773f5361ca5310ea0d05366f64debc9f346f133e3f9f1f00536a04f9b1 (equal to the run record)
+  content: audit_mode FREEZE, certifying_run true, current_sha TES, PASS, exit 0, findings [], 91/91/0; no evidence_manifest in that directory
+$OFFGIT/w8-02-wave.task.json: command run_qual_wave --profile certifying, state success, exit_code 0, 2026-12-31T16:29:51Z to 18:35:46Z, 7555.6 s, session c1bf33ea-...
+
+## Not run
+pytest (any), run_qual_wave, run_enterprise_audit, CI, verify_b5_publication_tree, verify_closed_evidence_bundle,
+verify_od_ent_02_compensating_control.py, verify_iiac_policy_activation.py, verify_held_path_freeze, arch_freeze_counters
+
+## Validators (repo at the audit branch, base PUB)
+python scripts/governance/verify_iiac_audit_manifest.py <manifest> --require-handoff-template
+python scripts/governance/verify_iiac_role_separation.py <manifest> --strict-product-diff
+uv run python -m scripts.governance.igx_gov prepush
+  (results in validator_runs.txt)
