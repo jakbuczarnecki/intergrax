@@ -38,6 +38,12 @@ CACHE_TOOL_IDS: tuple[str, ...] = (
 )
 
 
+def _get_answers_requested_key(args: CacheGetInput, out: CacheGetOutput) -> str | None:
+    if out.key != args.key.strip():
+        return "cache_key_mismatch"
+    return "value_without_hit" if not out.found and out.value_base64 else None
+
+
 def register_cache_tools(registry: ToolRegistry, ctx: ToolWiringContext) -> None:
     registry.register(
         ToolContract(
@@ -47,6 +53,7 @@ def register_cache_tools(registry: ToolRegistry, ctx: ToolWiringContext) -> None
             description_short="Get cache key.",
             input_schema=CacheGetInput,
             output_schema=CacheGetOutput,
+            result_invariants=(_get_answers_requested_key,),
             error_mapping={},
             side_effects=False,
             category="cache",

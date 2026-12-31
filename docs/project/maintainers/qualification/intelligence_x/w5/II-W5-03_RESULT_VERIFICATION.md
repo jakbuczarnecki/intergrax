@@ -30,7 +30,7 @@ replacement goes through the invoker again (governance, policy, idempotency with
 
 | Limit | Detail |
 |---|---|
-| Declarations | No built-in tool declares a check yet, so their results are `not_verified` |
+| Declarations | IMPLEMENTED for `security.summarize_findings`, `health.check_profile`, `filesystem.list`, `filesystem.glob`, `filesystem.read_text`, `filesystem.write_text`, `cache.get`, `workspace.search`, `eval.summarize_release`, `message_bus.enqueue` (their `bundle.py`; tests `tests/unit/runtime/nexus/tools/test_shipped_tool_result_invariants.py`). Every other built-in tool is `not_verified` |
 | Idempotency and boundary events | Recorded inside the invoker before the verdict: they state the physical completion. A replay is verified again |
 | Recovery redrive | `invoker.py` `invoke_sanctioned_physical_redrive` does not apply the verdict (ERL path) |
 | No alternatives | `catalog_dispatch.py` (tool named by the caller), `patterns/deterministic_chain.py`, the gateway, `runtime/nexus/context/iterative_tool_context_assembly.py` (sets no eligible set), and hosts without tool selection |

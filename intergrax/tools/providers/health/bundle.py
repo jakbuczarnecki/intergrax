@@ -23,8 +23,8 @@ from intergrax.tools.providers.health.contracts import (
     HealthCheckProfileOutput,
 )
 from intergrax.tools.providers.health.handlers import (
-    HealthCheckGraphStoreHandler,
     HealthCheckCodecraftHandler,
+    HealthCheckGraphStoreHandler,
     HealthCheckIdentityProviderHandler,
     HealthCheckIntegrationHandler,
     HealthCheckKeyValueCacheHandler,
@@ -58,6 +58,14 @@ HEALTH_TOOL_IDS: tuple[str, ...] = (
     HEALTH_CHECK_NOTIFICATION_CHANNEL_TOOL_ID,
     HEALTH_CHECK_CODECRAFT_TOOL_ID,
 )
+
+
+def _profile_counts_match_statuses(_args: HealthCheckProfileInput, out: HealthCheckProfileOutput) -> str | None:
+    healthy = sum(1 for status in out.statuses if status.healthy)
+    if out.healthy_count != healthy or out.unhealthy_count != len(out.statuses) - healthy:
+        return "health_count_mismatch"
+    return None
+
 
 _SLOT_PROBE_SPECS: tuple[tuple[str, str, type], ...] = (
     (
@@ -138,6 +146,7 @@ def register_health_tools(registry: ToolRegistry, ctx: ToolWiringContext) -> Non
             description_short="Probe integration profile.",
             input_schema=HealthCheckProfileInput,
             output_schema=HealthCheckProfileOutput,
+            result_invariants=(_profile_counts_match_statuses,),
             error_mapping={},
             side_effects=False,
             category="health",

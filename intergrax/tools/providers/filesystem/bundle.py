@@ -43,6 +43,30 @@ FILESYSTEM_TOOL_IDS: tuple[str, ...] = (
 )
 
 
+def _list_total_within_limit(args: FilesystemListInput, out: FilesystemListOutput) -> str | None:
+    if out.total != len(out.entries):
+        return "entry_total_mismatch"
+    return "entry_limit_exceeded" if out.total > args.limit else None
+
+
+def _glob_total_within_limit(args: FilesystemGlobInput, out: FilesystemGlobOutput) -> str | None:
+    if out.total != len(out.paths):
+        return "path_total_mismatch"
+    return "path_limit_exceeded" if out.total > args.limit else None
+
+
+def _read_text_within_byte_cap(args: FilesystemReadTextInput, out: FilesystemReadTextOutput) -> str | None:
+    if out.truncated != (out.size_bytes > args.max_bytes):
+        return "truncated_flag_mismatch"
+    return "text_exceeds_max_bytes" if len(out.text.encode("utf-8")) > args.max_bytes else None
+
+
+def _write_text_wrote_content(args: FilesystemWriteTextInput, out: FilesystemWriteTextOutput) -> str | None:
+    if not out.written or out.size_bytes != len(args.content.encode("utf-8")):
+        return "written_size_mismatch"
+    return None
+
+
 def register_filesystem_tools(registry: ToolRegistry, ctx: ToolWiringContext) -> None:
     registry.register(
         ToolContract(
@@ -52,6 +76,7 @@ def register_filesystem_tools(registry: ToolRegistry, ctx: ToolWiringContext) ->
             description_short="List allowlisted directory.",
             input_schema=FilesystemListInput,
             output_schema=FilesystemListOutput,
+            result_invariants=(_list_total_within_limit,),
             error_mapping={},
             side_effects=False,
             category="filesystem",
@@ -68,6 +93,7 @@ def register_filesystem_tools(registry: ToolRegistry, ctx: ToolWiringContext) ->
             description_short="Glob allowlisted paths.",
             input_schema=FilesystemGlobInput,
             output_schema=FilesystemGlobOutput,
+            result_invariants=(_glob_total_within_limit,),
             error_mapping={},
             side_effects=False,
             category="filesystem",
@@ -84,6 +110,7 @@ def register_filesystem_tools(registry: ToolRegistry, ctx: ToolWiringContext) ->
             description_short="Read allowlisted text file.",
             input_schema=FilesystemReadTextInput,
             output_schema=FilesystemReadTextOutput,
+            result_invariants=(_read_text_within_byte_cap,),
             error_mapping={},
             side_effects=False,
             category="filesystem",
@@ -116,6 +143,8 @@ def register_filesystem_tools(registry: ToolRegistry, ctx: ToolWiringContext) ->
             description_short="Write allowlisted text file.",
             input_schema=FilesystemWriteTextInput,
             output_schema=FilesystemWriteTextOutput,
+            result_invariants=(_write_text_wrote_content,),
+            result_reference_fields=("path",),
             error_mapping={},
             side_effects=True,
             category="filesystem",
