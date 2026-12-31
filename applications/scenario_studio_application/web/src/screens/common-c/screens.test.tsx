@@ -300,6 +300,7 @@ describe("SCR-04 understand", () => {
           discovery_record_ref: ref("discovery", 2, "b"),
           document: {},
           issues: [{ pointer: "/outputs", code: "sfx.specification.missing", message: "No output is named." }],
+          notices: [{ pointer: "/non_functional", code: "sfx.spec.targets_not_set", message: "the answer was: 200 a day" }],
           pending_question_id: null,
           previous_run: null,
           rule_checks: null,
@@ -313,6 +314,7 @@ describe("SCR-04 understand", () => {
 
     const shown = await screen.findByRole("region", { name: "Preview, nothing is stored" });
     expect(within(shown).getByText(/No output is named/)).toBeTruthy();
+    expect(within(shown).getByText(/the answer was: 200 a day/)).toBeTruthy();
     expect(calls.some((call) => call.operation === "store_specification")).toBe(false);
   });
 

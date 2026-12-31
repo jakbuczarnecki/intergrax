@@ -1,5 +1,6 @@
 // What an approver reads before deciding. Every statement is shown as the service stored it (UXF-R0-02, 06, 10, 25).
 import { Banner } from "../../components/Banner";
+import { Notices } from "../common-c/Notices";
 import { VersionLine } from "../common-c/parts";
 import { bindingWords, handlingWords, PreviousRun, RuleGaps, testWords } from "../common-c/rules";
 import { NOT_CONFIRMED_MEANS, Origin, sourceOf } from "../common-c/statements";
@@ -250,6 +251,23 @@ function Connections({ reviewed }: { reviewed: Reviewed }) {
   );
 }
 
+const CHANGED_PARTS: Record<string, string> = {
+  actor: "People and systems",
+  input: "Input",
+  output: "Output",
+  integration: "Connection needed",
+  criterion: "Success check",
+  rule: "Business rule",
+  decision: "Decision",
+};
+
+/** The part of the design a change belongs to, in the words of the summary; a key without words stays as stored. */
+function changedPart(section: string, key: string): string {
+  const [kind = "", ...id] = key.split(":");
+  const words = section === "goal" ? (id.length > 0 ? CHANGED_PARTS[kind] : FIELD_NAMES[key]) : undefined;
+  return words ? [words, id.join(":")].join(" ").trim() : `${section} ${key}`;
+}
+
 function Changes({ reviewed }: { reviewed: Reviewed }) {
   const { pack, diff } = reviewed;
   return (
@@ -265,7 +283,7 @@ function Changes({ reviewed }: { reviewed: Reviewed }) {
           <ul>
             {diff.changes.map((change) => (
               <li key={`${change.section} ${change.key}`} className="user-text">
-                {change.change} {change.section} {change.key}: {change.before ?? "nothing"} {"->"}{" "}
+                {change.change} {changedPart(change.section, change.key)}: {change.before ?? "nothing"} {"->"}{" "}
                 {change.after ?? "nothing"}
               </li>
             ))}
@@ -316,6 +334,7 @@ export function PackageView({ reviewed }: { reviewed: Reviewed }) {
       <section aria-label="Read this first" className="statement-group">
         <h2>Read this first</h2>
         <RuleGaps checks={pack.rule_checks} hasDesign hasPlan={pack.test_plan !== null} />
+        <Notices notices={pack.specification_notices} />
         <PreviousRun run={pack.previous_run} />
       </section>
       <Headline reviewed={reviewed} />

@@ -199,6 +199,7 @@ describe("the requests of the web", () => {
       status: "CURRENT",
       test_plan: null,
       unconfirmed_statements: [],
+      specification_notices: [],
       unconfirmed_facts: [],
       unconfirmed_turns: [],
     };

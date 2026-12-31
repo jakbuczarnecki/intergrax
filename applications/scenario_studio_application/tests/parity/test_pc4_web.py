@@ -55,6 +55,7 @@ NOT_SENT: dict[str, str] = {
     },
     "sfx.autonomy_record": "a grant is proposed by an agent; the web only reads and withdraws it",
     "sfx.autonomy_revoke": "the web withdraws a grant with sfx.mission_revoke_grant",
+    "sfx.export_package": _NO_SCREEN,
     "sfx.open_session": "the web saves no session; it only resumes one",
     "sfx.save_session": "the web saves no session; it only resumes one",
     "sfx.catalog_lookup": _NO_SCREEN,

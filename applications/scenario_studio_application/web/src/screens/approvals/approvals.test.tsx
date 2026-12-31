@@ -46,6 +46,7 @@ const pack = (overrides: Partial<ApprovalPackage> = {}): ApprovalPackage => ({
   status: "CURRENT",
   test_plan: null,
   unconfirmed_statements: [],
+  specification_notices: [],
   unconfirmed_facts: [{ fact_id: "assume:1-1", statement: "VAT is 23 percent", source: "INFERRED", confidence_bp: 1 }],
   unconfirmed_turns: [],
   ...overrides,
@@ -337,6 +338,46 @@ describe("approval inbox (SCR-08)", () => {
     const unconfirmed = await screen.findByRole("region", { name: "Not confirmed by anybody" });
     expect(within(unconfirmed).getByText("Business rules: Supplier VAT number must agree")).toBeTruthy();
     expect(within(unconfirmed).queryByText(/is recorded\. The record does not/)).toBeNull();
+  });
+
+  it("shows where the summary differs from the interview answers", async () => {
+    host({
+      read_approval_package: () =>
+        pack({
+          specification_notices: [
+            { pointer: "/non_functional", code: "sfx.spec.targets_not_set", message: "the answer was: 200 a day" },
+          ],
+        }),
+    });
+    open(detail);
+    const first = await screen.findByRole("region", { name: "Read this first" });
+    expect(within(first).getByText(/Volume and speed: the answer was: 200 a day/)).toBeTruthy();
+  });
+
+  it("says when the summary could not be compared with the interview", async () => {
+    host({ read_approval_package: () => pack({ specification_notices: null }) });
+    open(detail);
+    expect(await screen.findByText(/cannot compare the summary with the interview answers/)).toBeTruthy();
+  });
+
+  it("names every changed part of the goal in the words of the summary", async () => {
+    const change = (section: string, key: string) => ({ section, key, change: "CHANGED", before: "old", after: "new" });
+    host({
+      read_approval_package: () => pack({ previous_approved_ref: ref("blueprint", 1, "e") }),
+      diff_blueprint: () => ({
+        changes: [
+          change("goal", "actor:clerk"),
+          change("goal", "output:report"),
+          change("goal", "non_functional"),
+          change("tool", "tool:lookup"),
+        ],
+      }),
+    });
+    open(detail);
+    const changes = await screen.findByRole("region", { name: "Changes since the last approval" });
+    for (const name of ["People and systems clerk", "Output report", "Volume and speed", "tool tool:lookup"]) {
+      expect(changes.textContent).toContain(`CHANGED ${name}: old -> new`);
+    }
   });
 
   it("names the cases that failed in the last run", async () => {

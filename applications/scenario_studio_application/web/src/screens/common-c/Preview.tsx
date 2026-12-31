@@ -6,6 +6,7 @@ import { Banner } from "../../components/Banner";
 import { Button } from "../../components/Button";
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { Fields } from "../shared/record";
+import { Notices } from "./Notices";
 import { ActionResult, useAction } from "./parts";
 import type { Door } from "./reads";
 import { PreviousRun, RuleGaps } from "./rules";
@@ -64,6 +65,7 @@ function Shown({ view, discovery }: { view: View; discovery: Discovery | null })
           </ul>
         </Banner>
       )}
+      <Notices notices={view.notices} />
       <PreviousRun run={view.previous_run} />
       {view.rule_checks ? (
         <RuleGaps

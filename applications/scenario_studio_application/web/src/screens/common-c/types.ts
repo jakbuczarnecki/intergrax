@@ -20,4 +20,5 @@ export type PendingApproval = components["schemas"]["PendingApproval"];
 export type Decision = components["schemas"]["ApprovalSummary"];
 export type Rejection = components["schemas"]["RejectionSummary"];
 export type BlueprintDiff = components["schemas"]["BlueprintDiff"];
+export type Notice = components["schemas"]["PreviewIssue"];
 export type VersionSummary = components["schemas"]["VersionSummary"];

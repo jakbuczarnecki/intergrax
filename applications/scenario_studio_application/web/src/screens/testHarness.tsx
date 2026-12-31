@@ -195,6 +195,7 @@ export const preview = (
   discovery_record_ref: reference("discovery", "3"),
   document: { title: "Invoice intake" },
   issues: [],
+  notices: [],
   pending_question_id: null,
   previous_run: null,
   rule_checks: [rule()],
