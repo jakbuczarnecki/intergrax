@@ -295,7 +295,7 @@ class ControlledPromotion:
         if experiment_id is not None:
             self.experiments.decide(
                 experiment_id,
-                ExperimentDecision.DELETE,
+                ExperimentDecision.PAUSE,
                 notes=f"regression in {', '.join(failed)}; restored {restore_version_id}",
             )
         return restored
@@ -364,7 +364,8 @@ class PromotionTrial:
         """End the trial and take the candidate out of shadow or canary; production is untouched."""
         self._closed = True
         self._promotion.lifecycle.transition(self.version_id, target=ProfileVersionStatus.DRAFT)
-        self._promotion.experiments.decide(self.experiment_id, ExperimentDecision.DELETE, notes=reason)
+        # Not DELETE: the store drops a deleted record, and a failed trial is evidence.
+        self._promotion.experiments.decide(self.experiment_id, ExperimentDecision.PAUSE, notes=reason)
 
     def _evaluate(self, stage: str, measurement: StageMeasurement, bounds: Mapping[str, QualityBound]) -> str:
         try:
