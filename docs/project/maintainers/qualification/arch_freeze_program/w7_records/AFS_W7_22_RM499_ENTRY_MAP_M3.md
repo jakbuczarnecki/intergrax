@@ -9,6 +9,7 @@ Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DEL
 - M3 = `af686cd497310f2133eae49caac86428a2a77546`. Records were read at HEAD `ec3fc98e59`.
 - First L499 check: NOT PASS, [`AFS_W7_22_L499_CHECK_FIRST_VERDICT_M3.md`](AFS_W7_22_L499_CHECK_FIRST_VERDICT_M3.md). The corrections that need no Operator decision are applied below (addendum A4, AFS-W7-22-P454, read at `b05b56dc9f`).
 - Update (AFS-W7-22-P455): OD-AF-114 is applied to rows M01, M08, M10.4, M10.A and M21 and to the counts.
+- Second L499 check: NOT PASS with one refusal (M04), [`AFS_W7_22_L499_CHECK_SECOND_VERDICT_M3.md`](AFS_W7_22_L499_CHECK_SECOND_VERDICT_M3.md). Update (AFS-W7-22-P457): OD-AF-115 is applied to row M04 and to the counts.
 - Paths: `Q` = `docs/project/maintainers/qualification`; `AFP` = `Q/arch_freeze_program`; `W7` = `AFP/w7_records`; `W6-13` = `AFP/w6_audits/AFS_W6_13_PREDECESSOR_CLOSURE_TABLE.md`; `Spec` = the specification above; `OD-109` = `AFP/operator_decisions/OD-AF-109-M3-PACKAGE-EIGHT-POINTS-AF686CD4-2026-12-30.md`; `OD-112` = the `OD-AF-112` record in the same folder; `OD-113` = the `OD-AF-113` record in the same folder; `OD-AF-114` = the `OD-AF-114` record in the same folder; `Carry` = `W7/AFS_W7_05_M3_G9_ROW_CARRY_RECORD.md`; `Final`/`Second` = `W7/AFS_W7_05_FINAL_ROW_RULINGS_M3.md` / `W7/AFS_W7_05_SECOND_ROW_RULINGS_M3.md`; `W7-02`/`W7-03`/`W7-04` = `W7/AFS_W7_02_FREEZE_CERTIFYING_RUN_RECORD.md` / `W7/AFS_W7_03_ECAP_2C_M3_AF686CD4_RECORD.md` / `W7/AFS_W7_04_PT_VBN_M3_AF686CD4_EQUIVALENCE_RECORD.md`; `Checklist` = `Q/PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md`.
 
 ## Source row at M3
@@ -41,7 +42,7 @@ No condition is added or removed. The 46 ids of the old map are kept (M10.A is t
 | M01 | Mandatory roadmap `OPEN` = 0 and `BLOCKED` = 0 except the `PROD-Q` live slice; `INTELLIGENCE-X` not mandatory (reworded) | Count of the section 3 ledger at M3 (addendum A3): 167 rows; the only rows with `OPEN` or `BLOCKED` in the status outside the exceptions are :496 and :505, accepted as closed with declared residual (OD-113 point 3); PROD-Q :578, :579, :581 excepted, post-freeze rows outside the counter, :486 does not block (OD-113 point 4). :582 (`QUAL-X-P0`) is not `CLOSED` and does not block the counter (OD-AF-114 point 5) | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-113 point 3, point 4; OD-AF-114 point 5) |
 | M02 | Checklist architecture-scoped criteria: `OPEN` = 0, `BLOCKED` = 0 (live-scoped parts may stay `OPEN`) | A status cells of the 15 X-1 rows read `PASS`, four with declared residual (Checklist, per-row classification table; OD-113 point 2). Parent and B cells stay `OPEN` (live part); DEBT-02 and DOC-06 stay `OPEN` as X-1 exclusions: counters section | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-113 point 2; OD-AF-107) |
 | M03 | Unresolved architecture debt in frozen scope = 0 | `W7/AFS_W7_21_PROMOTION_MAP_M3.md`:88-92, :101-107; `W7/AFS_W7_05_SEVENTH_ROW_RULINGS_M3.md`:11; OD-109:41, :43. DEBT-02 stays `OPEN` as an X-1 exclusion | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-109 point 8.1, point 8.3) |
-| M04 | Unresolved Harness invariant = 0 (read through `FRZ-HRN-01`, INV-1..INV-34; the roadmap defines no counter) | Final:18 (HRN-01 CLOSED); Checklist:290 | EVIDENCED AT M3 |
+| M04 | Unresolved Harness invariant = 0 (read through `FRZ-HRN-01`, INV-1..INV-34; the roadmap defines no counter) | Final:18 (HRN-01 CLOSED); Checklist:292 (row `FRZ-HRN-01`; its "M3 `026479a8`" is the earlier pin, not this M3). Three INV-27 no-answer paths have no test node at M3 (`W7/AFS_W7_D1_HARNESS_FINAL_RECORDS.md`:555, :637-639); probes on tree `c9eeb21e3a`, non-docs tree equal to M3: 13 + 17 + 5 passed (:595-603, :620-622; section 8 awaits independent confirmation); invariant limits not re-derived at M3 (:592). OD-AF-47 ruling 7 applies at M3 by OD-AF-115 | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-115) |
 | M05 | Unresolved Top-Tier frozen-scope gap = 0 (read through `FRZ-HRN-02` and `-08`) | OD-109:42 (HRN-08); OD-112:33 (HRN-02); `W7/AFS_W7_05_SEVENTH_ROW_RULINGS_M3.md`:35-38 | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-109 point 8.2; OD-AF-112 point 1) |
 | M06 | Failing mandatory architecture gate = 0 | W7-02:235, :237-244 (limits :259). Residual: a scoped equivalence, not one certifying run on one SHA; four reds are class OUT (W7-02 section 10.6) | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-107) |
 | M07 | Docs/code semantic discrepancy = 0 | `W7/AFS_W7_21_PROMOTION_MAP_M3.md`:83-87; OD-112:35; OD-109:41 (DOC-06 `OPEN` as an X-1 exclusion) | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-112 point 3; OD-AF-109 point 8.1) |
@@ -91,8 +92,8 @@ No condition is added or removed. The 46 ids of the old map are kept (M10.A is t
 
 | Status | Count |
 |---|---|
-| EVIDENCED AT M3 | 24 |
-| EVIDENCED WITH DECLARED RESIDUAL | 19 |
+| EVIDENCED AT M3 | 23 |
+| EVIDENCED WITH DECLARED RESIDUAL | 20 |
 | NOT EVIDENCED AT M3 | 0 |
 | W8 SCOPE | 3 |
 | Total | 46 |
@@ -193,3 +194,10 @@ Recorder's addendum (AFS-W7-22-P455). It updates rows M01, M08, M10.4, M10.A, M2
 - The statements above that M10.4, M10.A and M21 are pending an Operator decision, that M08 is `NOT EVIDENCED AT M3`, and that no Operator decision covers :582 (`QUAL-X-P0`) no longer stand. The facts of A1-A4 are unchanged.
 - Point 3 of the decision (form of the L499 check, OD-AF-82 point 12 at M3) changes no row.
 - Counters script output and the manual reconciliation at M3: [`AFS_W7_21_COUNTERS_RECORD_M3.md`](AFS_W7_21_COUNTERS_RECORD_M3.md).
+
+## Update after OD-AF-115 (2026-12-31)
+
+Recorder's addendum (AFS-W7-22-P457). It updates row M04 and the summary counts, and rules on nothing. Record: [OD-AF-115](../operator_decisions/OD-AF-115-M04-OD-AF-47-RULING-7-AT-AF686CD4-2026-12-31.md).
+
+- The second L499 check refused M04; this update is not a further check and not ENTRY.
+- The earlier cite `Checklist`:290 of row M04 was stale (row `FRZ-HRN-01` is at :292). The checklist is not edited.
