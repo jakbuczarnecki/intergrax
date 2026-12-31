@@ -117,6 +117,7 @@ def create_rabbitmq_integration(
         kv_store=store,
         queue=queue,
         producer=resolved_producer,
+        closes_producer=producer is None,
     )
 
     return RabbitMQIntegrationBundle(
@@ -159,12 +160,11 @@ def create_rabbitmq_message_bus(
 
     config = resolve_rabbitmq_config(**overrides)
     store = _require_kv_store(kv_store)
-    resolved_producer = open_rabbitmq_producer(config, producer=producer)
     bus = open_rabbitmq_task_queue(
         config,
         kv_store=store,
         queue=queue,
-        producer=resolved_producer,
+        producer=producer,
     )
     return RabbitmqMessageBusIntegration.from_client(bus, enabled=True)
 

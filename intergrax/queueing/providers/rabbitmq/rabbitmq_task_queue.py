@@ -7,6 +7,7 @@ from __future__ import annotations
 import base64
 import json
 import uuid
+from typing import Protocol, runtime_checkable
 
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.queueing.contracts.message_producer import MessageProducer
@@ -18,6 +19,11 @@ from intergrax.queueing.contracts.task_queue import (
 from intergrax.queueing.providers.broker_task_queue_base import (
     BrokerBackedTaskQueueBase,
 )
+
+
+@runtime_checkable
+class _ClosableProducer(Protocol):
+    def close(self) -> None: ...
 
 
 class RabbitMQTaskQueue(BrokerBackedTaskQueueBase):
@@ -37,6 +43,7 @@ class RabbitMQTaskQueue(BrokerBackedTaskQueueBase):
         producer: MessageProducer,
         queue: str,
         kv_store: DistributedKVStore,
+        closes_producer: bool = False,
     ) -> None:
         super().__init__(
             kv_store=kv_store,
@@ -44,6 +51,12 @@ class RabbitMQTaskQueue(BrokerBackedTaskQueueBase):
         )
         self._producer: MessageProducer = producer
         self._queue: str = queue
+        self._closes_producer = closes_producer
+
+    def close(self) -> None:
+        """Close the producer only when it was built for this queue."""
+        if self._closes_producer and isinstance(self._producer, _ClosableProducer):
+            self._producer.close()
 
     def enqueue(
         self,
