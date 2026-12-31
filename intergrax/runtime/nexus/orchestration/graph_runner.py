@@ -218,6 +218,23 @@ def _project_goal(
     )
 
 
+def project_unverified_goal(
+    task: Task,
+    goal: AcceptedGoal,
+    goal_ref: GoalRevisionRef,
+    execution_state: TaskState,
+) -> GoalCompletionProjection:
+    """Goal projection of a run that ended without verifying it: every criterion stays unmet."""
+    return project_goal_completion(
+        goal=goal,
+        goal_ref=goal_ref,
+        tenant_id=task.tenant_id,
+        execution=_active_decision_lineage(task),
+        execution_state=execution_state,
+        evidence=(),
+    )
+
+
 def _active_decision_lineage(task: Task) -> DecisionExecutionLineage:
     from intergrax.runtime.decision_flow_host import agent_execution_decision_context
 

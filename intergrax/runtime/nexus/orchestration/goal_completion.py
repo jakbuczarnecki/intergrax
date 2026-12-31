@@ -56,6 +56,8 @@ from intergrax.runtime.task.task_state import TaskState
 
 GOAL_CRITERION_SCOPE_NAMESPACE = "accepted_goal.criterion"
 GOAL_COMPLETION_METADATA_KEY = "goal_completion.v1"
+# Why a goal-bound run ended without a verified goal, when the run stopped before verification.
+GOAL_END_REASON_METADATA_KEY = "goal_end_reason.v1"
 GOAL_CRITERION_ARTIFACT_KIND = validate_decision_artifact_kind("accepted_goal.criterion_result")
 
 _BLOCKING_STATES = frozenset(

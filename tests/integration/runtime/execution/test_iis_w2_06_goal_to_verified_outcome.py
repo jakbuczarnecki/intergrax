@@ -51,10 +51,12 @@ from intergrax.contracts.goal_consumption import (
     GoalConsumptionStatus,
 )
 from intergrax.contracts.semantic_verification import resolved_semantic_rubric, semantic_rubric_ref
+from intergrax.runtime.cancellation.coordinator import CancellationCoordinator
 from intergrax.runtime.decision_verification_stages.independence import EvaluatorIdentity, SemanticEvaluator
 from intergrax.runtime.execution.decision_finalization_composition import default_decision_finalization_persistence
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
 from intergrax.runtime.nexus.orchestration.goal_completion import (
+    GOAL_END_REASON_METADATA_KEY,
     GoalCriterionArtifact,
     project_goal_completion,
     verify_goal_criteria,
@@ -225,6 +227,46 @@ async def test_denied_effect_never_verifies_the_goal(tmp_path: Path, monkeypatch
 
     assert result.status is not GoalConsumptionStatus.VERIFIED
     assert result.unmet_criteria == (_KEY,)
+
+
+async def _execute_goal_task(tmp_path: Path, goal: AcceptedGoal, task: Task):
+    runtime = _host(tmp_path, goal, recipes=(_oracle_recipe(),))
+    try:
+        return await runtime.execution.execute(task)
+    finally:
+        runtime.close()
+
+
+def _goal_task(goal: AcceptedGoal) -> Task:
+    return Task(
+        tenant_id=_TENANT,
+        user_id="user-1",
+        message="hello",
+        metadata={"workspace_id": "ws-1"},
+        accepted_goal_ref=goal.revision_ref,
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("ending", ["denied", "cancelled"])
+async def test_every_end_of_a_goal_run_reports_its_unmet_criteria(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ending: str
+) -> None:
+    goal = _goal()
+    task = _goal_task(goal)
+    if ending == "denied":
+        monkeypatch.setattr(EchoAgent, "act", _denied_act)
+    else:
+        CancellationCoordinator.request(task, reason="user")
+
+    result = await _execute_goal_task(tmp_path, goal, task)
+
+    completion = result.metadata[GOAL_COMPLETION_KEY]
+    assert completion["verdict"] == "incomplete"
+    assert completion["remaining_criteria"] == [_KEY]
+    assert completion["execution_state"] == result.state.value
+    assert result.metadata[GOAL_END_REASON_METADATA_KEY]
+    assert result.metadata[GOAL_OUTCOME_KEY] != "accepted"
 
 
 @pytest.mark.asyncio

@@ -158,6 +158,7 @@ from intergrax.runtime.human.hitl_hooks import (
 )
 from intergrax.runtime.human.models import HumanResponseVerdict
 from intergrax.runtime.human.pause import (
+    CONTROLLED_STOP_REASON_KEY,
     ClaimedHumanAnswer,
     HumanApprovalResolutionError,
     HumanPauseCoordinator,
@@ -197,10 +198,17 @@ from intergrax.runtime.nexus.execution.execution_graph import ExecutionGraph
 from intergrax.runtime.nexus.execution.graph_builder import plan_to_execution_graph
 from intergrax.runtime.nexus.execution.graph_executor import GraphExecutor
 from intergrax.runtime.nexus.orchestration.goal_completion import (
+    GOAL_COMPLETION_METADATA_KEY,
+    GOAL_END_REASON_METADATA_KEY,
     GoalCompletionProjection,
     GoalCriterionVerifierResolver,
 )
-from intergrax.runtime.nexus.orchestration.graph_runner import GoalRunBinding, GraphCouncil, NexusGraphRunner
+from intergrax.runtime.nexus.orchestration.graph_runner import (
+    GoalRunBinding,
+    GraphCouncil,
+    NexusGraphRunner,
+    project_unverified_goal,
+)
 from intergrax.runtime.nexus.orchestration.hitl_runner import NexusHitlRunner
 from intergrax.runtime.nexus.orchestration.human_response import persist_human_decision
 from intergrax.runtime.nexus.orchestration.intake_runner import NexusIntakeRunner
@@ -215,6 +223,7 @@ from intergrax.runtime.nexus.orchestration.long_running_bridge import (
     maybe_checkpoint_long_running,
     maybe_restore_long_running,
 )
+from intergrax.runtime.nexus.orchestration.non_progress import PROGRESS_VERDICT_METADATA_KEY
 from intergrax.runtime.nexus.orchestration.planning_runner import NexusPlanningRunner
 from intergrax.runtime.nexus.orchestration.task_events import NexusRuntimeEventPublisher
 from intergrax.runtime.nexus.orchestration.task_finisher import (
@@ -906,6 +915,41 @@ class NexusLoop:
             plan_revision=plan.revision,
         )
 
+    def _report_goal_end(
+        self,
+        task: Task,
+        result: TaskResult,
+        *,
+        goal: AcceptedGoal | None,
+        settle: bool,
+    ) -> TaskResult:
+        """
+        Report the goal of a goal-bound run that ended before its verification.
+
+        Nothing was verified, so every criterion is unmet. ``settle`` commits the run outcome;
+        a refused invocation does not settle the outcome of the run it names.
+        """
+        goal_ref = task.accepted_goal_ref
+        if goal_ref is None or GOAL_COMPLETION_METADATA_KEY in result.metadata:
+            return result
+        refusal = result.metadata.get(GOAL_REFUSAL_KEY) or result.metadata.get("resume_refusal")
+        verdict = task.metadata.get(PROGRESS_VERDICT_METADATA_KEY)
+        stalled = verdict.get("reason") if isinstance(verdict, dict) and verdict.get("action") == "stop" else None
+        result.metadata[GOAL_END_REASON_METADATA_KEY] = str(
+            refusal or task.metadata.get(CONTROLLED_STOP_REASON_KEY) or stalled or f"task_{result.state.value}"
+        )
+        if goal is None and self._goal_source is not None:
+            goal = self._goal_source.load_current_accepted_goal(tenant_id=task.tenant_id, goal_id=goal_ref.goal_id)
+        if goal is None or goal.tenant_id != task.tenant_id or goal.revision_ref != goal_ref:
+            return result
+        projection = project_unverified_goal(task, goal, goal_ref, result.state)
+        result.metadata[GOAL_COMPLETION_METADATA_KEY] = projection.to_metadata()
+        if settle:
+            resolution = self._commit_goal_outcome(task, projection)
+            if resolution is not None:
+                result.metadata[GOAL_OUTCOME_KEY] = resolution
+        return result
+
     async def _refused_goal_result(
         self,
         task: Task,
@@ -1195,9 +1239,16 @@ class NexusLoop:
         except CheckpointResumeValidationError as exc:
             if exc.result.reason not in (RESUME_CHECKPOINT_MISSING, RESUME_CHECKPOINT_UNREADABLE):
                 raise
-            return self._refused_resume_result(task, lifecycle, str(exc.result.reason))
+            return self._report_goal_end(
+                task, self._refused_resume_result(task, lifecycle, str(exc.result.reason)), goal=None, settle=False
+            )
         if intake.early_result is not None:
-            return self._with_authoritative_decision_exposure(task, intake.early_result)
+            return self._report_goal_end(
+                task,
+                self._with_authoritative_decision_exposure(task, intake.early_result),
+                goal=None,
+                settle=False,
+            )
 
         goal: AcceptedGoal | None = None
         if self._goal_source is not None and task.accepted_goal_ref is not None:
@@ -1218,9 +1269,10 @@ class NexusLoop:
                     # Only a first revision can be recorded, so such a run could not resume.
                     raise GoalCheckpointRefusedError(GoalCheckpointRefusal.NOT_INITIAL_REVISION)
             except GoalCheckpointRefusedError as exc:
-                return await self._refused_goal_result(
+                refused = await self._refused_goal_result(
                     task, trace_emitter, lifecycle, exc.reason.value, runtime_event_metric_scope
                 )
+                return self._report_goal_end(task, refused, goal=goal, settle=False)
 
         planning = await self._planning_runner.run(
             task,
@@ -1230,7 +1282,12 @@ class NexusLoop:
             accepted_goal=goal,
         )
         if planning.early_result is not None:
-            return self._with_authoritative_decision_exposure(task, planning.early_result)
+            return self._report_goal_end(
+                task,
+                self._with_authoritative_decision_exposure(task, planning.early_result),
+                goal=goal,
+                settle=True,
+            )
         plan = planning.plan
         if plan is None:
             raise RuntimeError("planning phase completed without plan or early result")
@@ -1259,7 +1316,12 @@ class NexusLoop:
         if phase.deferred_persisted_trace_finalize is not None:
             self._pending_deferred_persisted_trace_finalize = phase.deferred_persisted_trace_finalize
         if phase.early_result is not None:
-            return self._with_authoritative_decision_exposure(task, phase.early_result)
+            return self._report_goal_end(
+                task,
+                self._with_authoritative_decision_exposure(task, phase.early_result),
+                goal=goal,
+                settle=True,
+            )
         assert phase.executions is not None
         assert phase.retry_records is not None
         assert phase.graph is not None

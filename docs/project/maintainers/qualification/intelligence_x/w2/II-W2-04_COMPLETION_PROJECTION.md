@@ -58,3 +58,7 @@ Until these exist, a projection cannot be rebuilt after process loss; the stored
 - Run `tests/unit/runtime/nexus/orchestration/test_iis_w2_04_goal_progress.py` and the existing `graph_runner` and `task_finisher` tests of that directory.
 - Wire `NexusLoop`, the evidence producer and reader, and durable records; prove the path from a host.
 - Rollback: stop passing `goal_request`; authoritative records stay.
+
+## 7. Ends before verification
+
+IMPLEMENTED: `NexusLoop` reports every end of a goal-bound run that stops before verification (planning stop, failure, pause, cancellation, goal or resume refusal): `goal_completion.v1` with every criterion unmet and `goal_end_reason.v1`. Refused invocations do not commit a run outcome. Not covered: refusals made by the host before `NexusLoop` (`runtime/execution/host_task.py`).
