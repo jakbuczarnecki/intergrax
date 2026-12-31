@@ -16,23 +16,23 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 
 J_REUSE_EVIDENCE: dict[str, tuple[str, str]] = {
     "J-01_competing_writers": (
-        "8656fb7d8c42e24e1448c4b7e97f18a15c1d765c",
+        "878edcfddc5cf5fdff3d91b46d9d438fcfb1c3dc",
         "wl_03_hot_key_contention::test_p3_wl03_hot_idempotency_key_single_logical_effect",
     ),
     "J-02_duplicate_delivery": (
-        "e6020efc3f299afc9ff776fd8a1e4a4ac1ac913c",
+        "878edcfddc5cf5fdff3d91b46d9d438fcfb1c3dc",
         "wl_06_rabbit_broker_storm::test_p3_wl06_rabbit_m_celery_dispatcher_retry_storm",
     ),
     "J-04_lost_ack_after_commit": (
-        "e6020efc3f299afc9ff776fd8a1e4a4ac1ac913c",
+        "878edcfddc5cf5fdff3d91b46d9d438fcfb1c3dc",
         "wl_04_http_physical_qualification::test_p3_wl04_lost_ack_single_logical_effect",
     ),
     "J-07_failed_commit_retry": (
-        "e6020efc3f299afc9ff776fd8a1e4a4ac1ac913c",
+        "878edcfddc5cf5fdff3d91b46d9d438fcfb1c3dc",
         "wl_06_retry_storm::test_p3_wl06_retry_storm_http_invoker_supplementary",
     ),
     "J-08_delayed_after_timeout": (
-        "e6020efc3f299afc9ff776fd8a1e4a4ac1ac913c",
+        "878edcfddc5cf5fdff3d91b46d9d438fcfb1c3dc",
         "wl_04_http_physical_qualification::test_p3_wl04_http_scenario_classes",
     ),
 }

@@ -1,0 +1,10 @@
+23:40:45 run=dk3-p5 PASSED call 79.33s tests/qualification/dist_scale_x/p5_network_unavailable.py::test_p5_i_pg_pause_bounded_errors_recover
+23:41:47 run=dk3-p5 PASSED call 62.22s tests/qualification/dist_scale_x/p5_network_unavailable.py::test_p5_i_rabbit_outage_bounded_recovery
+23:41:50 run=dk3-p5 PASSED call 1.20s tests/qualification/dist_scale_x/p5_j_evidence_contract.py::test_p5_j_reuse_contract_registered[J-01_competing_writers]
+23:41:51 run=dk3-p5 PASSED call 0.95s tests/qualification/dist_scale_x/p5_j_evidence_contract.py::test_p5_j_reuse_contract_registered[J-02_duplicate_delivery]
+23:41:52 run=dk3-p5 PASSED call 1.04s tests/qualification/dist_scale_x/p5_j_evidence_contract.py::test_p5_j_reuse_contract_registered[J-04_lost_ack_after_commit]
+23:41:53 run=dk3-p5 PASSED call 1.04s tests/qualification/dist_scale_x/p5_j_evidence_contract.py::test_p5_j_reuse_contract_registered[J-07_failed_commit_retry]
+23:41:55 run=dk3-p5 PASSED call 0.97s tests/qualification/dist_scale_x/p5_j_evidence_contract.py::test_p5_j_reuse_contract_registered[J-08_delayed_after_timeout]
+23:42:04 run=dk3-p5 PASSED call 9.39s tests/qualification/dist_scale_x/p5_j_evidence_contract.py::test_p5_j_gap_stale_replay_rejected_by_idempotency_ledger
+23:42:07 run=dk3-p5 PASSED call 0.77s tests/qualification/dist_scale_x/p5_resource_exhaustion.py::test_p5_l_admission_reject_when_saturated
+23:42:08 run=dk3-p5 PASSED call 170.15s tests/qualification/dist_scale_x/test_dist_scale_x_p5_qualification_batch.py::test_dist_scale_x_p5_consolidated_batch_passes

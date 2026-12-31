@@ -1,0 +1,2 @@
+2026-12-31T22:36:56Z run=dk3-p5 before cpu=100% free_ram_mb=3367 pg_sessions=157643 time_wait_5434=0
+2026-12-31T22:42:15Z run=dk3-p5 after cpu=100% free_ram_mb=5299 pg_sessions=157978 time_wait_5434=281
