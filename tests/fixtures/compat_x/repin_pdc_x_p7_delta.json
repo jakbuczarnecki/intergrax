@@ -78,13 +78,16 @@
       "intergrax/runtime/adaptive/agent_design_search/experience_strategy.py",
       "intergrax/runtime/adaptive/agent_design_search/lab_experience_composition.py",
       "intergrax/runtime/adaptive/agent_design_search/owner_accounting_adapter.py",
-      "intergrax/runtime/adaptive/agent_design_search/promotion_approvals.py",
+      "intergrax/runtime/adaptive/agent_design_search/promotion_composition.py",
       "intergrax/runtime/adaptive/agent_design_search/promotion_owner_adapters.py",
+      "intergrax/runtime/adaptive/agent_design_search/promotion_shadow.py",
       "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
       "intergrax/runtime/adaptive/agent_design_search/search_evaluator.py",
       "intergrax/runtime/adaptive/agent_design_search/sqlite_experience_store.py",
       "intergrax/runtime/adaptive/agent_design_search/stage_lifecycle.py",
+      "intergrax/runtime/adaptive/agent_design_search/trials.py",
       "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
+      "intergrax/runtime/adaptive/agent_design_search/w2_settings.py",
       "intergrax/runtime/events/tool_event_summary.py",
       "intergrax/runtime/events/transport_read.py",
       "intergrax/runtime/execution/budget/call_bound.py",
@@ -5321,14 +5324,6 @@
       "classification": "heuristic hit, not a compatibility shim"
     },
     {
-      "path": "intergrax/runtime/adaptive/agent_design_search/promotion_approvals.py",
-      "signal": "source.contains:adapter",
-      "class": "TRANSLATION_ONLY",
-      "evidence_line": 5,
-      "evidence_text": "Only a Governance adapter writes here; ADAS reads through ``PromotionAuthorityPort``. Records are",
-      "classification": "heuristic hit, not a compatibility shim"
-    },
-    {
       "path": "intergrax/runtime/adaptive/agent_design_search/promotion_owner_adapters.py",
       "signal": "path.marker:_adapter",
       "class": "TRANSLATION_ONLY",
@@ -5534,6 +5529,38 @@
       "class": "TRANSLATION_ONLY",
       "evidence_line": 11,
       "evidence_text": "from intergrax.fastapi_core.execution.adapters.adapter import ExecutionAdapter",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/runtime/adaptive/agent_design_search/promotion_composition.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 31,
+      "evidence_text": "from intergrax.runtime.adaptive.agent_design_search.promotion_owner_adapters import OwnerPromotionEvidence",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/runtime/adaptive/agent_design_search/promotion_shadow.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 28,
+      "evidence_text": "from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import (",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/runtime/adaptive/agent_design_search/trials.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 39,
+      "evidence_text": "from intergrax.runtime.adaptive.agent_design_search.owner_accounting_adapter import OwnerAggregateAccountingAdapter",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/runtime/adaptive/agent_design_search/w2_settings.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 18,
+      "evidence_text": "from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import AdasProductionExecution",
       "classification": "heuristic hit, not a compatibility shim"
     }
   ],
