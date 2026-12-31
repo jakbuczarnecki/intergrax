@@ -9,8 +9,6 @@ Only this module may construct RabbitMQ producer/consumer/queue/worker instances
 
 from __future__ import annotations
 
-from typing import Optional
-
 from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations.providers.message_bus.rabbitmq.config import RabbitMQIntegrationConfig
@@ -28,7 +26,7 @@ from intergrax.runtime.observability.causal_evidence_persistence import (
 def open_rabbitmq_producer(
     config: RabbitMQIntegrationConfig,
     *,
-    producer: Optional[MessageProducer] = None,
+    producer: MessageProducer | None = None,
 ) -> MessageProducer:
     if producer is not None:
         return producer
@@ -48,8 +46,8 @@ def open_rabbitmq_producer(
 def open_rabbitmq_consumer(
     config: RabbitMQIntegrationConfig,
     *,
-    queue: Optional[str] = None,
-    consumer: Optional[MessageConsumer] = None,
+    queue: str | None = None,
+    consumer: MessageConsumer | None = None,
 ) -> MessageConsumer:
     if consumer is not None:
         return consumer
@@ -71,8 +69,9 @@ def open_rabbitmq_task_queue(
     config: RabbitMQIntegrationConfig,
     *,
     kv_store: DistributedKVStore,
-    queue: Optional[str] = None,
-    producer: Optional[MessageProducer] = None,
+    queue: str | None = None,
+    producer: MessageProducer | None = None,
+    closes_producer: bool = False,
 ) -> TaskQueue:
     from intergrax.queueing.providers.rabbitmq.rabbitmq_task_queue import RabbitMQTaskQueue
 
@@ -81,6 +80,7 @@ def open_rabbitmq_task_queue(
         producer=resolved_producer,
         queue=queue or config.queue,
         kv_store=kv_store,
+        closes_producer=closes_producer or producer is None,
     )
 
 
@@ -89,9 +89,9 @@ def open_rabbitmq_worker(
     *,
     kv_store: DistributedKVStore,
     registry: object,
-    idempotency_store: Optional[IdempotencyStore] = None,
-    queue: Optional[str] = None,
-    consumer: Optional[MessageConsumer] = None,
+    idempotency_store: IdempotencyStore | None = None,
+    queue: str | None = None,
+    consumer: MessageConsumer | None = None,
     poll_timeout_seconds: float = 1.0,
     causal_evidence_persistence: CausalEvidencePersistence,
 ) -> object:
