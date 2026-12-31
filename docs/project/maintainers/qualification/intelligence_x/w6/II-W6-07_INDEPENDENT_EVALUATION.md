@@ -60,7 +60,7 @@ Not added. `docs/project/architecture/DECISION_VERIFICATION.md` marks the archit
 
 Open:
 
-- No host adds the stage to a recipe yet (`harness_host_runtime.py`, before `compose_goal_criterion_verifiers`).
+- The LKW and GCA host factories accept `goal_criterion_recipes` (empty by default), so a caller can add the stage. No shipped configuration does: the `verification_ref` and its `AgentContract` are a product choice.
 - No platform writer stamps `ArtifactLineage.attempt_id`, and tool output spill (`nexus/artifacts/spill.py`) stamps no `task_id` from its caller. Until then receipts of spilled output stay unresolved.
 - Artifacts record no goal revision, so a receipt made under an earlier goal revision within the same attempt is not told apart.
 - Nothing puts the citation into `evidence`; the producing agent must.

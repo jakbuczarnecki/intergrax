@@ -7,6 +7,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi import FastAPI
+from intergrax.applications._shared.application_decision_composition import (
+    GoalCriterionVerificationRecipe,
+)
 from intergrax.applications._shared.colocated_serving_unit_task_execution import (
     ColocatedServingUnitAdmissionTaskExecutionPort,
 )
@@ -49,6 +52,7 @@ from intergrax.applications._shared.production_platform_persistence import (
 from intergrax.applications._shared.production_process_composition import (
     ProductionProcessComposition,
 )
+from intergrax.applications._shared.recovery_contract_wiring import HostRecoverySettings
 from intergrax.applications._shared.registry_projection import MaterializedRegistryProjection
 from intergrax.applications._shared.run_route_identity import fail_closed_identity_source
 from intergrax.applications._shared.serving_runtime_handoff import (
@@ -170,6 +174,8 @@ def create_governed_contractor_backend_app(
     key_value_cache: DistributedKVStore | None = None,
     execution_continuation_state_store: ExecutionContinuationStateStore | None = None,
     observability_export: ObservabilityExportOperatorConfig | None = None,
+    goal_criterion_recipes: tuple[GoalCriterionVerificationRecipe, ...] = (),
+    recovery_settings: HostRecoverySettings | None = None,
 ) -> FastAPI:
     settings = settings or GovernedContractorBackendSettings.from_env()
     bootstrap_application_integration_catalog(
@@ -453,6 +459,8 @@ def create_governed_contractor_backend_app(
         key_value_cache=profile_persistence_kwargs.key_value_cache,
         agent_contract_authority=package_contract_authority,
         accepted_goal_source=accepted_goals,
+        goal_criterion_recipes=goal_criterion_recipes,
+        recovery_settings=recovery_settings,
         strict_production_serving_execution_tenant_binding=strict_serving_tenant_binding,
         notification_adapter=host_notification_adapter,
         human_decision_store=create_sqlite_human_decision_store(

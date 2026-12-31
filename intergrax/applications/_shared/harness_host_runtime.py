@@ -231,6 +231,9 @@ from intergrax.runtime.execution.application_declarative_tool_composition import
 )
 from intergrax.runtime.execution.authority.goal_binding import AcceptedGoalSource
 from intergrax.runtime.execution.authority.goal_source_composition import with_accepted_goal_source
+from intergrax.runtime.execution.budget.run_budget_ledger_selection import (
+    compose_configured_run_budget_ledger_factory,
+)
 from intergrax.runtime.execution.decision_finalization_composition import (
     default_decision_finalization_persistence,
     require_strict_decision_finalization_persistence,
@@ -813,6 +816,8 @@ def build_harness_host_runtime(
             guardrail_wiring=guardrail_wiring,
             decision_wiring=decision_wiring,
             run_budget=cost_wiring.run_budget,
+            # ``None`` unless the durable ledger file is configured; the loop then keeps its default.
+            execution_budget_ledger_factory=compose_configured_run_budget_ledger_factory(cost_wiring.run_budget),
             key_value_cache=key_value_cache,
             document_store=document_store,
             execution_continuation_state_store=execution_continuation_state_store,

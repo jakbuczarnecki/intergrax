@@ -2,7 +2,7 @@ Specification: docs/project/maintainers/delivery-specifications/INTERGRAX_INTELL
 
 # II-W8-02 Distributed budget enforcement
 
-State: IMPLEMENTED in part, not wired by a host, not qualified.
+State: IMPLEMENTED in part, wired in the shared host builder, not qualified.
 
 ## What was wired before
 
@@ -32,7 +32,7 @@ Not held:
 
 ## Host wiring
 
-Pass the factory as `execution_budget_ledger_factory` where the orchestration spec is built (`harness_host_runtime.py`, call of `build_host_orchestration_loop_init_spec_from_environment`) and in `build_worker_host_task_execution_from_registry`. No host does it yet.
+IMPLEMENTED: `build_harness_host_runtime` passes the factory as `execution_budget_ledger_factory` to the orchestration spec; it is `None` while the setting is unset. Not wired: the worker root (`runtime/task/nexus_worker_execution.py`, call of `build_worker_host_task_execution_from_registry`).
 
 ## Tests
 

@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 from fastapi import HTTPException
+from intergrax.applications._shared import harness_host_runtime
 from intergrax.contracts.accepted_goal import (
     AcceptedGoal,
     GoalCriterionId,
@@ -28,6 +29,10 @@ from intergrax.contracts.goal_consumption import (
 from intergrax.fastapi_core.auth.context import AuthContext
 from intergrax.fastapi_core.context import RequestContext
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+from intergrax.runtime.execution.budget.run_budget_ledger_selection import (
+    ENV_RUN_BUDGET_LEDGER_DB,
+    DurableRunBudgetLedgerFactory,
+)
 from intergrax.runtime.execution.continuation.persistence import (
     ExecutionContinuationDurableBacking,
     execution_continuation_state_store_from_durable_export,
@@ -39,6 +44,7 @@ from testing_support.host_fixture_wiring import install_diagnostic_cursor_secret
 from tests.qualification.prod_q import _prod_q_strict_http_invocation_identity_support as support
 from tests.qualification.prod_q._prod_q_strict_http_caller_auth import _QUAL_USER
 
+from governed_contractor_application.host import factory as gca_factory
 from governed_contractor_application.host.factory import create_governed_contractor_backend_app
 from governed_contractor_application.host.settings import GovernedContractorBackendSettings
 from governed_contractor_application.tests.governed_contractor_ac3_projection import (
@@ -189,6 +195,36 @@ def test_gca_goal_host_refuses_a_foreign_tenant_and_an_anonymous_caller(
     assert caller.value.status_code == 403
     assert goal.value.reason is GoalSubmissionRefusalReason.TENANT_MISMATCH
     assert anonymous.value.reason is GoalSubmissionRefusalReason.HUMAN_SUBMISSION_REQUIRED
+
+
+def test_gca_host_passes_the_durable_budget_ledger_and_recovery_settings_only_when_supplied(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    factories: list[object] = []
+    supplied: list[object] = []
+    build_spec = harness_host_runtime.build_host_orchestration_loop_init_spec_from_environment
+    build_runtime = gca_factory.build_harness_host_runtime
+
+    def spy_spec(*args: object, **kwargs: object) -> object:
+        factories.append(kwargs["execution_budget_ledger_factory"])
+        return build_spec(*args, **kwargs)
+
+    def spy_runtime(*args: object, **kwargs: object) -> object:
+        supplied.append((kwargs["goal_criterion_recipes"], kwargs["recovery_settings"]))
+        return build_runtime(*args, **kwargs)
+
+    monkeypatch.setattr(harness_host_runtime, "build_host_orchestration_loop_init_spec_from_environment", spy_spec)
+    monkeypatch.setattr(gca_factory, "build_harness_host_runtime", spy_runtime)
+    monkeypatch.delenv(ENV_RUN_BUDGET_LEDGER_DB, raising=False)
+    _strict_host(monkeypatch, tmp_path / "default", revision_id="rev-hw-a-budget-default")
+    support.close_registered_owned_strict_http_invocation_sessions()
+    monkeypatch.setenv(ENV_RUN_BUDGET_LEDGER_DB, str(tmp_path / "budget.db"))
+    _strict_host(monkeypatch, tmp_path / "durable", revision_id="rev-hw-a-budget-durable")
+
+    assert factories[0] is None
+    assert isinstance(factories[-1], DurableRunBudgetLedgerFactory)
+    assert set(supplied) == {((), None)}
 
 
 def test_gca_accepted_goals_are_off_unless_set(
