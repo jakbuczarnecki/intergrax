@@ -72,7 +72,7 @@ def test_shared_context_parallel_graph_cas_conflict() -> None:
 @pytest.mark.unit
 @pytest.mark.gate
 def test_persist_view_keeps_messages_and_artifact_provenance() -> None:
-    revision = GoalRevisionRef(goal_id=mint_accepted_goal_id(), revision=1)
+    revision = GoalRevisionRef(goal_id=mint_accepted_goal_id(), revision=1, digest="sha256:" + "0" * 64)
     message = AgentMessage(
         kind=AgentMessageKind.QUESTION,
         sender_agent_id="asker",
