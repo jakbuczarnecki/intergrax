@@ -11,6 +11,7 @@ Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DEL
 - Update (AFS-W7-22-P455): OD-AF-114 is applied to rows M01, M08, M10.4, M10.A and M21 and to the counts.
 - Second L499 check: NOT PASS with one refusal (M04), [`AFS_W7_22_L499_CHECK_SECOND_VERDICT_M3.md`](AFS_W7_22_L499_CHECK_SECOND_VERDICT_M3.md). Update (AFS-W7-22-P457): OD-AF-115 is applied to row M04 and to the counts.
 - Update (AFS-W7-22-P459): OD-AF-116 is applied, and rows whose label hid a declared limit now name it; see the update at the end.
+- L499 check: third check PASS (1 CONFIRMED, 42 CONFIRMED-WITH-RESIDUAL, 3 W8 scope, 0 refused), [`AFS_W7_22_L499_CHECK_THIRD_VERDICT_M3.md`](AFS_W7_22_L499_CHECK_THIRD_VERDICT_M3.md), read at `daad0178b3`. Advisory; not a G6 pass and not ENTRY.
 - Paths: `Q` = `docs/project/maintainers/qualification`; `AFP` = `Q/arch_freeze_program`; `W7` = `AFP/w7_records`; `W6-13` = `AFP/w6_audits/AFS_W6_13_PREDECESSOR_CLOSURE_TABLE.md`; `Spec` = the specification above; `OD-109` = `AFP/operator_decisions/OD-AF-109-M3-PACKAGE-EIGHT-POINTS-AF686CD4-2026-12-30.md`; `OD-112` = the `OD-AF-112` record in the same folder; `OD-113` = the `OD-AF-113` record in the same folder; `OD-AF-114` = the `OD-AF-114` record in the same folder; `Carry` = `W7/AFS_W7_05_M3_G9_ROW_CARRY_RECORD.md`; `Final`/`Second` = `W7/AFS_W7_05_FINAL_ROW_RULINGS_M3.md` / `W7/AFS_W7_05_SECOND_ROW_RULINGS_M3.md`; `W7-02`/`W7-03`/`W7-04` = `W7/AFS_W7_02_FREEZE_CERTIFYING_RUN_RECORD.md` / `W7/AFS_W7_03_ECAP_2C_M3_AF686CD4_RECORD.md` / `W7/AFS_W7_04_PT_VBN_M3_AF686CD4_EQUIVALENCE_RECORD.md`; `Checklist` = `Q/PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md`.
 
 ## Source row at M3
@@ -49,7 +50,7 @@ No condition is added or removed. The 46 ids of the old map are kept (M10.A is t
 | M07 | Docs/code semantic discrepancy = 0 | `W7/AFS_W7_21_PROMOTION_MAP_M3.md`:83-87; OD-112:35; OD-109:41 (DOC-06 `OPEN` as an X-1 exclusion) | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-112 point 3; OD-AF-109 point 8.1) |
 | M08 | Unversioned frozen public contract = 0 | `tests/qualification/compat_x/test_compat_x_versioning_r1_gates.py`:58-60 (public stable missing version identity = 0, noncompliant = 0); JUnit of the M3 certifying run 52758776104: 32 of 32 nodes of that file passed; `check_contract_schema_versions.py` OK. Scope limit and reading points: addendum A1; gate set against the contract manifest: addendum A4. At M3 the Operator adopts the narrower reading: the gate covers only the registered `PUBLIC_STABLE` contracts; the rest of the frozen manifest, including the 7 `VERSION_REQUIRED_BUT_MISSING` surfaces left unrepaired, is a declared residual (OD-AF-114 point 4; DF-302). No versioning proof exists for most manifest contracts | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-114 point 4) |
 | M09 | Unclassified compatibility seam = 0 | Carry:38, :319 (seam inventory gate OK, 169 listed entries with owners); Checklist:218. Limits: the durable seam surfaces are kept by ratification, which ratifies no SHA and no verdict (OD-AF-60; OD-AF-63; OD-AF-35 O4, O7, O8), carried to M3 by OD-AF-116 point 3 | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-116 point 3) |
-| M10.1 | `VENDOR_BACKEND_DEPENDENCY_INVENTORY` accepted | W7-04:40 (by equivalence) | EVIDENCED AT M3 |
+| M10.1 | `VENDOR_BACKEND_DEPENDENCY_INVENTORY` accepted | W7-04:40. Limits: by equivalence, not a full audit (W7-04:10); the dependency comparison covers imports, two call names and four keyword names only (:57); auditor independence (:58) is accepted by OD-AF-116 point 6 | EVIDENCED WITH DECLARED RESIDUAL (limit declared by the record; no Operator decision cited; OD-AF-116 point 6 for auditor independence) |
 | M10.2 | `CORE_HARDCODING_FINDINGS_REGISTER` accepted | W7-04:41, limit :54. Limits: by equivalence, not a full audit (W7-04:10); silent `LLMProfile.lab()` fallback outside the claim (OD-AF-26 R3, DF-055); multi-process SQLite use outside the claim and the L3-R8 cause not established (:54); the independence of the AI auditor is accepted by OD-AF-116 point 6 | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-116 point 1, point 6) |
 | M10.3 | `CROSS_LAYER_REPLACEABILITY_MATRIX` accepted | W7-04:42. Limits: by equivalence, not a full audit (W7-04:10); extensibility promise withdrawn for the two sites of OD-AF-26 R5; the independence of the AI auditor is accepted by OD-AF-116 point 6 | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-116 point 1, point 6) |
 | M10.4 | `ALLOWED_FIXED_SUBSTRATE_DECISIONS` accepted | W7-04:43 (scoped). Rests on OD-AF-26, which has no SHA clause; its scopes R1, R2, R4, R5 apply at M3 by OD-AF-114 point 1 | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-114 point 1) |
@@ -62,7 +63,7 @@ No condition is added or removed. The 46 ids of the old map are kept (M10.A is t
 | M13 | `SKILL-X` = CLOSED | W6-13:122. Limits (W6-13:98, :122): the delta before `91a3b0bad3` was not re-read; RECHECK_2 residuals stay open (handoff operation store in memory by default); a manifest wording change without a version bump was not checked for digest effect | EVIDENCED WITH DECLARED RESIDUAL (limit declared by the record; no Operator decision cited) |
 | M14 | `TOOL-LIFE-X` = CLOSED | W6-13:123. Limits (W6-13:99, :123): G5 and the production-entry file shown by marker selection and a shard with no skip, not per node; Docker PostgreSQL L3 not run; a tenant violation inside the retry loop would reach the generic handler | EVIDENCED WITH DECLARED RESIDUAL (limit declared by the record; no Operator decision cited) |
 | M15 | `DIST-SCALE-X` = CLOSED | W6-13:124; OD-109:38 (no-database envelope). Limits (W6-13:124): PostgreSQL and RabbitMQ workloads, 2 red P4 and P6 batch nodes and skips for missing services RESIDUAL; `test_p5_j_current_entries_resolve_in_this_clone_or_are_not_run` NOT RUN (OD-AF-116 point 4); DF-286 stands and does not itself record that node | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-109 point 6; OD-AF-116 point 4) |
-| M16 | `DUP-X` = CLOSED | W6-13:81, :131 | EVIDENCED AT M3 |
+| M16 | `DUP-X` = CLOSED | W6-13:81, :131. Limits (W6-13:81): the JUnit of the shards of run 52233897973 was not opened; reviewer independence: OD-AF-109 point 2 names rows 1-3 and 6-10, not row 4 | EVIDENCED WITH DECLARED RESIDUAL (limit declared by the record; no Operator decision cited) |
 | M17 | `ROADMAP-REPLAY-X` = CLOSED | W6-13:147; Final:63-67; OD-109:35 | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-109 point 3) |
 | M18 | `EBH-7` = CLOSED | W6-13:61, :131. Limits (`Q/EBH_7_B6_G9_VERDICT_RECORD.md`:48-53): one run of the EBH-7 Protocol 03 L3 profile only, no full CI and no other profile; the earlier full CI run stays red (DF-253); the G2 pin and FCS declaration not re-audited | EVIDENCED WITH DECLARED RESIDUAL (limit declared by the record; no Operator decision cited) |
 | M19 | `EVOL-X` = CLOSED | W6-13:126. Limits (W6-13:126): product-wide delta and closure publication preflight delta not reviewed; IIAC audit not repeated | EVIDENCED WITH DECLARED RESIDUAL (limit declared by the record; no Operator decision cited) |
@@ -75,8 +76,8 @@ No condition is added or removed. The 46 ids of the old map are kept (M10.A is t
 | M25b | Audit internal failure = 0 | W7-03:69-70. Limits: as in M25a (W7-03:69-83); the independence of the AI auditor is accepted by OD-AF-116 point 6 | EVIDENCED WITH DECLARED RESIDUAL (limit declared by the record; no Operator decision cited; OD-AF-116 point 6 for auditor independence) |
 | M25c | New enterprise violations = 0 | W7-03:69-70. Limits: as in M25a (W7-03:69-83); the independence of the AI auditor is accepted by OD-AF-116 point 6 | EVIDENCED WITH DECLARED RESIDUAL (limit declared by the record; no Operator decision cited; OD-AF-116 point 6 for auditor independence) |
 | M25d | Unclassified findings = 0 | W7-03:69-70. Limits: as in M25a (W7-03:69-83); the independence of the AI auditor is accepted by OD-AF-116 point 6 | EVIDENCED WITH DECLARED RESIDUAL (limit declared by the record; no Operator decision cited; OD-AF-116 point 6 for auditor independence) |
-| M25e | Expired debt = 0 | W7-03:61, :76; limit :80-82 (not taken from the debt register) | EVIDENCED AT M3 |
-| M25f | Unresolved enterprise BLOCKER findings = 0 | W7-03:61, :76 | EVIDENCED AT M3 |
+| M25e | Expired debt = 0 | W7-03:61, :76. Limits: the gate does not read the debt register and the register was not audited (W7-03:80); auditor independence is accepted by OD-AF-116 point 6 | EVIDENCED WITH DECLARED RESIDUAL (limit declared by the record; no Operator decision cited; OD-AF-116 point 6 for auditor independence) |
+| M25f | Unresolved enterprise BLOCKER findings = 0 | W7-03:61, :76. Limits: limitations L1, L3, L4, L5 of the earlier record hold (W7-03:81); auditor independence is accepted by OD-AF-116 point 6 | EVIDENCED WITH DECLARED RESIDUAL (limit declared by the record; no Operator decision cited; OD-AF-116 point 6 for auditor independence) |
 | M26 | Enterprise audit baseline SHA recorded | AFS-W8-02, `FRZ-FRZ-13`, OD-AF-16b (post-freeze baseline, open). Context, pre-freeze baseline: `tests/qualification/ent_audit_x/ENTERPRISE_AUDIT_BASELINE.json` in the M3 tree: `accepted_baseline_sha` `38db01540ecb797108ae6d9a054f23205f96f675`; `Q/ent_audit_x/ENT_AUDIT_X_SHA_LADDER.md`:76; delegated decision `OD_ENT_01_AFS_W5_11.json` (addendum A2) | W8 SCOPE |
 | M27 | Explicit resolution of data lifecycle/security, capacity/overload, backup/restore and operability through the applicable architecture-scoped SEC, REL, REC, PRD and TEN rows | Parent rows: counters section; TEN and REC all PASS. The X-1 A sub-row cells as in M02 (OD-113 point 2) | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-113 point 2; OD-AF-107) |
 | M28 | Contract, layer, ownership and composition manifests frozen | `W7/AFS_W7_21_PROMOTION_MAP_M3.md`:95-98; Carry:38 (manifest drift OK); OD-109:44 (FRZ-08: EX-L-04, EX-L-14) | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-109 point 8.4) |
@@ -93,8 +94,8 @@ No condition is added or removed. The 46 ids of the old map are kept (M10.A is t
 
 | Status | Count |
 |---|---|
-| EVIDENCED AT M3 | 5 |
-| EVIDENCED WITH DECLARED RESIDUAL | 38 |
+| EVIDENCED AT M3 | 1 |
+| EVIDENCED WITH DECLARED RESIDUAL | 42 |
 | NOT EVIDENCED AT M3 | 0 |
 | W8 SCOPE | 3 |
 | Total | 46 |
@@ -132,6 +133,7 @@ Points for the auditor (scope reading):
 - This is the pre-freeze accepted baseline. The post-freeze baseline (AFS-W8-02, OD-AF-16b; `FRZ-FRZ-13`) is still open, W8 scope.
 - Stale statements in `Q/ARCH_FREEZE_SHA_LADDER.md` (row `ACCEPTED_BASELINE_SHA`) and `AFP/AFS_W5_11_PRE_FREEZE_BASELINE_RECORD.md` carry dated correction notes in the same change.
 - Not edited (outside this item): the `FRZ-FRZ-13` annotation at `Checklist`:322 still cites `480550d8...`.
+- Correction note (2026-12-31, AFS-W7-22-P461): the bullet above is stale. The `FRZ-FRZ-13` cell is at `Checklist`:324 and carries a correction note of AFS-W7-22-P454 that names `38db01540ecb797108ae6d9a054f23205f96f675` and marks `480550d8...` as archived. The row status stays `OPEN`.
 
 Superseded 2026-12-31 (AFS-W7-22-P454): the reading in the next paragraph is not kept; the first L499 check reads the clause as the post-freeze baseline.
 
@@ -212,3 +214,11 @@ Recorder's addendum (AFS-W7-22-P457). It updates row M04 and the summary counts,
 - Counts after this change: EVIDENCED AT M3 5 (P2, M10.1, M16, M25e, M25f), EVIDENCED WITH DECLARED RESIDUAL 38, NOT EVIDENCED 0, W8 SCOPE 3, total 46. Earlier narrative above keeps the earlier wording.
 - Not moved, though their records also carry limits: M10.1 (by equivalence, W7-04:40), M25e and M25f (W7-03:80-83). They were not in the scope of this change.
 - Cites corrected: P2 `Checklist`:335-346; M09 `Checklist`:218.
+
+## Update after the third L499 check (2026-12-31, AFS-W7-22-P461)
+
+Recorder's addendum. It updates rows M10.1, M16, M25e, M25f, the summary counts and the statement on the `FRZ-FRZ-13` annotation, and rules on nothing. Record: [`AFS_W7_22_L499_CHECK_THIRD_VERDICT_M3.md`](AFS_W7_22_L499_CHECK_THIRD_VERDICT_M3.md).
+
+- The four rows moved from `EVIDENCED AT M3` to `EVIDENCED WITH DECLARED RESIDUAL`, as the third check found them mislabelled.
+- Counts after this change: EVIDENCED AT M3 1 (P2), EVIDENCED WITH DECLARED RESIDUAL 42, NOT EVIDENCED 0, W8 SCOPE 3, total 46. Earlier narrative above keeps the earlier wording.
+- This records no ENTRY. ENTRY is the Operator's act and has not been given.
