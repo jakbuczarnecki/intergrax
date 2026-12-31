@@ -63,7 +63,7 @@ def test_materialize_runtime_wraps_tool_planner_when_secondary_flag_set(
 
     monkeypatch.setattr(
         "intergrax.runtime.wiring.llm_resolver._create_base_llm_adapter",
-        lambda _env, _profile, hint=None: FakeLLMAdapter(fixed_text="core"),
+        lambda _env, _profile, hint=None, **_kwargs: FakeLLMAdapter(fixed_text="core"),
     )
 
     request = build_runtime_request_for_tests(

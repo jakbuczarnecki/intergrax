@@ -56,7 +56,7 @@ def test_parallel_routing_runs_do_not_share_adapter_state(monkeypatch: pytest.Mo
     )
     monkeypatch.setattr(
         "intergrax.runtime.wiring.llm_resolver._create_base_llm_adapter",
-        lambda _env, _profile, hint=None: inner_primary,
+        lambda _env, _profile, hint=None, **_kwargs: inner_primary,
     )
 
     ratios = {
