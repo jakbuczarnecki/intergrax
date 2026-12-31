@@ -23,3 +23,14 @@ $ sha256sum <off-git>/w8-02-wave/CANDIDATE_ENTERPRISE_AUDIT_BASELINE.json   (rea
 00bd800ddf93be03b9559505593863f5278df8fa013538ee676c0aeaa4b920ad
 exit=0
 not run: pytest, run_qual_wave, run_enterprise_audit, CI, verify_b5_publication_tree, verify_closed_evidence_bundle, verify_od_ent_02_compensating_control
+runs on the phase-1 commit 8973999cd8f79d26c81289ec7dd3326688bf97fa (manifest and record unchanged afterwards; this log is the only later change)
+$ uv run --frozen python scripts/governance/verify_iiac_audit_manifest.py <manifest> --require-handoff-template
+verify_iiac_audit_manifest: PASS
+exit=0
+$ uv run --frozen python scripts/governance/verify_iiac_role_separation.py <manifest> --strict-product-diff
+verify_iiac_role_separation: PASS
+exit=0
+$ uv run python -m scripts.governance.igx_gov prepush
+PASS  push-fast  exit=0 (non-pytest checks only; pytest is not part of the fast profile)
+igx_gov prepush: OK
+exit=0
