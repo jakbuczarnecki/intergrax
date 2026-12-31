@@ -98,3 +98,9 @@ observations from a real run are not produced; they need an executed run.
   same tenant. No existing contract demands user scope there.
 
 Tests: `tests/unit/tools/providers/message_bus/test_message_bus_idempotency_scope.py`.
+
+- IMPLEMENTED: with a store manager bound to a namespace or workspace, `rag.list_documents`,
+  `rag.get_document` and `rag.search_by_metadata` stay inside it (the store's own listing filters the
+  tenant only) and `rag.purge_collection`, which removes the whole tenant, is refused
+  (`tools/providers/rag/index_lifecycle_service.py`). Tests:
+  `tests/unit/tools/providers/rag/test_rag_lifecycle_bound_scope.py`.
