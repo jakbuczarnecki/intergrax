@@ -1,0 +1,12 @@
+{
+  "decision_id": "OD-ENT-01",
+  "record_origin": "operator-delegate",
+  "policy_version": "IIAC-2026-11-05.1",
+  "designated_session_id": "c3678b18-0d54-4994-bac9-7b0fbd2abdad",
+  "b6_acceptance_sha": "bde58ff2b6fc46582bf96fd63115ca1d975a5c36",
+  "evidence_publication_sha": "01b6ee2afcd041b950943c9cfc015b82d72c1028",
+  "test_execution_sha": "af686cd497310f2133eae49caac86428a2a77546",
+  "accepted_baseline_sha": "af686cd497310f2133eae49caac86428a2a77546",
+  "iiac_manifest_path": "docs/project/maintainers/qualification/iiac_evidence/ENT-AUDIT-X/certification/w8_02_af686cd/iiac_audit_session_manifest.ENT-AUDIT-X.w8_02.json",
+  "iiac_manifest_digest": "6acca6f0741a22554e961a1ee108de2a69415b4f7d8d47016b84ada1f6a69b13"
+}

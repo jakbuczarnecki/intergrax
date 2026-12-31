@@ -1,46 +1,55 @@
-# W8-03 independent confirmation
+# W8-03 independent confirmation - verdict template
 
-**DRAFT — no outcome claimed.** Refreshed and prepared before the final pin; claims no outcome. SHAs, run ids, verdicts and decisions are open. Nothing here is an Operator decision or signature.
+**DRAFT - PREPARED BEFORE ENTRY - NOT EVIDENCE**
 
-Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md`, AFS-W8-03 (FRZ-FRZ; ECAP section 15). Replaces the earlier MEP node checklist (pin `d043a21c6`), which remains in git history.
+Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md`, AFS-W8-03; invariant Q2; contract C-AUD.
 
-The auditor is independent of the implementers and distinct from the PT-Q02, ECAP-2C and PT-VBN auditors (section 1.8a rule 1). Auditor: open. Paths below are relative to `docs/project/maintainers/qualification/` unless they start with `docs/`, `scripts/` or `tests/`; `P/` = `arch_freeze_program/`.
+`AFP/` = `docs/project/maintainers/qualification/arch_freeze_program/`; `Q/` = `docs/project/maintainers/qualification/`. M3 = `af686cd497310f2133eae49caac86428a2a77546`, G2 = `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`.
 
-## Auditor brief
+Acceptance (specification): "5/5 rows PASS; 12/12 ECAP section 15 items confirmed."
 
-- Subject: `<M3>` (G2 `<G2>`, R `<R>`, FCS `<FCS>`); open until pinned.
-- Scope: the five W8 rows below and the twelve ECAP section 15 items. Read-only; implement nothing; change no status.
-- Evidence index: the W8-02 bundle ([`W8_POST_BASELINE_PREP.md`](W8_POST_BASELINE_PREP.md)). The pointers below are where to start, not a proof; most are bound to old pins and must be re-read or re-run at `<M3>`.
-- Per row and item: a verdict, the SHA each cited result was run at, and the equivalence record where that SHA differs (section 1.8a rule 2).
-- Independence: OD-AF-82 point 14 is bound to `277d417a70`; recognition for `<M3>` is not determined. OD-AF-82 point 13: the independent auditor rules the FRZ-FRZ rows in W8-03, the Operator ratifies at admission.
+## Auditor constraints
 
-## Rows
+- Independent of the producer of the audited change (Q2).
+- W8-INDEP-CONFIRM is distinct from the auditors of PT-Q02 (W4-01), ECAP-2C (W7-03) and PT-VBN (W7-04).
+- C-AUD: verdict per row or section, bound to an exact SHA; findings carry severity; verdict recorded in the audit register.
+- AI auditor independence recorded at M3 (OD-AF-109 points 2 and 8) covers predecessor rows and row verdicts; whether it covers W8-03 is not determined.
+- Read-only: implement nothing, change no status.
 
-| Row | Verdict | Evidence |
-| --- | --- | --- |
-| FRZ-FRZ-01 | open | `docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md`; `P/w6_audits/AFS_W6_13_PREDECESSOR_CLOSURE_TABLE.md` |
-| FRZ-FRZ-02 | open | `PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md`; `P/w7_records/AFS_W7_T4_ROW_VERDICT_INDEX.md` |
-| FRZ-FRZ-09 | open | `enterprise_debt_register/register.jsonl`; `ARCH_FREEZE_EDER_FREEZE_PREP.md`; `scripts/qualification/eder_freeze_counters.py` |
-| FRZ-FRZ-10 | open | PFP-VERIFY record (not yet written); `AFS_W5_07_PFP_ACTIVATION_RECORD.md` |
-| FRZ-FRZ-13 | open | `iiac_evidence/ENT-AUDIT-X/operator_decisions/OD_ENT_01.json` and `OD_ENT_01_AFS_W5_11.json` (cited by the checklist row and AFS-W5-11); post-freeze baseline at `<M3>` open; RM499 conditions `P/RM499_ENTRY_MAP.md` |
+| Field | Value |
+| --- | --- |
+| auditor session | `<id>` |
+| distinctness from PT-Q02, ECAP-2C, PT-VBN auditors | `<statement>` |
+| SHA judged | `<sha40>` (M3 `af686cd4`; publication head `<HEAD40>`) |
+| evidence index | the W8-02 bundle `<path>@<sha40>` |
+
+## Rows (checklist status read at `cbd34f703b`: all five OPEN)
+
+| Row | Requirement (checklist) | Evidence needed | Verdict | Findings |
+| --- | --- | --- | --- | --- |
+| FRZ-FRZ-01 | all mandatory roadmap stages CLOSED (Path B: live slice of `PROD-Q` may stay open) | roadmap section 3 at M3; `AFP/w6_audits/AFS_W6_13_PREDECESSOR_CLOSURE_TABLE.md`; `AFP/w7_records/AFS_W7_22_RM499_ENTRY_MAP_M3.md` (rows 496, 505 as declared residual) | `<verdict>` | `<findings>` |
+| FRZ-FRZ-02 | all FRZ criteria PASS or evidence-backed N/A (Path B: live-scoped rows may stay OPEN) | checklist; `AFS_W7_21_COUNTERS_RECORD_M3.md` (manual reconciliation of `FRZ-DEBT-02`, `FRZ-DOC-06`); `AFS_W7_21_PROMOTION_MAP_M3.md` | `<verdict>` | `<findings>` |
+| FRZ-FRZ-09 | non-blocking debt register frozen | `Q/enterprise_debt_register/register.jsonl`; `scripts/qualification/eder_freeze_counters.py`; `AFP/w7_records/AFS_W7_05_SIXTH_ROW_RULINGS_M3.md` (EDER-D-0569 closure review); DF-251, DF-300 | `<verdict>` | `<findings>` |
+| FRZ-FRZ-10 | post-freeze change policy active | W8-01 record `<path>`; `Q/AFS_W5_07_PFP_ACTIVATION_RECORD.md`; OD-AF-25 | `<verdict>` | `<findings>` |
+| FRZ-FRZ-13 | canonical post-freeze audit baseline recorded | W8-02 post-freeze baseline `<sha40>`; checklist annotation and its correction note (AFS-W7-22-P454) | `<verdict>` | `<findings>` |
+
+The AFS-W7-21 counters record notes that the `FRZ-FRZ-13` annotation cites `480550d8...`; the accepted pre-freeze baseline on the ladder is `38db01540e`. Neither is a post-freeze baseline.
 
 ## ECAP section 15: twelve items
 
-Text from [`ENTERPRISE_CONTINUOUS_ARCHITECTURE_ASSURANCE_PROTOCOL.md`](../../../ENTERPRISE_CONTINUOUS_ARCHITECTURE_ASSURANCE_PROTOCOL.md), ECAP-§15. The N column is a proposed pointer, for the auditor to check.
+Text: `Q/ENTERPRISE_CONTINUOUS_ARCHITECTURE_ASSURANCE_PROTOCOL.md`, ECAP-§15. N pointers are proposals for the auditor to check.
 
-| # | Item | N pointer | Evidence pointer | Confirmed |
+| # | Item | N | Evidence needed | Confirmed |
 | --- | --- | --- | --- | --- |
-| 1 | All mandatory stages independently closed per roadmap | N3 | `P/w6_audits/AFS_W6_13_PREDECESSOR_CLOSURE_TABLE.md`; roadmap | open |
-| 2 | All applicable `FRZ-*` are `PASS` or `N/A — WITH EVIDENCE` | N4 | `P/w7_records/AFS_W7_T4_ROW_VERDICT_INDEX.md`; checklist | open |
-| 3 | No unresolved prohibited core/vendor hardcoding in frozen scope | N5, N6 | `P/w7_records/AFS_W7_04_PT_VBN_VERDICT_RECORD_9D91C812.md`; `P/w7_records/AFS_W7_03_ECAP_2C_VERDICT_RECORD_9D91C812.md` | open |
-| 4 | No unresolved architecture debt inside frozen scope without disposition | N6, N7 | `enterprise_debt_register/register.jsonl`; `ARCH_FREEZE_EDER_FREEZE_PREP.md`; ECAP 2.C record | open |
-| 5 | All claimed extensibility qualified (RPL-H) | N4, N5 | `ROADMAP_REPLAY_X_CROSS_LAYER_REPLACEABILITY_MATRIX.md`; `P/w7_records/AFS_W7_14_PLG04_PROVIDER_SWITCH_INVENTORY.md` | open |
-| 6 | No unapproved shadow authorities | N4, N6 | `P/manifests/FINAL_INDEX.json` (ownership manifest); ECAP 2.C record | open |
-| 7 | Successful current-HEAD full platform audit (section 2.C) | N6 | `P/w7_records/AFS_W7_03_ECAP_2C_VERDICT_RECORD_9D91C812.md`; `P/w7_records/AFS_W7_02_FREEZE_CERTIFYING_RUN_RECORD.md` | open |
-| 8 | Successful roadmap replay (`ROADMAP-REPLAY-X`) | N3 | `ROADMAP_REPLAY_X_B6_INDEPENDENT_ACCEPTANCE_RECORD.md` | open |
-| 9 | Evidence continuity from historical PASS records | N1, N7 | `ARCH_FREEZE_SHA_LADDER.md`; `P/w7_records/AFS_W7_T4_ROW_VERDICT_INDEX.md` | open |
-| 10 | Qualified evolution controls (`EVOL-X`, ECAP section 2.D) | N3, N4 | `evol_x/EVOL_X_SHA_LADDER.md`; roadmap | open |
-| 11 | Production and distributed semantics qualified per claimed scope | N4 | `P/w7_records/AFS_W7_T4_ROW_VERDICT_INDEX.md` (PRD, REL, STA rows); `DIST_SCALE_X_CAPACITY_ENVELOPE.md` | open |
-| 12 | Scenario readiness remains post-freeze gate (`SCENARIO-READINESS-X`) | N11 | roadmap, `SCENARIO-READINESS-X`; OD-AF-25 post-freeze policy | open |
-
-Acceptance (spec): 5/5 rows PASS; 12/12 items confirmed.
+| 1 | All mandatory stages independently closed per roadmap | N3 | W6-13 predecessor table; entry map | `<yes/no>` |
+| 2 | All applicable `FRZ-*` are `PASS` or `N/A — WITH EVIDENCE` | N4 | checklist; counters record; Path B and X exclusions | `<yes/no>` |
+| 3 | No unresolved prohibited core/vendor hardcoding in frozen scope | N5, N6 | W7-04 equivalence record; W7-03 M3 record | `<yes/no>` |
+| 4 | No unresolved architecture debt inside frozen scope without disposition | N6, N7 | debt register; EDER closure review; W7-03 record (its limit: the gate does not read the debt register) | `<yes/no>` |
+| 5 | All claimed extensibility qualified (RPL-H) | N4, N5 | `Q/ROADMAP_REPLAY_X_CROSS_LAYER_REPLACEABILITY_MATRIX.md`; PLG rulings; RESIDUAL rows 12, 52, 53 (OD-AF-109 point 3) | `<yes/no>` |
+| 6 | No unapproved shadow authorities | N4, N6 | `AFP/manifests/ownership_manifest.json`; W7-03 record | `<yes/no>` |
+| 7 | Successful current-HEAD full platform audit (section 2.C) | N6 | `AFP/w7_records/AFS_W7_03_ECAP_2C_M3_AF686CD4_RECORD.md` | `<yes/no>` |
+| 8 | Successful roadmap replay (`ROADMAP-REPLAY-X`) | N3 | `Q/ROADMAP_REPLAY_X_B6_INDEPENDENT_ACCEPTANCE_RECORD.md`; W6-13 table | `<yes/no>` |
+| 9 | Evidence continuity from historical PASS records | N1, N7 | ladder; equivalence records | `<yes/no>` |
+| 10 | Qualified evolution controls (`EVOL-X`, ECAP section 2.D) | N3 | `Q/evol_x/EVOL_X_SHA_LADDER.md`; W6-13 table | `<yes/no>` |
+| 11 | Production and distributed semantics qualified per claimed scope | N4 | PRD, REL, STA rulings; `Q/DIST_SCALE_X_CAPACITY_ENVELOPE.md`; OD-AF-109 point 6 | `<yes/no>` |
+| 12 | Scenario readiness remains post-freeze gate (`SCENARIO-READINESS-X`) | N11 | roadmap; OD-AF-25 policy | `<yes/no>` |

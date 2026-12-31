@@ -283,6 +283,7 @@
       "repin_commit": "the commit that adds this entry, on ecs-s5-42-rec",
       "decision": "ACCEPTED by the Operator by name on 2026-12-27 (OPD-139), after the independent confirmation in ECS-S2-01/INDEPENDENT_SHIM_CHECK_RUN_TENANT.md",
       "measured_at_sha": "94d271afc272b092c48c800c7f634bd2e65c0da2",
+      "same_membership_on_development": "AFS-W7-05-P353 (repin f1edf964b, OD-AF-90), which records this path together with the four of RP14",
       "added": [
         {
           "path": "intergrax/tools/providers/rag/run_tenant.py",
@@ -300,6 +301,7 @@
       "repin_commit": "the commit that adds this entry, on ecs-s5-42-ten3",
       "decision": "Accepted by the Operator as heuristic false hits, OD-AF-90 (2026-12-27); the member list in the ECS-S2-01 acceptance text of the specification includes these members since pull request 2365 (merged 2026-12-31; ACCEPTANCE_CHECK_AFTER_PR_2365.md); see EVIDENCE.md",
       "measured_at_sha": "d79cf0743e02bba61b4200f612a3153a35b2be5d",
+      "same_membership_on_development": "AFS-W7-05-P353 (repin f1edf964b, OD-AF-90), which records these four paths together with the one of RP13",
       "added": [
         {
           "path": "intergrax/tools/providers/database/handlers.py",
@@ -338,6 +340,7 @@
       "repin_commit": "the commit that adds this entry, on ecs-s2-01-rp15",
       "decision": "Accepted by the Operator by name as a heuristic false hit, OD-AF-93 (2026-12-27); the member list in the ECS-S2-01 acceptance text of the specification includes these members since pull request 2365 (merged 2026-12-31; ACCEPTANCE_CHECK_AFTER_PR_2365.md); see REPIN_15.md",
       "measured_at_sha": "00349f4ae3edc0b8f4e5dc045f86f374e779814f",
+      "same_membership_on_development": "AFS-W7-05-P359 (repin c43533d19, OD-AF-93)",
       "added": [
         {
           "path": "intergrax/applications/_shared/host_tenant_refusal.py",

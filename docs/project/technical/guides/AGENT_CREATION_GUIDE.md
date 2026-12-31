@@ -1036,7 +1036,7 @@ Provider-specific secrets and paths use each slug's own env prefix (e.g. `INTERG
 | `kafka`, `rabbitmq`, `celery` | message_bus | Worker queues, async Nexus execution |
 | `google_cse`, `bing`, `brave`, `serpapi` | search_provider | Research / web tools |
 | `slack`, `teams`, `webhook`, `log`, `email_smtp` | notification_channel | Long-running progress, HITL alerts, SMTP mail |
-| `lab_json`, `slack`, `teams` | interaction_surface | Inbound webhooks / lab JSON intake |
+| `slack`, `teams` | conversation_channel | Inbound chat intake (`lab_json` is a runtime interaction adapter, not a catalog slug) |
 | `playwright` | browser_automation | JS-heavy pages via headless browser |
 
 ### Extended integrations (M.6 P2/P3 - registered in default bootstrap, beta)

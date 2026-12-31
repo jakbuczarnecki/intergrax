@@ -1,0 +1,82 @@
+[
+  {
+    "id": "F-W802-001",
+    "severity": "MEDIUM",
+    "title": "The published closed bundle is FULL mode, not a FREEZE evidence bundle",
+    "evidence": "evidence_manifest.v1.json (sha256 f66a8dc6...a4d7ec) has run_id l3-cli-full; enterprise_audit_report.json has audit_mode FULL. The FREEZE stage (first_freeze_candidate, exit 0) wrote no evidence manifest and is not published. The off-git FREEZE report read by this session (sha256 6b1d0477...04f9b1, equal to the run record) shows audit_mode FREEZE, 91/91, findings [], PASS, but it is outside git and outside any closed bundle. OD-AF-119 point 1 accepts this as meeting the AFS-W8-02 wording by decision, not literally.",
+    "affected_path": "docs/project/maintainers/qualification/ent_audit_x/b6_independent_handoff/qualification_at_af686cd497310f2133eae49caac86428a2a77546/l3-cli-full/evidence_manifest.v1.json",
+    "recommendation": "Carry as a scope limit resting on OD-AF-119 point 1. This audit does not extend that decision and does not attest a FREEZE bundle.",
+    "status": "OPEN_SCOPED",
+    "owner": "certifier"
+  },
+  {
+    "id": "F-W802-002",
+    "severity": "LOW",
+    "title": "Candidate baseline JSON is not committed",
+    "evidence": "Unlike AFS-W5-11, CANDIDATE_ENTERPRISE_AUDIT_BASELINE.json is in no commit. The copy under <parent of main checkout>/_wt/intergrax/_evidence/w8-02-wave/ has sha256 00bd800d...b920ad (equal to the run record), candidate_baseline_sha = TES, findings {}, and check_manifest_digest 81c2635e...f1d7ab, equal to manifest_digest() recomputed by this session. Its only binding is the sha256 in the run record; git does not preserve it.",
+    "affected_path": "docs/project/maintainers/qualification/arch_freeze_program/w8_records/AFS_W8_02_CERTIFYING_RUN_RECORD.md",
+    "recommendation": "At promotion, use the file byte-identical (sha256 00bd800d...) or rerun at the TES, as the run record states.",
+    "status": "OPEN_SCOPED",
+    "owner": "certifier"
+  },
+  {
+    "id": "F-W802-003",
+    "severity": "LOW",
+    "title": "No wave stage was rerun by the auditor",
+    "evidence": "The Operator constraint for this cycle excludes pytest, a qualification wave and CI. None of the 11 stages was replayed, and the repository verifiers verify_b5_publication_tree and verify_closed_evidence_bundle were not called. Integrity rests on this session's own sha256 recomputation, closed-world listing and digest recomputation. The W5-11 audit replayed L1, L2, ADV-31 and D31; this one did not.",
+    "affected_path": "process",
+    "recommendation": "Accepted scope limit. The verdict attests evidence integrity and consistency, not an independent reproduction of the results.",
+    "status": "OPEN_SCOPED",
+    "owner": "auditor"
+  },
+  {
+    "id": "F-W802-004",
+    "severity": "MEDIUM",
+    "title": "Six of 91 checks assert family attribution only; 60 FRZ criteria are not exercised by the bundle",
+    "evidence": "frz_coverage.v1.json stage_gate_only lists ENT-A-AUD-01, ENT-A-CTL-01, ENT-A-DEBT-01, ENT-A-FRZ-01, ENT-A-HRN-01 and ENT-A-TRC-01 with criteria_not_exercised of 9, 12, 6, 13, 8 and 12 ids (60), among them FRZ-AUD-01, -02 and -04 to -10. A 91/91 PASS is therefore not evidence for those criteria. Declared residual M25a-f in OD-AF-119 point 3.",
+    "affected_path": "docs/project/maintainers/qualification/ent_audit_x/b6_independent_handoff/qualification_at_af686cd497310f2133eae49caac86428a2a77546/l3-cli-full/frz_coverage.v1.json",
+    "recommendation": "Carry as declared residual. No FRZ-AUD row verdict is issued by this audit.",
+    "status": "OPEN_SCOPED",
+    "owner": "certifier"
+  },
+  {
+    "id": "F-W802-005",
+    "severity": "MEDIUM",
+    "title": "FRZ-AUD-10 compensating control not re-verified in this cycle",
+    "evidence": "verify_od_ent_02_compensating_control.py is not among the checks allowed to this session and was not run. The W5-11 audit left FRZ-AUD-10 at PASS - COMPENSATING (SCOPED) with no LIVE branch-protection claim (F-W511-005, DF-028). Nothing in the audited evidence changes that.",
+    "affected_path": "scripts/governance/verify_od_ent_02_compensating_control.py",
+    "recommendation": "Keep the W5-11 status as carried, not as re-verified. No LIVE claim.",
+    "status": "OPEN_SCOPED",
+    "owner": "certifier"
+  },
+  {
+    "id": "F-W802-006",
+    "severity": "MEDIUM",
+    "title": "Independence rests on a transcribed decision, and this session was started by the implementer session",
+    "evidence": "OD-AF-119 point 2 accepts separate AI sessions as independent auditor and certifier. Its record states that the chat transcript is not in git, that the record is a transcription of the orchestrator's account and that the Operator's reply named neither the points nor the SHA. This session cannot verify the Operator's words. This session (2f6424f9-...) is a distinct session with its own worktree and produced none of the audited files, but it was launched and briefed by the implementer session (c1bf33ea-...), which named the expected manifest digest in the brief. All checks were recomputed here; no conclusion was taken from the brief.",
+    "affected_path": "docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-119-W8-02-BUNDLE-INDEPENDENCE-AND-RESIDUALS-AF686CD4-2026-12-31.md",
+    "recommendation": "Assurance stays process_enforced. Whether this meets the independence required for the OD-ENT-01 route is for the certifier and the Operator.",
+    "status": "OPEN_SCOPED",
+    "owner": "certifier"
+  },
+  {
+    "id": "F-W802-007",
+    "severity": "INFO",
+    "title": "Development between the TES and the publication is not docs-only commit by commit",
+    "evidence": "git log TES..01b6ee2a contains six dependency bumps (8366d12551, 0614ce3ba2, 29be4b3551, 96a66ce457, 2ae9272686, 16be2c17c5) and their revert 0dfea6397a (PR #2437). The net diff TES..01b6ee2a outside docs/ is empty; 201 paths changed under docs/. The run record section Publication base (held-path freeze, plan traceability, eight executable-identity paths of which the eighth is not accepted) was not checked by this audit.",
+    "affected_path": "docs/project/maintainers/qualification/arch_freeze_program/w8_records/AFS_W8_02_CERTIFYING_RUN_RECORD.md",
+    "recommendation": "No action for this audit. The eighth executable-identity path stays an open Operator point of AFS-W8-01, not of this cycle.",
+    "status": "INFORMATIONAL",
+    "owner": "implementer"
+  },
+  {
+    "id": "F-W802-008",
+    "severity": "INFO",
+    "title": "Carried limitations and minor observations in the published evidence",
+    "evidence": "enterprise_audit_report.json limitations: Path B FRZ-PRD live qualification dimension remains OPEN; historical gate PASS does not imply current-HEAD PASS (ECAP-P2). baseline_sha in the FULL report is 38db0154..., equal to accepted_baseline_sha of tests/qualification/ent_audit_x/ENTERPRISE_AUDIT_BASELINE.json: the baseline in force is still the pre-freeze one. The l3_validate stage has duration_ms 0. Three outcomes carry the stderr line 'laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager' (harness row G residual). vbn_domains.v1.json carries the disclaimer that rows derive from the EBH-5 inventory at HEAD. manifest_digest() was recomputed here on Python 3.13.1; the wave ran on 3.12.11.",
+    "affected_path": "docs/project/maintainers/qualification/ent_audit_x/b6_independent_handoff/qualification_at_af686cd497310f2133eae49caac86428a2a77546/l3-cli-full/enterprise_audit_report.json",
+    "recommendation": "Carry unchanged.",
+    "status": "INFORMATIONAL",
+    "owner": "certifier"
+  }
+]

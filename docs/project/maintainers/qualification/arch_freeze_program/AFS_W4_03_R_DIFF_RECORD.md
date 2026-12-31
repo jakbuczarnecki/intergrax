@@ -157,3 +157,107 @@ PR 2317 reached `development` as merge commit `aec0d221e5`, PR 2333 as squash co
 ### Held paths
 
 `uv run --frozen python -m scripts.governance.verify_held_path_freeze --repo-root . --head e1e44ad2f2` output: `FREEZE_HOLD: 0 held path(s) changed since 75879377930b61c29c420ae3ab7aad2db47abc4e, 0 without a valid exception`. No held path differs between G2 and R; the delta outside `docs/` is tests only. That does not meet the acceptance as written.
+
+## RB-2 g9 round (AFS-W4-03-P395)
+
+- G2 = `4d605cc0ce7ed1a469ee4b9a42441a91e411d999` (tree `94974dc4f2505c42326b859f217c6225c450f12a`); pinned by the delegate under OD-AF-51 (record OD-AF-99), not ratified by the Operator
+- R = `24831cb8d05be44ae176e6b7445c55ebad2aa9da` (RB-2 phase-2 activation commit: `IIAC_POLICY_ACTIVATION_RECORD.json` only, `effective_from_sha` and `policy_activation_sha` bound to P1; tree `4c4dd6f7e70daadcdf7abc8a3a2e8b0b5887095d`)
+- P1 = `4388aeea11b296a4289b3e8eca4f9a205a303f56` (parent of R; OD file `IIAC_OD_ACTIVATION_ARCH_FREEZE_RB2_G9_2026-12-28.md`, activation record and g9 manifest)
+- Record written at `development` head `7ed31c4a9cbc1d6c7f9d68223e5d3a717cad9b70`.
+
+### Which SHA is R
+
+Section 1.7 of the specification defines R as the "RB-2 phase-2 documentation commit; `git diff G2 R` docs only", and AFS-W4-03 has the goal "RB-2 phase-2 docs commit recorded as R". The phase-2 commit is `24831cb8d05be44ae176e6b7445c55ebad2aa9da`. The squash `fddea5c369279dffdddc808276c0a9ad4b63656a` holds both phases in one commit and is not the phase-2 commit, so the wording selects `24831cb8d05be44ae176e6b7445c55ebad2aa9da`. The squash has the same tree as R.
+
+### Squash deviation and its repair
+
+Runbook step 18 requires `History: preserve` (merge commit, never squash), so that P1 and R stay ancestors of `development`.
+
+| Step | Commit on `development` | Parents | What happened |
+|---|---|---|---|
+| PR 2385 (head R) | `fddea5c369279dffdddc808276c0a9ad4b63656a` | `5fb67accd5` | Integrated as a squash although marked for a merge commit. P1 and R were not ancestors of `development`, which I-4 forbids for a ladder SHA. |
+| PR 2386 (head R, no file diff) | `15639b81c243639b8aa9eb6a16d7da153e430abd` | `fddea5c369` | Integrated as a squash again: an empty commit (tree equal to its parent). Nothing repaired. |
+| PR 2387 (head R) | `7ed31c4a9cbc1d6c7f9d68223e5d3a717cad9b70` | `15639b81c2`, `24831cb8d0` | Merge commit. P1 and R are ancestors of `development`. |
+
+No history was rewritten (Q1): the squash commit, the empty commit and the original two commits all remain.
+
+Review and integration facts:
+
+- PR 2385: its description records `Review: PASS @ 24831cb8d05be44ae176e6b7445c55ebad2aa9da`.
+- PR 2386: the orchestrator reports a review verdict FAIL (not verifiable from the change: empty diff, ancestry only) and integration by the Operator himself. The pull request description holds no review record; this writer did not verify the verdict.
+- PR 2387: no agent review is recorded in its description; the orchestrator reports integration by the Operator himself.
+- GitHub shows the single shared login as the merging actor of all three, so it does not distinguish the Operator from an agent.
+
+### git diff --name-only G2 R
+
+Command: `git diff --name-only 4d605cc0ce7ed1a469ee4b9a42441a91e411d999 24831cb8d05be44ae176e6b7445c55ebad2aa9da`; count: 50. All paths are under `docs/`:
+
+```text
+docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md
+docs/project/maintainers/qualification/ARCH_FREEZE_SHA_LADDER.md
+docs/project/maintainers/qualification/IIAC_OD_ACTIVATION_ARCH_FREEZE_RB2_G9_2026-12-28.md
+docs/project/maintainers/qualification/IIAC_POLICY_ACTIVATION_RECORD.json
+docs/project/maintainers/qualification/arch_freeze_program/ARCH_FREEZE_AUDIT_REGISTER.md
+docs/project/maintainers/qualification/arch_freeze_program/ARCH_FREEZE_DEFERRED_FINDINGS.md
+docs/project/maintainers/qualification/arch_freeze_program/KNOWN_RED_REGISTER.md
+docs/project/maintainers/qualification/arch_freeze_program/audits/PT_Q02_W4_01_AUDIT_a73d15ab3_4d605cc0c.md
+docs/project/maintainers/qualification/arch_freeze_program/continuation/AFS_G2_01_LIGHT_EVIDENCE_G9_4d605cc0.md
+docs/project/maintainers/qualification/arch_freeze_program/continuation/FINAL_CERTIFICATION_RUNBOOK_G9.md
+docs/project/maintainers/qualification/arch_freeze_program/continuation/IIAC_OD_ACTIVATION_ARCH_FREEZE_RB2_G9_DRAFT.md
+docs/project/maintainers/qualification/arch_freeze_program/continuation/PT_Q02_W4_01_REPORT_DRAFT_G9_4d605cc0.md
+docs/project/maintainers/qualification/arch_freeze_program/continuation/W7_COORD_ENTRY_LADDER_DRAFT.md
+docs/project/maintainers/qualification/arch_freeze_program/continuation/W7_FAMILY_INPUT_MAP_DRAFT.md
+docs/project/maintainers/qualification/arch_freeze_program/continuation/W8_PREP_DOSSIER.md
+docs/project/maintainers/qualification/arch_freeze_program/continuation/w8/W8_DS_ADM_PREP.md
+docs/project/maintainers/qualification/arch_freeze_program/continuation/w8/W8_ECAP16_PREP.md
+docs/project/maintainers/qualification/arch_freeze_program/continuation/w8/W8_FRZ_FRZ_PREP.md
+docs/project/maintainers/qualification/arch_freeze_program/continuation/w8/W8_INDEP_CONFIRM_PREP.md
+docs/project/maintainers/qualification/arch_freeze_program/continuation/w8/W8_N13_TERMINAL_PREP.md
+docs/project/maintainers/qualification/arch_freeze_program/continuation/w8/W8_PFP_VERIFY_PREP.md
+docs/project/maintainers/qualification/arch_freeze_program/continuation/w8/W8_POST_BASELINE_PREP.md
+docs/project/maintainers/qualification/arch_freeze_program/continuation/w8/W8_ROADMAP_PREP.md
+docs/project/maintainers/qualification/arch_freeze_program/held_path_freeze.v1.json
+docs/project/maintainers/qualification/arch_freeze_program/manifests/FINAL_INDEX.json
+docs/project/maintainers/qualification/arch_freeze_program/manifests/FINAL_SUMMARY.md
+docs/project/maintainers/qualification/arch_freeze_program/manifests/README.md
+docs/project/maintainers/qualification/arch_freeze_program/manifests/composition_manifest.json
+docs/project/maintainers/qualification/arch_freeze_program/manifests/contract_manifest.json
+docs/project/maintainers/qualification/arch_freeze_program/manifests/layer_manifest.json
+docs/project/maintainers/qualification/arch_freeze_program/manifests/ownership_manifest.json
+docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-100-ONE-FINAL-CERTIFICATION-RUN-CONSENT-2026-12-28.md
+docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-101-SECOND-REPLAY-THREE-PROFILE-RUNS-PROBE-WAIVER-RESIDUAL-ROWS-2026-12-28.md
+docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-102-RB2-G9-REMAINDER-SEGMENTS-CONSENT-2026-12-28.md
+docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-103-RB2-G9-SEGMENTED-EVIDENCE-SATISFIES-STEP-11-2026-12-28.md
+docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-104-PT-Q02-R17-PT-V04-RED-UNTIL-M3-REPIN-2026-12-28.md
+docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-96-NO-FURTHER-FULL-CI-2026-12-27.md
+docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-97-G2-PIN-7f11fb9d-2026-12-27.md
+docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-98-NO-HEAVY-CI-UNTIL-ROADMAP-END-2026-12-27.md
+docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-99-G2-PIN-4d605cc0-2026-12-27.md
+docs/project/maintainers/qualification/arch_freeze_program/w7_records/AFS_W7_05_OD_AF_85_ROW_APPLICATION.md
+docs/project/maintainers/qualification/arch_freeze_program/w7_records/AFS_W7_FINAL_PIN_CARRY_FORWARD_PREP.md
+docs/project/maintainers/qualification/arch_freeze_program/w7_records/AFS_W7_FINAL_PIN_RERULING_PREP.md
+docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g9/IIAC_ARCH_FREEZE_RB2_G9_SESSION_B_DOSSIER.md
+docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g9/IIAC_ARCH_FREEZE_RB2_G9_SESSION_B_FINDINGS.json
+docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g9/IIAC_CERTIFIER_RECORD_ARCH_FREEZE_RB2_G9.md
+docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g9/IIAC_SESSION_HANDOFF_RECORD_ARCH_FREEZE_RB2_G9.md
+docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g9/audit_scope.json
+docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g9/iiac_audit_session_manifest.ARCH-FREEZE-RB-2.G9.json
+docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g9/test_matrix.txt
+```
+
+### Outside docs
+
+Command: `git diff --name-only 4d605cc0ce7ed1a469ee4b9a42441a91e411d999 24831cb8d05be44ae176e6b7445c55ebad2aa9da -- . ':(exclude)docs'` output: 0 paths.
+
+`git diff --name-only 4d605cc0ce7ed1a469ee4b9a42441a91e411d999 7ed31c4a9cbc1d6c7f9d68223e5d3a717cad9b70` likewise names no path outside `docs/` (the trees of R and `7ed31c4a9c` are equal).
+
+### Checks at `7ed31c4a9c`
+
+| Command | Exit | Output |
+|---|---|---|
+| `uv run python -m scripts.governance.verify_iiac_policy_activation --repo . --require-in-force` | 0 | `IIAC policy activation: IN_FORCE @ IIAC-2026-11-05.1 from 4388aeea11b296a4289b3e8eca4f9a205a303f56`; `IIAC product qualification @ HEAD: IN_FORCE_PRODUCT_CERTIFIED` |
+| `uv run python scripts/maintenance/check_arch_freeze_manifest_drift.py check --root .` | 0 | `OK: the final manifests of G2 4d605cc0ce7ed1a469ee4b9a42441a91e411d999 match the HEAD tree` |
+| `uv run python scripts/governance/verify_held_path_freeze.py --repo-root . --head HEAD` | 0 | `FREEZE_HOLD: 0 held path(s) changed since 4d605cc0ce7ed1a469ee4b9a42441a91e411d999, 0 without a valid exception` |
+| `git merge-base --is-ancestor` for G2 in R, and for P1 and R in HEAD | 0 | ancestors |
+
+The condition of AFS-W4-03, `git diff G2 R` docs only (I-3), holds for this round. This record sets no FCS, M3, ENTRY or CLOSED value and claims no test result: the KR-08 node runs of runbook step 17 are those reported in PR 2385, not re-run here.

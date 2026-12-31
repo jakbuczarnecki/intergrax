@@ -1,0 +1,193 @@
+changed list size 36 all exist True
+loaded by importing the test module: 86 repo files, 69 under intergrax/, changed: 0 []
+FIXTURES-OR-PREVIOUS 155
+test_preflight_contract_non_linux_reports_block_reason -> returned
+PER test_preflight_contract_non_linux_reports_block_reason ['intergrax/integrations/registry/catalog.py'] changed []
+FIXTURES-OR-PREVIOUS 0
+test_control_environment_proves_baseline_connectivity -> returned
+PER test_control_environment_proves_baseline_connectivity ['intergrax/integrations/registry/catalog.py', 'intergrax/runtime/sandbox/hosted_session.py', 'intergrax/utils/time_provider.py'] changed []
+FIXTURES-OR-PREVIOUS 0
+test_allowlisted_host_is_reachable -> returned
+PER test_allowlisted_host_is_reachable ['intergrax/contracts/sandbox_network_egress.py', 'intergrax/integrations/registry/catalog.py', 'intergrax/runtime/sandbox/hosted_session.py', 'intergrax/utils/time_provider.py'] changed []
+FIXTURES-OR-PREVIOUS 0
+test_non_allowlisted_host_is_blocked -> returned
+PER test_non_allowlisted_host_is_blocked ['intergrax/contracts/sandbox_network_egress.py', 'intergrax/integrations/registry/catalog.py', 'intergrax/runtime/sandbox/hosted_session.py', 'intergrax/utils/time_provider.py'] changed []
+FIXTURES-OR-PREVIOUS 0
+test_redirect_escape_is_blocked -> returned
+PER test_redirect_escape_is_blocked ['intergrax/contracts/sandbox_network_egress.py', 'intergrax/integrations/registry/catalog.py', 'intergrax/runtime/sandbox/hosted_session.py', 'intergrax/utils/time_provider.py'] changed []
+FIXTURES-OR-PREVIOUS 0
+test_attestation_correlation_passes -> returned
+PER test_attestation_correlation_passes ['intergrax/contracts/sandbox_network_egress.py', 'intergrax/integrations/registry/catalog.py', 'intergrax/runtime/sandbox/hosted_session.py', 'intergrax/utils/time_provider.py'] changed []
+FIXTURES-OR-PREVIOUS 0
+test_physical_egress_causal_proof_end_to_end -> returned
+PER test_physical_egress_causal_proof_end_to_end ['intergrax/contracts/sandbox_network_egress.py', 'intergrax/integrations/registry/catalog.py', 'intergrax/runtime/sandbox/hosted_session.py', 'intergrax/utils/time_provider.py'] changed []
+FIXTURES-OR-PREVIOUS 0
+test_empty_allowlist_fails_closed -> returned
+PER test_empty_allowlist_fails_closed ['intergrax/contracts/sandbox_network_egress.py', 'intergrax/integrations/registry/catalog.py'] changed []
+FIXTURES-OR-PREVIOUS 0
+test_allowlist_does_not_authorize_denied_host -> returned
+PER test_allowlist_does_not_authorize_denied_host ['intergrax/contracts/sandbox_network_egress.py', 'intergrax/integrations/registry/catalog.py', 'intergrax/runtime/sandbox/hosted_session.py'] changed []
+FIXTURES-OR-PREVIOUS 0
+test_failure_during_probe_still_cleans_up -> returned
+PER test_failure_during_probe_still_cleans_up ['intergrax/integrations/registry/catalog.py', 'intergrax/runtime/sandbox/hosted_session.py'] changed []
+FIXTURES-OR-PREVIOUS 0
+test_policy_application_failure_does_not_leave_session -> returned
+PER test_policy_application_failure_does_not_leave_session ['intergrax/contracts/sandbox_network_egress.py', 'intergrax/integrations/registry/catalog.py'] changed []
+FIXTURES-OR-PREVIOUS 0
+test_missing_kernel_evidence_cannot_assert_enforced -> returned
+PER test_missing_kernel_evidence_cannot_assert_enforced ['intergrax/contracts/sandbox_network_egress.py', 'intergrax/integrations/registry/catalog.py'] changed []
+code executed by fixtures and test bodies (stubbed substrate): 162 repo files, 153 under intergrax/, changed: 0 []
+   intergrax/contracts/actor_identity.py
+   intergrax/contracts/agent_governance_hitl.py
+   intergrax/contracts/agent_runtime_governance.py
+   intergrax/contracts/application_observability_attributes.py
+   intergrax/contracts/autonomy_level.py
+   intergrax/contracts/canonical_payload_hash.py
+   intergrax/contracts/context_assembly.py
+   intergrax/contracts/control_plane_mutation.py
+   intergrax/contracts/decision_authoritative_exposure.py
+   intergrax/contracts/decision_identity.py
+   intergrax/contracts/decision_record.py
+   intergrax/contracts/decision_resolution.py
+   intergrax/contracts/delegation_authority.py
+   intergrax/contracts/evaluated_policy_decision.py
+   intergrax/contracts/execution_retry.py
+   intergrax/contracts/execution_terminal.py
+   intergrax/contracts/external_work.py
+   intergrax/contracts/governed_continuation_grant.py
+   intergrax/contracts/human_approver.py
+   intergrax/contracts/integration_catalog_revision.py
+   intergrax/contracts/lease_claim.py
+   intergrax/contracts/money.py
+   intergrax/contracts/observability_artifact_reference.py
+   intergrax/contracts/orchestration_topology.py
+   intergrax/contracts/partial_recovery.py
+   intergrax/contracts/partial_result_contract.py
+   intergrax/contracts/physical_delegation_governance.py
+   intergrax/contracts/resilience_policy.py
+   intergrax/contracts/runtime_policy_bundle.py
+   intergrax/contracts/sandbox_network_egress.py
+   intergrax/contracts/task_envelope.py
+   intergrax/contracts/task_metadata_keys.py
+   intergrax/integrations/_shared/__init__.py
+   intergrax/integrations/_shared/config.py
+   intergrax/integrations/contracts/base.py
+   intergrax/integrations/contracts/binding.py
+   intergrax/integrations/contracts/catalog_factory.py
+   intergrax/integrations/contracts/cloud_platform_defaults.py
+   intergrax/integrations/contracts/contract_spec.py
+   intergrax/integrations/contracts/document_store.py
+   intergrax/integrations/contracts/external_contract_compatibility.py
+   intergrax/integrations/contracts/external_work.py
+   intergrax/integrations/contracts/integration_profile.py
+   intergrax/integrations/contracts/manifest.py
+   intergrax/integrations/contracts/notification_adapter.py
+   intergrax/integrations/contracts/notification_message.py
+   intergrax/integrations/contracts/plugin.py
+   intergrax/integrations/contracts/ref.py
+   intergrax/integrations/contracts/relational_store.py
+   intergrax/integrations/contracts/relational_store_bounded_query.py
+   intergrax/integrations/contracts/runtime_binding.py
+   intergrax/integrations/contracts/shipped_manifests.py
+   intergrax/integrations/core/__init__.py
+   intergrax/integrations/core/manifest.py
+   intergrax/integrations/core/plugin.py
+   intergrax/integrations/core/ref.py
+   intergrax/integrations/core/slug.py
+   intergrax/integrations/external_contract_compatibility_extensions.py
+   intergrax/integrations/external_contract_compatibility_service.py
+   intergrax/integrations/providers/__init__.py
+   intergrax/integrations/providers/layout.py
+   intergrax/integrations/providers/relational_store/__init__.py
+   intergrax/integrations/providers/relational_store/sqlite/__init__.py
+   intergrax/integrations/providers/relational_store/sqlite/adapter.py
+   intergrax/integrations/providers/relational_store/sqlite/bundle.py
+   intergrax/integrations/providers/relational_store/sqlite/config.py
+   intergrax/integrations/providers/relational_store/sqlite/contract_spec.py
+   intergrax/integrations/providers/relational_store/sqlite/integration.py
+   intergrax/integrations/providers/relational_store/sqlite/paths.py
+   intergrax/integrations/providers/relational_store/sqlite/register.py
+   intergrax/integrations/registry/__init__.py
+   intergrax/integrations/registry/bootstrap.py
+   intergrax/integrations/registry/bootstrap_core.py
+   intergrax/integrations/registry/catalog.py
+   intergrax/integrations/registry/catalog_revision.py
+   intergrax/integrations/registry/contract_spec.py
+   intergrax/integrations/registry/factory.py
+   intergrax/integrations/registry/plugin_register.py
+   intergrax/integrations/registry/profile.py
+   intergrax/integrations/relational_bounded_row_accumulation.py
+   intergrax/runtime/human/__init__.py
+   intergrax/runtime/human/models.py
+   intergrax/runtime/human/persistence_contract.py
+   intergrax/runtime/human/persistence_errors.py
+   intergrax/runtime/human/persistence_validation.py
+   intergrax/runtime/human/store.py
+   intergrax/runtime/integrations/__init__.py
+   intergrax/runtime/integrations/categories/__init__.py
+   intergrax/runtime/integrations/categories/_base.py
+   intergrax/runtime/integrations/categories/ai.py
+   intergrax/runtime/integrations/categories/automation.py
+   intergrax/runtime/integrations/categories/collaboration.py
+   intergrax/runtime/integrations/categories/data.py
+   intergrax/runtime/integrations/categories/devops.py
+   intergrax/runtime/integrations/categories/embedding.py
+   intergrax/runtime/integrations/categories/managed_retrieval.py
+   intergrax/runtime/integrations/categories/messaging.py
+   intergrax/runtime/integrations/categories/search.py
+   intergrax/runtime/integrations/categories/security.py
+   intergrax/runtime/integrations/categories/storage.py
+   intergrax/runtime/integrations/contract_metadata.py
+   intergrax/runtime/integrations/contracts.py
+   intergrax/runtime/integrations/document_store.py
+   intergrax/runtime/integrations/observability.py
+   intergrax/runtime/integrations/observability_otlp.py
+   intergrax/runtime/integrations/registry_v2.py
+   intergrax/runtime/long_running/__init__.py
+   intergrax/runtime/long_running/checkpoint_revision.py
+   intergrax/runtime/long_running/execution_tree_checkpoint.py
+   intergrax/runtime/long_running/models.py
+   intergrax/runtime/long_running/notification.py
+   intergrax/runtime/long_running/partial_results.py
+   intergrax/runtime/long_running/paused_row_isolation.py
+   intergrax/runtime/long_running/persistence_contract.py
+   intergrax/runtime/long_running/runtime_checkpoint.py
+   intergrax/runtime/long_running/scheduled_resume.py
+   intergrax/runtime/long_running/scheduled_resume_metadata.py
+   intergrax/runtime/long_running/scheduler_claim.py
+   intergrax/runtime/long_running/store.py
+   intergrax/runtime/long_running/topology_recovery_snapshot.py
+   intergrax/runtime/long_running/uncertain_reconciler.py
+   intergrax/runtime/long_running/uncertain_store_support.py
+   intergrax/runtime/notifications/__init__.py
+   intergrax/runtime/notifications/adapter_contract.py
+   intergrax/runtime/notifications/adapters/__init__.py
+   intergrax/runtime/notifications/adapters/logging_adapter.py
+   intergrax/runtime/notifications/adapters/webhook_adapter.py
+   intergrax/runtime/notifications/backend_contract.py
+   intergrax/runtime/notifications/deliveries/__init__.py
+   intergrax/runtime/notifications/deliveries/http_webhook_delivery.py
+   intergrax/runtime/notifications/delivery_contract.py
+   intergrax/runtime/notifications/factory.py
+   intergrax/runtime/notifications/formatters.py
+   intergrax/runtime/notifications/models.py
+   intergrax/runtime/notifications/templates/__init__.py
+   intergrax/runtime/notifications/templates/hitl.py
+   intergrax/runtime/observability/__init__.py
+   intergrax/runtime/observability/export_attributes.py
+   intergrax/runtime/observability/export_boundary.py
+   intergrax/runtime/observability/otlp_exporter.py
+   intergrax/runtime/observability/otlp_json_payload.py
+   intergrax/runtime/observability/runtime_event_export_mapping.py
+   intergrax/runtime/observability/runtime_event_export_models.py
+   intergrax/runtime/observability/trace_scope.py
+   intergrax/runtime/sandbox/hosted_session.py
+   intergrax/runtime/task/__init__.py
+   intergrax/runtime/task/task.py
+   intergrax/runtime/task/task_contract.py
+   intergrax/runtime/task/task_lifecycle.py
+   intergrax/runtime/task/task_state.py
+   intergrax/utils/egress_http_clients.py
+   intergrax/utils/sqlite_schema_migration.py
+   intergrax/utils/time_provider.py
+loaded after all bodies: 237 repo files, 219 under intergrax/, changed: 0 []

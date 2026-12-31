@@ -31,7 +31,8 @@ Historical map of the dossier. From activation, what binds is fixed only by the 
 | Entry readiness, external dependencies, PF-3 and PF-4 checklists (2026-12-13) | [`SFX_ENTRY_READINESS.md`](./SFX_ENTRY_READINESS.md) |
 | Open Operator decisions, one package (proposals only) | [`SFX_ENTRY_DECISION_PACKAGE.md`](./SFX_ENTRY_DECISION_PACKAGE.md) |
 | Conditional execution mandate and start instruction (not in force) | [`SFX_CONDITIONAL_EXECUTION_MANDATE.md`](./SFX_CONDITIONAL_EXECUTION_MANDATE.md) |
-| Usability round 0 kit, SFX-U38 (`NOT_RUN`) | [`SFX_USABILITY_ROUND_0_KIT.md`](./SFX_USABILITY_ROUND_0_KIT.md) |
+| Usability round 0 kit, SFX-U38 | [`SFX_USABILITY_ROUND_0_KIT.md`](./SFX_USABILITY_ROUND_0_KIT.md) |
+| Usability round 0 report, SFX-U38 (`SIMULATED`, 2026-12-29) | [`SFX_USABILITY_ROUND_0_REPORT.md`](./SFX_USABILITY_ROUND_0_REPORT.md) |
 | Operator decisions | [`operator_decisions/`](./operator_decisions/) |
 | Capability pair (hub pointers) | [`architecture/SCENARIO_FACTORY.md`](../../../capabilities/architecture/SCENARIO_FACTORY.md) · [`plan/SCENARIO_FACTORY.md`](../../../capabilities/plan/SCENARIO_FACTORY.md) |
 | Research, inventory, design, UX, IDE walkthrough (W1–W2) | `docs/project/maintainers/qualification/scenario_factory_x/` (_created by T-IGX-037-B..E_) |
@@ -53,6 +54,7 @@ Records are written under [`operator_decisions/`](./operator_decisions/). The im
 | [`OD-SFX-21.md`](./operator_decisions/OD-SFX-21.md) | Pre-freeze closure scope: human usability pilot (round 0, TTFS with people) removed from the documentation closure. Recorded, not signed. Takes number 21 because OD-SFX-17..20 are PROPOSED in `SFX_GAP_ANALYSIS.md` |
 | [`OD-SFX-22.md`](./operator_decisions/OD-SFX-22.md) | Forward delivery flow, meaning of the external gates, consolidated re-bind. Recorded, not signed |
 | [`OD-SFX-23.md`](./operator_decisions/OD-SFX-23.md) | Replacement of the lost GEN set (`SFX-GEN-SEAL-02`) and simplified custody; settles PF-4 |
+| [`OD-SFX-26.md`](./operator_decisions/OD-SFX-26.md) | Independent sessions play the roles of external people (usability rounds, PF-3 walkthrough); results labelled `SIMULATED`. Recorded, not signed |
 
 The Operator decided OD-SFX-05, 06, 09, 10, 14, 17..20, R2-03 and R2-04 on 2026-12-13 (records below). OD-SFX-07, 08, 11, 12, 13 and R2-01 stay open; their recommendations are in [`SFX_ENTRY_DECISION_PACKAGE.md`](./SFX_ENTRY_DECISION_PACKAGE.md).
 
@@ -90,7 +92,7 @@ The Operator decided OD-SFX-05, 06, 09, 10, 14, 17..20, R2-03 and R2-04 on 2026-
 | P1 | W1 | Competitive evidence matrix, IDE/MCP facts, capability inventory re-pin | T-IGX-037-B | **Published** — PR #486, merge `9a1dee280` (shared with P2) |
 | P2 | W1 | ADR-SFX-001..006 (Proposed), contract schema drafts, canonicalization, metrics, gap analysis | T-IGX-037-C | **Published** — PR #486, merge `9a1dee280`. ADR-SFX-001..006 Accepted as amended on 2026-12-13 (OD-SFX-06); 17 JSON schemas |
 | P3 | W2 | UX design, prototype, usability protocol, GEN set seal (human round 0 removed from the pre-freeze closure by OD-SFX-21) | T-IGX-037-D | **Published** — PR #487, merge `c323dbd41`; corrections PR #493 and #500. Usability protocol: every result field `NOT_RUN`. GEN seal states integrity, not confidentiality |
-| P4 | W2 / W3 | P4-A01/A02 proposal-only IDE toolkit v0 (W2); P4-B01/B02 generator + role registry (W3) | T-IGX-037-E (A01/A02); TBD (post-freeze) for B01/B02 | A: **Published** — PR #487 plus corrections PR #493, #496 (`3f7cb7ea1`) and #498 (`c7a3ba858`); dry run `DRY_RUN_COMPLETE_WITH_FINDINGS`; operator walkthrough of toolkit v0 still open; B: **Blocked** (GATE-SFX-ENTRY) |
+| P4 | W2 / W3 | P4-A01/A02 proposal-only IDE toolkit v0 (W2); P4-B01/B02 generator + role registry (W3) | T-IGX-037-E (A01/A02); TBD (post-freeze) for B01/B02 | A: **Published** — PR #487 plus corrections PR #493, #496 (`3f7cb7ea1`) and #498 (`c7a3ba858`); dry run `DRY_RUN_COMPLETE_WITH_FINDINGS`; PF-3 walkthrough of the published texts [recorded](./SFX_IDE_TOOLKIT_V0_WALKTHROUGH.md#pf-3-walkthrough-4-simulated-2026-12-30) on 2026-12-30 as `SIMULATED`, accepted with findings; B: **Blocked** (GATE-SFX-ENTRY) |
 | GATE-SFX-ENTRY | — | ARCH-FREEZE CLOSED; ADR-SFX-001..006 Accepted; OD-SFX-05/09/14 signed; inventory re-pinned; GEN set sealed; PF-3 and PF-4 settled ([roadmap definition](../SCENARIO_FACTORY_ROADMAP.md), which governs) | — | **Not met** |
 | P5 | W3 | Tier-2 package, contracts, canonicalizer, persistence adapters, Tier-3 host, service + CLI v0 | TBD (post-freeze) | **Blocked** (ARCH-FREEZE, GATE-SFX-ENTRY) |
 | P6 | W4 | Discovery agent, spec author + validator, session resume | TBD (post-freeze) | **Blocked** |
@@ -109,7 +111,7 @@ The Operator decided OD-SFX-05, 06, 09, 10, 14, 17..20, R2-03 and R2-04 on 2026-
 | `SFX_PRE_FREEZE_DOCS_CLOSED` | **Reached on the merge of the pin PR that carries this line.** Closeout PR #507 merged as `7d1d89415eb234531b6f6592160c1bcbd236b859` (head `cb51ed02153957bd0331995bb5182b326e3449f3`, CI 6 pass, 0 fail). Independent review: text audit and three image rounds, final verdict `PASS_WITH_FINDINGS`, no open BLOCKER or HIGH. SHA ladder rungs P0, P1, P2, P3, P4 and `GEN_SEAL_SHA` are pinned in [`SFX_SHA_LADDER.md`](./SFX_SHA_LADDER.md). This pin PR cannot record its own merge SHA. Closure line: `SFX_PRE_FREEZE_DOCS_CLOSED — INDEPENDENTLY REVIEWED — PUBLIC DOCUMENTATION PUBLISHED — STOP BEFORE ARCH-FREEZE`. |
 | `SFX_PRE_IMPLEMENTATION_READY` | **Not granted.** A separate, later operator decision. `PRE_IMPLEMENTATION_READY_SHA` stays `_unset_`. |
 
-Open on the ready path, outside the closeout: the operator walkthrough of IDE toolkit v0 after the REF-1 text, GEN content confidentiality before `SFX-P12-04`, the five known `roadmap_replay_x` group C failures and ARCH-FREEZE. ADR acceptance (OD-SFX-06) and OD-SFX-05/09/14 were decided on 2026-12-13.
+Open on the ready path, outside the closeout: GEN content confidentiality before `SFX-P12-04`, the five known `roadmap_replay_x` group C failures and ARCH-FREEZE. ADR acceptance (OD-SFX-06) and OD-SFX-05/09/14 were decided on 2026-12-13.
 
 ## Terminal state (target — not claimed)
 
