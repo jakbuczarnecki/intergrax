@@ -94,6 +94,9 @@ class GovernedContractorBackendSettings(ApplicationSettingsEnvHost, IntergraxApp
     observability_otlp_endpoint: str = ""
     observability_otlp_timeout_seconds: float = 30.0
 
+    # Accepted goals on this host (IIS-W2-06); needs the strict serving tenant binding.
+    accepted_goals_enabled: bool = False
+
     # ------------------------------------------------------------------
     # Application-specific settings
     # Add your own env-backed fields here.
@@ -195,6 +198,7 @@ class GovernedContractorBackendSettings(ApplicationSettingsEnvHost, IntergraxApp
             **post_run_paths,
             **persistence_paths,
             "runtime_policy_bundle": runtime_policy_bundle,
+            "accepted_goals_enabled": env.bool("ACCEPTED_GOALS_ENABLED", default=False),
             "observability_otlp_endpoint": (env.optional_str("OBSERVABILITY_OTLP_ENDPOINT") or "").strip(),
             "observability_otlp_timeout_seconds": float(env.optional_str("OBSERVABILITY_OTLP_TIMEOUT_SECONDS") or 30.0),
             "default_agent_id": agent_id,
