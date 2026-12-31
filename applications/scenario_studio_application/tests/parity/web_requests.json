@@ -1,0 +1,810 @@
+[
+  {
+    "operation": "approve_blueprint",
+    "method": "POST",
+    "path": "/v1/sfx/approve_blueprint?workspace=workspace-a",
+    "body": {
+      "blueprint_ref": {
+        "artifact_id": "sfx:inv:blueprint",
+        "canonical_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "schema_id": "sfx.blueprint.v1",
+        "version": 1
+      },
+      "decision_proposal": null,
+      "reason": "Checked",
+      "reviewed_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "approve_dossier_export",
+    "method": "POST",
+    "path": "/v1/sfx/approve_dossier_export?workspace=workspace-a",
+    "body": {
+      "decision_proposal": null,
+      "dossier_ref": {
+        "artifact_id": "sfx:REF-1:admission-dossier",
+        "canonical_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "schema_id": "sfx.scenario_admission_dossier.v1",
+        "version": 1
+      },
+      "reason": "All checks are recorded.",
+      "reviewed_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "scenario_id": "REF-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "autonomy_read",
+    "method": "POST",
+    "path": "/v1/sfx/autonomy_read?workspace=workspace-a",
+    "body": {
+      "mission_id": "mission-1",
+      "scenario_id": "REF-1",
+      "schema_version": "sfx.autonomy_grant_query.v1"
+    }
+  },
+  {
+    "operation": "autonomy_status",
+    "method": "POST",
+    "path": "/v1/sfx/autonomy_status?workspace=workspace-a",
+    "body": {
+      "mission_id": "mission-1",
+      "scenario_id": "REF-1",
+      "schema_version": "sfx.autonomy_grant_query.v1"
+    }
+  },
+  {
+    "operation": "catalog_list",
+    "method": "POST",
+    "path": "/v1/sfx/catalog_list?workspace=workspace-a",
+    "body": {
+      "schema_version": "sfx.catalog_list_request.v1",
+      "tag": null,
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "check_safety",
+    "method": "POST",
+    "path": "/v1/sfx/check_safety?workspace=workspace-a",
+    "body": {
+      "job_id": "job-1",
+      "scenario_id": "REF-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "compare_candidates",
+    "method": "POST",
+    "path": "/v1/sfx/compare_candidates?workspace=workspace-a",
+    "body": {
+      "comparison_id": "comparison-1767323045000",
+      "declaration_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "mission_id": "mission-1",
+      "scenario_id": "REF-1",
+      "work_item_id": "work-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "compare_versions",
+    "method": "POST",
+    "path": "/v1/sfx/compare_versions?workspace=workspace-a",
+    "body": {
+      "artifact_id": "sfx:inv:specification",
+      "from_version": 1,
+      "scenario_id": "inv",
+      "to_version": 2,
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "confirm_assumption",
+    "method": "POST",
+    "path": "/v1/sfx/confirm_assumption?workspace=workspace-a",
+    "body": {
+      "fact_id": "assume:1-1",
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "confirm_statement",
+    "method": "POST",
+    "path": "/v1/sfx/confirm_statement?workspace=workspace-a",
+    "body": {
+      "entry_id": "BR-001",
+      "list_name": "business_rules",
+      "scenario_id": "inv",
+      "version": 1,
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "declare_metrics",
+    "method": "POST",
+    "path": "/v1/sfx/declare_metrics?workspace=workspace-a",
+    "body": {
+      "mission_id": "mission-1",
+      "rules": [
+        {
+          "direction": "LOWER_IS_BETTER",
+          "metric": "runtime_ms_p50",
+          "threshold": 900
+        }
+      ],
+      "scenario_id": "REF-1",
+      "work_item_id": "work-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "diff_blueprint",
+    "method": "POST",
+    "path": "/v1/sfx/diff_blueprint?workspace=workspace-a",
+    "body": {
+      "from_version": 1,
+      "scenario_id": "inv",
+      "to_version": 1,
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "discovery_turn",
+    "method": "POST",
+    "path": "/v1/sfx/discovery_turn?workspace=workspace-a",
+    "body": {
+      "action": "ANSWER",
+      "answer": "Accountant",
+      "question_id": "q.actors",
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "discovery_turn",
+    "method": "POST",
+    "path": "/v1/sfx/discovery_turn?workspace=workspace-a",
+    "body": {
+      "action": "START",
+      "answer": null,
+      "question_id": null,
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "dossier_assemble",
+    "method": "POST",
+    "path": "/v1/sfx/dossier_assemble?workspace=workspace-a",
+    "body": {
+      "adversarial_result_refs": [],
+      "candidate_id": null,
+      "engineering_job_ref": null,
+      "integration_plan_ref": null,
+      "mission_id": null,
+      "qualification_record_refs": [],
+      "report_refs": [],
+      "run_id": null,
+      "scenario_id": "REF-1",
+      "schema_version": "sfx.dossier_request.v1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "dossier_export",
+    "method": "POST",
+    "path": "/v1/sfx/dossier_export?workspace=workspace-a",
+    "body": {
+      "approval": {
+        "approval_kind": "DOSSIER_EXPORT",
+        "approved_artifact_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "approver": {
+          "actor_kind": "HUMAN",
+          "principal_id": "anna"
+        },
+        "binding_id": "b-1",
+        "canonical_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "created_at": "2026-01-02T03:04:05.000000Z",
+        "decision_proposal_ref": {
+          "branch_id": "main",
+          "decision_id": "decision-1",
+          "lineage_version": "1"
+        },
+        "schema_version": "sfx.scenario_approval_ref.v1",
+        "tenant_id": "tenant-1",
+        "work_artifact_version_ref": {
+          "work_artifact_id": "sfx:REF-1:admission-dossier",
+          "work_artifact_version_id": "sfx:REF-1:admission-dossier:v1"
+        },
+        "work_item_id": "work-1",
+        "workspace_id": "workspace-a"
+      },
+      "dossier_ref": {
+        "artifact_id": "sfx:REF-1:admission-dossier",
+        "canonical_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "schema_id": "sfx.scenario_admission_dossier.v1",
+        "version": 1
+      },
+      "scenario_id": "REF-1",
+      "schema_version": "sfx.dossier_export_request.v1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "edit_discovery",
+    "method": "POST",
+    "path": "/v1/sfx/edit_discovery?workspace=workspace-a",
+    "body": {
+      "open_questions": null,
+      "remove_facts": [],
+      "scenario_id": "inv",
+      "set_facts": {
+        "assume:1-1": "VAT is 8 percent"
+      },
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "intake_sources",
+    "method": "POST",
+    "path": "/v1/sfx/intake_sources?workspace=workspace-a",
+    "body": {
+      "mission_id": "batch-1",
+      "scenario_id": "inv",
+      "sources": [
+        {
+          "allowed_use_scope": "DISCOVERY_ONLY",
+          "content_base64": "aW52ZW50ZWQ=",
+          "data_classification": "SYNTHETIC_LAB",
+          "origin": "a.txt",
+          "retention_policy_ref": null,
+          "source_id": "a.txt",
+          "source_kind": "TEXT"
+        }
+      ],
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "lifecycle_read",
+    "method": "POST",
+    "path": "/v1/sfx/lifecycle_read?workspace=workspace-a",
+    "body": {
+      "scenario_id": "REF-1",
+      "schema_version": "sfx.lifecycle_query.v1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "list_approvals",
+    "method": "POST",
+    "path": "/v1/sfx/list_approvals?workspace=workspace-a",
+    "body": {
+      "after_binding_id": null,
+      "limit": 100,
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "list_approvals",
+    "method": "POST",
+    "path": "/v1/sfx/list_approvals?workspace=workspace-a",
+    "body": {
+      "after_binding_id": null,
+      "limit": 100,
+      "scenario_id": null,
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "list_artifacts",
+    "method": "POST",
+    "path": "/v1/sfx/list_artifacts?workspace=workspace-a",
+    "body": {
+      "after_artifact_id": null,
+      "limit": 50,
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "list_candidates",
+    "method": "POST",
+    "path": "/v1/sfx/list_candidates?workspace=workspace-a",
+    "body": {
+      "after_id": null,
+      "limit": 50,
+      "mission_id": "mission-1",
+      "scenario_id": "REF-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "list_comparisons",
+    "method": "POST",
+    "path": "/v1/sfx/list_comparisons?workspace=workspace-a",
+    "body": {
+      "after_id": null,
+      "limit": 50,
+      "mission_id": "mission-1",
+      "scenario_id": "REF-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "list_metric_declarations",
+    "method": "POST",
+    "path": "/v1/sfx/list_metric_declarations?workspace=workspace-a",
+    "body": {
+      "after_id": null,
+      "limit": 50,
+      "mission_id": "mission-1",
+      "scenario_id": "REF-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "list_missions",
+    "method": "POST",
+    "path": "/v1/sfx/list_missions?workspace=workspace-a",
+    "body": {
+      "after_id": null,
+      "limit": 50,
+      "scenario_id": "REF-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "list_pending_approvals",
+    "method": "POST",
+    "path": "/v1/sfx/list_pending_approvals?workspace=workspace-a",
+    "body": {
+      "after_scenario_id": null,
+      "limit": 100,
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "list_rejections",
+    "method": "POST",
+    "path": "/v1/sfx/list_rejections?workspace=workspace-a",
+    "body": {
+      "after_rejection_id": null,
+      "limit": 100,
+      "scenario_id": null,
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "list_sandbox_runs",
+    "method": "POST",
+    "path": "/v1/sfx/list_sandbox_runs?workspace=workspace-a",
+    "body": {
+      "after_id": null,
+      "limit": 1,
+      "scenario_id": "REF-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "list_scenarios",
+    "method": "POST",
+    "path": "/v1/sfx/list_scenarios?workspace=workspace-a",
+    "body": {
+      "after_scenario_id": null,
+      "limit": 50,
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "list_versions",
+    "method": "POST",
+    "path": "/v1/sfx/list_versions?workspace=workspace-a",
+    "body": {
+      "after_version": 0,
+      "artifact_id": "sfx:inv:specification",
+      "limit": 50,
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "mission_pause",
+    "method": "POST",
+    "path": "/v1/sfx/mission_pause?workspace=workspace-a",
+    "body": {
+      "mission_id": "mission-1",
+      "reason": "Checked by a person",
+      "scenario_id": "REF-1",
+      "schema_version": "sfx.mission_command.v1",
+      "work_item_id": "work-1"
+    }
+  },
+  {
+    "operation": "mission_resume",
+    "method": "POST",
+    "path": "/v1/sfx/mission_resume?workspace=workspace-a",
+    "body": {
+      "mission_id": "mission-1",
+      "reason": "Checked by a person",
+      "scenario_id": "REF-1",
+      "schema_version": "sfx.mission_command.v1",
+      "work_item_id": "work-1"
+    }
+  },
+  {
+    "operation": "mission_revoke_grant",
+    "method": "POST",
+    "path": "/v1/sfx/mission_revoke_grant?workspace=workspace-a",
+    "body": {
+      "mission_id": "mission-1",
+      "reason": "Checked by a person",
+      "scenario_id": "REF-1",
+      "schema_version": "sfx.mission_command.v1",
+      "work_item_id": "work-1"
+    }
+  },
+  {
+    "operation": "mission_status",
+    "method": "POST",
+    "path": "/v1/sfx/mission_status?workspace=workspace-a",
+    "body": {
+      "mission_id": "mission-1",
+      "reason": "Read by the Studio",
+      "scenario_id": "REF-1",
+      "schema_version": "sfx.mission_command.v1",
+      "work_item_id": "work-1"
+    }
+  },
+  {
+    "operation": "mission_stop",
+    "method": "POST",
+    "path": "/v1/sfx/mission_stop?workspace=workspace-a",
+    "body": {
+      "mission_id": "mission-1",
+      "reason": "Checked by a person",
+      "scenario_id": "REF-1",
+      "schema_version": "sfx.mission_command.v1",
+      "work_item_id": "work-1"
+    }
+  },
+  {
+    "operation": "open_scenario",
+    "method": "POST",
+    "path": "/v1/sfx/open_scenario?workspace=workspace-a",
+    "body": {
+      "business_objective": "Sorted",
+      "constraints": [],
+      "data_classification": "INTERNAL",
+      "domain": "finance",
+      "language": "en",
+      "problem_text_untrusted": "Sort invoices",
+      "scenario_id": "inv",
+      "stakeholders": [],
+      "success_criteria": [],
+      "work_item_id": "wi-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "preview_specification",
+    "method": "POST",
+    "path": "/v1/sfx/preview_specification?workspace=workspace-a",
+    "body": {
+      "edits": {
+        "title": "Match invoices"
+      },
+      "scenario_id": "inv",
+      "scenario_slug": "invoice_check",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "preview_specification",
+    "method": "POST",
+    "path": "/v1/sfx/preview_specification?workspace=workspace-a",
+    "body": {
+      "edits": null,
+      "scenario_id": "inv",
+      "scenario_slug": "invoice_check",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "read_approval_package",
+    "method": "POST",
+    "path": "/v1/sfx/read_approval_package?workspace=workspace-a",
+    "body": {
+      "scenario_id": "inv",
+      "version": 1,
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "read_comparison",
+    "method": "POST",
+    "path": "/v1/sfx/read_comparison?workspace=workspace-a",
+    "body": {
+      "comparison_id": "comparison-1",
+      "mission_id": "mission-1",
+      "scenario_id": "REF-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "read_evidence",
+    "method": "POST",
+    "path": "/v1/sfx/read_evidence?workspace=workspace-a",
+    "body": {
+      "evidence_ref": "sandbox-run:run-7",
+      "scenario_id": "REF-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "read_interview",
+    "method": "POST",
+    "path": "/v1/sfx/read_interview?workspace=workspace-a",
+    "body": {
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "read_rule_checks",
+    "method": "POST",
+    "path": "/v1/sfx/read_rule_checks?workspace=workspace-a",
+    "body": {
+      "run_id": "run-1",
+      "scenario_id": "REF-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "read_statement_sources",
+    "method": "POST",
+    "path": "/v1/sfx/read_statement_sources?workspace=workspace-a",
+    "body": {
+      "scenario_id": "inv",
+      "version": 1,
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "read_steps",
+    "method": "POST",
+    "path": "/v1/sfx/read_steps?workspace=workspace-a",
+    "body": {
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "read_steps",
+    "method": "POST",
+    "path": "/v1/sfx/read_steps?workspace=workspace-a",
+    "body": {
+      "scenario_id": null,
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "read_version",
+    "method": "POST",
+    "path": "/v1/sfx/read_version?workspace=workspace-a",
+    "body": {
+      "artifact_id": "sfx:inv:problem-statement",
+      "scenario_id": "inv",
+      "version": 1,
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "reject_blueprint",
+    "method": "POST",
+    "path": "/v1/sfx/reject_blueprint?workspace=workspace-a",
+    "body": {
+      "blueprint_ref": {
+        "artifact_id": "sfx:inv:blueprint",
+        "canonical_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "schema_id": "sfx.blueprint.v1",
+        "version": 1
+      },
+      "decision_proposal": null,
+      "reason": "Checked",
+      "reviewed_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "resume_session",
+    "method": "POST",
+    "path": "/v1/sfx/resume_session?workspace=workspace-a",
+    "body": {
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "run_job",
+    "method": "POST",
+    "path": "/v1/sfx/run_job?workspace=workspace-a",
+    "body": {
+      "job_id": "job-1",
+      "scenario_id": "REF-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "run_report",
+    "method": "POST",
+    "path": "/v1/sfx/run_report?workspace=workspace-a",
+    "body": {
+      "blueprint_ref": {
+        "artifact_id": "sfx:REF-1:blueprint",
+        "canonical_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "schema_id": "sfx.scenario_blueprint.v1",
+        "version": 1
+      },
+      "candidate_id": "candidate-1",
+      "mission_id": "mission-1",
+      "run_id": "run-1",
+      "scenario_id": "REF-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "run_sandbox",
+    "method": "POST",
+    "path": "/v1/sfx/run_sandbox?workspace=workspace-a",
+    "body": {
+      "job_id": "job-1",
+      "run_id": "run-20260102030405",
+      "scenario_id": "REF-1",
+      "test_plan_ref": {
+        "artifact_id": "sfx:REF-1:test-plan",
+        "canonical_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+        "schema_id": "sfx.scenario_test_plan.v1",
+        "version": 1
+      },
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "show_job",
+    "method": "POST",
+    "path": "/v1/sfx/show_job?workspace=workspace-a",
+    "body": {
+      "job_id": "job-1",
+      "scenario_id": "REF-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "show_verdict",
+    "method": "POST",
+    "path": "/v1/sfx/show_verdict?workspace=workspace-a",
+    "body": {
+      "candidate_id": "candidate-1",
+      "mission_id": "mission-1",
+      "run_id": "run-1",
+      "scenario_id": "REF-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "store_integration_plan",
+    "method": "POST",
+    "path": "/v1/sfx/store_integration_plan?workspace=workspace-a",
+    "body": {
+      "blueprint_ref": {
+        "artifact_id": "sfx:inv:blueprint",
+        "canonical_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "schema_id": "sfx.blueprint.v1",
+        "version": 1
+      },
+      "integrations": [
+        {
+          "adapter_ref": "mail-fixture",
+          "integration_id": "INT-001",
+          "kind": "FIXTURE_ADAPTER",
+          "network_egress": {
+            "allowlist": [],
+            "mode": "DENY_ALL"
+          },
+          "prod_q_required": false,
+          "secret_refs": [
+            {
+              "name": "mail_ref",
+              "secret_ref": "secretref:lab/mail"
+            }
+          ],
+          "settings": {}
+        }
+      ],
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "store_specification",
+    "method": "POST",
+    "path": "/v1/sfx/store_specification?workspace=workspace-a",
+    "body": {
+      "edits": {
+        "business_rules": [
+          {
+            "deterministic": true,
+            "rule_id": "BR-001",
+            "statement": "Unknown supplier goes to a person"
+          }
+        ],
+        "title": "Match invoices"
+      },
+      "scenario_id": "inv",
+      "scenario_slug": "invoice_check",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "value_estimate",
+    "method": "POST",
+    "path": "/v1/sfx/value_estimate?workspace=workspace-a",
+    "body": {
+      "automated_share_bp": {
+        "reference": "team-lead",
+        "source": "ESTIMATED",
+        "value": 100
+      },
+      "cases_per_month": {
+        "reference": "team-lead",
+        "source": "ESTIMATED",
+        "value": 100
+      },
+      "cost_per_hour": {
+        "currency": "EUR",
+        "reference": "team-lead",
+        "source": "ESTIMATED",
+        "value": 100
+      },
+      "manual_minutes_per_case": {
+        "reference": "team-lead",
+        "source": "ESTIMATED",
+        "value": 100
+      },
+      "one_off_cost": {
+        "currency": "EUR",
+        "reference": "team-lead",
+        "source": "ESTIMATED",
+        "value": 100
+      },
+      "requested_at": "2026-01-02T03:04:05.000000Z",
+      "run_cost_per_case": {
+        "currency": "EUR",
+        "reference": "team-lead",
+        "source": "ESTIMATED",
+        "value": 100
+      },
+      "runs": [
+        {
+          "candidate_id": "candidate-1",
+          "mission_id": "mission-1",
+          "run_report_ref": {
+            "artifact_id": "sfx:REF-1:run-report",
+            "canonical_digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+            "schema_id": "sfx.test.v1",
+            "version": 1
+          }
+        }
+      ],
+      "scenario_id": "REF-1",
+      "schema_version": "sfx.scenario_value_request.v1",
+      "workspace_id": "workspace-a"
+    }
+  }
+]

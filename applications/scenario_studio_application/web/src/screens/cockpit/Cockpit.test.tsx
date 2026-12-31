@@ -261,6 +261,33 @@ describe("what the page shows", () => {
     expect(second.textContent).toMatch(/Run time: not recorded.*Total cost, smallest unit: not recorded/);
   });
 
+  test("a champion the newest comparison ruled out is not shown as a good champion", async () => {
+    open({
+      list_comparisons: () => ({
+        scenario_id: "REF-1",
+        comparisons: [
+          {
+            comparison_id: "comparison-1",
+            compared_at: "2026-01-02T04:00:00.000000Z",
+            compared_by: person,
+            decision: "CHAMPION_KEPT",
+          } as Schemas["ComparisonSummary"],
+        ],
+        next_after_id: null,
+      }),
+      read_comparison: () => ({
+        scenario_id: "REF-1",
+        comparison: { candidates: [] },
+        report: { findings: [{ candidate_id: "candidate-7", status: "DISQUALIFIED", reasons: [] }] },
+      }),
+    });
+    await loaded();
+    const table = screen.getByRole("table", { name: "Candidates of this mission" });
+    const chip = within(table).getByText("Champion - ruled out");
+    expect(chip.closest(".tone-danger")).toBeTruthy();
+    expect(within(table).queryByText("Champion")).toBeNull();
+  });
+
   test("the hypothesis and the counters of the iteration are shown, a missing counter is not zero", async () => {
     open({
       list_candidates: () => ({

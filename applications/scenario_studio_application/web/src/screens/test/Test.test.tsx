@@ -1,5 +1,5 @@
-import { screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import type { Schemas } from "../shared/api";
 import {
   click,
@@ -171,5 +171,28 @@ describe("Sandbox tests", () => {
     );
     expect(screen.queryByText(/all exceptions/i)).toBeNull();
     expect(document.querySelectorAll(".tone-ok .chip, .chip.tone-ok")).toHaveLength(1);
+  });
+});
+
+describe("The ID of a new sandbox run", () => {
+  it("is the same on a second attempt after a lost answer, although time has passed", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-01-02T03:04:05Z"));
+    const calls = renderSignedIn(<Test scenarioId="REF-1" />, {
+      ...store(records),
+      run_sandbox: () => refuse("sfx.port.unavailable", "Not reachable.", 503),
+    });
+    await screen.findByText("Not tested yet.");
+
+    click("Run sandbox tests");
+    // Time passes while the answer is awaited, so the next render proposes another ID.
+    vi.setSystemTime(new Date("2026-01-02T03:09:05Z"));
+    await screen.findByRole("alert");
+    click("Run sandbox tests");
+    await waitFor(() => expect(calls.filter((call) => call.operation === "run_sandbox")).toHaveLength(2));
+    vi.useRealTimers();
+
+    const sent = calls.filter((call) => call.operation === "run_sandbox").map((call) => call.body["run_id"]);
+    expect(sent).toEqual(["run-20260102030405", "run-20260102030405"]);
   });
 });

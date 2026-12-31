@@ -1,0 +1,512 @@
+// Web parity (SFS-W4-02 PC-4): every operation the web sends, captured from the real screens.
+// The fixture is replayed by `tests/parity/test_pc4_web.py`; update it with `vitest run -u`.
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import schema from "../api/schema.gen.ts?raw";
+import { open, discovery, ref, scenarioHost, summary } from "../screens/common-c/testing/host";
+import { digest, installDom, recordedRun, store, typeRunIds } from "../screens/testHarness";
+
+installDom();
+vi.setConfig({ testTimeout: 60_000 });
+
+const WORKSPACE = "workspace-a";
+
+interface Sent {
+  operation: string;
+  method: string;
+  path: string;
+  body: unknown;
+}
+
+type Handlers = Record<string, (body: Record<string, unknown>) => unknown>;
+
+const captured: Sent[] = [];
+let handlers: Handlers = {};
+
+const sorted = (value: unknown): unknown => {
+  if (Array.isArray(value)) {
+    return value.map(sorted);
+  }
+  if (typeof value === "object" && value !== null) {
+    const record = value as Record<string, unknown>;
+    return Object.fromEntries(Object.keys(record).sort().map((key) => [key, sorted(record[key])]));
+  }
+  return value;
+};
+
+/** Member names at every depth: two requests of one shape are one entry. */
+const shape = (value: unknown): unknown => {
+  if (Array.isArray(value)) {
+    return value.map(shape);
+  }
+  if (typeof value === "object" && value !== null) {
+    return Object.entries(value).map(([key, item]) => [key, shape(item)]);
+  }
+  return value === null ? null : typeof value;
+};
+
+beforeAll(() => {
+  // Generated IDs and request times are part of the bodies, so the clock stands still.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-01-02T03:04:05Z"));
+});
+afterAll(() => vi.useRealTimers());
+
+/** One screen over a fake host; a read without a handler is refused, the request is captured all the same. */
+function visit(path: string, host: object) {
+  cleanup();
+  handlers = host as Handlers;
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    const [pathname = ""] = url.split("?");
+    const operation = pathname.split("/").at(-1) ?? "";
+    const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+    captured.push({ operation, method: init.method ?? "GET", path: url, body: sorted(body) });
+    const handler = handlers[operation];
+    if (!handler) {
+      return Response.json({ "sfx.error": { code: "sfx.test.unexpected", message: operation } }, { status: 500 });
+    }
+    return Response.json({
+      operation_id: operation,
+      schema_id: "sfx.test.v1",
+      canonical_digest: digest("9"),
+      record: handler(body),
+    });
+  });
+  open(path, WORKSPACE);
+}
+
+const sent = (operation: string) =>
+  waitFor(() => expect(captured.map((item) => item.operation)).toContain(operation), { timeout: 5000 });
+
+const onPage = () => `\nPage: ${document.body.textContent?.slice(0, 1500)}`;
+
+/** A button by its text; the level mark beside some buttons is part of the accessible name. */
+async function press(text: string | RegExp) {
+  const name = typeof text === "string" ? new RegExp(`^${text.replace(/[()]/g, "\\$&")}( ?L\\d)?$`) : text;
+  const button = await screen.findByRole("button", { name }, { timeout: 5000 }).catch((error) => {
+    throw new Error(`no button ${String(name)}${onPage()}`, { cause: error });
+  });
+  await waitFor(() => expect(button.getAttribute("aria-disabled"), `${String(name)} is disabled`).not.toBe("true"), { timeout: 5000 });
+  fireEvent.click(button);
+}
+
+async function fill(label: string | RegExp, value: string) {
+  fireEvent.change(await screen.findByLabelText(label, {}, { timeout: 5000 }), { target: { value } });
+}
+
+const anna = { actor_kind: "HUMAN", principal_id: "anna" };
+
+describe("the requests of the web", () => {
+  it("opens a scenario and describes the problem", async () => {
+    visit("/new", scenarioHost(["problem-statement"]));
+    await fill("Scenario ID", "inv");
+    await fill("The business problem", "Sort invoices");
+    await fill("What should be achieved", "Sorted");
+    await fill("Business area", "finance");
+    await fill("Work item ID", "wi-1");
+    await press("Open the scenario");
+    await sent("open_scenario");
+
+    visit("/", scenarioHost());
+    await sent("list_scenarios");
+    visit("/scenarios/inv", scenarioHost());
+    await sent("resume_session");
+    visit("/help", { read_steps: () => ({ steps: [] }) });
+    await sent("read_steps");
+    visit("/catalog", { catalog_list: () => ({ entries: [] }) });
+    await sent("catalog_list");
+
+    visit("/scenarios/inv/describe", scenarioHost(undefined, { intake_sources: () => ({ sources: [] }) }));
+    const file = new File(["invented"], "a.txt", { type: "text/plain" });
+    // jsdom has no File.arrayBuffer; browsers do.
+    Object.assign(file, { arrayBuffer: async () => new TextEncoder().encode("invented").buffer });
+    fireEvent.change(await screen.findByLabelText("Document file"), { target: { files: [file] } });
+    await fill("Upload batch ID", "batch-1");
+    fireEvent.click(screen.getByRole("checkbox"));
+    await press("Upload");
+    await sent("intake_sources");
+  });
+
+  it("interviews, understands and configures", async () => {
+    const draft = { list_scenarios: () => ({ scenarios: [{ ...summary, state: "DRAFT" }], next_after_scenario_id: null }) };
+    const turn = () => ({ discovery, next_question_id: null, next_question_text: null });
+    visit("/scenarios/inv/discover", scenarioHost(["problem-statement"], { ...draft, discovery_turn: turn }));
+    await press("Start the interview");
+    await sent("discovery_turn");
+
+    visit(
+      "/scenarios/inv/discover",
+      scenarioHost(["problem-statement", "discovery"], {
+        ...draft,
+        read_interview: () => ({
+          scenario_id: "inv",
+          discovery_ref: ref("discovery", 2, "b"),
+          completeness_bp: 6250,
+          next_question_id: "q.actors",
+          next_question_text: "Who takes part?",
+          open_questions: [],
+          open_assumptions: discovery.inferred_facts,
+        }),
+        discovery_turn: turn,
+      }),
+    );
+    await press(/This is right/);
+    await sent("confirm_assumption");
+    await fill("Or write what is right", "VAT is 8 percent");
+    await press("Save the correction");
+    await sent("edit_discovery");
+    await fill("Your answer", "Accountant");
+    await press("Store answer");
+
+    visit("/scenarios/inv/understand", scenarioHost(["problem-statement", "discovery"]));
+    await fill("Short technical name", "invoice_check");
+    await press("Preview before saving");
+    await sent("preview_specification");
+
+    visit("/scenarios/inv/understand", scenarioHost(undefined));
+    await press(/^Confirm as it stands \(Unknown supplier/);
+    await sent("confirm_statement");
+
+    visit("/scenarios/inv/understand", scenarioHost(undefined));
+    await press("This is wrong (Rules 1)");
+    await fill("Rule", "Unknown supplier goes to a person");
+    await press("Save correction");
+    await sent("store_specification");
+
+    visit("/scenarios/inv/configure", scenarioHost(undefined));
+    await press("Save connections");
+    await sent("store_integration_plan");
+  });
+
+  it("approves and rejects a design", async () => {
+    const version = { ...ref("blueprint", 1, "e") };
+    const pack = {
+      approvals: [],
+      artifact_ref: version,
+      author: anna,
+      authority_level: "L2",
+      automatic_decision_points: [],
+      business_rules: [],
+      contributors: [anna],
+      integration_plan: null,
+      last_verdict: null,
+      previous_approved_ref: version,
+      previous_run: null,
+      rejection: null,
+      required_integrations: [],
+      rule_checks: [],
+      scenario_id: "inv",
+      status: "CURRENT",
+      test_plan: null,
+      unconfirmed_statements: [],
+      unconfirmed_facts: [],
+      unconfirmed_turns: [],
+    };
+    const host = () =>
+      scenarioHost(undefined, {
+        list_pending_approvals: () => ({ workspace_id: WORKSPACE, pending: [], next_after_scenario_id: null }),
+        list_approvals: () => ({ workspace_id: WORKSPACE, approvals: [], next_after_binding_id: null }),
+        list_rejections: () => ({ workspace_id: WORKSPACE, rejections: [], next_after_rejection_id: null }),
+        read_approval_package: () => pack,
+        diff_blueprint: () => ({ changes: [] }),
+      });
+    visit("/approvals", host());
+    await sent("list_rejections");
+    await sent("list_approvals");
+    for (const [button, confirm, operation] of [
+      ["Approve this version", "Confirm approval", "approve_blueprint"],
+      ["Reject this version", "Confirm rejection", "reject_blueprint"],
+    ] as const) {
+      visit("/approvals/inv/v/1", host());
+      await fill("Reason (required)", "Checked");
+      await press(button);
+      await press(confirm);
+      await sent(operation);
+    }
+  });
+
+  const job = {
+    artifact_id: "sfx:REF-1:engineering-job:job-1",
+    created_at: "2026-01-02T03:04:05Z",
+    attempt: 1,
+    max_attempts: 3,
+    mode: "DETERMINISTIC_SCAFFOLD",
+    job_state: "PENDING",
+    failure: null,
+    output: {
+      package: { package_id: "ref1", package_version: "1.0.0", package_checksum: digest("7") },
+      generated_tree_digest: digest("8"),
+    },
+    sef_job_ref: null,
+    handoff_request_ref: { schema_id: "h", artifact_id: "sfx:REF-1:handoff", version: 1, canonical_digest: digest("4") },
+  };
+  const blueprint = {
+    artifact_id: "sfx:REF-1:blueprint",
+    canonical_digest: digest("6"),
+    schema_version: "sfx.scenario_blueprint.v1",
+    version: 1,
+  };
+  const testPlan = {
+    artifact_id: "sfx:REF-1:test-plan",
+    canonical_digest: digest("5"),
+    schema_version: "sfx.scenario_test_plan.v1",
+    version: 1,
+    test_cases: [{ test_id: "T1", kind: "POSITIVE", description: "A normal invoice", expected_outcome: "Routed" }],
+  };
+  const scenarioD = (extra: object = {}) => ({
+    ...store({
+      "sfx:REF-1:blueprint": blueprint,
+      "sfx:REF-1:test-plan": testPlan,
+      "sfx:REF-1:engineering-job:job-1": job,
+    }),
+    list_scenarios: () => ({
+      workspace_id: WORKSPACE,
+      scenarios: [{ ...summary, scenario_id: "REF-1" }],
+      next_after_scenario_id: null,
+    }),
+    list_sandbox_runs: () => ({ scenario_id: "REF-1", runs: [recordedRun({ run_id: "run-1" })], unfinished: [], next_after_id: null }),
+    run_report: () => ({ artifact_id: "sfx:REF-1:run-report", version: 1, evidence_refs: [] }),
+    ...extra,
+  });
+
+  it("builds, tests, runs and presents", async () => {
+    visit("/scenarios/REF-1/build", scenarioD({ show_job: () => job }));
+    await press("Run this job");
+    await sent("run_job");
+    await press("Run security checks");
+    await sent("check_safety");
+
+    visit("/scenarios/REF-1/test", scenarioD());
+    await press("Run sandbox tests");
+    await sent("run_sandbox");
+
+    visit("/scenarios/REF-1/test", scenarioD());
+    await screen.findByLabelText("Mission ID", {}, { timeout: 5000 });
+    typeRunIds();
+    await press("Read the business result");
+    await sent("show_verdict");
+    await sent("read_rule_checks");
+
+    visit("/scenarios/REF-1/present", scenarioD());
+    await screen.findByLabelText("Mission ID", {}, { timeout: 5000 });
+    typeRunIds();
+    for (const [label, value] of [
+      ["Number", "100"],
+      ["How it is known", "ESTIMATED"],
+      ["Where it comes from", "team-lead"],
+    ] as const) {
+      for (const control of screen.getAllByLabelText(label)) {
+        fireEvent.change(control, { target: { value } });
+      }
+    }
+    await fill(/^Currency/, "EUR");
+    await press("Record the value estimate");
+    await sent("value_estimate");
+    await sent("read_evidence");
+  });
+
+  it("improves, assembles the dossier and reads the record", async () => {
+    visit("/scenarios/inv/improve", {
+      ...scenarioHost(),
+      list_approvals: () => ({ approvals: [], next_after_binding_id: null }),
+      list_versions: () => ({
+        versions: [1, 2].map((version) => ({
+          artifact_ref: ref("specification", version, String(version)),
+          approval_binding_refs: [],
+          created_at: "2026-01-02T03:04:05.000000Z",
+          created_by: anna,
+        })),
+        next_after_version: null,
+      }),
+      compare_versions: () => ({ from_ref: ref("specification", 1, "1"), to_ref: ref("specification", 2, "2"), changes: [] }),
+    });
+    await press("Compare the specification versions");
+    await sent("compare_versions");
+
+    const dossier = {
+      artifact_id: "sfx:REF-1:admission-dossier",
+      canonical_digest: digest("d"),
+      schema_version: "sfx.scenario_admission_dossier.v1",
+      tenant_id: "tenant-1",
+      version: 1,
+      is_admission: false,
+      canonical_artifacts: [],
+      security_gate_results: [],
+      known_limitations: ["Synthetic data only"],
+      required_integrations_for_prod_q: [],
+    };
+    const reads = store({ "sfx:REF-1:admission-dossier": null });
+    const assembled = {
+      ...reads,
+      read_version: (body: Record<string, unknown>) =>
+        body["artifact_id"] === dossier.artifact_id ? dossier : reads.read_version?.(body as never),
+      // The record the service answers with; the export request passes it on whole.
+      approve_dossier_export: () => ({
+        schema_version: "sfx.scenario_approval_ref.v1",
+        canonical_digest: digest("a"),
+        tenant_id: "tenant-1",
+        workspace_id: WORKSPACE,
+        work_item_id: "work-1",
+        binding_id: "b-1",
+        approval_kind: "DOSSIER_EXPORT",
+        work_artifact_version_ref: {
+          work_artifact_id: dossier.artifact_id,
+          work_artifact_version_id: `${dossier.artifact_id}:v1`,
+        },
+        approved_artifact_digest: dossier.canonical_digest,
+        decision_proposal_ref: { decision_id: "decision-1", lineage_version: "1", branch_id: "main" },
+        approver: anna,
+        created_at: "2026-01-02T03:04:05.000000Z",
+      }),
+      dossier_export: () => ({}),
+      dossier_assemble: () => ({ dossier: null, missing: [] }),
+    };
+    visit("/scenarios/REF-1/dossier", assembled);
+    await press("Assemble");
+    await sent("dossier_assemble");
+
+    visit("/scenarios/REF-1/dossier", assembled);
+    await press("Approve and export");
+    await fill("Reason", "All checks are recorded.");
+    fireEvent.click(screen.getByRole("checkbox"));
+    await press("Approve version 1");
+    await sent("dossier_export");
+
+    visit("/scenarios/REF-1/timeline", scenarioD());
+    await sent("lifecycle_read");
+  });
+
+  it("runs the mission cockpit", async () => {
+    const mission = {
+      mission_id: "mission-1",
+      execution_mode: "MANUAL",
+      phase: "ITERATING",
+      candidate_phase: "EVALUATED",
+      champion_candidate_id: "candidate-1",
+      blueprint_version: 1,
+      job_id: null,
+      goal_digest: digest("2"),
+      created_at: "2026-01-02T03:00:00.000000Z",
+      updated_at: "2026-01-02T03:00:00.000000Z",
+    };
+    const status = { mission_id: "mission-1", state: "ACTIVE", stop_code: null, reason: null, interventions: [] };
+    const comparison = {
+      comparison_id: "comparison-1",
+      compared_at: "2026-01-02T03:00:00.000000Z",
+      compared_by: anna,
+      decision: "CHAMPION_KEPT",
+    };
+    const host = () =>
+      scenarioD({
+        list_missions: () => ({ scenario_id: "REF-1", missions: [mission], next_after_id: null }),
+        list_candidates: () => ({ scenario_id: "REF-1", candidates: [], next_after_id: null }),
+        mission_status: () => status,
+        autonomy_read: () => ({
+          uses: [],
+          state: "ACTIVE",
+          recorded_at: "2026-01-02T03:00:00.000000Z",
+          recorded_by: anna,
+          expires_at: "2026-01-02T07:00:00.000000Z",
+          revoked_at: null,
+          envelope: {
+            goal_digest: digest("2"),
+            max_iterations: 3,
+            max_parallel_candidates: 1,
+            cost_budget: { currency: "PLN", max_amount: 100 },
+            mission_deadline: "2026-01-02T11:00:00.000000Z",
+            allowed_effect_classes: ["SANDBOX_RUN"],
+          },
+        }),
+        autonomy_status: () => ({ state: "ACTIVE", consumption_known: false, envelope_digest: digest("4"), activated: false, at: "2026-01-02T05:00:00.000000Z" }),
+        list_metric_declarations: () => ({ scenario_id: "REF-1", declarations: [], next_after_id: null }),
+        list_comparisons: () => ({ scenario_id: "REF-1", comparisons: [comparison], next_after_id: null }),
+        read_comparison: () => ({ comparison: { candidates: [] }, report: { comparison_id: "comparison-1", canonical_digest: digest("c"), findings: [], not_evaluated: [] } }),
+      });
+    visit("/scenarios/REF-1/mission", host());
+    for (const [name, confirm, operation] of [
+      ["Pause the mission", "Yes, pause it", "mission_pause"],
+      ["Stop the mission", "Yes, stop it for good", "mission_stop"],
+      ["Withdraw the grant", "Yes, withdraw the grant", "mission_revoke_grant"],
+      ["Ask to resume the mission", "Send the request", "mission_resume"],
+    ] as const) {
+      await fill(`Reason (required): ${name.toLowerCase()}`, "Checked by a person");
+      await press(name);
+      await press(confirm);
+      await sent(operation);
+    }
+    await fill("Measure", "runtime_ms_p50");
+    await fill("Direction", "LOWER_IS_BETTER");
+    await fill("Threshold", "900");
+    await press("Add the measure");
+    await press("Declare the measures");
+    await press("Yes, declare them for good");
+    await sent("declare_metrics");
+
+    // Comparing needs a declared measure and evaluated candidates.
+    const rule = { metric: "runtime_ms_p50", direction: "LOWER_IS_BETTER", threshold: 900 };
+    const candidate = (id: string) => ({
+      candidate_id: id,
+      candidate_revision: 1,
+      mission_id: "mission-1",
+      phase: "EVALUATED",
+      blueprint_version: 1,
+      created_at: "2026-01-02T03:00:00.000000Z",
+    });
+    visit("/scenarios/REF-1/mission", {
+      ...host(),
+      list_candidates: () => ({
+        scenario_id: "REF-1",
+        candidates: [candidate("candidate-1"), candidate("candidate-2")],
+        next_after_id: null,
+      }),
+      list_metric_declarations: () => ({
+        scenario_id: "REF-1",
+        declarations: [
+          {
+            mission_id: "mission-1",
+            declaration_ref: ref("metric-declaration", 1, "e"),
+            declaration_digest: digest("d"),
+            rules: [rule],
+            declared_at: "2026-01-02T03:00:00.000000Z",
+            declared_by: anna,
+            confirmed: true,
+          },
+        ],
+        next_after_id: null,
+      }),
+    });
+    await press("Compare the evaluated candidates");
+    await press("Yes, compare and record");
+    await sent("compare_candidates");
+    await press(/^Show/);
+    await sent("read_comparison");
+  });
+});
+
+describe("the captured requests", () => {
+  const operations = [...schema.matchAll(/^ {4}"\/v1\/sfx\/([a-z_]+)": \{/gm)].map((match) => match[1] as string);
+  const sources = import.meta.glob<string>(
+    ["../**/*.{ts,tsx}", "!../**/*.test.{ts,tsx}", "!../**/testing/**", "!../**/testHarness.tsx", "!../api/schema.gen.ts"],
+    { query: "?raw", import: "default", eager: true },
+  );
+
+  it("cover every operation the sources of the web name", () => {
+    const code = Object.values(sources).join("\n");
+    const named = operations.filter((name) => code.includes(`"${name}"`)).sort();
+    expect([...new Set(captured.map((item) => item.operation))].sort()).toEqual(named);
+  });
+
+  it("are the committed ones", async () => {
+    const entries = new Map<string, Sent>();
+    for (const item of captured) {
+      const key = `${item.operation} ${JSON.stringify(shape(item.body))}`;
+      if (!entries.has(key)) {
+        entries.set(key, item);
+      }
+    }
+    const fixture = [...entries.keys()].sort().map((key) => entries.get(key));
+    await expect(`${JSON.stringify(fixture, null, 2)}\n`).toMatchFileSnapshot(
+      "../../../tests/parity/web_requests.json",
+    );
+  });
+});

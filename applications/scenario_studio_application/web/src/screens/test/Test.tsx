@@ -335,6 +335,8 @@ export function Test({ scenarioId }: { scenarioId: string }) {
                 }
                 onClick={() =>
                   runAction.run(async () => {
+                    // Kept before the send: a retry after a lost answer names the same run.
+                    setNewRunId(newRunId);
                     // Read again after a refusal too: another door may have started the run.
                     const { record } = await scope.client
                       .call("run_sandbox", runBody(scope, plan as Plan, chosen, newRunId), options)

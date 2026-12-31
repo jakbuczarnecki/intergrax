@@ -55,7 +55,11 @@ export function Iterations({
             cell: (row) => (
               <>
                 {when(row.created_at)}, revision {row.candidate_revision}{" "}
-                {row.candidate_id === champion ? <StatusChip tone="ok" label="Champion" /> : null}
+                {row.candidate_id !== champion ? null : progress.championRuledOut ? (
+                  <StatusChip tone="danger" label="Champion - ruled out" />
+                ) : (
+                  <StatusChip tone="ok" label="Champion" />
+                )}
                 <br />
                 <code className="muted">{row.candidate_id}</code>
               </>

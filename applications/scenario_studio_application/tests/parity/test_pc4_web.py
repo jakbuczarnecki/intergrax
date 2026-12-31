@@ -1,0 +1,196 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""PC-4, web parity: every request the web sends, replayed through the Studio API and MCP.
+
+``web_requests.json`` is written by ``web/src/parity/webRequests.test.tsx`` from the real
+screens and fails there when the web sends something else. Each request runs in the world of
+its operation: the web's members and shapes are kept, and only the values that name a record
+of a world are taken from it.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+from agents.scenario_factory.services.operations import SERVICE_CATALOG
+
+from scenario_studio_application.serving.api_v1 import route_path
+from scenario_studio_application.tests.parity import worlds
+from scenario_studio_application.tests.parity.doors import DOORS
+from scenario_studio_application.tests.support import principal
+
+pytestmark = pytest.mark.unit
+
+_REQUESTS: list[dict[str, Any]] = json.loads(
+    (Path(__file__).with_name("web_requests.json")).read_text(encoding="utf-8")
+)
+
+_NO_SCREEN = "no screen of the web offers it"
+#: Operations of the service the web never sends, each with its reason.
+NOT_SENT: dict[str, str] = {
+    **{
+        f"sfx.{name}": "a core artifact operation of the command line and IDEs"
+        for name in ("validate", "show", "canonicalize")
+    },
+    **{
+        f"sfx.{name}": "a step of the engineering pipeline, run from the command line, an IDE or an agent"
+        for name in (
+            "certify_sandbox",
+            "evaluate_run",
+            "plan_tests",
+            "prepare_engineering_draft",
+            "record_iteration",
+            "record_qualification",
+            "store_blueprint",
+            "store_mission",
+            "submit_agentic_handoff",
+            "submit_delegated",
+            "submit_engineering",
+            "value_handoff",
+            "verify_delivery",
+        )
+    },
+    "sfx.autonomy_record": "a grant is proposed by an agent; the web only reads and withdraws it",
+    "sfx.autonomy_revoke": "the web withdraws a grant with sfx.mission_revoke_grant",
+    "sfx.open_session": "the web saves no session; it only resumes one",
+    "sfx.save_session": "the web saves no session; it only resumes one",
+    "sfx.catalog_lookup": _NO_SCREEN,
+    "sfx.scenario_clone": _NO_SCREEN,
+}
+
+#: Replays the service refuses in these worlds, on both doors alike; the set must not grow silently.
+#: Resume: the mission of the world is active, and the service resumes only a paused one.
+REFUSED: frozenset[str] = frozenset({"sfx.mission_resume"})
+
+#: Members whose value names a record, so it belongs to the world and not to the screen.
+_IDENTITY = frozenset(
+    {
+        "artifact_id",
+        "entry_id",
+        "evidence_ref",
+        "list_name",
+        "version",
+        "from_version",
+        "to_version",
+    }
+)
+
+
+def _is_identity(name: str) -> bool:
+    return name in _IDENTITY or name.endswith(("_id", "_digest", "_ref"))
+
+
+def _named(sent: Any, world: Any) -> Any:
+    """``sent`` with the values of ``world``: the same members, the same JSON types."""
+    if isinstance(sent, dict):
+        if not isinstance(world, dict):
+            return sent
+        return {key: _value(key, item, world.get(key)) for key, item in sent.items()}
+    if isinstance(sent, list) and isinstance(world, list):
+        return [_named(item, world[i]) if i < len(world) else item for i, item in enumerate(sent)]
+    return sent
+
+
+def _value(name: str, sent: Any, world: Any) -> Any:
+    if isinstance(sent, (dict, list)):
+        return _named(sent, world)
+    if sent is None or world is None or type(sent) is not type(world):
+        return sent
+    return world if _is_identity(name) else sent
+
+
+def _members(value: Any) -> Any:
+    """Member names at every depth."""
+    if isinstance(value, dict):
+        return {key: _members(item) for key, item in value.items()}
+    return type(value).__name__
+
+
+def _body(entry: dict[str, Any], command: dict[str, Any], state: dict[str, Any]) -> dict[str, Any]:
+    sent = entry["body"]
+    body: dict[str, Any] = _named(sent, command)
+    if "approval" in sent:
+        # The web passes on the record the approval answered with, so the whole record is the world's.
+        assert _members(sent["approval"]) == _members(command["approval"])
+        body["approval"] = command["approval"]
+    if sent.get("set_facts"):
+        [text] = sent["set_facts"].values()
+        body["set_facts"] = {state["fact_id"]: text}
+    if sent.get("action") == "ANSWER":
+        body["question_id"] = state["question_id"]
+    return body
+
+
+def _world(entry: dict[str, Any], operation_id: str) -> tuple[str, str]:
+    """The world of the operation and the extra step a variant of its request needs."""
+    body = entry["body"]
+    if operation_id == "sfx.discovery_turn" and body["action"] == "ANSWER":
+        return operation_id, "interview"
+    if operation_id == "sfx.edit_discovery" and body["set_facts"]:
+        return "sfx.confirm_assumption", ""
+    return operation_id, ""
+
+
+def _replay(door: str, entry: dict[str, Any], root: Path) -> tuple[Any, Any, list[worlds.Transition]]:
+    root.mkdir()
+    operation_id = f"sfx.{entry['operation']}"
+    seed, step = _world(entry, operation_id)
+    world = worlds.WORLDS[seed](root)
+    caller = principal(tenant_id=world.tenant_id, user_id=world.user_id)
+
+    def call(target: str, command: dict[str, Any]) -> dict[str, Any]:
+        content = json.dumps(command).encode("utf-8")
+        return DOORS[door](world.layer, target, content, caller, workspace=world.workspace_id)
+
+    def invoke(target: str, command: dict[str, Any]) -> dict[str, Any]:
+        answer = call(target, command)
+        assert "sfx.error" not in answer, answer
+        return answer
+
+    try:
+        command = world.prepare(invoke, door)
+        state: dict[str, Any] = {"fact_id": command.get("fact_id")}
+        if step == "interview":
+            view = invoke(operation_id, command)["record"]
+            state["question_id"] = view["next_question_id"]
+        before = set(world.transitions())
+        answer = call(operation_id, _body(entry, command, state))
+        added = [item for item in world.transitions() if item not in before]
+        return answer, world.stored(), added
+    finally:
+        world.close()
+
+
+def _label(index: int) -> str:
+    return f"{_REQUESTS[index]['operation']}-{index}"
+
+
+def test_every_operation_is_sent_by_the_web_or_listed_with_a_reason() -> None:
+    sent = {f"sfx.{entry['operation']}" for entry in _REQUESTS}
+    known = {item.operation_id for item in SERVICE_CATALOG.operations}
+
+    assert not sent & set(NOT_SENT)
+    assert sent | set(NOT_SENT) == known
+
+
+@pytest.mark.parametrize("index", range(len(_REQUESTS)), ids=_label)
+def test_a_web_request_has_the_same_effects_through_the_api_and_mcp(index: int, tmp_path: Path) -> None:
+    entry = _REQUESTS[index]
+    operation_id = f"sfx.{entry['operation']}"
+    workspace = entry["body"]["workspace_id"] if "workspace_id" in entry["body"] else "workspace-a"
+    assert entry["method"] == "POST"
+    assert entry["path"] == f"{route_path(operation_id)}?workspace={workspace}"
+
+    studio_answer, studio_stored, studio_moves = _replay("STUDIO", entry, tmp_path / "studio")
+    mcp_answer, mcp_stored, mcp_moves = _replay("MCP", entry, tmp_path / "mcp")
+
+    assert ("sfx.error" in studio_answer) == (operation_id in REFUSED), studio_answer
+    if operation_id in worlds.DOOR_STAMPED:
+        assert worlds.without_door(studio_answer) == worlds.without_door(mcp_answer)
+    else:
+        assert studio_answer == mcp_answer
+    assert studio_stored == mcp_stored
+    assert studio_moves == mcp_moves
