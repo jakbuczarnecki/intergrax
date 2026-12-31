@@ -9,7 +9,7 @@ import { useDraft } from "../common-c/drafts";
 import { useAction, useScope } from "../shared/hooks";
 import { ActionFeedback, Code, NotAvailable, ScreenFrame } from "../shared/parts";
 import { EvidenceLinks } from "../shared/record";
-import { RunChooser, useRunIds } from "../shared/runIds";
+import { ForRun, type OfRun, RunChooser, useRunIds } from "../shared/runIds";
 import { makeRunReport } from "../shared/runReport";
 import { words } from "../shared/words";
 
@@ -98,7 +98,11 @@ export function Present({ scenarioId }: { scenarioId: string }) {
   const [sent, setSent] = useDraft<{ content: string; at: string } | null>(`value sent ${scenarioId}`, null, {
     unsaved: false,
   });
-  const [result, setResult] = useState<{ report: ValueReport; evidence: string[] }>();
+  const [result, setResult] = useState<
+    OfRun<{ report: ValueReport; evidence: string[]; entries: typeof entries; currency: string }>
+  >();
+  // An estimate rests on the numbers it was made from, not on the ones typed since.
+  const outdated = result && (result.record.entries !== entries || result.record.currency !== currency);
   const action = useAction();
 
   function estimate() {
@@ -138,7 +142,7 @@ export function Present({ scenarioId }: { scenarioId: string }) {
         { ...request, requested_at: at },
         { workspace: scope.workspace },
       );
-      setResult({ report: record, evidence: run.report.evidence_refs });
+      setResult({ ids, record: { report: record, evidence: run.report.evidence_refs, entries, currency } });
       return "Value report recorded and shown below.";
     });
   }
@@ -184,7 +188,15 @@ export function Present({ scenarioId }: { scenarioId: string }) {
         Record the value estimate
       </Button>
       <ActionFeedback action={action} />
-      {result ? <Estimate scenarioId={scenarioId} {...result} /> : <p>No value report is loaded.</p>}
+      {outdated ? <p>A number was changed after the last estimate, so that estimate is not shown.</p> : null}
+      <ForRun
+        held={outdated ? undefined : result}
+        ids={ids}
+        what="value report"
+        none={<p>No value report is loaded.</p>}
+      >
+        {({ report, evidence }) => <Estimate scenarioId={scenarioId} report={report} evidence={evidence} />}
+      </ForRun>
     </ScreenFrame>
   );
 }

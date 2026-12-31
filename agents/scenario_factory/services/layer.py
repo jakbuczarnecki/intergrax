@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any, Final
@@ -13,7 +14,7 @@ from pydantic import BaseModel
 from ..canonical import canonical_json_bytes
 from ..contracts import SfxRecord
 from ..intake.secrets import content_holds_secret, holds_secret_value
-from .artifacts import load_artifact, load_draft
+from .artifacts import MAX_INPUT_BYTES, load_artifact, load_draft
 from .catalog import CANONICALIZE, CORE_CATALOG, SHOW, VALIDATE, OperationCatalog, SfxOperation
 from .errors import SfxError, SfxPolicyError
 from .policy import SfxRequestContext, authorize
@@ -107,18 +108,26 @@ def _caller_scope(record: BaseModel, context: SfxRequestContext) -> SfxRequestCo
 #: Members that name the value beside them, as in ``{"name": "password", "value": "..."}``.
 _NAMING: Final = ("name", "key", "field", "label", "parameter", "id")
 _NAMED: Final = ("value", "values", "default", "example")
+#: Where a secret is kept. The name of its member says "secret", the text itself holds none.
+_SECRET_REFERENCE: Final = re.compile(r"secretref:[a-z0-9_-]+(/[A-Za-z0-9_-]{1,64})+")
 
 
 def _texts(node: object, name: str) -> Iterator[tuple[str, str]]:
     """Every string value and member name, each with the name of the member that holds it.
 
-    Uploaded content is left out; intake screens it decoded.
+    A value is also given as ``name=value``: the name alone may tell that it is a credential.
+    A reference to a secret is given without the name, so only the credential formats refuse it.
+    The content of an uploaded source is left out; intake screens it decoded.
     """
     if isinstance(node, str):
-        yield name, node
+        yield "" if _SECRET_REFERENCE.fullmatch(node) else name, node
+        # Without the name beside it: the added text would make a short word look random.
+        yield "", f"{name}={node}"
+    elif isinstance(node, int) and not isinstance(node, bool):
+        yield "", f"{name}={node}"
     elif isinstance(node, Mapping):
         for member, value in node.items():
-            if member != "content_base64":
+            if (name, member) != ("sources", "content_base64"):
                 yield name, str(member)
                 yield from _texts(value, str(member))
         for label in (node[member] for member in _NAMING if isinstance(node.get(member), str)):
@@ -128,7 +137,10 @@ def _texts(node: object, name: str) -> Iterator[tuple[str, str]]:
                     yield name, f"{label}={text}"
     elif isinstance(node, (list, tuple)):
         # A credential split over neighbouring items is still written down.
-        yield name, " ".join(value for value in node if isinstance(value, str))
+        # One item is no split, and it is read below.
+        texts = [value for value in node if isinstance(value, str)]
+        for separator in (" ", "") if len(texts) > 1 else ():
+            yield name, separator.join(texts)
         for value in node:
             yield from _texts(value, name)
 
@@ -175,6 +187,8 @@ class SfxServiceLayer:
         authorize(context, operation_level=operation.level)
         if context.mode not in operation.modes:
             raise SfxPolicyError("sfx.policy.mode_not_allowed", "the operation is not offered in this mode")
+        if len(content) > MAX_INPUT_BYTES:
+            raise SfxError("sfx.input.too_large", f"input exceeds {MAX_INPUT_BYTES} bytes")
         handler = self._handlers[operation_id]
         if handler.complete is not None:
             content = handler.complete(content, context)

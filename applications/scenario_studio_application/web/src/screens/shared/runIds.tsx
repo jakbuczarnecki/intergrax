@@ -1,4 +1,5 @@
 // The evaluated run a screen works on, chosen from the lists of the server; kept per scenario.
+import type { ReactNode } from "react";
 import { Field } from "../../components/Field";
 import { when } from "../common-c/words";
 import { useDraft } from "../common-c/drafts";
@@ -24,6 +25,55 @@ export function useRunIds(scenarioId: string) {
   const [ids, setIds] = useDraft<RunIds>(`run ${scenarioId}`, NOTHING, { unsaved: false });
   const complete = Boolean(ids.missionId.trim() && ids.candidateId.trim() && ids.runId.trim());
   return { ids, setIds, complete, missing: complete ? undefined : "Choose a run and its business evaluation first." };
+}
+
+/** A record together with the run it was asked for. */
+export interface OfRun<T> {
+  ids: RunIds;
+  record: T;
+}
+
+const sameRun = (a: RunIds, b: RunIds) =>
+  (["missionId", "candidateId", "runId"] as const).every((key) => a[key].trim() === b[key].trim());
+
+/** Shows a record only while its own run is the chosen one, and names that run. */
+export function ForRun<T>({
+  held,
+  ids,
+  what,
+  none,
+  children,
+}: {
+  held: OfRun<T> | undefined;
+  ids: RunIds;
+  what: string;
+  /** Shown while no record of the chosen run is there. */
+  none: ReactNode;
+  children: (record: T) => ReactNode;
+}) {
+  if (!held) {
+    return none;
+  }
+  const { missionId, candidateId, runId } = held.ids;
+  if (!sameRun(held.ids, ids)) {
+    return (
+      <>
+        <p>
+          The {what} read before belongs to run <code>{runId}</code>, attempt <code>{candidateId}</code>. That is not the
+          chosen run, so it is not shown.
+        </p>
+        {none}
+      </>
+    );
+  }
+  return (
+    <>
+      <p className="muted">
+        The {what} of run <code>{runId}</code>, attempt <code>{candidateId}</code>, mission <code>{missionId}</code>.
+      </p>
+      {children(held.record)}
+    </>
+  );
 }
 
 type ListOperation =

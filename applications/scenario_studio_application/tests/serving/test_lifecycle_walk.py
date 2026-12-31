@@ -73,6 +73,40 @@ def test_the_operations_move_the_scenario_to_the_admission_dossier(studio: Studi
     assert studio.states() == WALK
 
 
+def test_a_certified_scenario_is_listed_cloned_and_retired_over_the_door(studio: Studio) -> None:
+    studio.walk_to("SANDBOX_TESTED")
+    tested = studio.record_qualification()
+    listing = {"title": "Invoice check", "summary": "Sandbox only", "tags": ["finance"]}
+    scope = {"schema_version": "sfx.catalog_list_package_request.v1", "scenario_id": SCENARIO}
+
+    def reference(record: dict[str, Any]) -> dict[str, Any]:
+        members = {name: record[name] for name in ("artifact_id", "version", "canonical_digest")}
+        return {**members, "schema_id": record["schema_version"]}
+
+    code = studio.refused("sfx.catalog_list_package", **scope, **listing, qualification_record_ref=reference(tested))
+    assert code == "sfx.catalog.not_certified"
+
+    certified = studio.certify()
+    entry = studio.ok("sfx.catalog_list_package", **scope, **listing, qualification_record_ref=reference(certified))
+    package = {"package_id": entry["package_id"], "package_version": entry["package_version"]}
+    clone = studio.ok(
+        "sfx.scenario_clone",
+        **{"schema_version": "sfx.scenario_clone_request.v1", "scenario_id": "invoice_copy"},
+        **{"work_item_id": "work-item-copy", "door": "STUDIO"},
+        **package,
+    )
+    change = {"state": "retired", "reason": "Replaced", "replacement_package_id": None}
+    retired = studio.ok("sfx.catalog_set_state", schema_version="sfx.catalog_set_state_request.v1", **package, **change)
+    listed = studio.ok("sfx.catalog_list", schema_version="sfx.catalog_list_request.v1", tag=None)
+
+    assert entry["certification_scope"] == "SANDBOX_ONLY"
+    assert entry["qualification_record_ref"] == reference(certified)
+    assert clone["scenario_id"] == "invoice_copy"
+    assert (retired["version"], retired["listing_state"]) == (2, "retired")
+    assert listed["entries"] == []
+    assert studio.state() == "SANDBOX_CERTIFIED"
+
+
 def test_a_skipped_state_is_refused_and_nothing_moves(studio: Studio) -> None:
     studio.walk_to("BUILT")
     studio.sandbox()

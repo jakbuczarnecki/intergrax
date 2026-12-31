@@ -255,6 +255,14 @@ def test_a_stream_whose_dictionary_can_be_read_two_ways_is_quarantined() -> None
         b"/Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns 5 0 R >>",
         b"/Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns 1 /Columns 2 >>",
         b"/Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns 1 >>",
+        b"/Filter [/ASCIIHexDecode % ]\n /FlateDecode]",
+        b"/Filter /FlateDecode /DecodeParms << %>>\n /Predictor 12 >>",
+        b"/Filter [5 0 R]",
+        b"/Filter [/FlateDecode 5 0 R]",
+        b"/F /FlateDecode",
+        b"/F[/FlateDecode]",
+        b"/Filter /FlateDecode /DP << /Predictor 12 >>",
+        b"/#46 /FlateDecode",
     ):
         assert _reasons(_pdf(dictionary, packed)) == ("QUARANTINED", ScreeningReason.UNDECODABLE_CONTENT), dictionary
     # The keyword inside a string is text; what stands before it still counts.
@@ -296,6 +304,10 @@ def test_content_that_cannot_be_decoded_is_quarantined() -> None:
         _pdf(b"/Filter /FlateDecode", b"not compressed"),
         _pdf(b"/Filter 5 0 R", b"x"),
         b"%PDF-1.7\ntrailer\n<< /Encrypt 3 0 R >>\n",
+        b"%PDF-1.7\ntrailer\n<< /Encr#79pt 3 0 R >>\n",
+        b"%PDF-1.7\ntrailer\n<< /Encrypt % note\n 3 0 R >>\n",
+        b"%PDF-1.7\ntrailer\n<< /Encrypt\x003 % note\n 0 R >>\n",
+        b"%PDF-1.7\ntrailer\n<< /Encrypt%\r<< /V 1 >> >>\n",
         # A reader skips the comment and finds the stream; here its dictionary would be missed.
         b"%PDF-1.7\n1 0 obj\n<< /Filter /FlateDecode >>\n% note\nstream\n" + zlib.compress(b"x") + b"\nendstream\n",
     ):
@@ -316,6 +328,9 @@ def test_clean_encoded_documents_pass() -> None:
             b"/Filter /FlateDecode /DecodeParms [<< /Predictor 12 /Columns 5 >>]", zlib.compress(_rows(2, b"plain", 5))
         ),
         _pdf(b"/Filter /FlateDecode /DecodeParms null", zlib.compress(b"(Invoice 1) Tj")),
+        _pdf(b"/Subtype /Form /Resources << /Font << /F1 5 0 R >> >>", b"(Invoice 1) Tj"),
+        _pdf(b"/Title (100% /F of it) /EncryptMetadata true", b"(Invoice 1) Tj"),
+        _pdf(b"/Length 1", b"x") + b"% a comment between two objects\n" + _pdf(b"", b"y")[9:],
         _pdf(b"/Length 1", b"x") + b"2 0 obj\n<< /Type /Sig /Filter /Adobe.PPKLite >>\nendobj\n" + _pdf(b"", b"y")[9:],
         b"id;hash\n1;" + base64.b64encode(b"an ordinary value of a column"),
     ):

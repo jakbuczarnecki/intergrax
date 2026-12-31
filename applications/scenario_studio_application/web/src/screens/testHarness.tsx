@@ -35,7 +35,7 @@ export function renderSignedIn(node: ReactNode, handlers: Handlers): Call[] {
     const body = JSON.parse(init.body as string) as Record<string, unknown>;
     calls.push({ operation, body });
     const handler = handlers[operation] as ((value: unknown) => unknown) | undefined;
-    const record = handler ? handler(body) : refuse("sfx.test.unexpected", `unexpected ${operation}`, 500);
+    const record = handler ? await handler(body) : refuse("sfx.test.unexpected", `unexpected ${operation}`, 500);
     if (record === NEVER) {
       return new Promise<Response>(() => {});
     }

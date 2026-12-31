@@ -49,7 +49,8 @@ _OVERLAP_CHARS = 4 * 1024
 _DECODE_ROUNDS = 8
 # "password = hunter2", "api_key: a1b2c3". After a colon a plain word is a type or a description, not a value.
 _NAMED_VALUE = re.compile(
-    r"(?<![A-Za-z0-9])(?:password|passwd|pwd|client_secret|api[_-]?key|access[_-]?token|secret[_-]?key)\b[\"']?[ \t]*"
+    r"(?<![A-Za-z0-9])"
+    r"(?:password|passwd|passphrase|pwd|client_secret|api[_-]?key|access[_-]?token|secret[_-]?key)\b[\"']?[ \t]*"
     r"(?:=[ \t]*[\"']?(?!(?:true|false|none|null)\b)[^\s\"',;}=$<{(]{4,}"
     r"|:[ \t]*[\"']?(?=[^\s\"',;}]{0,256}[0-9])(?=[^\s\"',;}]{0,256}[A-Za-z])[^\s\"',;}$<{(]{6,})",
     re.IGNORECASE,

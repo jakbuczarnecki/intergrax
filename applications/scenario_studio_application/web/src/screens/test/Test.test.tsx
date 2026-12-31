@@ -175,6 +175,28 @@ describe("Sandbox tests", () => {
   });
 });
 
+describe("The business result of another run", () => {
+  it("is not shown when its answer comes after the choice was changed", async () => {
+    let answer: (value: unknown) => void = () => {};
+    renderSignedIn(<Test scenarioId="REF-1" />, {
+      ...store(records),
+      show_verdict: () => new Promise((done) => (answer = done)),
+    });
+    await screen.findByText("Not tested yet.");
+    typeRunIds();
+    click("Read the business result");
+    await screen.findByRole("button", { name: /^Read the business result/ });
+
+    type("Run ID", "run-2");
+    answer({ ...verdict, overall: "PASS" });
+
+    expect(await screen.findByText("Evaluation record read.")).toBeTruthy();
+    expect(screen.queryByText("Business result: passed")).toBeNull();
+    expect(screen.getByText(/The business result read before belongs to run/).textContent).toContain("run-1");
+    expect(screen.getByText(/nothing here counts as a success/)).toBeTruthy();
+  });
+});
+
 describe("The ID of a new sandbox run", () => {
   it("is the same on a second attempt after a lost answer, although time has passed", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -207,7 +229,7 @@ describe("A run whose first answer was lost", () => {
         body.artifact_id === "sfx:REF-1:sandbox-run" ? run : store(records).read_version?.(body),
       list_sandbox_runs: () => ({
         scenario_id: "REF-1",
-        runs: listed ? [recordedRun({ run_id: "run-again", record_ref: {
+        runs: listed ? [recordedRun({ run_id: "run-again", job_id: "job-1", record_ref: {
           schema_id: "sfx.sandbox-run.v1", artifact_id: "sfx:REF-1:sandbox-run", version: 1, canonical_digest: digest("b"),
         } })] : [],
         unfinished: [],
@@ -226,6 +248,29 @@ describe("A run whose first answer was lost", () => {
     expect(await screen.findByText("This run was already recorded. Its result is shown below.")).toBeTruthy();
     expect((screen.getByLabelText("ID of the new run") as HTMLInputElement).value).not.toBe("run-again");
     expect(calls.filter((call) => call.operation === "run_sandbox")).toHaveLength(1);
+  });
+});
+
+describe("A run ID already used by another build job", () => {
+  it("does not show the run of that job as this one", async () => {
+    renderSignedIn(<Test scenarioId="REF-1" />, {
+      ...store(records),
+      list_sandbox_runs: () => ({
+        scenario_id: "REF-1",
+        runs: [recordedRun({ run_id: "run-again", job_id: "job-0" })],
+        unfinished: [],
+        next_after_id: null,
+      }),
+      run_sandbox: () => refuse("sfx.execution.run_recorded", "This run is already recorded.", 409),
+    });
+    await screen.findByRole("option", { name: /code run passed/ });
+    type("ID of the new run", "run-again");
+
+    click("Run sandbox tests");
+
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.queryByText(/^Technical result of run/)).toBeNull();
+    expect(screen.queryByText(/This run was already recorded/)).toBeNull();
   });
 });
 

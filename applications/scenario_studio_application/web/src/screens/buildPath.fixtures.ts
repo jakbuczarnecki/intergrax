@@ -1,9 +1,14 @@
 // Test only: an approved design of the reference scenario, for the forms of the build path.
+import { blueprint } from "./common-c/testing/host";
 import { digest, lifecycle, preview, specification, store, type Handlers } from "./testHarness";
 
 export const caller = { actor_kind: "HUMAN", principal_id: "anna" } as const;
 
 export const designBlueprint = {
+  ...blueprint,
+  scenario_id: "REF-1",
+  workspace_id: "workspace-a",
+  scenario_slug: "invoices",
   artifact_id: "sfx:REF-1:blueprint",
   canonical_digest: digest("6"),
   schema_version: "sfx.scenario_blueprint.v1",

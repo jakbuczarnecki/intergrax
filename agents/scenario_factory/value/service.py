@@ -259,23 +259,23 @@ class ScenarioValueService:
         if len(currencies) > 1:
             raise SfxError("sfx.value.currency", "the amounts are in different currencies")
 
-        declared: tuple[tuple[str, DeclaredNumber | DeclaredShare | DeclaredMoney | None, str], ...] = (
-            (MINUTES, request.manual_minutes_per_case, "minutes per case"),
-            (CASES, request.cases_per_month, "cases per month"),
-            (HOURLY, hourly, f"{currency} minor units per hour"),
-            (SHARE, request.automated_share_bp, "basis points"),
-            (RUN_COST, request.run_cost_per_case, f"{currency} minor units per case"),
-            (ONE_OFF, request.one_off_cost, f"{currency} minor units"),
+        declared: tuple[tuple[str, str, DeclaredNumber | DeclaredShare | DeclaredMoney | None, str], ...] = (
+            (MINUTES, "manual_minutes_per_case", request.manual_minutes_per_case, "minutes per case"),
+            (CASES, "cases_per_month", request.cases_per_month, "cases per month"),
+            (HOURLY, "cost_per_hour", hourly, f"{currency} minor units per hour"),
+            (SHARE, "automated_share_bp", request.automated_share_bp, "basis points"),
+            (RUN_COST, "run_cost_per_case", request.run_cost_per_case, f"{currency} minor units per case"),
+            (ONE_OFF, "one_off_cost", request.one_off_cost, f"{currency} minor units"),
         )
         inputs: dict[str, ValueInput] = {}
-        for name, item, unit in declared:
+        for name, member, item, unit in declared:
             if item is None:
                 continue
             if item.source == "MEASURED":
                 recorded = None if self._measurements is None else self._measurements.read(scope, item.reference)
                 if recorded != item.value:
                     raise SfxError(
-                        "sfx.value.not_measured", "no recorded measurement supports the value", pointer=f"/{name}"
+                        "sfx.value.not_measured", "no recorded measurement supports the value", pointer=f"/{member}"
                     )
             inputs[name] = ValueInput(item.value, unit, item.source, item.reference)
         if RUN_COST not in inputs:

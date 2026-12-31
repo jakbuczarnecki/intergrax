@@ -31,7 +31,13 @@ from ..autonomy.contracts import (
     SfxGrantRecord,
 )
 from ..candidates.contracts import CandidateComparison, CandidateComparisonReport, MetricDeclaration
-from ..catalog.operations import CatalogListRequest, CatalogLookupRequest, ScenarioCloneRequest
+from ..catalog.operations import (
+    CatalogListPackageRequest,
+    CatalogListRequest,
+    CatalogLookupRequest,
+    CatalogSetStateRequest,
+    ScenarioCloneRequest,
+)
 from ..catalog.reuse import ScenarioCloneLineage
 from ..dossier.models import DossierRequest
 from ..dossier.operations import DossierExportRequest
@@ -60,8 +66,10 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     CandidateComparison,
     CandidateComparisonReport,
     CandidateIteration,
+    CatalogListPackageRequest,
     CatalogListRequest,
     CatalogLookupRequest,
+    CatalogSetStateRequest,
     CommercialHandoff,
     DossierExportRequest,
     DossierRequest,

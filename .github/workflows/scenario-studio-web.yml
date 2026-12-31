@@ -9,6 +9,10 @@ on:
       - 'applications/scenario_studio_application/openapi.json'
       - 'applications/scenario_studio_application/tests/parity/web_requests.json'
       - 'applications/scenario_studio_application/tests/e2e_host/**'
+      - 'applications/scenario_studio_application/serving/**'
+      - 'applications/scenario_studio_application/host/**'
+      - 'applications/scenario_studio_application/mcp/**'
+      - 'agents/scenario_factory/**'
       - '.github/workflows/scenario-studio-web.yml'
   pull_request:
     paths:
@@ -16,6 +20,10 @@ on:
       - 'applications/scenario_studio_application/openapi.json'
       - 'applications/scenario_studio_application/tests/parity/web_requests.json'
       - 'applications/scenario_studio_application/tests/e2e_host/**'
+      - 'applications/scenario_studio_application/serving/**'
+      - 'applications/scenario_studio_application/host/**'
+      - 'applications/scenario_studio_application/mcp/**'
+      - 'agents/scenario_factory/**'
       - '.github/workflows/scenario-studio-web.yml'
 
 permissions:

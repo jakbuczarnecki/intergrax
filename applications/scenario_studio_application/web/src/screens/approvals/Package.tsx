@@ -132,6 +132,76 @@ function Frame({ reviewed }: { reviewed: Reviewed }) {
   );
 }
 
+function SuccessChecks({ reviewed }: { reviewed: Reviewed }) {
+  const { specification, sources } = reviewed;
+  return (
+    <section aria-label="Success checks" className="statement-group">
+      <h2>Success checks</h2>
+      <p>The scenario counts as working when all of these are met.</p>
+      {specification.acceptance_criteria.length === 0 ? (
+        <p>No success check is recorded.</p>
+      ) : (
+        <ul>
+          {specification.acceptance_criteria.map((item) => (
+            <li key={item.criterion_id}>
+              <span className="user-text">{item.statement}</span>, measured by:{" "}
+              <span className="user-text">{item.measured_by}</span>{" "}
+              <Origin
+                statement={sourceOf(sources, "acceptance_criteria", item.criterion_id)}
+                discovery={sources.discovery}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+const EFFECTS = [
+  ["WRITE", "writes: it can change data"],
+  ["READ", "reads"],
+  ["NONE", "changes nothing and reads nothing outside"],
+] as const;
+
+/** What the approval lets the design use; the tools that can change data come first. */
+function Parts({ reviewed }: { reviewed: Reviewed }) {
+  const { agents, tool_allowlist: tools } = reviewed.blueprint;
+  return (
+    <section aria-label="Agents and tools" className="statement-group">
+      <h2>Agents and tools</h2>
+      <h3>Agents</h3>
+      {agents.length === 0 ? (
+        <p>The design has no agent.</p>
+      ) : (
+        <ul>
+          {agents.map((item) => (
+            <li key={item.agent_id}>
+              <span className="user-text">{item.role}</span> (<code>{item.agent_id}</code>, stage: {item.lifecycle_state})
+            </li>
+          ))}
+        </ul>
+      )}
+      <h3>Tools the design may use</h3>
+      {tools.length === 0 ? (
+        <p>The design may use no tool.</p>
+      ) : (
+        <ul>
+          {EFFECTS.flatMap(([effect, text]) =>
+            tools
+              .filter((item) => item.side_effect === effect)
+              .map((item) => (
+                <li key={item.tool_id}>
+                  <code>{item.tool_id}</code>: {effect === "WRITE" ? <strong>{text}</strong> : text}
+                </li>
+              )),
+          )}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function Unconfirmed({ reviewed }: { reviewed: Reviewed }) {
   const { pack, specification } = reviewed;
   // These lists are named statement by statement, the other parts only as a whole.
@@ -385,7 +455,9 @@ export function PackageView({ reviewed }: { reviewed: Reviewed }) {
         does not allow any production use. Expiry date of an approval: not recorded. Withdrawal of an approval: the service has none. Risk
         owner: not recorded. Limit of the total cost: not recorded.
       </p>
+      <SuccessChecks reviewed={reviewed} />
       <Frame reviewed={reviewed} />
+      <Parts reviewed={reviewed} />
       <Unconfirmed reviewed={reviewed} />
       <Tests reviewed={reviewed} />
       <Connections reviewed={reviewed} />

@@ -166,6 +166,11 @@ def parse_json_strict(text: str | bytes) -> Any:
         raise CanonicalizationError("input is not valid Unicode text", code="sfx.canonical.invalid_json") from exc
     except RecursionError as exc:
         raise CanonicalizationError("input is nested too deeply", code="sfx.canonical.invalid_json") from exc
+    except CanonicalizationError:
+        raise
+    except ValueError as exc:
+        # The interpreter refuses to read a whole number with thousands of digits.
+        raise CanonicalizationError("a number has too many digits", code="sfx.canonical.invalid_json") from exc
 
 
 def answer_value(text: str) -> Any:

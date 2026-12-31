@@ -78,6 +78,9 @@
       "scenario_id": "REF-1",
       "schema_version": "sfx.engineering_handoff_request.v1",
       "sef_intent_draft": {
+        "created_at": "2026-01-02T03:04:05.000000Z",
+        "intent_id": "intent-1",
+        "operator_id": "anna",
         "text_untrusted": "Build it."
       },
       "tenant_id": "tenant-1",
@@ -276,7 +279,7 @@
       "engineering_job_ref": {
         "artifact_id": "sfx:inv:engineering-job",
         "canonical_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
-        "schema_id": "sfx.engineering-job.v1",
+        "schema_id": "sfx.engineering_job_record.v1",
         "version": 1
       },
       "integration_plan_ref": {
@@ -290,7 +293,7 @@
         {
           "artifact_id": "sfx:inv:qualification",
           "canonical_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
-          "schema_id": "sfx.qualification_record.v1",
+          "schema_id": "sfx.scenario_qualification_record.v1",
           "version": 1
         }
       ],
@@ -388,9 +391,23 @@
       "acceptance_truth": {
         "criteria": [
           {
-            "adversarial_cases": [],
+            "adversarial_cases": [
+              {
+                "case_id": "refused",
+                "description": "An invoice",
+                "expected_outcome": "Routed",
+                "fixture_ref": null,
+                "kind": "NEGATIVE"
+              }
+            ],
             "criterion_id": "AC-1",
-            "oracle": {}
+            "oracle": {
+              "case_id": "main",
+              "description": "An invoice",
+              "expected_outcome": "Routed",
+              "fixture_ref": null,
+              "kind": "POSITIVE"
+            }
           }
         ],
         "specification_ref": {
@@ -689,8 +706,34 @@
           }
         },
         "blueprint": {
+          "agents": [],
           "artifact_id": "sfx:REF-1:blueprint",
+          "authority_level": "L1",
           "canonical_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "capability_bindings": [
+            {
+              "binding_id": "bind:BR-001",
+              "capability_id": "rules.engine",
+              "configuration_ref": null,
+              "requirement_id": "BR-001",
+              "resolution": "REUSE_AS_IS"
+            }
+          ],
+          "created_at": "2026-12-01T10:00:00.000000Z",
+          "created_by": {
+            "actor_kind": "HUMAN",
+            "principal_id": "anna"
+          },
+          "environment_profile": "LAB",
+          "integration_plan_ref": null,
+          "resolution_report_ref": {
+            "artifact_id": "sfx:inv:capability-resolution",
+            "canonical_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "schema_id": "sfx.capability_resolution.v1",
+            "version": 1
+          },
+          "scenario_id": "REF-1",
+          "scenario_slug": "invoices",
           "schema_version": "sfx.scenario_blueprint.v1",
           "specification_ref": {
             "artifact_id": "sfx:REF-1:specification",
@@ -699,8 +742,11 @@
             "version": 1
           },
           "tenant_id": "tenant-1",
+          "test_plan_ref": null,
+          "tool_allowlist": [],
           "version": 1,
           "work_item_id": "work-1",
+          "workspace_id": "workspace-a",
           "workspace_path": "applications/invoices_scenario/"
         },
         "created_at": "2026-01-02T03:04:05.000Z",
@@ -1195,6 +1241,9 @@
         "scenario_id": "REF-1",
         "schema_version": "sfx.engineering_handoff_request.v1",
         "sef_intent_draft": {
+          "created_at": "2026-01-02T03:04:05.000000Z",
+          "intent_id": "intent-1",
+          "operator_id": "anna",
           "text_untrusted": "Build it."
         },
         "tenant_id": "tenant-1",

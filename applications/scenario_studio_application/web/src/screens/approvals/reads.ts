@@ -23,6 +23,7 @@ export async function readPackage(door: Door, scenarioId: string, version: numbe
 export interface Reviewed {
   pack: ApprovalPackage;
   specification: Specification;
+  blueprint: Blueprint;
   sources: Sources;
   diff: BlueprintDiff | null;
 }
@@ -48,7 +49,7 @@ export async function readReviewed(door: Door, scenarioId: string, version: numb
     );
     diff = record;
   }
-  return { pack, specification, sources, diff };
+  return { pack, specification, blueprint, sources, diff };
 }
 
 const PAGE = 100;

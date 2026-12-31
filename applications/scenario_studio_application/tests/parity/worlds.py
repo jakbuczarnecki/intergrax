@@ -24,8 +24,10 @@ import pytest
 from agents.scenario_factory import contracts as c
 from agents.scenario_factory.autonomy import GrantQuery, GrantRequest, GrantRevocation
 from agents.scenario_factory.catalog.operations import (
+    CatalogListPackageRequest,
     CatalogListRequest,
     CatalogLookupRequest,
+    CatalogSetStateRequest,
     ScenarioCloneRequest,
 )
 from agents.scenario_factory.dossier.operations import DossierExportRequest
@@ -54,7 +56,8 @@ from agents.scenario_factory.tests.autonomy import support as autonomy
 from agents.scenario_factory.tests.blueprint.support import APPROVER
 from agents.scenario_factory.tests.candidates import support as candidates
 from agents.scenario_factory.tests.catalog import support as catalog
-from agents.scenario_factory.tests.catalog.test_reuse import list_ref1_entry, listed_world
+from agents.scenario_factory.tests.catalog.test_catalog import list_ref1
+from agents.scenario_factory.tests.catalog.test_reuse import list_ref1_entry
 from agents.scenario_factory.tests.engineering.agentic import support as delegated_parts
 from agents.scenario_factory.tests.engineering.agentic.support import Gates, Ledger, SefClient
 from agents.scenario_factory.tests.engineering.delegated import support as delegated
@@ -512,17 +515,34 @@ def _autonomy_world(operation_id: str) -> Callable[[Path], World]:
 
 def _catalog_world(operation_id: str) -> Callable[[Path], World]:
     def build(_: Path) -> World:
-        case = listed_world()
+        case = catalog.World()
+        chain = case.chain()
+        if operation_id != "sfx.catalog_list_package":
+            list_ref1(case, chain)
         scope = catalog.SCOPE
         tenant = {"tenant_id": scope.tenant_id, "workspace_id": scope.workspace_id}
 
         def prepare(invoke: Invoke, door: str) -> dict[str, Any]:
             if operation_id == "sfx.catalog_list":
                 return _data(CatalogListRequest.sealed(**tenant, tag=None))
+            if operation_id == "sfx.catalog_list_package":
+                return _data(
+                    CatalogListPackageRequest.sealed(
+                        **tenant,
+                        scenario_id=catalog.SCENARIO,
+                        qualification_record_ref=chain.ref("qualification"),
+                        title="Invoice matching",
+                        summary="LAB sandbox",
+                        tags=("finance",),
+                    )
+                )
             entry = list_ref1_entry(case)
             package = {**tenant, "package_id": entry.package_id, "package_version": entry.package_version}
             if operation_id == "sfx.catalog_lookup":
                 return _data(CatalogLookupRequest.sealed(**package))
+            if operation_id == "sfx.catalog_set_state":
+                change = {"state": "deprecated", "reason": "Replaced", "replacement_package_id": None}
+                return _data(CatalogSetStateRequest.sealed(**package, **change))
             return _data(
                 ScenarioCloneRequest.sealed(**package, scenario_id="ref1-copy", work_item_id="wi-copy", door=door)
             )
@@ -1014,7 +1034,13 @@ WORLDS: dict[str, Callable[[Path], World]] = {
     },
     **{
         operation_id: _catalog_world(operation_id)
-        for operation_id in ("sfx.catalog_list", "sfx.catalog_lookup", "sfx.scenario_clone")
+        for operation_id in (
+            "sfx.catalog_list",
+            "sfx.catalog_lookup",
+            "sfx.catalog_list_package",
+            "sfx.catalog_set_state",
+            "sfx.scenario_clone",
+        )
     },
     "sfx.submit_engineering": _studio_world(_seed_submission),
     "sfx.run_job": _studio_world(_seed_run_job),

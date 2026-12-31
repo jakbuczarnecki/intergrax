@@ -9,7 +9,7 @@ import { when } from "../common-c/words";
 import { useAction, useScope } from "../shared/hooks";
 import { ActionFeedback, NotAvailable, ScreenFrame, Tech } from "../shared/parts";
 import { EvidenceLinks } from "../shared/record";
-import { RunChooser, useRunIds } from "../shared/runIds";
+import { ForRun, type OfRun, RunChooser, useRunIds } from "../shared/runIds";
 import { makeRunReport, type RunReport } from "../shared/runReport";
 import { words } from "../shared/words";
 
@@ -102,7 +102,7 @@ function Report({ scenarioId, data }: { scenarioId: string; data: RunReport }) {
 export function Run({ scenarioId }: { scenarioId: string }) {
   const scope = useScope(scenarioId);
   const { ids, setIds, missing } = useRunIds(scenarioId);
-  const [data, setData] = useState<RunReport>();
+  const [data, setData] = useState<OfRun<RunReport>>();
   const action = useAction();
   return (
     <ScreenFrame title="Run results" scenarioId={scenarioId}>
@@ -118,7 +118,7 @@ export function Run({ scenarioId }: { scenarioId: string }) {
             if ("blocked" in made) {
               return made;
             }
-            setData(made);
+            setData({ ids, record: made });
             return "Run report recorded and shown below.";
           })
         }
@@ -127,7 +127,9 @@ export function Run({ scenarioId }: { scenarioId: string }) {
       </Button>
       <p className="muted">Records the report of this run and shows it.</p>
       <ActionFeedback action={action} />
-      {data ? <Report scenarioId={scenarioId} data={data} /> : <p>No run report is loaded.</p>}
+      <ForRun held={data} ids={ids} what="run report" none={<p>No run report is loaded.</p>}>
+        {(report) => <Report scenarioId={scenarioId} data={report} />}
+      </ForRun>
     </ScreenFrame>
   );
 }

@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 from agents.scenario_factory.cli.main import main
-from agents.scenario_factory.contracts import BusinessProblemStatement
+from agents.scenario_factory.contracts import BusinessProblemStatement, SfxSessionState
 from agents.scenario_factory.persistence import SfxPersistenceError
 from agents.scenario_factory.services import SfxError, operations, registration
 from agents.scenario_factory.services.operations import SERVICE_CATALOG, build_service_layer
@@ -121,6 +121,14 @@ def test_the_guide_names_every_act_that_is_the_humans(tmp_path: Path, monkeypatc
     assert len(human) > 5
     assert len(injected) > 5
     assert set(re.findall(r"`(sfx_[a-z_]+)`", rule)) == human | injected
+
+
+def test_the_time_the_guide_shows_is_one_the_published_schema_takes() -> None:
+    guide = extension_files()["SESSION_GUIDE.md"].decode("utf-8")
+    [example] = re.findall(r"current time in UTC, like `([^`]+)`", guide)
+    published = SfxSessionState.model_json_schema()["properties"]["created_at"]
+
+    assert re.search(published["pattern"], example)
 
 
 def test_the_client_configuration_holds_no_secret() -> None:

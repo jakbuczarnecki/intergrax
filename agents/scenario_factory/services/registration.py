@@ -20,10 +20,14 @@ from ..autonomy.service import AutonomyGrantService
 from ..blueprint import blueprint_contributors
 from ..catalog.operations import (
     CATALOG_LIST,
+    CATALOG_LIST_PACKAGE,
     CATALOG_LOOKUP,
+    CATALOG_SET_STATE,
     SCENARIO_CLONE,
+    CatalogListPackageRequest,
     CatalogListRequest,
     CatalogLookupRequest,
+    CatalogSetStateRequest,
     ScenarioCloneRequest,
     catalog_handlers,
     request_loader,
@@ -128,6 +132,8 @@ def _operation(
 _CATALOG_INPUTS = (
     (CATALOG_LIST, CatalogListRequest),
     (CATALOG_LOOKUP, CatalogLookupRequest),
+    (CATALOG_LIST_PACKAGE, CatalogListPackageRequest),
+    (CATALOG_SET_STATE, CatalogSetStateRequest),
     (SCENARIO_CLONE, ScenarioCloneRequest),
 )
 _DOSSIER_INPUTS = ((DOSSIER_ASSEMBLE, DossierRequest), (DOSSIER_EXPORT, DossierExportRequest))

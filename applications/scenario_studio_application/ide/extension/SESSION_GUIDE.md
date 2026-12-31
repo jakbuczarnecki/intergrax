@@ -67,7 +67,7 @@ file. The Studio owns the records, the authorization and the effects; this exten
 4. Save with `sfx_save_session` (`workspace_id`, `state`) after a completed step and when the user stops.
    Every save is a new version. Take the state that the Studio returned last and
    - leave out `canonical_digest`: the Studio computes it;
-   - raise `version` by 1 and set `created_at` to the current time in UTC, like `2027-01-31T09:30:00Z`;
+   - raise `version` by 1 and set `created_at` to the current time in UTC, like `2027-01-31T09:30:00.000000Z`;
    - set `door` to `MCP`, and `created_by` to the user who is signed in: `principal_id` and `actor_kind` `HUMAN`;
    - change `current_stage`, `lifecycle_state_snapshot`, `active_artifact_refs`, `pending_question_ids` and
      `resume_cursor` only as far as the step changed them. Both lists are sorted and hold nothing twice.

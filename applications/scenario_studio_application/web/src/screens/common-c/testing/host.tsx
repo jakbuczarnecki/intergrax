@@ -77,7 +77,7 @@ export const ref = (artifact: string, version: number, letter: string) => ({
   artifact_id: `sfx:inv:${artifact}`,
   version,
   canonical_digest: digest(letter),
-  schema_id: `sfx.${artifact}.v1`,
+  schema_id: `sfx.${artifact.replaceAll("-", "_")}.v1`,
 });
 
 export const summary: ScenarioSummary = {

@@ -112,7 +112,7 @@ class ScenarioBlueprint(SfxArtifactRecord):
 
 
 _SETTING_KEY_PATTERN = r"^[a-z][a-z0-9_]*$"
-_SECRET_KEY_PATTERN = r"(password|secret|token|apikey|api_key|credential|private_key)"
+_SECRET_KEY_PATTERN = r"(password|passwd|passphrase|pwd|secret|token|apikey|api_key|credential|private_key)"
 SettingValue = str | SignedInt | bool
 _SETTINGS_SCHEMA = {
     "type": "object",

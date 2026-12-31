@@ -229,7 +229,10 @@ describe("the requests of the web", () => {
         canonicalize: () => ({}),
         submit_engineering: () => ({}),
         prepare_engineering_draft: () => ({
+          intent_id: "intent-1",
           text_untrusted: "Build it.",
+          operator_id: "anna",
+          created_at: "2026-01-02T03:04:05.000000Z",
         }),
         submit_agentic_handoff: () => ({}),
       });
@@ -299,9 +302,18 @@ describe("the requests of the web", () => {
     await press("Record the iteration");
     await sent("record_iteration");
     typeRunIds();
+    const testCase = (case_id: string, kind: string) => ({
+      case_id,
+      kind,
+      description: "An invoice",
+      fixture_ref: null,
+      expected_outcome: "Routed",
+    });
     const content = JSON.stringify({
       specification_ref: ref("specification", 1, "2"),
-      criteria: [{ criterion_id: "AC-1", oracle: {}, adversarial_cases: [] }],
+      criteria: [
+        { criterion_id: "AC-1", oracle: testCase("main", "POSITIVE"), adversarial_cases: [testCase("refused", "NEGATIVE")] },
+      ],
     });
     const file = new File([content], "cases.json", { type: "application/json" });
     // jsdom has no File.text; browsers do.
@@ -537,10 +549,12 @@ describe("the requests of the web", () => {
 
     // The request of a dossier with a run, an engineering job, connections and a qualification.
     const filled = store({
-      "sfx:REF-1:lifecycle": { engineering_job_ref: ref("engineering-job", 1, "3") },
+      "sfx:REF-1:lifecycle": {
+        engineering_job_ref: { ...ref("engineering-job", 1, "3"), schema_id: "sfx.engineering_job_record.v1" },
+      },
       "sfx:REF-1:blueprint": blueprint,
       "sfx:REF-1:integration-plan": { ...ref("integration-plan", 1, "4"), schema_version: "sfx.integration_setup_plan.v1" },
-      "sfx:REF-1:qualification": { ...ref("qualification", 1, "5"), schema_version: "sfx.qualification_record.v1", implementer: anna, verifier: null, checks: [], limitations: [], qualification_level: "SANDBOX", verdict: "PASS" },
+      "sfx:REF-1:qualification": { ...ref("qualification", 1, "5"), schema_version: "sfx.scenario_qualification_record.v1", implementer: anna, verifier: null, checks: [], limitations: [], qualification_level: "SANDBOX", verdict: "PASS" },
       "sfx:REF-1:admission-dossier": null,
     });
     visit("/scenarios/REF-1/dossier", {

@@ -42,6 +42,13 @@ class Deprecation(SfxContractModel):
     replacement_package_id: Identifier | None
 
 
+CatalogTags = Annotated[
+    ArrayOf[Annotated[str, matching(r"^[a-z][a-z0-9-]*$")]],
+    sorted_set(),
+    Field(json_schema_extra=schema_extra({"uniqueItems": True})),
+]
+
+
 class ScenarioCatalogEntry(SfxArtifactRecord):
     """SFX-CON-11. Catalog sidecar of one package version; not an admission."""
 
@@ -54,11 +61,7 @@ class ScenarioCatalogEntry(SfxArtifactRecord):
     listing_state: Literal["listed", "deprecated", "retired"]
     title: Annotated[str, bounded(200)]
     summary: Annotated[str, bounded(2000)]
-    tags: Annotated[
-        ArrayOf[Annotated[str, matching(r"^[a-z][a-z0-9-]*$")]],
-        sorted_set(),
-        Field(json_schema_extra=schema_extra({"uniqueItems": True})),
-    ]
+    tags: CatalogTags
     blueprint_ref: ArtifactVersionRef
     qualification_record_ref: ArtifactVersionRef | None
     max_authority_level: AuthorityLevel

@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  blueprint,
   digest,
   discovery,
   open,
@@ -407,6 +408,37 @@ describe("approval inbox (SCR-08)", () => {
     const who = screen.getByRole("region", { name: "Who may decide" }).textContent;
     expect(who).toContain("wrote a version of this design or of its specification may not decide it");
     expect(who).toContain("only answered interview questions may");
+  });
+
+  it("shows every success check without a test plan, and the agents and tools with their effect", async () => {
+    const read = scenarioHost().read_version;
+    host({
+      read_version: (body) =>
+        body["artifact_id"] === "sfx:inv:blueprint"
+          ? {
+              ...blueprint,
+              agents: [{ agent_id: "invoice_agent", role: "Matches invoices", lifecycle_state: "experimental" }],
+              tool_allowlist: [
+                { tool_id: "tool.look", side_effect: "READ" },
+                { tool_id: "tool.none", side_effect: "NONE" },
+                { tool_id: "tool.book", side_effect: "WRITE" },
+              ],
+            }
+          : read?.(body),
+    });
+    open(detail);
+
+    const success = await screen.findByRole("region", { name: "Success checks" });
+    expect(within(success).getByText("Matched")).toBeTruthy();
+    expect(within(success).getByText("95 of 100")).toBeTruthy();
+    expect(screen.getByText(/No test plan is recorded/)).toBeTruthy();
+    const parts = screen.getByRole("region", { name: "Agents and tools" });
+    expect(within(parts).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Matches invoices (invoice_agent, stage: experimental)",
+      "tool.book: writes: it can change data",
+      "tool.look: reads",
+      "tool.none: changes nothing and reads nothing outside",
+    ]);
   });
 
   it("does not say in the list that someone approved when the record is not confirmed", async () => {

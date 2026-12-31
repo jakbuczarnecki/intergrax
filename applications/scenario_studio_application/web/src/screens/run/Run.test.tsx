@@ -77,6 +77,22 @@ describe("Run results", () => {
     });
   });
 
+  it("hides a report as soon as another run is chosen and shows it again for its own run", async () => {
+    renderSignedIn(<Run scenarioId="REF-1" />, { ...reads, run_report: () => report(["sandbox-run:run-1"]) });
+    await screen.findByText("No run report is loaded.");
+    await show();
+    await screen.findByText("1234");
+    expect(screen.getByText(/^The run report of run/).textContent).toContain("run-1, attempt candidate-1, mission mission-1");
+
+    type("Run ID", "run-2");
+
+    expect(screen.queryByText("1234")).toBeNull();
+    expect(screen.getByText(/The run report read before belongs to run/).textContent).toContain("run-1");
+    expect(screen.getByText("No run report is loaded.")).toBeTruthy();
+    type("Run ID", "run-1");
+    expect(screen.getByText("1234")).toBeTruthy();
+  });
+
   it("asks for the candidate when no evaluation of the run is recorded", async () => {
     renderSignedIn(<Run scenarioId="REF-1" />, {
       ...reads,

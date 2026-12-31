@@ -72,6 +72,24 @@ describe("Report and value", () => {
     expect(sent["requested_at"]).toMatch(/\.\d{6}Z$/);
   });
 
+  it("hides the estimate when another run is chosen or a number is changed", async () => {
+    renderSignedIn(<Present scenarioId="REF-1" />, { ...reads, run_report: runReport, value_estimate: () => value });
+    await screen.findByRole("heading", { name: "Report and value" });
+    fill();
+    click("Record the value estimate");
+    await screen.findByText("Estimate, not a measured result");
+
+    type("Candidate ID", "candidate-2");
+    expect(screen.queryByText("Estimate, not a measured result")).toBeNull();
+    expect(screen.getByText(/The value report read before belongs to run/).textContent).toContain("candidate-1");
+    type("Candidate ID", "candidate-1");
+    expect(screen.getByText("Estimate, not a measured result")).toBeTruthy();
+
+    type("Number", "101", 1);
+    expect(screen.queryByText("Estimate, not a measured result")).toBeNull();
+    expect(screen.getByText(/A number was changed after the last estimate/)).toBeTruthy();
+  });
+
   it("shows a refusal and keeps the input", async () => {
     renderSignedIn(<Present scenarioId="REF-1" />, { ...reads, run_report: notPermitted });
     await screen.findByRole("heading", { name: "Report and value" });

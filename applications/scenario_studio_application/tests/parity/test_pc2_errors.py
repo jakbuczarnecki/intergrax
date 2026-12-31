@@ -34,6 +34,7 @@ _Build = Callable[[dict[str, Any]], bytes]
 CORPUS: dict[str, tuple[_Build, str, str | None]] = {
     "empty": (lambda _: b"", "sfx.canonical.invalid_json", ""),
     "truncated": (lambda _: b"{", "sfx.canonical.invalid_json", ""),
+    "too_many_digits": (lambda _: b'{"a": ' + b"1" * 5000 + b"}", "sfx.canonical.invalid_json", ""),
     "array": (lambda _: b"[]", "sfx.validation.not_object", ""),
     "scalar": (lambda _: b'"x"', "sfx.validation.not_object", ""),
     "duplicate_member": (lambda _: b'{"a": 1, "a": 1}', "sfx.canonical.duplicate_key", ""),
@@ -75,8 +76,9 @@ def test_an_invalid_input_gives_one_error(operation_id: str, rule: str, tmp_path
 
     assert all(body == bodies[0] for body in bodies), bodies
     assert bodies[0]["sfx.error"]["code"].startswith("sfx.")
-    if operation_id in _PARSED:
+    if operation_id in _PARSED or rule == "too_large":
         assert bodies[0]["sfx.error"]["code"] == code
+    if operation_id in _PARSED:
         assert pointer is None or bodies[0]["sfx.error"]["pointer"] == pointer
         if rule == "wrong_type":
             assert bodies[0]["sfx.error"]["pointer"] == "/workspace_id"

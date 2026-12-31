@@ -150,6 +150,8 @@ def test_secrets_and_live_vendor_rules() -> None:
 
     for change in (
         {"settings": {"api_key": "x"}},
+        {"settings": {"db_pwd": "x"}},
+        {"settings": {"mail_passwd": "x"}},
         {"settings": {"ratio": 0.5}},
         {"kind": "LIVE_VENDOR", "prod_q_required": False},
         {"network_egress": {"mode": "DENY_ALL", "allowlist": ["example.test"]}},

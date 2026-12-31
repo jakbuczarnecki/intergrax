@@ -84,6 +84,70 @@ describe("Locking the mission", () => {
     expect(planned.planning.acceptance_truth).toEqual(locked.acceptance_truth);
   });
 
+  const lock = () => {
+    click("Lock the mission");
+    fireEvent.click(screen.getByRole("checkbox"));
+    click("Lock goal and cases");
+  };
+  const sentLocks = (calls: { operation: string; body: Record<string, unknown> }[]) =>
+    calls.filter((call) => call.operation === "store_mission").map((call) => call.body);
+
+  it("names the same mission for the same cases and a new one for changed cases", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-01-02T03:04:05Z"));
+    const calls = renderSignedIn(
+      <Test scenarioId="REF-1" />,
+      approvedDesign(true, { store_mission: () => refuse("sfx.port.unavailable", "Not reachable.", 503) }),
+    );
+    await screen.findByRole("heading", { name: "Lock the mission" });
+    stateCases();
+    type("How the work is led", "MANUAL");
+    for (const count of [1, 2, 3]) {
+      if (count === 3) {
+        type("Main case: what must come out", "Sent to a person");
+      }
+      lock();
+      await waitFor(() => expect(sentLocks(calls)).toHaveLength(count));
+      await screen.findByRole("alert");
+      vi.setSystemTime(new Date(`2026-01-02T03:1${count}:00Z`));
+    }
+    vi.useRealTimers();
+
+    const [first, again, changed] = sentLocks(calls);
+    expect(again).toEqual(first);
+    expect(changed?.["mission_id"]).not.toBe(first?.["mission_id"]);
+  });
+
+  it("never says that changed cases are locked when an earlier lock was recorded", async () => {
+    let recorded: Record<string, unknown> | undefined;
+    const calls = renderSignedIn(<Test scenarioId="REF-1" />, {
+      ...approvedDesign(true, {
+        store_mission: (body) => {
+          recorded = body;
+          return refuse("sfx.port.unavailable", "Not reachable.", 503);
+        },
+        plan_tests: () => ({}),
+      }),
+      list_missions: () => ({
+        scenario_id: "REF-1",
+        missions: recorded ? [{ ...mission, mission_id: recorded["mission_id"] }] : [],
+        next_after_id: null,
+      }),
+    });
+    await screen.findByRole("heading", { name: "Lock the mission" });
+    stateCases();
+    type("How the work is led", "MANUAL");
+    lock();
+    await screen.findByRole("alert");
+    type("Main case: what must come out", "Sent to a person");
+    lock();
+
+    expect(await screen.findByText(/had already locked the mission, with the cases you sent then/)).toBeTruthy();
+    expect(sentLocks(calls)).toHaveLength(1);
+    expect(await screen.findByText(/The mission is locked: its goal/)).toBeTruthy();
+    expect(screen.getByText("You already sent the cases; the same ones are sent again.")).toBeTruthy();
+  });
+
   it("saves the cases as a file made in the browser, without a request", async () => {
     const blobs: Blob[] = [];
     URL.createObjectURL = vi.fn((blob: Blob) => (blobs.push(blob), "blob:cases"));

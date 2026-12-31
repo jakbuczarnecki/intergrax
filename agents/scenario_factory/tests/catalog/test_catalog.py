@@ -18,8 +18,6 @@ from agents.scenario_factory.tests.catalog.support import ACTOR, FOREIGN, SCENAR
 def list_ref1(world: World, chain: Chain, **overrides: object) -> c.ScenarioCatalogEntry:
     arguments: dict[str, object] = {
         "scenario_id": SCENARIO,
-        "engineering_job_ref": chain.ref("job"),
-        "blueprint_ref": chain.ref("blueprint"),
         "qualification_record_ref": chain.ref("qualification"),
         "title": "Invoice matching",
         "summary": "LAB sandbox",
@@ -55,9 +53,7 @@ def test_a_foreign_tenant_cannot_list_recorded_artifacts() -> None:
         ScenarioCatalog(world.records).list_package(
             FOREIGN,
             scenario_id=SCENARIO,
-            engineering_job_ref=chain.ref("job"),
-            blueprint_ref=chain.ref("blueprint"),
-            qualification_record_ref=None,
+            qualification_record_ref=chain.ref("qualification"),
             title="t",
             summary="s",
             tags=(),
@@ -70,26 +66,48 @@ def test_an_unknown_or_tampered_reference_is_refused() -> None:
     world = World()
     chain = world.chain()
     with pytest.raises(SfxNotFound):
-        list_ref1(
-            world,
-            chain,
-            blueprint_ref=chain.ref("blueprint"),
-            engineering_job_ref=chain.ref("job").model_copy(update={"version": 9}),
-        )
+        list_ref1(world, chain, qualification_record_ref=chain.ref("qualification").model_copy(update={"version": 9}))
     with pytest.raises((CatalogError, SfxPersistenceError)):
         list_ref1(
             world,
             chain,
-            blueprint_ref=chain.ref("blueprint").model_copy(update={"canonical_digest": "sha256:" + "0" * 64}),
+            qualification_record_ref=chain.ref("qualification").model_copy(
+                update={"canonical_digest": "sha256:" + "0" * 64}
+            ),
         )
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"qualification_level": "SANDBOX_TESTED", "verifier": None},
+        {"verdict": "FAIL"},
+        None,
+    ],
+    ids=["only tested", "failed", "superseded"],
+)
+def test_only_the_current_passing_certification_is_listed(change: dict[str, object] | None) -> None:
+    world = World()
+    chain = world.chain()
+    first = chain.records["qualification"]
+    second = world.put(type(first).sealed(**{**_unsealed(first), "version": 2, **(change or {})}))
+    reference = first.artifact_ref() if change is None else second.artifact_ref()
+    with pytest.raises(CatalogError, match="not_certified"):
+        list_ref1(world, chain, qualification_record_ref=reference)
+    assert ScenarioCatalog(world.records).entries(SCOPE) == ()
+
+
+def _unsealed(record: c.SfxArtifactRecord) -> dict[str, object]:
+    return {name: value for name, value in dict(record).items() if name != "canonical_digest"}
 
 
 def test_a_package_version_is_listed_once_and_retired_is_final() -> None:
     world = World()
     chain = world.chain()
     entry = list_ref1(world, chain)
+    assert list_ref1(world, chain, at=later(5)) == entry
     with pytest.raises(CatalogError, match="already_listed"):
-        list_ref1(world, chain)
+        list_ref1(world, chain, title="Another title")
     service = ScenarioCatalog(world.records)
     change = {
         "package_id": entry.package_id,
@@ -100,6 +118,9 @@ def test_a_package_version_is_listed_once_and_retired_is_final() -> None:
     }
     retired = service.set_listing_state(SCOPE, state="retired", at=later(2), **change)
     assert retired.version == 2 and service.entries(SCOPE) == ()
+    assert service.set_listing_state(SCOPE, state="retired", at=later(4), **change) == retired
+    with pytest.raises(CatalogError, match="already_listed"):
+        list_ref1(world, chain)
     with pytest.raises(CatalogError, match="state"):
         service.set_listing_state(SCOPE, state="deprecated", at=later(3), **change)
 

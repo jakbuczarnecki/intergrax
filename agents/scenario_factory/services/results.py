@@ -130,6 +130,8 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.lifecycle_read": (LifecycleStreamView,),
     "sfx.catalog_list": (CatalogEntriesView,),
     "sfx.catalog_lookup": (ScenarioCatalogEntry,),
+    "sfx.catalog_list_package": (ScenarioCatalogEntry,),
+    "sfx.catalog_set_state": (ScenarioCatalogEntry,),
     "sfx.scenario_clone": (ScenarioCloneLineage,),
     "sfx.dossier_assemble": (DossierAssembly,),
     "sfx.dossier_export": (),

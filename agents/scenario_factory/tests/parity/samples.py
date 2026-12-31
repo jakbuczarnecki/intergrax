@@ -20,8 +20,10 @@ from pydantic import BaseModel, TypeAdapter
 from agents.scenario_factory import contracts as c
 from agents.scenario_factory.autonomy import AutonomyEnvelope, GrantQuery, GrantRequest, GrantRevocation
 from agents.scenario_factory.catalog.operations import (
+    CatalogListPackageRequest,
     CatalogListRequest,
     CatalogLookupRequest,
+    CatalogSetStateRequest,
     ScenarioCloneRequest,
 )
 from agents.scenario_factory.contracts import Door
@@ -236,6 +238,7 @@ def _submit_delegated(_: Door) -> dict[str, Any]:
 _BLUEPRINT: Final = _ref("sfx.scenario_blueprint.v1", "sfx:ref1:blueprint")
 _SPECIFICATION: Final = _ref("sfx.business_scenario_specification.v1", "sfx:ref1:specification")
 _TEST_PLAN: Final = _ref("sfx.scenario_test_plan.v1", "sfx:ref1:test-plan")
+_CERTIFICATION: Final = _ref("sfx.scenario_qualification_record.v1", "sfx:ref1:qualification:sandbox_certified")
 _DOSSIER: Final = _ref("sfx.scenario_dossier.v1", "sfx:ref1:dossier")
 _RUN: Final = {"run_id": "run-1", "mission_id": "mission-1", "candidate_id": "candidate-1"}
 
@@ -296,6 +299,17 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
     "sfx.mission_stop": _mission_command,
     "sfx.catalog_list": lambda _: _sealed(CatalogListRequest, **_tenant_scoped(tag=None)),
     "sfx.catalog_lookup": lambda _: _sealed(CatalogLookupRequest, **_package()),
+    "sfx.catalog_list_package": lambda _: _sealed(
+        CatalogListPackageRequest,
+        **_tenant_scoped(scenario_id="ref1"),
+        qualification_record_ref=_CERTIFICATION,
+        title="Invoice matching",
+        summary="LAB sandbox",
+        tags=("finance",),
+    ),
+    "sfx.catalog_set_state": lambda _: _sealed(
+        CatalogSetStateRequest, **_package(state="deprecated", reason="Replaced", replacement_package_id=None)
+    ),
     "sfx.scenario_clone": lambda door: _sealed(
         ScenarioCloneRequest, **_package(scenario_id="ref1-copy", work_item_id="work-item-copy", door=door)
     ),

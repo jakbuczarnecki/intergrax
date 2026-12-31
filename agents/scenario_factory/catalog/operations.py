@@ -17,8 +17,9 @@ from typing import Annotated, Any, ClassVar, Final, Literal
 from pydantic import ValidationError
 
 from ..canonical import CanonicalizationError, canonical_digest, parse_json_strict
-from ..contracts import Door, Identifier, PrincipalRef, SemVer, SfxRecord
+from ..contracts import ArtifactVersionRef, Door, Identifier, PrincipalRef, SemVer, SfxRecord
 from ..contracts.base import bounded
+from ..contracts.records import CatalogTags
 from ..persistence import SfxPersistenceError, SfxScope
 from ..services import MAX_INPUT_BYTES, OperationHandler, SfxError, SfxOperation, SfxResult
 from .errors import CatalogError
@@ -48,6 +49,36 @@ class CatalogLookupRequest(SfxRecord):
     package_version: SemVer
 
 
+class CatalogListPackageRequest(SfxRecord):
+    """Lists the package a sandbox certification names; the record carries its job, package and blueprint."""
+
+    SCHEMA_ID: ClassVar[str] = "sfx.catalog_list_package_request.v1"
+
+    schema_version: Literal["sfx.catalog_list_package_request.v1"]
+    tenant_id: Identifier
+    workspace_id: Identifier
+    scenario_id: Identifier
+    qualification_record_ref: ArtifactVersionRef
+    title: Annotated[str, bounded(200)]
+    summary: Annotated[str, bounded(2000)]
+    tags: CatalogTags
+
+
+class CatalogSetStateRequest(SfxRecord):
+    """Deprecates or retires one listed package version; ``retired`` is final."""
+
+    SCHEMA_ID: ClassVar[str] = "sfx.catalog_set_state_request.v1"
+
+    schema_version: Literal["sfx.catalog_set_state_request.v1"]
+    tenant_id: Identifier
+    workspace_id: Identifier
+    package_id: Identifier
+    package_version: SemVer
+    state: Literal["deprecated", "retired"]
+    reason: Annotated[str, bounded(1000)]
+    replacement_package_id: Identifier | None
+
+
 class ScenarioCloneRequest(SfxRecord):
     SCHEMA_ID: ClassVar[str] = "sfx.scenario_clone_request.v1"
 
@@ -73,8 +104,10 @@ def _operation(operation_id: str, *, writes: bool) -> SfxOperation:
 
 CATALOG_LIST: Final = _operation("sfx.catalog_list", writes=False)
 CATALOG_LOOKUP: Final = _operation("sfx.catalog_lookup", writes=False)
+CATALOG_LIST_PACKAGE: Final = _operation("sfx.catalog_list_package", writes=True)
+CATALOG_SET_STATE: Final = _operation("sfx.catalog_set_state", writes=True)
 SCENARIO_CLONE: Final = _operation("sfx.scenario_clone", writes=True)
-CATALOG_OPERATIONS: Final = (CATALOG_LIST, CATALOG_LOOKUP, SCENARIO_CLONE)
+CATALOG_OPERATIONS: Final = (CATALOG_LIST, CATALOG_LOOKUP, CATALOG_LIST_PACKAGE, CATALOG_SET_STATE, SCENARIO_CLONE)
 
 
 def request_loader[R: SfxRecord](request_type: type[R]) -> Callable[[bytes], SfxRecord]:
@@ -129,6 +162,32 @@ def catalog_handlers(
             raise CatalogError("no such catalog entry", code="sfx.catalog.not_found")
         return result(CATALOG_LOOKUP, request, entry.model_dump(mode="json"))
 
+    def _list_package(request: CatalogListPackageRequest) -> SfxResult:
+        entry = catalog.list_package(
+            SfxScope(request.tenant_id, request.workspace_id),
+            scenario_id=request.scenario_id,
+            qualification_record_ref=request.qualification_record_ref,
+            title=request.title,
+            summary=request.summary,
+            tags=request.tags,
+            actor=actor(),
+            at=clock(),
+        )
+        return result(CATALOG_LIST_PACKAGE, request, entry.model_dump(mode="json"))
+
+    def _set_state(request: CatalogSetStateRequest) -> SfxResult:
+        entry = catalog.set_listing_state(
+            SfxScope(request.tenant_id, request.workspace_id),
+            package_id=request.package_id,
+            package_version=request.package_version,
+            state=request.state,
+            reason=request.reason,
+            replacement_package_id=request.replacement_package_id,
+            actor=actor(),
+            at=clock(),
+        )
+        return result(CATALOG_SET_STATE, request, entry.model_dump(mode="json"))
+
     def _clone(request: ScenarioCloneRequest) -> SfxResult:
         cloned = reuse.clone(
             SfxScope(request.tenant_id, request.workspace_id),
@@ -145,5 +204,7 @@ def catalog_handlers(
     return {
         CATALOG_LIST.operation_id: request_handler(CatalogListRequest, _list),
         CATALOG_LOOKUP.operation_id: request_handler(CatalogLookupRequest, _lookup),
+        CATALOG_LIST_PACKAGE.operation_id: request_handler(CatalogListPackageRequest, _list_package),
+        CATALOG_SET_STATE.operation_id: request_handler(CatalogSetStateRequest, _set_state),
         SCENARIO_CLONE.operation_id: request_handler(ScenarioCloneRequest, _clone),
     }

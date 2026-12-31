@@ -103,11 +103,22 @@ def test_recorded_run_cost_is_measured_but_the_estimate_is_not(tmp_path: Path) -
     assert outcome.report.projected.run_cost_per_case_minor_units == -(-1001 // executed)
 
 
-def test_measured_claim_without_a_record_is_refused(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("member", "claim"),
+    [
+        ("cases_per_month", number(1000, source="MEASURED")),
+        ("cost_per_hour", money(6000, source="MEASURED")),
+        ("run_cost_per_case", money(20, source="MEASURED")),
+        ("one_off_cost", money(5, source="MEASURED")),
+    ],
+)
+def test_measured_claim_without_a_record_is_refused(tmp_path: Path, member: str, claim: dict[str, object]) -> None:
     case = delivery(tmp_path)
-    request = case.request(cases_per_month=number(1000, source="MEASURED"))
-    with pytest.raises(SfxError, match="sfx.value.not_measured"):
-        ScenarioValueService(records=case.world.records).estimate(SCOPE, request, created_by=AUTHOR, created_at=AT)
+    with pytest.raises(SfxError, match="sfx.value.not_measured") as refused:
+        ScenarioValueService(records=case.world.records).estimate(
+            SCOPE, case.request(**{member: claim}), created_by=AUTHOR, created_at=AT
+        )
+    assert refused.value.pointer == f"/{member}"
 
 
 def test_currency_mismatch_is_refused(tmp_path: Path) -> None:

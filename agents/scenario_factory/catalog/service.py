@@ -48,40 +48,41 @@ class ScenarioCatalog:
         scope: SfxScope,
         *,
         scenario_id: str,
-        engineering_job_ref: ArtifactVersionRef,
-        blueprint_ref: ArtifactVersionRef,
-        qualification_record_ref: ArtifactVersionRef | None,
+        qualification_record_ref: ArtifactVersionRef,
         title: str,
         summary: str,
         tags: tuple[str, ...],
         actor: PrincipalRef,
         at: datetime,
     ) -> ScenarioCatalogEntry:
-        """List the package one recorded, succeeded job built from ``blueprint_ref``."""
-        job = load_ref(self._records, scope, scenario_id, engineering_job_ref, EngineeringJobRecord)
+        """List the package the current, passing sandbox certification names.
+
+        The same listing again answers the stored entry; another one of the same package is refused.
+        """
+        qualification = load_ref(
+            self._records, scope, scenario_id, qualification_record_ref, ScenarioQualificationRecord
+        )
+        current = self._records.current(scope, qualification_record_ref.artifact_id, ScenarioQualificationRecord)
+        if (
+            current != qualification
+            or qualification.qualification_level != "SANDBOX_CERTIFIED"
+            or qualification.verdict != "PASS"
+        ):
+            raise CatalogError(
+                "only the current passing sandbox certification is listed", code="sfx.catalog.not_certified"
+            )
+        job = load_ref(self._records, scope, scenario_id, qualification.engineering_job_ref, EngineeringJobRecord)
         if job.job_state != "SUCCEEDED" or job.output is None:
             raise CatalogError("the job produced no package", code="sfx.catalog.no_package")
         request = load_ref(self._records, scope, scenario_id, job.handoff_request_ref, EngineeringHandoffRequest)
-        if request.blueprint_ref != blueprint_ref:
-            raise CatalogError("the package was built from another blueprint", code="sfx.catalog.blueprint_mismatch")
-        blueprint = load_ref(self._records, scope, scenario_id, blueprint_ref, ScenarioBlueprint)
+        blueprint = load_ref(self._records, scope, scenario_id, request.blueprint_ref, ScenarioBlueprint)
         package = job.output.package
-        if qualification_record_ref is not None:
-            qualification = load_ref(
-                self._records, scope, scenario_id, qualification_record_ref, ScenarioQualificationRecord
+        if qualification.package != package or qualification.blueprint_digest != blueprint.canonical_digest:
+            raise CatalogError(
+                "the qualification record does not qualify this package",
+                code="sfx.catalog.qualification_mismatch",
             )
-            if (
-                qualification.package != package
-                or qualification.blueprint_digest != blueprint.canonical_digest
-                or qualification.verdict != "PASS"
-            ):
-                raise CatalogError(
-                    "the qualification record does not qualify this package",
-                    code="sfx.catalog.qualification_mismatch",
-                )
-        if self.lookup(scope, package.package_id, package.package_version) is not None:
-            raise CatalogError("this package version is already listed", code="sfx.catalog.already_listed")
-        self._open_container(scope, actor, at)
+        stored = self.lookup(scope, package.package_id, package.package_version)
         entry = ScenarioCatalogEntry.sealed(
             tenant_id=scope.tenant_id,
             workspace_id=scope.workspace_id,
@@ -89,8 +90,8 @@ class ScenarioCatalog:
             scenario_id=scenario_id,
             artifact_id=entry_artifact_id(scenario_id, package.package_id, package.package_version),
             version=1,
-            created_at=at,
-            created_by=actor,
+            created_at=at if stored is None else stored.created_at,
+            created_by=actor if stored is None else stored.created_by,
             package_id=package.package_id,
             package_version=package.package_version,
             package_checksum=package.package_checksum,
@@ -98,12 +99,17 @@ class ScenarioCatalog:
             title=title,
             summary=summary,
             tags=tags,
-            blueprint_ref=blueprint_ref,
+            blueprint_ref=request.blueprint_ref,
             qualification_record_ref=qualification_record_ref,
             max_authority_level=blueprint.authority_level,
             certification_scope="SANDBOX_ONLY",
             deprecation=None,
         )
+        if stored is not None:
+            if stored != entry:
+                raise CatalogError("this package version is already listed", code="sfx.catalog.already_listed")
+            return stored
+        self._open_container(scope, actor, at)
         self._records.append_envelope(scope, entry)
         return entry
 
@@ -119,10 +125,13 @@ class ScenarioCatalog:
         actor: PrincipalRef,
         at: datetime,
     ) -> ScenarioCatalogEntry:
-        """Deprecate or retire as a new version; ``retired`` is final."""
+        """Deprecate or retire as a new version; ``retired`` is final, the same change again adds nothing."""
         head = self.lookup(scope, package_id, package_version)
         if head is None:
             raise CatalogError("no such catalog entry", code="sfx.catalog.not_found")
+        deprecation = Deprecation(reason=reason, replacement_package_id=replacement_package_id)
+        if (head.listing_state, head.deprecation) == (state, deprecation):
+            return head
         if head.listing_state == "retired" or state == "listed":
             raise CatalogError("this listing state change is not allowed", code="sfx.catalog.state")
         fields = dict(head)
@@ -132,7 +141,7 @@ class ScenarioCatalog:
             created_at=at,
             created_by=actor,
             listing_state=state,
-            deprecation=Deprecation(reason=reason, replacement_package_id=replacement_package_id),
+            deprecation=deprecation,
         )
         entry = ScenarioCatalogEntry.sealed(**fields)
         self._records.append_envelope(scope, entry)

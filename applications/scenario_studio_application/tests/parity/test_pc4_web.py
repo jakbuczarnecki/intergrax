@@ -15,7 +15,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from agents.scenario_factory.services.operations import SERVICE_CATALOG
+from agents.scenario_factory.contracts import EngineeringHandoffRequest
+from agents.scenario_factory.services.operations import COMMAND_TYPES, SERVICE_CATALOG
+from pydantic import ValidationError
 
 from scenario_studio_application.serving.api_v1 import route_path
 from scenario_studio_application.tests.parity import worlds
@@ -49,6 +51,8 @@ NOT_SENT: dict[str, str] = {
     "sfx.open_session": "the web saves no session; it only resumes one",
     "sfx.save_session": "the web saves no session; it only resumes one",
     "sfx.catalog_lookup": _NO_SCREEN,
+    "sfx.catalog_list_package": _NO_SCREEN,
+    "sfx.catalog_set_state": _NO_SCREEN,
     "sfx.scenario_clone": _NO_SCREEN,
 }
 
@@ -192,6 +196,26 @@ def test_every_operation_is_sent_by_the_web_or_listed_with_a_reason() -> None:
 
     assert not sent & set(NOT_SENT)
     assert sent | set(NOT_SENT) == known
+
+
+#: What a caller may leave out: the service takes the tenant from the caller and computes the digest.
+_COMPUTED = {("tenant_id",), ("canonical_digest",)}
+
+
+@pytest.mark.parametrize("index", range(len(_REQUESTS)), ids=_label)
+def test_the_body_the_web_sent_meets_the_contract_of_the_operation(index: int) -> None:
+    """Checked before a replay puts records of its world into the body."""
+    entry = _REQUESTS[index]
+    contract = COMMAND_TYPES.get(f"sfx.{entry['operation']}")
+    if contract is None:
+        assert entry["operation"] == "canonicalize"
+        contract = EngineeringHandoffRequest
+
+    try:
+        contract.model_validate_json(json.dumps(entry["body"]))
+    except ValidationError as refused:
+        found = [(item["loc"], item["type"]) for item in refused.errors()]
+        assert [item for item in found if item[0] not in _COMPUTED or item[1] != "missing"] == []
 
 
 @pytest.mark.parametrize("index", range(len(_REQUESTS)), ids=_label)

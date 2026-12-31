@@ -14,7 +14,7 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 import pytest
-from agents.scenario_factory.services import SfxServiceLayer
+from agents.scenario_factory.services import MAX_INPUT_BYTES, SfxServiceLayer
 from agents.scenario_factory.services.operations import COMMAND_TYPES, SERVICE_CATALOG, build_service_layer
 from agents.scenario_factory.services.ports import SfxPorts
 from agents.scenario_factory.tests.parity.samples import WORKSPACE, encode, sample
@@ -69,7 +69,8 @@ async def test_every_operation_refuses_an_invalid_input_as_the_api_does(
     operations = [
         item.operation_id
         for item in SERVICE_CATALOG.operations
-        # 5 MiB of blanks has no member to send, and an MCP client writes NaN and Infinity as null.
+        # A command tool takes members, so it cannot be sent 5 MiB of blanks: the next test sends one long member.
+        # An MCP client writes NaN and Infinity as null: ``tests/host/test_mcp_raw_calls.py`` sends the raw text.
         if not (rule in ("too_large", "not_a_number", "beyond_a_double") and item.operation_id in COMMAND_TYPES)
         and mcp_can_send(item.operation_id, build(sample(item.operation_id, "MCP")))
     ]
@@ -82,6 +83,26 @@ async def test_every_operation_refuses_an_invalid_input_as_the_api_does(
             via_api, layer, name, build(sample(name, "STUDIO")), principal(), workspace=WORKSPACE
         )
         assert body == over_api, name
+
+
+async def test_a_command_above_the_size_bound_is_refused_as_the_api_does(monkeypatch: pytest.MonkeyPatch) -> None:
+    require_fastmcp()
+    monkeypatch.setattr(_PRINCIPAL, lambda **_: principal())
+    monkeypatch.setattr(_GATE, lambda **_: principal())
+    layer = build_service_layer(SfxPorts(memberships=members()))
+    names = sorted(COMMAND_TYPES)
+    member = "scenario_id"
+
+    def body(name: str, door: str) -> bytes:
+        return encode({**sample(name, door), member: "x" * MAX_INPUT_BYTES})  # type: ignore[arg-type]
+
+    # An unknown member is refused only after the size, so every command can carry the long one.
+    over_mcp = await _call_all(layer, [(name, _arguments(name, body(name, "MCP"))) for name in names])
+
+    for name, answer in zip(names, over_mcp, strict=True):
+        over_api = await asyncio.to_thread(via_api, layer, name, body(name, "STUDIO"), principal(), workspace=WORKSPACE)
+        assert answer == over_api, name
+        assert answer["sfx.error"]["code"] == "sfx.input.too_large", name
 
 
 async def test_an_unknown_member_does_not_pass_the_caller_check() -> None:

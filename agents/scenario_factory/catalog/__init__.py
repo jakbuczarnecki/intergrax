@@ -7,8 +7,10 @@ from __future__ import annotations
 from .errors import CatalogError
 from .operations import (
     CATALOG_OPERATIONS,
+    CatalogListPackageRequest,
     CatalogListRequest,
     CatalogLookupRequest,
+    CatalogSetStateRequest,
     ScenarioCloneRequest,
     catalog_handlers,
 )
@@ -19,8 +21,10 @@ __all__ = [
     "CATALOG_OPERATIONS",
     "CATALOG_WORK_ITEM",
     "CatalogError",
+    "CatalogListPackageRequest",
     "CatalogListRequest",
     "CatalogLookupRequest",
+    "CatalogSetStateRequest",
     "ClonedScenario",
     "ScenarioCatalog",
     "ScenarioCloneLineage",

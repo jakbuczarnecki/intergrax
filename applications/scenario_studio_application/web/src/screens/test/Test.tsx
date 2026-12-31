@@ -17,7 +17,7 @@ import { when } from "../common-c/words";
 import { useAction, useLoad, useScope } from "../shared/hooks";
 import { ActionFeedback, Load, ScreenFrame, Tech } from "../shared/parts";
 import { EvidenceLinks } from "../shared/record";
-import { listRuns, RunChooser, useRunIds } from "../shared/runIds";
+import { ForRun, listRuns, type OfRun, RunChooser, useRunIds } from "../shared/runIds";
 import { words } from "../shared/words";
 
 type Plan = Schemas["ScenarioTestPlan"];
@@ -270,7 +270,7 @@ export function Test({ scenarioId }: { scenarioId: string }) {
   const { ids, setIds, missing } = useRunIds(scenarioId);
   const [job, setJob] = useState("");
   const [run, setRun] = useState<Run>();
-  const [verdict, setVerdict] = useState<Verdict>();
+  const [verdict, setVerdict] = useState<OfRun<Verdict>>();
   const [turn, setTurn] = useState(0);
   const [newRunId, setNewRunId, forgetNewRunId] = useDraft(`new run ${scenarioId}`, freshRunId(), { unsaved: false });
   const runAction = useAction();
@@ -354,7 +354,9 @@ export function Test({ scenarioId }: { scenarioId: string }) {
                         throw error;
                       }
                       // The answer of an earlier send was lost: show what that send recorded.
-                      const found = (await listRuns(scope)).find((item) => item.run_id === newRunId.trim());
+                      const found = (await listRuns(scope)).find(
+                        (item) => item.run_id === newRunId.trim() && item.job_id === chosen,
+                      );
                       if (!found) {
                         throw error;
                       }
@@ -409,10 +411,7 @@ export function Test({ scenarioId }: { scenarioId: string }) {
                 scenarioId={scenarioId}
                 ids={ids}
                 turn={turn}
-                onChange={(next) => {
-                  setVerdict(undefined);
-                  setIds(next);
-                }}
+                onChange={setIds}
               />
               {ids.runId.trim() ? <RuleChecks scope={scope} runId={ids.runId.trim()} /> : null}
               <h2>Business result (evaluation record)</h2>
@@ -442,7 +441,7 @@ export function Test({ scenarioId }: { scenarioId: string }) {
                       },
                       options,
                     );
-                    setVerdict(record);
+                    setVerdict({ ids, record });
                     return "Evaluation record read.";
                   })
                 }
@@ -450,11 +449,14 @@ export function Test({ scenarioId }: { scenarioId: string }) {
                 Read the business result
               </Button>
               <ActionFeedback action={verdictAction} />
-              {verdict ? (
-                <BusinessVerdict scenarioId={scenarioId} verdict={verdict} criteria={criteria} />
-              ) : (
-                <p className="muted">No business result is loaded, so nothing here counts as a success.</p>
-              )}
+              <ForRun
+                held={verdict}
+                ids={ids}
+                what="business result"
+                none={<p className="muted">No business result is loaded, so nothing here counts as a success.</p>}
+              >
+                {(found) => <BusinessVerdict scenarioId={scenarioId} verdict={found} criteria={criteria} />}
+              </ForRun>
             </>
           );
         }}

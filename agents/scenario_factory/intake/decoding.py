@@ -23,7 +23,7 @@ _STREAM = re.compile(rb">>\s*stream\r?\n")
 _STRAY_STREAM = re.compile(rb"\bstream[ \t]*[\r\n]")
 _PARENTHESIS = re.compile(rb"[()\\%]")
 _LINE_END = re.compile(rb"[\r\n]|\Z")
-_STRUCTURE = re.compile(rb"%[^\r\n]*+|\(|(?P<open><<)|(?P<close>>>)|(?P<object>\bobj\b)")
+_STRUCTURE = re.compile(rb"(?P<comment>%[^\r\n]*+)|\(|(?P<open><<)|(?P<close>>>)|(?P<object>\bobj\b)")
 _SHOWN = re.compile(
     rb"%[^\r\n]*+|\(|<<|(?<!<)<(?P<hex>[0-9A-Fa-f\s]*+)>|(?P<open>\[)|(?P<close>\])"
     rb"|(?P<gap>-\d{3,}+)|(?P<line>['\"])|(?P<move>\b(?:T[dDm]|BT|ET)\b|\bT\*)"
@@ -34,10 +34,13 @@ _STRING_ESCAPE = re.compile(rb"\\(?:([0-7]{1,3})|(\r\n|\r|\n)|(.))", re.DOTALL)
 _CONTROLS = {b"n": b"\n", b"r": b"\r", b"t": b"\t", b"b": b"\b", b"f": b"\f"}
 _NAME_ESCAPE = re.compile(rb"#([0-9A-Fa-f]{2})")
 _FILTER_KEY = re.compile(rb"/Filter\b")
+_FILTER_LIST = re.compile(rb"\[(?:[\s\x00]*+/[A-Za-z0-9]++)*+[\s\x00]*+\]")
+#: Short key names belong to inline images, yet some readers follow them in a stream dictionary too.
+_SHORT_KEY = re.compile(rb"/(?:F|DP)(?![^\s\x00/<>\[\](){}%])")
 _FILTER = re.compile(rb"/Filter\s*(\[[^\]]*\]|/[A-Za-z0-9]+|[^/>\s][^/>]*)")
 _PARAMETERS_KEY = re.compile(rb"/DecodeParms\b")
 _PARAMETERS = re.compile(rb"/DecodeParms\s*(\[[^\]]*\]|<<[^<>]*>>|[^\[<\s][^/>]*)")
-_ENCRYPT = re.compile(rb"/Encrypt\s*(?:\d+\s+\d+\s+R|<<)")
+_ENCRYPT = re.compile(rb"/Encrypt(?:[\s\x00]|%[^\r\n]*+[\r\n])*+(?:\d|<<)")
 _HEX_STRING = re.compile(rb"(?<!<)<([0-9A-Fa-f\s]{2,})>")
 _BASE64_RUN = re.compile(rb"[A-Za-z0-9+/_-]{16,}(?:\r?\n[A-Za-z0-9+/_-]+)*")
 _FLATE = frozenset({b"FlateDecode", b"Fl"})
@@ -67,7 +70,7 @@ def encoded_readings(content: bytes, budget: DecodeBudget) -> Iterator[bytes]:
     documents = [content]
     shown: tuple[list[bytes], list[bytes]] = ([], [])
     if content.startswith(_PDF_MAGIC):
-        if _ENCRYPT.search(content):
+        if _ENCRYPT.search(_unescaped_names(content)):
             raise Undecodable("the document is encrypted")
         for stream, encoded in _pdf_streams(content, budget):
             for pieces, body in zip(shown, (stream, _without_inline_images(stream)), strict=True):
@@ -89,6 +92,10 @@ def encoded_readings(content: bytes, budget: DecodeBudget) -> Iterator[bytes]:
         nested = _base64(first, budget)
         if nested.strip():
             yield nested
+
+
+def _unescaped_names(data: bytes) -> bytes:
+    return _NAME_ESCAPE.sub(lambda m: bytes([int(m.group(1), 16)]), data)
 
 
 def _pdf_streams(content: bytes, budget: DecodeBudget) -> Iterator[tuple[bytes, bool]]:
@@ -159,25 +166,37 @@ def _closings(data: bytes, start: int, end: int) -> dict[int, int]:
 
 
 def _stream_dictionary(content: bytes, start: int, end: int) -> bytes:
-    """The dictionary that closes at ``end``, with its names unescaped.
+    """The dictionary that closes at ``end``, with its names unescaped and its strings emptied.
 
     It must open right after its object starts and stay open until ``end``: an ``obj`` inside the
-    dictionary would otherwise hide what stands before it.
+    dictionary would otherwise hide what stands before it. A comment is refused: the keys are searched
+    without regard to it.
     """
-    begin, depth, closed = -1, 0, False
-    for kind, _, position in _tokens(_STRUCTURE, content, start, end):
+    begin, depth, closed, commented = -1, 0, False, False
+    pieces: list[bytes] = []
+    for kind, text, position in _tokens(_STRUCTURE, content, start, end):
         if kind == "object":
             if depth != 0:
                 raise Undecodable("an object starts inside a dictionary")
-            begin, depth, closed = position, 0, False
+            begin, depth, closed, commented = position, 0, False, False
+            pieces.clear()
+        elif kind == "string" and begin >= 0:
+            pieces.append(content[begin : position - 1 - len(text)])
+            begin = position - 1
         elif kind == "open":
             depth += 1
         elif kind == "close":
             depth -= 1
             closed = closed or depth <= 0
-    if begin < 0 or closed or depth != 1:
+        elif kind == "comment":
+            commented = True
+    if begin < 0 or closed or commented or depth != 1:
         raise Undecodable("a stream dictionary is ambiguous")
-    return _NAME_ESCAPE.sub(lambda m: bytes([int(m.group(1), 16)]), content[begin:end])
+    pieces.append(content[begin:end])
+    dictionary = _unescaped_names(b"".join(pieces))
+    if _SHORT_KEY.search(dictionary):
+        raise Undecodable("a stream dictionary uses a short key name")
+    return dictionary
 
 
 def _filters(dictionary: bytes) -> list[bytes]:
@@ -188,8 +207,8 @@ def _filters(dictionary: bytes) -> list[bytes]:
     if keys > 1 or match is None:
         raise Undecodable("the stream filter is given more than once or cannot be read")
     value = match.group(1)
-    if not value.startswith((b"/", b"[")):
-        raise Undecodable("the stream filter is not a name")
+    if not value.startswith(b"/") and _FILTER_LIST.fullmatch(value) is None:
+        raise Undecodable("the stream filter is not a name or a list of names")
     return re.findall(rb"/([A-Za-z0-9]+)", value)
 
 

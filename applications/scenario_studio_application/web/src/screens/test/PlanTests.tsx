@@ -119,7 +119,11 @@ interface FormProps {
 function Form({ scope, design, planned, locked, onSent }: FormProps) {
   const [entries, setEntries] = useDraft<Record<string, Entry>>(`test plan ${scope.scenarioId}`, {});
   const [kept, setStated] = useStatedCases(scope.scenarioId);
-  const [sentMissionId, setSentMissionId] = useDraft(`new mission ${scope.scenarioId}`, "", { unsaved: false });
+  const [lastLock, setLastLock, forgetLastLock] = useDraft<{ missionId: string; content: string; truth: Truth } | null>(
+    `new mission ${scope.scenarioId}`,
+    null,
+    { unsaved: false },
+  );
   const [mode, setMode] = useState<Mode>("");
   const [asking, setAsking] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
@@ -171,27 +175,33 @@ function Form({ scope, design, planned, locked, onSent }: FormProps) {
     setAsking(false);
     lockAction.run(async () => {
       const sent = truth();
-      // Kept before the send: a retry after a lost answer names the same mission.
-      const missionId = sentMissionId || `mission-${Date.now()}`;
-      setSentMissionId(missionId);
-      try {
-        await scope.client.call(
-          "store_mission",
-          {
-            workspace_id: scope.workspace,
-            scenario_id: scope.scenarioId,
-            mission_id: missionId,
-            execution_mode: mode as "MANUAL" | "ASSISTED",
-            acceptance_truth: sent,
-          },
-          { workspace: scope.workspace },
-        );
-      } catch (error) {
-        // The answer of an earlier send may have been lost: the mission of this ID is then already recorded.
-        if (!(await listMissions(scope)).some((item) => item.mission_id === missionId)) {
-          throw error;
-        }
+      const content = JSON.stringify([mode, sent]);
+      const same = lastLock?.content === content;
+      if (lastLock && !same && (await listMissions(scope)).some((item) => item.mission_id === lastLock.missionId)) {
+        // Only the answer of the earlier send was lost: its cases are the locked ones, not the changed ones.
+        setStated(lastLock.truth);
+        forgetLastLock();
+        onSent();
+        return {
+          blocked:
+            "Your earlier attempt had already locked the mission, with the cases you sent then. The later changes were not sent. Save the file of the locked cases if you have not yet.",
+        };
       }
+      // Kept before the send: the same lock sent again names the same mission, and the service answers it again.
+      const missionId = same ? lastLock.missionId : `mission-${Date.now()}`;
+      setLastLock({ missionId, content, truth: sent });
+      await scope.client.call(
+        "store_mission",
+        {
+          workspace_id: scope.workspace,
+          scenario_id: scope.scenarioId,
+          mission_id: missionId,
+          execution_mode: mode as "MANUAL" | "ASSISTED",
+          acceptance_truth: sent,
+        },
+        { workspace: scope.workspace },
+      );
+      forgetLastLock();
       setStated(sent);
       onSent();
       return "The mission is locked. Save the file of the acceptance cases if you have not yet.";

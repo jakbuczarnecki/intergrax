@@ -22,7 +22,7 @@ Both cannot hold. The digest of the problem statement differs by door, and so do
 
 ## What was measured
 
-A direct call of the parity test function on the 72 operations that have a parity world, Studio against MCP. A development check without pytest; not evidence.
+A direct call of the parity test function on the 72 operations that had a parity world at that time, Studio against MCP. A development check without pytest; not evidence. Today 76 operations have a world; the measurement was not repeated, but the parity test still finds the same 10 differences.
 
 | Run | Result |
 | --- | --- |
@@ -30,7 +30,7 @@ A direct call of the parity test function on the 72 operations that have a parit
 | Door set to one value in the request context, every member compared, digests included | 69 equal: results, stored records and lifecycle transitions |
 | Remaining 3 | `sfx.save_session`, `sfx.resume_session` and `sfx.scenario_clone` were not equalised: two are refused because the session state names another door, the clone still differs |
 
-In the 69 operations the door is the only cause of a difference. A scenario is opened once, so its later readers see one digest through every door.
+In the 69 operations the door is the only cause of a difference. The clone differs with or without this change of the context, because its command names the door itself and its problem statement keeps it in `source_door`. A scenario is opened once, so its later readers see one digest through every door.
 
 ## Options
 
@@ -39,4 +39,9 @@ In the 69 operations the door is the only cause of a difference. A scenario is o
 | A (recommended) | Read the door as an input of the operation: with the same door value the records are byte-equal, and between doors only the door members and the digests that follow from them differ. State it in PC-4 and test exactly that | One sentence in the ADR and in the canonicalization design, a change of the parity test | The record keeps saying where a scenario came from |
 | B | Take the door out of every record and keep it in an audit entry outside the digest | Contract change of three schemas, a new audit entry, new digests for all records | PC-4 holds word for word |
 
-**Until it is decided** the parity test stays as strict as the ADR and fails for the 10 operations. The browser rows of the same cause fail too (`test_pc4_web.py`, 11 requests), so 21 tests are red. Option A is a change of an acceptance text, so the test is not relaxed before the signature.
+**Until it is decided** the parity test fails for the 10 operations. It is not everywhere as strict as the ADR. It leaves out two things, and both need this decision too:
+
+- the members `door` and `canonical_digest`, at every depth, in the results of `sfx.open_session`, `sfx.save_session`, `sfx.resume_session` and `sfx.scenario_clone`;
+- the record's own `door` and `canonical_digest` in the stored session states and lifecycle records.
+
+Everything else is compared whole, `source_door` and the digests that follow from it included. The browser rows of the same cause fail too (`test_pc4_web.py`, 11 requests), so 21 tests are red. Option A is a change of an acceptance text, so the test is not relaxed before the signature.

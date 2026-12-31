@@ -236,8 +236,16 @@ def test_a_query_without_tenant_and_digest_is_completed_and_a_wrong_one_refused(
         ({"name": "password", "value": "hunter2x"}, True),
         ({"field": "our password", "default": ["hunter2x"]}, True),
         ({"parts": ["password", "=", "hunter2x"]}, True),
+        ({"parts": ["pass", "word=hun", "ter2x"]}, True),
+        ({"db_pwd": "hunter2x"}, True),
+        ({"db_pwd": 48151623}, True),
+        ({"setting": {"content_base64": "password=hunter2x"}}, True),
+        ({"sources": [{"origin": "a password of the clerk"}]}, False),
         ({"name": "password", "type": "text", "description": "The password a clerk types."}, False),
         ({"name": "currency", "value": "PLN"}, False),
+        ({"secret_ref": "secretref:production/invoice-mailbox/password"}, False),
+        ({"secret_ref": "secretref:lab/" + "sk-" + "a1B2c3D4" * 5}, True),
+        ({"secret_ref": "Xk39vQ7mZr28LpT4wYb6"}, True),
     ],
 )
 def test_a_credential_beside_its_name_is_refused(studio: support.Studio, rule: dict[str, Any], refused: bool) -> None:

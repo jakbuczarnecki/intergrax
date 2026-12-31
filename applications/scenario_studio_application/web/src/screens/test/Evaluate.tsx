@@ -7,7 +7,7 @@ import { Field } from "../../components/Field";
 import type { Schemas, Scope } from "../shared/api";
 import { useAction } from "../shared/hooks";
 import { ActionFeedback } from "../shared/parts";
-import { listRuns, type RunIds } from "../shared/runIds";
+import { listRuns, type OfRun, type RunIds } from "../shared/runIds";
 import { useStatedCases } from "./PlanTests";
 
 type Truth = Schemas["AcceptanceTruth"];
@@ -44,7 +44,7 @@ export function Evaluate({
   missing: string | undefined;
   /** The job to name when the run names none. */
   job: string;
-  onEvaluated: (verdict: Schemas["ScenarioEvaluationVerdict"]) => void;
+  onEvaluated: (verdict: OfRun<Schemas["ScenarioEvaluationVerdict"]>) => void;
 }) {
   const [stated] = useStatedCases(scope.scenarioId);
   const [file, setFile] = useState<Truth | string>();
@@ -98,7 +98,7 @@ export function Evaluate({
                 },
                 { workspace: scope.workspace },
               );
-              onEvaluated(record);
+              onEvaluated({ ids, record });
             } catch (error) {
               if (error instanceof SfxError && error.code === "sfx.policy.acceptance_suite_mismatch") {
                 return {
