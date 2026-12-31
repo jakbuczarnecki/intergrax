@@ -981,6 +981,7 @@ class GraphExecutor:
                 )
 
             cancelled_batch = False
+            reported = len(all_executions)
             for _execution, retries, _failed, cancelled, handoff_extras in results:
                 all_retries.extend(retries)
                 cancelled_batch = cancelled_batch or cancelled
@@ -1005,6 +1006,15 @@ class GraphExecutor:
                 elif execution.status is AgentExecutionStatus.NEEDS_INPUT:
                     paused.add(node.node_id)
                     graph.hold(node.node_id)
+
+            # A sole node is reported before the follow-ups it handed off to.
+            if len(batch) == 1 and results:
+                own = results[0][0]
+                all_executions[reported:] = sorted(all_executions[reported:], key=lambda item: item is not own)
+                requests.sort(key=lambda item: item is not own)
+                for node_id, _extra in results[0][4]:
+                    if node_id in prior_outputs:
+                        prior_outputs[node_id] = prior_outputs.pop(node_id)
 
             # The batch has settled, so no node of this run is active while a revision applies.
             revised = await self._apply_plan_revisions(
