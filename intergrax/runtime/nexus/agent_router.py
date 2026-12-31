@@ -390,7 +390,12 @@ class AgentRouter:
             agent_id=agent_id,
             node_id=node_id,
             event_type=event_type,
-            phase=ExecutionPhase.AGENT_SELECTION,
+            # Each event type keeps its catalogued phase; only a selection is AGENT_SELECTION.
+            phase=(
+                ExecutionPhase.AGENT_SELECTION
+                if event_type is RuntimeEventType.AGENT_SELECTED
+                else ExecutionPhase.STEP_EXECUTION
+            ),
             severity=severity,
             correlation_id=task.task_id,
         )
