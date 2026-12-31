@@ -74,9 +74,5 @@ def render_application_pyproject(
 
 def platform_extras_for_profile(profile: str, *, minimal: bool = False) -> list[str]:
     """Smallest correct Intergrax extras for a scaffold profile."""
-    del minimal  # reserved for future slim profiles
-    if profile == "product":
-        # Product hosts may use RAG/LLM; those remain in the platform base for now.
-        return []
-    # lab / default
-    return []
+    del profile, minimal  # every scaffold profile binds the docling document parser
+    return ["parsing-docling"]
