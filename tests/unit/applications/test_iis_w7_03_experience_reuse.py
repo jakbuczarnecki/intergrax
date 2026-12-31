@@ -30,6 +30,7 @@ from intergrax.runtime.nexus.planning.nexus_llm_plan_builder import (
 )
 from intergrax.runtime.nexus.planning.task_planner import NexusPlan
 from intergrax.runtime.task.task import Task
+from intergrax.runtime.task.task_metadata_bridge import TaskOrchestrationMetadataKey
 
 pytestmark = pytest.mark.unit
 
@@ -100,8 +101,7 @@ def _task(tenant_id: str = "tenant-a", workspace_id: str = "workspace") -> Task:
         tenant_id=tenant_id,
         user_id="user",
         message="m",
-        classification="research",
-        metadata={"workspace_id": workspace_id},
+        metadata={"workspace_id": workspace_id, TaskOrchestrationMetadataKey.CLASSIFICATION: "research"},
     )
 
 

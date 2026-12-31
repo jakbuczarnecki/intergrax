@@ -52,7 +52,7 @@ def test_worker_goal_without_reference_keeps_its_stored_form() -> None:
 
 
 def test_worker_goal_reference_round_trips() -> None:
-    reference = GoalRevisionRef(goal_id=AcceptedGoalId("goal_" + "a" * 32), revision=2, digest="b" * 64)
+    reference = GoalRevisionRef(goal_id=AcceptedGoalId("goal_" + "a" * 32), revision=2, digest="sha256:" + "b" * 64)
     goal = contract_suite.worker_goal(accepted_goal_ref=reference)
 
     assert worker_goal_from_json(worker_goal_to_json(goal)).accepted_goal_ref == reference

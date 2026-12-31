@@ -87,7 +87,7 @@ class _EchoOracle:
         return VerificationStageExecutionClass.DETERMINISTIC
 
     async def verify(self, candidate: CandidateDecision[AgentExecutionResult]) -> VerificationStageRecord:
-        assert "echo:" in candidate.artifact.payload.summary
+        assert "echo:" in candidate.artifact.content.summary
         return verification_stage_record(
             proposal_ref=candidate_decision_ref(candidate),
             stage=_STAGE,
@@ -95,11 +95,9 @@ class _EchoOracle:
         )
 
 
-class _DeniedEchoAgent(EchoAgent):
+async def _denied_act(self, step_ctx, reasoning):
     """The effect of the step is refused; no result may count as evidence."""
-
-    async def act(self, step_ctx, reasoning):
-        raise PermissionError("effect denied by policy")
+    raise PermissionError("effect denied by policy")
 
 
 class _SamePartyJudge:
@@ -169,18 +167,18 @@ def _host(
     goal: AcceptedGoal | None,
     *,
     recipes: tuple[GoalCriterionVerificationRecipe, ...] = (),
-    agent: type[EchoAgent] = EchoAgent,
 ) -> HarnessHostRuntime:
     manifest = ApplicationManifest.lab(
         app_id="goal_outcome_test",
         name="Goal Outcome Test",
         route_prefix="/v1/goal_outcome_test",
         env_prefix="GOAL_OUTCOME_TEST_",
-        agents=[AgentBinding.mount(agent, contract_id="echo", capabilities=["echo.basic"])],
+        agents=[AgentBinding.mount(EchoAgent, contract_id="echo", capabilities=["echo.basic"])],
     )
     return build_harness_host_runtime(
         manifest,
         ApplicationEnvironmentProfile.lab_defaults(profile_id="goal_outcome_test.lab"),
+        tenant_id=_TENANT,
         use_in_memory_trace=True,
         checkpoints_db_path=tmp_path / "checkpoints.db",
         accepted_goal_source=None if goal is None else _Goals(goal),
@@ -220,8 +218,10 @@ async def test_missing_verification_evidence_is_incomplete(tmp_path: Path) -> No
 
 
 @pytest.mark.asyncio
-async def test_denied_effect_never_verifies_the_goal(tmp_path: Path) -> None:
-    result = await _consume(tmp_path, _goal(), recipes=(_oracle_recipe(),), agent=_DeniedEchoAgent)
+async def test_denied_effect_never_verifies_the_goal(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(EchoAgent, "act", _denied_act)
+
+    result = await _consume(tmp_path, _goal(), recipes=(_oracle_recipe(),))
 
     assert result.status is not GoalConsumptionStatus.VERIFIED
     assert result.unmet_criteria == (_KEY,)

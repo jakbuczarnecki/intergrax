@@ -74,7 +74,7 @@ _GOAL = AcceptedGoal(
     input_refs=(),
     budget_ref="budget:grant-1",
     policy_refs=(),
-    accepted_by_kind=ActorKind.HUMAN,
+    accepted_by_kind=ActorKind.USER,
     accepted_by_actor_id="user-1",
     accepted_at=datetime(2026, 12, 26, 12, 0, tzinfo=UTC),
 )
