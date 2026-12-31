@@ -787,8 +787,9 @@ def build_harness_host_runtime(
         )
 
         profile_child_context_inheritance = build_profile_resolution_child_context_inheritance_adapter(
+            tenant_id=revision_scope.tenant_id,
             # A root is pinned under its task tenant; a child reads the pin under that same tenant.
-            tenant_id=run_tenant_id or revision_scope.tenant_id,
+            run_tenant_id=run_tenant_id or None,
             pinning_store=profile_persistence.pinning_store,
         )
         orchestration_spec = build_host_orchestration_loop_init_spec_from_environment(
