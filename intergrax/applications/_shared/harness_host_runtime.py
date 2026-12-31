@@ -148,6 +148,10 @@ from intergrax.applications._shared.reliability_wiring import (
 from intergrax.applications._shared.roster_agent_contract_authority import (
     ContractAuthority,
 )
+from intergrax.applications._shared.scaling_wiring import (
+    ApplicationScalingWiring,
+    wire_application_scaling,
+)
 from intergrax.applications._shared.security_assembly_resolver import (
     assert_product_host_security_configuration,
     assert_security_assembly_valid,
@@ -226,6 +230,7 @@ from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.memory.contracts.provider_admission_evidence import MemoryProviderAdmissionEvidenceContext
 from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
+from intergrax.runtime.capacity.queue_depth import make_process_local_admission_depth_provider
 from intergrax.runtime.execution.application_declarative_tool_composition import (
     CatalogDeclarativeToolInvoker,
 )
@@ -255,6 +260,9 @@ from intergrax.runtime.execution.harness_host_orchestration_wiring import (
 )
 from intergrax.runtime.execution.host_goal_runtime import GoalRuntimeHost
 from intergrax.runtime.execution.host_task import HostTaskExecution
+from intergrax.runtime.execution.local_execution_capacity_admission import (
+    LocalExecutionCapacityAdmission,
+)
 from intergrax.runtime.execution.reasoning_tool_planning_composition import accepted_plan_ref
 from intergrax.runtime.execution.root_execution_transport_detachment_supervision import (
     HostRootExecutionTransportDetachmentSupervisor,
@@ -339,6 +347,9 @@ class HarnessHostRuntime:
     tool_life_bootstrap_resolution: ToolLifeHostBootstrapWiringResolution | None = None
     #: Durable security audit trail of a PRODUCT host with the flag on; ``None`` otherwise (lab).
     security_audit_trail: SecurityAuditTrailWiring | None = None
+    #: Root admission of this process and its load signals; ``None`` without configured root admission.
+    execution_capacity_admission: LocalExecutionCapacityAdmission | None = None
+    capacity_scaling: ApplicationScalingWiring | None = None
 
     @property
     def host_diagnostic_dependencies(self) -> HostDiagnosticReadDependencies | None:
@@ -721,6 +732,12 @@ def build_harness_host_runtime(
     if run_tenant_id:
         env_wiring.tool_wiring.wiring_context.tenant_id = run_tenant_id
     host_recovery = compose_host_recovery(recovery_settings, tenant_id=run_tenant_id or resolved_tenant_id)
+    capacity_scaling: ApplicationScalingWiring | None = None
+
+    def _record_root_backpressure() -> None:
+        if capacity_scaling is not None and capacity_scaling.collector is not None:
+            capacity_scaling.collector.record_backpressure()
+
     execution_capacity_admission = None
     if max_waiting_root_executions is not None:
         execution_capacity_admission = compose_host_execution_capacity_admission(
@@ -728,6 +745,7 @@ def build_harness_host_runtime(
             max_waiting_root_executions=max_waiting_root_executions,
             max_waiting_per_tenant=max_waiting_per_tenant,
             wait_timeout_seconds=execution_wait_timeout_seconds,
+            on_backpressure=_record_root_backpressure,
         )
         if execution_capacity_admission is None:
             raise ValueError("root execution admission configured without a max_inflight_nodes limit")
@@ -995,6 +1013,17 @@ def build_harness_host_runtime(
                 submission_port_builder=strict_orchestration_topology_submission_port_builder,
             )
         transport_detachment_supervision = build_host_root_execution_transport_detachment_supervisor()
+        internal_composition = HarnessHostInternalComposition.from_capabilities(
+            build_harness_host_internal_composition_from_materialization(orchestration),
+        )
+        if execution_capacity_admission is not None:
+            # Depth and refusals of this process's root queue; not broker or cluster load.
+            capacity_scaling = wire_application_scaling(
+                effective_environment,
+                event_bus=internal_composition.event_bus,
+                queue_depth_provider=make_process_local_admission_depth_provider(execution_capacity_admission),
+                tenant_id=run_tenant_id or resolved_tenant_id,
+            )
         host_runtime = HarnessHostRuntime(
             manifest=resolved_manifest,
             environment=effective_environment,
@@ -1012,16 +1041,14 @@ def build_harness_host_runtime(
             execution=execution,
             transport_detachment_supervision=transport_detachment_supervision,
             orchestration_topology=orchestration_topology_wiring,
-            _internal_composition=HarnessHostInternalComposition.from_capabilities(
-                build_harness_host_internal_composition_from_materialization(
-                    orchestration,
-                ),
-            ),
+            _internal_composition=internal_composition,
             application_host=application_host,
             agent_checkpoint_store=resolved_agent_checkpoint_store,
             compensation_queue_store=resolved_compensation_queue_store,
             boundary_event_buffer=boundary_event_buffer,
             host_recovery=host_recovery,
+            execution_capacity_admission=execution_capacity_admission,
+            capacity_scaling=capacity_scaling,
             decision_wiring=decision_wiring,
             control_plane_governance=control_plane_governance,
             profile_resolution=profile_resolution,

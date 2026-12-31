@@ -26,7 +26,7 @@ from typing import TYPE_CHECKING
 from pydantic import BaseModel
 
 from intergrax.contracts.agent_runtime_governance import ToolAuthorizationDecisionState
-from intergrax.contracts.artifact_ref import ArtifactClass, ArtifactRetentionClass
+from intergrax.contracts.artifact_ref import ArtifactClass, ArtifactLineage, ArtifactRetentionClass
 from intergrax.contracts.task_artifacts import (
     ARTIFACT_RETENTION_SWEEP_TASK_NAME,
     ArtifactRetentionPolicy,
@@ -262,6 +262,12 @@ def make_retention_sweep_handler(sweeper: ArtifactRetentionSweeper) -> Backgroun
                 run_id=str(execution_identity.run_id),
                 artifact_id=f"retention-sweep-{execution_identity.run_id}-{execution_identity.attempt_id}",
                 evidence_kind=SWEEP_EVIDENCE_KIND,
+                lineage=ArtifactLineage(
+                    run_id=str(execution_identity.run_id),
+                    task_id=str(execution_identity.task_id),
+                    attempt_id=str(execution_identity.attempt_id),
+                    execution_id=str(execution_identity.execution_id),
+                ),
                 data=json.dumps({"examined": report.examined, "deleted_ids": list(report.deleted_ids)}).encode("utf-8"),
             )
         return ToolExecutionResult.ok(
@@ -304,6 +310,7 @@ def produce_audit_evidence_artifact(
     data: bytes,
     mime_type: str = "application/json",
     step_id: str | None = None,
+    lineage: ArtifactLineage | None = None,
     clock: Callable[[], datetime] | None = None,
 ) -> Artifact:
     """Write one audit evidence artifact (class ``AUDIT_EVIDENCE``: never expires, never deletable)."""
@@ -329,6 +336,7 @@ def produce_audit_evidence_artifact(
         artifact_class=ArtifactClass.EXECUTION_EVIDENCE,
         retention_class=ArtifactRetentionClass.AUDIT_EVIDENCE,
         expires_at_utc=resolve_expiry(now, retention_class=ArtifactRetentionClass.AUDIT_EVIDENCE),
+        lineage=lineage,
     )
     return store.put(artifact)
 

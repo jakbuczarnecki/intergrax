@@ -34,6 +34,7 @@ from intergrax.runtime.execution.budget.models import (
     reservation_remaining_to_run_budget,
     run_budget_to_usage_totals,
 )
+from intergrax.runtime.execution.budget.owner_accounting_factory import load_configured_price_source
 from intergrax.runtime.execution.budget.snapshot import (
     PersistedBudgetRecord,
     RunBudgetLedgerSnapshot,
@@ -101,6 +102,9 @@ class ExecutionBudgetLedger(Protocol):
 
     def snapshot_root_available(self) -> RunBudget:
         """Return remaining capacity at the Run root pool."""
+
+    def snapshot_reservation_remaining(self, execution_id: ExecutionId) -> RunBudget:
+        """Return remaining capacity of the reservation held by ``execution_id``."""
 
     def close_execution(self, execution_id: ExecutionId) -> None:
         """Refuse new grants and new work of an execution and its descendants (cancel, deadline)."""
@@ -198,8 +202,6 @@ def composition_price_source(prices: PriceSource | None, *, limited: bool) -> Pr
     """The given source, else the configured price table when a cost limit is set, else none."""
     if prices is not None or not limited:
         return prices
-    from intergrax.runtime.execution.budget.owner_accounting_factory import load_configured_price_source
-
     return load_configured_price_source()
 
 

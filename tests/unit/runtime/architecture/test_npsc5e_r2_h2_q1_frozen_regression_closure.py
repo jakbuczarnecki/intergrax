@@ -10,6 +10,7 @@ import subprocess
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from intergrax.contracts.attempt_lifecycle import AttemptTransitionReason
@@ -27,6 +28,7 @@ from intergrax.runtime.long_running.checkpoint_revision import (
     CheckpointRevisionRequiredError,
     StaleCheckpointWriteError,
 )
+from intergrax.runtime.long_running.goal_checkpoint import revision_after_goal_appends
 from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.long_running.persistence_contract import (
     TaskCheckpointPersistence,
@@ -222,7 +224,25 @@ def test_coordinator_provider_neutral_no_sqlite_reference() -> None:
     )
     assert "SQLiteTaskCheckpointStore" not in source
     assert "BEGIN IMMEDIATE" not in source
-    assert "expected_revision=task.runtime.orchestration.checkpoint_revision" in source
+    # The expected revision is the writer's own; only its goal appends may move it (IIS-W2-05/06).
+    assert "expected_revision = task.runtime.orchestration.checkpoint_revision" in source
+    assert "store.save(checkpoint, expected_revision=expected_revision)" in source
+    assert re.findall(r"\bexpected_revision = (.+)", source) == [
+        "task.runtime.orchestration.checkpoint_revision",
+        "revision_after_goal_appends(latest, expected_revision)",
+    ]
+    goal_append = {"append_checkpoint_id": "appended", "append_base_revision": 3}
+    for checkpoint_id, own_revision, compared in (
+        ("appended", 3, 4),
+        ("other-writer", 3, 3),
+        ("appended", 2, 2),
+    ):
+        latest = SimpleNamespace(
+            checkpoint_id=checkpoint_id,
+            revision=4,
+            runtime=SimpleNamespace(goal_state=goal_append),
+        )
+        assert revision_after_goal_appends(latest, own_revision) == compared
 
 
 _CANONICAL_CHECKPOINT_STORES = frozenset(

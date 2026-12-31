@@ -6,8 +6,11 @@
 from __future__ import annotations
 
 import asyncio
+import math
+import time
 from collections import deque
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from intergrax.contracts.execution_capacity_admission import (
     ExecutionCapacityAdmissionPort,
@@ -32,6 +35,37 @@ class ExecutionCapacitySelfDeadlockError(
 
     Subclasses the timeout error because waiting would end in that timeout.
     """
+
+
+# Queue waits kept for the latency percentiles; older ones are dropped.
+WAIT_SAMPLE_LIMIT = 256
+
+
+@dataclass(frozen=True, slots=True)
+class LocalExecutionCapacitySnapshot:
+    """Load and degradation of one process-local admission since it was composed.
+
+    ``queued_total``, ``refused_total`` and ``timed_out_total`` count every admission that was not
+    served at once. Wait figures cover the last ``WAIT_SAMPLE_LIMIT`` queued admissions that were
+    granted or timed out; they are ``None`` while nothing was measured.
+    """
+
+    capacity: int
+    active: int
+    waiting: int
+    admitted_total: int
+    queued_total: int
+    refused_total: int
+    timed_out_total: int
+    wait_seconds_p50: float | None
+    wait_seconds_p95: float | None
+    wait_seconds_max: float | None
+
+
+def _nearest_rank(ordered: list[float], percent: int) -> float | None:
+    if not ordered:
+        return None
+    return ordered[math.ceil(len(ordered) * percent / 100) - 1]
 
 
 class _LocalRootCapacityState:
@@ -214,7 +248,17 @@ class LocalExecutionCapacityAdmission(ExecutionCapacityAdmissionPort):
     admission that was queued or refused.
     """
 
-    __slots__ = ("_capacity_state", "_on_backpressure", "_policy")
+    __slots__ = (
+        "_admitted_total",
+        "_capacity_state",
+        "_clock",
+        "_on_backpressure",
+        "_policy",
+        "_queued_total",
+        "_refused_total",
+        "_timed_out_total",
+        "_wait_samples",
+    )
 
     def __init__(
         self,
@@ -223,6 +267,7 @@ class LocalExecutionCapacityAdmission(ExecutionCapacityAdmissionPort):
         max_waiting: int | None = None,
         max_waiting_per_tenant: int | None = None,
         on_backpressure: Callable[[], None] | None = None,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         if type(policy) is not ExecutionCapacityPolicy:
             raise TypeError("policy must be ExecutionCapacityPolicy")
@@ -231,6 +276,12 @@ class LocalExecutionCapacityAdmission(ExecutionCapacityAdmissionPort):
                 raise ValueError("admission queue bounds must not be negative")
         self._policy = policy
         self._on_backpressure = on_backpressure
+        self._clock = clock
+        self._admitted_total = 0
+        self._queued_total = 0
+        self._refused_total = 0
+        self._timed_out_total = 0
+        self._wait_samples: deque[float] = deque(maxlen=WAIT_SAMPLE_LIMIT)
         self._capacity_state = _LocalRootCapacityState(
             policy.max_concurrent_root_executions,
             max_waiting=max_waiting,
@@ -247,6 +298,22 @@ class LocalExecutionCapacityAdmission(ExecutionCapacityAdmissionPort):
         """Admissions queued in this process."""
         return self._capacity_state.waiting_count
 
+    def snapshot(self) -> LocalExecutionCapacitySnapshot:
+        """Current load, degradation counters and measured queue wait of this process."""
+        ordered = sorted(self._wait_samples)
+        return LocalExecutionCapacitySnapshot(
+            capacity=self._policy.max_concurrent_root_executions,
+            active=self.active_count,
+            waiting=self.waiting_count,
+            admitted_total=self._admitted_total,
+            queued_total=self._queued_total,
+            refused_total=self._refused_total,
+            timed_out_total=self._timed_out_total,
+            wait_seconds_p50=_nearest_rank(ordered, 50),
+            wait_seconds_p95=_nearest_rank(ordered, 95),
+            wait_seconds_max=ordered[-1] if ordered else None,
+        )
+
     def _signal_backpressure(self) -> None:
         if self._on_backpressure is not None:
             self._on_backpressure()
@@ -262,24 +329,33 @@ class LocalExecutionCapacityAdmission(ExecutionCapacityAdmissionPort):
             try:
                 holder = await state.acquire_reject()
             except ExecutionCapacityExceededError:
+                self._refused_total += 1
                 self._signal_backpressure()
                 raise
+            self._admitted_total += 1
             return _LocalExecutionCapacityPermit(state, holder)
         assert self._policy.wait_timeout_seconds is not None
         try:
             must_wait = state.check_may_wait(request.tenant_id)
         except (ExecutionCapacityExceededError, ExecutionCapacityAdmissionTimeoutError):
+            self._refused_total += 1
             self._signal_backpressure()
             raise
         if must_wait:
+            self._queued_total += 1
             self._signal_backpressure()
+            queued_at = self._clock()
             try:
                 await asyncio.wait_for(
                     state.wait_for_slot(request.tenant_id),
                     timeout=self._policy.wait_timeout_seconds,
                 )
             except TimeoutError as exc:
+                self._timed_out_total += 1
+                self._wait_samples.append(self._clock() - queued_at)
                 raise ExecutionCapacityAdmissionTimeoutError("timed out waiting for root execution capacity") from exc
+            self._wait_samples.append(self._clock() - queued_at)
         else:
             state.take_free_slot()
+        self._admitted_total += 1
         return _LocalExecutionCapacityPermit(state, state.hold_slot())

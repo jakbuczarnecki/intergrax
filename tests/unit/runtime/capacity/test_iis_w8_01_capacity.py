@@ -20,6 +20,7 @@ from intergrax.applications.contracts.environment_profile.sub_profiles import Or
 from intergrax.contracts.concurrent_execution_work import ConcurrentExecutionWorkPolicy
 from intergrax.contracts.execution_capacity_admission import (
     ExecutionCapacityAdmissionRequest,
+    ExecutionCapacityAdmissionTimeoutError,
     ExecutionCapacityOverloadMode,
     ExecutionCapacityPermit,
     ExecutionCapacityPolicy,
@@ -297,3 +298,57 @@ def test_host_composition_has_no_silent_limit() -> None:
     assert compose_host_execution_capacity_admission(env, max_waiting_root_executions=0) is not None
     with pytest.raises(HostExecutionCapacityPolicyError):
         compose_host_execution_capacity_admission(env, max_waiting_root_executions=4)
+
+
+async def test_queued_refused_and_timed_out_admissions_are_reported_with_measured_waits() -> None:
+    now = [0.0]
+    admission = LocalExecutionCapacityAdmission(
+        ExecutionCapacityPolicy(
+            max_concurrent_root_executions=1,
+            overload_mode=ExecutionCapacityOverloadMode.WAIT_WITH_TIMEOUT,
+            wait_timeout_seconds=5.0,
+        ),
+        max_waiting=1,
+        max_waiting_per_tenant=1,
+        clock=lambda: now[0],
+    )
+    held = await admission.acquire(_request("a"))
+    assert admission.snapshot().wait_seconds_p95 is None
+
+    async def queued() -> None:
+        await (await admission.acquire(_request("b"))).release()
+
+    waiter = asyncio.create_task(queued())
+    await asyncio.sleep(0)
+    with pytest.raises(ExecutionCapacityQueueFullError):
+        await asyncio.create_task(admission.acquire(_request("c")))
+    loaded = admission.snapshot()
+    now[0] = 2.0
+    await held.release()
+    await waiter
+
+    served = admission.snapshot()
+    assert (loaded.active, loaded.waiting, loaded.queued_total, loaded.refused_total) == (1, 1, 1, 1)
+    assert (served.active, served.waiting, served.admitted_total, served.timed_out_total) == (0, 0, 2, 0)
+    assert (served.wait_seconds_p50, served.wait_seconds_p95, served.wait_seconds_max) == (2.0, 2.0, 2.0)
+
+
+async def test_a_wait_timeout_is_counted() -> None:
+    admission = LocalExecutionCapacityAdmission(
+        ExecutionCapacityPolicy(
+            max_concurrent_root_executions=1,
+            overload_mode=ExecutionCapacityOverloadMode.WAIT_WITH_TIMEOUT,
+            wait_timeout_seconds=0.01,
+        ),
+        max_waiting=1,
+        max_waiting_per_tenant=1,
+    )
+    held = await admission.acquire(_request("a"))
+
+    with pytest.raises(ExecutionCapacityAdmissionTimeoutError):
+        await asyncio.create_task(admission.acquire(_request("b")))
+    await held.release()
+
+    report = admission.snapshot()
+    assert (report.queued_total, report.timed_out_total, report.admitted_total, report.waiting) == (1, 1, 1, 0)
+    assert report.wait_seconds_max is not None

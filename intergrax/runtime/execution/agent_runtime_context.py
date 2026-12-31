@@ -18,6 +18,7 @@ from intergrax.contracts.artifact_ref import (
     ArtifactProvenance,
     ArtifactRetentionClass,
 )
+from intergrax.runtime.nexus.artifacts.execution_lineage import active_artifact_lineage
 from intergrax.runtime.nexus.artifacts.models import Artifact, TraceArtifactRef
 from intergrax.runtime.nexus.artifacts.store_base import ArtifactStore
 from intergrax.runtime.nexus.engine.contracts.llm_usage_run_record import (
@@ -284,7 +285,10 @@ class RuntimeContext:
             data=data,
             size_bytes=len(data),
             producer=ArtifactProvenance(created_by_agent_id=agent_id),
-            lineage=ArtifactLineage(run_id=state.run_id),
+            lineage=active_artifact_lineage(
+                run_id=state.run_id,
+                task_id=str(state.request.task_id) if state.request.task_id else None,
+            ),
         )
 
         self.artifact_store.put(artifact)

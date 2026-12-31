@@ -18,12 +18,12 @@ from uuid import uuid4
 
 from intergrax.contracts.artifact_ref import (
     ArtifactClass,
-    ArtifactLineage,
     ArtifactProvenance,
     ArtifactRetentionClass,
 )
 from intergrax.core.security.raw_secret_gate import _CREDENTIAL_FORMATS
 from intergrax.runtime.nexus.artifacts.context_reference import ArtifactReferenceToken
+from intergrax.runtime.nexus.artifacts.execution_lineage import active_artifact_lineage
 from intergrax.runtime.nexus.artifacts.models import Artifact
 from intergrax.runtime.nexus.artifacts.retention import ArtifactRetentionSchedule, resolve_expiry
 from intergrax.runtime.nexus.artifacts.store_base import ArtifactStore
@@ -115,7 +115,7 @@ class ToolOutputSpiller:
                 ),
                 workspace_id=workspace_id,
                 producer=ArtifactProvenance(created_by_agent_id=agent_id, created_by_tool_id=tool_id),
-                lineage=ArtifactLineage(run_id=run_id, task_id=task_id, trace_id=trace_id),
+                lineage=active_artifact_lineage(run_id=run_id, task_id=task_id, trace_id=trace_id),
             )
         )
         token = ArtifactReferenceToken(
