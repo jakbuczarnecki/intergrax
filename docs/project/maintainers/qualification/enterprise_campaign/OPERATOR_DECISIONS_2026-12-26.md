@@ -1,4 +1,4 @@
-# Operator decisions accepted on 2026-12-26 (OPD-101 to OPD-139)
+# Operator decisions accepted on 2026-12-26 (OPD-101 to OPD-142)
 
 This record states what the Operator accepted on 2026-12-26, so that campaign items can cite it by id. It continues `OPERATOR_DECISIONS_2026-12-14.md`. It sets no qualification status and closes no finding by itself: each item still has to meet its own criteria.
 
@@ -139,3 +139,21 @@ English translation: "Do you approve `intergrax/tools/providers/rag/run_tenant.p
 | Id | Subject | Decision | Condition |
 |---|---|---|---|
 | OPD-139 | `intergrax/tools/providers/rag/run_tenant.py` as the 29th added member of the reviewed list in ECS-S2-01 (29 added, two removed) | Approved by name, conditionally; no other path is approved. | An independent reader confirms the class `TRANSLATION_ONLY` as a heuristic hit, not a compatibility shim. Until the confirmation is recorded in `ECS-S2-01/`, the approval has no effect. |
+
+## 9. Decisions of 2026-12-31 (OPD-140, OPD-141, OPD-142)
+
+The orchestrator reported that the campaign was stopped, described the Docker consent in full, and named "the exceptions for S1-16 and rows 28 to 30" among the other open decisions. The Operator's answer in chat, 2026-12-31, verbatim:
+
+> "Wyrażam wszystkie niezbędne zgody, by prowadzić dalej ją roadmapę autonomicznie."
+
+English translation: "I give all the consents necessary to carry the roadmap on autonomously."
+
+**How it is read.** The answer is general. The orchestrator applies it only to questions that had already been put to the Operator with a recommendation, and in the recommended form. The Operator did not answer them one by one; a later word of the Operator overrides this reading.
+
+| Id | Subject | Decision | Condition, owner and reopening |
+|---|---|---|---|
+| OPD-140 | Renewal of OPD-01 for ECS-S5-34 | Local Docker only, with the PostgreSQL 16.6 and RabbitMQ 3.13 images already on the disk; the one-hour WL-7 once; no 4 h test. At the end the two test containers and their data are removed, including the leftovers of 2026-12-14. | No other image, vendor, service or host; nothing is pulled. Containers of other projects are not touched. The run does not compete with local ARCH-FREEZE runs. |
+| OPD-141 | R19 element 9 for ECS-S1-16 | These exceptions are accepted, listed and not called clean: the 14 merges of OPD-127, the one-time skip of OPD-137, and pull request 2357 (merged with `held-path-freeze` red). | Valid only when the final CI is green. The range is the history reachable from the candidate `6a7888927e` assessed in `ECS-S1-16/INDEPENDENT_STATEMENT_V4_DELTA.md`. Later exceptions are not covered, among them the six dependency merges of 2026-12-31 (2294, 2295, 2382, 2383, 2384, 2408). |
+| OPD-142 | Tool tenant and selector gaps still partly or fully open in `ECS-S5-42/TOOL_SELECTOR_RULING_2.md` (none reachable on the shipped hosts in their default configuration) | Accepted limitation. | Owner Operator. Reopen, and repair the tool, before it is first enabled on any host that serves more than one tenant. |
+
+**Not decided by this answer:** rows 28, 29 and 30, which need the Operator's own confirmation or signature; the process root that activates the lifecycle in a container (FIXE-CONTAINER-ENTRY) and the dashboard reads (FIXD-H5); any full CI dispatch, for which the Operator asked to be told first; anything owned by ARCH-FREEZE. The open findings FIXGH-H1, H2, I3, I5 and FIXJ-J1 are repaired, not accepted.
