@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
 from intergrax.applications._shared.harness_host_runtime import HarnessHostRuntime
@@ -18,6 +19,7 @@ from intergrax.applications._shared.task_control_wiring import (
     TaskEnricher,
     build_reliability_task_enricher,
 )
+from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications.contracts.manifest import ApplicationManifest
 from intergrax.background_tasks.definition import TaskDefinition
 from intergrax.background_tasks.registry import TaskRegistry
@@ -59,7 +61,11 @@ from local_workspace_application.host.continuation_state import (
 from local_workspace_application.host.host_runtime_composition import (
     build_local_workspace_harness_host_runtime,
 )
-from local_workspace_application.host.message_bus_wiring import create_local_workspace_kafka_message_bus
+from local_workspace_application.host.message_bus_wiring import (
+    create_local_workspace_kafka_message_bus,
+    lkw_kafka_task_names,
+    lkw_record_owner_topic,
+)
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 
 
@@ -161,7 +167,19 @@ def build_local_workspace_background_worker_wiring(
     )
 
     queue_dependencies = resolve_host_queue_execution_dependencies(runtime)
-    resolved_worker_constructor = worker_constructor or create_default_background_worker
+    host_tenant_id = host_runtime.tenant_binding.tenant_id
+    topic, consumer_group = lkw_kafka_task_names(host_tenant_id)
+    # A fail-closed host serves its own tenant; a laboratory host every tenant it covers.
+    served_tenant_ids = (host_tenant_id,) if wiring_fails_closed(environment) else retention.tenant_ids
+    resolved_worker_constructor = worker_constructor or partial(
+        create_default_background_worker,
+        topic=topic,
+        consumer_group=consumer_group,
+        owner_topic=lkw_record_owner_topic(
+            served_tenant_ids=served_tenant_ids,
+            swept_tenant_ids=retention.tenant_ids,
+        ),
+    )
     worker = resolved_worker_constructor(
         kv_store=queue_dependencies.kv_store,
         execution_registry=registry,
@@ -169,7 +187,7 @@ def build_local_workspace_background_worker_wiring(
         causal_evidence_persistence=queue_dependencies.causal_evidence_persistence,
     )
     resolved_sweep_queue_factory = sweep_task_queue_factory or (
-        lambda kv_store: create_local_workspace_kafka_message_bus(kv_store=kv_store)
+        lambda kv_store: create_local_workspace_kafka_message_bus(tenant_id=host_tenant_id, kv_store=kv_store)
     )
     retention_schedule = ArtifactRetentionSweepSchedule(
         lambda: resolved_sweep_queue_factory(queue_dependencies.kv_store),

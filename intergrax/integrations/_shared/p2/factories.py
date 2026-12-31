@@ -6,6 +6,8 @@
 from __future__ import annotations
 
 import hashlib
+import logging
+import time
 from collections.abc import Callable
 from typing import Any
 
@@ -40,7 +42,11 @@ from intergrax.integrations._shared.p2.gcs_blob import build_gcs_object_storage,
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.contracts.browser_automation import BrowserAutomation
 from intergrax.integrations.contracts.collaboration_suite import CollaborationSuite
-from intergrax.integrations.contracts.document_store import DocumentQueryCursorCodec, DocumentStore
+from intergrax.integrations.contracts.document_store import (
+    ConditionalDocumentStore,
+    DocumentQueryCursorCodec,
+    DocumentStore,
+)
 from intergrax.integrations.contracts.issue_tracker import IssueTracker
 from intergrax.integrations.contracts.key_value_cache import KeyValueCache
 from intergrax.integrations.contracts.message_bus import MessageBus
@@ -51,6 +57,8 @@ from intergrax.integrations.contracts.relational_store import RelationalStore
 from intergrax.integrations.contracts.search_provider import SearchProvider
 from intergrax.integrations.contracts.wiki_knowledge import WikiKnowledge
 from intergrax.integrations.providers.object_storage.azure_blob.bundle import create_azure_blob_object_storage
+
+_LOG = logging.getLogger(__name__)
 
 
 def _resolve[T](
@@ -92,6 +100,15 @@ def create_gcs_object_storage(
 # --- document_store ---
 
 
+def _warn_no_compare_and_set(injected: object) -> None:
+    """Refusing would break reading and writing over such an object, so the gap is announced."""
+    _LOG.warning(
+        "DynamoDB document store built over %s has no compare-and-set: conditional writes are not offered "
+        "and callers that require them refuse this store",
+        type(injected).__name__,
+    )
+
+
 def create_dynamodb_document_store(
     *,
     document_store: DocumentStore | None = None,
@@ -109,6 +126,8 @@ def create_dynamodb_document_store(
             callable(getattr(resolved, name, None))
             for name in ("put_item_if_absent", "put_item_if_data_matches", "delete_item_if_data_matches")
         )
+        if not conditional:
+            _warn_no_compare_and_set(resolved)
         store_type = ConditionalDynamoDBDocumentStore if conditional else DynamoDBDocumentStore
         return store_type(
             resolved,
@@ -122,6 +141,8 @@ def create_dynamodb_document_store(
             table if table is not None else (table_factory() if table_factory else _open_dynamodb_table(config))
         )
 
+    if document_store is not None and not isinstance(document_store, ConditionalDocumentStore):
+        _warn_no_compare_and_set(document_store)
     return _resolve(
         implementation=document_store,
         backend=table,
@@ -162,6 +183,14 @@ def _condition_held(write: Callable[..., Any], **kwargs: Any) -> bool:
     return True
 
 
+def _live_match(expected_data: dict[str, Any]) -> Any:
+    """The stored data equals ``expected_data`` and the row has not expired."""
+    from boto3.dynamodb.conditions import Attr
+
+    live = Attr("expires_at").not_exists() | Attr("expires_at").gt(int(time.time()))
+    return Attr("data").eq(expected_data) & live
+
+
 class _DynamoDBTableFacade:
     def __init__(self, table: Any, *, partition_attr: str, sort_attr: str) -> None:
         self._table = table
@@ -187,22 +216,17 @@ class _DynamoDBTableFacade:
     def put_item_if_absent(self, item: dict[str, Any]) -> bool:
         from boto3.dynamodb.conditions import Attr
 
-        return _condition_held(
-            self._table.put_item, Item=item, ConditionExpression=Attr(self._partition_attr).not_exists()
-        )
+        absent = Attr(self._partition_attr).not_exists() | Attr("expires_at").lte(int(time.time()))
+        return _condition_held(self._table.put_item, Item=item, ConditionExpression=absent)
 
     def put_item_if_data_matches(self, item: dict[str, Any], expected_data: dict[str, Any]) -> bool:
-        from boto3.dynamodb.conditions import Attr
-
-        return _condition_held(self._table.put_item, Item=item, ConditionExpression=Attr("data").eq(expected_data))
+        return _condition_held(self._table.put_item, Item=item, ConditionExpression=_live_match(expected_data))
 
     def delete_item_if_data_matches(self, partition_key: str, row_key: str, expected_data: dict[str, Any]) -> bool:
-        from boto3.dynamodb.conditions import Attr
-
         return _condition_held(
             self._table.delete_item,
             Key={self._partition_attr: partition_key, self._sort_attr: row_key},
-            ConditionExpression=Attr("data").eq(expected_data),
+            ConditionExpression=_live_match(expected_data),
         )
 
     def query(

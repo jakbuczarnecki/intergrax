@@ -46,6 +46,9 @@ from local_workspace_application.file_watcher.runtime import (
     FileWatcherRuntimeConfig,
     build_file_watcher_runtime,
 )
+from local_workspace_application.host.host_runtime_composition import (
+    resolve_local_workspace_host_tenant_binding,
+)
 from local_workspace_application.host.message_bus_wiring import (
     create_local_workspace_kafka_message_bus,
     local_workspace_message_bus_enabled,
@@ -604,6 +607,13 @@ def build_local_workspace_file_watcher_sidecar(
     )
 
 
+def _bus_tenant_id(settings: LocalWorkspaceBackendSettings) -> str:
+    """Tenant of the host that consumes the watcher's jobs; the watched tenant when none is configured."""
+    if not settings.host_tenant_id.strip() and not settings.api_keys_map:
+        return settings.file_watcher_tenant_id.strip()
+    return resolve_local_workspace_host_tenant_binding(settings).tenant_id
+
+
 def run_local_workspace_file_watcher_sidecar(
     *,
     settings: LocalWorkspaceBackendSettings | None = None,
@@ -632,7 +642,7 @@ def run_local_workspace_file_watcher_sidecar(
             cycles_completed=0,
         )
     try:
-        message_bus = create_local_workspace_kafka_message_bus()
+        message_bus = create_local_workspace_kafka_message_bus(tenant_id=_bus_tenant_id(resolved))
     except Exception:
         return FileWatcherSidecarResult(
             exit_kind="startup_failed",

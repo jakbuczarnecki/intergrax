@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import base64
 import logging
+import re
 import threading
 import time
 import uuid
@@ -80,8 +81,15 @@ DOCUMENT_STORE_TASK_QUEUE_PROVIDER = "document_store"
 _PARTITION_PREFIX = "intergrax.task_queue.v1"
 _PENDING_INDEX_PARTITION = f"{_PARTITION_PREFIX}:__pending_index__"
 _RUNNING_INDEX_PARTITION = f"{_PARTITION_PREFIX}:__running_index__"
-# Retry back-off rows wait here, keyed by availability time, so they never hide fresh work (F-D7-08).
-_DELAYED_INDEX_PARTITION = f"{_PARTITION_PREFIX}:__delayed_index__"
+# Retry back-off rows wait in two indexes keyed by availability time, so they never hide fresh work (F-D7-08):
+# one per tenant for bound claims and one over all tenants for unbound ones. Neither name can equal a
+# tenant's task partition (``<prefix>:<tenant>``).
+_DELAYED_ALL_PARTITION = f"{_PARTITION_PREFIX}.delayed_all"
+_DELAYED_TENANT_PREFIX = f"{_PARTITION_PREFIX}.delayed"
+# The index all tenants shared before; its rows are moved into the two above when a claim meets them.
+_SHARED_DELAYED_PARTITION = f"{_PARTITION_PREFIX}:__delayed_index__"
+# A tenant of that very name keeps its task rows in the same partition: only index row keys are moved.
+_DELAYED_ROW_KEY = re.compile(r"\d+\.\d{6}\|")
 _IDEMPOTENCY_PREFIX = "idempotency:"
 _CAS_ATTEMPTS = 8
 # An index row whose task row is missing is dropped only after this age: the enqueuing process writes
@@ -94,6 +102,10 @@ logger = logging.getLogger(__name__)
 
 def _partition(tenant_id: str) -> str:
     return f"{_PARTITION_PREFIX}:{tenant_id}"
+
+
+def _delayed_partition(tenant_id: str) -> str:
+    return f"{_DELAYED_TENANT_PREFIX}:{tenant_id}"
 
 
 def _index_row(tenant_id: str, task_id: str) -> str:
@@ -1104,31 +1116,43 @@ class DocumentStoreTaskQueue(TaskQueue):
         return row
 
     def _promote_due_delayed(self, limit: int, *, tenant_id: str | None = None) -> None:
+        page_size = max(limit * 4, 32)
+        self._move_shared_delayed_rows(page_size)
         for page in self._index_pages(
-            _DELAYED_INDEX_PARTITION,
-            page_size=max(limit * 4, 32),
+            _DELAYED_ALL_PARTITION if tenant_id is None else _delayed_partition(tenant_id),
+            page_size=page_size,
             max_pages=1,
             tenant_id=tenant_id,
             row_key_upper_bound=f"{time.time():017.6f}|\U0010ffff",
         ):
             for doc in page:
+                tid = str(doc.data.get("tenant_id"))
                 self._store.put(
                     DocumentRecord(
                         partition_key=_PENDING_INDEX_PARTITION,
-                        row_key=_index_row(str(doc.data.get("tenant_id")), str(doc.data.get("task_id"))),
+                        row_key=_index_row(tid, str(doc.data.get("task_id"))),
                         data={"tenant_id": doc.data.get("tenant_id"), "task_id": doc.data.get("task_id")},
                     )
                 )
-                self._store.delete(_DELAYED_INDEX_PARTITION, doc.row_key)
+                self._store.delete(_delayed_partition(tid), doc.row_key)
+                self._store.delete(_DELAYED_ALL_PARTITION, doc.row_key)
+
+    def _move_shared_delayed_rows(self, page_size: int) -> None:
+        """Move one page of the shared index, so each of its rows is read once by a bound claim."""
+        for doc in self._store.query(_SHARED_DELAYED_PARTITION, limit=page_size).documents:
+            if not _DELAYED_ROW_KEY.match(doc.row_key):
+                return
+            self._write_delayed(doc.row_key, dict(doc.data))
+            self._store.delete(_SHARED_DELAYED_PARTITION, doc.row_key)
 
     def _put_delayed(self, tenant_id: str, task_id: str, available_at: float) -> None:
-        self._store.put(
-            DocumentRecord(
-                partition_key=_DELAYED_INDEX_PARTITION,
-                row_key=_delayed_row(available_at, tenant_id, task_id),
-                data={"tenant_id": tenant_id, "task_id": task_id},
-            )
+        self._write_delayed(
+            _delayed_row(available_at, tenant_id, task_id), {"tenant_id": tenant_id, "task_id": task_id}
         )
+
+    def _write_delayed(self, row_key: str, data: dict[str, object]) -> None:
+        for partition in (_delayed_partition(str(data.get("tenant_id"))), _DELAYED_ALL_PARTITION):
+            self._store.put(DocumentRecord(partition_key=partition, row_key=row_key, data=data))
 
     def _relocate_to_delayed(self, tenant_id: str, task_id: str, available_at: float) -> None:
         self._put_delayed(tenant_id, task_id, available_at)

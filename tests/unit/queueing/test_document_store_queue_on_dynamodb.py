@@ -82,16 +82,26 @@ class _FakeTable:
             return
         stored = self._items.get(key)
         item = {} if stored is None else self._load(stored)
-        expression = condition.get_expression()
-        attribute, *values = expression["values"]
-        if expression["operator"] == "attribute_not_exists":
-            holds = attribute.name not in item
-        else:
-            assert expression["operator"] == "=", expression["operator"]
-            expected = TypeDeserializer().deserialize(TypeSerializer().serialize(values[0]))
-            holds = attribute.name in item and item[attribute.name] == expected
-        if not holds:
+        if not self._holds(item, condition):
             raise ClientError({"Error": {"Code": "ConditionalCheckFailedException", "Message": "x"}}, "Write")
+
+    @classmethod
+    def _holds(cls, item: dict[str, Any], condition: ConditionBase) -> bool:
+        expression = condition.get_expression()
+        operator = expression["operator"]
+        if operator in ("AND", "OR"):
+            results = [cls._holds(item, part) for part in expression["values"]]
+            return all(results) if operator == "AND" else any(results)
+        attribute, *values = expression["values"]
+        if operator == "attribute_not_exists":
+            return attribute.name not in item
+        assert operator in ("=", "<=", ">"), operator
+        if attribute.name not in item:
+            return False
+        expected = TypeDeserializer().deserialize(TypeSerializer().serialize(values[0]))
+        if operator == "=":
+            return item[attribute.name] == expected
+        return item[attribute.name] <= expected if operator == "<=" else item[attribute.name] > expected
 
     @staticmethod
     def _load(stored: dict[str, Any]) -> dict[str, Any]:

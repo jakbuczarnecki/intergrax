@@ -10,6 +10,7 @@ this module or ``profile.resolve(IntegrationCategory.MESSAGE_BUS)``.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from intergrax.contracts.idempotency_store import IdempotencyStore
@@ -152,6 +153,7 @@ def create_kafka_worker(
     consumer: MessageConsumer | None = None,
     poll_timeout_seconds: float = 1.0,
     causal_evidence_persistence: CausalEvidencePersistence,
+    owner_topic: Callable[[str, str], str | None] | None = None,
     **config_overrides: object,
 ) -> object:
     overrides: dict[str, object] = dict(config_overrides)
@@ -173,6 +175,7 @@ def create_kafka_worker(
         consumer=consumer,
         poll_timeout_seconds=poll_timeout_seconds,
         causal_evidence_persistence=causal_evidence_persistence,
+        owner_topic=owner_topic,
     )
 
 
