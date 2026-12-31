@@ -24,6 +24,9 @@ class ScenarioStudioApplicationSettings(ApplicationSettingsEnvHost, IntergraxApp
     include_mcp: bool = True
     #: Integration slug of the identity provider that verifies bearer tokens; required to start.
     identity_provider: str | None = None
+    #: Audience a bearer token must name; required with ``identity_provider``. The platform adapter
+    #: asks the provider whether the token is valid, not whether it was issued for this application.
+    token_audience: str | None = None
     #: Exact browser origins; empty means no cross-origin access. ``*`` is refused.
     cors_allow_origins: frozenset[str] = field(default_factory=frozenset)
     #: Directory of the durable local stores; unset leaves every stored operation unbound.
@@ -55,6 +58,7 @@ class ScenarioStudioApplicationSettings(ApplicationSettingsEnvHost, IntergraxApp
         return {
             "host_tenant_id": (env.optional_str("HOST_TENANT_ID") or "").strip(),
             "identity_provider": env.optional_str("IDENTITY_PROVIDER"),
+            "token_audience": env.optional_str("TOKEN_AUDIENCE"),
             "cors_allow_origins": env.csv_set("CORS_ALLOW_ORIGINS"),
             "data_dir": env.optional_str("DATA_DIR"),
             "workspace_root": env.optional_str("WORKSPACE_ROOT"),

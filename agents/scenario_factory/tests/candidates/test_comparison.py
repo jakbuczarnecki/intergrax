@@ -250,14 +250,17 @@ def test_a_comparison_repeated_after_the_champion_is_final_returns_the_stored_on
         world.compare("cmp-2")
 
 
-def test_a_comparison_id_used_for_other_candidates_is_a_conflict(tmp_path: Path) -> None:
+def test_the_same_request_after_a_new_verdict_returns_the_stored_answer(tmp_path: Path) -> None:
     world = _with_champion(tmp_path)
+    answer = world.service.comparison(s.SCOPE, s.SCENARIO, s.MISSION_ID, "cmp-1")
     world.evaluate("candidate-2", counters=s.counters(200, 1000))
     world.judged(s.safety("candidate-2"))
 
-    with pytest.raises(SfxConflict):
-        world.compare("cmp-1")
+    assert world.compare("cmp-1") == answer
     assert world.mission().champion_candidate_id == "candidate-1"
+    with pytest.raises(SfxConflict):
+        other = {"principal_id": "person-2", "actor_kind": "HUMAN"}
+        world.service.compare(s.SCOPE, world.request("cmp-1", compared_by=type(s.PRINCIPAL).model_validate(other)))
 
 
 @pytest.mark.parametrize("lost", ["publish", "append_mission"])

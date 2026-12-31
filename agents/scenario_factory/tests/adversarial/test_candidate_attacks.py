@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 
 from agents.scenario_factory.candidates import CandidateDeclarationError, MetricDeclaration
-from agents.scenario_factory.persistence import SfxArtifactStore, SfxConflict, SfxScope, SfxScopeViolation
+from agents.scenario_factory.persistence import SfxArtifactStore, SfxScope, SfxScopeViolation
 from agents.scenario_factory.tests.candidates import support as k
 
 pytestmark = pytest.mark.integration
@@ -83,13 +83,12 @@ def test_replaying_an_old_comparison_does_not_restore_the_old_champion(tmp_path:
     world.evaluate(_A, counters=k.counters(100, 1500))
     world.judged(k.safety(_A))
     old = world.request("cmp-1")
-    world.service.compare(k.SCOPE, old)
+    first = world.service.compare(k.SCOPE, old)
     world.evaluate(_B, counters=k.counters(100, 500))
     world.judged(k.safety(_B))
     world.compare("cmp-2")
     assert world.mission().champion_candidate_id == _B
-    with pytest.raises(SfxConflict):
-        world.service.compare(k.SCOPE, old)
+    assert world.service.compare(k.SCOPE, old) == first
     assert world.mission().champion_candidate_id == _B
 
 

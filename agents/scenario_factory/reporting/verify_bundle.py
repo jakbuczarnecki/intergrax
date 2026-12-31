@@ -366,7 +366,7 @@ def verify_package(root: Path, *, tenant_id: str, bundle_digest: str, now: datet
                 findings.extend(f"{path}: contains {kind}" for kind in leak_findings(content))
         _check_binding(manifest, files, tenant_id, now or datetime.now(UTC), findings)
         _replay(manifest, files, findings)
-    except (OSError, KeyError, TypeError, ValueError, AttributeError) as exc:
+    except (OSError, KeyError, TypeError, ValueError, AttributeError, RecursionError) as exc:
         findings.append(f"package: unreadable or malformed ({type(exc).__name__})")
     return tuple(findings)
 

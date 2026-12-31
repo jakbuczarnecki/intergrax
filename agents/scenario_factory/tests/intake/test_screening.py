@@ -191,6 +191,105 @@ def test_encoded_credential_fails() -> None:
         assert _reasons(content) == ("SCAN_FAIL", ScreeningReason.SECRET_IN_CONTENT)
 
 
+def _rows(tag: int, data: bytes, columns: int) -> bytes:
+    """PNG prediction of one-byte pixels, written out from its definition."""
+    data += b" " * (-len(data) % columns)
+    out = bytearray()
+    above = bytes(columns)
+    for start in range(0, len(data), columns):
+        row = data[start : start + columns]
+        out.append(tag)
+        for index, value in enumerate(row):
+            left = row[index - 1] if index else 0
+            corner = above[index - 1] if index else 0
+            up = above[index]
+            distance = {near: abs(left + up - corner - near) for near in (corner, up, left)}
+            paeth = next(near for near in (left, up, corner) if distance[near] == min(distance.values()))
+            out.append((value - (0, left, up, (left + up) // 2, paeth)[tag]) & 255)
+        above = row
+    return bytes(out)
+
+
+@pytest.mark.parametrize("packed", [False, True])
+@pytest.mark.parametrize(
+    "shown",
+    [
+        b"[(pass) -10 (word = hunter2x)] TJ",
+        b"[(our) -250 (pass) 5 (word) -300 (=) -300 (hunter2x)] TJ",
+        b"[<70617373> -10 <776f7264203d2068756e7465723278>] TJ",
+        b"(pass) Tj (word = hunter2x) Tj",
+        b"% (\n[(pass)(w\\157rd = hun\\\nter2x)] TJ % )",
+        b"BI /W 1 ID ( EI [(pass)(word = hunter2x)] TJ (end) Tj",
+        b"[(pass)(word = hunt(er)2x)] TJ",
+        b"[((((deep)))) (pass)(word = hunter2x ((())))] TJ",
+        b"BI /W 1 ID % ( EI [(pass)(word = hunter2x)] TJ",
+        b"(BI ID ) EI [(pass)(word = hunter2x)] TJ (a) Tj )",
+        b"(never closed [(pass)(word = hunter2x)] TJ",
+    ],
+)
+def test_a_credential_shown_in_pieces_fails(shown: bytes, packed: bool) -> None:
+    content = _pdf(b"/Filter /FlateDecode", zlib.compress(shown)) if packed else _pdf(b"/Length 1", shown)
+    assert _reasons(content) == ("SCAN_FAIL", ScreeningReason.SECRET_IN_CONTENT)
+
+
+@pytest.mark.parametrize("tag", range(5))
+def test_a_credential_behind_row_prediction_fails(tag: int) -> None:
+    body = b"(synthetic invoice) Tj (" + ("pass" + "word = hunter2x").encode() + b") Tj"
+    parameters = b"/Filter /FlateDecode /DecodeParms << /Predictor 1%d /Columns 7 >>" % tag
+    content = _pdf(parameters, zlib.compress(_rows(tag, body, 7)))
+    assert _reasons(content) == ("SCAN_FAIL", ScreeningReason.SECRET_IN_CONTENT)
+
+
+def test_a_stream_whose_dictionary_can_be_read_two_ways_is_quarantined() -> None:
+    packed = zlib.compress(b"x")
+    for dictionary in (
+        b"/Filter /ASCIIHexDecode /Filter /FlateDecode",
+        b"/Filter /FlateDecode /X << /Filter /FlateDecode >>",
+        b"/Filter /FlateDecode /X 5 0 obj",
+        b"/Filter /FlateDecode /X 5 0 obj << /Y 1",
+        b"/Filter /FlateDecode /X (((a) ((b))) 5 0 obj << /Y 1",
+        b"/Filter /FlateDecode /X 5 0 obj << /Y 1 >>",
+        b"/Filter /FlateDecode >> 5 0 obj << /Y << >> >> << /Y 1",
+        b"/Filter /FlateDecode /DecodeParms 5 0 R",
+        b"/Filter /FlateDecode /DecodeParms << /Predictor 2 /Columns 4 >>",
+        b"/Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns 5 0 R >>",
+        b"/Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns 1 /Columns 2 >>",
+        b"/Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns 1 >>",
+    ):
+        assert _reasons(_pdf(dictionary, packed)) == ("QUARANTINED", ScreeningReason.UNDECODABLE_CONTENT), dictionary
+    # The keyword inside a string is text; what stands before it still counts.
+    hidden = _pdf(
+        b"/Filter /FlateDecode /X (5 0 obj)", zlib.compress(b"(" + ("gh" + "p_" + "a1B2" * 10).encode() + b") Tj")
+    )
+    assert _reasons(hidden) == ("SCAN_FAIL", ScreeningReason.SECRET_IN_CONTENT)
+    early_end = _pdf(b"/Length 99", b"(endstream) Tj [(pass)(word = hunter2x)] TJ")
+    assert _reasons(early_end) == ("QUARANTINED", ScreeningReason.UNDECODABLE_CONTENT)
+
+
+def test_text_escaped_more_often_than_it_is_decoded_fails() -> None:
+    from agents.scenario_factory.intake.secrets import content_holds_secret
+
+    deep = "synthetic"
+    for _ in range(12):
+        deep = deep.replace("%", "%25").replace("s", "%73")
+    assert content_holds_secret(deep.encode())
+    for ordinary in (r"C:\\\\server\\share", "\\" * 80, "100%25 of 5%2525", "&amp;amp;amp; done"):
+        assert not content_holds_secret(ordinary.encode())
+
+
+@pytest.mark.parametrize(
+    "unit", [b"(\\", b"((a)", b"BI ", b"ID ", b"ID x EI ", b"<aa ", b"% (", b"/DecodeParms[", b"/Filter[", b"obj <<"]
+)
+def test_reading_a_pdf_stays_linear(unit: bytes) -> None:
+    from time import perf_counter
+
+    body = unit * (512 * 1024 // len(unit))
+    started = perf_counter()
+    _reasons(_pdf(b"/Length 1", body))
+    _reasons(_pdf(body, b"x"))
+    assert perf_counter() - started < 20
+
+
 def test_content_that_cannot_be_decoded_is_quarantined() -> None:
     for content in (
         _pdf(b"/Filter /LZWDecode", b"x"),
@@ -211,6 +310,13 @@ def test_clean_encoded_documents_pass() -> None:
         _pdf(b"/Filter /FlateDecode", zlib.compress(b"(Invoice 1) Tj <48656c6c6f> Tj")),
         _pdf(b"/Subtype /Image /Filter /DCTDecode", b"\xff\xd8\xff\xe0 pixels"),
         _pdf(b"", b"(a data stream of invoices) Tj"),
+        _pdf(b"/Length 1", b"BT (See https://example.test) Tj 0 -12 Td (info@example.test) Tj ET"),
+        _pdf(b"/Length 1", b"[(The pass) -10 (word is sent by post)] TJ"),
+        _pdf(
+            b"/Filter /FlateDecode /DecodeParms [<< /Predictor 12 /Columns 5 >>]", zlib.compress(_rows(2, b"plain", 5))
+        ),
+        _pdf(b"/Filter /FlateDecode /DecodeParms null", zlib.compress(b"(Invoice 1) Tj")),
+        _pdf(b"/Length 1", b"x") + b"2 0 obj\n<< /Type /Sig /Filter /Adobe.PPKLite >>\nendobj\n" + _pdf(b"", b"y")[9:],
         b"id;hash\n1;" + base64.b64encode(b"an ordinary value of a column"),
     ):
         assert _reasons(content) == ("SCAN_PASS", "")

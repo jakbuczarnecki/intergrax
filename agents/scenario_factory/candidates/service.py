@@ -152,7 +152,8 @@ class CandidateComparisonService:
         """Compare every evaluated candidate and keep or replace the champion.
 
         The same request again, after a lost answer or a crash between the writes, returns the stored
-        comparison and completes what is missing. The id with other content is a conflict.
+        comparison and completes what is missing, also when more candidates were judged since. The id
+        with another request is a conflict.
         """
         declaration = self._declaration(scope, request)
         evidence = read_mission_evidence(
@@ -233,7 +234,10 @@ class CandidateComparisonService:
         if stored is None:
             self._records.append_envelope(scope, report)
         elif stored != report:
-            raise SfxConflict("this comparison id already names another comparison")
+            recorded = self._recorded(scope, request, declaration)
+            if recorded is None or _champion_pending(mission, stored):
+                raise SfxConflict("this comparison id already names another comparison")
+            return recorded
         if self._records.current(scope, comparison_id, CandidateComparison) is None:
             self._records.publish(
                 scope,
@@ -244,11 +248,7 @@ class CandidateComparisonService:
                 at=datetime.fromisoformat(report.created_at),
                 principal_id=report.created_by.principal_id,
             )
-        # A mission revision later than the comparison already took it into account.
-        pending = mission.champion_candidate_id == champion and (
-            datetime.fromisoformat(mission.created_at) <= datetime.fromisoformat(report.created_at)
-        )
-        if selection.champion_after != champion and (stored is None or pending):
+        if _champion_pending(mission, report) or (stored is None and selection.champion_after != champion):
             self._record_champion(scope, mission, evidence.mission_version, selection.champion_after, request)
         return ComparisonOutcome(comparison=comparison, report=report)
 
@@ -330,3 +330,15 @@ class CandidateComparisonService:
             work_item_id=request.work_item_id,
             expected_version=version,
         )
+
+
+def _champion_pending(mission: MissionRecord, report: CandidateComparisonReport) -> bool:
+    """True when the comparison names a new champion that no mission revision has taken over yet.
+
+    A mission revision later than the comparison already took it into account.
+    """
+    return (
+        report.champion_after != report.champion_before
+        and mission.champion_candidate_id == report.champion_before
+        and datetime.fromisoformat(mission.created_at) <= datetime.fromisoformat(report.created_at)
+    )

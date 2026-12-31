@@ -43,6 +43,22 @@ def test_every_validation_attempt_is_read_with_the_lifecycle(tmp_path: Path) -> 
     assert [event["to"] for event in stream["events"]] == studio.states()
 
 
+def test_the_same_mission_and_test_plan_again_return_the_stored_ones(tmp_path: Path) -> None:
+    studio = Studio(tmp_path)
+    studio.open()
+    studio.discover()
+    studio.specify()
+    body = {"mission_id": MISSION_ID, "execution_mode": "MANUAL", "acceptance_truth": studio.truth()}
+    first = studio.on("sfx.store_mission", **body)
+    assert studio.on("sfx.store_mission", **body) == first
+    assert studio.refused("sfx.store_mission", scenario_id="ref1", **{**body, "execution_mode": "ASSISTED"})
+    studio.intake_fixture()
+    studio.design()
+    studio.approve()
+    plan = studio.plan()
+    assert studio.plan() == plan
+
+
 def test_a_mission_step_is_refused_because_autonomy_is_not_activated(tmp_path: Path) -> None:
     studio = Studio(tmp_path)
     studio.open()

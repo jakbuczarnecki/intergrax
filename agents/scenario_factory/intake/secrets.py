@@ -45,7 +45,8 @@ _URL_POLICY = SecretSafeValidationPolicy(
 )
 _CHUNK_CHARS = 64 * 1024
 _OVERLAP_CHARS = 4 * 1024
-_DECODE_ROUNDS = 3
+#: Text that still changes after so many rounds hides something and counts as a secret.
+_DECODE_ROUNDS = 8
 # "password = hunter2", "api_key: a1b2c3". After a colon a plain word is a type or a description, not a value.
 _NAMED_VALUE = re.compile(
     r"(?<![A-Za-z0-9])(?:password|passwd|pwd|client_secret|api[_-]?key|access[_-]?token|secret[_-]?key)\b[\"']?[ \t]*"
@@ -139,9 +140,9 @@ def _text_holds_secret(text: str) -> bool:
             return True
         decoded = unquote(html.unescape(_ESCAPE.sub(_unescaped, text)))
         if decoded == text:
-            break
+            return False
         text = decoded
-    return False
+    return True
 
 
 def _unescaped(match: re.Match[str]) -> str:

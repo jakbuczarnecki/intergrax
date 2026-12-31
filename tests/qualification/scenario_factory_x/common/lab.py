@@ -98,6 +98,7 @@ def lab_environment(repo_root: Path, directory: Path, *, dsn: str, tenant_id: st
         "SCENARIO_STUDIO_INCLUDE_MCP": "false",
         **scanner,
         "SCENARIO_STUDIO_IDENTITY_PROVIDER": "auth0",
+        "SCENARIO_STUDIO_TOKEN_AUDIENCE": "scenario-studio-lab",
         "SCENARIO_STUDIO_DATA_DIR": str(directory / "data"),
         "SCENARIO_STUDIO_WORKSPACE_ROOT": str(directory / "work"),
         "SCENARIO_STUDIO_JOB_WORKER_PRINCIPAL_ID": "job-worker",

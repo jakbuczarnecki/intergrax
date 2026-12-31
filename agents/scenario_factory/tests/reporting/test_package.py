@@ -100,6 +100,13 @@ def test_tampered_entry_is_detected(package: PocPackage, tmp_path: Path, change:
     assert _verify(root, package.digest)
 
 
+def test_deeply_nested_input_is_a_finding_and_not_a_crash(package: PocPackage, tmp_path: Path) -> None:
+    root = _written(package, tmp_path)
+    nested = b"[" * 200_000
+    (root / "manifest.json").write_bytes(nested)
+    assert any("malformed" in finding for finding in _verify(root, sha256(nested)))
+
+
 @pytest.mark.parametrize("path", ["../outside.txt", "/outside.txt", "fixtures\\..\\x", "C:/outside.txt"])
 def test_path_leaving_the_package_is_detected(package: PocPackage, tmp_path: Path, path: str) -> None:
     root = _written(package, tmp_path)

@@ -95,7 +95,10 @@ def create_scenario_studio_application(
         use_in_memory_trace=True,
     )
     harness_auth = build_harness_auth(
-        environment, identity_provider_slug=settings.identity_provider, identity_provider=identity_provider
+        environment,
+        identity_provider_slug=settings.identity_provider,
+        token_audience=settings.token_audience,
+        identity_provider=identity_provider,
     )
     assert harness_auth.identity_provider is not None
     # The host's only API key takes its tenant from INTERGRAX_HARNESS_TENANT_ID; a list is another tenant too.

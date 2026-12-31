@@ -247,7 +247,8 @@ def _plan_tests(ports: SfxPorts, command: c.PlanTestsCommand, context: SfxReques
     stored_record(records, scope, blueprint.scenario_id, blueprint.artifact_ref(), ScenarioBlueprint)
     blueprint_approval(ports, scope, command.approval_ref, blueprint)
     plan = plan_scenario_tests(scope, command.planning)
-    records.append(scope, plan)
+    if records.get(scope, plan.artifact_id, plan.version, type(plan)) != plan:
+        records.append(scope, plan)
     return record_result("sfx.plan_tests", plan)
 
 

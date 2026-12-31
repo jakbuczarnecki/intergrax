@@ -2,9 +2,10 @@
 
 """Bounded readings of encoded text in one document, for the secret check (standard library only).
 
-PDF streams and hex strings and base64 runs are decoded so that they can be checked. Image data is
-not text and is left as it is. What a document asks to be decoded and cannot be, within the shared
-byte budget, raises :class:`Undecodable`. Glyph-coded PDF text (font CMaps) is not decoded.
+PDF streams and hex strings and base64 runs are decoded so that they can be checked, and the text
+that a PDF shows in pieces is read joined. Image data is not text and is left as it is. What a
+document asks to be decoded and cannot be, within the shared byte budget, raises :class:`Undecodable`.
+Glyph-coded PDF text (font CMaps) and text placed glyph by glyph are not read.
 """
 
 from __future__ import annotations
@@ -14,14 +15,28 @@ import binascii
 import re
 import zlib
 from collections.abc import Iterator
+from itertools import accumulate
 
 _PDF_MAGIC = b"%PDF-"
 _STREAM = re.compile(rb">>\s*stream\r?\n")
 #: The keyword anywhere else, for example after a comment: its dictionary cannot be read here.
 _STRAY_STREAM = re.compile(rb"\bstream[ \t]*[\r\n]")
-_OBJECT = re.compile(rb"\bobj\b")
+_PARENTHESIS = re.compile(rb"[()\\%]")
+_LINE_END = re.compile(rb"[\r\n]|\Z")
+_STRUCTURE = re.compile(rb"%[^\r\n]*+|\(|(?P<open><<)|(?P<close>>>)|(?P<object>\bobj\b)")
+_SHOWN = re.compile(
+    rb"%[^\r\n]*+|\(|<<|(?<!<)<(?P<hex>[0-9A-Fa-f\s]*+)>|(?P<open>\[)|(?P<close>\])"
+    rb"|(?P<gap>-\d{3,}+)|(?P<line>['\"])|(?P<move>\b(?:T[dDm]|BT|ET)\b|\bT\*)"
+)
+_IMAGE_DATA = re.compile(rb"\bID\s")
+_IMAGE_END = re.compile(rb"\sEI\b")
+_STRING_ESCAPE = re.compile(rb"\\(?:([0-7]{1,3})|(\r\n|\r|\n)|(.))", re.DOTALL)
+_CONTROLS = {b"n": b"\n", b"r": b"\r", b"t": b"\t", b"b": b"\b", b"f": b"\f"}
 _NAME_ESCAPE = re.compile(rb"#([0-9A-Fa-f]{2})")
+_FILTER_KEY = re.compile(rb"/Filter\b")
 _FILTER = re.compile(rb"/Filter\s*(\[[^\]]*\]|/[A-Za-z0-9]+|[^/>\s][^/>]*)")
+_PARAMETERS_KEY = re.compile(rb"/DecodeParms\b")
+_PARAMETERS = re.compile(rb"/DecodeParms\s*(\[[^\]]*\]|<<[^<>]*>>|[^\[<\s][^/>]*)")
 _ENCRYPT = re.compile(rb"/Encrypt\s*(?:\d+\s+\d+\s+R|<<)")
 _HEX_STRING = re.compile(rb"(?<!<)<([0-9A-Fa-f\s]{2,})>")
 _BASE64_RUN = re.compile(rb"[A-Za-z0-9+/_-]{16,}(?:\r?\n[A-Za-z0-9+/_-]+)*")
@@ -50,12 +65,19 @@ class DecodeBudget:
 def encoded_readings(content: bytes, budget: DecodeBudget) -> Iterator[bytes]:
     """Every decoded reading of ``content``; nothing is yielded for plain content."""
     documents = [content]
+    shown: tuple[list[bytes], list[bytes]] = ([], [])
     if content.startswith(_PDF_MAGIC):
         if _ENCRYPT.search(content):
             raise Undecodable("the document is encrypted")
-        for stream in _pdf_streams(content, budget):
-            yield stream
-            documents.append(stream)
+        for stream, encoded in _pdf_streams(content, budget):
+            for pieces, body in zip(shown, (stream, _without_inline_images(stream)), strict=True):
+                pieces.extend(_shown_text(body))
+            if encoded:
+                yield stream
+                documents.append(stream)
+        for text in {b"".join(pieces).strip() for pieces in shown} - {b""}:
+            yield text
+            documents.append(text)
         hex_strings = b"\n".join(_hex(match.group(1), budget) for d in documents for match in _HEX_STRING.finditer(d))
         if hex_strings:
             yield hex_strings
@@ -69,39 +91,102 @@ def encoded_readings(content: bytes, budget: DecodeBudget) -> Iterator[bytes]:
             yield nested
 
 
-def _pdf_streams(content: bytes, budget: DecodeBudget) -> Iterator[bytes]:
+def _pdf_streams(content: bytes, budget: DecodeBudget) -> Iterator[tuple[bytes, bool]]:
+    """Every stream that is not image data, decoded, and whether it was encoded."""
     position = 0
     while (start := _STREAM.search(content, position)) is not None:
         end = content.find(b"endstream", start.end())
         if end < 0:
             raise Undecodable("a stream does not end")
         _refuse_stray_stream(content, position, start.start())
-        objects = [match.end() for match in _OBJECT.finditer(content, position, start.start())]
-        dictionary = content[objects[-1] if objects else position : start.start()]
+        dictionary = _stream_dictionary(content, position, start.start())
         position = end + len(b"endstream")
         filters = _filters(dictionary)
-        if not filters:
-            continue  # plain bytes are checked as part of the document
         data = content[start.end() : end]
         for name in filters:
             if name in _IMAGE:
                 break
             data = _apply(name, data, budget)
+            if name in _FLATE:
+                data = _without_predictor(data, dictionary, filters)
         else:
-            yield data
+            yield data, bool(filters)
     _refuse_stray_stream(content, position, len(content))
 
 
 def _refuse_stray_stream(content: bytes, start: int, end: int) -> None:
-    if _STRAY_STREAM.search(content, start, end) is not None:
+    if _STRAY_STREAM.search(content, start, end) is not None or content.find(b"endstream", start, end) >= 0:
         raise Undecodable("a stream does not follow its dictionary directly")
 
 
+def _tokens(pattern: re.Pattern[bytes], data: bytes, start: int, end: int) -> Iterator[tuple[str, bytes, int]]:
+    """Each string as ``string`` and each named group of ``pattern`` outside comments and strings.
+
+    With every token comes the position after it.
+    """
+    closings = _closings(data, start, end)
+    position = start
+    while (match := pattern.search(data, position, end)) is not None:
+        position = match.end()
+        if match.group() == b"(":
+            closing = closings.get(match.start())
+            if closing is not None:
+                position = closing + 1
+                yield "string", data[match.end() : closing], position
+        elif match.lastgroup is not None:
+            yield match.lastgroup, match.group(match.lastgroup), position
+
+
+def _closings(data: bytes, start: int, end: int) -> dict[int, int]:
+    """Where each parenthesis closes, found in one pass: a string that never ends costs nothing."""
+    closings: dict[int, int] = {}
+    opened: list[int] = []
+    position = start
+    while (match := _PARENTHESIS.search(data, position, end)) is not None:
+        position = match.end()
+        token = match.group()
+        if token == b"(":
+            opened.append(match.start())
+        elif token == b")":
+            if opened:
+                closings[opened.pop()] = match.start()
+        elif token == b"\\" and opened:
+            position += 1
+        elif token == b"%" and not opened:
+            line_end = _LINE_END.search(data, position, end)
+            position = end if line_end is None else line_end.end()
+    return closings
+
+
+def _stream_dictionary(content: bytes, start: int, end: int) -> bytes:
+    """The dictionary that closes at ``end``, with its names unescaped.
+
+    It must open right after its object starts and stay open until ``end``: an ``obj`` inside the
+    dictionary would otherwise hide what stands before it.
+    """
+    begin, depth, closed = -1, 0, False
+    for kind, _, position in _tokens(_STRUCTURE, content, start, end):
+        if kind == "object":
+            if depth != 0:
+                raise Undecodable("an object starts inside a dictionary")
+            begin, depth, closed = position, 0, False
+        elif kind == "open":
+            depth += 1
+        elif kind == "close":
+            depth -= 1
+            closed = closed or depth <= 0
+    if begin < 0 or closed or depth != 1:
+        raise Undecodable("a stream dictionary is ambiguous")
+    return _NAME_ESCAPE.sub(lambda m: bytes([int(m.group(1), 16)]), content[begin:end])
+
+
 def _filters(dictionary: bytes) -> list[bytes]:
-    names = _NAME_ESCAPE.sub(lambda m: bytes([int(m.group(1), 16)]), dictionary)
-    match = _FILTER.search(names)
-    if match is None:
+    keys = len(_FILTER_KEY.findall(dictionary))
+    if keys == 0:
         return []
+    match = _FILTER.search(dictionary)
+    if keys > 1 or match is None:
+        raise Undecodable("the stream filter is given more than once or cannot be read")
     value = match.group(1)
     if not value.startswith((b"/", b"[")):
         raise Undecodable("the stream filter is not a name")
@@ -130,6 +215,116 @@ def _apply(name: bytes, data: bytes, budget: DecodeBudget) -> bytes:
         budget.take(len(decoded))
         return decoded
     raise Undecodable("the stream filter is not supported")
+
+
+def _number(parameters: bytes, name: bytes, default: int) -> int:
+    values = re.findall(rb"/" + name + rb"\b\s*([^/>\]]*)", parameters)
+    if not values:
+        return default
+    if len(values) > 1 or not values[0].strip().isdigit() or len(values[0].strip()) > 6:
+        raise Undecodable("a decode parameter cannot be read")
+    return int(values[0])
+
+
+def _without_predictor(data: bytes, dictionary: bytes, filters: list[bytes]) -> bytes:
+    """Undo the PNG row prediction a compressed stream declares; any other prediction is refused."""
+    keys = len(_PARAMETERS_KEY.findall(dictionary))
+    if keys == 0:
+        return data
+    match = _PARAMETERS.search(dictionary)
+    parameters = b"" if match is None else match.group(1)
+    readable = parameters.startswith((b"[", b"<<", b"null")) and re.search(rb"\d\s+R\b", parameters) is None
+    if keys > 1 or not readable:
+        raise Undecodable("the decode parameters cannot be read")
+    predictor = _number(parameters, b"Predictor", 1)
+    if predictor == 1:
+        return data
+    if not 10 <= predictor <= 15 or sum(name in _FLATE for name in filters) != 1:
+        raise Undecodable("the stream prediction is not supported")
+    bits = _number(parameters, b"Colors", 1) * _number(parameters, b"BitsPerComponent", 8)
+    row_bytes = (bits * _number(parameters, b"Columns", 1) + 7) // 8
+    if row_bytes == 0:
+        raise Undecodable("a decode parameter cannot be read")
+    step = max(1, bits // 8)
+    above = bytes(row_bytes)
+    rows: list[bytes] = []
+    for start in range(0, len(data), row_bytes + 1):
+        above = _png_row(data[start], data[start + 1 : start + 1 + row_bytes], above, step)
+        rows.append(above)
+    return b"".join(rows)
+
+
+def _png_row(tag: int, row: bytes, above: bytes, step: int) -> bytes:
+    if tag == 0:
+        return row
+    if tag == 1:
+        out = bytearray(len(row))
+        for channel in range(step):
+            out[channel::step] = bytes(value & 255 for value in accumulate(row[channel::step]))
+        return bytes(out)
+    if tag == 2:
+        return bytes((value + up) & 255 for value, up in zip(row, above, strict=False))
+    if tag not in (3, 4):
+        raise Undecodable("a predicted row cannot be read")
+    out = bytearray(len(row))
+    for index, value in enumerate(row):
+        left = out[index - step] if index >= step else 0
+        up = above[index]
+        if tag == 3:
+            guess = (left + up) // 2
+        else:
+            corner = above[index - step] if index >= step else 0
+            estimate = left + up - corner
+            guess = min((left, up, corner), key=lambda near: abs(estimate - near))
+        out[index] = (value + guess) & 255
+    return bytes(out)
+
+
+def _without_inline_images(stream: bytes) -> bytes:
+    """The stream without the bytes of its inline images, which can look like comments or strings.
+
+    Both forms are read, because the keywords of an image can also stand inside a string.
+    """
+    kept: list[bytes] = []
+    position = 0
+    while (start := _IMAGE_DATA.search(stream, position)) is not None:
+        end = _IMAGE_END.search(stream, start.end() - 1)
+        if end is None:
+            break
+        kept.append(stream[position : start.end()])
+        position = end.start()
+    return b"".join(kept) + stream[position:] if kept else stream
+
+
+def _shown_text(stream: bytes) -> Iterator[bytes]:
+    """The strings a content stream shows, joined where a reader sees them joined.
+
+    ``[(pass) -10 (word)] TJ`` and ``(pass) Tj (word) Tj`` show one word; a wide gap is a space and
+    a move of the text position is a new line.
+    """
+    in_array = False
+    for kind, value, _ in _tokens(_SHOWN, stream, 0, len(stream)):
+        if kind == "string":
+            yield _literal(value)
+        elif kind == "hex":
+            digits = b"".join(value.split())
+            yield binascii.unhexlify(digits + b"0" * (len(digits) % 2))
+        elif kind in ("open", "close"):
+            in_array = kind == "open"
+        elif kind == "gap" and in_array:
+            yield b" "
+        elif kind in ("move", "line"):
+            yield b"\n"
+
+
+def _literal(value: bytes) -> bytes:
+    def unescaped(match: re.Match[bytes]) -> bytes:
+        octal, continuation, char = match.groups()
+        if octal is not None:
+            return bytes([int(octal, 8) & 255])
+        return b"" if continuation is not None else _CONTROLS.get(char, char)
+
+    return _STRING_ESCAPE.sub(unescaped, value)
 
 
 def _hex(data: bytes, budget: DecodeBudget) -> bytes:

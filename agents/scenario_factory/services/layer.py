@@ -104,6 +104,11 @@ def _caller_scope(record: BaseModel, context: SfxRequestContext) -> SfxRequestCo
     return context.model_copy(update={"workspace_id": declared})
 
 
+#: Members that name the value beside them, as in ``{"name": "password", "value": "..."}``.
+_NAMING: Final = ("name", "key", "field", "label", "parameter", "id")
+_NAMED: Final = ("value", "values", "default", "example")
+
+
 def _texts(node: object, name: str) -> Iterator[tuple[str, str]]:
     """Every string value and member name, each with the name of the member that holds it.
 
@@ -116,7 +121,14 @@ def _texts(node: object, name: str) -> Iterator[tuple[str, str]]:
             if member != "content_base64":
                 yield name, str(member)
                 yield from _texts(value, str(member))
+        for label in (node[member] for member in _NAMING if isinstance(node.get(member), str)):
+            for member in _NAMED:
+                for _, text in _texts(node.get(member), label):
+                    yield label, text
+                    yield name, f"{label}={text}"
     elif isinstance(node, (list, tuple)):
+        # A credential split over neighbouring items is still written down.
+        yield name, " ".join(value for value in node if isinstance(value, str))
         for value in node:
             yield from _texts(value, name)
 

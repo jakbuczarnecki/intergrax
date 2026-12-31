@@ -231,6 +231,33 @@ def test_a_query_without_tenant_and_digest_is_completed_and_a_wrong_one_refused(
 
 
 @pytest.mark.parametrize(
+    ("rule", "refused"),
+    [
+        ({"name": "password", "value": "hunter2x"}, True),
+        ({"field": "our password", "default": ["hunter2x"]}, True),
+        ({"parts": ["password", "=", "hunter2x"]}, True),
+        ({"name": "password", "type": "text", "description": "The password a clerk types."}, False),
+        ({"name": "currency", "value": "PLN"}, False),
+    ],
+)
+def test_a_credential_beside_its_name_is_refused(studio: support.Studio, rule: dict[str, Any], refused: bool) -> None:
+    studio.walk_to("DRAFT")
+    before = studio.stored()
+
+    _, result = studio.post(
+        "sfx.store_specification",
+        support.OPERATOR,
+        scenario_id=support.SCENARIO,
+        scenario_slug=_SLUG,
+        edits={"business_rules": [rule]},
+    )
+
+    assert (result.get("sfx.error", {}).get("code") == "sfx.policy.secret_value") is refused
+    if refused:
+        assert studio.stored() == before
+
+
+@pytest.mark.parametrize(
     ("operation_id", "body"),
     [
         (

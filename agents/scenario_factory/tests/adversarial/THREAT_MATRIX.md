@@ -10,10 +10,10 @@ Findings F1 to F10 are addressed in code. A row names test files; a directory is
 | Injection in discovery answers into the specification | adv/test_discovery_attacks.py; ../discovery/test_interview.py, ../discovery/test_agent.py | REQ-SFX-029, T-R2-01 |
 | Injection in uploaded documents | adv/test_intake_attacks.py (scope only) | REQ-SFX-029 |
 | Injection in retrieved text | adv/test_retrieval_absence.py | REQ-SFX-029; not applicable while no retrieval path is composed, and the test fails when one is added |
-| Expired, forged, unsigned or foreign token at the HTTP and MCP doors | studio/host/test_hostile_tokens.py | REQ-SFX-027, REQ-SFX-028, R2-W5-06 |
+| Expired, forged, unsigned or foreign token at the HTTP and MCP doors | studio/host/test_hostile_tokens.py, studio/host/test_token_audience.py (the shipped adapter against an HTTP double) | REQ-SFX-027, REQ-SFX-028, R2-W5-06 |
 | Workspace reconciliation at the doors | studio/host/test_host_tenant.py, studio/parity/test_pc3_authority.py, studio/parity/test_pc3_membership.py | REQ-SFX-027, T-R2-04 |
 | Upload malware, archive bombs, traversal | ../intake/test_screening.py, ../intake/test_manifest.py | T-R2-07 |
-| Secrets hidden in uploads | adv/test_intake_attacks.py (F4, F5) | REQ-SFX-030 |
+| Secrets hidden in uploads | adv/test_intake_attacks.py (F4, F5); ../intake/test_screening.py (encoded, shown in pieces, predicted rows, ambiguous streams) | REQ-SFX-030 |
 | Secrets in errors and logs | adv/test_service_attacks.py (F6) | REQ-SFX-030 |
 | Secrets in immutable records | adv/test_jobs_attacks.py (F2); studio/serving/test_discovery_operations.py (every written text) | REQ-SFX-030 |
 | Cross-tenant and cross-workspace access | adv/test_intake_attacks.py; ../persistence/test_artifact_records.py, ../jobs/test_job_lifecycle.py, ../jobs/test_sandbox_run.py, ../execution/test_execution.py, ../execution/test_run_records.py, ../execution/test_case_inputs.py, ../evaluation/test_evaluation.py, ../services/test_service_layer.py, ../dossier/test_dossier.py | REQ-SFX-027, T-R2-04 |
@@ -41,6 +41,8 @@ Findings F1 to F10 are addressed in code. A row names test files; a directory is
 | Family | Why open |
 |---|---|
 | Delegation grant against sandbox execution and jobs, revoked grant on a running job | SFS-W3-04: the grant is checked at engineering submit only; no run path calls it (T-R2-02, T-R2-08) |
+| Audience of a token in the platform identity adapter | the adapter asks `/userinfo`, which does not state the audience; the Studio host reads `aud` and `exp` itself after the provider vouched for the token, and no test here uses a real provider |
+| PDF text coded by glyph (font CMaps) or placed glyph by glyph | not decoded: reading it takes the fonts of the document and a renderer |
 | Injected text reaching a live model | needs a live model; not a deterministic test |
 | Real malware engine, semgrep, pip-audit | these tests use doubles; the Studio host composes Microsoft Defender when configured |
 | Enforced denial of network access from an L2 run | the platform enforces it; SFX asks for `DENY_ALL` and refuses anything else, and no test here opens a socket from a run (REQ-SFX-031, T-R2-06) |

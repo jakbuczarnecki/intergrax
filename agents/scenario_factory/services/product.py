@@ -536,7 +536,13 @@ def _store_mission(ports: SfxPorts, command: c.StoreMissionCommand, context: Sfx
         created_at=ports.clock().isoformat(),
         created_by=principal_of(context),
     )
-    MissionStore(records).append_mission(scope, mission, work_item_id=specification.work_item_id, expected_version=0)
+    missions = MissionStore(records)
+    history = missions.mission_history(scope, command.scenario_id, command.mission_id)
+    moment = {"created_at", "canonical_digest"}
+    if history and history[0].model_dump(exclude=moment) == mission.model_dump(exclude=moment):
+        # The same lock again, after a lost answer: its first revision is the answer.
+        return record_result("sfx.store_mission", history[0])
+    missions.append_mission(scope, mission, work_item_id=specification.work_item_id, expected_version=0)
     return record_result("sfx.store_mission", mission)
 
 

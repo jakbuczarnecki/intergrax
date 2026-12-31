@@ -76,6 +76,11 @@ def test_host_refuses_to_start_without_an_identity_provider() -> None:
         create_scenario_studio_application(settings=_settings())
 
 
+def test_host_refuses_to_start_without_a_token_audience() -> None:
+    with pytest.raises(RuntimeError, match="SCENARIO_STUDIO_TOKEN_AUDIENCE"):
+        create_scenario_studio_application(settings=_settings(identity_provider="auth0"))
+
+
 def test_host_refuses_a_wildcard_origin() -> None:
     with pytest.raises(RuntimeError, match="wildcard"):
         _app(cors_allow_origins=frozenset({"*"}))
