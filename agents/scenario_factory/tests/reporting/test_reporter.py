@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -20,8 +21,15 @@ from agents.scenario_factory.reporting import (
     render_markdown,
     run_record_ref,
 )
+from agents.scenario_factory.services.commands import RunReportCommand
+from agents.scenario_factory.services.errors import SfxError
+from agents.scenario_factory.services.mission_run import _run_report
+from agents.scenario_factory.services.policy import SfxRequestContext
+from agents.scenario_factory.services.ports import SfxPorts
 from agents.scenario_factory.tests.ref1_fixtures import NOW, PACKAGE, SHA
 from agents.scenario_factory.tests.reporting.support import (
+    CANDIDATE_ID,
+    MISSION_ID,
     OTHER_TENANT,
     RUN_ID,
     SCOPE,
@@ -144,3 +152,24 @@ def test_run_facts_and_their_evidence_come_from_the_run_record(ref1: World) -> N
     assert (built.run_report.started_at, built.run_report.measurement_sha) == (record.started_at, SHA)
     assert run_record_ref(record) in built.run_report.evidence_refs
     assert all(value is None for value in built.run_report.measurements.model_dump().values())
+
+
+def test_a_stored_report_is_not_given_for_another_candidate(tmp_path: Path) -> None:
+    case = world(tmp_path)
+    ports = SfxPorts(records=case.records, run_evidence=case.evidence, clock=lambda: datetime.fromisoformat(NOW))
+    context = SfxRequestContext(
+        door="STUDIO", credential="IDP_BEARER", tenant_id=SCOPE.tenant_id, principal_id="operator-1"
+    )
+    command = RunReportCommand(
+        workspace_id=SCOPE.workspace_id,
+        scenario_id=case.run.scenario_id,
+        mission_id=MISSION_ID,
+        candidate_id=CANDIDATE_ID,
+        blueprint_ref=case.blueprint.artifact_ref(),
+        run_id=case.run.run_id,
+    )
+    assert _run_report(ports, command, context) == _run_report(ports, command, context)
+
+    with pytest.raises(SfxError) as refused:
+        _run_report(ports, command.model_copy(update={"candidate_id": "candidate-9"}), context)
+    assert refused.value.code == "sfx.reporting.not_evaluated"

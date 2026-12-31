@@ -58,7 +58,7 @@ class Clock:
 class World:
     """One approved blueprint, one mission and a grant service over one backend."""
 
-    def __init__(self, kind: str, root: Path, *, enabled: bool = True) -> None:
+    def __init__(self, kind: str, root: Path, *, enabled: bool = True, opened_by: str = AUTHOR.principal_id) -> None:
         self.clock = Clock()
         self.platform = Platform(kind, root)
         self.backend: Backend = self.platform.open()
@@ -77,7 +77,7 @@ class World:
                 goal_digest=GOAL,
                 acceptance_suite_digest="sha256:" + "b" * 64,
                 created_at=START,
-                created_by=AUTHOR.principal_id,
+                created_by=opened_by,
             ),
             work_item_id=WORK_ITEM,
             expected_version=0,

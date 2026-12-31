@@ -15,6 +15,7 @@ which no packaged file may equal.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -36,6 +37,8 @@ from .reporter import BusinessRunReport
 
 ContentOrigin = Literal["REFERENCE", "SYNTHETIC", "SEALED"]
 _OPEN_ORIGINS = ("REFERENCE", "SYNTHETIC")
+#: A line of an environment template that names a variable and gives it no value (``# API_KEY=``).
+_UNSET_VARIABLE = re.compile(r"^[ \t]*#?[ \t]*[A-Z][A-Z0-9_]*=[ \t\r]*$", re.MULTILINE)
 
 _REPLAY_TEXT = f"""# {verifier.LABEL}: replay instructions
 
@@ -233,7 +236,8 @@ def _require_clean(files: dict[str, bytes], sealed_digests: frozenset[str]) -> N
             )
         kinds = verifier.leak_findings(content)
         try:
-            assert_no_secrets_in_audit_payload([content.decode("utf-8", errors="replace")])
+            text = _UNSET_VARIABLE.sub("", content.decode("utf-8", errors="replace"))
+            assert_no_secrets_in_audit_payload([text])
         except ValueError:
             kinds = [*kinds, "secret"]
         if kinds:

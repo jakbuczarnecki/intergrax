@@ -115,6 +115,7 @@ def next_question(scope: SfxScope, problem: BusinessProblemStatement, record: Di
     """The next unasked gap, or ``None`` when every gap is answered or already asked."""
     _require_pair(scope, problem, record)
     asked = {turn.question_id for turn in record.turns}
+    asked_texts = {(turn.question_id, turn.question_text) for turn in record.turns}
     stated = goals(problem, record.inferred_facts)
     if not stated:
         # Without a goal nothing else is worth asking; a skipped goal question stays asked again.
@@ -125,13 +126,14 @@ def next_question(scope: SfxScope, problem: BusinessProblemStatement, record: Di
         )
     truth = acceptance_truth(record.inferred_facts)
     for goal_id, statement in stated.items():
-        question_id = f"{_TRUTH_QUESTION_PREFIX}{goal_id}"
-        if goal_id not in truth and question_id not in asked:
-            return Question(
-                question_id,
-                f"How will you know that goal {goal_id} is met: which measure and threshold? "
-                f"Goal: {statement[:1500]} Why: a goal without acceptance truth blocks the specification.",
-            )
+        question = Question(
+            f"{_TRUTH_QUESTION_PREFIX}{goal_id}",
+            f"How will you know that goal {goal_id} is met: which measure and threshold? "
+            f"Goal: {statement[:1500]} Why: a goal without acceptance truth blocks the specification.",
+        )
+        # The text names the goal, so a goal that was changed since is asked about again.
+        if goal_id not in truth and (question.question_id, question.text) not in asked_texts:
+            return question
     answered = group_answers(record.inferred_facts)
     for group in SPECIFICATION_GROUPS:
         question_id = f"q.{group}"
@@ -284,11 +286,18 @@ def edit_record(
     for fact_id in remove_facts:
         if facts.pop(fact_id, None) is None:
             raise DiscoveryError("sfx.discovery.unknown_fact", "the record has no such fact")
-    for fact_id, statement in (set_facts or {}).items():
+    changes = set_facts or {}
+    stated = goals(problem, record.inferred_facts)
+    for fact_id, statement in changes.items():
         if not fact_id.startswith((GOAL_PREFIX, TRUTH_PREFIX, GROUP_PREFIX, ASSUMPTION_PREFIX)):
             raise DiscoveryError("sfx.discovery.unknown_fact_kind", "unknown fact kind")
         _require_length(statement, MAX_TRUTH if fact_id.startswith(TRUTH_PREFIX) else MAX_STATEMENT)
-        facts[fact_id] = InferredFact(fact_id=fact_id, statement=statement, source="ANSWERED", confidence_bp=10000)
+        facts[fact_id] = _answered(fact_id, statement)
+        goal_id = fact_id.removeprefix(GOAL_PREFIX)
+        if fact_id.startswith(GOAL_PREFIX) and stated.get(goal_id) not in (None, statement):
+            # The old measure was given for the old goal, so the interview asks for a new one.
+            if f"{TRUTH_PREFIX}{goal_id}" not in changes:
+                facts.pop(f"{TRUTH_PREFIX}{goal_id}", None)
     manual = None
     if open_questions is not None:
         manual = tuple(item for item in open_questions if not item.startswith(_GAP))

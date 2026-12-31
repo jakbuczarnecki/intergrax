@@ -26,6 +26,9 @@ RECORD_NAME: Final = "sfx-extension.json"
 _EXTENSION_NAME: Final = "scenario-factory-ide"
 _SOURCE: Final = Path(__file__).resolve().parent / "extension"
 _PATTERNS: Final = ("*.md", "mcp.json", "personas/*.md", "steps/*.md")
+#: Files of an earlier extension that this one no longer has; add a name here when a file is removed
+#: or renamed, so that an installation of the earlier one can still be upgraded and removed.
+_RETIRED_FILES: Final[frozenset[str]] = frozenset()
 _REPOSITORY_ROOT: Final = Path(__file__).resolve().parents[3]
 _SHARED_FOLDERS: Final = frozenset({"agent-env", ".claude", ".cursor", ".codex"})
 
@@ -123,7 +126,7 @@ def _read_record(target: Path) -> _Record | None:
     path = _destination(target, RECORD_NAME)
     if not path.exists():
         return None
-    known = set(extension_files())
+    known = set(extension_files()) | _RETIRED_FILES
     try:
         body = json.loads(path.read_bytes())
         record = _Record(
@@ -169,6 +172,16 @@ def install(target_name: str) -> ExtensionStatus:
         writes.append((path, content))
         if current is not None and current != _digest(content):
             replaced[relative] = current
+    retired: list[Path] = []
+    for relative in sorted(set() if previous is None else set(previous.files) - set(payload)):
+        assert previous is not None
+        path = _destination(target, relative)
+        current = _current_digest(path, relative)
+        if current is None:
+            continue
+        if not previous.owns(relative, current):
+            raise SfxPolicyError("sfx.ide.changed_file", f"{relative} was changed after installation")
+        retired.append(path)
     created = set(() if previous is None else previous.directories)
     for folder in {".", *(Path(relative).parent.as_posix() for relative in payload)}:
         if not (target / folder).exists():
@@ -181,6 +194,9 @@ def install(target_name: str) -> ExtensionStatus:
     )
     try:
         target.mkdir(parents=True, exist_ok=True)
+        # The earlier record still names the retired files, so an interruption here is repeatable.
+        for path in retired:
+            path.unlink()
         # The record comes first, so an interrupted installation stays removable.
         _write(target / RECORD_NAME, record.dump())
         for path, content in writes:

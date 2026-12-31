@@ -244,3 +244,20 @@ def test_evaluation_fails_below_target(problem):
 )
 def test_only_a_lone_none_means_an_empty_group(answer: str, lines: list[str]) -> None:
     assert answer_lines(answer) == lines
+
+
+def test_a_changed_goal_asks_for_its_measure_again(problem):
+    record = _start(problem)
+    record = _answer(problem, record, "Every mismatch in the labelled set is flagged")
+
+    def edit(**facts: str):
+        return edit_record(SCOPE, problem, record, edited_by=HUMAN, created_at=NOW, set_facts=facts)
+
+    changed = edit(**{"goal:SC-1": "Flag every duplicate invoice."})
+    assert "truth:SC-1" not in {fact.fact_id for fact in changed.inferred_facts}
+    asked = _open(problem, changed)
+    assert asked.question_id == "q.truth/SC-1"
+    assert "Flag every duplicate invoice." in asked.text
+
+    both = edit(**{"goal:SC-1": "Flag every duplicate invoice.", "truth:SC-1": "No duplicate is missed"})
+    assert {fact.fact_id: fact.statement for fact in both.inferred_facts}["truth:SC-1"] == "No duplicate is missed"

@@ -30,13 +30,13 @@ from ..contracts import (
     Stakeholder,
     SuccessCriterion,
 )
-from ..contracts.base import ArrayOf, ArtifactVersionRef, NonEmptyArrayOf, bounded, sorted_set
+from ..contracts.base import ArrayOf, ArtifactVersionRef, NonEmptyArrayOf, Timestamp, bounded, sorted_set
 from ..engineering.delegated import DelegatedUse
 from ..error_location import schema_message, schema_pointer
 from ..resolution.resolver import CapabilityClaim
 from ..testplan import AcceptanceTruth, PlanningRequest
 from .artifacts import _parse_object
-from .errors import SfxError
+from .errors import SfxError, SfxPolicyError
 
 #: The words a person gives with a decision.
 Reason = Annotated[str, StringConstraints(min_length=1, max_length=2000, pattern=r"\S")]
@@ -183,6 +183,16 @@ class RunReportCommand(ScenarioCommand):
     run_id: Identifier
 
 
+class ExportPackageCommand(JobCommand):
+    """Names one reported run; the content comes from the stored records only."""
+
+    mission_id: Identifier
+    candidate_id: Identifier
+    run_id: Identifier
+    scenario_origin: Literal["REFERENCE", "SYNTHETIC", "SEALED"]
+    demonstration_expires_at: Timestamp | None = None
+
+
 class OpenScenarioCommand(ScenarioCommand):
     work_item_id: Identifier
     problem_text_untrusted: str
@@ -273,7 +283,7 @@ class VerifyDeliveryCommand(ScenarioCommand):
 def require_own_authorship(created_by: PrincipalRef, principal_id: str) -> None:
     """A submitted record is authored by the caller, so nobody writes in another's name."""
     if created_by.principal_id != principal_id:
-        raise SfxError("sfx.policy.author_mismatch", "the record names another author")
+        raise SfxPolicyError("sfx.policy.author_mismatch", "the record names another author")
 
 
 def load_command[CommandT: Command](command_type: type[CommandT], content: bytes) -> CommandT:

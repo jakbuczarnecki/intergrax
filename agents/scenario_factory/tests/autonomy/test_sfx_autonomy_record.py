@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -26,7 +27,7 @@ from agents.scenario_factory.tests.autonomy.support import (
     START,
     World,
 )
-from agents.scenario_factory.tests.blueprint.support import evidence, principal
+from agents.scenario_factory.tests.blueprint.support import APPROVER, evidence, principal
 
 
 def test_recorded_grant_is_sealed_and_bound_to_the_approval(world: World) -> None:
@@ -63,6 +64,18 @@ def test_self_approval_is_refused(world: World, role: str) -> None:
 
     with pytest.raises(AutonomyRefused) as refusal:
         world.service.record(SCOPE, request, approver=evidence(), principal=principal(), contributors=contributors)
+
+    assert refusal.value.reason == "self_approval"
+
+
+def test_the_opener_of_the_mission_cannot_grant_its_autonomy(tmp_path: Path) -> None:
+    """The declared proposer names an agent; the stored mission history decides."""
+    world = World("in_memory", tmp_path, opened_by=APPROVER)
+    try:
+        with pytest.raises(AutonomyRefused) as refusal:
+            world.grant()
+    finally:
+        world.close()
 
     assert refusal.value.reason == "self_approval"
 

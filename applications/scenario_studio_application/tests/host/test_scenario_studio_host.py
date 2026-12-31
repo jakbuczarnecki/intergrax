@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
 from agents.scenario_factory.services.operations import SERVICE_CATALOG
@@ -14,6 +15,7 @@ from fastapi.testclient import TestClient
 from intergrax.applications._shared.package_wiring import build_scaffold_application_package, load_application_package
 from intergrax.contracts.api_environment import ApiEnvironment
 
+from scenario_studio_application.host import factory
 from scenario_studio_application.host.factory import create_scenario_studio_application
 from scenario_studio_application.host.settings import ScenarioStudioApplicationSettings
 from scenario_studio_application.manifest import build_scenario_studio_manifest
@@ -126,3 +128,43 @@ def test_package_json_matches_the_manifest() -> None:
 def test_web_is_not_a_python_package() -> None:
     assert not list(APP_ROOT.glob("web/**/__init__.py"))
     assert "package = false" in (APP_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+
+
+def _count_closes(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    closes: list[str] = []
+    build = factory.build_host_resources
+
+    def built(*args: Any, **keywords: Any) -> Any:
+        resources = build(*args, **keywords)
+
+        def close() -> None:
+            closes.append("closed")
+            resources.close()
+
+        return replace(resources, close=close)
+
+    monkeypatch.setattr(factory, "build_host_resources", built)
+    return closes
+
+
+@pytest.mark.parametrize("include_mcp", [False, True])
+def test_the_host_closes_its_own_resources_once(monkeypatch: pytest.MonkeyPatch, include_mcp: bool) -> None:
+    if include_mcp:
+        pytest.importorskip("fastmcp")
+    closes = _count_closes(monkeypatch)
+    with TestClient(_app(include_mcp=include_mcp)) as client:
+        assert client.get("/health").status_code == 200
+        assert closes == []
+    assert closes == ["closed"]
+
+
+def test_a_failed_start_closes_the_resources(monkeypatch: pytest.MonkeyPatch) -> None:
+    closes = _count_closes(monkeypatch)
+
+    def fail(*_args: Any, **_keywords: Any) -> None:
+        raise RuntimeError("no routes")
+
+    monkeypatch.setattr(factory, "register_sfx_routes", fail)
+    with pytest.raises(RuntimeError, match="no routes"):
+        _app()
+    assert closes == ["closed"]

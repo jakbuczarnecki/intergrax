@@ -24,6 +24,11 @@ class GrantRefused(DelegatedSubmitRefused):
 
     code = "sfx.engineering.grant_refused"
 
+    def __init__(self, message: str, *, reason: str | None = None) -> None:
+        super().__init__(message)
+        #: ``AutonomyRefused.reason`` when the grant owner itself refused; else ``None``.
+        self.reason = reason
+
 
 class DelegationScopeRefused(DelegatedSubmitRefused):
     """The intent would leave the scope of the grant or of the mission."""

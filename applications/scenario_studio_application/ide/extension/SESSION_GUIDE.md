@@ -11,7 +11,9 @@ file. The Studio owns the records, the authorization and the effects; this exten
 - **MCP, live:** the server in `mcp.json` (next to this file). Start your client with that file explicitly,
   for example `claude --mcp-config mcp.json`. Set `SFX_STUDIO_TOKEN` in your environment to your own
   identity token; set `SFX_STUDIO_MCP_URL` if the Studio is not on the default address. Never write a
-  token into a file. Each tool takes `content` (the operation input as a JSON string), `mode` and `level`.
+  token into a file. `sfx_validate`, `sfx_show` and `sfx_canonicalize` take
+  `content` (the artifact as a JSON string); every other tool takes one parameter per member of its input,
+  as its schema shows. All of them also take `mode` and `level`.
 
 ## Rules
 

@@ -237,3 +237,16 @@ def test_another_tenant_sees_nothing(tmp_path: Path) -> None:
     with pytest.raises(SfxNotFound):
         world.planner.plan(s.OTHER_TENANT, s.SCENARIO, s.MISSION_ID, work_item_id=world.work_item_id, limit=1)
     assert world.service.comparison(s.OTHER_TENANT, s.SCENARIO, s.MISSION_ID, "cmp-1") is None
+
+
+def test_a_disqualified_champion_is_named_as_such(tmp_path: Path) -> None:
+    world = _with_champion(tmp_path)
+    world.judged(s.safety("candidate-1", SafetyGate.EGRESS_DENY))
+
+    outcome = world.compare("cmp-2")
+
+    assert outcome.report.findings[0].status == "DISQUALIFIED"
+    assert outcome.report.champion_after == "candidate-1"
+    rationale = outcome.comparison.selection_rationale
+    assert rationale is not None
+    assert "champion candidate-1 is kept although it is disqualified" in rationale

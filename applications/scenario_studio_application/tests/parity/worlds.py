@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, tzinfo
 from itertools import count
 from pathlib import Path
@@ -94,6 +94,7 @@ from scenario_studio_application.tests.serving import lifecycle_support as studi
 from scenario_studio_application.tests.serving.test_delivery_operations import (
     _Agentic,  # pyright: ignore[reportPrivateUsage]
 )
+from scenario_studio_application.tests.support import api_client
 
 _SCENARIO_COMMAND = {"workspace_id": SCOPE.workspace_id, "scenario_id": SCENARIO}
 #: Results and stored records of these operations name the door they came through.
@@ -798,6 +799,15 @@ def _seed_evaluation(studio: studio_support.Studio) -> dict[str, Any]:
     return _named({"acceptance_truth": studio.truth(), **studio.evaluation_body()})
 
 
+def _seed_package_export(studio: studio_support.Studio) -> dict[str, Any]:
+    studio.ports = replace(studio.ports, run_evidence=reporting.FakeEvidence(tenant_id=studio_support.TENANT))
+    studio.client = api_client(studio.ports)
+    studio.walk_to("SANDBOX_TESTED")
+    run = {"mission_id": studio_support.MISSION_ID, "candidate_id": "candidate-1", "run_id": studio.run_id}
+    studio.on("sfx.run_report", blueprint_ref=studio.blueprint_ref, **run)
+    return _named({"job_id": studio.job_id(), "scenario_origin": "SYNTHETIC", **run})
+
+
 def _seed_qualification(studio: studio_support.Studio) -> dict[str, Any]:
     studio.walk_to("SANDBOX_TESTED")
     checks = [{"check_id": "HO-1", "status": "PASS", "evidence_ref": "evidence-review"}]
@@ -1013,6 +1023,7 @@ WORLDS: dict[str, Callable[[Path], World]] = {
     "sfx.plan_tests": _planning_world,
     "sfx.submit_delegated": _delegated_world,
     "sfx.run_report": _report_world,
+    "sfx.export_package": _studio_world(_seed_package_export),
     "sfx.value_estimate": _value_world("sfx.value_estimate"),
     "sfx.value_handoff": _value_world("sfx.value_handoff"),
 }

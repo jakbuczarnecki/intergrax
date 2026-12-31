@@ -4,12 +4,14 @@
 
 from __future__ import annotations
 
+import asyncio
 import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import replace
 from itertools import count
 from pathlib import Path
+from threading import Thread
 from typing import Any
 
 import pytest
@@ -20,7 +22,7 @@ from intergrax.runtime.execution.budget.aggregate_accounting import (
 )
 
 from agents.scenario_factory import contracts as c
-from agents.scenario_factory.execution import RecordedSandboxRuns, RunInProgress
+from agents.scenario_factory.execution import RecordedSandboxRuns, RunInProgress, RunRecordRefused
 from agents.scenario_factory.execution.recorded import RunUsage, SandboxRunRecord, measure_run
 from agents.scenario_factory.execution.runner import _run_usage
 from agents.scenario_factory.persistence import SfxScope
@@ -168,3 +170,30 @@ async def test_a_package_that_already_runs_is_not_run_a_second_time(world: World
     with pytest.raises(RunInProgress):
         await world.run()
     assert len(runtime.requests) == calls
+
+
+async def test_a_run_recorded_while_waiting_for_the_package_is_not_repeated(world: World, runtime: Runtime) -> None:
+    calls: list[int] = []
+
+    class RecordedMeanwhile:
+        """Double: the other start of this run finishes before the package is free."""
+
+        @contextmanager
+        def exclusive(
+            self, scope: SfxScope, *, scenario_id: str, package_tree_digest: str, run_id: str
+        ) -> Iterator[None]:
+            if not calls:
+                calls.append(0)
+                other = asyncio.new_event_loop()
+                worker = Thread(target=lambda: other.run_until_complete(world.run()))
+                worker.start()
+                worker.join()
+                other.close()
+                calls.append(len(runtime.requests))
+            yield
+
+    world.exclusive_runs = RecordedMeanwhile()
+    with pytest.raises(RunRecordRefused):
+        await world.run()
+    assert calls[1] > 0
+    assert len(runtime.requests) == calls[1]

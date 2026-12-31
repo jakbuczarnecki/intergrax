@@ -17,6 +17,8 @@ from collections.abc import Iterator
 
 _PDF_MAGIC = b"%PDF-"
 _STREAM = re.compile(rb">>\s*stream\r?\n")
+#: The keyword anywhere else, for example after a comment: its dictionary cannot be read here.
+_STRAY_STREAM = re.compile(rb"\bstream[ \t]*[\r\n]")
 _OBJECT = re.compile(rb"\bobj\b")
 _NAME_ESCAPE = re.compile(rb"#([0-9A-Fa-f]{2})")
 _FILTER = re.compile(rb"/Filter\s*(\[[^\]]*\]|/[A-Za-z0-9]+|[^/>\s][^/>]*)")
@@ -73,6 +75,7 @@ def _pdf_streams(content: bytes, budget: DecodeBudget) -> Iterator[bytes]:
         end = content.find(b"endstream", start.end())
         if end < 0:
             raise Undecodable("a stream does not end")
+        _refuse_stray_stream(content, position, start.start())
         objects = [match.end() for match in _OBJECT.finditer(content, position, start.start())]
         dictionary = content[objects[-1] if objects else position : start.start()]
         position = end + len(b"endstream")
@@ -86,6 +89,12 @@ def _pdf_streams(content: bytes, budget: DecodeBudget) -> Iterator[bytes]:
             data = _apply(name, data, budget)
         else:
             yield data
+    _refuse_stray_stream(content, position, len(content))
+
+
+def _refuse_stray_stream(content: bytes, start: int, end: int) -> None:
+    if _STRAY_STREAM.search(content, start, end) is not None:
+        raise Undecodable("a stream does not follow its dictionary directly")
 
 
 def _filters(dictionary: bytes) -> list[bytes]:

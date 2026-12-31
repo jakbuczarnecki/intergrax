@@ -11,7 +11,7 @@ from typing import Literal
 import pytest
 from agents.scenario_factory.contracts import SfxSessionState
 from agents.scenario_factory.persistence import ScenarioSessionStore
-from agents.scenario_factory.services import SfxError
+from agents.scenario_factory.services import SfxError, SfxPolicyError
 from agents.scenario_factory.services.operations import build_service_layer
 from agents.scenario_factory.services.ports import SfxPorts
 from agents.scenario_factory.tests.persistence.support import Platform, open_scenario, session_state
@@ -70,3 +70,4 @@ def test_a_state_in_another_door_or_name_is_refused(state: SfxSessionState, code
             request_context(principal(), door="STUDIO", host_tenant_id="tenant-a", mode="MANUAL", level=None),
         )
     assert refused.value.code == code
+    assert isinstance(refused.value, SfxPolicyError)

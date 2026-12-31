@@ -145,7 +145,10 @@ def select_champion(
     if holder is None or holder.finding.status == "INSUFFICIENT_EVIDENCE":
         return Selection(champion, "CHAMPION_KEPT", f"Evidence of champion {champion} is incomplete; it is kept.")
     if best is None:
-        return Selection(champion, "CHAMPION_KEPT", f"No candidate is eligible; champion {champion} is kept.")
+        kept = f"champion {champion} is kept"
+        if holder.finding.status == "DISQUALIFIED":
+            kept += f" although it is disqualified ({', '.join(holder.finding.reasons)})"
+        return Selection(champion, "CHAMPION_KEPT", f"No candidate is eligible; {kept}.")
     if holder.finding.status == "DISQUALIFIED":
         reasons = ", ".join(holder.finding.reasons)
         return Selection(

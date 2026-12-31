@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from ..autonomy import AutonomyGrantService, SfxGrantRecord
+from ..autonomy import AutonomyGrantService, AutonomyRefused, SfxGrantRecord
 from ..canonical import canonical_digest, parse_json_strict
 from ..contracts import (
     BusinessScenarioSpecification,
@@ -24,7 +24,7 @@ from ..contracts import (
     SefJobRef,
 )
 from ..engineering.agentic import SefEngineeringClient, SubmissionLedger, job_state_for_sef_state
-from ..engineering.delegated import DelegatedEngineeringAdapter, DelegatedUse
+from ..engineering.delegated import DelegatedEngineeringAdapter, DelegatedUse, GrantRefused
 from ..persistence import SfxArtifactStore, SfxConflict, SfxScope, sfx_artifact_id
 from .errors import MissionRefused
 from .pinned import read_pinned
@@ -69,6 +69,15 @@ class DelegatedCandidateEngineering:
         return self._cost_bound
 
     def advance(self, scope: SfxScope, work: CandidateWork) -> EngineeringOutcome:
+        try:
+            return self._advance(scope, work)
+        except GrantRefused as refusal:
+            if refusal.reason is None:
+                raise
+            # The refusal of the grant owner, so the mission stops for the reason it gave.
+            raise AutonomyRefused(refusal.reason, "the grant does not cover this submit") from refusal
+
+    def _advance(self, scope: SfxScope, work: CandidateWork) -> EngineeringOutcome:
         order = work.order
         grant = self._grants.read(scope, order.scenario_id, order.mission_id)
         reserved = _job_reserved(grant, work.candidate_id)

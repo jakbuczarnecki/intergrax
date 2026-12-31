@@ -12,7 +12,8 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from agents.scenario_factory import contracts as c
-from agents.scenario_factory.autonomy import AutonomyGrantService, UseRequest
+from agents.scenario_factory.autonomy import AutonomyGrantService, AutonomyRefused, UseRequest
+from agents.scenario_factory.engineering.delegated.errors import GrantRefused
 from agents.scenario_factory.mission import (
     BASELINE_HYPOTHESIS,
     CandidateWork,
@@ -183,3 +184,16 @@ def test_a_runner_without_sources_runs_nothing(world: World) -> None:
     with pytest.raises(MissionRefused):
         adapter.run(SCOPE, _work(world), MagicMock())
     runner.run.assert_not_called()
+
+
+@pytest.mark.parametrize("step", ["prepare_delegated_draft", "submit_delegated"])
+def test_a_refusal_of_the_grant_keeps_its_reason(world: World, step: str) -> None:
+    engineering, adapter, _ = _engineering(world)
+    adapter.configure_mock(**{f"{step}.side_effect": GrantRefused("the grant is REVOKED", reason="revoked")})
+    with _specification_patch(world), pytest.raises(AutonomyRefused) as refused:
+        engineering.advance(SCOPE, _work(world))
+    assert refused.value.reason == "revoked"
+
+    adapter.configure_mock(**{f"{step}.side_effect": GrantRefused("no verifiable grant")})
+    with _specification_patch(world), pytest.raises(GrantRefused):
+        engineering.advance(SCOPE, _work(world))

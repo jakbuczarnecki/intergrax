@@ -20,6 +20,8 @@ The envelope bounds (`agents/scenario_factory/autonomy/contracts.py`): tenant, m
 | B. Amend (name the bounds to add or tighten) | Code and tests change before W3-05 |
 | C. Reject | No bounded-autonomous mode; M3 and criterion N3 cannot be met without a requirement change |
 
+Known limit: no record says who wrote the envelope. `proposed_by` is what the caller declares. SFX refuses the approver who authored the blueprint or opened the mission (both read from stored records), but it cannot detect that the approver also wrote the envelope. Closing it needs a stored, authenticated envelope proposal; decide in option A or B whether it is required before activation.
+
 Signing does not switch the mode on: the policy still refuses `BOUNDED_AUTONOMOUS` (`agents/scenario_factory/services/policy.py:32-33`) until it is activated by the task.
 
 **Recommendation (proposal):** A, signed together with OD-SEF-R2, so both sides accept one grant contract. See also the [token risk](IDE_AGENT_WITH_HUMAN_TOKEN.md): a grant recorded with a human token is only as good as who holds the token.

@@ -34,7 +34,7 @@ from ..contracts import (
 )
 from ..discovery.errors import DiscoveryError
 from ..dossier.errors import DossierError
-from ..engineering import EngineeringHandoffError, generated_tree_digest
+from ..engineering import EngineeringHandoffError
 from ..engineering.agentic.adapter import SubmitEvidence
 from ..engineering.tree_digest import tree_files
 from ..evaluation import EvaluationError, EvaluationRequest
@@ -345,7 +345,7 @@ def _check_safety(ports: SfxPorts, command: c.JobCommand, context: SfxRequestCon
         GateRequest(
             workspace_root=job.root,
             tree_root=job.root,
-            expected_tree_digest=generated_tree_digest(job.root),
+            expected_tree_digest=output.generated_tree_digest,
             sandbox_profile=profile,
             declared_files=tuple(sorted(tree_files(job.root))),
         )

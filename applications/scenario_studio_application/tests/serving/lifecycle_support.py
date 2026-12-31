@@ -181,6 +181,7 @@ class Studio:
     def __init__(self, root: Path) -> None:
         # Outside ``root``: a test directory is too deep for the generated tree on Windows.
         self._generated = tempfile.TemporaryDirectory(prefix="sfx-", ignore_cleanup_errors=True)
+        self.generated = Path(self._generated.name)
         artifacts = open_in_memory_artifact_repositories()
         work_items = InMemoryWorkItemRepository()
         bindings = InMemoryCollaborativeDecisionBindingRepository()

@@ -17,6 +17,7 @@ from ..contracts import (
     ScenarioTestPlan,
 )
 from ..evaluation import VERDICT_KIND, PersistedEvaluation, evaluation_artifact_id
+from ..evaluation.contracts import ScenarioEvaluationVerdict
 from ..execution import RecordedSandboxRuns
 from ..intake.secrets import holds_secret_value
 from ..persistence import (
@@ -34,6 +35,7 @@ from .delivery import BuildRecords
 from .errors import SfxError, SfxPolicyError
 from .layer import SfxResult
 from .lifecycle import ScenarioProgress
+from .package_export import export_package
 from .policy import SfxRequestContext
 from .ports import SfxPorts, bound
 from .support import (
@@ -293,6 +295,10 @@ def _run_report(ports: SfxPorts, command: c.RunReportCommand, context: SfxReques
     if existing is not None:
         if existing.blueprint_ref != command.blueprint_ref:
             raise SfxError("sfx.persistence.conflict", "the run is already reported against another blueprint")
+        ids = (command.mission_id, command.candidate_id, command.run_id)
+        verdict_id = evaluation_artifact_id(command.scenario_id, VERDICT_KIND, *ids)
+        if records.current(scope, verdict_id, ScenarioEvaluationVerdict) is None:
+            raise SfxError("sfx.reporting.not_evaluated", "the run has no recorded evaluation for this candidate")
         return record_result("sfx.run_report", existing)
     recorded = RecordedSandboxRuns(records).get(scope, command.scenario_id, command.run_id)
     if recorded is None:
@@ -321,5 +327,6 @@ MISSION_RUN_OPERATIONS = (
     command_operation("sfx.compare_candidates", "L2", c.CompareCandidatesCommand, _compare),
     command_operation("sfx.submit_delegated", "L2", c.SubmitDelegatedCommand, _submit_delegated),
     command_operation("sfx.run_report", "L1", c.RunReportCommand, _run_report),
+    command_operation("sfx.export_package", "L1", c.ExportPackageCommand, export_package, writes=False),
     command_operation("sfx.record_iteration", "L2", c.RecordIterationCommand, _record_iteration),
 )

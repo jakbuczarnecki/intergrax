@@ -308,6 +308,10 @@ class SandboxScenarioRunner:
             package_tree_digest=order.package.generated_tree_digest,
             run_id=order.run_id,
         ):
+            # Again: the same run may have been recorded while this one waited for the package.
+            start = self._recorder.start(
+                records_scope, scenario_id=plan.scenario_id, run_id=order.run_id, work_item_id=work_item_id
+            )
             return await self._run_started(records_scope, order, runtime, cases, received, start)
 
     async def _run_started(

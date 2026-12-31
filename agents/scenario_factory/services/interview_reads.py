@@ -8,6 +8,7 @@ statement appends one interview turn and changes no word of the specification.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Final
 
 from pydantic import JsonValue
@@ -24,6 +25,7 @@ from ..contracts.base import ArrayOf, ArtifactVersionRef, NonNegativeInt, Positi
 from ..discovery.interview import next_question, record_confirmation
 from ..persistence import SfxScope, sfx_artifact_id
 from ..specification.author import draft_specification
+from ..specification.notices import specification_notices
 from ..specification.statement_sources import (
     StatementList,
     StatementSource,
@@ -31,7 +33,7 @@ from ..specification.statement_sources import (
     entries,
     statement_sources,
 )
-from ..specification.validator import validate_specification
+from ..specification.validator import ValidationIssue, validate_specification
 from . import commands as c
 from .errors import SfxError
 from .layer import SfxResult
@@ -75,6 +77,10 @@ class PreviewIssue(SfxContractModel):
     message: str
 
 
+def issue_views(issues: Iterable[ValidationIssue]) -> tuple[PreviewIssue, ...]:
+    return tuple(PreviewIssue(pointer=item.pointer, code=item.code, message=item.message) for item in issues)
+
+
 class SpecificationPreviewView(SfxContractModel):
     scenario_id: Identifier
     discovery_record_ref: ArtifactVersionRef
@@ -82,6 +88,8 @@ class SpecificationPreviewView(SfxContractModel):
     document: dict[str, JsonValue]
     #: What is missing or wrong; empty: the validator accepts the document.
     issues: ArrayOf[PreviewIssue]
+    #: Where the document says less or something else than the discovery answers; nothing is refused.
+    notices: ArrayOf[PreviewIssue]
     #: An open question of the interview; a draft scenario cannot be specified while one is open.
     pending_question_id: str | None
     #: ``None``: the document is not well formed enough to name its statements.
@@ -191,7 +199,8 @@ def _preview_specification(
         scenario_id=command.scenario_id,
         discovery_record_ref=discovery.artifact_ref(),
         document=document,
-        issues=tuple(PreviewIssue(pointer=item.pointer, code=item.code, message=item.message) for item in issues),
+        issues=issue_views(issues),
+        notices=issue_views(specification_notices(document, problem=problem, discovery=discovery)),
         pending_question_id=None if question is None else question.question_id,
         statements=statements,
         rule_checks=checks,

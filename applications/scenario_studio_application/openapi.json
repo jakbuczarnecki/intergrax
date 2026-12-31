@@ -282,6 +282,20 @@
             "title": "Scenario Id",
             "type": "string"
           },
+          "specification_notices": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PreviewIssue"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specification Notices"
+          },
           "status": {
             "enum": [
               "CURRENT",
@@ -353,6 +367,7 @@
           "integration_plan",
           "previous_approved_ref",
           "unconfirmed_statements",
+          "specification_notices",
           "test_plan",
           "rule_checks",
           "previous_run",
@@ -5142,6 +5157,87 @@
         "title": "EvidenceView",
         "type": "object"
       },
+      "ExportPackageCommand": {
+        "additionalProperties": false,
+        "description": "Names one reported run; the content comes from the stored records only.",
+        "properties": {
+          "candidate_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "demonstration_expires_at": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Demonstration Expires At"
+          },
+          "job_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Job Id",
+            "type": "string"
+          },
+          "mission_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Mission Id",
+            "type": "string"
+          },
+          "run_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "scenario_origin": {
+            "enum": [
+              "REFERENCE",
+              "SYNTHETIC",
+              "SEALED"
+            ],
+            "title": "Scenario Origin",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "scenario_id",
+          "job_id",
+          "mission_id",
+          "candidate_id",
+          "run_id",
+          "scenario_origin"
+        ],
+        "title": "ExportPackageCommand",
+        "type": "object"
+      },
       "FailedCase": {
         "additionalProperties": false,
         "properties": {
@@ -7783,6 +7879,27 @@
         "title": "OpenSessionCommand",
         "type": "object"
       },
+      "PackageFileView": {
+        "additionalProperties": false,
+        "properties": {
+          "content_base64": {
+            "title": "Content Base64",
+            "type": "string"
+          },
+          "path": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "content_base64"
+        ],
+        "title": "PackageFileView",
+        "type": "object"
+      },
       "PackageIdentity": {
         "additionalProperties": false,
         "description": "ApplicationPackage identity; the checksum must be non-empty.",
@@ -8068,6 +8185,49 @@
           "created_by"
         ],
         "title": "PlanningRequest",
+        "type": "object"
+      },
+      "PocPackageView": {
+        "additionalProperties": false,
+        "description": "Every file of the package, the manifest included; ``digest`` travels outside the package.",
+        "properties": {
+          "digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Digest",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/PackageFileView"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "label": {
+            "const": "NOT PRODUCTION",
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "digest",
+          "expires_at",
+          "files"
+        ],
+        "title": "PocPackageView",
         "type": "object"
       },
       "PreviewIssue": {
@@ -13024,6 +13184,13 @@
             "title": "Issues",
             "type": "array"
           },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewIssue"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
           "pending_question_id": {
             "anyOf": [
               {
@@ -13086,6 +13253,7 @@
           "discovery_record_ref",
           "document",
           "issues",
+          "notices",
           "pending_question_id",
           "statements",
           "rule_checks",
@@ -18890,6 +19058,174 @@
           "sfx"
         ],
         "x-sfx-authority-level": "L2"
+      }
+    },
+    "/v1/sfx/export_package": {
+      "post": {
+        "operationId": "sfx.export_package",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "MANUAL",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workspace",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workspace"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportPackageCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "canonical_digest": {
+                      "type": "string"
+                    },
+                    "operation_id": {
+                      "const": "sfx.export_package",
+                      "type": "string"
+                    },
+                    "record": {
+                      "$ref": "#/components/schemas/PocPackageView"
+                    },
+                    "schema_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation_id",
+                    "schema_id",
+                    "canonical_digest",
+                    "record"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The operation succeeded"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          }
+        },
+        "summary": "sfx.export_package (L1)",
+        "tags": [
+          "sfx"
+        ],
+        "x-sfx-authority-level": "L1"
       }
     },
     "/v1/sfx/intake_sources": {

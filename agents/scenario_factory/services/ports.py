@@ -66,6 +66,8 @@ class SfxPorts:
     delegated: Callable[[PrincipalRef], DelegatedEngineeringAdapter] | None = None
     #: Resolves the platform evidence a run report names.
     run_evidence: EvidenceResolver | None = None
+    #: Digests of sealed evaluation content that never leaves in a package; configured by its custodian.
+    sealed_digests: frozenset[str] = frozenset()
     business_measurements: BusinessMeasurementReader | None = None
     content_store: ArtifactContentStore | None = None
     #: Without a scanner every source stays quarantined.

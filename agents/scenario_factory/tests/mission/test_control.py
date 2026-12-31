@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from unittest.mock import patch
 
 import pytest
@@ -109,20 +110,50 @@ def test_operations_extend_the_catalog_and_check_the_tenant(world: World) -> Non
         pause.run(MissionCommand.sealed(**{**fields, "tenant_id": "tenant-other"}))
 
 
-def test_a_stop_between_the_run_reservation_and_the_runner_runs_nothing(world: World) -> None:
+def _step_that_ends_between_the_reservation_and_the_run(world: World, end: Callable[[], object]) -> None:
     world.steps(3)  # planned, engineered, gated; the next step runs
     authorize = world.grants.authorize
 
-    def authorize_then_pause(scope, request, **keywords):  # type: ignore[no-untyped-def]
+    def authorize_then_end(scope, request, **keywords):  # type: ignore[no-untyped-def]
         permit = authorize(scope, request, **keywords)
         if request.effect_class == "SANDBOX_RUN":
-            world.control.pause(SCOPE, ADDRESS, reason="look", by=AGENT)
+            end()
         return permit
 
-    with patch.object(world.grants, "authorize", side_effect=authorize_then_pause):
-        assert world.step().state == "PAUSED"
+    with patch.object(world.grants, "authorize", side_effect=authorize_then_end):
+        world.step()
     assert world.runner.runs == []
-    assert ("SANDBOX_RUN", "SETTLED", 0) in world.uses()
+
+
+def test_a_pause_between_the_run_reservation_and_the_runner_only_delays_the_run(world: World) -> None:
+    _step_that_ends_between_the_reservation_and_the_run(
+        world, lambda: world.control.pause(SCOPE, ADDRESS, reason="look", by=AGENT)
+    )
+    assert world.step().action == "IDLE"
+    assert ("SANDBOX_RUN", "OPEN", None) in world.uses()
     world.control.resume(SCOPE, ADDRESS, reason="go", **_human())  # type: ignore[arg-type]
-    assert world.step().action == "ARCHIVED"
+    assert world.drive().state == "ACCEPTANCE_MET"
+    assert len(world.runner.runs) == 1
+    assert len([use for use in world.uses() if use[0] == "SANDBOX_RUN"]) == 1
+
+
+@pytest.mark.parametrize("paused_first", [False, True])
+@pytest.mark.parametrize("end", ["stop", "revoke"])
+def test_an_end_between_the_run_reservation_and_the_runner_runs_nothing(
+    world: World, end: str, paused_first: bool
+) -> None:
+    def finish() -> None:
+        if end == "stop":
+            world.control.stop(SCOPE, ADDRESS, reason="enough", **_human())  # type: ignore[arg-type]
+        else:
+            world.revoke()
+
+    def pause() -> None:
+        world.control.pause(SCOPE, ADDRESS, reason="look", by=AGENT)
+
+    _step_that_ends_between_the_reservation_and_the_run(world, pause if paused_first else finish)
+    if paused_first:
+        finish()
+    assert world.step().action == "IDLE"
+    assert ("SANDBOX_RUN", "SETTLED", 0) in world.uses()
     assert world.runner.runs == []

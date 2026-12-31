@@ -118,3 +118,19 @@ def test_an_unknown_candidate_gets_no_revision(studio: Studio) -> None:
 
     assert _history(studio, "candidate-2") == ()
     assert _phases(studio) == ["BUILD_BOUND"]
+
+
+def test_a_package_changed_after_delivery_neither_passes_nor_runs(tmp_path: Path) -> None:
+    studio = Studio(tmp_path)
+    studio.walk_to("BUILT")
+    agent = next(studio.generated.rglob("*_agent.py"))
+    agent.write_bytes(agent.read_bytes() + b"\n# changed after delivery\n")
+
+    record = studio.on("sfx.check_safety", job_id=studio.job_id())
+    code = studio.refused("sfx.run_sandbox", scenario_id=SCENARIO, **studio.sandbox_body("run-1"))
+
+    failed = [result for result in record["report"]["results"] if result["status"] != "PASSED"]
+    assert [(result["gate"], [finding["code"] for finding in result["findings"]]) for result in failed] == [
+        ("write_confinement", ["sfx.safety.confinement.digest_mismatch"])
+    ]
+    assert code == "sfx.execution.tree_digest"

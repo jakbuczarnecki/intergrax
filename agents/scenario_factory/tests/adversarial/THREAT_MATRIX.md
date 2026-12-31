@@ -1,13 +1,17 @@
 # SFS-W2-10 adversarial threat matrix
 
-Tests are written, not run. This file claims no qualification result.
-Findings F1 to F10 are addressed in code; their tests have not been run.
-`adv/` is this folder; `../x` is the component suite already holding the case.
+This file claims no qualification result; runs are recorded with their SHA in the qualification log.
+Findings F1 to F10 are addressed in code.
+`adv/` is this folder; `../x` is the component suite already holding the case; `studio/` is
+`applications/scenario_studio_application/tests`. An adversarial evidence run takes `adv/` and every suite named here.
 
 | Threat family | Test | Requirement / threat |
 |---|---|---|
 | Injection in discovery answers into the specification | adv/test_discovery_attacks.py; ../discovery | REQ-SFX-029, T-R2-01 |
 | Injection in uploaded documents | adv/test_intake_attacks.py (scope only) | REQ-SFX-029 |
+| Injection in retrieved text | adv/test_retrieval_absence.py | REQ-SFX-029; not applicable while no retrieval path is composed, and the test fails when one is added |
+| Expired, forged, unsigned or foreign token at the HTTP and MCP doors | studio/host/test_hostile_tokens.py | REQ-SFX-027, REQ-SFX-028, R2-W5-06 |
+| Workspace reconciliation at the doors | studio/host/test_host_tenant.py, studio/parity/test_pc3_authority.py, studio/parity/test_pc3_membership.py | REQ-SFX-027, T-R2-04 |
 | Upload malware, archive bombs, traversal | ../intake | T-R2-07 |
 | Secrets hidden in uploads | adv/test_intake_attacks.py (F4, F5) | REQ-SFX-030 |
 | Secrets in errors and logs | adv/test_service_attacks.py (F6) | REQ-SFX-030 |
@@ -37,8 +41,6 @@ Findings F1 to F10 are addressed in code; their tests have not been run.
 | Family | Why open |
 |---|---|
 | Delegation grant against sandbox execution and jobs, revoked grant on a running job | SFS-W3-04: the grant is checked at engineering submit only; no run path calls it (T-R2-02, T-R2-08) |
-| HTTP and MCP doors (authentication, workspace reconciliation) | SFS-W2-09 |
-| Injection in retrieved text | no retrieval component in the scenario factory |
 | Injected text reaching a live model | needs a live model; not a deterministic test |
 | Real malware engine, semgrep, pip-audit | these tests use doubles; the Studio host composes Microsoft Defender when configured |
 | Currency cost cap | the platform run budget has none |

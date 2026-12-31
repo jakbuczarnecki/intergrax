@@ -59,6 +59,7 @@ from .history_reads import (
 )
 from .interview_reads import InterviewView, SpecificationPreviewView, StatementSourceListView
 from .lifecycle_read import LifecycleStreamView
+from .package_export import PocPackageView
 from .product import DiscoveryTurnView
 from .reads import (
     VERSIONED_TYPES,
@@ -115,6 +116,7 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.compare_candidates": (CandidateComparisonReport,),
     "sfx.submit_delegated": (SefJobRef,),
     "sfx.run_report": (ScenarioRunReport,),
+    "sfx.export_package": (PocPackageView,),
     "sfx.record_iteration": (CandidateIteration,),
     "sfx.autonomy_record": (SfxGrantRecord,),
     "sfx.autonomy_read": (SfxGrantRecord,),

@@ -5,6 +5,9 @@
 from __future__ import annotations
 
 import asyncio
+import os
+import subprocess
+import sys
 import tempfile
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -270,3 +273,46 @@ def test_the_detail_code_of_a_failed_case_reaches_the_host(scaffold: _Scaffold, 
 def test_the_child_refuses_sockets_and_new_processes(event: str) -> None:
     with pytest.raises(PermissionError):
         sandbox_child._refuse(event, ())
+
+
+_WRITES = {
+    "a new file": "open(target / 'new', 'w')",
+    "a change of a file": "open(target / 'kept', 'r+')",
+    "a low level open": "os.open(target / 'new', os.O_WRONLY | os.O_CREAT)",
+    "a removal": "os.remove(target / 'kept')",
+    "a rename": "os.replace(target / 'kept', target / 'moved')",
+    "a directory": "os.mkdir(target / 'dir')",
+    "a database": "sqlite3.connect(target / 'db')",
+}
+
+
+@pytest.mark.parametrize("statement", _WRITES.values(), ids=_WRITES.keys())
+@pytest.mark.parametrize("place", ["inside", "outside"])
+def test_the_child_changes_files_only_in_its_directory(tmp_path: Path, statement: str, place: str) -> None:
+    run_dir, outside = tmp_path / "run", tmp_path / "outside"
+    for directory in (run_dir, outside):
+        directory.mkdir()
+        (directory / "kept").write_text("kept", encoding="utf-8")
+    target = run_dir if place == "inside" else outside
+    body = "\n".join(
+        (
+            "import os, runpy, sqlite3, sys",
+            "from functools import partial",
+            "from pathlib import Path",
+            f"child = runpy.run_path({str(sandbox_child.__file__)!r})",
+            "root = os.path.normcase(os.path.realpath(os.getcwd()))",
+            "sys.addaudithook(partial(child['_refuse_outside'], root))",
+            f"target = Path({str(target)!r})",
+            "assert (target / 'kept').read_text(encoding='utf-8') == 'kept'",
+            statement,
+        )
+    )
+    ended = subprocess.run(
+        [sys.executable, "-B", "-c", body], cwd=run_dir, capture_output=True, text=True, check=False, env={**os.environ}
+    )
+
+    if place == "inside":
+        assert ended.returncode == 0, ended.stderr
+    else:
+        assert "PermissionError: the sandbox refuses" in ended.stderr
+        assert [(item.name, item.read_text(encoding="utf-8")) for item in outside.iterdir()] == [("kept", "kept")]

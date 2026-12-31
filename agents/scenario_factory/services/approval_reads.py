@@ -40,10 +40,11 @@ from ..persistence import SfxArtifactStore, SfxScope, sfx_artifact_id
 from ..persistence.approval_subject import ApprovalSubject, RecordedRejection, approval_proposal
 from ..persistence.lifecycle import LifecycleStore
 from ..persistence.scope import EVALUATION_VERDICT_KIND, require_scenario_artifact
+from ..specification import specification_notices
 from ..specification.statement_sources import StatementSource, statement_sources
 from . import commands as c
 from .errors import SfxError
-from .interview_reads import current_interview, specification_history
+from .interview_reads import PreviewIssue, current_interview, issue_views, specification_history
 from .layer import SfxResult
 from .policy import SfxRequestContext
 from .ports import SfxPorts, bound
@@ -165,6 +166,9 @@ class ApprovalPackageView(SfxContractModel):
     #: Rules, decision points and criteria no person wrote or confirmed, as
     #: ``sfx.read_statement_sources`` reports them for this specification version.
     unconfirmed_statements: ArrayOf[StatementSource]
+    #: Where the specification says less or something else than the discovery answers; ``None``: the
+    #: discovery record is not stored.
+    specification_notices: ArrayOf[PreviewIssue] | None
     test_plan: ScenarioTestPlan | None
     #: Per business rule and decision point: what implements it and which test cases check it.
     rule_checks: ArrayOf[RuleCheck]
@@ -414,6 +418,15 @@ def _read_package(ports: SfxPorts, command: ReadApprovalPackageCommand, context:
         integration_plan=_integration_plan(records, scope, blueprint),
         previous_approved_ref=previous[max(previous)] if previous else None,
         unconfirmed_statements=_unconfirmed_statements(ports, scope, command.scenario_id, specification),
+        specification_notices=None
+        if discovery is None
+        else issue_views(
+            specification_notices(
+                specification.model_dump(mode="json"),
+                problem=current_problem(ports, scope, command.scenario_id),
+                discovery=discovery,
+            )
+        ),
         test_plan=test_plan,
         rule_checks=rule_checks(specification, blueprint, test_plan),
         previous_run=last_run_failures(records, scope, command.scenario_id, earlier),

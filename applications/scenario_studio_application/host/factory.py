@@ -9,13 +9,18 @@ the host holds no SFX semantics. No agent or harness run route is mounted.
 from __future__ import annotations
 
 import logging
+from collections.abc import AsyncIterator, Callable
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from pathlib import Path
 
 from agents.scenario_factory.services.operations import build_service_layer
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
-from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
+from intergrax.applications._shared.startup_resource_release import (
+    register_startup_failure_release,
+    releases_resources_on_startup_failure,
+)
 from intergrax.applications._shared.workspace_cleanup_wiring import apply_lifespans, build_factory_lifespans
 from intergrax.contracts.api_environment import ApiEnvironment
 from intergrax.fastapi_core.app_factory import create_app
@@ -34,6 +39,20 @@ from scenario_studio_application.manifest import build_scenario_studio_manifest
 from scenario_studio_application.serving.api_v1 import register_sfx_routes
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _closing(close: Callable[[], None] | None) -> Callable[[FastAPI], AbstractAsyncContextManager[None]]:
+    """Close the resources this host built itself; resources passed in belong to the caller."""
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        try:
+            yield
+        finally:
+            if close is not None:
+                close()
+
+    return lifespan
 
 
 @releases_resources_on_startup_failure
@@ -101,9 +120,12 @@ def create_scenario_studio_application(
             allow_methods=["GET", "POST"],
             allow_headers=["Authorization", "Content-Type", "X-Api-Key"],
         )
+    close_resources: Callable[[], None] | None = None
     if resources is None:
         built = build_host_resources(settings, environment)
         resources = built.resources
+        register_startup_failure_release(built.close)
+        close_resources = built.close
         for gap in built.unbound:
             _LOGGER.warning("scenario studio not configured: %s", gap)
         if settings.data_dir is not None:
@@ -128,7 +150,8 @@ def create_scenario_studio_application(
         Path(settings.web_dist_dir) if settings.web_dist_dir else DEFAULT_WEB_DIST_DIR,
         reserved_paths=(settings.mcp_mount_path,),
     )
-    lifespans = build_factory_lifespans(runtime)
+    # Entered first, so the repositories close last: after everything that uses them has stopped.
+    lifespans = [_closing(close_resources), *build_factory_lifespans(runtime)]
     if not settings.include_mcp:
         apply_lifespans(app, *lifespans)
         return app

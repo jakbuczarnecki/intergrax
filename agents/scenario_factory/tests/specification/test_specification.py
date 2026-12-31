@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import pytest
@@ -20,6 +21,7 @@ from agents.scenario_factory.specification import (
     SpecificationInvalidError,
     compose_specification,
     draft_specification,
+    specification_notices,
     validate_specification,
 )
 
@@ -144,3 +146,22 @@ def test_specification_of_another_tenant_is_refused(ref1, human, now):
         validate_specification(SCOPE, document, problem=problem, discovery=record)
     with pytest.raises(ScopeMismatchError):
         compose_specification(SfxScope("tenant-b", "ws-a"), *ref1, **_compose_args(human, now))
+
+
+def test_a_missing_target_and_reworded_goals_are_noticed(ref1, human, now):
+    problem, record = ref1
+    document = draft_specification(SCOPE, problem, record, **_compose_args(human, now))
+
+    def notices(changed):
+        return [(item.pointer, item.code) for item in specification_notices(changed, problem=problem, discovery=record)]
+
+    assert notices(document) == [("/non_functional", "sfx.spec.targets_not_set")]
+
+    reworded = json.loads(json.dumps(document))
+    reworded["non_functional"][next(iter(reworded["non_functional"]))] = 1
+    reworded["acceptance_criteria"][0]["statement"] = "Something easier."
+    reworded["acceptance_criteria"][0]["measured_by"] = "A look at the result."
+    assert notices(reworded) == [
+        ("/acceptance_criteria/0/measured_by", "sfx.spec.measure_reworded"),
+        ("/acceptance_criteria/0/statement", "sfx.spec.goal_reworded"),
+    ]

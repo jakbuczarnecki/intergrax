@@ -265,7 +265,7 @@ class DelegatedEngineeringAdapter(AgenticEngineeringAdapter):
         try:
             permit = self._grants.authorize(scope, request, actor=self._actor)
         except AutonomyRefused as exc:
-            raise GrantRefused(f"the grant does not authorize this submit ({exc.reason})") from exc
+            raise GrantRefused(f"the grant does not authorize this submit ({exc.reason})", reason=exc.reason) from exc
         except Exception as exc:
             raise GrantRefused("the reservation under the grant cannot be verified") from exc
         if (permit.tenant_id, permit.mission_id, permit.use_id, permit.envelope_digest) != (

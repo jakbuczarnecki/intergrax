@@ -118,7 +118,9 @@ class AutonomyGrantService:
 
         ``approver``, ``principal`` and ``contributors`` come from the door's authenticated
         request and the composition, never from the payload. The recorder is the human of
-        the CON-13 approval and authored neither the blueprint nor the envelope.
+        the CON-13 approval, did not author the blueprint and, by the stored history, did not
+        open the mission. ``proposed_by`` is a declaration of the caller: it can only add a
+        person to the refused ones, never clear one.
         """
         self._verify(request.verify_digest, request.envelope.verify_digest, request.approval.verify_digest)
         envelope, approval = request.envelope, request.approval
@@ -149,6 +151,9 @@ class AutonomyGrantService:
         except (BlueprintError, CanonicalizationError) as error:
             raise AutonomyRefused("approval", "the approval record does not hold") from error
         self._require_mission(scope, request.scenario_id, envelope.mission_id, envelope.goal_digest)
+        opener = self._missions.mission_history(scope, request.scenario_id, envelope.mission_id)[0].created_by
+        if opener in {recorder.principal_id, approver.user_id}:
+            raise AutonomyRefused("self_approval", "the human who opened the mission cannot grant its autonomy")
 
         now = self._now()
         if now >= datetime.fromisoformat(request.expires_at):

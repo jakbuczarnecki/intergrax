@@ -149,6 +149,8 @@ def test_content_that_cannot_be_decoded_is_quarantined() -> None:
         _pdf(b"/Filter /FlateDecode", b"not compressed"),
         _pdf(b"/Filter 5 0 R", b"x"),
         b"%PDF-1.7\ntrailer\n<< /Encrypt 3 0 R >>\n",
+        # A reader skips the comment and finds the stream; here its dictionary would be missed.
+        b"%PDF-1.7\n1 0 obj\n<< /Filter /FlateDecode >>\n% note\nstream\n" + zlib.compress(b"x") + b"\nendstream\n",
     ):
         assert _reasons(content) == ("QUARANTINED", ScreeningReason.UNDECODABLE_CONTENT)
     bomb = _pdf(b"/Filter /FlateDecode", zlib.compress(b"a" * 4096))
@@ -160,6 +162,7 @@ def test_clean_encoded_documents_pass() -> None:
     for content in (
         _pdf(b"/Filter /FlateDecode", zlib.compress(b"(Invoice 1) Tj <48656c6c6f> Tj")),
         _pdf(b"/Subtype /Image /Filter /DCTDecode", b"\xff\xd8\xff\xe0 pixels"),
+        _pdf(b"", b"(a data stream of invoices) Tj"),
         b"id;hash\n1;" + base64.b64encode(b"an ordinary value of a column"),
     ):
         assert _reasons(content) == ("SCAN_PASS", "")

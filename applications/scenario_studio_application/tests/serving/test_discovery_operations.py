@@ -71,6 +71,8 @@ def test_the_preview_is_what_storing_then_keeps_and_stores_nothing(studio: suppo
     studio.walk_to("DISCOVERED")
     preview = studio.on("sfx.preview_specification", scenario_slug=_SLUG)
     assert preview["issues"] == []
+    notices = [(item["pointer"], item["code"]) for item in preview["notices"]]
+    assert notices == [("/non_functional", "sfx.spec.targets_not_set")]
     assert studio.refused("sfx.read_statement_sources", scenario_id=support.SCENARIO) == "sfx.persistence.not_found"
 
     stored = studio.on("sfx.store_specification", scenario_slug=_SLUG)
@@ -121,6 +123,7 @@ def test_the_listing_names_the_title_and_the_package_lists_what_nobody_said(stud
     listed = studio.ok("sfx.list_scenarios")["scenarios"]
     package = studio.on("sfx.read_approval_package", version=1)
 
+    assert [item["code"] for item in package["specification_notices"]] == ["sfx.spec.targets_not_set"]
     assert listed[0]["title"] == studio.specification["title"]
     # The interview answered every question with "one line": no direction and no kind of actor.
     assert {(item["list_name"], item["text"]) for item in package["unconfirmed_statements"]} == {

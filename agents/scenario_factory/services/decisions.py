@@ -104,6 +104,10 @@ _RULE_ID = "sfx.approval.human_required"
 _STATED: Final = " reason:stated"
 #: The fixed text of a decision recorded without a reason; it is nobody's reason.
 _UNSTATED: Final = "approved"
+_OTHER_VERDICT: Final = {
+    HumanResponseVerdict.APPROVE: HumanResponseVerdict.REJECT,
+    HumanResponseVerdict.REJECT: HumanResponseVerdict.APPROVE,
+}
 
 
 def approval_payload_codecs() -> DecisionArtifactPayloadCodecRegistry:
@@ -402,6 +406,12 @@ class PlatformApprovalDecisions:
                 )
             except HumanDecisionPersistenceConflictError:
                 record = self._human_records.get_decision(record_id, tenant_id)
+        if record is not None and _is_decision_by(record, proposal, approver.auth_subject, _OTHER_VERDICT[verdict]):
+            # An interrupted command left the person's answer without its final decision.
+            raise ApprovalError(
+                "this person already answered the other way; repeat that decision to finish it",
+                code="sfx.approval.decision_pending",
+            )
         if record is None or not _is_decision_by(record, proposal, approver.auth_subject, verdict):
             raise ApprovalError("the human record does not match", code="sfx.approval.decision_conflict")
         return record

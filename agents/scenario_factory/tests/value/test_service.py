@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from agents.scenario_factory.execution import RecordedSandboxRuns, SandboxRunResult
+from agents.scenario_factory.execution.recorded import SandboxRunRecord, run_artifact_id
 from agents.scenario_factory.persistence import SfxPersistenceError, SfxScope
 from agents.scenario_factory.services.errors import SfxError
 from agents.scenario_factory.tests.value.support import (
@@ -130,3 +132,22 @@ def test_handler_refuses_another_tenant(tmp_path: Path) -> None:
     assert handler.run is not None
     with pytest.raises(SfxError, match="sfx.value.tenant"):
         handler.run(payload)
+
+
+def test_handoff_counts_the_runs_it_does_not_show(tmp_path: Path) -> None:
+    case = delivery(tmp_path)
+    service = ScenarioValueService(records=case.world.records)
+
+    def left_out() -> list[str]:
+        conditions = service.handoff(SCOPE, case.handoff_request()).open_conditions
+        return [item for item in conditions if "not shown here" in item]
+
+    assert left_out() == []
+    shown = RecordedSandboxRuns(case.world.records).get(SCOPE, case.report.scenario_id, case.report.run_id)
+    assert shown is not None
+    run = SandboxRunResult.sealed(**{**dict(shown.run), "run_id": "run-other"})
+    other = SandboxRunRecord.sealed(
+        **{**dict(shown), "run": run, "artifact_id": run_artifact_id(run.scenario_id, run.run_id)}
+    )
+    case.world.records.append_envelope(SCOPE, other)
+    assert left_out() == ["Recorded sandbox runs of this scenario that are not shown here: 1."]

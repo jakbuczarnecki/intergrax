@@ -100,8 +100,9 @@ def test_an_expired_grant_refuses(tmp_path: Path) -> None:
     world = d.World(tmp_path)
     draft = world.draft()
     world.clock.now = d.START + timedelta(hours=5)
-    with pytest.raises(GrantRefused):
+    with pytest.raises(GrantRefused) as refused:
         world.submit(draft)
+    assert refused.value.reason == "expired"
     _nothing_sent(world)
 
 
@@ -109,8 +110,9 @@ def test_a_revoked_grant_refuses(tmp_path: Path) -> None:
     world = d.World(tmp_path)
     draft = world.draft()
     world.revoke()
-    with pytest.raises(GrantRefused):
+    with pytest.raises(GrantRefused) as refused:
         world.submit(draft)
+    assert refused.value.reason == "revoked"
     _nothing_sent(world)
 
 
@@ -118,8 +120,9 @@ def test_revocation_right_before_the_reservation(tmp_path: Path) -> None:
     world = d.World(tmp_path)
     draft = world.draft()
     world.capability.on_ask = world.revoke
-    with pytest.raises(GrantRefused):
+    with pytest.raises(GrantRefused) as refused:
         world.submit(draft)
+    assert refused.value.reason == "revoked"
     _nothing_sent(world)
 
 

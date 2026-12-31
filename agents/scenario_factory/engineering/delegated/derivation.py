@@ -54,7 +54,7 @@ def require_grant_scope(
         raise TenantMismatch("grant, mission and blueprint must belong to the calling tenant")
     state = time_state(grant, now)
     if state != "ACTIVE":
-        raise GrantRefused(f"the grant is {state}")
+        raise GrantRefused(f"the grant is {state}", reason=state.lower())
     envelope = grant.envelope
     if envelope.delegation_grant_ref is None:
         raise GrantRefused("the grant names no delegation grant that SEF-X could verify")

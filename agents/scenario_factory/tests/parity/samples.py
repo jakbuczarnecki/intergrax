@@ -331,6 +331,9 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
     "sfx.run_report": lambda _: _scenario(
         mission_id="mission-1", candidate_id="candidate-1", blueprint_ref=_BLUEPRINT, run_id="run-1"
     ),
+    "sfx.export_package": lambda _: _scenario(
+        job_id="job-1", mission_id="mission-1", candidate_id="candidate-1", run_id="run-1", scenario_origin="SYNTHETIC"
+    ),
     "sfx.submit_delegated": _submit_delegated,
     "sfx.list_scenarios": lambda _: {"workspace_id": WORKSPACE, "limit": 10},
     "sfx.list_approvals": lambda _: {"workspace_id": WORKSPACE, "limit": 10},

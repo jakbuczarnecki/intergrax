@@ -21,6 +21,7 @@ from agents.scenario_factory.contracts import (
 from agents.scenario_factory.discovery.errors import ScopeMismatchError, require_records
 from agents.scenario_factory.error_location import schema_pointer
 from agents.scenario_factory.persistence import SfxScope, sfx_artifact_id
+from agents.scenario_factory.resolution import specification_requirement_ids
 
 from .errors import (
     AcceptanceTruthError,
@@ -81,6 +82,19 @@ def _require_oracles(request: PlanningRequest) -> tuple[CriterionTruth, ...]:
     missing = sorted(declared - covered)
     if missing:
         raise OracleMissingError("sfx.testplan.oracle_missing", f"{len(missing)} acceptance criteria have no oracle")
+    if any(all(case.kind == "PERFORMANCE" for case in item.stated_cases()) for item in criteria):
+        raise OracleMissingError(
+            "sfx.testplan.oracle_not_judged",
+            "a criterion has only PERFORMANCE cases; they are measured and never judged, so it could not pass",
+        )
+    known = {
+        *specification_requirement_ids(request.specification),
+        *(item.actor_id for item in request.specification.actors),
+    }
+    if any(not known.issuperset(case.requirement_ids) for item in criteria for case in item.stated_cases()):
+        raise PlanningInputError(
+            "sfx.testplan.requirement_unknown", "a case names a requirement the specification does not have"
+        )
     return criteria
 
 

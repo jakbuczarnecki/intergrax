@@ -150,3 +150,35 @@ def test_an_interrupted_upgrade_is_recoverable(
     found = installer.status(str(tmp_path))
     assert set(found.files.values()) <= {"installed"}
     assert found.installed or list(tmp_path.iterdir()) == []
+
+
+def _install_with_a_retired_file(target: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    current = extension_files()
+    monkeypatch.setattr(installer, "extension_files", lambda: {**current, "steps/retired.md": b"older\n"})
+    installer.install(str(target))
+    monkeypatch.setattr(installer, "extension_files", lambda: current)
+    monkeypatch.setattr(installer, "_RETIRED_FILES", frozenset({"steps/retired.md"}))
+
+
+def test_an_upgrade_removes_a_retired_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _install_with_a_retired_file(tmp_path, monkeypatch)
+    installer.install(str(tmp_path))
+    written = tree(tmp_path)
+    assert set(json.loads(written.pop(RECORD_NAME))["files"]) == set(written)
+    assert written == extension_files()
+
+
+def test_an_older_installation_is_uninstalled_completely(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _install_with_a_retired_file(tmp_path, monkeypatch)
+    installer.uninstall(str(tmp_path))
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_changed_retired_file_is_kept(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _install_with_a_retired_file(tmp_path, monkeypatch)
+    (tmp_path / "steps/retired.md").write_bytes(b"mine")
+    before = tree(tmp_path)
+    with pytest.raises(SfxPolicyError) as refused:
+        installer.install(str(tmp_path))
+    assert refused.value.code == "sfx.ide.changed_file"
+    assert tree(tmp_path) == before

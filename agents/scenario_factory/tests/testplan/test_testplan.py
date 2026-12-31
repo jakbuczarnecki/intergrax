@@ -246,3 +246,26 @@ def test_expected_handling_is_only_what_the_author_states() -> None:
 
     assert stated.count("SENT_TO_PERSON") == 1
     assert {case.expected_handling for case in plan().test_cases} == {None}
+
+
+def _stated(row: dict[str, Any]) -> list[dict[str, Any]]:
+    return [row["oracle"], *row.get("further_cases", ()), *row.get("adversarial_cases", ())]
+
+
+def test_a_criterion_that_is_only_measured_is_refused() -> None:
+    def only_performance(rows: list[dict[str, Any]]) -> None:
+        for case in _stated(rows[1]):
+            case["kind"] = "PERFORMANCE"
+
+    with pytest.raises(OracleMissingError) as refused:
+        plan(**with_criteria(only_performance))
+    assert refused.value.code == "sfx.testplan.oracle_not_judged"
+
+
+def test_a_case_of_an_unknown_requirement_is_refused() -> None:
+    def unknown(rows: list[dict[str, Any]]) -> None:
+        _stated(rows[0])[0]["requirement_ids"] = ["no-such-rule"]
+
+    with pytest.raises(PlanningInputError) as refused:
+        plan(**with_criteria(unknown))
+    assert refused.value.code == "sfx.testplan.requirement_unknown"

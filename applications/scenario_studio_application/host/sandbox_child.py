@@ -7,7 +7,7 @@ from stdin and the answer is written to the original stdout; everything else pri
 stderr. It composes the platform scenario runtime with the generated agents and calls
 ``execute_scenario_task``; it has no engine, tool runtime or retry of its own.
 
-The network and process refusal below is a guard against accidents, not a security boundary:
+The network, process and file refusal below is a guard against accidents, not a security boundary:
 native code, ``ctypes`` and code that replaces these modules are not stopped. That is why the
 host starts this process for deterministic scaffold packages only.
 """
@@ -49,8 +49,27 @@ _REFUSED_EVENTS = frozenset(
         "os.fork",
         "os.forkpty",
         "_winapi.CreateProcess",
+        "winreg.CreateKey",
+        "winreg.DeleteKey",
+        "winreg.DeleteValue",
+        "winreg.SetValue",
     }
 )
+
+#: File system changes, with how many leading arguments are paths.
+_CHANGED_PATHS = {
+    "os.chmod": 1,
+    "os.link": 2,
+    "os.mkdir": 1,
+    "os.remove": 1,
+    "os.rename": 2,
+    "os.rmdir": 1,
+    "os.symlink": 2,
+    "os.truncate": 1,
+    "os.utime": 1,
+    "sqlite3.connect": 1,
+}
+_WRITE_FLAGS = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
 
 #: What a failure code of the platform looks like; anything else could carry content.
 _PLATFORM_CODE = re.compile(r"[a-z0-9_.]+(?:: [a-z0-9_]+)?")
@@ -69,6 +88,32 @@ def _in_socketpair() -> bool:
 def _refuse(event: str, _args: tuple[Any, ...]) -> None:
     if event in _REFUSED_EVENTS and not (event == "socket.connect" and _in_socketpair()):
         raise PermissionError(f"the sandbox refuses {event}")
+
+
+def _changed_paths(event: str, args: tuple[Any, ...]) -> tuple[Any, ...]:
+    """The paths this event would change; an open file number is not a path."""
+    if event == "open":
+        path, mode, flags = args
+        writes = any(letter in mode for letter in "wax+") if isinstance(mode, str) else bool(flags & _WRITE_FLAGS)
+        paths = (path,) if writes else ()
+    else:
+        paths = args[: _CHANGED_PATHS.get(event, 0)]
+    return tuple(path for path in paths if isinstance(path, str | bytes | os.PathLike))
+
+
+def _refuse_outside(run_dir: str, event: str, args: tuple[Any, ...]) -> None:
+    """Reading is free; files change only in the run directory."""
+    for changed in _changed_paths(event, args):
+        path = os.fsdecode(changed)
+        if event == "sqlite3.connect":
+            path = path.removeprefix("file:").partition("?")[0]
+            if path in ("", ":memory:"):
+                continue
+        if path.lower() == os.devnull.lower():
+            continue
+        real = os.path.normcase(os.path.realpath(path))
+        if real != run_dir and not real.startswith(run_dir + os.sep):
+            raise PermissionError(f"the sandbox refuses {event} outside its directory")
 
 
 def _load_runtime(request: Any, workspace: Path, ready: Callable[[], None]) -> Any:
@@ -251,6 +296,7 @@ def main() -> None:
 
     request_bytes = sys.stdin.buffer.read(wire.MAX_REQUEST_BYTES + 1)
     sys.addaudithook(_refuse)
+    sys.addaudithook(partial(_refuse_outside, os.path.normcase(os.path.realpath(os.getcwd()))))
     payload = _answer(request_bytes, partial(_state_ready, channel)).model_dump_json().encode("utf-8")
     if len(payload) > wire.MAX_RESPONSE_BYTES:
         payload = wire.ChildFailure(environment_names=ENVIRONMENT_NAMES, reason="OVERSIZED").model_dump_json().encode()

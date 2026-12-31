@@ -12,7 +12,8 @@ from the mission record, the candidate revisions, the run receipt and the grant 
   one use of each effect class per iteration, so the later record writes of an iteration are
   covered by the grant check, not by a second use.
 * A step may be repeated after a crash. Engineering is idempotent on its use; a sandbox run
-  that was admitted and left no receipt may have happened, so it is never repeated.
+  that was started (``EVAL_PENDING``) and left no receipt may have happened, so it is never
+  repeated; a run admitted and not started waits through a pause.
 * The champion is written only by the comparison owner.
 
 One scheduler drives one mission; a second concurrent driver stops the mission.
@@ -497,19 +498,33 @@ class MissionDriver:
                 handoff_request_ref=latest.handoff_request_ref,
             )
             return StepResult("ARCHIVED", "ACTIVE", candidate_id)
-        if admitted is not None:
-            # Admitted and no receipt: the run may have happened, so it is never repeated.
+        if admitted is not None and (admitted.state != "OPEN" or latest.phase == "EVAL_PENDING"):
+            # The runner was called and left no receipt: the run may have happened, so it is never repeated.
             self._settle(scope, order, work.use_id, None)
             return self._stop(scope, order, StopDecision(StopCode.SAFE, "run_effect_uncertain"))
-        bound = self._runner.cost_bound(scope, work)
-        decision = stop_cost(charged_cost(grant), bound, grant.envelope.cost_budget.max_amount)
-        if decision is not None:
-            return self._stop(scope, order, decision)
-        self._admit(scope, order, work, "SANDBOX_RUN", bound, self._runner.currency)
+        if admitted is None:
+            bound = self._runner.cost_bound(scope, work)
+            decision = stop_cost(charged_cost(grant), bound, grant.envelope.cost_budget.max_amount)
+            if decision is not None:
+                return self._stop(scope, order, decision)
+            self._admit(scope, order, work, "SANDBOX_RUN", bound, self._runner.currency)
         blocked = self._gate(scope, order)
         if blocked is not None:
-            self._settle(scope, order, work.use_id, 0)
+            # A pause keeps the use: the run was not started and a resumed mission starts it.
+            if not self._may_continue(scope, order):
+                self._settle(scope, order, work.use_id, 0)
             return blocked
+        # From here on the run may have happened.
+        self._append(
+            scope,
+            order,
+            candidate_id,
+            latest.candidate_revision + 1,
+            phase="EVAL_PENDING",
+            improvement_hypothesis=latest.improvement_hypothesis,
+            engineering_job_id=latest.engineering_job_id,
+            handoff_request_ref=latest.handoff_request_ref,
+        )
         try:
             measured = self._runner.run(scope, work, output)
             result = measured.result.verify_digest()
@@ -677,6 +692,8 @@ class MissionDriver:
                 receipt = self._receipt(scope, order, use.candidate_id)
                 if receipt is not None:
                     self._settle(scope, order, use.use_id, receipt.cost_minor)
+                elif not self._run_started(scope, order, use.candidate_id) and not self._may_continue(scope, order):
+                    self._settle(scope, order, use.use_id, 0)
                 continue
             history = self._missions.candidate_history(scope, order.scenario_id, order.mission_id, use.candidate_id)
             if use.effect_class == "CW_WRITE" and history:
@@ -686,6 +703,18 @@ class MissionDriver:
                 outcome = self._engineering.outcome(scope, work)
                 if outcome is not None and outcome.state != "PENDING":
                     self._settle(scope, order, use.use_id, outcome.cost_minor)
+
+    def _run_started(self, scope: SfxScope, order: MissionOrder, candidate_id: str) -> bool:
+        """``EVAL_PENDING`` is written right before the runner is called."""
+        history = self._missions.candidate_history(scope, order.scenario_id, order.mission_id, candidate_id)
+        return bool(history) and history[-1].phase == "EVAL_PENDING"
+
+    def _may_continue(self, scope: SfxScope, order: MissionOrder) -> bool:
+        """The mission is active or only paused, and its grant still holds."""
+        status = decode_status(self._mission(scope, order).state_projection)
+        if status is None or status.state not in ("ACTIVE", "PAUSED"):
+            return False
+        return self._grants.status(scope, order.scenario_id, order.mission_id).state == "ACTIVE"
 
     def _settle_job(self, scope: SfxScope, order: MissionOrder, candidate_id: str, cost: int | None) -> None:
         """The engineering owner chose the use id; the iteration names the use."""

@@ -220,6 +220,27 @@ def _proposal(item: Composed):
     return approval_proposal(approval_subject("BLUEPRINT_APPROVAL", item.blueprint))
 
 
+def test_an_interrupted_approval_is_finished_before_the_other_answer(monkeypatch: pytest.MonkeyPatch) -> None:
+    harness, item = Harness(), composed()
+    version_ref = harness.publish(item.blueprint)
+
+    def _crash(*_args: Any, **_keywords: Any) -> Any:
+        raise RuntimeError("crash after the human record")
+
+    with monkeypatch.context() as mp:
+        mp.setattr(PlatformApprovalDecisions, "_commit", _crash)
+        with pytest.raises(RuntimeError):
+            _approve(harness, item, version_ref=version_ref)
+    assert _records(harness) == 1
+
+    with pytest.raises(ApprovalError) as refused:
+        _reject(harness, item, version_ref=version_ref)
+    assert refused.value.code == "sfx.approval.decision_pending"
+
+    _require(harness, item, _approve(harness, item, version_ref=version_ref))
+    assert _records(harness) == 1
+
+
 def test_the_first_reason_of_an_approval_is_the_one_on_record() -> None:
     harness, item = Harness(), composed()
     version_ref = harness.publish(item.blueprint)
