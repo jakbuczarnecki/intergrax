@@ -34,6 +34,7 @@ from intergrax.integrations.providers.document_store.mongodb.integration import 
     MONGODB_DOCUMENT_STORE_PROVIDER_ID,
     MongoDBDocumentStoreIntegration,
 )
+from intergrax.integrations.providers.message_bus.kafka.tenant_routing import tenant_kafka_name
 from intergrax.proofs.receipts.contracts import (
     ProofReceipt,
     ProofReceiptResult,
@@ -1429,7 +1430,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         task_count_before_file = inspect_kafka_topic_message_count(
             bootstrap=str(args.kafka_bootstrap),
-            topic=str(args.topic),
+            topic=tenant_kafka_name(str(args.topic), _TENANT_ID),
         )
     except RuntimeError as exc:
         reason = str(exc)
@@ -1481,7 +1482,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         task_count_after_file = inspect_kafka_topic_message_count(
             bootstrap=str(args.kafka_bootstrap),
-            topic=str(args.topic),
+            topic=tenant_kafka_name(str(args.topic), _TENANT_ID),
         )
     except RuntimeError as exc:
         reason = str(exc)
@@ -1577,7 +1578,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         task_count_after_restart = inspect_kafka_topic_message_count(
             bootstrap=str(args.kafka_bootstrap),
-            topic=str(args.topic),
+            topic=tenant_kafka_name(str(args.topic), _TENANT_ID),
         )
     except RuntimeError as exc:
         reason = str(exc)

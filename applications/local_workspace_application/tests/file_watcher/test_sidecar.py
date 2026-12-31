@@ -1050,7 +1050,7 @@ def test_message_bus_initialization_failure(
     )
     monkeypatch.setattr(
         "local_workspace_application.file_watcher.sidecar.create_local_workspace_kafka_message_bus",
-        lambda: (_ for _ in ()).throw(RuntimeError("broker localhost:9092 redis://secret")),
+        lambda **_: (_ for _ in ()).throw(RuntimeError("broker localhost:9092 redis://secret")),
     )
     settings = _enabled_settings(tmp_path)
     result = run_local_workspace_file_watcher_sidecar(settings=settings)

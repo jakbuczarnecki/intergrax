@@ -20,6 +20,7 @@ from intergrax.integrations.providers.document_store.mongodb.integration import 
     MONGODB_DOCUMENT_STORE_PROVIDER_ID,
     MongoDBDocumentStoreIntegration,
 )
+from intergrax.integrations.providers.message_bus.kafka.tenant_routing import tenant_kafka_name
 from intergrax.proofs.receipts.contracts import ProofReceipt, ProofReceiptResult
 from intergrax.proofs.receipts.recording import (
     ProofReceiptVerificationError,
@@ -564,9 +565,12 @@ def main() -> int:
             search_num_results=search_diag.get("num_results", ""),
         )
 
-    kafka_messages = _inspect_kafka_topic(bootstrap=args.kafka_bootstrap, topic=args.topic)
+    # The host publishes to the topic derived from its host tenant, not to the base name.
+    host_tenant_id = os.environ.get("LOCAL_WORKSPACE_HOST_TENANT_ID", "").strip() or "default"
+    task_topic = tenant_kafka_name(args.topic, host_tenant_id)
+    kafka_messages = _inspect_kafka_topic(bootstrap=args.kafka_bootstrap, topic=task_topic)
     if kafka_messages == 0:
-        return _fail("kafka_task_topic_empty", kafka_topic=args.topic)
+        return _fail("kafka_task_topic_empty", kafka_topic=task_topic)
 
     receipt = build_background_task_proof_receipt(
         run_id=run_id,

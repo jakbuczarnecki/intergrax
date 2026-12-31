@@ -15,7 +15,7 @@ from intergrax.queueing.providers.document_store.colocated_worker import Documen
 
 pytestmark = [pytest.mark.unit]
 
-_DELAYED = "intergrax.task_queue.v1:__delayed_index__"
+_DELAYED = "intergrax.task_queue.v1.delayed_all"
 _PENDING = "intergrax.task_queue.v1:__pending_index__"
 
 

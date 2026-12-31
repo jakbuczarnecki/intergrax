@@ -5,10 +5,12 @@
 
 from __future__ import annotations
 
+import math
 import secrets
+import time
 import uuid
 from collections.abc import Callable, Mapping, Sequence
-from decimal import Decimal
+from decimal import Clamped, Context, Decimal, Inexact, Overflow, Rounded, Underflow
 from typing import Any
 
 from intergrax.integrations._shared.document_store_query_support import query_documents_with_data_filters
@@ -47,25 +49,81 @@ from intergrax.websearch.schemas.search_hit import SearchHit
 _DYNAMODB_FULL_READ_PAGE = 1000
 
 
+# The service returns a number by value, so an integral float would come back as an int: it is stored tagged.
+_DYNAMODB_FLOAT_TAG = "intergrax:float"
+# The precision and range boto3 and the service accept for a number.
+_DYNAMODB_NUMBER = Context(prec=38, Emin=-128, Emax=126, traps=[Clamped, Overflow, Inexact, Rounded, Underflow])
+_DYNAMODB_MAX_EXPONENT = 125
+_DYNAMODB_EXPIRES_AT = "expires_at"
+_DYNAMODB_WRITE_ID = "write_id"
+
+
+def _dynamodb_number(number: Decimal) -> Decimal:
+    try:
+        _DYNAMODB_NUMBER.create_decimal(number)
+    except ArithmeticError as exc:
+        raise ValueError(f"DynamoDB cannot store this number: {number}") from exc
+    if number and number.adjusted() > _DYNAMODB_MAX_EXPONENT:
+        raise ValueError(f"DynamoDB cannot store this number: {number}")
+    return number
+
+
 def _to_dynamodb(value: Any) -> Any:
-    """boto3 refuses float; numbers are written as Decimal."""
+    """boto3 refuses float; every number keeps its type and value or the write is refused."""
     if isinstance(value, float):
-        return Decimal(str(value))
+        if not math.isfinite(value):
+            raise ValueError(f"DynamoDB cannot store this number: {value}")
+        if value.is_integer():
+            return {_DYNAMODB_FLOAT_TAG: repr(value)}
+        return _dynamodb_number(Decimal(repr(value)))
+    if isinstance(value, int) and not isinstance(value, bool):
+        _dynamodb_number(Decimal(value))
+        return value
     if isinstance(value, Mapping):
+        if set(value) == {_DYNAMODB_FLOAT_TAG}:
+            raise ValueError(f"The key {_DYNAMODB_FLOAT_TAG!r} is reserved by the DynamoDB document store")
         return {key: _to_dynamodb(item) for key, item in value.items()}
     if isinstance(value, list | tuple):
         return [_to_dynamodb(item) for item in value]
     return value
 
 
+def _to_dynamodb_plain(value: Any) -> Any:
+    """The untagged form: rows stored with every float as a plain number hold this."""
+    if isinstance(value, float):
+        return _dynamodb_number(Decimal(repr(value)))
+    if isinstance(value, Mapping):
+        return {key: _to_dynamodb_plain(item) for key, item in value.items()}
+    if isinstance(value, list | tuple):
+        return [_to_dynamodb_plain(item) for item in value]
+    return value
+
+
+def _expected_forms(expected: DocumentRecord) -> list[Any]:
+    """The stored forms that equal the expected data."""
+    tagged = _to_dynamodb(dict(expected.data))
+    try:
+        plain = _to_dynamodb_plain(dict(expected.data))
+    except ValueError:
+        return [tagged]
+    return [tagged] if plain == tagged else [tagged, plain]
+
+
 def _from_dynamodb(value: Any) -> Any:
     if isinstance(value, Decimal):
         return int(value) if value == value.to_integral_value() else float(value)
     if isinstance(value, Mapping):
+        if set(value) == {_DYNAMODB_FLOAT_TAG}:
+            return float(value[_DYNAMODB_FLOAT_TAG])
         return {key: _from_dynamodb(item) for key, item in value.items()}
     if isinstance(value, list):
         return [_from_dynamodb(item) for item in value]
     return value
+
+
+def _is_expired_item(item: Mapping[str, Any]) -> bool:
+    expires_at = item.get(_DYNAMODB_EXPIRES_AT) if "data" in item else None
+    return expires_at is not None and expires_at <= int(time.time())
 
 
 class DynamoDBDocumentStore:
@@ -86,7 +144,7 @@ class DynamoDBDocumentStore:
     def get(self, partition_key: str, row_key: str) -> DocumentRecord | None:
         self._require_open()
         item = self._table.get_item(partition_key, row_key)
-        if item is None:
+        if item is None or _is_expired_item(item):
             return None
         return DocumentRecord(
             partition_key=partition_key,
@@ -99,11 +157,15 @@ class DynamoDBDocumentStore:
         self._table.put_item(self._item(document))
 
     def _item(self, document: DocumentRecord) -> dict[str, Any]:
-        return {
+        item = {
             self._partition_attr: document.partition_key,
             self._sort_attr: document.row_key,
             "data": _to_dynamodb(dict(document.data)),
         }
+        # Reads and conditions skip an expired row; DynamoDB TTL on this attribute also removes it.
+        if document.ttl_seconds is not None and document.ttl_seconds > 0:
+            item[_DYNAMODB_EXPIRES_AT] = math.ceil(time.time()) + int(document.ttl_seconds)
+        return item
 
     def delete(self, partition_key: str, row_key: str) -> None:
         self._require_open()
@@ -191,21 +253,35 @@ class DynamoDBDocumentStore:
         row_key_upper_bound: str | None,
         after_row_key: str | None,
     ) -> list[DocumentRecord]:
-        rows = self._table.query(
-            partition_key,
-            limit=limit,
-            row_key_prefix=row_key_prefix,
-            row_key_upper_bound=row_key_upper_bound,
-            after_row_key=after_row_key,
-        )
-        return [
-            DocumentRecord(
-                partition_key=partition_key,
-                row_key=str(row.get(self._sort_attr) or row.get("row_key") or ""),
-                data=_from_dynamodb(dict(row["data"] if "data" in row else row)),
+        documents: list[DocumentRecord] = []
+        while True:
+            requested = limit - len(documents)
+            rows = self._table.query(
+                partition_key,
+                limit=requested,
+                row_key_prefix=row_key_prefix,
+                row_key_upper_bound=row_key_upper_bound,
+                after_row_key=after_row_key,
             )
-            for row in rows
-        ]
+            documents.extend(
+                DocumentRecord(
+                    partition_key=partition_key,
+                    row_key=self._row_key(row),
+                    data=_from_dynamodb(dict(row["data"] if "data" in row else row)),
+                )
+                for row in rows
+                if not _is_expired_item(row)
+            )
+            # Expired rows leave the page short, so the read goes on past them.
+            if len(rows) < requested or len(documents) >= limit:
+                return documents
+            last_row_key = self._row_key(rows[-1])
+            if after_row_key is not None and last_row_key <= after_row_key:
+                return documents
+            after_row_key = last_row_key
+
+    def _row_key(self, row: Mapping[str, Any]) -> str:
+        return str(row.get(self._sort_attr) or row.get("row_key") or "")
 
     def _read_range(
         self,
@@ -240,23 +316,39 @@ class DynamoDBDocumentStore:
 
 
 class ConditionalDynamoDBDocumentStore(DynamoDBDocumentStore):
-    """ConditionalDocumentStore over a table that offers conditional writes; False means no match."""
+    """ConditionalDocumentStore over a table that offers conditional writes; False means no match.
+
+    The client may send a write again after losing the answer; the condition then fails although the
+    write landed. Each write carries its own id, so the stored row tells whose write it is. A deleted
+    row carries nothing, so a resent delete answers False.
+    """
 
     def put_if_absent(self, document: DocumentRecord) -> bool:
         self._require_open()
-        return self._table.put_item_if_absent(self._item(document))
+        item = self._stamped_item(document)
+        return self._table.put_item_if_absent(item) or self._landed(document, item)
 
     def replace_if_match(self, *, expected: DocumentRecord, replacement: DocumentRecord) -> bool:
         if (expected.partition_key, expected.row_key) != (replacement.partition_key, replacement.row_key):
             raise ValueError("replace_if_match requires expected and replacement to share partition_key and row_key")
         self._require_open()
-        return self._table.put_item_if_data_matches(self._item(replacement), _to_dynamodb(dict(expected.data)))
+        item = self._stamped_item(replacement)
+        matched = any(self._table.put_item_if_data_matches(item, form) for form in _expected_forms(expected))
+        return matched or self._landed(replacement, item)
 
     def delete_if_match(self, *, expected: DocumentRecord) -> bool:
         self._require_open()
-        return self._table.delete_item_if_data_matches(
-            expected.partition_key, expected.row_key, _to_dynamodb(dict(expected.data))
+        return any(
+            self._table.delete_item_if_data_matches(expected.partition_key, expected.row_key, form)
+            for form in _expected_forms(expected)
         )
+
+    def _stamped_item(self, document: DocumentRecord) -> dict[str, Any]:
+        return {**self._item(document), _DYNAMODB_WRITE_ID: uuid.uuid4().hex}
+
+    def _landed(self, document: DocumentRecord, item: Mapping[str, Any]) -> bool:
+        stored = self._table.get_item(document.partition_key, document.row_key)
+        return stored is not None and stored.get(_DYNAMODB_WRITE_ID) == item[_DYNAMODB_WRITE_ID]
 
 
 class MemcachedKeyValueCache:

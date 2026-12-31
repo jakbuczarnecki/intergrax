@@ -9,7 +9,8 @@ Only this module may construct Kafka producer/consumer/queue/worker instances.
 
 from __future__ import annotations
 
-from typing import Optional
+from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
@@ -21,11 +22,14 @@ from intergrax.runtime.observability.causal_evidence_persistence import (
     CausalEvidencePersistence,
 )
 
+if TYPE_CHECKING:
+    from intergrax.integrations.providers.message_bus.kafka.lifecycle import KafkaTaskLifecycleEmitter
+
 
 def open_kafka_producer(
     config: KafkaIntegrationConfig,
     *,
-    producer: Optional[MessageProducer] = None,
+    producer: MessageProducer | None = None,
 ) -> MessageProducer:
     if producer is not None:
         return producer
@@ -39,9 +43,9 @@ def open_kafka_producer(
 def open_kafka_consumer(
     config: KafkaIntegrationConfig,
     *,
-    topic: Optional[str] = None,
-    consumer_group: Optional[str] = None,
-    consumer: Optional[MessageConsumer] = None,
+    topic: str | None = None,
+    consumer_group: str | None = None,
+    consumer: MessageConsumer | None = None,
 ) -> MessageConsumer:
     if consumer is not None:
         return consumer
@@ -60,7 +64,7 @@ def _open_kafka_lifecycle_emitter(
     config: KafkaIntegrationConfig,
     *,
     producer: MessageProducer,
-) -> "KafkaTaskLifecycleEmitter":
+) -> KafkaTaskLifecycleEmitter:
     from intergrax.integrations.providers.message_bus.kafka.lifecycle import KafkaTaskLifecycleEmitter
 
     return KafkaTaskLifecycleEmitter(
@@ -75,8 +79,8 @@ def open_kafka_task_queue(
     config: KafkaIntegrationConfig,
     *,
     kv_store: DistributedKVStore,
-    topic: Optional[str] = None,
-    producer: Optional[MessageProducer] = None,
+    topic: str | None = None,
+    producer: MessageProducer | None = None,
 ) -> TaskQueue:
     from intergrax.queueing.providers.kafka.kafka_task_queue import KafkaTaskQueue
 
@@ -96,12 +100,13 @@ def open_kafka_worker(
     *,
     kv_store: DistributedKVStore,
     registry: object,
-    idempotency_store: Optional[IdempotencyStore] = None,
-    topic: Optional[str] = None,
-    consumer_group: Optional[str] = None,
-    consumer: Optional[MessageConsumer] = None,
+    idempotency_store: IdempotencyStore | None = None,
+    topic: str | None = None,
+    consumer_group: str | None = None,
+    consumer: MessageConsumer | None = None,
     poll_timeout_seconds: float = 1.0,
     causal_evidence_persistence: CausalEvidencePersistence,
+    owner_topic: Callable[[str, str], str | None] | None = None,
 ) -> object:
     from intergrax.queueing.providers.kafka.kafka_worker import KafkaWorker
     from intergrax.runtime.background_execution.admission_wiring import (
@@ -129,4 +134,6 @@ def open_kafka_worker(
         attempt_lifecycle=admission.attempt_lifecycle,
         execution_terminal=admission.execution_terminal,
         poll_timeout_seconds=poll_timeout_seconds,
+        owner_topic=owner_topic,
+        producer=resolved_producer,
     )
