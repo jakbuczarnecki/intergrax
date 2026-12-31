@@ -10,6 +10,7 @@ from uuid import uuid4
 from intergrax.tools.providers.eval.contracts import EvalTrajectoryInput, EvalTrajectoryOutput
 from intergrax.tools.providers.eval.service import _append_eval_observation, scope_eval_registry_to_run
 from intergrax.tools.registry.runtime_bindings import RunTraceReaderBinding
+from intergrax.tools.registry.tenant_binding import require_run_tenant
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 EVAL_TRAJECTORY_TOOL_ID = "eval.trajectory"
@@ -69,10 +70,12 @@ def _score_trajectory(
 
 
 def eval_trajectory_for_run(ctx: ToolWiringContext, params: EvalTrajectoryInput) -> EvalTrajectoryOutput:
-    """Catalog entry point: a recorded observation belongs to the run tenant.
+    """Catalog entry point: the model's ``tenant_id`` may only agree with the run tenant.
 
-    The handler binds ``tenant_id``; ``eval_trajectory`` stays the in-process port.
+    The handler binds ``tenant_id``; this check holds for any other caller of the entry point.
+    ``eval_trajectory`` stays the in-process port.
     """
+    require_run_tenant(ctx, params.tenant_id)
     if params.record_observation:
         ctx = scope_eval_registry_to_run(ctx)
     return eval_trajectory(ctx, params)
