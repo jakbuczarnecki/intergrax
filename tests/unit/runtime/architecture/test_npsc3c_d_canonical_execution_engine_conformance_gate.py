@@ -5,10 +5,10 @@
 from __future__ import annotations
 
 import inspect
+import re
 from pathlib import Path
 
 import pytest
-
 from intergrax.runtime.interactions.intake_service import InteractionIntakeService
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -18,6 +18,8 @@ _TASK_EXECUTOR_PATH = _REPO_ROOT / "intergrax" / "runtime" / "interactions" / "t
 _HOST_TASK_PATH = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "host_task.py"
 _FACADE_PATH = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "facade.py"
 _INTERACTION_ROOT = _REPO_ROOT / "intergrax" / "runtime" / "interactions"
+_HOST_INTAKE_PATH = _REPO_ROOT / "intergrax" / "runtime" / "execution" / "host_root_execution_intake.py"
+_ROOT_LAUNCHER_PATH = _REPO_ROOT / "intergrax" / "runtime" / "governance" / "default_root_execution_launcher.py"
 
 
 def test_npsc3c_d_interaction_intake_has_no_direct_nexus_path() -> None:
@@ -39,7 +41,18 @@ def test_npsc3c_d_task_executor_exposes_host_execution_port() -> None:
 def test_npsc3c_d_host_task_routes_through_execution_facade() -> None:
     host_source = _HOST_TASK_PATH.read_text(encoding="utf-8")
     facade_source = _FACADE_PATH.read_text(encoding="utf-8")
-    assert "Execution(" in host_source
+    launcher_source = _ROOT_LAUNCHER_PATH.read_text(encoding="utf-8")
+    intake_source = _HOST_INTAKE_PATH.read_text(encoding="utf-8")
+    # host task -> root launch port -> host intake -> Execution facade
+    assert "DefaultRootExecutionLauncher(" in host_source
+    assert "execution_intake=intake" in host_source
+    assert "HostFacadeRootExecutionIntake(\n            self._execution_runtime_for_task(" in host_source
+    assert "launcher.launch(" in host_source
+    assert "self._execution_intake.dispatch(" in launcher_source
+    assert "Execution(self._runtime)" in intake_source
+    # the host task neither runs the runtime nor the facade around the launcher
+    assert host_source.count("self._execution_runtime_for_task(") == 1
+    assert re.search(r"\bExecution\(", host_source) is None
     assert "StrategyExecutionRouter" in host_source
     assert "ExecutionRuntime" in host_source
     assert "mint_root_execution_identity(" not in host_source
