@@ -2,7 +2,7 @@
   "ticket": "T-IGX-041-L",
   "purpose": "Id-exact evidence for the re-pin of the COMPAT-X counters (debt item Z-D1 of T-IGX-036-Z). Not a certification verdict.",
   "baseline_lineage_head_sha": "05549f9acb9ecedf910c7470d442bba5d0a27337",
-  "measured_at_sha": "fca028eaa196ae85e531a765109afaaebdbe738c",
+  "measured_at_sha": "bd8d705efa883fcb04b3c6cae55fa7d61b8935e4",
   "previous": {
     "raw_candidates": 7356,
     "remainder_raw_candidates": 7355,
@@ -40,12 +40,12 @@
     ]
   },
   "repinned": {
-    "raw_candidates": 7643,
-    "remainder_raw_candidates": 7642,
-    "remainder_fingerprint_sha256": "d8c5c8a55664eb3ea72283440c60acf8680223b3da19dff4bb4805ed2bf4d8d4",
-    "semantic_surfaces": 2133,
-    "legacy_projected_semantic_surfaces": 2036,
-    "exclusions": 5510,
+    "raw_candidates": 7703,
+    "remainder_raw_candidates": 7702,
+    "remainder_fingerprint_sha256": "f4ac6d3ab1c4f0e0078fab00a6c8aec113f070112632a71dca361336b8a44181",
+    "semantic_surfaces": 2163,
+    "legacy_projected_semantic_surfaces": 2065,
+    "exclusions": 5540,
     "shim_delta_added_paths": [
       "intergrax/agent_distribution/activation_domain_coordinator.py",
       "intergrax/agent_distribution/admin_service.py",
@@ -57,6 +57,7 @@
       "intergrax/applications/_shared/colocated_unit_physical_execution_gate.py",
       "intergrax/applications/_shared/host_orchestration_backend_spec_builder.py",
       "intergrax/applications/_shared/host_orchestration_environment_resolution.py",
+      "intergrax/applications/_shared/host_tenant_refusal.py",
       "intergrax/applications/_shared/hosted_asgi_serving.py",
       "intergrax/applications/_shared/mcp_host_mount.py",
       "intergrax/applications/_shared/production_lifecycle.py",
@@ -101,9 +102,14 @@
       "intergrax/runtime/task/root_execution_port.py",
       "intergrax/runtime/task_memory/sqlite_row_legacy.py",
       "intergrax/tools/core/run_tenant_handler.py",
+      "intergrax/tools/providers/database/handlers.py",
+      "intergrax/tools/providers/document/handlers.py",
+      "intergrax/tools/providers/graph/handlers.py",
       "intergrax/tools/providers/http/idempotent_post_qual.py",
       "intergrax/tools/providers/provider_resource_enforcement.py",
-      "intergrax/tools/providers/provider_transport_capabilities.py"
+      "intergrax/tools/providers/provider_transport_capabilities.py",
+      "intergrax/tools/providers/rag/run_tenant.py",
+      "intergrax/tools/providers/records/handlers.py"
     ],
     "shim_delta_removed_paths": [
       "intergrax/contracts/host_profile_slices.py",
@@ -113,8 +119,8 @@
   },
   "evidence_guards": {
     "unclassified_candidate_ids": 0,
-    "defect_persisted_without_version_candidates": 20,
-    "compat_shim_candidates": 528
+    "defect_persisted_without_version_candidates": 25,
+    "compat_shim_candidates": 537
   },
   "groups": {
     "D1": "B-D1 bc7739c07 (T-IGX-036-J); B-P6-M 4dbe68452 (T-IGX-036-U); repair f38a91f14 (T-IGX-041-A, PR #574)",
@@ -185,7 +191,36 @@
     "G-008513a0e": "008513a0e AFS-W3-22-P23: LKW write approval through the canonical HITL gate, checkpoint and resume route (#1999)",
     "G-57a4b66a2": "57a4b66a2 refactor(autonomous-work): move recovery fulfillment composition to the execution runtime",
     "G-88d3b8981": "88d3b8981 AFS-W7-10: refuse a sandbox session to a run of another tenant (EX-D4-04)",
-    "G-725e71e12": "725e71e123 AFS-W7-05-P108: resolve media download and transcription through an integration contract"
+    "G-725e71e12": "725e71e123 AFS-W7-05-P108: resolve media download and transcription through an integration contract",
+    "G-8d5b8a6c8": "8d5b8a6c83 AFS-W7-05: FRZ-DEBT-03 remove remaining unused and wrapper aliases",
+    "G-9d0e184a1": "9d0e184a1d AFS-W7-05: FRZ-DEBT-03 remove the marketplace tenant isolation facade",
+    "G-120b41a11": "120b41a11f fix(rag-tools): bind RAG tool tenant to the run tenant (fail-closed) (#2357)",
+    "G-b3eacb8fc": "b3eacb8fcc fix(tools): tenant-bind records, vector store, SQL, graph, document and codecraft tools",
+    "G-2ff335eab": "2ff335eab4 fix(tenant): gate self-composed worker runs, application-owned tools, contractor hosts and /runs admission on the host tenant",
+    "G-1774956a0": "1774956a0 feat(ahs): public consumer contracts and import boundary for ADAS (AHS-W8-01)",
+    "G-f36397121": "f36397121 feat(ahs): prepare the W7 blind control, campaign runner and freeze inputs (AHS-W7-02)",
+    "G-33922daf0": "33922daf0 feat(adas): isolation and adversarial hardening for AHS-W6-06",
+    "G-d6bba1b64": "d6bba1b64 fix(ahs): fail closed on the host canary path of design candidates (W6-03)",
+    "G-4c01e7926": "4c01e7926 AHS-W4-04: feedback, effect measurement and pattern objectives for experience",
+    "G-4387dfed5": "4387dfed5 AHS-W4-02/03/05: experience publication, retrieval trace and Memory quality controls",
+    "G-c6aca37bb": "c6aca37bb feat(ahs): wire Memory identity, report retention and the LAB data lifecycle (W6-06)",
+    "G-2acd23273": "2acd23273 feat(ahs): Memory experience grants and the LAB promotion composition (W6-05)",
+    "G-fff0af6f3": "fff0af6f3 feat(ahs): run approved candidates in LAB shadow and observe their effects (AHS-W6-03, B-3)",
+    "G-cf201a7bf": "cf201a7bf feat(adas): real resource economics for the adaptive search (AHS-W5-01..05)",
+    "G-3545ede4c": "3545ede4c feat(adas): shared robust selection over N candidates with a per-run report (AHS-W3-04)",
+    "G-e070c6017": "e070c6017 feat(adas): durable stage records, completeness check and secret static-gate rule",
+    "G-c89d65655": "c89d65655 fix(ahs): account W2 model calls, stop per arm, wire blinded comparison (AHS-W3-03, W5-01, W5-03, W3-02)",
+    "G-e58a6b920": "e58a6b920 feat(adaptive): implement the remaining AHE W2 search scope (T-IGX-310-A) (#1129)",
+    "G-e6bc0a5d5": "e6bc0a5d5 feat(adas): single production W2 search with mandatory lifecycle and sealed evidence",
+    "G-8fb79b51f": "8fb79b51f fix(ahs): keep the joined code inside the ADAS boundaries (AHS-W6-06)",
+    "G-75a425e7e": "75a425e7e fix(ahe-w7): seal only finished searches, enforce arm deadline, check sent model settings (AHS-W7-02)",
+    "G-43019a48d": "43019a48d fix(adas): run the W2 validation arm on its own held-out task input",
+    "G-bfea637d7": "bfea637d7 feat(adas): close AHS-W6-06 archive, retention and report scope gaps",
+    "G-75230f59b": "75230f59b fix(adas): a purge keeps actively deployed candidates and their runs (AHS-W6-06)",
+    "G-981d63379": "981d63379 feat(adas): one authorized and audited data lifecycle over the ADAS stores (AHS-W6-06)",
+    "G-9a18c912b": "9a18c912b AHS-XP-02: measured wall time and parallel work, pinned product price table (unpriced) (#1878)",
+    "G-952d873f6": "952d873f6 fix(ahs): evaluate composites and repair search selection defects (AHS-W2-06)",
+    "G-a645910da": "a645910da style(adas): restore CRLF line endings in three files rewritten by phase A packages"
   },
   "added_candidate_ids": [
     {
@@ -298,12 +333,6 @@
       "group": "G-6a0f6e8f8",
       "owning_change": "6a0f6e8f8 feat(adaptive): close AHE W1 gaps with re-verifiable evidence, per-scenario dispatch and executed witnesses (T-IGX-230-A) (#1069)",
       "reason": "version marker of a new ADAS contract; additive and versioned from its first release"
-    },
-    {
-      "id": "const.intergrax.runtime.adaptive.agent_design_search.promotion_approvals.py::SCHEMA_ADAS_PROMOTION_APPROVAL_V1",
-      "kind": "version.constant",
-      "group": "G-267bfa0b2",
-      "owning_change": "267bfa0b2 AFS-W3-22-P69: version the remaining ADAS persistence (#2028)"
     },
     {
       "id": "const.intergrax.runtime.adaptive.agent_design_search.promotion_journal.py::SCHEMA_ADAS_PROMOTION_OPERATION_V1",
@@ -439,24 +468,6 @@
     },
     {
       "id": "defect.persisted.intergrax.runtime.adaptive.agent_design_search.search_controller.py::_ArmMeter",
-      "kind": "defect.persisted_without_version",
-      "group": "G-47b704125",
-      "owning_change": "47b704125 AHS-W3-04: selection robustness and per-run report (#1991)"
-    },
-    {
-      "id": "defect.persisted.intergrax.runtime.adaptive.agent_design_search.search_controller.py::_ModelCallRecorder",
-      "kind": "defect.persisted_without_version",
-      "group": "G-47b704125",
-      "owning_change": "47b704125 AHS-W3-04: selection robustness and per-run report (#1991)"
-    },
-    {
-      "id": "defect.persisted.intergrax.runtime.adaptive.agent_design_search.search_controller.py::_ModelCallTiming",
-      "kind": "defect.persisted_without_version",
-      "group": "G-47b704125",
-      "owning_change": "47b704125 AHS-W3-04: selection robustness and per-run report (#1991)"
-    },
-    {
-      "id": "defect.persisted.intergrax.runtime.adaptive.agent_design_search.search_controller.py::_ModelUsageDrain",
       "kind": "defect.persisted_without_version",
       "group": "G-47b704125",
       "owning_change": "47b704125 AHS-W3-04: selection robustness and per-run report (#1991)"
@@ -1118,12 +1129,6 @@
       "owning_change": "b2d31edc1 AHS-XP-02: execution-owned aggregate accounting port, price source and ADAS adapter (#1789)"
     },
     {
-      "id": "shim.intergrax.runtime.adaptive.agent_design_search.promotion_approvals.py",
-      "kind": "compat.shim",
-      "group": "G-dc9bb5d4b",
-      "owning_change": "dc9bb5d4b feat(adaptive): close AHE-W6 promotion gaps (T-IGX-300-A) (#1131)"
-    },
-    {
       "id": "shim.intergrax.runtime.adaptive.agent_design_search.promotion_owner_adapters.py",
       "kind": "compat.shim",
       "group": "G-dc9bb5d4b",
@@ -1423,13 +1428,6 @@
       "reason": "serialization inside the new ADAS package; no earlier stored data exists"
     },
     {
-      "id": "wire:intergrax/runtime/adaptive/agent_design_search/archive.py:module_level:model_dump:13",
-      "kind": "wire.persistence",
-      "group": "G-78de81efa",
-      "owning_change": "78de81efa fix: finalize ADAS W1 behavioral qualification",
-      "reason": "serialization inside the new ADAS package; no earlier stored data exists"
-    },
-    {
       "id": "wire:intergrax/runtime/adaptive/agent_design_search/archive.py:module_level:model_dump:14",
       "kind": "wire.persistence",
       "group": "G-78de81efa",
@@ -1445,13 +1443,6 @@
     },
     {
       "id": "wire:intergrax/runtime/adaptive/agent_design_search/archive.py:module_level:model_dump:16",
-      "kind": "wire.persistence",
-      "group": "G-78de81efa",
-      "owning_change": "78de81efa fix: finalize ADAS W1 behavioral qualification",
-      "reason": "serialization inside the new ADAS package; no earlier stored data exists"
-    },
-    {
-      "id": "wire:intergrax/runtime/adaptive/agent_design_search/archive.py:module_level:model_dump:4",
       "kind": "wire.persistence",
       "group": "G-78de81efa",
       "owning_change": "78de81efa fix: finalize ADAS W1 behavioral qualification",
@@ -1479,35 +1470,7 @@
       "reason": "serialization inside the new ADAS package; no earlier stored data exists"
     },
     {
-      "id": "wire:intergrax/runtime/adaptive/agent_design_search/archive.py:module_level:model_dump:9",
-      "kind": "wire.persistence",
-      "group": "G-78de81efa",
-      "owning_change": "78de81efa fix: finalize ADAS W1 behavioral qualification",
-      "reason": "serialization inside the new ADAS package; no earlier stored data exists"
-    },
-    {
-      "id": "wire:intergrax/runtime/adaptive/agent_design_search/archive.py:module_level:model_dump_json:3",
-      "kind": "wire.persistence",
-      "group": "G-78de81efa",
-      "owning_change": "78de81efa fix: finalize ADAS W1 behavioral qualification",
-      "reason": "serialization inside the new ADAS package; no earlier stored data exists"
-    },
-    {
-      "id": "wire:intergrax/runtime/adaptive/agent_design_search/archive.py:module_level:model_dump_json:8",
-      "kind": "wire.persistence",
-      "group": "G-78de81efa",
-      "owning_change": "78de81efa fix: finalize ADAS W1 behavioral qualification",
-      "reason": "serialization inside the new ADAS package; no earlier stored data exists"
-    },
-    {
       "id": "wire:intergrax/runtime/adaptive/agent_design_search/archive.py:module_level:model_validate:1",
-      "kind": "wire.persistence",
-      "group": "G-78de81efa",
-      "owning_change": "78de81efa fix: finalize ADAS W1 behavioral qualification",
-      "reason": "serialization inside the new ADAS package; no earlier stored data exists"
-    },
-    {
-      "id": "wire:intergrax/runtime/adaptive/agent_design_search/archive.py:module_level:model_validate:12",
       "kind": "wire.persistence",
       "group": "G-78de81efa",
       "owning_change": "78de81efa fix: finalize ADAS W1 behavioral qualification",
@@ -1628,25 +1591,7 @@
       "owning_change": "0ebeaac1b feat: add ADAS design events, hook protocol and fail-safe hook dispatcher (T-IGX-410-A) (#1180)"
     },
     {
-      "id": "wire:intergrax/runtime/adaptive/agent_design_search/promotion_approvals.py:module_level:model_dump_json:2",
-      "kind": "wire.persistence",
-      "group": "G-267bfa0b2",
-      "owning_change": "267bfa0b2 AFS-W3-22-P69: version the remaining ADAS persistence (#2028)"
-    },
-    {
-      "id": "wire:intergrax/runtime/adaptive/agent_design_search/promotion_approvals.py:module_level:model_validate_json:1",
-      "kind": "wire.persistence",
-      "group": "G-dc9bb5d4b",
-      "owning_change": "dc9bb5d4b feat(adaptive): close AHE-W6 promotion gaps (T-IGX-300-A) (#1131)"
-    },
-    {
       "id": "wire:intergrax/runtime/adaptive/agent_design_search/promotion_contracts.py:module_level:model_dump:1",
-      "kind": "wire.persistence",
-      "group": "G-908de2327",
-      "owning_change": "908de2327 feat(adas): governed shadow, canary, activation and rollback (AHE-W6) (T-IGX-291-A) (#1114)"
-    },
-    {
-      "id": "wire:intergrax/runtime/adaptive/agent_design_search/promotion_journal.py:module_level:model_dump_json:2",
       "kind": "wire.persistence",
       "group": "G-908de2327",
       "owning_change": "908de2327 feat(adas): governed shadow, canary, activation and rollback (AHE-W6) (T-IGX-291-A) (#1114)"
@@ -1733,12 +1678,6 @@
       "owning_change": "4acc49a34 AFS-W3-22-P64: schema version on ADAS selection report and W2 store payloads (#2012)"
     },
     {
-      "id": "wire:intergrax/runtime/adaptive/agent_design_search/selection_report.py:module_level:model_dump:4",
-      "kind": "wire.persistence",
-      "group": "G-4acc49a34",
-      "owning_change": "4acc49a34 AFS-W3-22-P64: schema version on ADAS selection report and W2 store payloads (#2012)"
-    },
-    {
       "id": "wire:intergrax/runtime/adaptive/agent_design_search/selection_report.py:module_level:model_dump:5",
       "kind": "wire.persistence",
       "group": "G-4acc49a34",
@@ -1751,23 +1690,10 @@
       "owning_change": "4acc49a34 AFS-W3-22-P64: schema version on ADAS selection report and W2 store payloads (#2012)"
     },
     {
-      "id": "wire:intergrax/runtime/adaptive/agent_design_search/sqlite_archive.py:module_level:model_dump:10",
-      "kind": "wire.persistence",
-      "group": "G-267bfa0b2",
-      "owning_change": "267bfa0b2 AFS-W3-22-P69: version the remaining ADAS persistence (#2028)"
-    },
-    {
       "id": "wire:intergrax/runtime/adaptive/agent_design_search/sqlite_archive.py:module_level:model_dump:11",
       "kind": "wire.persistence",
       "group": "G-267bfa0b2",
       "owning_change": "267bfa0b2 AFS-W3-22-P69: version the remaining ADAS persistence (#2028)"
-    },
-    {
-      "id": "wire:intergrax/runtime/adaptive/agent_design_search/sqlite_archive.py:module_level:model_dump:13",
-      "kind": "wire.persistence",
-      "group": "G-78de81efa",
-      "owning_change": "78de81efa fix: finalize ADAS W1 behavioral qualification",
-      "reason": "serialization inside the new ADAS package; no earlier stored data exists"
     },
     {
       "id": "wire:intergrax/runtime/adaptive/agent_design_search/sqlite_archive.py:module_level:model_dump:14",
@@ -1782,37 +1708,7 @@
       "owning_change": "267bfa0b2 AFS-W3-22-P69: version the remaining ADAS persistence (#2028)"
     },
     {
-      "id": "wire:intergrax/runtime/adaptive/agent_design_search/sqlite_archive.py:module_level:model_dump:7",
-      "kind": "wire.persistence",
-      "group": "G-dc9bb5d4b",
-      "owning_change": "dc9bb5d4b feat(adaptive): close AHE-W6 promotion gaps (T-IGX-300-A) (#1131)"
-    },
-    {
       "id": "wire:intergrax/runtime/adaptive/agent_design_search/sqlite_archive.py:module_level:model_dump:8",
-      "kind": "wire.persistence",
-      "group": "G-267bfa0b2",
-      "owning_change": "267bfa0b2 AFS-W3-22-P69: version the remaining ADAS persistence (#2028)"
-    },
-    {
-      "id": "wire:intergrax/runtime/adaptive/agent_design_search/sqlite_archive.py:module_level:model_dump_json:12",
-      "kind": "wire.persistence",
-      "group": "G-267bfa0b2",
-      "owning_change": "267bfa0b2 AFS-W3-22-P69: version the remaining ADAS persistence (#2028)"
-    },
-    {
-      "id": "wire:intergrax/runtime/adaptive/agent_design_search/sqlite_archive.py:module_level:model_dump_json:5",
-      "kind": "wire.persistence",
-      "group": "G-267bfa0b2",
-      "owning_change": "267bfa0b2 AFS-W3-22-P69: version the remaining ADAS persistence (#2028)"
-    },
-    {
-      "id": "wire:intergrax/runtime/adaptive/agent_design_search/sqlite_archive.py:module_level:model_dump_json:9",
-      "kind": "wire.persistence",
-      "group": "G-267bfa0b2",
-      "owning_change": "267bfa0b2 AFS-W3-22-P69: version the remaining ADAS persistence (#2028)"
-    },
-    {
-      "id": "wire:intergrax/runtime/adaptive/agent_design_search/sqlite_archive.py:module_level:model_validate:6",
       "kind": "wire.persistence",
       "group": "G-267bfa0b2",
       "owning_change": "267bfa0b2 AFS-W3-22-P69: version the remaining ADAS persistence (#2028)"
@@ -1945,12 +1841,6 @@
       "kind": "wire.persistence",
       "group": "G-dc9bb5d4b",
       "owning_change": "dc9bb5d4b feat(adaptive): close AHE-W6 promotion gaps (T-IGX-300-A) (#1131)"
-    },
-    {
-      "id": "wire:intergrax/runtime/adaptive/promotion_authority.py:module_level:model_dump_json:1",
-      "kind": "wire.persistence",
-      "group": "G-d919674b2",
-      "owning_change": "d919674b2 AHS-XP-04: AHI promotion authority integrity (#1794)"
     },
     {
       "id": "wire:intergrax/runtime/agent_governance/document_store_audit_sink.py:module_level:model_dump:1",
@@ -2146,6 +2036,528 @@
       "kind": "compat.shim",
       "group": "G-725e71e12",
       "owning_change": "725e71e123 AFS-W7-05-P108: resolve media download and transcription through an integration contract"
+    },
+    {
+      "id": "export.intergrax.runtime.integrations.__init__.py::build_contract_registry_snapshot",
+      "kind": "public.export",
+      "group": "G-8d5b8a6c8",
+      "owning_change": "8d5b8a6c83 AFS-W7-05: FRZ-DEBT-03 remove remaining unused and wrapper aliases"
+    },
+    {
+      "id": "shim.intergrax.tools.providers.database.handlers.py",
+      "kind": "compat.shim",
+      "group": "G-b3eacb8fc",
+      "owning_change": "b3eacb8fcc fix(tools): tenant-bind records, vector store, SQL, graph, document and codecraft tools"
+    },
+    {
+      "id": "shim.intergrax.tools.providers.document.handlers.py",
+      "kind": "compat.shim",
+      "group": "G-b3eacb8fc",
+      "owning_change": "b3eacb8fcc fix(tools): tenant-bind records, vector store, SQL, graph, document and codecraft tools"
+    },
+    {
+      "id": "shim.intergrax.tools.providers.graph.handlers.py",
+      "kind": "compat.shim",
+      "group": "G-b3eacb8fc",
+      "owning_change": "b3eacb8fcc fix(tools): tenant-bind records, vector store, SQL, graph, document and codecraft tools"
+    },
+    {
+      "id": "shim.intergrax.tools.providers.rag.run_tenant.py",
+      "kind": "compat.shim",
+      "group": "G-120b41a11",
+      "owning_change": "120b41a11f fix(rag-tools): bind RAG tool tenant to the run tenant (fail-closed) (#2357)"
+    },
+    {
+      "id": "shim.intergrax.tools.providers.records.handlers.py",
+      "kind": "compat.shim",
+      "group": "G-b3eacb8fc",
+      "owning_change": "b3eacb8fcc fix(tools): tenant-bind records, vector store, SQL, graph, document and codecraft tools"
+    },
+    {
+      "id": "wire:intergrax/tools/core/run_tenant_handler.py:module_level:model_dump:1",
+      "kind": "wire.persistence",
+      "group": "G-120b41a11",
+      "owning_change": "120b41a11f fix(rag-tools): bind RAG tool tenant to the run tenant (fail-closed) (#2357)"
+    },
+    {
+      "id": "wire:intergrax/tools/providers/document/handlers.py:module_level:model_dump:1",
+      "kind": "wire.persistence",
+      "group": "G-b3eacb8fc",
+      "owning_change": "b3eacb8fcc fix(tools): tenant-bind records, vector store, SQL, graph, document and codecraft tools"
+    },
+    {
+      "id": "wire:intergrax/tools/providers/vector_store/handlers.py:module_level:model_dump:1",
+      "kind": "wire.persistence",
+      "group": "G-b3eacb8fc",
+      "owning_change": "b3eacb8fcc fix(tools): tenant-bind records, vector store, SQL, graph, document and codecraft tools"
+    },
+    {
+      "id": "shim.intergrax.applications._shared.host_tenant_refusal.py",
+      "kind": "compat.shim",
+      "group": "G-2ff335eab",
+      "owning_change": "2ff335eab4 fix(tenant): gate self-composed worker runs, application-owned tools, contractor hosts and /runs admission on the host tenant"
+    },
+    {
+      "id": "class.intergrax.runtime.adaptive.agent_design_search.consumer_contracts.py::AdasExperienceRequest.contract_version",
+      "kind": "class.field.version",
+      "group": "G-1774956a0",
+      "owning_change": "1774956a0 feat(ahs): public consumer contracts and import boundary for ADAS (AHS-W8-01)"
+    },
+    {
+      "id": "class.intergrax.runtime.adaptive.agent_design_search.consumer_contracts.py::AdasExperienceResult.contract_version",
+      "kind": "class.field.version",
+      "group": "G-1774956a0",
+      "owning_change": "1774956a0 feat(ahs): public consumer contracts and import boundary for ADAS (AHS-W8-01)"
+    },
+    {
+      "id": "class.intergrax.runtime.adaptive.agent_design_search.consumer_contracts.py::AdasPromotionProposal.contract_version",
+      "kind": "class.field.version",
+      "group": "G-1774956a0",
+      "owning_change": "1774956a0 feat(ahs): public consumer contracts and import boundary for ADAS (AHS-W8-01)"
+    },
+    {
+      "id": "class.intergrax.runtime.adaptive.agent_design_search.consumer_contracts.py::AdasSearchRequest.contract_version",
+      "kind": "class.field.version",
+      "group": "G-1774956a0",
+      "owning_change": "1774956a0 feat(ahs): public consumer contracts and import boundary for ADAS (AHS-W8-01)"
+    },
+    {
+      "id": "class.intergrax.runtime.adaptive.agent_design_search.consumer_contracts.py::AdasSearchResult.contract_version",
+      "kind": "class.field.version",
+      "group": "G-1774956a0",
+      "owning_change": "1774956a0 feat(ahs): public consumer contracts and import boundary for ADAS (AHS-W8-01)"
+    },
+    {
+      "id": "class.intergrax.runtime.adaptive.agent_design_search.contracts.py::W2BlindDrawTrace.schema_version",
+      "kind": "class.field.version",
+      "group": "G-f36397121",
+      "owning_change": "f36397121 feat(ahs): prepare the W7 blind control, campaign runner and freeze inputs (AHS-W7-02)"
+    },
+    {
+      "id": "class.intergrax.runtime.adaptive.agent_design_search.evidence_export.py::AdasEvidenceExport.schema_version",
+      "kind": "class.field.version",
+      "group": "G-33922daf0",
+      "owning_change": "33922daf0 feat(adas): isolation and adversarial hardening for AHS-W6-06"
+    },
+    {
+      "id": "class.intergrax.runtime.adaptive.promotion_authority.py::_CanaryAllocation.schema_version",
+      "kind": "class.field.version",
+      "group": "G-d6bba1b64",
+      "owning_change": "d6bba1b64 fix(ahs): fail closed on the host canary path of design candidates (W6-03)"
+    },
+    {
+      "id": "const.intergrax.runtime.adaptive.agent_design_search.evidence_export.py::SCHEMA_ADAS_EVIDENCE_EXPORT_V1",
+      "kind": "version.constant",
+      "group": "G-33922daf0",
+      "owning_change": "33922daf0 feat(adas): isolation and adversarial hardening for AHS-W6-06"
+    },
+    {
+      "id": "const.intergrax.runtime.adaptive.agent_design_search.experience_effect.py::SCHEMA_ADAS_EXPERIENCE_SEARCH_SETTING_V1",
+      "kind": "version.constant",
+      "group": "G-4c01e7926",
+      "owning_change": "4c01e7926 AHS-W4-04: feedback, effect measurement and pattern objectives for experience"
+    },
+    {
+      "id": "const.intergrax.runtime.adaptive.agent_design_search.experience_usage.py::SCHEMA_ADAS_EXPERIENCE_USAGE_V1",
+      "kind": "version.constant",
+      "group": "G-4387dfed5",
+      "owning_change": "4387dfed5 AHS-W4-02/03/05: experience publication, retrieval trace and Memory quality controls"
+    },
+    {
+      "id": "const.intergrax.runtime.adaptive.agent_design_search.experience_usage.py::SCHEMA_ADAS_EXPERIENCE_USAGE_V2",
+      "kind": "version.constant",
+      "group": "G-c6aca37bb",
+      "owning_change": "c6aca37bb feat(ahs): wire Memory identity, report retention and the LAB data lifecycle (W6-06)"
+    },
+    {
+      "id": "const.intergrax.runtime.adaptive.agent_design_search.promotion_journal.py::SCHEMA_ADAS_ACTIVATION_VERIFICATION_V1",
+      "kind": "version.constant",
+      "group": "G-2acd23273",
+      "owning_change": "2acd23273 feat(ahs): Memory experience grants and the LAB promotion composition (W6-05)"
+    },
+    {
+      "id": "const.intergrax.runtime.adaptive.agent_design_search.promotion_journal.py::SCHEMA_ADAS_SHADOW_RUN_V1",
+      "kind": "version.constant",
+      "group": "G-fff0af6f3",
+      "owning_change": "fff0af6f3 feat(ahs): run approved candidates in LAB shadow and observe their effects (AHS-W6-03, B-3)"
+    },
+    {
+      "id": "const.intergrax.runtime.adaptive.agent_design_search.search_budget_store.py::SCHEMA_ADAS_SEARCH_BUDGET_V1",
+      "kind": "version.constant",
+      "group": "G-cf201a7bf",
+      "owning_change": "cf201a7bf feat(adas): real resource economics for the adaptive search (AHS-W5-01..05)"
+    },
+    {
+      "id": "const.intergrax.runtime.adaptive.agent_design_search.selection_report.py::SCHEMA_SEARCH_RUN_REPORT_V1",
+      "kind": "version.constant",
+      "group": "G-3545ede4c",
+      "owning_change": "3545ede4c feat(adas): shared robust selection over N candidates with a per-run report (AHS-W3-04)"
+    },
+    {
+      "id": "const.intergrax.runtime.adaptive.agent_design_search.stage_records.py::SCHEMA_ADAS_STAGE_RECORD_V1",
+      "kind": "version.constant",
+      "group": "G-e070c6017",
+      "owning_change": "e070c6017 feat(adas): durable stage records, completeness check and secret static-gate rule"
+    },
+    {
+      "id": "defect.persisted.intergrax.runtime.adaptive.agent_design_search.search_controller.py::AdasPairwiseSettings",
+      "kind": "defect.persisted_without_version",
+      "group": "G-c89d65655",
+      "owning_change": "c89d65655 fix(ahs): account W2 model calls, stop per arm, wire blinded comparison (AHS-W3-03, W5-01, W5-03, W3-02)"
+    },
+    {
+      "id": "defect.persisted.intergrax.runtime.adaptive.agent_design_search.w2_search.py::W2DesignSearchController",
+      "kind": "defect.persisted_without_version",
+      "group": "G-e58a6b920",
+      "owning_change": "e58a6b920 feat(adaptive): implement the remaining AHE W2 search scope (T-IGX-310-A) (#1129)"
+    },
+    {
+      "id": "defect.persisted.intergrax.runtime.adaptive.agent_design_search.w2_search.py::W2ProposalStrategy",
+      "kind": "defect.persisted_without_version",
+      "group": "G-e58a6b920",
+      "owning_change": "e58a6b920 feat(adaptive): implement the remaining AHE W2 search scope (T-IGX-310-A) (#1129)"
+    },
+    {
+      "id": "defect.persisted.intergrax.runtime.adaptive.agent_design_search.w2_search.py::W2RecallingStrategy",
+      "kind": "defect.persisted_without_version",
+      "group": "G-e6bc0a5d5",
+      "owning_change": "e6bc0a5d5 feat(adas): single production W2 search with mandatory lifecycle and sealed evidence"
+    },
+    {
+      "id": "defect.persisted.intergrax.runtime.adaptive.agent_design_search.w2_search.py::_ArmRuns",
+      "kind": "defect.persisted_without_version",
+      "group": "G-e6bc0a5d5",
+      "owning_change": "e6bc0a5d5 feat(adas): single production W2 search with mandatory lifecycle and sealed evidence"
+    },
+    {
+      "id": "defect.persisted.intergrax.runtime.adaptive.agent_design_search.w2_search.py::_Judgement",
+      "kind": "defect.persisted_without_version",
+      "group": "G-c89d65655",
+      "owning_change": "c89d65655 fix(ahs): account W2 model calls, stop per arm, wire blinded comparison (AHS-W3-03, W5-01, W5-03, W3-02)"
+    },
+    {
+      "id": "defect.persisted.intergrax.runtime.adaptive.agent_design_search.w2_search.py::_Search",
+      "kind": "defect.persisted_without_version",
+      "group": "G-e58a6b920",
+      "owning_change": "e58a6b920 feat(adaptive): implement the remaining AHE W2 search scope (T-IGX-310-A) (#1129)"
+    },
+    {
+      "id": "defect.persisted.intergrax.runtime.adaptive.agent_design_search.w2_search.py::_StageStopped",
+      "kind": "defect.persisted_without_version",
+      "group": "G-e6bc0a5d5",
+      "owning_change": "e6bc0a5d5 feat(adas): single production W2 search with mandatory lifecycle and sealed evidence"
+    },
+    {
+      "id": "shim.intergrax.runtime.adaptive.agent_design_search.promotion_composition.py",
+      "kind": "compat.shim",
+      "group": "G-8fb79b51f",
+      "owning_change": "8fb79b51f fix(ahs): keep the joined code inside the ADAS boundaries (AHS-W6-06)"
+    },
+    {
+      "id": "shim.intergrax.runtime.adaptive.agent_design_search.promotion_shadow.py",
+      "kind": "compat.shim",
+      "group": "G-8fb79b51f",
+      "owning_change": "8fb79b51f fix(ahs): keep the joined code inside the ADAS boundaries (AHS-W6-06)"
+    },
+    {
+      "id": "shim.intergrax.runtime.adaptive.agent_design_search.trials.py",
+      "kind": "compat.shim",
+      "group": "G-75a425e7e",
+      "owning_change": "75a425e7e fix(ahe-w7): seal only finished searches, enforce arm deadline, check sent model settings (AHS-W7-02)"
+    },
+    {
+      "id": "shim.intergrax.runtime.adaptive.agent_design_search.w2_settings.py",
+      "kind": "compat.shim",
+      "group": "G-43019a48d",
+      "owning_change": "43019a48d fix(adas): run the W2 validation arm on its own held-out task input"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/archive.py:module_level:model_dump:12",
+      "kind": "wire.persistence",
+      "group": "G-78de81efa",
+      "owning_change": "78de81efa fix: finalize ADAS W1 behavioral qualification"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/archive.py:module_level:model_dump:17",
+      "kind": "wire.persistence",
+      "group": "G-78de81efa",
+      "owning_change": "78de81efa fix: finalize ADAS W1 behavioral qualification"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/archive.py:module_level:model_dump:18",
+      "kind": "wire.persistence",
+      "group": "G-78de81efa",
+      "owning_change": "78de81efa fix: finalize ADAS W1 behavioral qualification"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/archive.py:module_level:model_dump:19",
+      "kind": "wire.persistence",
+      "group": "G-bfea637d7",
+      "owning_change": "bfea637d7 feat(adas): close AHS-W6-06 archive, retention and report scope gaps"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/archive.py:module_level:model_dump:20",
+      "kind": "wire.persistence",
+      "group": "G-bfea637d7",
+      "owning_change": "bfea637d7 feat(adas): close AHS-W6-06 archive, retention and report scope gaps"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/archive.py:module_level:model_dump:21",
+      "kind": "wire.persistence",
+      "group": "G-bfea637d7",
+      "owning_change": "bfea637d7 feat(adas): close AHS-W6-06 archive, retention and report scope gaps"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/archive.py:module_level:model_dump:8",
+      "kind": "wire.persistence",
+      "group": "G-78de81efa",
+      "owning_change": "78de81efa fix: finalize ADAS W1 behavioral qualification"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/archive.py:module_level:model_dump_json:4",
+      "kind": "wire.persistence",
+      "group": "G-78de81efa",
+      "owning_change": "78de81efa fix: finalize ADAS W1 behavioral qualification"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/archive.py:module_level:model_dump_json:9",
+      "kind": "wire.persistence",
+      "group": "G-78de81efa",
+      "owning_change": "78de81efa fix: finalize ADAS W1 behavioral qualification"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/archive.py:module_level:model_validate:13",
+      "kind": "wire.persistence",
+      "group": "G-78de81efa",
+      "owning_change": "78de81efa fix: finalize ADAS W1 behavioral qualification"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/archive.py:module_level:model_validate:3",
+      "kind": "wire.persistence",
+      "group": "G-75230f59b",
+      "owning_change": "75230f59b fix(adas): a purge keeps actively deployed candidates and their runs (AHS-W6-06)"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/contract_mapping.py:module_level:model_dump:1",
+      "kind": "wire.persistence",
+      "group": "G-1774956a0",
+      "owning_change": "1774956a0 feat(ahs): public consumer contracts and import boundary for ADAS (AHS-W8-01)"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/contract_mapping.py:module_level:model_dump:4",
+      "kind": "wire.persistence",
+      "group": "G-1774956a0",
+      "owning_change": "1774956a0 feat(ahs): public consumer contracts and import boundary for ADAS (AHS-W8-01)"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/contract_mapping.py:module_level:model_dump:5",
+      "kind": "wire.persistence",
+      "group": "G-1774956a0",
+      "owning_change": "1774956a0 feat(ahs): public consumer contracts and import boundary for ADAS (AHS-W8-01)"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/contract_mapping.py:module_level:model_validate:2",
+      "kind": "wire.persistence",
+      "group": "G-1774956a0",
+      "owning_change": "1774956a0 feat(ahs): public consumer contracts and import boundary for ADAS (AHS-W8-01)"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/contract_mapping.py:module_level:model_validate:3",
+      "kind": "wire.persistence",
+      "group": "G-1774956a0",
+      "owning_change": "1774956a0 feat(ahs): public consumer contracts and import boundary for ADAS (AHS-W8-01)"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/data_lifecycle.py:module_level:model_dump:1",
+      "kind": "wire.persistence",
+      "group": "G-981d63379",
+      "owning_change": "981d63379 feat(adas): one authorized and audited data lifecycle over the ADAS stores (AHS-W6-06)"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/evidence_export.py:module_level:model_dump:2",
+      "kind": "wire.persistence",
+      "group": "G-33922daf0",
+      "owning_change": "33922daf0 feat(adas): isolation and adversarial hardening for AHS-W6-06"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/evidence_export.py:module_level:model_dump_json:1",
+      "kind": "wire.persistence",
+      "group": "G-33922daf0",
+      "owning_change": "33922daf0 feat(adas): isolation and adversarial hardening for AHS-W6-06"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/promotion_journal.py:module_level:model_dump_json:3",
+      "kind": "wire.persistence",
+      "group": "G-267bfa0b2",
+      "owning_change": "267bfa0b2 AFS-W3-22-P69: version the remaining ADAS persistence (#2028)"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/promotion_journal.py:module_level:model_dump_json:4",
+      "kind": "wire.persistence",
+      "group": "G-fff0af6f3",
+      "owning_change": "fff0af6f3 feat(ahs): run approved candidates in LAB shadow and observe their effects (AHS-W6-03, B-3)"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/promotion_journal.py:module_level:model_validate_json:2",
+      "kind": "wire.persistence",
+      "group": "G-fff0af6f3",
+      "owning_change": "fff0af6f3 feat(ahs): run approved candidates in LAB shadow and observe their effects (AHS-W6-03, B-3)"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/search_controller.py:module_level:model_dump:6",
+      "kind": "wire.persistence",
+      "group": "G-9a18c912b",
+      "owning_change": "9a18c912b AHS-XP-02: measured wall time and parallel work, pinned product price table (unpriced) (#1878)"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/selection_report.py:module_level:model_dump:6",
+      "kind": "wire.persistence",
+      "group": "G-3545ede4c",
+      "owning_change": "3545ede4c feat(adas): shared robust selection over N candidates with a per-run report (AHS-W3-04)"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/selection_report.py:module_level:model_dump:7",
+      "kind": "wire.persistence",
+      "group": "G-4acc49a34",
+      "owning_change": "4acc49a34 AFS-W3-22-P64: schema version on ADAS selection report and W2 store payloads (#2012)"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/selection_report.py:module_level:model_validate:4",
+      "kind": "wire.persistence",
+      "group": "G-952d873f6",
+      "owning_change": "952d873f6 fix(ahs): evaluate composites and repair search selection defects (AHS-W2-06)"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/sqlite_archive.py:module_level:model_dump:12",
+      "kind": "wire.persistence",
+      "group": "G-78de81efa",
+      "owning_change": "78de81efa fix: finalize ADAS W1 behavioral qualification"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/sqlite_archive.py:module_level:model_dump:15",
+      "kind": "wire.persistence",
+      "group": "G-78de81efa",
+      "owning_change": "78de81efa fix: finalize ADAS W1 behavioral qualification"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/sqlite_archive.py:module_level:model_dump:5",
+      "kind": "wire.persistence",
+      "group": "G-78de81efa",
+      "owning_change": "78de81efa fix: finalize ADAS W1 behavioral qualification"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/sqlite_archive.py:module_level:model_dump:9",
+      "kind": "wire.persistence",
+      "group": "G-78de81efa",
+      "owning_change": "78de81efa fix: finalize ADAS W1 behavioral qualification"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/sqlite_archive.py:module_level:model_dump_json:10",
+      "kind": "wire.persistence",
+      "group": "G-78de81efa",
+      "owning_change": "78de81efa fix: finalize ADAS W1 behavioral qualification"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/sqlite_archive.py:module_level:model_dump_json:13",
+      "kind": "wire.persistence",
+      "group": "G-78de81efa",
+      "owning_change": "78de81efa fix: finalize ADAS W1 behavioral qualification"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/sqlite_archive.py:module_level:model_dump_json:6",
+      "kind": "wire.persistence",
+      "group": "G-267bfa0b2",
+      "owning_change": "267bfa0b2 AFS-W3-22-P69: version the remaining ADAS persistence (#2028)"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/sqlite_archive.py:module_level:model_validate:7",
+      "kind": "wire.persistence",
+      "group": "G-78de81efa",
+      "owning_change": "78de81efa fix: finalize ADAS W1 behavioral qualification"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/stage_records.py:module_level:model_dump:2",
+      "kind": "wire.persistence",
+      "group": "G-e070c6017",
+      "owning_change": "e070c6017 feat(adas): durable stage records, completeness check and secret static-gate rule"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/stage_records.py:module_level:model_dump:3",
+      "kind": "wire.persistence",
+      "group": "G-e070c6017",
+      "owning_change": "e070c6017 feat(adas): durable stage records, completeness check and secret static-gate rule"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/stage_records.py:module_level:model_validate:1",
+      "kind": "wire.persistence",
+      "group": "G-e070c6017",
+      "owning_change": "e070c6017 feat(adas): durable stage records, completeness check and secret static-gate rule"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/static_gate.py:module_level:model_dump:2",
+      "kind": "wire.persistence",
+      "group": "G-a645910da",
+      "owning_change": "a645910da style(adas): restore CRLF line endings in three files rewritten by phase A packages"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/w2_evidence.py:module_level:model_dump:1",
+      "kind": "wire.persistence",
+      "group": "G-e6bc0a5d5",
+      "owning_change": "e6bc0a5d5 feat(adas): single production W2 search with mandatory lifecycle and sealed evidence"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/w2_evidence.py:module_level:model_dump:2",
+      "kind": "wire.persistence",
+      "group": "G-e6bc0a5d5",
+      "owning_change": "e6bc0a5d5 feat(adas): single production W2 search with mandatory lifecycle and sealed evidence"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/w2_search.py:module_level:model_dump:3",
+      "kind": "wire.persistence",
+      "group": "G-f36397121",
+      "owning_change": "f36397121 feat(ahs): prepare the W7 blind control, campaign runner and freeze inputs (AHS-W7-02)"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/w2_search.py:module_level:model_dump:4",
+      "kind": "wire.persistence",
+      "group": "G-e6bc0a5d5",
+      "owning_change": "e6bc0a5d5 feat(adas): single production W2 search with mandatory lifecycle and sealed evidence"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/agent_design_search/w2_search.py:module_level:model_dump:5",
+      "kind": "wire.persistence",
+      "group": "G-e6bc0a5d5",
+      "owning_change": "e6bc0a5d5 feat(adas): single production W2 search with mandatory lifecycle and sealed evidence"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/promotion_authority.py:module_level:model_dump:1",
+      "kind": "wire.persistence",
+      "group": "G-d6bba1b64",
+      "owning_change": "d6bba1b64 fix(ahs): fail closed on the host canary path of design candidates (W6-03)"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/promotion_authority.py:module_level:model_dump:2",
+      "kind": "wire.persistence",
+      "group": "G-d6bba1b64",
+      "owning_change": "d6bba1b64 fix(ahs): fail closed on the host canary path of design candidates (W6-03)"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/promotion_authority.py:module_level:model_dump_json:4",
+      "kind": "wire.persistence",
+      "group": "G-d6bba1b64",
+      "owning_change": "d6bba1b64 fix(ahs): fail closed on the host canary path of design candidates (W6-03)"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/promotion_authority.py:module_level:model_dump_json:5",
+      "kind": "wire.persistence",
+      "group": "G-d6bba1b64",
+      "owning_change": "d6bba1b64 fix(ahs): fail closed on the host canary path of design candidates (W6-03)"
+    },
+    {
+      "id": "wire:intergrax/runtime/adaptive/promotion_authority.py:module_level:model_validate_json:3",
+      "kind": "wire.persistence",
+      "group": "G-d6bba1b64",
+      "owning_change": "d6bba1b64 fix(ahs): fail closed on the host canary path of design candidates (W6-03)"
     }
   ],
   "removed_candidate_ids": [
@@ -2313,6 +2725,30 @@
       "kind": "wire.persistence",
       "group": "G-ee2624951",
       "owning_change": "ee2624951 AFS-W3-23-P22: root causes of nine unexplained red test nodes (#2051)"
+    },
+    {
+      "id": "export.intergrax.agent_distribution.__init__.py::FanOutExecutorContractError",
+      "kind": "public.export",
+      "group": "G-8d5b8a6c8",
+      "owning_change": "8d5b8a6c83 AFS-W7-05: FRZ-DEBT-03 remove remaining unused and wrapper aliases"
+    },
+    {
+      "id": "export.intergrax.marketplace.__init__.py::hard_marketplace_tenant_isolation",
+      "kind": "public.export",
+      "group": "G-9d0e184a1",
+      "owning_change": "9d0e184a1d AFS-W7-05: FRZ-DEBT-03 remove the marketplace tenant isolation facade"
+    },
+    {
+      "id": "export.intergrax.runtime.integrations.__init__.py::build_contract_registry",
+      "kind": "public.export",
+      "group": "G-8d5b8a6c8",
+      "owning_change": "8d5b8a6c83 AFS-W7-05: FRZ-DEBT-03 remove remaining unused and wrapper aliases"
+    },
+    {
+      "id": "export.intergrax.runtime.vendor_knowledge.__init__.py::LiveCapabilityHandlerProtocolV1",
+      "kind": "public.export",
+      "group": "G-8d5b8a6c8",
+      "owning_change": "8d5b8a6c83 AFS-W7-05: FRZ-DEBT-03 remove remaining unused and wrapper aliases"
     }
   ],
   "added_surface_ids": [
@@ -2334,7 +2770,6 @@
     "semantic.const:intergrax/contracts/mcp_server_definition.py:MCP_SERVER_DEFINITION_CONTRACT_VERSION",
     "semantic.const:intergrax/runtime/adaptive/agent_design_search/consumer_contracts.py:ADAS_CONSUMER_CONTRACT_VERSION",
     "semantic.const:intergrax/runtime/adaptive/agent_design_search/contracts.py:ADAS_CONTRACT_SCHEMA_VERSION",
-    "semantic.const:intergrax/runtime/adaptive/agent_design_search/promotion_approvals.py:SCHEMA_ADAS_PROMOTION_APPROVAL_V1",
     "semantic.const:intergrax/runtime/adaptive/agent_design_search/promotion_journal.py:SCHEMA_ADAS_PROMOTION_OPERATION_V1",
     "semantic.const:intergrax/runtime/adaptive/agent_design_search/promotion_registration.py:SCHEMA_ADAS_ACTIVE_REGISTRATION_V1",
     "semantic.const:intergrax/runtime/adaptive/agent_design_search/selection_report.py:SCHEMA_SELECTION_REPORT_V1",
@@ -2386,9 +2821,6 @@
     "semantic.persisted.without_version:intergrax/runtime/adaptive/agent_design_search/search_controller.py:AgentDesignSearchController",
     "semantic.persisted.without_version:intergrax/runtime/adaptive/agent_design_search/search_controller.py:ArmMeasurement",
     "semantic.persisted.without_version:intergrax/runtime/adaptive/agent_design_search/search_controller.py:_ArmMeter",
-    "semantic.persisted.without_version:intergrax/runtime/adaptive/agent_design_search/search_controller.py:_ModelCallRecorder",
-    "semantic.persisted.without_version:intergrax/runtime/adaptive/agent_design_search/search_controller.py:_ModelCallTiming",
-    "semantic.persisted.without_version:intergrax/runtime/adaptive/agent_design_search/search_controller.py:_ModelUsageDrain",
     "semantic.registry.event:policy_enforcement_audit.v1",
     "semantic.shim:intergrax/agent_distribution/admin_service.py",
     "semantic.shim:intergrax/agent_distribution/runtime_revision.py",
@@ -2405,7 +2837,6 @@
     "semantic.shim:intergrax/runtime/adaptive/agent_design_search/experience_strategy.py",
     "semantic.shim:intergrax/runtime/adaptive/agent_design_search/lab_experience_composition.py",
     "semantic.shim:intergrax/runtime/adaptive/agent_design_search/owner_accounting_adapter.py",
-    "semantic.shim:intergrax/runtime/adaptive/agent_design_search/promotion_approvals.py",
     "semantic.shim:intergrax/runtime/adaptive/agent_design_search/promotion_owner_adapters.py",
     "semantic.shim:intergrax/runtime/adaptive/agent_design_search/search_controller.py",
     "semantic.shim:intergrax/runtime/adaptive/agent_design_search/search_evaluator.py",
@@ -2421,7 +2852,42 @@
     "semantic.shim:intergrax/runtime/security/security_audit_trail.py",
     "semantic.shim:intergrax/runtime/task/root_execution_port.py",
     "semantic.shim:intergrax/tools/core/run_tenant_handler.py",
-    "semantic.shim:intergrax/integrations/contracts/document_parser.py"
+    "semantic.shim:intergrax/integrations/contracts/document_parser.py",
+    "semantic.shim:intergrax/tools/providers/database/handlers.py",
+    "semantic.shim:intergrax/tools/providers/document/handlers.py",
+    "semantic.shim:intergrax/tools/providers/graph/handlers.py",
+    "semantic.shim:intergrax/tools/providers/rag/run_tenant.py",
+    "semantic.shim:intergrax/tools/providers/records/handlers.py",
+    "semantic.shim:intergrax/applications/_shared/host_tenant_refusal.py",
+    "semantic.class.field:intergrax/runtime/adaptive/agent_design_search/consumer_contracts.py:AdasExperienceRequest:contract_version",
+    "semantic.class.field:intergrax/runtime/adaptive/agent_design_search/consumer_contracts.py:AdasExperienceResult:contract_version",
+    "semantic.class.field:intergrax/runtime/adaptive/agent_design_search/consumer_contracts.py:AdasPromotionProposal:contract_version",
+    "semantic.class.field:intergrax/runtime/adaptive/agent_design_search/consumer_contracts.py:AdasSearchRequest:contract_version",
+    "semantic.class.field:intergrax/runtime/adaptive/agent_design_search/consumer_contracts.py:AdasSearchResult:contract_version",
+    "semantic.class.field:intergrax/runtime/adaptive/agent_design_search/contracts.py:W2BlindDrawTrace:schema_version",
+    "semantic.class.field:intergrax/runtime/adaptive/agent_design_search/evidence_export.py:AdasEvidenceExport:schema_version",
+    "semantic.class.field:intergrax/runtime/adaptive/promotion_authority.py:_CanaryAllocation:schema_version",
+    "semantic.const:intergrax/runtime/adaptive/agent_design_search/evidence_export.py:SCHEMA_ADAS_EVIDENCE_EXPORT_V1",
+    "semantic.const:intergrax/runtime/adaptive/agent_design_search/experience_effect.py:SCHEMA_ADAS_EXPERIENCE_SEARCH_SETTING_V1",
+    "semantic.const:intergrax/runtime/adaptive/agent_design_search/experience_usage.py:SCHEMA_ADAS_EXPERIENCE_USAGE_V1",
+    "semantic.const:intergrax/runtime/adaptive/agent_design_search/experience_usage.py:SCHEMA_ADAS_EXPERIENCE_USAGE_V2",
+    "semantic.const:intergrax/runtime/adaptive/agent_design_search/promotion_journal.py:SCHEMA_ADAS_ACTIVATION_VERIFICATION_V1",
+    "semantic.const:intergrax/runtime/adaptive/agent_design_search/promotion_journal.py:SCHEMA_ADAS_SHADOW_RUN_V1",
+    "semantic.const:intergrax/runtime/adaptive/agent_design_search/search_budget_store.py:SCHEMA_ADAS_SEARCH_BUDGET_V1",
+    "semantic.const:intergrax/runtime/adaptive/agent_design_search/selection_report.py:SCHEMA_SEARCH_RUN_REPORT_V1",
+    "semantic.const:intergrax/runtime/adaptive/agent_design_search/stage_records.py:SCHEMA_ADAS_STAGE_RECORD_V1",
+    "semantic.persisted.without_version:intergrax/runtime/adaptive/agent_design_search/search_controller.py:AdasPairwiseSettings",
+    "semantic.persisted.without_version:intergrax/runtime/adaptive/agent_design_search/w2_search.py:W2DesignSearchController",
+    "semantic.persisted.without_version:intergrax/runtime/adaptive/agent_design_search/w2_search.py:W2ProposalStrategy",
+    "semantic.persisted.without_version:intergrax/runtime/adaptive/agent_design_search/w2_search.py:W2RecallingStrategy",
+    "semantic.persisted.without_version:intergrax/runtime/adaptive/agent_design_search/w2_search.py:_ArmRuns",
+    "semantic.persisted.without_version:intergrax/runtime/adaptive/agent_design_search/w2_search.py:_Judgement",
+    "semantic.persisted.without_version:intergrax/runtime/adaptive/agent_design_search/w2_search.py:_Search",
+    "semantic.persisted.without_version:intergrax/runtime/adaptive/agent_design_search/w2_search.py:_StageStopped",
+    "semantic.shim:intergrax/runtime/adaptive/agent_design_search/promotion_composition.py",
+    "semantic.shim:intergrax/runtime/adaptive/agent_design_search/promotion_shadow.py",
+    "semantic.shim:intergrax/runtime/adaptive/agent_design_search/trials.py",
+    "semantic.shim:intergrax/runtime/adaptive/agent_design_search/w2_settings.py"
   ],
   "removed_surface_ids": [
     "semantic.class.field:intergrax/applications/contracts/application_artifacts.py:RunArtifactBundle:schema_version",
@@ -2699,10 +3165,6 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.applications._shared.adaptive_wiring.py::module_level.model_dump_json:123:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
       "id": "exclusion.wire.intergrax.applications._shared.checkpoint_introspection_routes.py::module_level.model_dump:100:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
@@ -2971,118 +3433,6 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:480:5",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:482:6",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:637:11",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:637:12",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:686:7",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:686:8",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:922:15",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:922:16",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:1044:10",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:1052:17",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:1052:18",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump_json:454:4",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump_json:725:9",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_validate:455:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_validate:726:2",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_validate:1046:13",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.candidate_selection.py::module_level.model_dump:105:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:1458:8",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:1682:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2128:9",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2293:6",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2293:7",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2374:3",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2379:4",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_validate:1711:5",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_validate:1948:2",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.experience_memory.py::module_level.model_dump:149:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.experience_port_adapter.py::module_level.model_dump:115:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
       "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.hooks.py::module_level.model_dump:346:3",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
@@ -3099,30 +3449,6 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.promotion_approvals.py::module_level.model_dump_json:30:2",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.promotion_approvals.py::module_level.model_validate_json:44:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.promotion_contracts.py::module_level.model_dump:95:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.promotion_journal.py::module_level.model_dump_json:29:3",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.promotion_journal.py::module_level.model_validate_json:43:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.promotion_owner_adapters.py::module_level.model_dump:68:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
       "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.promotion_registration.py::module_level.model_dump_json:94:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
@@ -3135,179 +3461,11 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.scenario_design.py::module_level.model_dump:77:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.search_controller.py::module_level.model_dump:1110:2",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.search_controller.py::module_level.model_dump:1136:3",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.search_controller.py::module_level.model_dump:1181:6",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.search_controller.py::module_level.model_dump:1263:5",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.search_controller.py::module_level.model_dump:345:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.selection_report.py::module_level.model_dump:108:3",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.selection_report.py::module_level.model_dump:124:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.selection_report.py::module_level.model_dump:474:7",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.selection_report.py::module_level.model_dump:504:5",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.selection_report.py::module_level.model_validate:500:2",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:468:8",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:468:9",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:530:14",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:530:15",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:712:5",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:742:11",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:742:12",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump_json:129:6",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump_json:504:10",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump_json:765:13",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_validate:714:7",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_validate_json:142:3",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_validate_json:115:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_validate_json:122:2",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_trial_journal.py::module_level.model_dump:119:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_trial_journal.py::module_level.model_validate:128:2",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.stage_lifecycle.py::module_level.model_dump:143:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.static_gate.py::module_level.model_dump:55:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_search.py::module_level.model_dump:355:2",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_search.py::module_level.model_dump:358:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_store.py::module_level.model_dump:160:2",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_store.py::module_level.model_dump:44:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_store.py::module_level.model_validate:200:3",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_store.py::module_level.model_validate:210:4",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
       "id": "exclusion.wire.intergrax.runtime.adaptive.governance_pipeline.py::module_level.model_dump:77:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
       "id": "exclusion.wire.intergrax.runtime.adaptive.governance_pipeline.py::module_level.model_validate:77:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_dump_json:660:5",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_dump_json:848:7",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_dump_json:869:4",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_validate_json:651:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_validate_json:696:6",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_validate_json:816:2",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_validate_json:829:3",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3328,10 +3486,6 @@
     },
     {
       "id": "exclusion.wire.intergrax.runtime.adaptive.profile_pointer_store.py::module_level.model_validate_json:63:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.promotion_authority.py::module_level.model_dump_json:129:5",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3579,18 +3733,6 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.agents.uaep_step_bridge.py::module_level.model_dump:119:3",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.nexus.agents.uaep_step_bridge.py::module_level.model_dump:121:4",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.nexus.agents.uaep_step_bridge.py::module_level.model_dump:229:2",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
       "id": "exclusion.wire.intergrax.runtime.nexus.artifacts.context_reference.py::module_level.model_dump:128:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
@@ -3703,14 +3845,6 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1383:2",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2579:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
       "id": "exclusion.wire.intergrax.runtime.nexus.tools.native_tool_plan_alignment.py::module_level.model_dump:49:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
@@ -3740,26 +3874,6 @@
     },
     {
       "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_invocation_inner_governance.py::module_level.model_dump:79:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:295:3",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:309:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump_json:287:2",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_planning_service.py::module_level.model_validate:300:1",
-      "reason": "internal_wire_call_not_public_compat_surface"
-    },
-    {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_planning_service.py::module_level.model_validate:432:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3844,6 +3958,538 @@
     },
     {
       "id": "exclusion.wire.intergrax.applications._shared.policy_wiring.py::module_level.model_validate:276:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.export.intergrax.runtime.integrations.__init__.py::build_contract_registry_snapshot",
+      "reason": "export_list_requires_semantic_classification"
+    },
+    {
+      "id": "exclusion.wire.intergrax.contracts.context_assembly.py::module_level.model_dump:87:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.contracts.context_assembly.py::module_level.model_validate:59:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.contracts.context_assembly.py::module_level.model_validate:73:3",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.contracts.external_operation_redrive_effect_binding.py::module_level.model_dump:53:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.integrations.registry.factory.py::module_level.model_validate:29:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.nexus.agents.runtime_request_bridge.py::module_level.model_validate:70:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.nexus.agents.uaep_step_bridge.py::module_level.model_dump:118:3",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.nexus.agents.uaep_step_bridge.py::module_level.model_dump:120:4",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.nexus.agents.uaep_step_bridge.py::module_level.model_dump:228:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.nexus.agents.uaep_step_bridge.py::module_level.model_validate:81:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:289:3",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:303:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump_json:281:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_planning_service.py::module_level.model_validate:297:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_planning_service.py::module_level.model_validate:429:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.tools.core.run_tenant_handler.py::module_level.model_dump:63:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.tools.providers.document.handlers.py::module_level.model_dump:26:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.tools.providers.vector_store.handlers.py::module_level.model_dump:46:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.applications._shared.adaptive_wiring.py::module_level.model_dump_json:123:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:1087:10",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:1095:17",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:1095:18",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:119:14",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:491:5",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:493:6",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:648:11",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:648:12",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:697:7",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:697:8",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:864:19",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:869:20",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:874:21",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:965:15",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:965:16",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump_json:465:4",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump_json:736:9",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_validate:1089:13",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_validate:285:3",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_validate:466:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_validate:737:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.candidate_selection.py::module_level.model_dump:105:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contract_mapping.py::module_level.model_dump:183:4",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contract_mapping.py::module_level.model_dump:191:5",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contract_mapping.py::module_level.model_dump:56:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contract_mapping.py::module_level.model_validate:79:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contract_mapping.py::module_level.model_validate:80:3",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:1461:8",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:1685:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2144:9",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2309:6",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2309:7",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2390:3",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2395:4",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_validate:1714:5",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_validate:1951:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.data_lifecycle.py::module_level.model_dump:184:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.evidence_export.py::module_level.model_dump:86:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.evidence_export.py::module_level.model_dump_json:113:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.experience_memory.py::module_level.model_dump:149:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.experience_port_adapter.py::module_level.model_dump:115:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.promotion_contracts.py::module_level.model_dump:97:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.promotion_journal.py::module_level.model_dump_json:251:4",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.promotion_journal.py::module_level.model_dump_json:29:3",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.promotion_journal.py::module_level.model_validate_json:43:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.promotion_journal.py::module_level.model_validate_json:50:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.promotion_owner_adapters.py::module_level.model_dump:68:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.scenario_design.py::module_level.model_dump:77:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.search_controller.py::module_level.model_dump:1110:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.search_controller.py::module_level.model_dump:1136:3",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.search_controller.py::module_level.model_dump:1181:6",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.search_controller.py::module_level.model_dump:1264:5",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.search_controller.py::module_level.model_dump:345:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.search_controller.py::module_level.model_dump:741:4",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.selection_report.py::module_level.model_dump:116:3",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.selection_report.py::module_level.model_dump:128:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.selection_report.py::module_level.model_dump:447:6",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.selection_report.py::module_level.model_dump:478:7",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.selection_report.py::module_level.model_dump:508:5",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.selection_report.py::module_level.model_validate:460:4",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.selection_report.py::module_level.model_validate:504:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:153:4",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:505:8",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:505:9",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:567:14",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:567:15",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:749:5",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:779:11",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:779:12",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump_json:134:6",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump_json:541:10",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump_json:802:13",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_validate:751:7",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_validate_json:120:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_validate_json:127:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_validate_json:147:3",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_trial_journal.py::module_level.model_dump:123:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_trial_journal.py::module_level.model_validate:132:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.stage_lifecycle.py::module_level.model_dump:143:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.stage_records.py::module_level.model_dump:139:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.stage_records.py::module_level.model_dump:63:3",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.stage_records.py::module_level.model_validate:147:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.static_gate.py::module_level.model_dump:143:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.static_gate.py::module_level.model_dump:55:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_evidence.py::module_level.model_dump:101:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_evidence.py::module_level.model_dump:138:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_search.py::module_level.model_dump:1188:5",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_search.py::module_level.model_dump:1247:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_search.py::module_level.model_dump:1249:3",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_search.py::module_level.model_dump:943:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_search.py::module_level.model_dump:991:4",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_store.py::module_level.model_dump:171:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_store.py::module_level.model_dump:48:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_store.py::module_level.model_validate:211:3",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_store.py::module_level.model_validate:221:4",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_dump_json:660:5",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_dump_json:848:7",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_dump_json:869:4",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_validate_json:651:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_validate_json:696:6",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_validate_json:816:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_validate_json:829:3",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_version_store.py::module_level.model_dump_json:190:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_version_store.py::module_level.model_dump_json:227:3",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_version_store.py::module_level.model_validate_json:219:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_version_store.py::module_level.model_validate_json:262:4",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.promotion_authority.py::module_level.model_dump:281:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.promotion_authority.py::module_level.model_dump:288:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.promotion_authority.py::module_level.model_dump_json:129:5",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.promotion_authority.py::module_level.model_dump_json:383:4",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.promotion_authority.py::module_level.model_validate_json:430:3",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1429:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2627:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     }
   ],
@@ -4523,6 +5169,66 @@
     {
       "id": "exclusion.wire.intergrax.applications._shared.policy_wiring.py::module_level.model_validate:275:1",
       "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.export.intergrax.agent_distribution.__init__.py::FanOutExecutorContractError",
+      "reason": "export_list_requires_semantic_classification"
+    },
+    {
+      "id": "exclusion.export.intergrax.marketplace.__init__.py::hard_marketplace_tenant_isolation",
+      "reason": "export_list_requires_semantic_classification"
+    },
+    {
+      "id": "exclusion.export.intergrax.runtime.integrations.__init__.py::build_contract_registry",
+      "reason": "export_list_requires_semantic_classification"
+    },
+    {
+      "id": "exclusion.export.intergrax.runtime.vendor_knowledge.__init__.py::LiveCapabilityHandlerProtocolV1",
+      "reason": "export_list_requires_semantic_classification"
+    },
+    {
+      "id": "exclusion.wire.intergrax.contracts.context_assembly.py::module_level.model_dump:95:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.contracts.context_assembly.py::module_level.model_validate:67:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.contracts.context_assembly.py::module_level.model_validate:81:3",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.contracts.external_operation_redrive_effect_binding.py::module_level.model_dump:59:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.integrations.registry.factory.py::module_level.model_validate:30:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.nexus.agents.runtime_request_bridge.py::module_level.model_validate:67:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.nexus.agents.uaep_step_bridge.py::module_level.model_validate:82:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_version_store.py::module_level.model_dump_json:164:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_version_store.py::module_level.model_dump_json:201:3",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_version_store.py::module_level.model_validate_json:193:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_version_store.py::module_level.model_validate_json:236:4",
+      "reason": "internal_wire_call_not_public_compat_surface"
     }
   ],
   "shim_heuristic_hits": [
@@ -4781,6 +5487,54 @@
       "evidence_line": 57,
       "evidence_text": "def translate_audio(self, audio_path: str, *, model: str, language: str) -> dict[str, Any]:",
       "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/tools/providers/rag/run_tenant.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 11,
+      "evidence_text": "from intergrax.tools.invocation_wiring_adapter import effective_wiring_for_request",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/tools/providers/database/handlers.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 6,
+      "evidence_text": "from intergrax.integrations.relational_store_execution_adapter import RelationalStoreExecutionAdapter",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/tools/providers/document/handlers.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 8,
+      "evidence_text": "from intergrax.tools.invocation_wiring_adapter import effective_wiring_for_request",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/tools/providers/graph/handlers.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 13,
+      "evidence_text": "from intergrax.tools.invocation_wiring_adapter import effective_wiring_for_request",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/tools/providers/records/handlers.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 11,
+      "evidence_text": "from intergrax.tools.invocation_wiring_adapter import effective_wiring_for_request",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/applications/_shared/host_tenant_refusal.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 11,
+      "evidence_text": "from intergrax.fastapi_core.execution.adapters.adapter import ExecutionAdapter",
+      "classification": "heuristic hit, not a compatibility shim"
     }
   ],
   "repin_tickets": [
@@ -4791,7 +5545,10 @@
     "ECS-S2-01 RP2",
     "ECS-S2-01 RP5",
     "ECS-S2-01 RP6",
-    "ECS-S2-01 RP7"
+    "ECS-S2-01 RP7",
+    "AFS-W7-05-P353",
+    "AFS-W7-05-P359",
+    "AHS-W7-02"
   ],
   "compat_preserved": [
     {

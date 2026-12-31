@@ -4,19 +4,19 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from intergrax.rag.ingest.ingest_pipeline import IngestPipeline, IngestRequest
 from intergrax.rag.profiles.rag_profile import RagProfile
 from intergrax.tools.providers.rag.ingest_contracts import RagIngestInput, RagIngestOutput
+from intergrax.tools.providers.rag.scope import (
+    authoritative_tenant_id,
+    resolve_tenant_scoped_vectorstore,
+    vectorstore_tenant_id,
+)
 from intergrax.tools.providers.rag.source_operation_wiring import (
     bind_source_operation_coordinator,
     shared_source_operation_coordinator,
-)
-from intergrax.tools.providers.rag.scope import (
-    TENANT_ID_METADATA_CONFLICT,
-    authoritative_tenant_id,
-    resolve_tenant_scoped_vectorstore,
 )
 from intergrax.tools.registry.wiring import ToolWiringContext
 
@@ -35,6 +35,9 @@ def perform_rag_ingest(ctx: ToolWiringContext, params: RagIngestInput) -> RagIng
     embedding_manager = ctx.embedding_manager
     if vectorstore is None or embedding_manager is None:
         return RagIngestOutput(used=False, reason="vectorstore_or_embedding_not_configured")
+    bound_tenant = vectorstore_tenant_id(vectorstore)
+    if tenant_id is not None and bound_tenant is not None and bound_tenant != tenant_id:
+        return RagIngestOutput(used=False, reason="tenant_scope_conflict")
 
     bind_source_operation_coordinator(ctx, vectorstore)
 
@@ -77,7 +80,7 @@ def perform_rag_ingest(ctx: ToolWiringContext, params: RagIngestInput) -> RagIng
     if tenant_id is not None:
         base_metadata["tenant_id"] = tenant_id
 
-    strategy_id: Optional[str] = base_metadata.pop("chunking_strategy_id", None)
+    strategy_id: str | None = base_metadata.pop("chunking_strategy_id", None)
 
     result = pipeline.run(
         IngestRequest(

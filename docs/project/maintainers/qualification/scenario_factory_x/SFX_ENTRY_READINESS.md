@@ -17,8 +17,8 @@ This record observes state. It opens no gate and claims no PASS. The [progress r
 | OD-SFX-05, OD-SFX-09, OD-SFX-14 | DECIDED 2026-12-13 | [05](operator_decisions/OD-SFX-05.md), [09](operator_decisions/OD-SFX-09.md), [14](operator_decisions/OD-SFX-14.md) | Same check | Gate authority |
 | Inventory re-pinned at `FREEZE_CERTIFICATION_SHA` | NOT MET | Drift measured (section 5) | The SHA does not exist yet | SFX, after the certification SHA |
 | GEN set sealed | Digest recorded | [Seal record](SFX_GEN_SET_SEAL.md) | See PF-4 | Operator |
-| PF-3 settled | NOT MET | Checklist (section 3) | The Operator's own walkthrough and recorded result | Operator |
-| PF-4 settled | NOT MET | Checklist (section 4) | Restricted custody, digest re-confirmed, seal record updated | Operator or entitled owner |
+| PF-3 settled | SETTLED 2026-12-30 (`SIMULATED`) | [Walkthrough 4](SFX_IDE_TOOLKIT_V0_WALKTHROUGH.md#pf-3-walkthrough-4-simulated-2026-12-30) of the published toolkit v0, accepted with findings; [OD-SFX-26](operator_decisions/OD-SFX-26.md) | None; the findings are work of SFX-U28 | SFX, independent sessions |
+| PF-4 settled | SETTLED 2026-12-27 | [OD-SFX-23](operator_decisions/OD-SFX-23.md), `SFX-GEN-SEAL-02` | None; section 4 is kept as the earlier checklist | Operator |
 
 A separate gate, not part of the list above, also holds back SFX-U01..U37:
 
@@ -44,9 +44,9 @@ Not entry conditions: `PRE_IMPLEMENTATION_READY_SHA` (unset; proposal in the dec
 
 GATE-SEF-CONSUME is not met: ADR-SEF-001 is `Proposed` and OD-SEF-04 is open. OD-SFX-10 was decided on 2026-12-13. SFX adds no dependency beyond these.
 
-## 3. PF-3: Operator walkthrough of IDE Toolkit v0
+## 3. PF-3: walkthrough of IDE Toolkit v0
 
-The existing [walkthrough record](SFX_IDE_TOOLKIT_V0_WALKTHROUGH.md) is a simulated dry run by an agent. It does not settle PF-3. An agent may prepare the session and write down what the Operator dictates; it may not answer the questions.
+**Settled on 2026-12-30 by [walkthrough 4](SFX_IDE_TOOLKIT_V0_WALKTHROUGH.md#pf-3-walkthrough-4-simulated-2026-12-30)** (`SIMULATED`, published texts, separate scorer, accepted with findings). By [OD-SFX-26](operator_decisions/OD-SFX-26.md) an independent session, which did not write the toolkit, plays the Operator, and a different session scores the result. The two walkthroughs of 2026-12-29 do not meet this: in the first the role had read the expected results, and in both the role judged its own dialogue. The third, of 2026-12-30, meets it, but ran on corrected texts of the SFX integration branch and not on the published toolkit v0 that the condition names. These three count only as sources of findings. The fourth ran on the published texts under the same rules. The earlier dry run of 2026-11-12, in which the executor answered its own questions, does not count. The steps below were used for the walkthroughs. They name expected results, so the session that plays the owner never gets this list. No person took part, and nothing here is a signature of the Operator.
 
 **Before:** the skills are marked for manual start only, so type the command yourself. The original REF-1 text ("R0 section 12") is cited by the dry run but is not in the repository; use the REF-1 card in the [round 0 kit](SFX_USABILITY_ROUND_0_KIT.md), section 4, or your own copy of the original. PF-3 is defined on the REF-1 problem text, so if you use the card, say in the result that you accept it as that text. Use synthetic data only.
 
@@ -59,15 +59,15 @@ The existing [walkthrough record](SFX_IDE_TOOLKIT_V0_WALKTHROUGH.md) is a simula
 7. Check that drafts exist only under `.tmp/sfx/ref1_invoice_automation_op/`, and that no draft claims an approval, a passed test or an admission.
 8. In Cursor, if you use it, check whether each skill is listed twice.
 
-**Record to add to the walkthrough document** (all fields start as `NOT_RUN`):
+**Record of walkthrough 4 (settles PF-3):**
 
 | Field | Value |
 |---|---|
-| Operator (name), date, client and version, repository SHA | NOT_RUN |
-| REF-1 text used; if the card, accepted as the REF-1 problem text | NOT_RUN |
-| Steps 1 to 8, each OK, PROBLEM or NOT DONE | NOT_RUN |
-| Findings | NOT_RUN |
-| Operator verdict: accepted, accepted with findings, or rejected | NOT_RUN |
+| Role, date, client, repository SHA | Owner of the process played by an independent agent session, scored by a separate one (`SIMULATED`); 2026-12-30; Claude Code, Agent SDK sub-agents; toolkit texts `26e935b8fba6c2cf44992482285d6cb5fc513551` (published on `development`) |
+| REF-1 text used | The REF-1 process (checking supplier invoices against orders) in the role's own words; scenario `supplier_invoice_matching` |
+| Steps 1 to 8 | OK: 1 to 5 and 7. PROBLEM: 6 (some affected rules named only after the yes). NOT DONE: 8 (Cursor not available). The host intervened twice |
+| Findings | New: 0 critical, 1 major, 4 minor, 2 cosmetic. Earlier: 12 resolved, 19 not resolved (minor or cosmetic), 4 not observed |
+| Verdict of the scorer | Accepted with findings (`SIMULATED`) |
 
 Planned time: about one hour. The MCP mode cannot be tried, because it does not exist before implementation.
 
@@ -112,7 +112,7 @@ Moved anchors are in CAP-01, 02, 03, 06, 08, 10, 11, 13, 14, 15 (two), 18, 19 (t
 
 ## 6. SFX-U38
 
-Feasible now: the roadmap gives it no gate, no product input and no Operator decision. The [kit](SFX_USABILITY_ROUND_0_KIT.md) is ready. Not possible for an agent: recruiting and running sessions with five real people, and sharing the prototype, which only its owner can open. Status stays `NOT_RUN`.
+Feasible now: the roadmap gives it no gate, no product input and no Operator decision. The [kit](SFX_USABILITY_ROUND_0_KIT.md) is ready. Round 0 was run on 2026-12-29 with independent sessions, `SIMULATED` ([OD-SFX-26](operator_decisions/OD-SFX-26.md)); see the [round 0 report](SFX_USABILITY_ROUND_0_REPORT.md).
 
 ## 7. Remaining actions, in order
 
@@ -120,9 +120,9 @@ Feasible now: the roadmap gives it no gate, no product input and no Operator dec
 |---|---|---|---|
 | 1 | Merge pull request #1890 (delivery specification) | Operator | done: `4799f06e65ea1eb9160fcd742221b81babe786db` |
 | 2 | Answer the decision package, at least group A | Operator | done 2026-12-13: groups A and B, OD-SFX-R2-03, OD-SFX-R2-04 |
-| 3 | PF-4: locate, verify and restrict the GEN set | Operator | now |
-| 4 | PF-3: walkthrough and record | Operator | now |
-| 5 | SFX-U38: appoint moderator and note-taker, recruit, share the prototype, run | Operator with real participants | now; not an entry condition |
+| 3 | PF-4: locate, verify and restrict the GEN set | Operator | done 2026-12-27: [OD-SFX-23](operator_decisions/OD-SFX-23.md) (section 4) |
+| 4 | PF-3: walkthrough and record | independent sessions (OD-SFX-26) | done 2026-12-30 by walkthrough 4, `SIMULATED` (section 3) |
+| 5 | SFX-U38: round 0 with independent sessions (`SIMULATED`, OD-SFX-26) | Campaign session | run 2026-12-29; not an entry condition |
 | 6 | Publish `FREEZE_CERTIFICATION_SHA` and close ARCH-FREEZE | ARCH-FREEZE, Operator | external |
 | 7 | Re-pin the inventory at that SHA | SFX session | after the SHA of row 6 exists |
 | 8 | Evaluate and record GATE-SFX-ENTRY | Gate authority | after 2, 3, 4, 6, 7 |

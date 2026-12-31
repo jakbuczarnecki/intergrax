@@ -194,3 +194,73 @@ The `--json` field list for `gh pr view 866` is reconstructed from the fields vi
 | EDER populated | MET |
 
 Reviewer note: git commands, digest recomputation and test runs are out of review scope; the reviewer checks the diff and cited files only.
+
+## 10. M3 `af686cd497310f2133eae49caac86428a2a77546`: certification by equivalence (AFS-W7-02-P411, 2026-12-29)
+
+Sections 1 to 9 are history for earlier M3 candidates. Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W7-02; contract C-RUN allows "actual tested SHA or independently confirmed scoped equivalence under 1.8a"). M3 is delegate-pinned and not Operator-ratified. Reviewer: AI agent session `local_2e2df04f-45b2-4ee3-8bba-79fe950ca07e`; it produced none of the runs below except the local run of 10.3, which is its own and is not reviewed by anyone else.
+
+### 10.1 Verdict
+
+**AFS-W7-02 at M3: MET by scoped equivalence under section 1.8a rule 2, with the limits of 10.6.** No full CI run, workflow dispatch or job rerun was made. No source run is relabelled: each result keeps its own SHA. This verdict says nothing about AFS-W6-13 (NOT MET, see its table), `ARCH_FROZEN` or `CLOSED`.
+
+### 10.2 Inputs compared with git
+
+| Comparison | Result |
+| --- | --- |
+| `924360fe` to M3 | 24 files, all under `docs/` |
+| `7f6de042` to M3, `6c0f71a0` to M3 | no file outside `docs/` |
+| M3 to `5f0d22e1` (head of the L3 replay) | no file outside `docs/` |
+
+So source, tests, scripts, workflows, `pyproject.toml` and `uv.lock` are identical; the only differing inputs are documents, and only a test or gate that reads one of them needs verification (section 1.8a rule 2).
+
+### 10.3 Document-reading tests at exactly M3
+
+- Earlier local run at `af686cd4`, recorded in [AFS_W4_04_FCS_G9_RECORD](../AFS_W4_04_FCS_G9_RECORD.md): 27 files, 2461 nodes, union of green runs 2458 passed, 3 skipped, 0 failed (its JUnit files were read by this review). Its run A had three red `test_w402_01` nodes under the default temporary root (DF-263).
+- This review derived the reading set statically (test files that name a changed document directly or through an import; then the `glob`, `rglob`, `os.walk` and `git ls-files` calls of the matched modules). Ten files were in neither run: they are listed with their result below. The only Markdown walker found (`tests/unit/docs/test_architecture_residual_guards.py`) walks `docs/project/architecture` and `docs/project/capabilities`, which did not change.
+- Run of the ten files: clean detached worktree at M3, `uv run pytest <files> -q --basetemp=<short path> --junitxml=m3.xml`, under `igx_bounded.py`, no xdist. Result: **388 passed, 0 failed, 0 errors, 0 skipped**, exit 0 (`m3.xml` sha256 `a21ef8590fc26b35f4a52e2428637f995705ada732e2b6c4ddefae03eb58c0f6`, under `.tmp/proof/w7-02-g9/`, not tracked). Two earlier attempts ran no test: the admission gate refused at 2.0 GiB free RAM, then an option passed by this review (`-p no:cacheprovider`) stopped pytest at configuration.
+
+| File | Result |
+| --- | --- |
+| `tests/qualification/ent_audit_x/unit/test_baseline_promotion_iiac.py` | 36 passed |
+| `tests/qualification/ent_audit_x/unit/test_formal_closure_preflight_gates.py` | 61 passed |
+| `tests/qualification/ent_audit_x/unit/test_od_ent_02_verifiers.py` | 26 passed |
+| `tests/qualification/ent_audit_x/unit/test_wd_changed_since_default_deny.py` | 19 passed |
+| `tests/qualification/enterprise_campaign/s3_09/test_ecs_s3_09_a5_006_gate_files.py` | 8 passed |
+| `tests/qualification/enterprise_campaign/s5_25/test_ecs_s5_25_corrected_probes.py` | 7 passed |
+| `tests/unit/governance/test_package_b_binding.py` | 207 passed |
+| `tests/unit/governance/test_package_b_runs.py` | 16 passed |
+| `tests/unit/governance/test_publish_delegation.py` | 5 passed |
+| `tests/unit/qualification/test_ecap_w5_09_revision.py` | 3 passed |
+
+- CI script gates of `unit-tests.yml`: none of the scripts it calls directly names a changed document. `boundary-gates`, `held-path-freeze`, `arch-freeze-manifest-drift`, `enterprise-debt-register` and `ent-audit-nightly` check runs on M3 read success.
+
+### 10.4 Levels
+
+| Level | Evidence | Stands for M3 because |
+| --- | --- | --- |
+| L1 (ladder and clean pin) | SHA ladder and OD-AF-107; detached clean checkout of 10.3 | read at M3 |
+| L2 (governance gates) | gate jobs of full run 52233897973 (`924360fe`); governance-fast run 52175547677 (`7f6de042`) | non-documentation inputs identical; document readers verified in 10.3. Run 52175547677 is not relied on for documents (DF-261) |
+| L3 (certifying shards, EBH-7 replay) | full run 52233897973 (all non-skipped jobs success; governance-fast skipped there); L3 replay 52577791260 | full run: as above. Replay: run on M3 |
+| PT-B01 (dup_x, tenant_x, trace_x, R15 node) | run 52265229407 (`6c0f71a0`), success | non-documentation inputs identical; its sources name no changed document for `dup_x` and `roadmap_replay_x` |
+
+The level names L1 to L3 are not defined in a document; the mapping follows section 2 of this record.
+
+### 10.5 FRZ-AUD-10 and EDER
+
+- FRZ-AUD-10 **LIVE** (GET only, 2026-12-29): ruleset `Protect main` 20844442 `active` on `refs/heads/main`, `bypass_actors` empty, `current_user_can_bypass` `never`, rules deletion, non-fast-forward, pull request and required status checks `ci-smoke`, `governance-fast`, `governance-policy-pin`, `boundary-gates`; unchanged since 2026-12-16. Reading: [ruleset_protect_main.json](AFS_W7_02_M3_G9_evidence/ruleset_protect_main.json). `boundary-gates.yml` is on `main`; positive trial PR #866 is merged (`c84c6b07`). The negative trial (#2137) is taken from the earlier record and was not repeated.
+- EDER **populated**: `eder_freeze_counters.py --check` on the register and inventory as committed at M3: 1073 rows, 0 unassessed, but exit 1 (`UNDISPOSED` 1, partial 1: EDER-D-0569, closed after M3 by the register update of AFS-W6-11-P402). At `ba18033ad8`: exit 0, partial 0, `freeze_ready` true. AFS-W7-02 asks for a populated register; the final PARTIAL=0 belongs to AFS-W7-10 and is not claimed at M3.
+
+### 10.6 Limits
+
+- A scoped equivalence, not one certifying run on one SHA; the full run is at `924360fe`.
+- The reading set comes from static analysis; a reader that builds a document path at run time and is outside the walk calls inspected can be missed.
+- The local runs are on the Operator's Windows machine, not on CI. JUnit of the full run shards was not opened; job conclusions were read.
+- Full CI runs `tests/unit` and gates; `tests/qualification` suites outside PT-B01 and the replay are not part of this verdict.
+- Three PDC-X impact-map nodes and the prod_q ext4 probe are class OUT for this M3 (OD-AF-107): not PASS.
+- The reviewer is an AI agent of the same model family as earlier auditors; independence here means it produced neither the judged evidence nor the judged tables.
+
+## Superseding note on AFS-W6-13 (2026-12-30, AFS-W7-05-P445)
+
+The statement of section 10.1 that AFS-W6-13 is NOT MET is superseded by the later re-ruling of row 6 in the
+[AFS-W6-13 closure table](../w6_audits/AFS_W6_13_PREDECESSOR_CLOSURE_TABLE.md) `:141-158` (PR 2414): row 6
+CLOSED-with-residual, 10/10, an advisory ruling with the limits stated there. The text above is kept as written.

@@ -1,0 +1,4 @@
+product py files 47
++ intergrax/applications/_shared/host_tenant_refusal.py ('thirdparty', 'fastapi')
++ intergrax/tools/providers/database/handlers.py ('integration', 'intergrax.integrations.relational_store_execution_adapter')
++ intergrax/tools/providers/database/handlers.py ('integration', 'intergrax.integrations.relational_store_execution_adapter.RelationalStoreExecutionAdapter')

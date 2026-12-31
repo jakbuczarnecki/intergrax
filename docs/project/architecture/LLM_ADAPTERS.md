@@ -834,7 +834,7 @@ Detail: providers catalog satellite §Resilience & secrets; observability §Prom
 ## `LLMProfile` and Tier-3 wiring
 
 ```python
-from intergrax.llm_adapters.registry import LLMProfile, llm_profile_from_env
+from intergrax.llm_adapters.registry import LLMProfile, create_adapter, llm_profile_from_env
 from intergrax.llm_adapters.contracts.llm_provider import LLMProvider
 
 profile = LLMProfile(
@@ -845,7 +845,7 @@ profile = LLMProfile(
         "context_window_tokens": 128_000,
     },
 )
-llm = profile.create_adapter(secrets={"api_key": key})
+llm = create_adapter(profile, secrets={"api_key": key})
 ```
 
 ### Profile fields (M-LLM-X.4 - Done)

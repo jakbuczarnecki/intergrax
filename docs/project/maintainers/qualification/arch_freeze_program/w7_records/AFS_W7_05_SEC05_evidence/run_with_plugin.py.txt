@@ -1,0 +1,71 @@
+"""Run the P437 script (mode bodies) with the collection plugin imported first, and write its lists.
+
+Run from the repository root: python run_with_plugin.py <path to sec05_trace2.py> <output dir> <work dir>
+A normal collection loads diag_final_otel_support before the test module; the P437 script does not.
+The P437 script is executed unchanged. This is not a test run.
+"""
+
+import hashlib
+import importlib
+import json
+import platform
+import runpy
+import sys
+from pathlib import Path
+
+ROOT = Path.cwd().resolve()
+SCRIPT, OUT, WORK = (Path(value).resolve() for value in sys.argv[1:4])
+for entry in (".", "agents", "applications"):  # pythonpath of pyproject.toml
+    sys.path.insert(0, str(ROOT / entry))
+OUT.mkdir(parents=True, exist_ok=True)
+real_system = platform.system()
+importlib.import_module("tests.integration.runtime.diag_final_otel_support")
+
+
+def rel(filename: str) -> str | None:
+    try:
+        value = Path(filename).resolve().relative_to(ROOT).as_posix()
+    except (ValueError, OSError):
+        return None
+    return None if value.startswith((".venv", ".tmp/")) or not (ROOT / value).is_file() else value
+
+
+def loaded() -> set[str]:
+    files = (getattr(module, "__file__", None) for module in list(sys.modules.values()))
+    return {name for f in files if f and (name := rel(f))}
+
+
+at_collection = loaded()
+sys.argv = [str(SCRIPT), str(ROOT), str(WORK), "bodies"]
+namespace = runpy.run_path(str(SCRIPT), run_name="__main__")
+os_changed = namespace["CHANGED"]
+executed = sorted(name for name in namespace["executed"].copy() if (ROOT / name).is_file())
+after = loaded()
+
+
+def sha(name: str) -> str:
+    return hashlib.sha256((ROOT / name).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def write(filename: str, names: list[str]) -> None:
+    rows = "".join(f"{sha(n)}\t{n}\t{'yes' if n in at_collection else 'no'}\n" for n in names)
+    (OUT / filename).write_text("sha256_lf\tfile\tloaded_at_collection\n" + rows, encoding="utf-8", newline="\n")
+
+
+write("executed_files.tsv", executed)
+write("loaded_files.tsv", sorted(after))
+summary = {
+    "python": sys.version,
+    "sys_platform": sys.platform,
+    "platform_system_real": real_system,
+    "changed_36": os_changed,
+    "executed_total": len(executed),
+    "executed_intergrax": len([n for n in executed if n.startswith("intergrax/")]),
+    "loaded_total": len(after),
+    "loaded_intergrax": len([n for n in after if n.startswith("intergrax/")]),
+    "changed_executed": sorted(set(os_changed) & set(executed)),
+    "changed_loaded_at_collection": sorted(set(os_changed) & at_collection),
+    "changed_loaded_after_collection": sorted((set(os_changed) & after) - at_collection),
+}
+(OUT / "summary.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8", newline="\n")
+print(json.dumps({k: v for k, v in summary.items() if k != "changed_36"}, indent=1))

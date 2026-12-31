@@ -103,7 +103,7 @@ Each category defines a **small, stable contract** (Protocol or ABC). Providers 
 | **notification_channel** | `contracts/notification_channel.py` | Outbound alerts (HITL, escalation) | slack, teams, email_smtp, webhook, discord, twilio |
 | **secrets_store** | `contracts/secrets_store.py` | Tenant credentials, API keys | vault |
 | **graph_store** | `contracts/graph_store.py` | Agent memory graphs, dependencies | neo4j |
-| **interaction_surface** | `contracts/interaction_surface.py` | Inbound events → canonical Task | slack, teams, lab_json |
+| **conversation_channel** | `contracts/conversation_channel.py` | Near-real-time bidirectional chat | slack, teams, discord, telegram |
 | **collaboration_suite** | `contracts/collaboration_suite.py` | Mail, calendar, directory (MS365, Google) | ms365_graph, google_workspace |
 | **issue_tracker** | `contracts/issue_tracker.py` | Issues, sprints, comments | jira, azure_devops, github, linear |
 | **wiki_knowledge** | `contracts/wiki_knowledge.py` | Pages, spaces, search | confluence, notion, sharepoint |
@@ -150,11 +150,11 @@ Status legend: **Exists** = implemented elsewhere in Tier-0 today; **Catalog** =
 | `celery` | message_bus | **Done** | `providers/celery` - `create_celery_integration()` + `create_celery_worker_app()` |
 | `google_cse` | search_provider | **Done** | `providers/search_provider/google_cse` - `create_google_cse_integration()` |
 | `bing` | search_provider | **Done** | `providers/search_provider/bing` - `create_bing_integration()` |
-| `slack` | notification_channel + interaction_surface | **Done** (+ adopcja) | `providers/notification_channel/slack` - runtime wiring delegates here |
-| `teams` | notification_channel + interaction_surface | **Done** (+ adopcja) | `providers/notification_channel/teams` - runtime wiring delegates here |
+| `slack` | notification_channel + conversation_channel | **Done** (+ adopcja) | `providers/notification_channel/slack` - runtime wiring delegates here |
+| `teams` | notification_channel + conversation_channel | **Done** (+ adopcja) | `providers/notification_channel/teams` - runtime wiring delegates here |
 | `webhook` | notification_channel | **Done** (+ adopcja) | `providers/notification_channel/webhook` - generic HTTP outbound |
 | `log` | notification_channel | **Done** (+ adopcja) | `providers/notification_channel/log` - process log; lab profile default |
-| `lab_json` | interaction_surface | **Done** (+ adopcja) | `intergrax/runtime/interactions/adapters/lab_json_adapter.py` - laboratory JSON intake |
+| `lab_json` | none (runtime interaction adapter) | **Done** (+ adopcja) | `intergrax/runtime/interactions/adapters/lab_json_adapter.py` - laboratory JSON intake |
 | `rabbitmq` | message_bus | **Done** (+ adopcja) | `providers/rabbitmq` - runtime transport delegates here |
 
 #### P1 - Common enterprise stack
@@ -245,6 +245,7 @@ applications/legal_application/host/settings.py
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.registry.bootstrap import register_default_integrations
 from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.integrations.registry.factory import resolve_from_profile
 
 register_default_integrations()
 profile = IntegrationProfile(
@@ -252,8 +253,8 @@ profile = IntegrationProfile(
     relational_store="sqlite",
     options={"sqlite": {"data_dir": "build/lab"}},
 )
-cache = profile.resolve(IntegrationCategory.KEY_VALUE_CACHE)
-db = profile.resolve(IntegrationCategory.RELATIONAL_STORE)
+cache = resolve_from_profile(profile, IntegrationCategory.KEY_VALUE_CACHE)
+db = resolve_from_profile(profile, IntegrationCategory.RELATIONAL_STORE)
 ```
 
 Declarative YAML (Tier-3 / deployment only):

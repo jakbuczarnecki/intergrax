@@ -257,6 +257,7 @@ def _run_nexus_worker_attempt(
         production_mode=False,
         admit_root_governance_identity=lab_admitted_root_governance_identity_for_task,
         root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
+        host_tenant_id=identity.tenant_id,
     )
     task = Task(
         task_id=str(identity.task_id),
@@ -596,6 +597,7 @@ def test_inconsistent_payload_run_id_fails_closed() -> None:
         production_mode=False,
         admit_root_governance_identity=lab_admitted_root_governance_identity_for_task,
         root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
+        host_tenant_id=identity.tenant_id,
     )
     conflicting_run = mint_run_id()
     task = Task(
@@ -696,6 +698,7 @@ def test_queue_correlation_run_id_is_not_treated_as_canonical_conflict() -> None
         production_mode=False,
         admit_root_governance_identity=lab_admitted_root_governance_identity_for_task,
         root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
+        host_tenant_id=identity.tenant_id,
     )
     task = Task(
         task_id=str(identity.task_id),

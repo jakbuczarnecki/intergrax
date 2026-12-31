@@ -5,7 +5,7 @@
 **Document purpose:** an implementation-facing handoff, not a second master plan, WBS, ADR, requirements registry, or approval authority.
 **Prepared:** 2026-11-23; documentation baseline `origin/development@7c16d9b5488234475e80a2e758158decca5e5ac5`.
 **Design posture (HISTORICAL, as prepared; the source register of the roadmap set fixes what binds):** when prepared, R1 was binding except where the operator-adopted R2 architecture overlay in master plan §18 was explicit; proposed R2 contracts, individual ADR changes, delegated engineering grants, and formal entry gates retain their own approvals.
-**Delivery posture:** `DOCUMENTATION_HANDOFF_PREPARED`; `IMPLEMENTATION_AUTHORIZED = NO`; `SFX_PRE_IMPLEMENTATION_READY` is not declared by this document.
+**Delivery posture (HISTORICAL, as prepared; the current state is in the [progress register](../SCENARIO_FACTORY_PROGRESS_REGISTER.md)):** `DOCUMENTATION_HANDOFF_PREPARED`; `IMPLEMENTATION_AUTHORIZED = NO`; `SFX_PRE_IMPLEMENTATION_READY` is not declared by this document.
 
 > This document is background only, not a source of work: plan SFX product implementation from the entry point named above and follow the canonical source for every technical rule. If this handoff and the canonical source conflict, stop and resolve against the SFX roadmap set and its source register, ticket/ADR/OD and owning subsystem. Do not manufacture an approval or silently extend scope.
 

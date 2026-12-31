@@ -7,13 +7,12 @@ from __future__ import annotations
 import os
 import signal
 import subprocess
+import sys
+import time
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
-
-import sys
-
 from tests.qualification.prod_q._p0_certification import (
     _owned_process_group_id_for,
     _parse_sqlite_reproduction_tail,
@@ -22,8 +21,7 @@ from tests.qualification.prod_q._p0_certification import (
     build_tenant_isolation_audit,
     run_prod_q_bounded_subprocess,
 )
-from tests.qualification.prod_q._p0_types import ProdQFindingDisposition
-from tests.qualification.prod_q._p0_classification import classify_candidate, classification_by_candidate_id
+from tests.qualification.prod_q._p0_classification import classification_by_candidate_id, classify_candidate
 from tests.qualification.prod_q._p0_discovery import (
     _module_defines_symbol,
     raw_discovery_candidates,
@@ -38,10 +36,10 @@ from tests.qualification.prod_q._p0_integrity import (
     probe_mutated_owner_alters_reconciliation,
     probe_readiness_method_not_auto_auxiliary,
     probe_removed_classification_detected,
+    probe_unknown_indicator_classified_not_pq_f01,
     probe_unresolved_classification_role_explicit,
     probe_unresolved_composition_marks_incomplete,
     probe_unresolved_contract_marks_incomplete,
-    probe_unknown_indicator_classified_not_pq_f01,
 )
 from tests.qualification.prod_q._p0_ownership import (
     probe_alternate_contract_conflict_detected,
@@ -49,13 +47,14 @@ from tests.qualification.prod_q._p0_ownership import (
     probe_distinct_concerns_not_merged,
     probe_legal_port_providers_not_duplicate,
 )
-from tests.qualification.prod_q._p0_types import SqliteReproductionClassification
 from tests.qualification.prod_q._p0_types import (
     CandidateInventoryStatus,
     DiscoveryKind,
+    ProdQFindingDisposition,
     ProductionReadinessCandidate,
     ProductionReadinessEvidenceState,
     ProductionReadinessFamily,
+    SqliteReproductionClassification,
 )
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.qualification]
@@ -236,9 +235,7 @@ def test_prod_q_p0_int_d7_owned_pgid_is_popen_pid_without_getpgid_lookup(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     if sys.platform == "win32":
-        pytest.skip(
-            "POSIX-only: owned process-group ID is the Popen PID under start_new_session"
-        )
+        pytest.skip("POSIX-only: owned process-group ID is the Popen PID under start_new_session")
 
     def _getpgid_must_not_run(_pid: int) -> int:
         raise AssertionError("owned PGID must not depend on os.getpgid after parent exit race")
@@ -326,6 +323,10 @@ def test_prod_q_p0_int_d7_timeout_terminates_owned_child_after_parent_exits(
         if not child_pid_path.is_file():
             pytest.fail("child pid marker not written before parent exit")
         child_pid = int(child_pid_path.read_text(encoding="utf-8").strip())
+        # SIGKILL delivery is asynchronous: allow the child a bounded time to exit.
+        deadline = time.monotonic() + 2.0
+        while _process_still_running(child_pid) and time.monotonic() < deadline:
+            time.sleep(0.05)
         assert not _process_still_running(child_pid)
         assert _process_still_running(unrelated.pid)
     finally:

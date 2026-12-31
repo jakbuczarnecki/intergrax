@@ -277,6 +277,7 @@ def test_a5_worker_runtime_accepts_fake_port() -> None:
         checkpoint_store=fake,
         production_mode=False,
         admit_root_governance_identity=lab_admitted_root_governance_identity_for_task,
+        host_tenant_id="t1",
         root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
     )
     assert runtime.host_execution is not None
@@ -303,6 +304,7 @@ def test_a6_worker_bootstrap_contract_accepts_fake_port(tmp_path: Path) -> None:
         AgentRegistry(),
         checkpoint_store=fake,
         admit_root_governance_identity=lab_admitted_root_governance_identity_for_task,
+        host_tenant_id="t1",
         root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
         production_mode=False,
     )
@@ -319,6 +321,7 @@ def test_a6_worker_bootstrap_contract_accepts_fake_port(tmp_path: Path) -> None:
         agent_registry=AgentRegistry(),
         checkpoint_store=fake,
         admit_root_governance_identity=lab_admitted_root_governance_identity_for_task,
+        host_tenant_id="t1",
         root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
         task_always_eager=True,
         kv_store=SqliteDistributedKVStore(tmp_path / "kv.db"),

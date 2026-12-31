@@ -1,0 +1,3721 @@
+{
+ "run_id": 52758776104,
+ "qualification_sha": "af686cd497310f2133eae49caac86428a2a77546",
+ "workflow_head": "b0021e2d58961c157526b075bfadb3889dab6066",
+ "listed_files": 340,
+ "junit_xml": [
+  {
+   "artifact": "w7-final-m3-ent-audit-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_qualification_ent_audit_x.xml",
+   "bytes": 63745,
+   "sha256": "0cd963ec831778bd4a4d4619d995b36249813f73dedde25d0f1adfac1196807a"
+  },
+  {
+   "artifact": "w7-final-m3-qual-other-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_qualification_bg_01.xml",
+   "bytes": 3314,
+   "sha256": "fcc2ee81f948fdcdd0036081e2b81ecf336f5af2522fd83c3d072364512473c0"
+  },
+  {
+   "artifact": "w7-final-m3-qual-other-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_qualification_ce_01.xml",
+   "bytes": 3127,
+   "sha256": "6c46429c6cc2b88df9be9f92c1776afef4790ca35676034bd8a642394ce69405"
+  },
+  {
+   "artifact": "w7-final-m3-qual-other-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_qualification_ce_02.xml",
+   "bytes": 3029,
+   "sha256": "1c70726830417e778f75736278f3b064c86ae2c0a0152958ecf7b457e73b8a19"
+  },
+  {
+   "artifact": "w7-final-m3-qual-other-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_qualification_config_x.xml",
+   "bytes": 29073,
+   "sha256": "7f45726fd77745f616e5873bb232b9c53323033c7dfd2b4551d51d78852ec629"
+  },
+  {
+   "artifact": "w7-final-m3-qual-other-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_qualification_control_planes.xml",
+   "bytes": 14325,
+   "sha256": "6321c457ebb116300a91de3264b8fdb9e8309bfa5b14b88a1f02672eeea99538"
+  },
+  {
+   "artifact": "w7-final-m3-qual-other-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_qualification_ebh_6.xml",
+   "bytes": 41212,
+   "sha256": "8c106b23faabd250e8c02bc9483f2a0b51c8bd1f40d09e8e7b74f64ee8d23aae"
+  },
+  {
+   "artifact": "w7-final-m3-qual-other-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_qualification_ebh_7.xml",
+   "bytes": 14529,
+   "sha256": "0d6c2d4a5309f79aae67f839fcd95488d8d5133b226da9445363214e8c4805a7"
+  },
+  {
+   "artifact": "w7-final-m3-qual-other-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_qualification_enterprise_campaign.xml",
+   "bytes": 13796,
+   "sha256": "5a62acb9e1c92f1f7973ade47c54ccecf6779d3caf7eb073d319a6bbe602ad2a"
+  },
+  {
+   "artifact": "w7-final-m3-qual-other-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_qualification_governance.xml",
+   "bytes": 8956,
+   "sha256": "dd32c3c31099e7c09f4f1d5f3201ba3e47d10b878b6adb9db2b49196448875d1"
+  },
+  {
+   "artifact": "w7-final-m3-qual-other-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_qualification_harness_02.xml",
+   "bytes": 3056,
+   "sha256": "2591158961101d253f9c401d78a73bb371dc7a62f407a79fa3623c06abaedfa8"
+  },
+  {
+   "artifact": "w7-final-m3-qual-other-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_qualification_host_01.xml",
+   "bytes": 3246,
+   "sha256": "fa81121e2c7bd72c2ad44f59c288d996679c920d0fbc06ca4b11f618fbab9ab9"
+  },
+  {
+   "artifact": "w7-final-m3-qual-other-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_qualification_inspect_01.xml",
+   "bytes": 15036,
+   "sha256": "2a81273aea7baa29b6e3b0bdeb08d92cff8e52331645799b1928487802043f00"
+  },
+  {
+   "artifact": "w7-final-m3-qual-other-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_qualification_memory_behavior.xml",
+   "bytes": 1025,
+   "sha256": "4b4bc9628bff8535ee0909f09311436b11bf2ffbc1f4f1172bef314eab1cb94e"
+  },
+  {
+   "artifact": "w7-final-m3-qual-other-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_qualification_plug_03.xml",
+   "bytes": 3004,
+   "sha256": "3e9ecf2fecd7cecff63cc4fbe4d05e925bd9d2a51a44b632989ae9c6f837cc98"
+  },
+  {
+   "artifact": "w7-final-m3-qual-other-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_qualification_plug_04.xml",
+   "bytes": 852,
+   "sha256": "9ce7f975708644057792d82ac63c00efd8227950ed226f358036cb44be19aedf"
+  },
+  {
+   "artifact": "w7-final-m3-qual-other-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_qualification_qual_x.xml",
+   "bytes": 18363,
+   "sha256": "2ac6c418fc3f9573b17426d6fc8e14e673edd4fcdbbc5036b8bcfa2d1b46c1be"
+  },
+  {
+   "artifact": "w7-final-m3-qual-other-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_qualification_sched_01.xml",
+   "bytes": 577,
+   "sha256": "1eb211f92ffacd4391ff7ca80e7e0209be0e9466a926a05741de2ed852bdff91"
+  },
+  {
+   "artifact": "w7-final-m3-qual-other-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_qualification_session_01.xml",
+   "bytes": 4370,
+   "sha256": "bf56b76f224439fa3d83a26b0be8bdb9530b6b0eb914e25cc6169d93a547b3a0"
+  },
+  {
+   "artifact": "w7-final-m3-qual-other-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_qualification_state_x.xml",
+   "bytes": 128057,
+   "sha256": "7050ebdb7078954b16f6954f5a7087bf4559ce128eda190e2a629494a2797059"
+  },
+  {
+   "artifact": "w7-final-m3-qual-prod-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_qualification_compat_x.xml",
+   "bytes": 66900,
+   "sha256": "be08f982d5d6b69d05356406a924af51b53f41c034791f409e1cc17baae69672"
+  },
+  {
+   "artifact": "w7-final-m3-qual-prod-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_qualification_pdc_x.xml",
+   "bytes": 37499,
+   "sha256": "7c52d94485c620a2da9b242c84a187ac242d0e0cbea0b069bd7c400b4ab0d126"
+  },
+  {
+   "artifact": "w7-final-m3-qual-prod-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_qualification_prod_q.xml",
+   "bytes": 91209,
+   "sha256": "2fecca86bbea85a1de91bc2bb5e1ef305994424dfd4433610e981207270931c3"
+  },
+  {
+   "artifact": "w7-final-m3-replay-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_qualification_roadmap_replay_x.xml",
+   "bytes": 92935,
+   "sha256": "a3fe637932a685e82718d7dc316dd9c66e9662f4652378cf0a759f31946a68d5"
+  },
+  {
+   "artifact": "w7-final-m3-replay-freshness-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_qualification_roadmap_replay_x.xml",
+   "bytes": 3108,
+   "sha256": "1ee1c6efee1cd0501b500162c2cb234faff12149b5cc911d9c89229cbb0ec1ca"
+  },
+  {
+   "artifact": "w7-final-m3-rest-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "applications_local_workspace_application.xml",
+   "bytes": 4275,
+   "sha256": "49b2adb5cf9d7b947283786feb162c288d703f150de89e13f5609ca1a644f1cf"
+  },
+  {
+   "artifact": "w7-final-m3-rest-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_integration_agent_distribution.xml",
+   "bytes": 2274,
+   "sha256": "ae3bc088bcd1bba9a511b0bbc5ea66b86e09ee22b6bfb4c03dca3be5237b9db3"
+  },
+  {
+   "artifact": "w7-final-m3-rest-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_integration_eval.xml",
+   "bytes": 514,
+   "sha256": "974c14c38d6f8ba233de3a645f3cebbbcd72cd33f0622788f4de37e7207813ea"
+  },
+  {
+   "artifact": "w7-final-m3-rest-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_integration_rag.xml",
+   "bytes": 1704,
+   "sha256": "f84137c8aa06ad716c0569053d96fffa698507dcb66b337814e3a6d7cc9aac91"
+  },
+  {
+   "artifact": "w7-final-m3-rest-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_integration_runtime.xml",
+   "bytes": 6583,
+   "sha256": "ae822b92d19e0be50ccbde983105476fb88d78853d21b3c403d79ace743044e9"
+  },
+  {
+   "artifact": "w7-final-m3-rest-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_unit_agent_distribution.xml",
+   "bytes": 2516,
+   "sha256": "8c7e467eb7a7ac58c56734afbf59b882b70097dc62a76e58724f7de134d1f0fe"
+  },
+  {
+   "artifact": "w7-final-m3-rest-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_unit_agents.xml",
+   "bytes": 1020,
+   "sha256": "b093ef759a0653d20f5b9b5e4847c9dd1d412c22ec87c11fd0bb112f730bbee2"
+  },
+  {
+   "artifact": "w7-final-m3-rest-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_unit_applications.xml",
+   "bytes": 23206,
+   "sha256": "339c4f31186740f3a5aefa94e1e7f6d6d53184c6af269bf024a950951b3fa202"
+  },
+  {
+   "artifact": "w7-final-m3-rest-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_unit_architecture.xml",
+   "bytes": 966,
+   "sha256": "0434622001ecf4762a7cffeb9738ea3bc9c985196ad142f8ed97eac020c2144b"
+  },
+  {
+   "artifact": "w7-final-m3-rest-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_unit_core.xml",
+   "bytes": 17386,
+   "sha256": "35f50a8574b9967f9d169c89e4cdf5161ffd10dddce6d158bcdc9f71cecad8ef"
+  },
+  {
+   "artifact": "w7-final-m3-rest-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_unit_eval.xml",
+   "bytes": 580,
+   "sha256": "e5bd55874208f7b0ad02ee924af96301a462805d989b27718e51039c21fad5b6"
+  },
+  {
+   "artifact": "w7-final-m3-rest-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_unit_hosting.xml",
+   "bytes": 1588,
+   "sha256": "a7bd98c94394b57c7c406eed4082f4a2c67c8fe64d9cb1a938ae95a34546e617"
+  },
+  {
+   "artifact": "w7-final-m3-rest-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_unit_integrations.xml",
+   "bytes": 3810,
+   "sha256": "79ddb668fa895de8955870817df517c7a4ec3b62362d2eda24cc531c7c2eaa61"
+  },
+  {
+   "artifact": "w7-final-m3-rest-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_unit_queueing.xml",
+   "bytes": 36577,
+   "sha256": "475c0c53ef949e9b0f31a882c997dd0e57200a6f139be437f3cfb3cfe3748926"
+  },
+  {
+   "artifact": "w7-final-m3-rest-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_unit_rag.xml",
+   "bytes": 2697,
+   "sha256": "45c4d2c83930616a18b2d878ba3f557a6d29e88eb81e5b85ee9a35d1aaae7c75"
+  },
+  {
+   "artifact": "w7-final-m3-rest-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_unit_runtime.xml",
+   "bytes": 30510,
+   "sha256": "627245a34ed26a889deb646d95480ae399837500ec7911bf2c7518bf360bf4bc"
+  },
+  {
+   "artifact": "w7-final-m3-rest-af686cd497310f2133eae49caac86428a2a77546",
+   "file": "tests_unit_tools.xml",
+   "bytes": 4204,
+   "sha256": "fd57c7b97b1fa22882c390b70efb30e28aa94a76ecb15b8383a066021c75b225"
+  }
+ ],
+ "non_passing": [
+  {
+   "shard": "qual-prod",
+   "file": "tests/qualification/compat_x/test_ec04_compat_exact_delta_negative_controls.py",
+   "node": "test_ec04_fixture_matches_ec03_exact_accepted_membership",
+   "outcome": "failed"
+  },
+  {
+   "shard": "qual-prod",
+   "file": "tests/qualification/pdc_x/p6_impact/test_p6_impact_map_coverage.py",
+   "node": "test_every_pdc_touched_product_module_maps_to_at_least_one_check",
+   "outcome": "failed"
+  },
+  {
+   "shard": "qual-prod",
+   "file": "tests/qualification/pdc_x/p6_impact/test_p6_impact_tier3_root_rule.py",
+   "node": "test_synthetic_mcp_rc_range_leaves_no_pdc_touched_product_module_unmapped",
+   "outcome": "failed"
+  },
+  {
+   "shard": "qual-prod",
+   "file": "tests/qualification/pdc_x/xd/test_xd_12_evol_ent_audit.py",
+   "node": "test_xd12_every_pdc_touched_product_module_maps_to_a_domain_check",
+   "outcome": "failed"
+  },
+  {
+   "shard": "qual-prod",
+   "file": "tests/qualification/prod_q/test_prod_q_r1_r7_q_od_r2_03_single_node_production_profile_v1_gate.py",
+   "node": "test_od_r2_03_profile_02_ext4_probe_not_target_verified_off_linux",
+   "outcome": "failed"
+  }
+ ],
+ "files": {
+  "applications/local_workspace_application/tests/host/test_lkw_host_indexing_governance_wiring.py": {
+   "shard": "rest",
+   "tests": 4,
+   "passed": 4,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 8.777,
+   "skip_reasons": {}
+  },
+  "applications/local_workspace_application/tests/host/test_lkw_indexing_operation_profile.py": {
+   "shard": "rest",
+   "tests": 16,
+   "passed": 16,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.018,
+   "skip_reasons": {}
+  },
+  "tests/integration/agent_distribution/test_ac6_trust_lifecycle_e2e.py": {
+   "shard": "rest",
+   "tests": 8,
+   "passed": 8,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.078,
+   "skip_reasons": {}
+  },
+  "tests/integration/agent_distribution/test_enterprise_projection_rehydration_e2e.py": {
+   "shard": "rest",
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 5.658,
+   "skip_reasons": {}
+  },
+  "tests/integration/eval/test_nexus_eval_runner.py": {
+   "shard": "rest",
+   "tests": 2,
+   "passed": 2,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.74,
+   "skip_reasons": {}
+  },
+  "tests/integration/rag/test_graph_reingest_qualification.py": {
+   "shard": "rest",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.073,
+   "skip_reasons": {}
+  },
+  "tests/integration/rag/test_same_source_reingest_serialization.py": {
+   "shard": "rest",
+   "tests": 5,
+   "passed": 5,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.024,
+   "skip_reasons": {}
+  },
+  "tests/integration/rag/vectorstore/test_chroma_live_qualification.py": {
+   "shard": "rest",
+   "tests": 1,
+   "passed": 0,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 1,
+   "time_s": 0.001,
+   "skip_reasons": {
+    "set INTERGRAX_RUN_CHROMA_LIVE=1 to run the Chroma live qualification": 1
+   }
+  },
+  "tests/integration/runtime/sandbox/reference_substrate/test_reference_physical_egress_qualification.py": {
+   "shard": "rest",
+   "tests": 12,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 11,
+   "time_s": 0.054,
+   "skip_reasons": {
+    "root/CAP_NET_ADMIN privilege required for network namespace qualification": 11
+   }
+  },
+  "tests/integration/runtime/test_sandbox_uaep.py": {
+   "shard": "rest",
+   "tests": 2,
+   "passed": 2,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.465,
+   "skip_reasons": {}
+  },
+  "tests/qualification/bg_01/test_bg_01_gates.py": {
+   "shard": "qual-other",
+   "tests": 20,
+   "passed": 20,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.303,
+   "skip_reasons": {}
+  },
+  "tests/qualification/bg_01/test_bg_01_qualification_batch.py": {
+   "shard": "qual-other",
+   "tests": 2,
+   "passed": 2,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.0,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ce_01/test_ce_01_gates.py": {
+   "shard": "qual-other",
+   "tests": 11,
+   "passed": 11,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 29.632,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ce_01/test_ce_01_model_call_site_inventory.py": {
+   "shard": "qual-other",
+   "tests": 5,
+   "passed": 5,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 7.618,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ce_01/test_ce_01_qualification_batch.py": {
+   "shard": "qual-other",
+   "tests": 4,
+   "passed": 4,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 43.493,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ce_02/test_ce_02_gates.py": {
+   "shard": "qual-other",
+   "tests": 18,
+   "passed": 18,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.076,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ce_02/test_ce_02_qualification_batch.py": {
+   "shard": "qual-other",
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 7.279,
+   "skip_reasons": {}
+  },
+  "tests/qualification/compat_x/test_compat_x_ast_static_version_resolution.py": {
+   "shard": "qual-prod",
+   "tests": 7,
+   "passed": 7,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.035,
+   "skip_reasons": {}
+  },
+  "tests/qualification/compat_x/test_compat_x_deprecation_r5_p0_gates.py": {
+   "shard": "qual-prod",
+   "tests": 37,
+   "passed": 37,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 559.573,
+   "skip_reasons": {}
+  },
+  "tests/qualification/compat_x/test_compat_x_deprecation_r5_shim_reconciliation_pure.py": {
+   "shard": "qual-prod",
+   "tests": 5,
+   "passed": 5,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.0,
+   "skip_reasons": {}
+  },
+  "tests/qualification/compat_x/test_compat_x_event_evolution_ecs_s2_01_f1_skill_lifecycle_site.py": {
+   "shard": "qual-prod",
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 5.726,
+   "skip_reasons": {}
+  },
+  "tests/qualification/compat_x/test_compat_x_event_evolution_f35_security_audit_trail_site.py": {
+   "shard": "qual-prod",
+   "tests": 7,
+   "passed": 7,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 7.316,
+   "skip_reasons": {}
+  },
+  "tests/qualification/compat_x/test_compat_x_event_evolution_r3_p0_gates.py": {
+   "shard": "qual-prod",
+   "tests": 37,
+   "passed": 37,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.012,
+   "skip_reasons": {}
+  },
+  "tests/qualification/compat_x/test_compat_x_event_evolution_stage_lifecycle_site.py": {
+   "shard": "qual-prod",
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.549,
+   "skip_reasons": {}
+  },
+  "tests/qualification/compat_x/test_compat_x_extension_schema_gate.py": {
+   "shard": "qual-prod",
+   "tests": 15,
+   "passed": 15,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.919,
+   "skip_reasons": {}
+  },
+  "tests/qualification/compat_x/test_compat_x_inventory_gates.py": {
+   "shard": "qual-prod",
+   "tests": 35,
+   "passed": 35,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.011,
+   "skip_reasons": {}
+  },
+  "tests/qualification/compat_x/test_compat_x_persisted_memory_experience_families.py": {
+   "shard": "qual-prod",
+   "tests": 5,
+   "passed": 5,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 40.005,
+   "skip_reasons": {}
+  },
+  "tests/qualification/compat_x/test_compat_x_persisted_r2_final_gates.py": {
+   "shard": "qual-prod",
+   "tests": 14,
+   "passed": 14,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 6.199,
+   "skip_reasons": {}
+  },
+  "tests/qualification/compat_x/test_compat_x_persisted_r2_p0_gates.py": {
+   "shard": "qual-prod",
+   "tests": 31,
+   "passed": 31,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.35,
+   "skip_reasons": {}
+  },
+  "tests/qualification/compat_x/test_compat_x_persisted_r2_r1_gates.py": {
+   "shard": "qual-prod",
+   "tests": 8,
+   "passed": 8,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.03,
+   "skip_reasons": {}
+  },
+  "tests/qualification/compat_x/test_compat_x_persisted_r2_r1_r1_gates.py": {
+   "shard": "qual-prod",
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.037,
+   "skip_reasons": {}
+  },
+  "tests/qualification/compat_x/test_compat_x_persisted_r2_r2_gates.py": {
+   "shard": "qual-prod",
+   "tests": 2,
+   "passed": 2,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.0,
+   "skip_reasons": {}
+  },
+  "tests/qualification/compat_x/test_compat_x_persisted_r2_r2_r1_gates.py": {
+   "shard": "qual-prod",
+   "tests": 7,
+   "passed": 7,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.386,
+   "skip_reasons": {}
+  },
+  "tests/qualification/compat_x/test_compat_x_persisted_r2_r2_r1_r1_gates.py": {
+   "shard": "qual-prod",
+   "tests": 8,
+   "passed": 8,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 2.611,
+   "skip_reasons": {}
+  },
+  "tests/qualification/compat_x/test_compat_x_persisted_schema_reconciliation.py": {
+   "shard": "qual-prod",
+   "tests": 23,
+   "passed": 23,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 2.559,
+   "skip_reasons": {}
+  },
+  "tests/qualification/compat_x/test_compat_x_plugin_provider_r4_gates.py": {
+   "shard": "qual-prod",
+   "tests": 27,
+   "passed": 27,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 335.839,
+   "skip_reasons": {}
+  },
+  "tests/qualification/compat_x/test_compat_x_registry_state_determinism.py": {
+   "shard": "qual-prod",
+   "tests": 9,
+   "passed": 9,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.871,
+   "skip_reasons": {}
+  },
+  "tests/qualification/compat_x/test_compat_x_versioning_r1_gates.py": {
+   "shard": "qual-prod",
+   "tests": 32,
+   "passed": 32,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.015,
+   "skip_reasons": {}
+  },
+  "tests/qualification/compat_x/test_ec04_compat_exact_delta_negative_controls.py": {
+   "shard": "qual-prod",
+   "tests": 12,
+   "passed": 11,
+   "failed": 1,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.006,
+   "skip_reasons": {}
+  },
+  "tests/qualification/config_x/test_config_x_adversarial_cx_gates.py": {
+   "shard": "qual-other",
+   "tests": 12,
+   "passed": 12,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.563,
+   "skip_reasons": {}
+  },
+  "tests/qualification/config_x/test_config_x_fc3_vendor_slug_defaults.py": {
+   "shard": "qual-other",
+   "tests": 116,
+   "passed": 116,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 120.592,
+   "skip_reasons": {}
+  },
+  "tests/qualification/config_x/test_config_x_qualification_gates.py": {
+   "shard": "qual-other",
+   "tests": 19,
+   "passed": 19,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 2.316,
+   "skip_reasons": {}
+  },
+  "tests/qualification/config_x/test_config_x_r1_r1_provider_surface_gates.py": {
+   "shard": "qual-other",
+   "tests": 10,
+   "passed": 10,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.001,
+   "skip_reasons": {}
+  },
+  "tests/qualification/config_x/test_config_x_r1_r1_r1_semantic_constant_resolution.py": {
+   "shard": "qual-other",
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.002,
+   "skip_reasons": {}
+  },
+  "tests/qualification/config_x/test_config_x_r1_remediation_gates.py": {
+   "shard": "qual-other",
+   "tests": 12,
+   "passed": 12,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.049,
+   "skip_reasons": {}
+  },
+  "tests/qualification/config_x/test_config_x_runtime_ambient_env_gate.py": {
+   "shard": "qual-other",
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 3.427,
+   "skip_reasons": {}
+  },
+  "tests/qualification/control_planes/ctrl_x/test_ctrl_x_exact_proof_replay_execution.py": {
+   "shard": "qual-other",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 13.661,
+   "skip_reasons": {}
+  },
+  "tests/qualification/control_planes/ctrl_x/test_ctrl_x_proof_replay_gates.py": {
+   "shard": "qual-other",
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 7.203,
+   "skip_reasons": {}
+  },
+  "tests/qualification/control_planes/ctrl_x/test_ctrl_x_qualification_batch.py": {
+   "shard": "qual-other",
+   "tests": 5,
+   "passed": 5,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 7.098,
+   "skip_reasons": {}
+  },
+  "tests/qualification/control_planes/ctrl_x/test_ctrl_x_r1_evaluation_plane.py": {
+   "shard": "qual-other",
+   "tests": 8,
+   "passed": 8,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.002,
+   "skip_reasons": {}
+  },
+  "tests/qualification/control_planes/ctrl_x/test_ctrl_x_r1_security_composition.py": {
+   "shard": "qual-other",
+   "tests": 7,
+   "passed": 7,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.041,
+   "skip_reasons": {}
+  },
+  "tests/qualification/control_planes/ctrl_x/test_ctrl_x_r2_evaluation_plane.py": {
+   "shard": "qual-other",
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.001,
+   "skip_reasons": {}
+  },
+  "tests/qualification/control_planes/ctrl_x/test_ctrl_x_r2_middleware_composition.py": {
+   "shard": "qual-other",
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.025,
+   "skip_reasons": {}
+  },
+  "tests/qualification/control_planes/ctrl_x/test_ctrl_x_r2_security_baseline.py": {
+   "shard": "qual-other",
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.042,
+   "skip_reasons": {}
+  },
+  "tests/qualification/control_planes/ctrl_x/test_ctrl_x_r3_r2_tenant_scope_fail_closed.py": {
+   "shard": "qual-other",
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 4.126,
+   "skip_reasons": {}
+  },
+  "tests/qualification/control_planes/ctrl_x/test_ctrl_x_r3_typed_middleware_contracts.py": {
+   "shard": "qual-other",
+   "tests": 28,
+   "passed": 28,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 4.01,
+   "skip_reasons": {}
+  },
+  "tests/qualification/control_planes/ctrl_x/test_ctrl_x_typing_gates.py": {
+   "shard": "qual-other",
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 5.095,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ebh_6/test_ebh_6_aj_class_gates.py": {
+   "shard": "qual-other",
+   "tests": 139,
+   "passed": 139,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 43.454,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ebh_6/test_ebh_6_app_typ_e02_evidence_matrix.py": {
+   "shard": "qual-other",
+   "tests": 25,
+   "passed": 25,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.13,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ebh_6/test_ebh_6_b2_layer_closed_world_integrity.py": {
+   "shard": "qual-other",
+   "tests": 17,
+   "passed": 17,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.115,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ebh_6/test_ebh_6_b3_exit_gates.py": {
+   "shard": "qual-other",
+   "tests": 7,
+   "passed": 7,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.005,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ebh_6/test_ebh_6_contracts_typing_qualification.py": {
+   "shard": "qual-other",
+   "tests": 11,
+   "passed": 11,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.084,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ebh_6/test_ebh_6_e01_e02_audit_findings_evidence.py": {
+   "shard": "qual-other",
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.251,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ebh_6/test_ebh_6_hardcoding_register_integrity.py": {
+   "shard": "qual-other",
+   "tests": 8,
+   "passed": 8,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.001,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ebh_6/test_ebh_6_l3_and_family_evidence_integrity.py": {
+   "shard": "qual-other",
+   "tests": 11,
+   "passed": 11,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.026,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ebh_6/test_ebh_6_mechanical_exit_gates.py": {
+   "shard": "qual-other",
+   "tests": 8,
+   "passed": 8,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.088,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ebh_6/test_ebh_6_p03_exact_findings_reconciliation.py": {
+   "shard": "qual-other",
+   "tests": 9,
+   "passed": 9,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.173,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ebh_6/test_ebh_6_pre_cert_evidence_export.py": {
+   "shard": "qual-other",
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.007,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ebh_6/test_ebh_6_q2d2_dual_path.py": {
+   "shard": "qual-other",
+   "tests": 8,
+   "passed": 8,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.017,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ebh_6/test_ebh_6_scope_reconciliation_integrity.py": {
+   "shard": "qual-other",
+   "tests": 4,
+   "passed": 4,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.003,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ebh_6/test_ebh_6_t2_bundle_gate_integrity.py": {
+   "shard": "qual-other",
+   "tests": 10,
+   "passed": 10,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.001,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ebh_6/test_ebh_6_t2_evidence_bundles.py": {
+   "shard": "qual-other",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.001,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py": {
+   "shard": "qual-other",
+   "tests": 28,
+   "passed": 24,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 4,
+   "time_s": 51.571,
+   "skip_reasons": {
+    "async/governed_execution proofs run in tenant_platform_e2e module": 2,
+    "proof requires tmp_path — run in dedicated fixture test": 2
+   }
+  },
+  "tests/qualification/ebh_7/test_ebh_7_w7_cross_domain_behavioral_gates.py": {
+   "shard": "qual-other",
+   "tests": 37,
+   "passed": 33,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 4,
+   "time_s": 18.727,
+   "skip_reasons": {
+    "proof requires tmp_path": 4
+   }
+  },
+  "tests/qualification/ebh_7/test_ebh_7_w9_dossier_gates.py": {
+   "shard": "qual-other",
+   "tests": 2,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 1,
+   "time_s": 0.0,
+   "skip_reasons": {
+    "gitignored local proof staging (.tmp/) — absent in a clean checkout; not replayable evidence": 1
+   }
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_aud_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.004,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_bnd_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.777,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_bnd_02.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.958,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_bnd_03.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.047,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_cmp_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 10.298,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_cmp_02.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 57.077,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_cmp_03.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 10.282,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_ctl_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.927,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_ctr_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.821,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_ctr_02.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.802,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_ctr_03.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.802,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_debt_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.914,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_doc_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.887,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_doc_02.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.065,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_doc_03.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.871,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_dup_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 11.554,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_dup_02.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 11.589,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_dup_03.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 11.646,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_evol_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 66.909,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_evol_02.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 4.314,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_evol_03.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 6.077,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_exe_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.969,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_exe_02.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.965,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_exe_03.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.962,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_frz_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.934,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_gov_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.889,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_gov_02.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.881,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_gov_03.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.882,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_hrn_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.913,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_inv_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 32.084,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_inv_02.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.914,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_inv_03.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 3.385,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_obs_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.098,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_obs_02.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.101,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_obs_03.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 18.764,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_own_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 15.792,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_own_02.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 15.778,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_own_03.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 15.677,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_plg_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 3.47,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_plg_02.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 3.283,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_plg_03.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 3.287,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_prd_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 13.232,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_prd_02.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 12.17,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_prd_03.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.926,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_rec_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.978,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_rec_02.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 4.283,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_rec_03.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 4.2,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_reg_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.903,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_reg_02.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 32.667,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_reg_03.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 11.615,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_rel_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 2.462,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_rel_02.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.961,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_rel_03.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.91,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_sec_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 2.158,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_sec_02.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 2.116,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_sec_03.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.049,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_sta_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.907,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_sta_02.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.907,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_sta_03.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 4.056,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_ten_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 23.932,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_ten_02.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 11.639,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_ten_03.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.892,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_trc_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.931,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_typ_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 3.791,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_typ_02.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.821,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_typ_03.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.827,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_vbn_01.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.907,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_vbn_02.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 4.583,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_vbn_03.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 9.85,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_async.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 3.359,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_authority.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 3.392,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_config.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 9.795,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_credentials.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.897,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_cross_tenant.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 3.34,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_evidence.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 3.337,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_fail_closed.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 12.406,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_identity.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 11.59,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_propagation.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 11.502,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_provider.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.895,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_recovery.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 3.328,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_state.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 3.339,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_ten_trace.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 18.696,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_vbn_contract_leakage.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.821,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_vbn_core_hardcoding.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 4.567,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_vbn_inventory_drift.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.901,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_vbn_obs_ops_coupling.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.088,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_vbn_reachability.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 2.035,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_vbn_replaceability_matrix.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.901,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_vbn_shadow_selection.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 9.746,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_vbn_silent_fallback.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.915,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/acceptance/test_ent_a_vbn_sqlite_effective.py": {
+   "shard": "ent-audit",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.087,
+   "skip_reasons": {}
+  },
+  "tests/qualification/ent_audit_x/integration/test_audit_launchers_cross_platform.py": {
+   "shard": "ent-audit",
+   "tests": 18,
+   "passed": 16,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 2,
+   "time_s": 1.121,
+   "skip_reasons": {
+    "C4-E #1 Windows BAT": 1,
+    "C4-E #5 Windows BAT FREEZE": 1
+   }
+  },
+  "tests/qualification/ent_audit_x/integration/test_semantic_gate_execution.py": {
+   "shard": "ent-audit",
+   "tests": 92,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 91,
+   "time_s": 0.046,
+   "skip_reasons": {
+    "full manifest gate matrix requires ENT_AUDIT_X_GATE_MATRIX=1": 91
+   }
+  },
+  "tests/qualification/ent_audit_x/l3/test_l3_freeze_real_85.py": {
+   "shard": "ent-audit",
+   "tests": 4,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 3,
+   "time_s": 0.047,
+   "skip_reasons": {
+    "Set ENT_AUDIT_RUN_L3_FREEZE=1 for certifying FREEZE full manifest (long-running)": 2,
+    "Production FREEZE requires OD-ENT-01; do not treat lab fixture as production": 1
+   }
+  },
+  "tests/qualification/ent_audit_x/l3/test_l3_full_real_85.py": {
+   "shard": "ent-audit",
+   "tests": 3,
+   "passed": 2,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 1,
+   "time_s": 0.046,
+   "skip_reasons": {
+    "Set ENT_AUDIT_RUN_L3_FULL=1 for certifying FULL manifest via public CLI (long-running)": 1
+   }
+  },
+  "tests/qualification/ent_audit_x/l3/test_l3_qual_wave.py": {
+   "shard": "ent-audit",
+   "tests": 6,
+   "passed": 5,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 1,
+   "time_s": 2.808,
+   "skip_reasons": {
+    "Full pre-qual orchestrator run requires ENT_AUDIT_RUN_PREQUAL=1": 1
+   }
+  },
+  "tests/qualification/enterprise_campaign/s5_27/test_ecs_s5_27_campaign_b_closure.py": {
+   "shard": "qual-other",
+   "tests": 77,
+   "passed": 77,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.669,
+   "skip_reasons": {}
+  },
+  "tests/qualification/governance/gr11/test_gr11_plugin_enterprise_certification.py": {
+   "shard": "qual-other",
+   "tests": 29,
+   "passed": 29,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 12.671,
+   "skip_reasons": {}
+  },
+  "tests/qualification/governance/strategy/test_gr10_r6_r1_inference_evidence_composition_qualification.py": {
+   "shard": "qual-other",
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.002,
+   "skip_reasons": {}
+  },
+  "tests/qualification/governance/test_governance_e2e_authorization.py": {
+   "shard": "qual-other",
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.003,
+   "skip_reasons": {}
+  },
+  "tests/qualification/governance/test_governance_e2e_decision.py": {
+   "shard": "qual-other",
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.004,
+   "skip_reasons": {}
+  },
+  "tests/qualification/governance/test_governance_e2e_evidence_diagnostics.py": {
+   "shard": "qual-other",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.001,
+   "skip_reasons": {}
+  },
+  "tests/qualification/governance/test_governance_e2e_fail_closed.py": {
+   "shard": "qual-other",
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.0,
+   "skip_reasons": {}
+  },
+  "tests/qualification/governance/test_governance_e2e_pluginability.py": {
+   "shard": "qual-other",
+   "tests": 2,
+   "passed": 2,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.001,
+   "skip_reasons": {}
+  },
+  "tests/qualification/harness_02/test_harness_02_gates.py": {
+   "shard": "qual-other",
+   "tests": 18,
+   "passed": 18,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.753,
+   "skip_reasons": {}
+  },
+  "tests/qualification/host_01/test_host_01_gates.py": {
+   "shard": "qual-other",
+   "tests": 14,
+   "passed": 14,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 2.602,
+   "skip_reasons": {}
+  },
+  "tests/qualification/host_01/test_host_01_qualification_batch.py": {
+   "shard": "qual-other",
+   "tests": 2,
+   "passed": 2,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.0,
+   "skip_reasons": {}
+  },
+  "tests/qualification/host_01/test_host_01_threaded_adapter_import_detector.py": {
+   "shard": "qual-other",
+   "tests": 4,
+   "passed": 4,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.0,
+   "skip_reasons": {}
+  },
+  "tests/qualification/inspect_01/test_inspect_01_rq_enterprise_requalification.py": {
+   "shard": "qual-other",
+   "tests": 10,
+   "passed": 10,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.087,
+   "skip_reasons": {}
+  },
+  "tests/qualification/inspect_01/test_inspect_01a_contract_integrity.py": {
+   "shard": "qual-other",
+   "tests": 2,
+   "passed": 2,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.004,
+   "skip_reasons": {}
+  },
+  "tests/qualification/inspect_01/test_inspect_01a_federation.py": {
+   "shard": "qual-other",
+   "tests": 9,
+   "passed": 9,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.003,
+   "skip_reasons": {}
+  },
+  "tests/qualification/inspect_01/test_inspect_01a_qualification_batch.py": {
+   "shard": "qual-other",
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.0,
+   "skip_reasons": {}
+  },
+  "tests/qualification/inspect_01/test_inspect_01a_safety.py": {
+   "shard": "qual-other",
+   "tests": 2,
+   "passed": 2,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.001,
+   "skip_reasons": {}
+  },
+  "tests/qualification/inspect_01/test_inspect_01b_c1_governance_integrity.py": {
+   "shard": "qual-other",
+   "tests": 16,
+   "passed": 16,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.001,
+   "skip_reasons": {}
+  },
+  "tests/qualification/inspect_01/test_inspect_01b_core_domains.py": {
+   "shard": "qual-other",
+   "tests": 18,
+   "passed": 18,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.006,
+   "skip_reasons": {}
+  },
+  "tests/qualification/inspect_01/test_inspect_01b_qualification_batch.py": {
+   "shard": "qual-other",
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.0,
+   "skip_reasons": {}
+  },
+  "tests/qualification/inspect_01/test_inspect_01c_extended_domains.py": {
+   "shard": "qual-other",
+   "tests": 34,
+   "passed": 34,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.02,
+   "skip_reasons": {}
+  },
+  "tests/qualification/memory_behavior/test_mem_final_audit_6_security_behavior.py": {
+   "shard": "qual-other",
+   "tests": 5,
+   "passed": 5,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.045,
+   "skip_reasons": {}
+  },
+  "tests/qualification/pdc_x/d4/test_xd05_drain_background_work.py": {
+   "shard": "qual-prod",
+   "tests": 2,
+   "passed": 2,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.745,
+   "skip_reasons": {}
+  },
+  "tests/qualification/pdc_x/p6_impact/test_p6_impact_map_coverage.py": {
+   "shard": "qual-prod",
+   "tests": 47,
+   "passed": 46,
+   "failed": 1,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.274,
+   "skip_reasons": {}
+  },
+  "tests/qualification/pdc_x/p6_impact/test_p6_impact_tier3_root_rule.py": {
+   "shard": "qual-prod",
+   "tests": 16,
+   "passed": 15,
+   "failed": 1,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.933,
+   "skip_reasons": {}
+  },
+  "tests/qualification/pdc_x/xd/test_xd_05_host_background.py": {
+   "shard": "qual-prod",
+   "tests": 4,
+   "passed": 4,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 3.069,
+   "skip_reasons": {}
+  },
+  "tests/qualification/pdc_x/xd/test_xd_12_evol_ent_audit.py": {
+   "shard": "qual-prod",
+   "tests": 3,
+   "passed": 2,
+   "failed": 1,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.415,
+   "skip_reasons": {}
+  },
+  "tests/qualification/plug_03/test_plug_03_gates.py": {
+   "shard": "qual-other",
+   "tests": 14,
+   "passed": 14,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.292,
+   "skip_reasons": {}
+  },
+  "tests/qualification/plug_03/test_plug_03_qualification_batch.py": {
+   "shard": "qual-other",
+   "tests": 4,
+   "passed": 4,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 20.88,
+   "skip_reasons": {}
+  },
+  "tests/qualification/plug_04/test_plug_04_gates.py": {
+   "shard": "qual-other",
+   "tests": 4,
+   "passed": 4,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 4.023,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_afs_prd05_ig_f01_http_reentry_dispatch_denied.py": {
+   "shard": "qual-prod",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 5.115,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_afs_prd05_s2b_same_process_strict_reopen_after_close.py": {
+   "shard": "qual-prod",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.151,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_ec05_strict_identity_agreement.py": {
+   "shard": "qual-prod",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.652,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_ec06_strict_post_run_governance_http_smoke.py": {
+   "shard": "qual-prod",
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.266,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_ec06_strict_post_run_governance_nexus_loop.py": {
+   "shard": "qual-prod",
+   "tests": 11,
+   "passed": 11,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 2.322,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_ec06_strict_post_run_governance_uaep_path.py": {
+   "shard": "qual-prod",
+   "tests": 8,
+   "passed": 8,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.288,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_ecs_s1_11_governance_input_limits.py": {
+   "shard": "qual-prod",
+   "tests": 12,
+   "passed": 12,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.259,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_p0_current_head.py": {
+   "shard": "qual-prod",
+   "tests": 7,
+   "passed": 7,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 30.933,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_p0_factory_ast_evidence.py": {
+   "shard": "qual-prod",
+   "tests": 20,
+   "passed": 20,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.322,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_p0_fast.py": {
+   "shard": "qual-prod",
+   "tests": 7,
+   "passed": 7,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.616,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_p0_integrity.py": {
+   "shard": "qual-prod",
+   "tests": 37,
+   "passed": 37,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 7.153,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_p0_r1_r1_r1_gate.py": {
+   "shard": "qual-prod",
+   "tests": 4,
+   "passed": 4,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.002,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_p0_r1_r1_r1_r1_gate.py": {
+   "shard": "qual-prod",
+   "tests": 19,
+   "passed": 19,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.282,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_p0_r1_r1_r1_r1_r1_gate.py": {
+   "shard": "qual-prod",
+   "tests": 23,
+   "passed": 23,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.38,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_p0_r1_r1_r1_r1_r1_r1_gate.py": {
+   "shard": "qual-prod",
+   "tests": 18,
+   "passed": 18,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.238,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_p2_r2_research_hosting_strict_reachability.py": {
+   "shard": "qual-prod",
+   "tests": 9,
+   "passed": 9,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.088,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_durable_seal_store.py": {
+   "shard": "qual-prod",
+   "tests": 14,
+   "passed": 14,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.27,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_h09_routability_recovery_regression.py": {
+   "shard": "qual-prod",
+   "tests": 5,
+   "passed": 5,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.027,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_r7_q_c_dim10_asgi_runtime_identity_continuity_gate.py": {
+   "shard": "qual-prod",
+   "tests": 11,
+   "passed": 11,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 3.675,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_r7_q_c_dim11_strict_graph_reachability.py": {
+   "shard": "qual-prod",
+   "tests": 7,
+   "passed": 7,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.3,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_r7_q_c_dim13_strict_process_restart_recovery_gate.py": {
+   "shard": "qual-prod",
+   "tests": 5,
+   "passed": 5,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.107,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_r7_q_c_dim14_stale_physical_unit_fail_closed_gate.py": {
+   "shard": "qual-prod",
+   "tests": 7,
+   "passed": 7,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.354,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_r7_q_c_dim15_integrated_execution_admission_gate.py": {
+   "shard": "qual-prod",
+   "tests": 8,
+   "passed": 8,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 2.703,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_r7_q_c_dim16_strict_shutdown_lifecycle_gate.py": {
+   "shard": "qual-prod",
+   "tests": 18,
+   "passed": 18,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 5.613,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_r7_q_c_dim2_dim3_artifact_digest_and_serving_attestation.py": {
+   "shard": "qual-prod",
+   "tests": 9,
+   "passed": 9,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.746,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_r7_q_c_dim7_integrated_adversarial_gate.py": {
+   "shard": "qual-prod",
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.661,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_r7_q_c_dim8_cross_tenant_integrated_gate.py": {
+   "shard": "qual-prod",
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.309,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_r7_q_c_dim9_integrated_readiness_failure_gate.py": {
+   "shard": "qual-prod",
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.611,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_r7_q_c_package_b_operator_production_profiles_gate.py": {
+   "shard": "qual-prod",
+   "tests": 11,
+   "passed": 11,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.415,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_r7_q_env1_strict_production_import_cycle.py": {
+   "shard": "qual-prod",
+   "tests": 5,
+   "passed": 5,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 8.088,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_r7_q_od_r2_03_docker_compose_local_qualification_gate.py": {
+   "shard": "qual-prod",
+   "tests": 5,
+   "passed": 5,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 2.368,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_r7_q_od_r2_03_single_node_production_profile_v1_gate.py": {
+   "shard": "qual-prod",
+   "tests": 34,
+   "passed": 33,
+   "failed": 1,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.478,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_r7_q_p1_strict_production_reachability.py": {
+   "shard": "qual-prod",
+   "tests": 27,
+   "passed": 27,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.508,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_r7_q_p2_c_http_execution_admission.py": {
+   "shard": "qual-prod",
+   "tests": 7,
+   "passed": 7,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 2.927,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_r7_q_p2_c_package_closure_regression.py": {
+   "shard": "qual-prod",
+   "tests": 5,
+   "passed": 5,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.002,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_r7_q_p2_strict_production_integrated_e2e.py": {
+   "shard": "qual-prod",
+   "tests": 16,
+   "passed": 16,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 33.407,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_r7_q_p3_a2_http_caller_auth.py": {
+   "shard": "qual-prod",
+   "tests": 10,
+   "passed": 10,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 3.147,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_r7_q_p3_a_cross_tenant_strict.py": {
+   "shard": "qual-prod",
+   "tests": 4,
+   "passed": 4,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.059,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_r7_q_p3_f_strict_repeat_dispatch_negative.py": {
+   "shard": "qual-prod",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.032,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_r7_q_p3_integration_gate.py": {
+   "shard": "qual-prod",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.236,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_r7_q_package_b_strict_serving_wiring_gate.py": {
+   "shard": "qual-prod",
+   "tests": 23,
+   "passed": 23,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.103,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_r7_q_strict_external_work_roster_projection_gate.py": {
+   "shard": "qual-prod",
+   "tests": 8,
+   "passed": 8,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.017,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_r7_q_strict_external_work_roster_projection_materialization_gate.py": {
+   "shard": "qual-prod",
+   "tests": 8,
+   "passed": 8,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.03,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_strict_external_work_provider_qualification_config.py": {
+   "shard": "qual-prod",
+   "tests": 5,
+   "passed": 5,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.0,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_strict_http_follow_on_refusal.py": {
+   "shard": "qual-prod",
+   "tests": 1,
+   "passed": 1,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.454,
+   "skip_reasons": {}
+  },
+  "tests/qualification/prod_q/test_prod_q_r1_strict_http_invocation_identity_qualification.py": {
+   "shard": "qual-prod",
+   "tests": 42,
+   "passed": 42,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 12.544,
+   "skip_reasons": {}
+  },
+  "tests/qualification/qual_x/test_qual_x_final_invariant_coverage_catalog_integrity.py": {
+   "shard": "qual-other",
+   "tests": 8,
+   "passed": 8,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.04,
+   "skip_reasons": {}
+  },
+  "tests/qualification/qual_x/test_qual_x_final_r1_tenant_historical_regression_reconciliation.py": {
+   "shard": "qual-other",
+   "tests": 5,
+   "passed": 5,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 12.197,
+   "skip_reasons": {}
+  },
+  "tests/qualification/qual_x/test_qual_x_p2_negative_ingress_matrix.py": {
+   "shard": "qual-other",
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 19.549,
+   "skip_reasons": {}
+  },
+  "tests/qualification/qual_x/test_qual_x_p3_inventory_allowlist_recovery_integrity.py": {
+   "shard": "qual-other",
+   "tests": 21,
+   "passed": 21,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 39.344,
+   "skip_reasons": {}
+  },
+  "tests/qualification/qual_x/test_qual_x_p4_determinism_environment_classification_reproducibility.py": {
+   "shard": "qual-other",
+   "tests": 21,
+   "passed": 21,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.96,
+   "skip_reasons": {}
+  },
+  "tests/qualification/qual_x/test_qual_x_p5_freeze_qualification_suite_assembly.py": {
+   "shard": "qual-other",
+   "tests": 24,
+   "passed": 24,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 91.882,
+   "skip_reasons": {}
+  },
+  "tests/qualification/qual_x/test_qual_x_population_e_rollup.py": {
+   "shard": "qual-other",
+   "tests": 7,
+   "passed": 7,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 83.082,
+   "skip_reasons": {}
+  },
+  "tests/qualification/qual_x/test_qual_x_reg04_allowlist_minimality.py": {
+   "shard": "qual-other",
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 15.683,
+   "skip_reasons": {}
+  },
+  "tests/qualification/roadmap_replay_x/test_ec03_prod_delta_disposition.py": {
+   "shard": "replay",
+   "tests": 357,
+   "passed": 357,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 7.965,
+   "skip_reasons": {}
+  },
+  "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_closure_counter_integrity.py": {
+   "shard": "replay",
+   "tests": 8,
+   "passed": 8,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 4.436,
+   "skip_reasons": {}
+  },
+  "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py": {
+   "shard": "replay",
+   "tests": 16,
+   "passed": 16,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.572,
+   "skip_reasons": {}
+  },
+  "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_row_head_freshness.py": {
+   "shard": "replay-freshness",
+   "tests": 16,
+   "passed": 16,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 133.215,
+   "skip_reasons": {}
+  },
+  "tests/qualification/sched_01/test_sched_01_qualification_batch.py": {
+   "shard": "qual-other",
+   "tests": 2,
+   "passed": 2,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.04,
+   "skip_reasons": {}
+  },
+  "tests/qualification/session_01/test_session_01_production_durable_composition.py": {
+   "shard": "qual-other",
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.041,
+   "skip_reasons": {}
+  },
+  "tests/qualification/session_01/test_session_01_q_catalog_integrity.py": {
+   "shard": "qual-other",
+   "tests": 21,
+   "passed": 21,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.0,
+   "skip_reasons": {}
+  },
+  "tests/qualification/session_01/test_session_01_qualification_batch.py": {
+   "shard": "qual-other",
+   "tests": 2,
+   "passed": 2,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 15.555,
+   "skip_reasons": {}
+  },
+  "tests/qualification/state_x/test_g02_citation_targets_exist.py": {
+   "shard": "qual-other",
+   "tests": 41,
+   "passed": 41,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 4.226,
+   "skip_reasons": {}
+  },
+  "tests/qualification/state_x/test_state_x_catalog_matches_accepted_verdict.py": {
+   "shard": "qual-other",
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.005,
+   "skip_reasons": {}
+  },
+  "tests/qualification/state_x/test_state_x_final_parent.py": {
+   "shard": "qual-other",
+   "tests": 39,
+   "passed": 39,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 8.808,
+   "skip_reasons": {}
+  },
+  "tests/qualification/state_x/test_state_x_final_r1_closed_world.py": {
+   "shard": "qual-other",
+   "tests": 19,
+   "passed": 19,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 18.269,
+   "skip_reasons": {}
+  },
+  "tests/qualification/state_x/test_state_x_final_r1_r1_soundness.py": {
+   "shard": "qual-other",
+   "tests": 39,
+   "passed": 38,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 1,
+   "time_s": 35.758,
+   "skip_reasons": {
+    "baseline worktree not present; operator may add at 4ed4c01d3ce5417fc902ace213d3a4f53c9064bc": 1
+   }
+  },
+  "tests/qualification/state_x/test_state_x_p0_baseline.py": {
+   "shard": "qual-other",
+   "tests": 37,
+   "passed": 37,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.518,
+   "skip_reasons": {}
+  },
+  "tests/qualification/state_x/test_state_x_r1_checkpoint_resume_terminal.py": {
+   "shard": "qual-other",
+   "tests": 24,
+   "passed": 24,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.221,
+   "skip_reasons": {}
+  },
+  "tests/qualification/state_x/test_state_x_r2_decision_attempt_lineage.py": {
+   "shard": "qual-other",
+   "tests": 69,
+   "passed": 69,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 38.664,
+   "skip_reasons": {}
+  },
+  "tests/qualification/state_x/test_state_x_r3_auxiliary_durable_state.py": {
+   "shard": "qual-other",
+   "tests": 318,
+   "passed": 313,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 5,
+   "time_s": 29.108,
+   "skip_reasons": {
+    "Redis unavailable for R3-R2 qualification: Error 111 connecting to localhost:6379. Connection refused.": 5
+   }
+  },
+  "tests/qualification/state_x/test_state_x_r4_r1_restore_consumer_convergence.py": {
+   "shard": "qual-other",
+   "tests": 48,
+   "passed": 48,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 19.458,
+   "skip_reasons": {}
+  },
+  "tests/qualification/state_x/test_state_x_r4_task_checkpoint_restore.py": {
+   "shard": "qual-other",
+   "tests": 27,
+   "passed": 27,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.02,
+   "skip_reasons": {}
+  },
+  "tests/qualification/state_x/test_state_x_r5_backup_restore.py": {
+   "shard": "qual-other",
+   "tests": 47,
+   "passed": 47,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.427,
+   "skip_reasons": {}
+  },
+  "tests/qualification/state_x/test_state_x_r6_recovery_branching.py": {
+   "shard": "qual-other",
+   "tests": 42,
+   "passed": 42,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 16.803,
+   "skip_reasons": {}
+  },
+  "tests/unit/agent_distribution/test_emergency_revocation_response.py": {
+   "shard": "rest",
+   "tests": 14,
+   "passed": 14,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.068,
+   "skip_reasons": {}
+  },
+  "tests/unit/agents/test_lab_mock_agents_routing.py": {
+   "shard": "rest",
+   "tests": 4,
+   "passed": 4,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.053,
+   "skip_reasons": {}
+  },
+  "tests/unit/applications/contracts/test_host_deployment_profile_business_agents_flag.py": {
+   "shard": "rest",
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 8.91,
+   "skip_reasons": {}
+  },
+  "tests/unit/applications/governed_contractor/test_gca_strict_serving_trust_admission.py": {
+   "shard": "rest",
+   "tests": 12,
+   "passed": 12,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.784,
+   "skip_reasons": {}
+  },
+  "tests/unit/applications/local_workspace_application/test_lkw_host_runtime_composition_authority.py": {
+   "shard": "rest",
+   "tests": 13,
+   "passed": 13,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 3.127,
+   "skip_reasons": {}
+  },
+  "tests/unit/applications/test_ecs_s5_42_a4b_tenant_required.py": {
+   "shard": "rest",
+   "tests": 13,
+   "passed": 13,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 3.979,
+   "skip_reasons": {}
+  },
+  "tests/unit/applications/test_fc2_sandbox_composition_fail_closed.py": {
+   "shard": "rest",
+   "tests": 7,
+   "passed": 7,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.012,
+   "skip_reasons": {}
+  },
+  "tests/unit/applications/test_harness_host_recurrence_wiring.py": {
+   "shard": "rest",
+   "tests": 10,
+   "passed": 10,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.059,
+   "skip_reasons": {}
+  },
+  "tests/unit/applications/test_legal_host_skill_selection.py": {
+   "shard": "rest",
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.809,
+   "skip_reasons": {}
+  },
+  "tests/unit/applications/test_nt_plg_red_first_probes.py": {
+   "shard": "rest",
+   "tests": 5,
+   "passed": 5,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.005,
+   "skip_reasons": {}
+  },
+  "tests/unit/applications/test_product_catalog_cli.py": {
+   "shard": "rest",
+   "tests": 10,
+   "passed": 10,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 12.664,
+   "skip_reasons": {}
+  },
+  "tests/unit/applications/test_production_capability_discovery_composition.py": {
+   "shard": "rest",
+   "tests": 14,
+   "passed": 14,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.016,
+   "skip_reasons": {}
+  },
+  "tests/unit/applications/test_production_composition_architecture_gate.py": {
+   "shard": "rest",
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.009,
+   "skip_reasons": {}
+  },
+  "tests/unit/applications/test_rw_recovery_durable_cas_projection.py": {
+   "shard": "rest",
+   "tests": 2,
+   "passed": 2,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.168,
+   "skip_reasons": {}
+  },
+  "tests/unit/applications/test_rw_supply_strict_validator_refuses_weak.py": {
+   "shard": "rest",
+   "tests": 5,
+   "passed": 5,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.038,
+   "skip_reasons": {}
+  },
+  "tests/unit/applications/test_rw_tenant_hosted_session_per_tenant.py": {
+   "shard": "rest",
+   "tests": 4,
+   "passed": 4,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.093,
+   "skip_reasons": {}
+  },
+  "tests/unit/applications/test_rw_tenant_online_evaluation_observation.py": {
+   "shard": "rest",
+   "tests": 4,
+   "passed": 4,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.004,
+   "skip_reasons": {}
+  },
+  "tests/unit/applications/test_rw_tenant_strict_unscoped_memory.py": {
+   "shard": "rest",
+   "tests": 11,
+   "passed": 11,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.051,
+   "skip_reasons": {}
+  },
+  "tests/unit/applications/test_wb_llm_resolver_delegation.py": {
+   "shard": "rest",
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.013,
+   "skip_reasons": {}
+  },
+  "tests/unit/applications/test_wf_tenant_evaluation_fail_closed.py": {
+   "shard": "rest",
+   "tests": 7,
+   "passed": 7,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.009,
+   "skip_reasons": {}
+  },
+  "tests/unit/architecture/test_nt_prd_red_first_probes.py": {
+   "shard": "rest",
+   "tests": 4,
+   "passed": 4,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.053,
+   "skip_reasons": {}
+  },
+  "tests/unit/core/plugins/test_first_party_binding.py": {
+   "shard": "rest",
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.081,
+   "skip_reasons": {}
+  },
+  "tests/unit/core/plugins/test_plugin_discovery.py": {
+   "shard": "rest",
+   "tests": 29,
+   "passed": 29,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.026,
+   "skip_reasons": {}
+  },
+  "tests/unit/core/plugins/test_rw_supply_installed_file_digest.py": {
+   "shard": "rest",
+   "tests": 9,
+   "passed": 9,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.031,
+   "skip_reasons": {}
+  },
+  "tests/unit/core/plugins/test_sec_06_entry_point_admission_step.py": {
+   "shard": "rest",
+   "tests": 14,
+   "passed": 14,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.391,
+   "skip_reasons": {}
+  },
+  "tests/unit/core/plugins/test_sec_06_first_party_recognition.py": {
+   "shard": "rest",
+   "tests": 47,
+   "passed": 47,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.303,
+   "skip_reasons": {}
+  },
+  "tests/unit/eval/test_eval_runner.py": {
+   "shard": "rest",
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.053,
+   "skip_reasons": {}
+  },
+  "tests/unit/hosting/engine/test_health_readiness.py": {
+   "shard": "rest",
+   "tests": 5,
+   "passed": 5,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.056,
+   "skip_reasons": {}
+  },
+  "tests/unit/hosting/shutdown/test_shutdown_executor.py": {
+   "shard": "rest",
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.013,
+   "skip_reasons": {}
+  },
+  "tests/unit/hosting/test_rw_recovery_drain_wait_for_idle.py": {
+   "shard": "rest",
+   "tests": 2,
+   "passed": 2,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.44,
+   "skip_reasons": {}
+  },
+  "tests/unit/integrations/registry/test_catalog_revision_and_mutation.py": {
+   "shard": "rest",
+   "tests": 12,
+   "passed": 12,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.078,
+   "skip_reasons": {}
+  },
+  "tests/unit/integrations/test_registry.py": {
+   "shard": "rest",
+   "tests": 14,
+   "passed": 14,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.014,
+   "skip_reasons": {}
+  },
+  "tests/unit/queueing/test_afs_w7_05_kafka_offset_commit.py": {
+   "shard": "rest",
+   "tests": 100,
+   "passed": 100,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.208,
+   "skip_reasons": {}
+  },
+  "tests/unit/queueing/test_afs_w7_10_idempotency_claim.py": {
+   "shard": "rest",
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.003,
+   "skip_reasons": {}
+  },
+  "tests/unit/queueing/test_confluent_kafka_consumer_transient_poll.py": {
+   "shard": "rest",
+   "tests": 12,
+   "passed": 12,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.013,
+   "skip_reasons": {}
+  },
+  "tests/unit/queueing/test_document_store_worker_loop_resilience.py": {
+   "shard": "rest",
+   "tests": 19,
+   "passed": 19,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.97,
+   "skip_reasons": {}
+  },
+  "tests/unit/queueing/test_rw_recovery_no_double_execution.py": {
+   "shard": "rest",
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.055,
+   "skip_reasons": {}
+  },
+  "tests/unit/queueing/test_rw_recovery_producer_identity.py": {
+   "shard": "rest",
+   "tests": 2,
+   "passed": 2,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.849,
+   "skip_reasons": {}
+  },
+  "tests/unit/queueing/test_rw_recovery_producer_identity_behaviour.py": {
+   "shard": "rest",
+   "tests": 9,
+   "passed": 9,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.013,
+   "skip_reasons": {}
+  },
+  "tests/unit/queueing/worker/test_ecs_s5_42_p35_ledger_claim_renewal.py": {
+   "shard": "rest",
+   "tests": 52,
+   "passed": 52,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.369,
+   "skip_reasons": {}
+  },
+  "tests/unit/queueing/worker/test_ecs_s5_42_p36_wake_row_lease_renewal.py": {
+   "shard": "rest",
+   "tests": 8,
+   "passed": 8,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.074,
+   "skip_reasons": {}
+  },
+  "tests/unit/rag/vectorstore/test_frz_typ04_vectorstore_reflection_gate.py": {
+   "shard": "rest",
+   "tests": 8,
+   "passed": 8,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.094,
+   "skip_reasons": {}
+  },
+  "tests/unit/rag/vectorstore/test_integration_vectorstore_bootstrap.py": {
+   "shard": "rest",
+   "tests": 5,
+   "passed": 5,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 2.489,
+   "skip_reasons": {}
+  },
+  "tests/unit/runtime/background_execution/test_background_causal_evidence_admission_paths.py": {
+   "shard": "rest",
+   "tests": 11,
+   "passed": 11,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.222,
+   "skip_reasons": {}
+  },
+  "tests/unit/runtime/diagnostics/test_diagnostic_subsystem_failure_evidence.py": {
+   "shard": "rest",
+   "tests": 18,
+   "passed": 18,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.17,
+   "skip_reasons": {}
+  },
+  "tests/unit/runtime/execution/budget/test_execution_budget_ledger.py": {
+   "shard": "rest",
+   "tests": 10,
+   "passed": 10,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.01,
+   "skip_reasons": {}
+  },
+  "tests/unit/runtime/execution/lineage/test_child_lineage_admission_failure.py": {
+   "shard": "rest",
+   "tests": 7,
+   "passed": 7,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.01,
+   "skip_reasons": {}
+  },
+  "tests/unit/runtime/governance/test_gr2_r3_root_execution_launcher.py": {
+   "shard": "rest",
+   "tests": 7,
+   "passed": 7,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.007,
+   "skip_reasons": {}
+  },
+  "tests/unit/runtime/governance/test_multi_agent_coordination_governance.py": {
+   "shard": "rest",
+   "tests": 7,
+   "passed": 7,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.007,
+   "skip_reasons": {}
+  },
+  "tests/unit/runtime/governance/test_physical_delegation_governance.py": {
+   "shard": "rest",
+   "tests": 9,
+   "passed": 9,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.009,
+   "skip_reasons": {}
+  },
+  "tests/unit/runtime/governance/test_runtime_execution_policy_admission.py": {
+   "shard": "rest",
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.006,
+   "skip_reasons": {}
+  },
+  "tests/unit/runtime/interactions/test_fc3_inbound_verifier_fail_closed.py": {
+   "shard": "rest",
+   "tests": 12,
+   "passed": 12,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.048,
+   "skip_reasons": {}
+  },
+  "tests/unit/runtime/long_running/test_rw_recovery_uncertain_reconciler.py": {
+   "shard": "rest",
+   "tests": 11,
+   "passed": 11,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.121,
+   "skip_reasons": {}
+  },
+  "tests/unit/runtime/middleware/test_hook_runtime_guard_error_timeout_durable.py": {
+   "shard": "rest",
+   "tests": 3,
+   "passed": 3,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.039,
+   "skip_reasons": {}
+  },
+  "tests/unit/runtime/nexus/test_rw_tenant_artifact_read_binding.py": {
+   "shard": "rest",
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.006,
+   "skip_reasons": {}
+  },
+  "tests/unit/runtime/sandbox/test_rw_tenant_hosted_session_per_tenant.py": {
+   "shard": "rest",
+   "tests": 12,
+   "passed": 12,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 3.668,
+   "skip_reasons": {}
+  },
+  "tests/unit/runtime/security/test_rw_supply_audit_trail_tamper_evidence.py": {
+   "shard": "rest",
+   "tests": 23,
+   "passed": 23,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 1.724,
+   "skip_reasons": {}
+  },
+  "tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py": {
+   "shard": "rest",
+   "tests": 4,
+   "passed": 4,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.222,
+   "skip_reasons": {}
+  },
+  "tests/unit/runtime/security/test_supply_catalog_entry_point_provenance.py": {
+   "shard": "rest",
+   "tests": 7,
+   "passed": 7,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.248,
+   "skip_reasons": {}
+  },
+  "tests/unit/runtime/security/test_supply_host_helper_entry_point_provenance.py": {
+   "shard": "rest",
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.237,
+   "skip_reasons": {}
+  },
+  "tests/unit/runtime/vendor_knowledge/test_contribution_catalog.py": {
+   "shard": "rest",
+   "tests": 12,
+   "passed": 12,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.507,
+   "skip_reasons": {}
+  },
+  "tests/unit/runtime/vendor_knowledge/test_registry.py": {
+   "shard": "rest",
+   "tests": 6,
+   "passed": 6,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.006,
+   "skip_reasons": {}
+  },
+  "tests/unit/tools/providers/test_rw_tenant_storage_workspace_keys.py": {
+   "shard": "rest",
+   "tests": 20,
+   "passed": 20,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 3.139,
+   "skip_reasons": {}
+  },
+  "tests/unit/tools/providers/vector_store/test_vector_store_tools.py": {
+   "shard": "rest",
+   "tests": 5,
+   "passed": 5,
+   "failed": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 0.005,
+   "skip_reasons": {}
+  }
+ }
+}

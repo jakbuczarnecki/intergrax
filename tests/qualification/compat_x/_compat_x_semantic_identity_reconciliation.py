@@ -36,7 +36,7 @@ ACCEPTED_P0_STABLE_INVENTORY_SHA256 = "7a39eec8a37f4af21d9a6aca90981a4e6f5ed83fc
 # Current-head closed-world inventory after COMPAT-X-R3 envelope version authority (lineage preserved above).
 # ROADMAP-REPLAY-X L2 corrective wave @ 05549f9 — current-head replay remainder (historical P0 @ 0e526219 frozen).
 REPLAY_X_COMPAT_LINEAGE_HEAD_SHA = "05549f9acb9ecedf910c7470d442bba5d0a27337"
-PDC_X_P7_REPIN_MEASURED_AT_SHA = "fca028eaa196ae85e531a765109afaaebdbe738c"
+PDC_X_P7_REPIN_MEASURED_AT_SHA = "bd8d705efa883fcb04b3c6cae55fa7d61b8935e4"
 # T-IGX-041-L (debt item Z-D1): re-pinned at 63005e290 after the PDC-X product changes (D1, D4 to D8, MCP-SERVER-X).
 # Replay-accepted values at 05549f9: remainder 7355, raw 7356, semantic surfaces 2031, legacy-projected 1933,
 # exclusions 5325, remainder fingerprint 9dfd146f3b50bd56a8b997664569ac538396d322ceb21eb6682aa75a862716fa.
@@ -87,15 +87,29 @@ PDC_X_P7_REPIN_MEASURED_AT_SHA = "fca028eaa196ae85e531a765109afaaebdbe738c"
 # AFS-W7-05-P126 re-pin at fca028eaa for the final repair package (from 1b75241d5): +1 compat.shim heuristic
 # hit (document_parser.py, MediaTranscriber.translate_audio), raw 7643, surfaces 2133, legacy-projected 2036,
 # exclusions 5510 unchanged, 4 exclusion ids moved by line (tool_loop.py, policy_wiring.py).
+# AFS-W7-07 re-pin at 524805e7c (from fca028eaa): FRZ-DEBT-03 alias and facade removals (8d5b8a6c83,
+# 9d0e184a1d): -4 public.export candidates, +1 (build_contract_registry_snapshot), raw 7640, exclusions 5507;
+# surfaces unchanged; 15 wire exclusion ids moved by line (same statement; 8d5b8a6c83, 088c969ddf, e9e59974f2).
+# AFS-W7-05-P353 re-pin at d1c64c4336 (from 524805e7c): base drift of 120b41a11f (#2357: 1 compat.shim
+# heuristic hit, 1 wire call) and b3eacb8fcc (4 compat.shim heuristic hits, 2 wire calls); raw 7648,
+# surfaces 2138, exclusions 5510; 3 wire exclusion ids moved by line (same statement).
+# AFS-W7-05-P359: +1 compat.shim heuristic hit (host_tenant_refusal.py), accepted by OD-AF-93;
+# raw 7649, surfaces 2139; 2 wire exclusion ids moved by line in the tool invoker.
 # Adaptive Harness repair join at 40d60032c6: 74 pinned exclusion ids of the p7 fixture re-keyed (same source line,
 # new line number). 14 stay open for the publication re-pin: 6 whose statement changed and 8 in nexus files this
 # campaign does not touch. Counts, candidates and the fingerprint are not re-pinned here.
-REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7642
-REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "d8c5c8a55664eb3ea72283440c60acf8680223b3da19dff4bb4805ed2bf4d8d4"
-ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES = 7643
-ACCEPTED_CURRENT_HEAD_SEMANTIC_SURFACES = 2133
-ACCEPTED_CURRENT_HEAD_LEGACY_PROJECTED_SEMANTIC_SURFACES = 2036
-ACCEPTED_CURRENT_HEAD_EXCLUSIONS = 5510
+# AHS-W7-02 publication re-pin: development b54522df57 merged into the Adaptive Harness line bd8d705efa (closes
+# the 14 ids left open above). Against development: 79 exclusion ids moved (same statement), 35 new and 5 gone by
+# Adaptive Harness code; candidates +77/-23, raw 7703; surfaces +29/-5, 2163, legacy-projected 2065; exclusions
+# 5540; persisted-without-version 25 (20 on development), every added row assessed not_a_persisted_schema, the
+# optional eval_thresholds bundle field (1437716ae4) included; the promotion_approvals.py schema constant is
+# recorded as removed. The accepted shim delta is NOT re-pinned: no recorded acceptance covers it.
+REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7702
+REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "f4ac6d3ab1c4f0e0078fab00a6c8aec113f070112632a71dca361336b8a44181"
+ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES = 7703
+ACCEPTED_CURRENT_HEAD_SEMANTIC_SURFACES = 2163
+ACCEPTED_CURRENT_HEAD_LEGACY_PROJECTED_SEMANTIC_SURFACES = 2065
+ACCEPTED_CURRENT_HEAD_EXCLUSIONS = 5540
 R3_PRODUCTION_IMPLEMENTATION_SHA = "69f5e6fcb34918a43a602c1e00b079656c79c9a5"
 R3_RECONCILIATION_LINEAGE_HEAD_SHA = REPLAY_X_COMPAT_LINEAGE_HEAD_SHA
 R3_RUNTIME_EVENT_SCHEMA_VERSION_CANDIDATE_ID = (

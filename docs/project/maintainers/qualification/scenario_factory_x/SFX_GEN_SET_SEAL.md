@@ -1,4 +1,8 @@
-# SFX generalization set seal (SFX-GEN-SEAL-01)
+# SFX generalization set seal
+
+**Current seal: `SFX-GEN-SEAL-02`** (section at the end). `SFX-GEN-SEAL-01` below is retired: its files were found missing on 2026-12-27 ([OD-SFX-23](operator_decisions/OD-SFX-23.md)). Its reveal and no-tuning rules stay in force and apply to the current set.
+
+## Retired seal SFX-GEN-SEAL-01
 
 | Field | Value |
 |-------|-------|
@@ -68,3 +72,24 @@ The author confirmed that re-parsing the file and re-canonicalizing it gives ide
 - Before `SFX-P12-04`, nobody in the SFX implementer, architect or orchestrator roles may read, request, summarise or derive the GEN set content, or design, tune or test the factory against it.
 - The factory must not contain GEN-specific templates, prompts, fixtures, keyword lists or special cases, before or after the reveal. Fixes made after the reveal must be general and are subject to the full re-run in the reveal rule.
 - Any accidental exposure before `SFX-P12-04` must be recorded, and the operator decides whether a new GEN set must be written by a new independent author.
+
+## Current seal SFX-GEN-SEAL-02
+
+| Item | Value |
+|------|-------|
+| Record ID | `SFX-GEN-SEAL-02` |
+| Date | 2026-12-27 |
+| Author | a new independent author agent, separate from the SFX implementer, architect and orchestrator roles |
+| Problem count | 6 (`GEN-01` .. `GEN-06`), each from a different domain |
+| Algorithm | SHA-256 |
+| Digest of `GEN_SET.json` | `063d0fd79b974297144d3df1123601924076c776cd6a7989a6d86a6cd1f58a8e` |
+| Size | 38571 bytes |
+| Cross-check | Python `hashlib` and PowerShell `Get-FileHash` gave the same digest (reported by the author) |
+| Custodian | the Operator |
+| Storage (outside the repo and all worktrees) | `D:\Projekty\sfx-gen-set\GEN_SET.json`; there is no readable copy |
+| Access restriction | read prohibition for every SFX implementer, architect and orchestrator role until the reveal in SFS-W5-04 (`SFX-U32`, historical `SFX-P12-04`); no technical barrier ([OD-SFX-23](operator_decisions/OD-SFX-23.md)) |
+| Known exposure | none recorded; the transcript of the author agent, and possibly the edit history kept by its tool, contain the content on the same machine and fall under the same prohibition |
+
+**Independence statement.** The author worked only from a short brief written by the orchestrating session: number of problems, required fields, canonical form, and domains to avoid (the reference scenarios and the domains of the retired set). The author reported that no repository file, specification or transcript was opened. The harness had put the general project instructions (`CLAUDE.md`, `AGENTS.md`, two core rule files, the memory index and recent commit subjects) into its context at start; the author reported not using them for the content. The orchestrating session received only the count, the size and the digest. The domains are deliberately not named here.
+
+**Canonicalization** is unchanged. The digest proves integrity, not confidentiality.

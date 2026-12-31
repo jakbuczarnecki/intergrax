@@ -223,7 +223,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
-                1415,
+                1417,
                 "wall_seconds=measurement.wall_seconds,",
             ),
             EvidenceRef(
@@ -309,7 +309,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/sqlite_trial_journal.py",
-                203,
+                207,
                 (
                     "def record_economics(self, scope: AdasExperimentScope, search_run_id: "
                     "str, report: AdasEconomicReport) -> None:"
@@ -317,7 +317,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/sqlite_trial_journal.py",
-                81,
+                85,
                 'SCHEMA_ADAS_TRIAL_JOURNAL_V1 = "adas_trial_journal.v1"',
             ),
         ),
@@ -343,7 +343,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/contracts.py",
-                2021,
+                2024,
                 "schema_version: str = ADAS_CONTRACT_SCHEMA_VERSION",
             ),
         ),
@@ -376,17 +376,17 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/selection_report.py",
-                464,
+                468,
                 'SCHEMA_SELECTION_REPORT_V1 = "adas_selection_report.v1"',
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/contracts.py",
-                2021,
+                2024,
                 "schema_version: str = ADAS_CONTRACT_SCHEMA_VERSION",
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/contracts.py",
-                2044,
+                2047,
                 "selection_policy: Mapping[str, AdasJsonValue] | None = None",
             ),
         ),
@@ -430,12 +430,12 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/sqlite_trial_journal.py",
-                194,
+                198,
                 ("def record(self, scope: AdasExperimentScope, observation: AdasTrialObservation) -> None:"),
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/sqlite_trial_journal.py",
-                81,
+                85,
                 'SCHEMA_ADAS_TRIAL_JOURNAL_V1 = "adas_trial_journal.v1"',
             ),
         ),
@@ -507,12 +507,12 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
-                1228,
+                1229,
                 ("def _persist_report(self, search_run_id: str, report: SelectionReport | None) -> str | None:"),
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/selection_report.py",
-                464,
+                468,
                 'SCHEMA_SELECTION_REPORT_V1 = "adas_selection_report.v1"',
             ),
         ),
@@ -534,12 +534,12 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/selection_report.py",
-                336,
+                340,
                 "class PairwiseReportEntry(BaseModel)",
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/selection_report.py",
-                464,
+                468,
                 'SCHEMA_SELECTION_REPORT_V1 = "adas_selection_report.v1"',
             ),
         ),
@@ -559,7 +559,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             EvidenceRef("intergrax/runtime/adaptive/agent_design_search/w2_search.py", 228, "class _Judgement"),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/w2_store.py",
-                35,
+                39,
                 'SCHEMA_ADAS_W2_RECORD_V1 = "adas_w2_record.v1"',
             ),
         ),
@@ -583,7 +583,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/w2_store.py",
-                35,
+                39,
                 'SCHEMA_ADAS_W2_RECORD_V1 = "adas_w2_record.v1"',
             ),
         ),
@@ -604,7 +604,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/w2_store.py",
-                35,
+                39,
                 'SCHEMA_ADAS_W2_RECORD_V1 = "adas_w2_record.v1"',
             ),
         ),
@@ -625,7 +625,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/w2_store.py",
-                35,
+                39,
                 'SCHEMA_ADAS_W2_RECORD_V1 = "adas_w2_record.v1"',
             ),
         ),
@@ -646,7 +646,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/w2_store.py",
-                35,
+                39,
                 'SCHEMA_ADAS_W2_RECORD_V1 = "adas_w2_record.v1"',
             ),
         ),
@@ -667,7 +667,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/w2_store.py",
-                35,
+                39,
                 'SCHEMA_ADAS_W2_RECORD_V1 = "adas_w2_record.v1"',
             ),
         ),
@@ -688,7 +688,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/w2_store.py",
-                35,
+                39,
                 'SCHEMA_ADAS_W2_RECORD_V1 = "adas_w2_record.v1"',
             ),
         ),

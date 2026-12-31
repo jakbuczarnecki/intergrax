@@ -943,7 +943,7 @@ Tier-3 factories compose integrations once and pass concrete adapters into `Nexu
 |----------|--------------|
 | `relational_store` | `sqlite` |
 | `notification_channel` | `log` |
-| `interaction_surface` | `lab_json` |
+| `document_parser` | `docling` |
 
 Reference implementation: `applications/lab_application/host/integration_wiring.py` → `wire_lab_integrations()`.
 
@@ -968,28 +968,30 @@ app = create_lab_application(settings=settings, db_path=trace_db_path)  # FastAP
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.registry.bootstrap import register_default_integrations
 from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.integrations.registry.factory import resolve_from_profile
 
 register_default_integrations()
 profile = IntegrationProfile(
     relational_store="postgresql",
     key_value_cache="redis",
     notification_channel="slack",
-    interaction_surface="slack",
     options={
         "sqlite": {"data_dir": "build/my_app"},
         "redis": {"url": "redis://localhost:6379/0"},
     },
 )
 
-notifier = profile.resolve(IntegrationCategory.NOTIFICATION_CHANNEL)
-db_bundle = profile.resolve(IntegrationCategory.RELATIONAL_STORE)
+notifier = resolve_from_profile(profile, IntegrationCategory.NOTIFICATION_CHANNEL)
+db_bundle = resolve_from_profile(profile, IntegrationCategory.RELATIONAL_STORE)
 ```
 
 **Cloud-hosted profile** - platform defaults for object storage, message bus, etc.:
 
 ```python
+from intergrax.integrations.registry.factory import resolve_from_profile
+
 profile = IntegrationProfile.with_cloud_platform("aws")
-cache = profile.resolve(IntegrationCategory.KEY_VALUE_CACHE)  # inherits cloud default slug
+cache = resolve_from_profile(profile, IntegrationCategory.KEY_VALUE_CACHE)  # inherits cloud default slug
 ```
 
 ### Environment overrides
@@ -1034,7 +1036,7 @@ Provider-specific secrets and paths use each slug's own env prefix (e.g. `INTERG
 | `kafka`, `rabbitmq`, `celery` | message_bus | Worker queues, async Nexus execution |
 | `google_cse`, `bing`, `brave`, `serpapi` | search_provider | Research / web tools |
 | `slack`, `teams`, `webhook`, `log`, `email_smtp` | notification_channel | Long-running progress, HITL alerts, SMTP mail |
-| `lab_json`, `slack`, `teams` | interaction_surface | Inbound webhooks / lab JSON intake |
+| `slack`, `teams` | conversation_channel | Inbound chat intake (`lab_json` is a runtime interaction adapter, not a catalog slug) |
 | `playwright` | browser_automation | JS-heavy pages via headless browser |
 
 ### Extended integrations (M.6 P2/P3 - registered in default bootstrap, beta)
@@ -1457,7 +1459,7 @@ Task intake
 ApplicationEnvironmentProfile (Tier-3)
   ├── orchestration_profile     planner_kind · classifier_kind · retry_policy_name · max_parallel_nodes · max_inflight_nodes
   │                             max_delegation_depth · max_run_retries · merge_strategy · multi_agent_order
-  ├── graph_spec                ApplicationGraphSpec → GraphSpecSeedingPlanner (`graph_spec_to_plan.py`)
+  ├── graph_spec                ApplicationGraphSpec → GraphSpecSeedingPlanner (`application_graph_spec_to_plan.py`)
   ├── execution_mode            strict | balanced | exploratory → Nexus production_mode + policies
   ├── reliability_profile       checkpoint store · scheduler · idempotency
   └── context_profile           assembly budget · RAG flags → per-node AgentContextBundle

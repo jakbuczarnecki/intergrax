@@ -157,6 +157,7 @@ from intergrax.tools.invocation_wiring import (
     validate_invocation_wiring,
 )
 from intergrax.tools.invocation_wiring_adapter import (
+    effective_wiring_for_request,
     merge_invocation_into_handler_context,
     registration_wiring_for_handler,
     registration_wiring_view_for_handler,
@@ -682,6 +683,49 @@ class RuntimeToolInvoker:
                 policy_results=(),
             )
 
+    def _require_run_tenant_matches_wiring(
+        self,
+        *,
+        state: RuntimeState,
+        agent_id: str,
+        request: ToolExecutionRequest[BaseModel],
+    ) -> None:
+        """Refuse a run of a tenant other than the one the tool wiring is bound to."""
+        registered = self._registry.get(request.tool_id)
+        wiring = effective_wiring_for_request(request, registration_wiring_for_handler(registered.handler))
+        wired = (wiring.tenant_id or registered.wiring_tenant_id or "").strip()
+        if not wired:
+            return
+        active = (_run_tenant_id(state) or "").strip()
+        if active == wired:
+            return
+        from intergrax.runtime.nexus.errors.tool_scope_violation_error import (
+            TOOL_HOST_TENANT_MISMATCH,
+            TOOL_HOST_TENANT_RUN_MISSING,
+            ToolHostTenantViolationError,
+        )
+
+        reason = TOOL_HOST_TENANT_MISMATCH if active else TOOL_HOST_TENANT_RUN_MISSING
+        msg = f"Tool execution denied by host tenant boundary: {reason}."
+        state.trace_event(
+            component=TraceComponent.TOOLS,
+            step="tool_invocation_denied",
+            message=msg,
+            level=TraceLevel.ERROR,
+            payload=ToolInvocationErrorDiagV1(
+                tool_id=request.tool_id,
+                step_id=str(request.step_id),
+                error_code=RuntimeErrorCode.TOOL_ERROR,
+                error_message=msg,
+            ),
+        )
+        raise ToolHostTenantViolationError(
+            run_id=state.run_id,
+            agent_id=agent_id,
+            tool_id=request.tool_id,
+            reason=reason,
+        )
+
     def _require_current_attempt_authorization(
         self,
         *,
@@ -691,6 +735,8 @@ class RuntimeToolInvoker:
         request: ToolExecutionRequest[BaseModel],
     ) -> None:
         """Attempt-scoped authorization before each physical tool execution."""
+        # Tenant boundary first: governance grants cannot reopen it.
+        self._require_run_tenant_matches_wiring(state=state, agent_id=agent_id, request=request)
         self._require_agent_runtime_governance(
             state=state,
             agent_id=agent_id,
@@ -2216,6 +2262,8 @@ class RuntimeToolInvoker:
     ) -> BaseModel:
         request = self._apply_invocation_wiring(contract=contract, request=request)
         request = replace(request, run_tenant_id=_run_tenant_id(state))
+        # Also here: redrive paths execute without the attempt authorization above.
+        self._require_run_tenant_matches_wiring(state=state, agent_id=agent_id, request=request)
         dep_boundary = self._dependency_attempt_boundary
         ext_op = self._build_tool_external_operation_attempt(
             state,

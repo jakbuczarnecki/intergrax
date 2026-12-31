@@ -1,0 +1,75 @@
+D:\Projekty\intergrax\.claude\worktrees\agent-a3420dfde966b6c79\intergrax\applications\_shared\venv_bundle_runtime_agent_factory_resolver.py:162: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  return _OriginalBuiltinImport(name, globals, locals, fromlist, level)
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+changed list size 36 all exist True
+loaded by importing the test module: 3308 repo files, 3201 under intergrax/, changed: 14 ['intergrax/applications/_shared/application_owned_tool_conformance.py', 'intergrax/applications/_shared/application_owned_tool_wiring.py', 'intergrax/applications/_shared/harness_host_runtime.py', 'intergrax/runtime/nexus/tools/invoker.py', 'intergrax/runtime/task/host_tenant_gate.py', 'intergrax/tools/core/run_tenant_handler.py', 'intergrax/tools/providers/codecraft/service.py', 'intergrax/tools/providers/database/handlers.py', 'intergrax/tools/providers/eval/handlers.py', 'intergrax/tools/providers/rag/ingest_job_service.py', 'intergrax/tools/providers/rag/ingest_service.py', 'intergrax/tools/providers/rag/run_tenant.py', 'intergrax/tools/providers/records/handlers.py', 'intergrax/tools/registry/runtime.py']
+FIXTURES-OR-PREVIOUS 8
+test_preflight_contract_non_linux_reports_block_reason -> returned
+PER test_preflight_contract_non_linux_reports_block_reason ['intergrax/integrations/registry/catalog.py'] changed []
+FIXTURES-OR-PREVIOUS 0
+test_control_environment_proves_baseline_connectivity -> returned
+PER test_control_environment_proves_baseline_connectivity ['intergrax/integrations/registry/catalog.py', 'intergrax/runtime/sandbox/hosted_session.py', 'intergrax/utils/time_provider.py'] changed []
+FIXTURES-OR-PREVIOUS 0
+test_allowlisted_host_is_reachable -> returned
+PER test_allowlisted_host_is_reachable ['intergrax/applications/_shared/venv_bundle_runtime_agent_factory_resolver.py', 'intergrax/contracts/sandbox_network_egress.py', 'intergrax/integrations/registry/catalog.py', 'intergrax/runtime/sandbox/hosted_session.py', 'intergrax/utils/time_provider.py'] changed []
+FIXTURES-OR-PREVIOUS 0
+test_non_allowlisted_host_is_blocked -> returned
+PER test_non_allowlisted_host_is_blocked ['intergrax/contracts/sandbox_network_egress.py', 'intergrax/integrations/registry/catalog.py', 'intergrax/runtime/sandbox/hosted_session.py', 'intergrax/utils/time_provider.py'] changed []
+FIXTURES-OR-PREVIOUS 0
+test_redirect_escape_is_blocked -> returned
+PER test_redirect_escape_is_blocked ['intergrax/contracts/sandbox_network_egress.py', 'intergrax/integrations/registry/catalog.py', 'intergrax/runtime/sandbox/hosted_session.py', 'intergrax/utils/time_provider.py'] changed []
+FIXTURES-OR-PREVIOUS 0
+test_attestation_correlation_passes -> returned
+PER test_attestation_correlation_passes ['intergrax/contracts/sandbox_network_egress.py', 'intergrax/integrations/registry/catalog.py', 'intergrax/runtime/sandbox/hosted_session.py', 'intergrax/utils/time_provider.py'] changed []
+FIXTURES-OR-PREVIOUS 0
+test_physical_egress_causal_proof_end_to_end -> returned
+PER test_physical_egress_causal_proof_end_to_end ['intergrax/contracts/sandbox_network_egress.py', 'intergrax/integrations/registry/catalog.py', 'intergrax/runtime/sandbox/hosted_session.py', 'intergrax/utils/time_provider.py'] changed []
+FIXTURES-OR-PREVIOUS 0
+test_empty_allowlist_fails_closed -> returned
+PER test_empty_allowlist_fails_closed ['intergrax/contracts/sandbox_network_egress.py', 'intergrax/integrations/registry/catalog.py'] changed []
+FIXTURES-OR-PREVIOUS 0
+test_allowlist_does_not_authorize_denied_host -> returned
+PER test_allowlist_does_not_authorize_denied_host ['intergrax/applications/_shared/venv_bundle_runtime_agent_factory_resolver.py', 'intergrax/contracts/sandbox_network_egress.py', 'intergrax/integrations/registry/catalog.py', 'intergrax/runtime/sandbox/hosted_session.py'] changed []
+FIXTURES-OR-PREVIOUS 0
+test_failure_during_probe_still_cleans_up -> returned
+PER test_failure_during_probe_still_cleans_up ['intergrax/applications/_shared/venv_bundle_runtime_agent_factory_resolver.py', 'intergrax/integrations/registry/catalog.py', 'intergrax/runtime/sandbox/hosted_session.py'] changed []
+FIXTURES-OR-PREVIOUS 0
+test_policy_application_failure_does_not_leave_session -> returned
+PER test_policy_application_failure_does_not_leave_session ['intergrax/applications/_shared/venv_bundle_runtime_agent_factory_resolver.py', 'intergrax/contracts/sandbox_network_egress.py', 'intergrax/integrations/registry/catalog.py'] changed []
+FIXTURES-OR-PREVIOUS 0
+test_missing_kernel_evidence_cannot_assert_enforced -> returned
+PER test_missing_kernel_evidence_cannot_assert_enforced ['intergrax/applications/_shared/venv_bundle_runtime_agent_factory_resolver.py', 'intergrax/contracts/sandbox_network_egress.py', 'intergrax/integrations/registry/catalog.py'] changed []
+code executed by fixtures and test bodies (stubbed substrate): 15 repo files, 5 under intergrax/, changed: 0 []
+   intergrax/applications/_shared/venv_bundle_runtime_agent_factory_resolver.py
+   intergrax/contracts/sandbox_network_egress.py
+   intergrax/integrations/registry/catalog.py
+   intergrax/runtime/sandbox/hosted_session.py
+   intergrax/utils/time_provider.py
+loaded after all bodies: 3309 repo files, 3201 under intergrax/, changed: 14 ['intergrax/applications/_shared/application_owned_tool_conformance.py', 'intergrax/applications/_shared/application_owned_tool_wiring.py', 'intergrax/applications/_shared/harness_host_runtime.py', 'intergrax/runtime/nexus/tools/invoker.py', 'intergrax/runtime/task/host_tenant_gate.py', 'intergrax/tools/core/run_tenant_handler.py', 'intergrax/tools/providers/codecraft/service.py', 'intergrax/tools/providers/database/handlers.py', 'intergrax/tools/providers/eval/handlers.py', 'intergrax/tools/providers/rag/ingest_job_service.py', 'intergrax/tools/providers/rag/ingest_service.py', 'intergrax/tools/providers/rag/run_tenant.py', 'intergrax/tools/providers/records/handlers.py', 'intergrax/tools/registry/runtime.py']
+{
+ "python": "3.12.11 (main, Sep  2 2025, 14:18:04) [MSC v.1944 64 bit (AMD64)]",
+ "sys_platform": "win32",
+ "platform_system_real": "Windows",
+ "executed_total": 15,
+ "executed_intergrax": 5,
+ "loaded_total": 3308,
+ "loaded_intergrax": 3201,
+ "changed_executed": [],
+ "changed_loaded_at_collection": [
+  "intergrax/applications/_shared/application_owned_tool_conformance.py",
+  "intergrax/applications/_shared/application_owned_tool_wiring.py",
+  "intergrax/applications/_shared/harness_host_runtime.py",
+  "intergrax/runtime/nexus/tools/invoker.py",
+  "intergrax/runtime/task/host_tenant_gate.py",
+  "intergrax/tools/core/run_tenant_handler.py",
+  "intergrax/tools/providers/codecraft/service.py",
+  "intergrax/tools/providers/database/handlers.py",
+  "intergrax/tools/providers/eval/handlers.py",
+  "intergrax/tools/providers/rag/ingest_job_service.py",
+  "intergrax/tools/providers/rag/ingest_service.py",
+  "intergrax/tools/providers/rag/run_tenant.py",
+  "intergrax/tools/providers/records/handlers.py",
+  "intergrax/tools/registry/runtime.py"
+ ],
+ "changed_loaded_after_collection": []
+}

@@ -87,11 +87,12 @@ These slugs are **`stable`** in the catalog (see `intergrax/integrations/registr
 | `postgresql` | relational_store | Tier-2 product apps (stable; optional in lab preset) |
 | `redis` | key_value_cache | Optional distributed cache / rate limits |
 | `qdrant` | vector_store | Production RAG vector backend (when enabled in profile) |
-| `slack` | notification + interaction | Product webhooks (optional) |
+| `slack` | notification_channel + conversation_channel | Product webhooks (optional) |
 | `sentry` | observability_backend | Error capture (harness vendor profile) |
 | `otel` | observability_backend | OTLP-oriented facade |
-| `lab_json` | interaction_surface | `POST /v1/interactions/intake` lab JSON |
 | `log` | notification_channel | Default lab notifications |
+
+Lab JSON intake (`POST /v1/interactions/intake`) is served by the `lab_json` runtime interaction adapter, not by a catalog slug or an integration category.
 
 **Regression:** `pytest tests/unit/integrations/test_harness_lab_stable_stack.py -m gate`
 
@@ -267,7 +268,7 @@ Governance, policy, and observability are **composable control-plane layers** - 
 
 **Modularity:** swap observability backend via `IntegrationProfile.observability_backend`; add policy via YAML + EP handlers; enable V-SEC defenses via `ApplicationSecurityProfile` - without changing Tier-2 agent code.
 
-**Orchestration:** graph execution, delegation, handoff, hooks - [`guides/AGENT_CREATION_GUIDE.md` Appendix I](AGENT_CREATION_GUIDE.md#appendix-i--orchestration-control-plane). **End-to-end flow (diagrams, edge cases):** [`architecture/NEXUS_EXECUTION_FLOW.md`](../../architecture/NEXUS_EXECUTION_FLOW.md). Wired via `orchestration_wiring.py` + `graph_spec_to_plan.py` (Phase ORCH **Done**; Phase FLOW **Done** 18/18 harness). Multi-agent quick start: [Appendix C](AGENT_CREATION_GUIDE.md#appendix-c--multi-agent-graphs).
+**Orchestration:** graph execution, delegation, handoff, hooks - [`guides/AGENT_CREATION_GUIDE.md` Appendix I](AGENT_CREATION_GUIDE.md#appendix-i--orchestration-control-plane). **End-to-end flow (diagrams, edge cases):** [`architecture/NEXUS_EXECUTION_FLOW.md`](../../architecture/NEXUS_EXECUTION_FLOW.md). Wired via `orchestration_wiring.py` + `application_graph_spec_to_plan.py` (Phase ORCH **Done**; Phase FLOW **Done** 18/18 harness). Multi-agent quick start: [Appendix C](AGENT_CREATION_GUIDE.md#appendix-c--multi-agent-graphs).
 
 ---
 

@@ -9,7 +9,7 @@ Use, modification, or distribution without written permission is prohibited.
 **Ticket:** [`T-IGX-037-D`](../../../../../governance/tickets/T-IGX-037-D.md) (WBS unit SFX-P3-01; rounds 1-3 run in SFX-P12-05)  
 **Companion:** [`SFX_UX_DESIGN.md`](SFX_UX_DESIGN.md) (personas, screens `SCR-xx`, interaction specs)  
 **Sources:** SFX master plan R1 §8 (UX, generalization test, G-1..G-5), §12 (REF changes); R0 §8 (usability and proposed metrics) and §12 (REF-1..3).  
-**Status:** PROTOCOL ONLY. No round has been run. Every result field is `NOT_RUN`. All targets are PROPOSED and are decided under **OD-SFX-07** (operator, at P3 exit).
+**Status:** Round 0 was run on 2026-12-29 as `SIMULATED` ([OD-SFX-26](operator_decisions/OD-SFX-26.md)); its tables are in the [round 0 report](SFX_USABILITY_ROUND_0_REPORT.md). Rounds 1 to 3 are `NOT_RUN`: the templates below stay empty. All targets are PROPOSED and are decided under **OD-SFX-07** (operator, at P3 exit).
 
 ---
 
@@ -17,13 +17,14 @@ Use, modification, or distribution without written permission is prohibited.
 
 | Round | When | Subject | Scenario | Participants | Purpose |
 |---|---|---|---|---|---|
-| R0 | P3 (SFX-P3-01), before W3 | Static prototype Artifact (see SFX_UX_DESIGN §10 (prototype Artifact)) | REF-1 text walk-through | 5 | Validate journeys and IA; record TTFS **proxy** baseline; find critical concept defects before any Studio code |
+| R0 | P3 (SFX-P3-01), before any Studio web code (OD-SFX-22) | Static prototype Artifact (see SFX_UX_DESIGN §10 (prototype Artifact)) | REF-1 text walk-through | 5 | Validate journeys and IA; record TTFS **proxy** baseline; find critical concept defects before any Studio web code |
 | R1 | P12 (SFX-P12-05) | Studio MVP + IDE toolkit v1 at a recorded SHA | REF-1 Invoice automation | 5 | First end-to-end measurement |
 | R2 | P12, after R1 fixes | Same, new SHA | REF-2 API-to-API workflow | 5 | Engineer-heavy flows, drift and retries |
 | R3 | P12, after R2 fixes | Same, new SHA | REF-3 RAG decision support + HITL | 5 | Approval and evidence flows |
 
 Rules:
-- Each round uses **new participants** to avoid learning effects. Repeat participants, if any, are reported separately and excluded from TTFS and SUS aggregates.
+- Each round uses **new participants** to avoid learning effects. Under [OD-SFX-26](operator_decisions/OD-SFX-26.md) the participants, moderator and evaluator are independent agent sessions: a new session for every participant, none of which worked on SFX, each given its profile of section 2 as a persona, the task wording and nothing else (no success key, no planted error, no source of the object). Another session scores the records. Every table and report of such a round is labelled `SIMULATED`; its times, SUS and SEQ are not comparable with those of people. Consent, recruitment and recordings (sections 2, 4 and 8) then do not apply; the data rules of section 8 do.
+- Repeat participants, if any, are reported separately and excluded from TTFS and SUS aggregates.
 - If OD-SFX-08 excludes REF-2 or REF-3, the round keeps the same structure and runs on REF-1 with the replaced persona mix; the substitution is recorded.
 - Usability tasks use **REF-1..3 only**. The sealed GEN set (SFX-P3-02) is never used, shown or discussed in usability sessions; moderators and note-takers must not have access to GEN content.
 - R0 timings come from a static prototype and are **not comparable** with R1..R3 timings. They are reported as a separate baseline series.
@@ -181,7 +182,7 @@ Rounds R1..R3 include at least one participant who uses keyboard-only navigation
 
 | Round | SHA / prototype version | Date | Participants | UM-01 TTFS BU | UM-02 TTFS ENG | UM-03 Task success | UM-04 SUS | UM-07 Secrets exposed | Critical | Major | Minor | Cosmetic |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| R0 | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN (PROXY) | NOT_RUN (PROXY) | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+| R0 (template; `SIMULATED` result in the [round 0 report](SFX_USABILITY_ROUND_0_REPORT.md)) | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN (PROXY) | NOT_RUN (PROXY) | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 | R1 | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 | R2 | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 | R3 | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
