@@ -1,0 +1,78 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""A Kafka worker writes no task row for a tenant it does not cover, and refuses a padded tenant."""
+
+from __future__ import annotations
+
+import json
+import logging
+
+import pytest
+from intergrax.integrations.providers.message_bus.kafka.bundle import resolve_kafka_config
+from intergrax.queueing.providers.kafka.kafka_delivery import KafkaTenantCoverage, parse_envelope
+from intergrax.queueing.providers.kafka.kafka_worker import KafkaWorker
+from tests.unit.queueing.test_afs_w7_05_kafka_offset_commit import (
+    _TENANT,
+    _DrainedError,
+    _Harness,
+    _message,
+)
+
+pytestmark = pytest.mark.unit
+
+_HOST = "host-tenant"
+_COVERAGE = KafkaTenantCoverage(host_tenant_id=_HOST, tenant_ids=frozenset({_HOST, _TENANT}))
+
+
+def _run(harness: _Harness) -> None:
+    worker = KafkaWorker(
+        consumer=harness.consumer,
+        registry=harness.registry,
+        kv_store=harness.kv,
+        config=resolve_kafka_config(),
+        lifecycle_emitter=harness.emitter,
+        identity_persistence=harness.admission.identity_persistence,
+        causal_evidence_persistence=harness.evidence,
+        attempt_lifecycle=harness.admission.attempt_lifecycle,
+        execution_terminal=harness.admission.execution_terminal,
+        tenant_coverage=_COVERAGE,
+    )
+    with pytest.raises(_DrainedError):
+        worker.start()
+
+
+@pytest.mark.parametrize("task_name", ["ok", "boom", "unknown-task", " "])
+def test_record_of_an_uncovered_tenant_leaves_its_task_row_and_is_committed(
+    task_name: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    harness = _Harness(_message(task_name=task_name, tenant_id="other-tenant"), _message("t2"))
+    harness.kv.data[("other-tenant", "task:t1:status")] = b"PENDING"
+
+    with caplog.at_level(logging.ERROR):
+        _run(harness)
+
+    assert [key for key in harness.kv.data if key[0] == "other-tenant"] == [("other-tenant", "task:t1:status")]
+    assert harness.kv.data[("other-tenant", "task:t1:status")] == b"PENDING"
+    assert harness.calls == ["ok"]
+    assert harness.consumer.committed == 2
+    assert len(harness.consumer.messages) == 2
+    assert "does not cover" in caplog.text
+    [refusal] = [
+        json.loads(value)
+        for (tenant_id, key), value in harness.kv.data.items()
+        if tenant_id == _HOST and key.startswith("refused-record:")
+    ]
+    assert (refusal["tenant_id"], refusal["task_id"], refusal["reason"]) == ("other-tenant", "t1", "tenant_not_covered")
+
+
+def test_unrecorded_refusal_stays_uncommitted() -> None:
+    harness = _Harness(_message(tenant_id="other-tenant"))
+    harness.kv.fail_set = lambda key, value: True
+    with pytest.raises(ConnectionError):
+        _run(harness)
+    assert harness.consumer.committed == 0
+
+
+@pytest.mark.parametrize("tenant_id", [" tenant-a", "tenant-a ", "tenant-a\n"])
+def test_envelope_tenant_with_surrounding_blanks_is_unusable(tenant_id: str) -> None:
+    assert parse_envelope(_message(tenant_id=tenant_id)) is None

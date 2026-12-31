@@ -23,6 +23,7 @@ from intergrax.runtime.observability.causal_evidence_persistence import (
 
 if TYPE_CHECKING:
     from intergrax.integrations.providers.message_bus.kafka.lifecycle import KafkaTaskLifecycleEmitter
+    from intergrax.queueing.providers.kafka.kafka_delivery import KafkaTenantCoverage
 
 
 def open_kafka_producer(
@@ -43,7 +44,11 @@ def open_kafka_topic(config: KafkaIntegrationConfig, *, topic: str) -> bool:
     """Create ``topic`` with one partition; False when it already exists."""
     from intergrax.queueing.providers.kafka.confluent_kafka_topic import ensure_kafka_topic
 
-    return ensure_kafka_topic(bootstrap_servers=config.bootstrap_servers, topic=topic)
+    return ensure_kafka_topic(
+        bootstrap_servers=config.bootstrap_servers,
+        topic=topic,
+        replication_factor=config.topic_replication_factor,
+    )
 
 
 def open_kafka_consumer(
@@ -112,6 +117,7 @@ def open_kafka_worker(
     consumer: MessageConsumer | None = None,
     poll_timeout_seconds: float = 1.0,
     causal_evidence_persistence: CausalEvidencePersistence,
+    tenant_coverage: KafkaTenantCoverage | None = None,
 ) -> object:
     from intergrax.queueing.providers.kafka.kafka_worker import KafkaWorker
     from intergrax.runtime.background_execution.admission_wiring import (
@@ -138,5 +144,6 @@ def open_kafka_worker(
         causal_evidence_persistence=causal_evidence_persistence,
         attempt_lifecycle=admission.attempt_lifecycle,
         execution_terminal=admission.execution_terminal,
+        tenant_coverage=tenant_coverage,
         poll_timeout_seconds=poll_timeout_seconds,
     )

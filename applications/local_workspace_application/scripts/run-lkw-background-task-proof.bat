@@ -113,7 +113,7 @@ echo   %KAFKA_UI_URL%
 echo Mongo Express URL:
 echo   %MONGO_EXPRESS_URL%
 echo Topics:
-echo   intergrax.tasks
+echo   intergrax.tasks.^<tenant^>-^<digest^>  (task topic of the host tenant)
 echo   intergrax.task-events
 echo   intergrax.task-status
 echo   intergrax.task-results

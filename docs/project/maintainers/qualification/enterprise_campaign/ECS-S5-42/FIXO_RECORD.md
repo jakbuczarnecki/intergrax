@@ -8,9 +8,9 @@ in-process fakes; no live Kafka, Redis, DynamoDB or containers were used.
 | Finding | Result |
 |---|---|
 | F1, F3, F4 | Repaired: the hand-over of another tenant's record is removed (worker, opener, bundle, constructor, wiring, its test file). The record is settled `FAILED` and committed; the job does not run. |
-| F2 | Repaired: the same removal restores `FAILED` (`host_tenant_mismatch`; `tenant_not_covered_by_artifact_retention` for an uncovered tenant). A fail-closed worker and file watcher now refuse at start what the HTTP host refuses (`host/recovery_tenants.py`). A host that is not fail-closed is unchanged. |
+| F2 | Repaired: the same removal restores `FAILED` (`host_tenant_mismatch`; `tenant_not_covered_by_artifact_retention` for an uncovered tenant). A fail-closed worker and file watcher now refuse at start what the HTTP host refuses (`host/recovery_tenants.py`). A host that is not fail-closed gets no start refusal; the removal of the hand-over changed it too, so such a record now ends `FAILED` there as well (corrected by FIXQ; an uncovered tenant is since refused without a status row). |
 | F5 | Repaired: compose runs `lkw-kafka-tenant-topic` (`host/kafka_topic_setup.py`, one partition) before the worker and the watcher; the README names the step outside compose. No producer key: no ordering is promised in the code or the documents read. |
-| F6 | Left: not changed by FIXM's repair; the retention check refuses the padded id before an ingest effect, and the stripped-id authority lookup was not traced. |
+| F6 | Left by FIXO. A padded tenant in the payload is refused by the handler's mismatch check; a padded envelope tenant was accepted, and the earlier statement that the retention check refused it was wrong (corrected by FIXQ, which refuses it in `parse_envelope`). |
 | F7 | Repaired: `create_kafka_message_bus` builds the queue over a producer only and opens no consumer. |
 | F8 | Repaired: a directly built plain `DynamoDBDocumentStore` and one passed as `table` are announced, once. |
 | F9 | Left: a resent delete still answers False; a deleted row cannot say who deleted it, so the plain second form also stays. |

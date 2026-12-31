@@ -649,7 +649,6 @@ def run_local_workspace_file_watcher_sidecar(
         bus_tenant_id = _bus_tenant_id(resolved)
         if wiring_fails_closed(build_local_workspace_host_environment(resolved)):
             require_recovery_tenants_of_host(resolved, bus_tenant_id)
-        message_bus = create_local_workspace_kafka_message_bus(tenant_id=bus_tenant_id)
     except LocalWorkspaceHostRuntimeAuthorityError as exc:
         return FileWatcherSidecarResult(
             exit_kind="configuration_error",
@@ -657,6 +656,14 @@ def run_local_workspace_file_watcher_sidecar(
             error_id=str(exc).partition(":")[0],
             cycles_completed=0,
         )
+    except Exception:
+        return FileWatcherSidecarResult(
+            exit_kind="startup_failed",
+            exit_code=1,
+            error_id="host_environment_initialization_failed",
+        )
+    try:
+        message_bus = create_local_workspace_kafka_message_bus(tenant_id=bus_tenant_id)
     except Exception:
         return FileWatcherSidecarResult(
             exit_kind="startup_failed",

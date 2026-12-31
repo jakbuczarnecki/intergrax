@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 
 from intergrax.background_tasks.events import TaskEvent, TaskEventEmitter, TaskEventName
@@ -21,6 +23,7 @@ from intergrax.queueing.contracts.task_queue import TERMINAL_TASK_STATUSES, Task
 from intergrax.queueing.providers.broker_worker_base import BrokerWorkerBase
 from intergrax.queueing.providers.kafka.kafka_delivery import (
     KafkaEnvelope,
+    KafkaTenantCoverage,
     PositionedMessageConsumer,
     find_authority_record_fault,
     parse_envelope,
@@ -84,8 +87,8 @@ class KafkaWorker(BrokerWorkerBase):
     - Commit the Kafka offset only after the message's terminal outcome is recorded;
       otherwise raise without committing, so a restart redelivers it
 
-    The one commit without a status row is a message that cannot be decoded or names
-    no tenant and task.
+    A commit without a status row is a message that cannot be decoded or names no usable
+    tenant and task, or, with ``tenant_coverage``, a tenant the worker does not cover.
     """
 
     def __init__(
@@ -102,7 +105,9 @@ class KafkaWorker(BrokerWorkerBase):
         attempt_lifecycle: AttemptLifecycleService,
         execution_terminal: ExecutionTerminalService,
         poll_timeout_seconds: float = 1.0,
+        tenant_coverage: KafkaTenantCoverage | None = None,
     ) -> None:
+        self._tenant_coverage = tenant_coverage
         self._lifecycle = _FailureTrackingEmitter(lifecycle_emitter)
         super().__init__(
             registry=registry,
@@ -193,6 +198,11 @@ class KafkaWorker(BrokerWorkerBase):
             self._commit()
             return
 
+        coverage = self._tenant_coverage
+        if coverage is not None and envelope.tenant_id not in coverage.tenant_ids:
+            self._refuse_uncovered_tenant(envelope, host_tenant_id=coverage.host_tenant_id)
+            return
+
         # A redelivery of a settled task must neither run nor overwrite it.
         status = self._kv_store.get(envelope.tenant_id, self._status_key(envelope.task_id))
         if status not in _TERMINAL_STATUS_VALUES:
@@ -227,6 +237,36 @@ class KafkaWorker(BrokerWorkerBase):
             task_name=envelope.text("task_name"),
             idempotency_key=envelope.text("idempotency_key") or None,
             correlation_id=envelope.text("correlation_id") or None,
+        )
+        self._commit()
+
+    def _refuse_uncovered_tenant(self, envelope: KafkaEnvelope, *, host_tenant_id: str) -> None:
+        """
+        Commit a record of a tenant this worker does not cover, without touching that tenant.
+
+        A status row there would settle the tenant's own pending task. The refusal is logged and
+        recorded under the host tenant. A failed write raises.
+        """
+        position = self._position()
+        _LOGGER.error(
+            "Kafka worker refuses a record of a tenant it does not cover at %s: tenant_id=%r task_id=%r",
+            position,
+            envelope.tenant_id,
+            envelope.task_id,
+        )
+        # The task id is the sender's text, so only its digest goes into the key.
+        digest = hashlib.sha256(envelope.task_id.encode("utf-8")).hexdigest()[:32]
+        refusal = {
+            "reason": "tenant_not_covered",
+            "tenant_id": envelope.tenant_id,
+            "task_id": envelope.task_id,
+            "task_name": envelope.text("task_name"),
+            "position": position,
+        }
+        self._kv_store.set(
+            tenant_id=host_tenant_id,
+            key=f"refused-record:{position}:{digest}",
+            value=json.dumps(refusal).encode("utf-8"),
         )
         self._commit()
 

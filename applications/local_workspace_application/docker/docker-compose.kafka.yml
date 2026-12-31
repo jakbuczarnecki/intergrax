@@ -121,14 +121,22 @@ services:
       KAFKA_NUM_PARTITIONS: 3
     volumes:
       - lkw_kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server lkw-kafka:9092 >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 15s
+      retries: 30
+      start_period: 10s
 
   lkw-kafka-topics:
     image: apache/kafka:3.7.0
     depends_on:
-      - lkw-kafka
+      lkw-kafka:
+        condition: service_healthy
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
+        set -e
         for topic in intergrax.tasks intergrax.task-events intergrax.task-status intergrax.task-results; do
           /opt/kafka/bin/kafka-topics.sh --bootstrap-server lkw-kafka:9092 --create --if-not-exists --topic "$$topic" --partitions 1 --replication-factor 1
         done

@@ -48,11 +48,13 @@ from local_workspace_application.background_ingest.worker_handler import (
 )
 from local_workspace_application.host.artifact_retention import (
     ArtifactRetentionSweepSchedule,
+    require_covered_retention_sweeps,
     resolve_local_workspace_artifact_retention,
 )
 from local_workspace_application.host.background_worker_constructor import (
     BackgroundWorkerConstructor,
     create_default_background_worker,
+    worker_tenant_coverage,
 )
 from local_workspace_application.host.continuation_state import (
     LocalWorkspaceContinuationRole,
@@ -160,7 +162,10 @@ def build_local_workspace_background_worker_wiring(
     )
     task_registry.bind_execution_registry(registry)
 
-    compose_worker_artifact_services(registry, artifact_store=retention.artifact_store, audit=retention.audit)
+    artifact_services = compose_worker_artifact_services(
+        registry, artifact_store=retention.artifact_store, audit=retention.audit
+    )
+    require_covered_retention_sweeps(registry, artifact_services.sweep_handler, retention)
     require_worker_retention_composition(
         registry,
         production_mode=environment.execution_mode is ExecutionMode.STRICT,
@@ -175,6 +180,7 @@ def build_local_workspace_background_worker_wiring(
         create_default_background_worker,
         topic=topic,
         consumer_group=consumer_group,
+        tenant_coverage=worker_tenant_coverage(host_tenant_id, retention.tenant_ids),
     )
     worker = resolved_worker_constructor(
         kv_store=queue_dependencies.kv_store,
