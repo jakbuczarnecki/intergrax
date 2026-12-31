@@ -209,13 +209,12 @@ print("BOUND=" + json.dumps(bound))
 _EMBEDDING_EXTRAS = {"ollama": "rag-langchain-embeddings"}
 
 # Extra of the root project that carries each other bound provider's client. None: there is nothing to
-# declare. SQLite is in the standard library; ``jina_rerank`` and ``google_cse`` use ``requests``, which no
-# extra names; ``docling`` is carried only by the ``dev`` extra, so no runtime extra can be declared.
+# declare (SQLite is in the standard library).
 _PROVIDER_EXTRAS: dict[str, str | None] = {
     "cohere_rerank": "llm-cohere-native",
-    "docling": None,
-    "google_cse": None,
-    "jina_rerank": None,
+    "docling": "parsing-docling",
+    "google_cse": "integrations-requests",
+    "jina_rerank": "integrations-requests",
     "postgresql": "integrations-postgresql",
     "sqlite": None,
 }
