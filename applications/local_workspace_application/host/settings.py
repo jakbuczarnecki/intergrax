@@ -119,6 +119,9 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
     api_continuation_state_file: str = ""
     worker_continuation_state_file: str = ""
     interaction_execute_default: bool = True
+    # Durable accepted goals behind ``app.state.submit_goal`` (IIS-W2-06). A STRICT host refuses
+    # to start with it until a strict serving tenant binding exists.
+    accepted_goals_enabled: bool = False
     # Observability export settings (env-driven; disabled by default)
     observability_export_enabled: bool = False
     observability_export_backend: str = "otlp"
@@ -729,6 +732,10 @@ class LocalWorkspaceBackendSettings(ApplicationSettingsEnvHost, IntergraxApplica
             "host_tenant_id": host_tenant_id,
             "api_continuation_state_file": api_continuation_state_file,
             "worker_continuation_state_file": worker_continuation_state_file,
+            "accepted_goals_enabled": env.bool(
+                "ACCEPTED_GOALS_ENABLED",
+                default=cls._field_default("accepted_goals_enabled"),  # type: ignore[arg-type]
+            ),
             "interaction_execute_default": env.bool(
                 "INTERACTION_EXECUTE_DEFAULT",
                 default=cls._field_default("interaction_execute_default"),  # type: ignore[arg-type]

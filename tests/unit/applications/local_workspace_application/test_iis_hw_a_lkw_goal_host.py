@@ -32,6 +32,7 @@ from starlette.requests import Request
 
 from local_workspace_application.host.factory import create_local_workspace_backend_app
 from local_workspace_application.host.goal_submission import LKW_GOAL_CONSUMER, LkwGoalSubmission
+from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
 from local_workspace_application.tests.lkw_test_composition import (
     LKW_TEST_HOST_TENANT_ID,
@@ -133,8 +134,9 @@ class _Goals:
         return self.goal
 
 
-def _app(**composition):
+def _app(*, accepted_goals_enabled: bool = False, **composition):
     settings = lkw_test_settings(
+        accepted_goals_enabled=accepted_goals_enabled,
         include_mcp=False,
         include_scheduler=False,
         api_keys_map={"key-1": ApiKeyIdentity(tenant_id=LKW_TEST_HOST_TENANT_ID, user_id=_USER, scopes=())},
@@ -170,3 +172,17 @@ def test_lkw_goal_without_a_receipt_owner_is_never_verified() -> None:
     assert goals.asked
     assert result.status is GoalConsumptionStatus.INCOMPLETE
     assert result.unmet_criteria == ("note-found",)
+
+
+def test_lkw_accepted_goals_are_off_unless_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("LOCAL_WORKSPACE_ACCEPTED_GOALS_ENABLED", raising=False)
+    assert LocalWorkspaceBackendSettings.from_env().accepted_goals_enabled is False
+
+    monkeypatch.setenv("LOCAL_WORKSPACE_ACCEPTED_GOALS_ENABLED", "true")
+    assert LocalWorkspaceBackendSettings.from_env().accepted_goals_enabled is True
+
+
+@pytest.mark.usefixtures("lkw_strict_host")
+def test_lkw_strict_host_with_accepted_goals_refuses_to_start_without_the_serving_binding() -> None:
+    with pytest.raises(ValueError, match="strict serving tenant binding"):
+        _app(accepted_goals_enabled=True)

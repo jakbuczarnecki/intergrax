@@ -2,8 +2,8 @@ Specification: docs/project/maintainers/delivery-specifications/INTERGRAX_INTELL
 
 # II-HW-A - LKW goal host (phase A candidate)
 
-State: candidate prepared in phase A on `fa1985a4ca` plus IIS-W8-07 (`ddc4ed816d`). No test was run.
-**LKW still cannot verify a goal**: it has no accepted-goal source. Not qualified.
+State: IMPLEMENTED for the durable accepted-goal source and its LKW wiring. Not qualified.
+**LKW still cannot run a goal**: the product host is STRICT and composes no strict serving tenant binding.
 
 ## 1. What changes
 
@@ -17,13 +17,14 @@ State: candidate prepared in phase A on `fa1985a4ca` plus IIS-W8-07 (`ddc4ed816d
 
 A request without a goal takes the same path as before. `harness_host_runtime.py` is unchanged.
 
-## 2. Accepted-goal source: missing
+## 2. Accepted-goal source
 
-No durable source fits. `CheckpointAcceptedGoalSource` is bound to one tenant task and reads a goal that
-`record_accepted_goal` attaches to an existing checkpoint of that task, so it cannot answer for a goal before
-its first run, and there is no lookup by goal id. **Missing: a durable owner that records an accepted revision
-and answers `load_current_accepted_goal(tenant_id, goal_id)`.** No store is added here. Without it admission
-refuses with `accepted_goal_unavailable`.
+`runtime/long_running/accepted_goal_store.py` (`DocumentAcceptedGoalStore`) keeps every revision in the existing
+conditional document store, one record per tenant and goal, written by compare-and-set. It accepts only a human
+submission of the goal's tenant; a repeated digest changes nothing; a stale or competing revision and a corrupt
+record are refused. `LOCAL_WORKSPACE_ACCEPTED_GOALS_ENABLED` (default off) composes it in the host factory for the
+host tenant, and the admitted `submit_goal` records the revision before the run. No criterion recipes are
+composed: see section 3.
 
 ## 3. Receipts: not wired
 
@@ -39,16 +40,18 @@ a receipt therefore stays unmet and the goal `incomplete`.
 2. `human_submission_ref` is required but neither issued nor resolved by LKW.
 3. A host without HTTP authentication cannot submit goals.
 4. `workspace_id` is not checked against the managed workspace repository; reads stay tenant scoped.
-5. A STRICT host that is given a goal source fails at build: it composes no strict serving tenant binding
-   (reserved product decision, unchanged).
+5. With the setting on, the STRICT LKW host refuses to start (the guard in `harness_host_runtime.py` is
+   unchanged). `StrictProductionServingExecutionTenantBinding` cannot be composed from LKW authorities:
+   `authoritative_execution_tenant_id` has no `ServingRuntimeHandoff` to come from, and
+   `control_plane_environment_tenant_id` has no production control-plane governance in the serving composition.
+   The strict serving caller principal is also not bound by LKW HTTP. Reserved product decision.
 6. The background worker composes no goal path.
 
-## 5. Phase B
+## 5. Open
 
-| Run or confirm | Note |
+| Item | State |
 | --- | --- |
-| `tests/unit/applications/local_workspace_application/test_iis_hw_a_lkw_goal_host.py` | written, never run |
-| LKW host and factory test files | factory signature and app state changed |
-| Goal owner, receipt owner, real oracle-backed adoption run | not done |
+| Strict serving tenant binding for LKW | reserved decision |
+| Receipt owner, real oracle-backed adoption run | not done |
 
-Rollback: revert the commit; no stored data or schema changes.
+Rollback: turn the setting off or revert; accepted-goal records stay in the document store.
