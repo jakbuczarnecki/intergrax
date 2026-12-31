@@ -59,3 +59,7 @@ The verdict above is unchanged and stays NOT PASS. Whether the point is sufficie
 | Low finding: map row M04 | Line cite corrected in the map; the checklist cell is not edited. |
 | Low finding: equivalence record :55 | Dated correction note added beside the statement; the statement is kept. |
 | Notes ii, iii, iv, v | **NOT addressed** by this change. |
+
+## Note on the counts (2026-12-31, AFS-W7-22-P459)
+
+Not part of the verdict; the verdict is unchanged. The map has 46 ids. The list of ids not opened names 21 distinct ids of the map, so the reported "20" does not match its own list. That leaves 46 - 21 = 25 ids outside the list, while the reported results give 7 CONFIRMED + 16 CONFIRMED-WITH-RESIDUAL + 1 REFUSED = 24 (that is, 23 rows that hold and M04). One id is therefore not accounted for. The record does not say which rows are behind the 7 and the 16, so which id it is **cannot be determined** from the record, and the recorder assigns none.
