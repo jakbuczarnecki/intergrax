@@ -778,3 +778,22 @@ installed: 518 passed, 0 failed, 0 skipped. The first run above stays as history
 impact-map nodes), and the A2-017 basis says so. The compose edit `f9c5ff33cf` is now rowed by ECS-S2-01-RP19
 (`ECS-S2-01/REPIN_19.md`, listed under `read_no_row`), which replaces the two "not verified" sentences above about
 the unrowed compose path and the missing provider packages. The runs of RP19 are recorded in `REPIN_19.md`.
+
+## ECS-S5-42-FIXL (2026-12-31): records brought in line with the merge of pull request 2365
+
+Base `0af969700009`. Implementer work, not an independent verification and not an acceptance. `INPUT_REVISION` is not
+moved: no row was added or changed as FIXED.
+
+| Row | Old state | New state | Basis |
+|---|---|---|---|
+| S2-D-CLAUSE1 | EXACT_BLOCKED | DISPOSITIONED (delivered fix) | PR 2365 merged (`b54522df57`); `ECS-S2-01/ACCEPTANCE_CHECK_AFTER_PR_2365.md` |
+| S2-D-F4 | OPEN_EC | DISPOSITIONED (delivered fix) | text-only commit `f3a5f1ffef` |
+| S2-R8-V4 | OPEN_EC | DISPOSITIONED (delivered fix) | `ECS-S2-01/PDC_X_EXCLUSION_ID_DELTA.md`; the fixture is unchanged |
+| S2-AC-REVIEW7 (new) | - | OPEN_EC, LOW | no separate classification review of seven members (acceptance check, finding LOW) |
+| S2-F1 | FIXED | FIXED | note no longer says that clause 1 waits |
+
+The acceptance check's finding about `document_parser.py` in OD-AF-90, OD-AF-93 and
+`ARCH_FREEZE_DEFERRED_FINDINGS.md` belongs to ARCH-FREEZE and is not changed here; row S2-D-F1 already records it.
+The acceptance of clause 1 is bound to the unpublished candidate and has to hold again at ECS-S6-01.
+
+Counts: total 445 to 446; DISPOSITIONED 151 to 154; EXACT_BLOCKED 112 to 111; FIXED 149 (unchanged); OPEN_EC 33 to 32.
