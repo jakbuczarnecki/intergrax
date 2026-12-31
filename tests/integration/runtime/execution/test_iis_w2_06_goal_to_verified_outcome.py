@@ -50,6 +50,7 @@ from intergrax.contracts.execution_identity import (
     mint_run_id,
     peek_active_execution_identity,
 )
+from intergrax.contracts.execution_request import ExecutionCapability
 from intergrax.contracts.goal_consumption import (
     GOAL_COMPLETION_KEY,
     GOAL_OUTCOME_KEY,
@@ -59,8 +60,11 @@ from intergrax.contracts.goal_consumption import (
 from intergrax.contracts.semantic_verification import resolved_semantic_rubric, semantic_rubric_ref
 from intergrax.runtime.cancellation.coordinator import CancellationCoordinator
 from intergrax.runtime.decision_verification_stages.independence import EvaluatorIdentity, SemanticEvaluator
+from intergrax.runtime.execution import host_task
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.decision_finalization_composition import default_decision_finalization_persistence
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
+from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
 from intergrax.runtime.nexus.orchestration.goal_completion import (
     GOAL_END_REASON_METADATA_KEY,
@@ -68,7 +72,7 @@ from intergrax.runtime.nexus.orchestration.goal_completion import (
     project_goal_completion,
     verify_goal_criteria,
 )
-from intergrax.runtime.task.task import Task
+from intergrax.runtime.task.task import Task, TaskContext
 from intergrax.runtime.task.task_contract import TaskExecutionOptions, TaskLongRunningOptions
 from intergrax.runtime.task.task_state import ControlledStopReason, TaskState
 from intergrax.tools.providers.eval.contracts import EvalJudgeInput, EvalJudgeOutput
@@ -393,8 +397,8 @@ async def test_restarted_commit_keeps_one_authoritative_outcome(tmp_path: Path) 
     assert second == first
 
 
-class _ApprovedEchoAgent(NexusBasicHitlTestAgent):
-    """Echoes the request and asks for one human approval before it completes."""
+class ApprovedEchoAgent(NexusBasicHitlTestAgent, EchoAgent):
+    """Echo roster agent that asks for one human approval before it completes."""
 
     def __init__(self) -> None:
         super().__init__(
@@ -408,10 +412,13 @@ class _ApprovedEchoAgent(NexusBasicHitlTestAgent):
 @pytest.mark.asyncio
 async def test_paused_goal_run_commits_no_outcome_and_is_accepted_after_resume(tmp_path: Path) -> None:
     goal = _goal()
-    options = TaskExecutionOptions(long_running=TaskLongRunningOptions(enabled=True))
+    options = TaskExecutionOptions(long_running=TaskLongRunningOptions(enabled=True, notify_channel="log"))
     task = _goal_task(goal).model_copy(update={"options": options})
     run_id = mint_run_id()
-    binding = AgentBinding.mount(_ApprovedEchoAgent, contract_id="echo", capabilities=["echo.basic"])
+    # The echo contract stays; only the built instance asks for the approval.
+    binding = AgentBinding.mount(
+        EchoAgent, contract_id="echo", capabilities=["echo.basic"], factory=lambda ctx, bound: ApprovedEchoAgent()
+    )
     store = SQLiteTaskCheckpointStore(db_path=tmp_path / "pause.db")
     runtime = _host(tmp_path, goal, recipes=(_oracle_recipe(),), binding=binding, checkpoint_store=store)
     try:
@@ -450,20 +457,44 @@ async def test_run_retry_through_the_shared_host(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, goal_bound: bool, expected_attempts: int
 ) -> None:
     attempts: list[str] = []
-    echo_act = EchoAgent.act
+    run_step_agent = AgentEngine.run_with_result
 
-    async def fail_first_attempt(self, step_ctx, reasoning):
+    async def fail_first_attempt(self: AgentEngine, request: RuntimeRequest) -> AgentExecutionResult:
+        result = await run_step_agent(self, request)
         identity = peek_active_execution_identity()
         assert identity is not None
         if identity[1] not in attempts:
             attempts.append(identity[1])
-        if identity[1] == attempts[0]:
-            raise ValueError("transient")
-        return await echo_act(self, step_ctx, reasoning)
+        if identity[1] != attempts[0]:
+            return result
+        return AgentExecutionResult(
+            agent_id=result.agent_id,
+            run_id=result.run_id,
+            status=AgentExecutionStatus.FAILED,
+            summary="",
+            errors=["transient"],
+        )
 
-    monkeypatch.setattr(EchoAgent, "act", fail_first_attempt)
+    monkeypatch.setattr(AgentEngine, "run_with_result", fail_first_attempt)
     goal = _goal()
-    task = _goal_task(goal) if goal_bound else Task(tenant_id=_TENANT, user_id="user-1", message="hello")
+    if not goal_bound:
+        # Only an orchestration run has a run retry; a plain agent request does not reach the graph.
+        monkeypatch.setattr(
+            host_task,
+            "resolve_task_execution_capabilities",
+            lambda task, **kwargs: frozenset({ExecutionCapability.ORCHESTRATION}),
+        )
+    task = (
+        _goal_task(goal)
+        if goal_bound
+        else Task(
+            tenant_id=_TENANT,
+            user_id="user-1",
+            message="hello",
+            metadata={"workspace_id": "ws-1"},
+            context=TaskContext(capability="echo.basic"),
+        )
+    )
     runtime = _host(tmp_path, goal if goal_bound else None, run_retries=1)
     try:
         result = await runtime.execution.execute(task)

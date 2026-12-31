@@ -12,7 +12,7 @@ from intergrax.applications._shared.recovery_contract_wiring import (
     HostRecoverySettings,
     compose_host_recovery,
 )
-from intergrax.contracts.accepted_goal import GoalRevisionRef
+from intergrax.contracts.accepted_goal import GoalRevisionRef, mint_accepted_goal_id
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.contracts.autonomous_work.obstacle_recovery import RecoveryStrategy
 from intergrax.contracts.budget_usage_totals import BudgetUsageTotals
@@ -260,7 +260,7 @@ def test_retry_transition_opens_lineage_and_budget_of_the_new_attempt(bound_to: 
         task_id=task_id,
     )
     budget_token = bind_root_execution_budget(execution_id=first_root, ledger=ledger)
-    goal_ref = GoalRevisionRef(goal_id="g1", revision=1, digest="a" * 64)
+    goal_ref = GoalRevisionRef(goal_id=mint_accepted_goal_id(), revision=1, digest="sha256:" + "a" * 64)
     goal_token = bind_root_goal_binding(goal_ref if bound_to == "goal" else None, execution_id=first_root)
     first_scope = build_execution_lineage_attempt_scope(
         tenant_id=tenant_id, task_id=task_id, run_id=run_id, attempt_id=first_attempt
