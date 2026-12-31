@@ -223,3 +223,11 @@ Recorder's addendum. It updates rows M10.1, M16, M25e, M25f, the summary counts 
 - The four rows moved from `EVIDENCED AT M3` to `EVIDENCED WITH DECLARED RESIDUAL`, as the third check found them mislabelled.
 - Counts after this change: EVIDENCED AT M3 1 (P2), EVIDENCED WITH DECLARED RESIDUAL 42, NOT EVIDENCED 0, W8 SCOPE 3, total 46. Earlier narrative above keeps the earlier wording.
 - This records no ENTRY. ENTRY is the Operator's act and has not been given.
+
+## Update after OD-AF-118 (2026-12-31, AFS-W8-P464)
+
+Recorder's addendum. It changes no row, status or count and rules on nothing. Record: [OD-AF-118](../operator_decisions/OD-AF-118-CLOSURE-PACKAGE-EIGHT-POINTS-AF686CD4-2026-12-31.md).
+
+- The status text "no Operator decision cited" on the ten rows M10.5, M10.6, M13, M14, M19, M23 and M25a-d is superseded by OD-AF-118 point 5 **to the extent the Operator was shown the limit**. The limits not shown are listed in that record as not covered.
+- Point 5 also names line 54 of the AFS-W7-04 record; the clause on unregistered silent fallbacks was not shown and stays not covered (M11 and the register rows).
+- The same status text on M10.1, M16, M18, M25e and M25f is not addressed by point 5.
