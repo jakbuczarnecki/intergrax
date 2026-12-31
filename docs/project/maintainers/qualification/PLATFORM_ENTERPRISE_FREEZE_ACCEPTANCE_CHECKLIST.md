@@ -75,26 +75,28 @@ Recorded execution of the decisions in [`OPERATOR_DECISIONS_EQOA_REMEDIATION.md`
 
 | Parent row | A: architecture obligation | A status | B: live obligation (owner `PROD-Q`) | B status | Architecture vehicle |
 | --- | --- | --- | --- | --- | --- |
-| `FRZ-REG-08` | an environment or preflight failure is recorded as a failure or non-PASS by test gates, qualification tooling and evidence records | OPEN | the same fail-closed preflight on every live `PROD-Q` environment (missing provider, credential or infrastructure never yields a live PASS) | OPEN | row primary closing stage |
-| `FRZ-SEC-01` | tenant scope carried and enforced by contracts, stores and runtime seams, proven in-repo | OPEN | cross-tenant isolation on live provider backends and multi-instance deployment | OPEN | row primary closing stage |
-| `FRZ-SEC-04` | auth bypass = 0 in code and composition | OPEN | live identity provider; production auth bypass = 0 for operator production profiles | OPEN | row primary closing stage |
+| `FRZ-REG-08` | an environment or preflight failure is recorded as a failure or non-PASS by test gates, qualification tooling and evidence records | PASS | the same fail-closed preflight on every live `PROD-Q` environment (missing provider, credential or infrastructure never yields a live PASS) | OPEN | row primary closing stage |
+| `FRZ-SEC-01` | tenant scope carried and enforced by contracts, stores and runtime seams, proven in-repo | PASS | cross-tenant isolation on live provider backends and multi-instance deployment | OPEN | row primary closing stage |
+| `FRZ-SEC-04` | auth bypass = 0 in code and composition | PASS | live identity provider; production auth bypass = 0 for operator production profiles | OPEN | row primary closing stage |
 | `FRZ-SEC-05` | sandbox admission and isolation gates must PASS; logical egress deny-all must PASS; AW-7C PHYSQ reference-substrate replay (needs a qualified Linux environment and an explicit authorisation) | PASS | physical egress and live isolation strength of E2B, Modal and Daytona: `NOT_CLAIMED` (OD-AF-18, X-2); not Path B, not owned by `PROD-Q`; the provider part stays `NOT_CLAIMED` until a row verdict and evidence file allow `N/A — WITH EVIDENCE` | OPEN | row primary closing stage |
 | `FRZ-SEC-06` | provider and plugin trust admission (digest, attestation) must PASS; plugin trust model stays mandatory; no untrusted activation | PASS | live qualification of E2B, Modal and Daytona as production providers: `NOT_CLAIMED`, frozen-scope exclusion (OD-AF-18, X-2); does not cover plugin trust; the provider part stays `NOT_CLAIMED` until a row verdict and evidence file allow `N/A — WITH EVIDENCE` | OPEN | row primary closing stage |
-| `FRZ-SEC-09` | retention, deletion and redaction responsibility stated per platform-owned data class | OPEN | retention and deletion behaviour on live durable backends | OPEN | row primary closing stage |
-| `FRZ-REL-03` | idempotency owner and contract per side-effect path | OPEN | duplicate-submission behaviour of live providers | OPEN | row primary closing stage |
-| `FRZ-REL-05` | external operation termination semantics, contract and in-repo proof | OPEN | termination of live external operations per provider | OPEN | row primary closing stage |
-| `FRZ-REL-08` | concurrency and work-admission semantics explicit and enforced | OPEN | distributed admission capacity on live multi-instance infrastructure | OPEN | row primary closing stage |
-| `FRZ-REL-09` | queue, backpressure and overload contract | OPEN | live broker behaviour under load | OPEN | row primary closing stage |
-| `FRZ-REL-10` | deterministic reject, degrade or fail-closed on saturation | OPEN | saturation of live backends | OPEN | row primary closing stage |
-| `FRZ-REL-11` | bounded retry and fallback for throttling; no bypass | OPEN | throttling responses of live providers | OPEN | row primary closing stage |
+| `FRZ-SEC-09` | retention, deletion and redaction responsibility stated per platform-owned data class | PASS | retention and deletion behaviour on live durable backends | OPEN | row primary closing stage |
+| `FRZ-REL-03` | idempotency owner and contract per side-effect path | PASS with declared residual (OD-AF-107): the `prod_q` ext4 probe node is red, class OUT | duplicate-submission behaviour of live providers | OPEN | row primary closing stage |
+| `FRZ-REL-05` | external operation termination semantics, contract and in-repo proof | PASS with declared residual (OD-AF-107): the three `pdc_x` impact-map nodes are red, class OUT; a fourth `pdc_x` node is green only in an isolated rerun (DF-280, not covered by OD-AF-107) | termination of live external operations per provider | OPEN | row primary closing stage |
+| `FRZ-REL-08` | concurrency and work-admission semantics explicit and enforced | PASS | distributed admission capacity on live multi-instance infrastructure | OPEN | row primary closing stage |
+| `FRZ-REL-09` | queue, backpressure and overload contract | PASS | live broker behaviour under load | OPEN | row primary closing stage |
+| `FRZ-REL-10` | deterministic reject, degrade or fail-closed on saturation | PASS | saturation of live backends | OPEN | row primary closing stage |
+| `FRZ-REL-11` | bounded retry and fallback for throttling; no bypass | PASS with declared residual (OD-AF-107): the three `pdc_x` impact-map nodes are red, class OUT; a fourth `pdc_x` node is green only in an isolated rerun (DF-280, not covered by OD-AF-107) | throttling responses of live providers | OPEN | row primary closing stage |
 | `FRZ-PRD-02` | none (no A part, so no A status; EBH-5/6 replaceability stays in the RPL rows; matrix Appendix B) | - | per-provider live qualification (X-1) | OPEN | ENT-AUDIT-X Population E |
-| `FRZ-PRD-03` | unsupported configuration fails closed in STRICT; negative test | OPEN | unsupported-configuration proof for operator production profiles | OPEN | ENT-AUDIT-X Population E |
-| `FRZ-PRD-04` | startup lifecycle contract and fail-closed ordering | OPEN | startup on the operator production profile | OPEN | ENT-AUDIT-X Population E |
-| `FRZ-PRD-08` | production-only bypass = 0 (gate) | OPEN | live environment verification; live production-graph bypass proof | OPEN | ENT-AUDIT-X Population E |
-| `FRZ-PRD-11` | capacity and overload behaviour bounded; unqualified capacity refuses mutations | OPEN | measured production capacity | OPEN | ENT-AUDIT-X Population E |
-| `FRZ-PRD-12` | recovery responsibility and procedure explicit | OPEN | recovery exercised on production backends | OPEN | ENT-AUDIT-X Population E |
+| `FRZ-PRD-03` | unsupported configuration fails closed in STRICT; negative test | PASS | unsupported-configuration proof for operator production profiles | OPEN | ENT-AUDIT-X Population E |
+| `FRZ-PRD-04` | startup lifecycle contract and fail-closed ordering | PASS with declared residual (OD-AF-107): the `prod_q` ext4 probe node (`profile_02`, not cited by the row) is red, class OUT | startup on the operator production profile | OPEN | ENT-AUDIT-X Population E |
+| `FRZ-PRD-08` | production-only bypass = 0 (gate) | PASS | live environment verification; live production-graph bypass proof | OPEN | ENT-AUDIT-X Population E |
+| `FRZ-PRD-11` | capacity and overload behaviour bounded; unqualified capacity refuses mutations | PASS | measured production capacity | OPEN | ENT-AUDIT-X Population E |
+| `FRZ-PRD-12` | recovery responsibility and procedure explicit | PASS | recovery exercised on production backends | OPEN | ENT-AUDIT-X Population E |
 
 **`FRZ-PRD-01`** has no architecture sub-row: it stays `OPEN` under `PROD-Q` and grants **no production authorisation** (DP-35).
+
+**A status at M3 `af686cd4` (2026-12-31, [OD-AF-113](arch_freeze_program/operator_decisions/OD-AF-113-ENTRY-CONDITIONS-FOUR-POINTS-AF686CD4-2026-12-31.md) point 2):** the A status cells of 15 X-1 rows are set as that decision states, on the M3 row verdicts ([carry record](arch_freeze_program/w7_records/AFS_W7_05_M3_G9_ROW_CARRY_RECORD.md), [first ruling](arch_freeze_program/w7_records/AFS_W7_05_FINAL_ROW_RULINGS_M3.md), [second ruling](arch_freeze_program/w7_records/AFS_W7_05_SECOND_ROW_RULINGS_M3.md)). B statuses and parent rows are unchanged and stay `OPEN`. The sentence above on no status change describes the classification, not this later entry.
 
 ### Path B exclusions X-1 and X-2 (AFS-W5-04; OD-AF-18, matrix Appendix B)
 
