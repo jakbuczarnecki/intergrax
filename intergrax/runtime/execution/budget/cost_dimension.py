@@ -51,8 +51,8 @@ def price_call_micros(
     if prices is None or not model_id:
         return None
     usage = ModelUsage(model_id=model_id, input_tokens=input_tokens, output_tokens=output_tokens, provider=provider)
-    total, unpriced = price_usages((usage,), prices)
-    if total is None or unpriced:
+    total, _ = price_usages((usage,), prices)
+    if total is None:
         return None
     return max(math.ceil(total * MICROS_PER_UNIT - _ROUNDING_TOLERANCE), 0)
 

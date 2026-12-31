@@ -20,7 +20,7 @@ from intergrax.tools.core.tool_plan import PlannedToolCall
 from intergrax.tools.execution_models import ToolEffectCertainty, ToolExecutionResult
 from intergrax.tools.registry.runtime import ToolRegistry
 from pydantic import BaseModel
-from testing_support.builder import build_runtime_state_for_tests, canonical_execution_identity_scope
+from testing_support.builder import build_runtime_state_for_tests, canonical_governed_execution_scope
 
 pytestmark = pytest.mark.unit
 
@@ -146,7 +146,7 @@ def test_loop_recovers_with_an_admitted_eligible_alternative() -> None:
     ]
     state = build_runtime_state_for_tests(run_id="run-alt")
 
-    with canonical_execution_identity_scope("run-alt"), eligible_tool_alternatives(("a.read", "b.read")):
+    with canonical_governed_execution_scope("run-alt"), eligible_tool_alternatives(("a.read", "b.read")):
         outcomes = execute_planned_tool_calls(
             state=state,
             invoker=invoker,

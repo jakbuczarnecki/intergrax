@@ -43,7 +43,9 @@ def test_mid_run_budget_threshold_swaps_adapter_model(monkeypatch: pytest.Monkey
     inner_local = FakeLLMAdapter(fixed_text="local")
     inner_local.model = "meta-llama/Llama-3.1-8B"
 
-    def _fake_base(_env: object, profile: LLMProfile, hint: str | None = None) -> FakeLLMAdapter:
+    def _fake_base(
+        _env: object, profile: LLMProfile, hint: str | None = None, task_class: str | None = None
+    ) -> FakeLLMAdapter:
         if profile.model == "meta-llama/Llama-3.1-8B":
             return inner_local
         return inner_primary

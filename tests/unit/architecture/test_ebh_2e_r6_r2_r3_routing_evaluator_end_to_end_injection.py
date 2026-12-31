@@ -191,7 +191,7 @@ def test_ebh_2e_r6_r2_r3_application_public_resolver_initial_and_live_share_inje
     )
     monkeypatch.setattr(
         "intergrax.runtime.wiring.llm_resolver._create_base_llm_adapter",
-        lambda _env, profile, hint=None: _fake_for_profile(profile),
+        lambda _env, profile, hint=None, **_kwargs: _fake_for_profile(profile),
     )
 
     adapter = resolve_llm_adapter(env, routing_evaluator=evaluator)

@@ -191,7 +191,10 @@ def test_invoker_refuses_a_foreign_run_on_the_redrive_attempt_path() -> None:
         input=RecordsGetInput(partition_key="p", row_key="r"),
     )
 
-    with pytest.raises(ToolHostTenantViolationError) as refused:
+    with (
+        canonical_governed_execution_scope("tenant_gate"),
+        pytest.raises(ToolHostTenantViolationError) as refused,
+    ):
         invoker._execute_once(state, "agent", registry.get("records.get").contract, request)
 
     assert refused.value.reason == TOOL_HOST_TENANT_MISMATCH

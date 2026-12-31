@@ -152,7 +152,9 @@ def test_foreign_artifact_is_left_out_with_its_reason() -> None:
         task,
         SharedTaskContext(
             task_id=task.task_id,
-            artifacts={"foreign": SharedArtifactEntry(artifact_id="a", tenant_id="t2", task_id=task.task_id)},
+            artifacts={
+                "foreign": SharedArtifactEntry(artifact_id="a", kind="text", tenant_id="t2", task_id=task.task_id)
+            },
         ),
     )
 
