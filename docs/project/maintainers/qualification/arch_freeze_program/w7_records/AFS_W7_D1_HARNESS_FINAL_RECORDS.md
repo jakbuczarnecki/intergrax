@@ -653,3 +653,5 @@ live PostgreSQL. The committed `AFS_W7_05_HRN02_evidence/B_toolprov.xml` records
 the client library was not installed in that environment. Whether a server was available was not reached. The intermittent 4xx
 node of the same list has a cause key at [DF-128](../ARCH_FREEZE_DEFERRED_FINDINGS.md); see the
 [fifth row rulings](AFS_W7_05_FIFTH_ROW_RULINGS_M3.md). No status changes.
+
+**Dated note to section 8.6, row S (2026-12-31, item AFS-W7-22-P459).** The statement above that the 18 nodes of `test_config_x_final_reconciliation_gates.py` have no M3 result is superseded by a later record: the [fifth row rulings](AFS_W7_05_FIFTH_ROW_RULINGS_M3.md) record 18 passed, 0 failed, 0 errors, 0 skipped on a tree whose non-documentation content equals M3. The text above is kept. The statements that section 8 awaits independent confirmation are unchanged: no record confirming section 8 was found.

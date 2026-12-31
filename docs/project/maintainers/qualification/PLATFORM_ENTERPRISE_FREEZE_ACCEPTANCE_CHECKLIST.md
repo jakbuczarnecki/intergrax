@@ -609,6 +609,12 @@ SHA and record pointers for PASS rows whose own cells carry none. The annex chan
 - `FRZ-EVOL-01` .. `FRZ-EVOL-10`: TES `3c4a641b3e48a13f437e830a0562e2a80b03aabb`, evidence publication `bbf3e33bc62a05fd205e07f3d2e35a6d1d689ca1`, verdict `PASS_SCOPED` (`AUTOMATION_FIRST_SCOPED`), record [EVOL-X independent audit pass record](evol_x/EVOL_X_IIAC_INDEPENDENT_AUDIT_PASS_RECORD.md); per-criterion rows in [`EVOL_X_IIAC_INDEPENDENT_AUDIT_PASS_RECORD.md`](iiac_evidence/EVOL-X/audit/EVOL_X_IIAC_INDEPENDENT_AUDIT_PASS_RECORD.md) §4, audit execution SHA `bbf3e33bc62a05fd205e07f3d2e35a6d1d689ca1`; B6 acceptance: signed operator record `OD-EVOLX-B6-ACCEPT-2026-11-07` in [`EVOL_X_IIAC_B6_ACCEPTANCE_RECORD.md`](iiac_evidence/EVOL-X/b6_acceptance/EVOL_X_IIAC_B6_ACCEPTANCE_RECORD.md), published by commit `1dd769331506149a1ee2f411c2bc62e85e5bbf25`.
 - `FRZ-HRN-03`: code baseline `3f799c13e27bf06c27eda661219c23fbd0db8e9e`, qualification evidence `6c084678fdd63617b2c5c051a3355315a938538c`, record [HARNESS-FINAL certification](HARNESS_FINAL_CURRENT_HEAD_CERTIFICATION.md) §6. Re-run at M3 `026479a835588a281517cf302e390e6770b725bc` (2026-12-21): `harness_01` 134 passed, `plug_03` 18, `plug_04` 4, see [`arch_freeze_program/w7_records/AFS_W7_D1_HARNESS_FINAL_RECORDS.md`](arch_freeze_program/w7_records/AFS_W7_D1_HARNESS_FINAL_RECORDS.md) sections 5.2 and 5.3.
 
+### Dated note on the seven SCOPED rows (2026-12-31, AFS-W7-22-P459)
+
+For M3 `af686cd497310f2133eae49caac86428a2a77546` only, [OD-AF-116](arch_freeze_program/operator_decisions/OD-AF-116-CARRY-PACKAGE-SEVEN-POINTS-AF686CD4-2026-12-31.md) point 5 applies OD-AF-08 to these rows: PASS with a linked limitation. Linked limitations: `FRZ-EVOL-01` LIM-03; `FRZ-EVOL-06` LIM-01, LIM-03, LIM-04; `FRZ-EVOL-07` LIM-05; `FRZ-EVOL-08` LIM-02; `FRZ-EVOL-09` LIM-06; `FRZ-EVOL-10` LIM-07; `FRZ-FRZ-11` OPEN-BP-01.
+
+No row cell and no status label is changed by this note. OD-AF-08 allows the normalization only after the independent W7 row verdict and gives no cell text; `FRZ-EVOL-07` reads "PASS (EVOL-X SCOPED)". The specification rule that SCOPED is never final is not settled by this note.
+
 ## Update protocol
 
 ### Before task
