@@ -13,7 +13,7 @@ from intergrax.runtime.execution.budget.call_charge_context import (
     note_call_charged,
     note_call_cost_charged,
 )
-from intergrax.runtime.execution.budget.ledger import ROOT_BUDGET_POOL_PARENT
+from intergrax.runtime.execution.budget.ledger import ROOT_BUDGET_POOL_PARENT, ledger_tracks_cost
 from intergrax.runtime.execution.budget.models import BudgetUsageTotals, ExecutionBudgetError
 from intergrax.runtime.execution.budget.step_usage import record_llm_call_for_step, record_llm_token_usage_for_step
 from intergrax.runtime.execution.budget.wall_time_checkpoint import wall_time_delta_since_checkpoint
@@ -42,7 +42,7 @@ def _assert_new_work_admissible() -> None:
     deadline = state.global_deadline_monotonic
     if deadline is not None and time.monotonic() >= deadline:
         raise ExecutionBudgetError("execution deadline passed: no new work is admitted")
-    if state.ledger.cost_tracked():
+    if ledger_tracks_cost(state.ledger):
         refusal = state.ledger.cost_admission_error(require_active_execution_id())
         if refusal is not None:
             raise ExecutionBudgetError(refusal)
@@ -54,7 +54,7 @@ def _charge_model_cost(*, provider: str, model_id: str, input_tokens: int, outpu
         return None
     state = require_active_execution_budget()
     ledger = state.ledger
-    if not ledger.cost_tracked():
+    if not ledger_tracks_cost(ledger):
         return None
     execution_id = require_active_execution_id()
     if not (input_tokens or output_tokens) and active_call_route() is not None:

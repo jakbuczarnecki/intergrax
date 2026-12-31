@@ -43,7 +43,11 @@ from intergrax.runtime.execution.budget.call_charge_context import (
     note_call_charged,
 )
 from intergrax.runtime.execution.budget.cost_dimension import CostBooking
-from intergrax.runtime.execution.budget.ledger import ROOT_BUDGET_POOL_PARENT, ExecutionBudgetLedger
+from intergrax.runtime.execution.budget.ledger import (
+    ROOT_BUDGET_POOL_PARENT,
+    ExecutionBudgetLedger,
+    ledger_tracks_cost,
+)
 from intergrax.runtime.execution.budget.models import BudgetUsageTotals, ExecutionBudgetReservationError
 from intergrax.runtime.nexus.budget.budget_enforcer import BudgetEnforcer, BudgetExceededError
 from intergrax.utils import attribute_access
@@ -391,7 +395,7 @@ def _admit_call_cost(
 ) -> CostBooking | None:
     """Book the worst-case price of the call under a cost limit (None without one); refuse what does not fit."""
     ledger = state.ledger
-    if not ledger.cost_tracked():
+    if not ledger_tracks_cost(ledger):
         return None
     refusal = ledger.cost_admission_error(state.execution_id)
     if refusal is not None:
@@ -416,7 +420,7 @@ def _admit_call_cost(
 def cost_limit_active() -> bool:
     """Whether a cost limit applies to the active execution."""
     state = peek_active_execution_budget()
-    if state is None or not state.ledger.cost_tracked():
+    if state is None or not ledger_tracks_cost(state.ledger):
         return False
     return state.ledger.cost_available_micros(state.execution_id) is not None
 
