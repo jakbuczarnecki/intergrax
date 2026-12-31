@@ -147,8 +147,11 @@ def scope_agent_context(
             revision.goal_id,
             f"Accepted goal: {revision.goal_id} revision {revision.revision} ({revision.digest})",
         )
-    own_part = (plan_step.description if plan_step is not None else "") or node.description or task.message
-    _add("task_part", node.node_id, f"Your task: {own_part}")
+    own_part = (plan_step.description if plan_step is not None else "") or node.description
+    _add("task_part", node.node_id, f"Your task: {own_part or task.message}")
+    # A node with no part of its own carries the whole task, so it also needs the goal's objective.
+    if not own_part and accepted_goal is not None and accepted_goal.objective != task.message:
+        _add("objective", accepted_goal.goal_id, f"Goal objective: {accepted_goal.objective}")
     if plan_step is not None:
         criteria = {} if accepted_goal is None else {c.criterion_id: c for c in accepted_goal.success_criteria}
         for criterion_id in plan_step.covers_criteria:
