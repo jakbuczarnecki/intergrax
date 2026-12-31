@@ -87,6 +87,8 @@ def render_runtime_graph_dockerfile(
             {env_prefix}BACKEND_PORT={port}
 
         RUN apt-get update && apt-get install -y --no-install-recommends \\
+            libgl1 \\
+            libglib2.0-0 \\
             libsqlite3-0 \\
             && rm -rf /var/lib/apt/lists/*
 

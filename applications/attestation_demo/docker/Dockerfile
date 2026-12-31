@@ -43,6 +43,8 @@ ENV PYTHONUNBUFFERED=1 \
     ATTESTATION_DEMO_BACKEND_PORT=8097
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 \
+    libglib2.0-0 \
     libsqlite3-0 \
     && rm -rf /var/lib/apt/lists/*
 

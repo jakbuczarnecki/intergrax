@@ -209,13 +209,12 @@ print("BOUND=" + json.dumps(bound))
 _EMBEDDING_EXTRAS = {"ollama": "rag-langchain-embeddings"}
 
 # Extra of the root project that carries each other bound provider's client. None: there is nothing to
-# declare. SQLite is in the standard library; ``jina_rerank`` and ``google_cse`` use ``requests``, which no
-# extra names; ``docling`` is carried only by the ``dev`` extra, so no runtime extra can be declared.
+# declare (SQLite is in the standard library).
 _PROVIDER_EXTRAS: dict[str, str | None] = {
     "cohere_rerank": "llm-cohere-native",
-    "docling": None,
-    "google_cse": None,
-    "jina_rerank": None,
+    "docling": "parsing-docling",
+    "google_cse": "integrations-requests",
+    "jina_rerank": "integrations-requests",
     "postgresql": "integrations-postgresql",
     "sqlite": None,
 }
@@ -359,3 +358,59 @@ def test_scaffold_emits_application_pyproject(tmp_path: Path) -> None:
     compose = (target / "docker" / "docker-compose.yml").read_text(encoding="utf-8")
     assert "runtime-context" in compose
     assert "context: ../../.." not in compose
+
+
+# System libraries that importing the local docling converter needs: it loads ``cv2`` (the non-headless
+# ``opencv-python``), which the slim Debian bookworm base images do not carry.
+_DOCLING_SYSTEM_PACKAGES = {"libgl1", "libglib2.0-0"}
+
+
+def _runtime_stage_packages(dockerfile: str) -> set[str]:
+    """Words of the ``apt-get install`` instructions in the last (runtime) stage."""
+    stage = re.split(r"(?m)^FROM ", dockerfile)[-1].replace("\\\n", " ")
+    installs = [line for line in stage.splitlines() if line.startswith("RUN ") and "apt-get install" in line]
+    return {word for line in installs for word in line.split()}
+
+
+def _declared_extras(pyproject: Path) -> set[str]:
+    declared: set[str] = set()
+    for dep in _load_toml(pyproject)["project"]["dependencies"]:
+        match = re.fullmatch(r"Intergrax-ai\[([^\]]+)\]", dep)
+        if match:
+            declared.update(extra.strip() for extra in match.group(1).split(","))
+    return declared
+
+
+@pytest.mark.gate
+@pytest.mark.parametrize("app_pkg", APPLICATIONS)
+def test_docling_application_images_install_system_packages(app_pkg: str) -> None:
+    app_dir = REPO / "applications" / app_pkg
+    if "parsing-docling" not in _declared_extras(app_dir / "pyproject.toml"):
+        pytest.skip("application does not declare parsing-docling")
+    images = [
+        path
+        for path in sorted((app_dir / "docker").glob("Dockerfile*"))
+        if f"--project applications/{app_pkg}" in path.read_text(encoding="utf-8")
+    ]
+    assert app_dir / "docker" / "Dockerfile" in images
+    for path in images:
+        missing = _DOCLING_SYSTEM_PACKAGES - _runtime_stage_packages(path.read_text(encoding="utf-8"))
+        assert not missing, f"{path.name}: runtime stage lacks {sorted(missing)}"
+
+
+@pytest.mark.gate
+@pytest.mark.parametrize("profile", ("lab", "product"))
+def test_scaffolded_application_declares_docling_and_its_system_packages(profile: str, tmp_path: Path) -> None:
+    from intergrax.scaffold.new_application import create_application
+
+    target = create_application(
+        name=f"dep_docling_{profile}",
+        agents=["echo"],
+        profile=profile,
+        root=tmp_path,
+        port=8193,
+        force=True,
+    )
+    assert "parsing-docling" in _declared_extras(target / "pyproject.toml")
+    dockerfile = (target / "docker" / "Dockerfile").read_text(encoding="utf-8")
+    assert _DOCLING_SYSTEM_PACKAGES <= _runtime_stage_packages(dockerfile)

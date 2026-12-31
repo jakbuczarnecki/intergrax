@@ -45,6 +45,8 @@ ENV PYTHONUNBUFFERED=1 \
     LOCAL_WORKSPACE_REFERENCE_PRODUCTION=1
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 \
+    libglib2.0-0 \
     libsqlite3-0 \
     && rm -rf /var/lib/apt/lists/*
 
