@@ -47,7 +47,9 @@ def test_multi_step_routing_soak_budget_burn_and_trace(
     inner_local = FakeLLMAdapter(fixed_text="local")
     inner_local.model = "meta-llama/Llama-3.1-8B"
 
-    def _fake_base(_env: object, profile: LLMProfile, hint: str | None = None) -> FakeLLMAdapter:
+    def _fake_base(
+        _env: object, profile: LLMProfile, hint: str | None = None, task_class: str | None = None
+    ) -> FakeLLMAdapter:
         if profile.model == "meta-llama/Llama-3.1-8B":
             return inner_local
         return inner_primary

@@ -284,7 +284,7 @@ class InMemoryWorkerAccountingRepository:
                             request.worker_instance_id.strip()
                         ),
                     ),
-                    reservation=None,
+                    proactive_evaluation=True,
                 )
 
             daily_window = worker_accounting_window(
@@ -322,7 +322,7 @@ class InMemoryWorkerAccountingRepository:
                     monthly_state=self._get_or_create_window_locked(monthly_window),
                     active_reservation_count=self._active_reservation_count_locked(request.worker_instance_id.strip()),
                 ),
-                reservation=None,
+                proactive_evaluation=True,
             )
 
     def _reserve_locked(

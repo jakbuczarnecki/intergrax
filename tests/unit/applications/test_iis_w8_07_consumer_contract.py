@@ -32,9 +32,13 @@ from intergrax.contracts.actor_identity import ActorIdentity, ActorKind
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.decision_record import CandidateDecision, candidate_decision_ref
 from intergrax.contracts.decision_verification import (
+    VerificationFindingCode,
+    VerificationRequirementCode,
     VerificationStageKind,
     VerificationStageOutcome,
     VerificationStageRecord,
+    verification_challenge,
+    verification_finding,
     verification_stage_record,
 )
 from intergrax.contracts.decision_verification_stage import (
@@ -96,11 +100,26 @@ class _Oracle:
         return VerificationStageExecutionClass.DETERMINISTIC
 
     async def verify(self, candidate: CandidateDecision[AgentExecutionResult]) -> VerificationStageRecord:
-        passed = self.expected in candidate.artifact.payload.summary
+        passed = self.expected in candidate.artifact.content.summary
+        proposal_ref = candidate_decision_ref(candidate)
+        challenge = (
+            None
+            if passed
+            else verification_challenge(
+                proposal_ref=proposal_ref,
+                stage=_STAGE,
+                requirement_code=VerificationRequirementCode("consumer.expected_answer"),
+                finding=verification_finding(
+                    code=VerificationFindingCode("consumer.answer_mismatch"),
+                    message="the answer lacks the expected text",
+                ),
+            )
+        )
         return verification_stage_record(
-            proposal_ref=candidate_decision_ref(candidate),
+            proposal_ref=proposal_ref,
             stage=_STAGE,
-            outcome=VerificationStageOutcome.PASSED if passed else VerificationStageOutcome.FAILED,
+            outcome=VerificationStageOutcome.PASSED if passed else VerificationStageOutcome.CHALLENGED,
+            challenge=challenge,
         )
 
 
@@ -172,6 +191,7 @@ def _host(tmp_path: Path, adopter: _Adopter, goal: AcceptedGoal, *, expected: st
     return build_harness_host_runtime(
         manifest,
         ApplicationEnvironmentProfile.lab_defaults(profile_id="goal_consumer_test.lab"),
+        tenant_id=_TENANT,
         use_in_memory_trace=True,
         checkpoints_db_path=tmp_path / "checkpoints.db",
         accepted_goal_source=_Goals(goal),

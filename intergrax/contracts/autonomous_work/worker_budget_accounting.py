@@ -276,6 +276,8 @@ class WorkerBudgetAdmissionResult:
     reservation: WorkerExecutionReservation | None = None
     replayed: bool = False
     """True when the reservation already existed before this admission."""
+    proactive_evaluation: bool = False
+    """True for a counted proactive evaluation: it admits no dispatch, so it holds no reservation."""
 
     def __post_init__(self) -> None:
         if type(self.disposition) is not WorkerBudgetAdmissionDisposition:
@@ -285,8 +287,10 @@ class WorkerBudgetAdmissionResult:
         if self.reservation is not None:
             if type(self.reservation) is not WorkerExecutionReservation:
                 raise TypeError("reservation must be WorkerExecutionReservation")
+        if self.proactive_evaluation and self.reservation is not None:
+            raise ValueError("proactive evaluation must not expose reservation")
         if self.disposition is WorkerBudgetAdmissionDisposition.ALLOWED:
-            if self.reservation is None:
+            if self.reservation is None and not self.proactive_evaluation:
                 raise ValueError("ALLOWED requires reservation")
             if self.evidence.reason is not None:
                 raise ValueError("ALLOWED must not expose denial reason")

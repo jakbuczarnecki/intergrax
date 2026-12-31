@@ -35,6 +35,7 @@ from local_workspace_application.host.goal_submission import LKW_GOAL_CONSUMER, 
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
 from local_workspace_application.tests.lkw_test_composition import (
     LKW_TEST_HOST_TENANT_ID,
+    lkw_strict_host,  # noqa: F401
     lkw_test_settings,
 )
 
@@ -145,6 +146,7 @@ def _app(**composition):
     )
 
 
+@pytest.mark.usefixtures("lkw_strict_host")
 def test_lkw_without_a_goal_source_refuses_the_goal_at_admission() -> None:
     goal = _goal()
     app = _app()
@@ -156,6 +158,7 @@ def test_lkw_without_a_goal_source_refuses_the_goal_at_admission() -> None:
     assert result.refusal_reason == "accepted_goal_unavailable"
 
 
+@pytest.mark.usefixtures("lkw_strict_host")
 def test_lkw_goal_without_a_receipt_owner_is_never_verified() -> None:
     goal = _goal()
     goals = _Goals(goal)

@@ -385,7 +385,7 @@ async def test_two_tenants_under_load_stay_apart_and_the_noisy_one_is_bounded() 
 
 def test_bridge_refuses_a_context_bound_to_another_task_and_keeps_it() -> None:
     metadata: dict[str, object] = {}
-    persist_view(metadata, SharedContextView(task_id="task-own", structured_outputs={"k": "v"}))
+    persist_view(metadata, SharedContextView(task_id="task-own", structured_outputs={"k": {"v": 1}}))
     stored = dict(metadata)
 
     for attempt in (

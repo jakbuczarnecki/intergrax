@@ -7,7 +7,7 @@ from __future__ import annotations
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from intergrax.contracts.execution_identity import (
     AttemptId,
@@ -129,6 +129,16 @@ class ExecutionBudgetLedger(Protocol):
 
     def charge_cost(self, execution_id: ExecutionId, micros: int | None) -> str | None:
         """Record money already spent (None: unknown price); returns why the limit no longer holds."""
+
+
+@runtime_checkable
+class _CostTracking(Protocol):
+    def cost_tracked(self) -> bool: ...
+
+
+def ledger_tracks_cost(ledger: ExecutionBudgetLedger) -> bool:
+    """A ledger without the cost capability holds no cost limit or price: its cost stays unknown."""
+    return isinstance(ledger, _CostTracking) and ledger.cost_tracked()
 
 
 def create_execution_budget_ledger(

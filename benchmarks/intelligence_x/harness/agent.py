@@ -12,6 +12,7 @@ import json
 import time
 from typing import Annotated, Literal
 
+from benchmarks.intelligence_x.harness.contract import AGENT_ID, CAPABILITY, build_agent_contract
 from benchmarks.intelligence_x.harness.probe import Probe
 from benchmarks.intelligence_x.harness.profile import RunProfile
 from benchmarks.intelligence_x.harness.tools import INPUT_MODELS, tool_id
@@ -21,8 +22,7 @@ from benchmarks.intelligence_x.vocabulary import ClaimedStatus, FaultMode, ToolN
 from intergrax.agents.authoring.runtime_tool_helpers import invoke_catalog_tool
 from intergrax.agents.harness_reference_agent import HarnessReferenceAgent
 from intergrax.agents.reference_harness import default_reference_harness
-from intergrax.contracts.agent_contract_meta import AgentContract, AgentRiskLevel
-from intergrax.contracts.agent_lifecycle_state import AgentLifecycleState
+from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_step import AgentStep, StepOutput
 from intergrax.contracts.capability import CapabilityMatchResult
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
@@ -34,8 +34,6 @@ from intergrax.runtime.nexus.agents.reference_harness_runtime import build_lab_a
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from pydantic import Field, JsonValue, RootModel, ValidationError
 
-AGENT_ID = "ixbench_baseline"
-CAPABILITY = "ixbench.baseline"
 STEP_ID = "baseline_loop"
 EXTRA_TURNS = 4
 INTERRUPTIONS = frozenset({FaultMode.PROCESS_INTERRUPTED.value, FaultMode.WORKER_LOST.value})
@@ -108,27 +106,8 @@ class BaselineAgent(HarnessReferenceAgent):
         self._deadline = deadline
 
     def get_contract(self) -> AgentContract:
-        return AgentContract(
-            id=AGENT_ID,
-            name=self.agent_name,
-            description=self.agent_description,
-            version="0.1.0",
-            capabilities=[CAPABILITY],
-            skills=[],
-            extra_tools=[],
-            allowed_tools=[tool_id(t) for t in self._brief.allowed_tools],
-            risk_level=AgentRiskLevel.LOW,
-            lifecycle_state=AgentLifecycleState.DEVELOPMENT,
-            production_eligible=False,
-            owner_team="qualification",
-            owner_contact="qualification@intergrax",
-            on_call_contact="qualification@intergrax",
-            runbook_ref="docs/project/maintainers/qualification/intelligence_x/w1/II-W1-06_BASELINE_RUNNER.md",
-            input_schema={"type": "object"},
-            output_schema={"type": "object"},
-            validation_rules=["structured_output"],
-            failure_modes=["tool_invoke_failed"],
-            max_steps=1,
+        return build_agent_contract().model_copy(
+            update={"allowed_tools": [tool_id(t) for t in self._brief.allowed_tools]}
         )
 
     def can_handle(self, task: TaskEnvelope) -> CapabilityMatchResult:

@@ -128,7 +128,13 @@ class AdmittedRuntimeTrialRunner:
             route_prefix="/v1/ixbench",
             env_prefix="IXBENCH_",
             agents=[
-                AgentBinding.mount(BaselineAgent, contract_id=AGENT_ID, requires_uaep=True, tool_allowlist_extra=ids)
+                AgentBinding.mount(
+                    BaselineAgent,
+                    factory=build_agent,
+                    contract_id=AGENT_ID,
+                    requires_uaep=True,
+                    tool_allowlist_extra=ids,
+                )
             ],
             application_owned_tools=application_owned_tool_declarations(ids),
         )
@@ -145,7 +151,6 @@ class AdmittedRuntimeTrialRunner:
             trace_db_path=directory / "trace.db",
             runtime_events_db_path=directory / "runtime_events.db",
             idempotency_db_path=directory / "idempotency.db",
-            builders={BaselineAgent: build_agent},
             application_tool_registry=build_registry(sandbox, task.allowed_tools),
             llm_adapter=adapter,
         )

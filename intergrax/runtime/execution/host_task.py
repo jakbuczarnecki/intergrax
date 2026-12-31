@@ -757,8 +757,9 @@ class HostTaskExecution:
             orchestration_triggers=self._orchestration_triggers,
             pipeline_capability_suffix=self._pipeline_capability_suffix,
         )
-        if _answers_a_human_pause(task):
-            # Only orchestration intake resolves an answer canonically, deadline included.
+        if _answers_a_human_pause(task) or task.accepted_goal_ref is not None:
+            # Only orchestration intake resolves an answer canonically, deadline included,
+            # and only orchestration plans for a goal and verifies its criteria.
             capabilities = frozenset({ExecutionCapability.ORCHESTRATION})
         request = execution_request_from_task(
             task,

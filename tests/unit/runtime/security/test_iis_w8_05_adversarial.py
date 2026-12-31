@@ -59,7 +59,7 @@ from intergrax.runtime.nexus.tracing.in_memory_trace_store import InMemoryRunTra
 from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceEvent, TraceLevel
 from intergrax.runtime.runtime_inspection.redaction import sanitize_inspection_text
 from intergrax.runtime.sandbox.session_tenant import sandbox_tenant_refusal
-from intergrax.tools.core.run_tenant_handler import RunTenantScopedToolHandler
+from intergrax.tools.core.run_tenant_handler import RunTenantBoundToolHandler, RunTenantScopedToolHandler
 from intergrax.tools.providers.eval.contracts import EvalTrajectoryInput
 from intergrax.tools.providers.eval.handlers import EvalTrajectoryHandler
 from intergrax.tools.providers.eval.trajectory import eval_trajectory_for_run
@@ -195,7 +195,7 @@ def test_trajectory_refuses_a_tenant_the_run_does_not_own(run_tenant_id: str | N
 
 
 def test_tenant_scoped_tools_are_registered_with_run_tenant_handlers() -> None:
-    assert issubclass(EvalTrajectoryHandler, RunTenantScopedToolHandler)
+    assert issubclass(EvalTrajectoryHandler, RunTenantBoundToolHandler)
     assert issubclass(HitlSubmitResponseHandler, RunTenantScopedToolHandler)
 
 

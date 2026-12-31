@@ -85,7 +85,7 @@ def _goal() -> AcceptedGoal:
         input_refs=(),
         budget_ref="budget:1",
         policy_refs=(),
-        accepted_by_kind=ActorKind.HUMAN,
+        accepted_by_kind=ActorKind.USER,
         accepted_by_actor_id="user-1",
         accepted_at=datetime(2026, 1, 1, tzinfo=UTC),
     )
@@ -96,7 +96,7 @@ def _change(goal: AcceptedGoal, *, expected_revision: int = 1) -> GoalChange:
         goal_id=goal.goal_id,
         tenant_id=_TENANT,
         expected_revision=expected_revision,
-        accepted_by_kind=ActorKind.HUMAN,
+        accepted_by_kind=ActorKind.USER,
         accepted_by_actor_id="user-1",
         accepted_at=datetime(2026, 1, 2, tzinfo=UTC),
         objective="produce the shorter report",
@@ -293,7 +293,9 @@ def _run_node(recorder: ExecutionTreeRecorder, node_id: str, summary: str) -> No
     execution_id = mint_execution_id()
     recorder.record_child_started(
         execution_id=execution_id,
-        parent_execution_id=recorder.snapshot.root_execution_id,
+        parent_execution_id=next(
+            entry.execution_id for entry in recorder.snapshot.entries if entry.parent_execution_id is None
+        ),
         graph_node_id=node_id,
     )
     recorder.record_completed(

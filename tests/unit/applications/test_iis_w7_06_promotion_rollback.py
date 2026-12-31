@@ -258,7 +258,8 @@ def test_promotion_then_induced_regression_restores_the_prior_version(tmp_path: 
     assert restored.restored_version_id == "v0"
     assert _Host(tmp_path).wire().active_version_id(_ARTIFACT) == "v0"
     record = reopened.experiments.experiment_store.get(receipt.experiment_id, tenant_id=_SCOPE.tenant_id)
-    assert record.decision is ExperimentDecision.DELETE
+    assert record.decision is ExperimentDecision.PAUSE
+    assert record.notes == "regression in quality; restored v0"
 
 
 def test_skipped_shadow_or_canary_is_refused(tmp_path: Path) -> None:
