@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from ..autonomy.contracts import GrantRequest
 from ..autonomy.operations import AUTONOMY_INPUTS, AUTONOMY_OPERATIONS, autonomy_handlers, autonomy_loader
 from ..autonomy.service import AutonomyGrantService
+from ..blueprint import blueprint_contributors
 from ..catalog.operations import (
     CATALOG_LIST,
     CATALOG_LOOKUP,
@@ -40,7 +41,6 @@ from ..mission.operations import MISSION_OPERATIONS, MissionCommand, load_missio
 from ..persistence import MissionStore
 from ..value.operations import VALUE_INPUTS, VALUE_OPERATIONS, value_handlers, value_loader
 from ..value.service import ScenarioValueService
-from .approvals import blueprint_contributors
 from .catalog import SfxOperation
 from .layer import OperationHandler, SfxResult
 from .lifecycle_read import LIFECYCLE_READ, LifecycleQuery, read_lifecycle

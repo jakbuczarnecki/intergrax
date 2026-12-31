@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from agents.scenario_factory import contracts as c
@@ -120,6 +122,49 @@ def test_the_diff_is_stable_and_shows_the_goal_change() -> None:
     assert [(x.section, x.key, x.change) for x in first.changes] == [("goal", "objective", "CHANGED")]
     assert new.blueprint.version == old.blueprint.version + 1
     assert not semantic_diff(_state(old), _state(composed(reverse=True))).changes
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "key"),
+    [
+        ("actors", [{"actor_id": "clerk", "role": "Controller", "kind": "HUMAN"}], "actor:clerk"),
+        (
+            "inputs",
+            [{"input_id": "invoice", "description": "Scan", "data_classification": "CONFIDENTIAL"}],
+            "input:invoice",
+        ),
+        ("outputs", [{"output_id": "decision", "description": "Payment order"}], "output:decision"),
+        (
+            "integrations_required",
+            [{"integration_id": "erp", "purpose": "Post payments", "direction": "OUTBOUND"}],
+            "integration:erp",
+        ),
+        ("non_functional", {"latency_p95_target_ms": 9000, "volume_per_day": 10}, "non_functional"),
+    ],
+)
+def test_the_diff_shows_a_change_of_each_part_of_the_goal(field: str, value: Any, key: str) -> None:
+    changes = semantic_diff(_state(composed()), _state(composed(**{field: value}))).changes
+    assert ("goal", key, "CHANGED") in [(item.section, item.key, item.change) for item in changes]
+
+
+def test_every_field_of_the_specification_is_diffed_or_named_as_not_semantic() -> None:
+    envelope = set(c.SfxArtifactRecord.model_fields)
+    shown = {
+        "title",
+        "objective",
+        "actors",
+        "inputs",
+        "outputs",
+        "business_rules",
+        "decision_points",
+        "integrations_required",
+        "non_functional",
+        "acceptance_criteria",
+        "authority_level_requested",
+        "scenario_slug",  # shown as the slug of the blueprint
+    }
+    not_semantic = {"schema_version", "discovery_record_ref", "field_provenance"}
+    assert set(c.BusinessScenarioSpecification.model_fields) - envelope - not_semantic == shown - envelope
 
 
 def test_records_of_different_tenants_are_never_mixed() -> None:

@@ -70,9 +70,9 @@ def assembled(world: World, chain: Chain, **overrides: Any) -> DossierAssembly:
     return DossierAssembler(world.records).assemble(request(chain, **overrides), actor=ACTOR, at=later(5))
 
 
-def complete(world: World | None = None) -> tuple[World, Chain, c.ScenarioAdmissionDossier]:
+def complete(world: World | None = None, **chain_options: Any) -> tuple[World, Chain, c.ScenarioAdmissionDossier]:
     world = world or World()
-    chain = world.chain()
+    chain = world.chain(**chain_options)
     mission(world)
     result = assembled(world, chain)
     assert result.complete, result.missing
@@ -196,6 +196,25 @@ def test_authors_of_the_dossier_cannot_approve_it(author: str) -> None:
     with pytest.raises(ApprovalError, match="self-approval"):
         approve(exports, dossier, approver=evidence(author), principal=principal(author))
     assert author != APPROVER
+
+
+@pytest.mark.parametrize(
+    "written",
+    [
+        {"authors": {"problem": APPROVER}},
+        {"authors": {"spec": APPROVER}},
+        {"first_spec_author": APPROVER},
+        {"authors": {"resolution": APPROVER}},
+        {"authors": {"blueprint": APPROVER}},
+        {"authors": {"plan": APPROVER}},
+        {"authors": {"test_plan": APPROVER}},
+    ],
+)
+def test_who_wrote_any_exported_record_cannot_approve_the_export(written: dict[str, Any]) -> None:
+    world, _, dossier = complete(**written)
+    exports, _ = service(world)
+    with pytest.raises(ApprovalError, match="self-approval"):
+        approve(exports, dossier)
 
 
 def test_a_foreign_tenant_cannot_export() -> None:

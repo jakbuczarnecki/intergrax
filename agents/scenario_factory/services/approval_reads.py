@@ -13,6 +13,7 @@ from typing import Final, Literal, Protocol, runtime_checkable
 
 from intergrax.contracts.decision_record import DecisionProposalRef
 
+from ..blueprint import blueprint_contributors
 from ..contracts import (
     AuthorityLevel,
     BusinessRule,
@@ -41,7 +42,6 @@ from ..persistence.lifecycle import LifecycleStore
 from ..persistence.scope import EVALUATION_VERDICT_KIND, require_scenario_artifact
 from ..specification.statement_sources import StatementSource, statement_sources
 from . import commands as c
-from .approvals import blueprint_contributors
 from .errors import SfxError
 from .interview_reads import current_interview, specification_history
 from .layer import SfxResult

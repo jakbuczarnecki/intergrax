@@ -117,9 +117,13 @@ class World:
         return replace(request, **overrides)
 
 
-def world(tmp_path: Path, backend: str = "in_memory") -> World:
+def world(tmp_path: Path, backend: str = "in_memory", **oracle: Any) -> World:
+    """``oracle`` replaces members of the first criterion's oracle case."""
     records = Platform(backend, tmp_path).open().records
-    planning = PlanningRequest.model_validate(payload())
+    stated = payload()
+    first = stated["acceptance_truth"]["criteria"][0]
+    first["oracle"] = {**first["oracle"], **oracle}
+    planning = PlanningRequest.model_validate(stated)
     plan = plan_scenario_tests(PLANNING_SCOPE, planning)
     started = datetime(2026, 1, 1, tzinfo=UTC)
     records.open_scenario(SCOPE, work_item_id=plan.work_item_id, principal_id="user-operator", at=started)

@@ -15,7 +15,7 @@ from intergrax.contracts.collaborative_work import CollaborativePrincipal, WorkA
 from intergrax.contracts.decision_record import DecisionProposalRef
 from intergrax.contracts.human_approver import HumanApproverEvidence
 
-from ..blueprint import ScenarioApprovalService
+from ..blueprint import ScenarioApprovalService, artifact_author, blueprint_contributors
 from ..canonical import canonical_json_bytes
 from ..catalog.loading import load_ref
 from ..contracts import (
@@ -23,9 +23,9 @@ from ..contracts import (
     PrincipalRef,
     ScenarioAdmissionDossier,
     ScenarioApprovalRef,
+    ScenarioBlueprint,
     ScenarioQualificationRecord,
 )
-from ..evaluation.contracts import ScenarioEvaluationReport
 from ..persistence import SfxArtifactStore, SfxPersistenceError, SfxScope, version_id
 from .assembler import require_current
 from .errors import DossierError
@@ -106,9 +106,10 @@ class DossierExportService:
                 if record.verifier is not None:
                     authors.append(record.verifier)
             for ref in dossier.canonical_artifacts:
-                if ref.schema_id == ScenarioEvaluationReport.SCHEMA_ID:
-                    report = load_ref(self._records, scope, scenario_id, ref, ScenarioEvaluationReport)
-                    authors.append(report.created_by)
+                authors.append(artifact_author(self._records, scope, scenario_id, ref))
+                if ref.schema_id == ScenarioBlueprint.SCHEMA_ID:
+                    blueprint = load_ref(self._records, scope, scenario_id, ref, ScenarioBlueprint)
+                    authors.extend(blueprint_contributors(self._records, scope, blueprint))
         except SfxPersistenceError as error:
             raise DossierError("the dossier cannot be verified", code="sfx.dossier.unverifiable") from error
         return dossier, tuple(authors)

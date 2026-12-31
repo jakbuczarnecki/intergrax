@@ -19,6 +19,7 @@ from agents.scenario_factory.blueprint import (
     SandboxBudgets,
     SandboxL2Profile,
     ScenarioApprovalService,
+    blueprint_contributors,
     compose_sandbox_profile,
 )
 from agents.scenario_factory.contracts import (
@@ -64,7 +65,7 @@ from agents.scenario_factory.safety import (
     SafetyGateService,
     SandboxProfileSource,
 )
-from agents.scenario_factory.services.approvals import RecordedBlueprintApprovals, blueprint_contributors
+from agents.scenario_factory.services.approvals import RecordedBlueprintApprovals
 from agents.scenario_factory.services.case_inputs import ReleasedFixtures
 from agents.scenario_factory.services.decisions import PlatformApprovalDecisions
 from agents.scenario_factory.services.discovery_records import StoredDiscoveryRecords

@@ -18,7 +18,7 @@ from typing import Any
 from intergrax.contracts.collaborative_work import WorkArtifactVersionRef
 from pydantic import BaseModel, ValidationError
 
-from ..blueprint import BlueprintError, compose_sandbox_profile
+from ..blueprint import BlueprintError, blueprint_contributors, compose_sandbox_profile
 from ..candidates import CandidateError
 from ..canonical import canonical_digest
 from ..catalog.errors import CatalogError
@@ -57,7 +57,6 @@ from ..testplan import ScenarioPlanError, plan_scenario_tests
 from . import commands as c
 from .access import require_member
 from .approval_reads import APPROVAL_READ_OPERATIONS, DECIDABLE_STATES, rejection_summary
-from .approvals import blueprint_contributors
 from .catalog import CORE_CATALOG, OperationCatalog
 from .certification import CERTIFICATION_OPERATIONS
 from .delivery import DELIVERY_OPERATIONS, BuildRecords

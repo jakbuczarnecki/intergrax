@@ -45,7 +45,7 @@ from intergrax.runtime.task.root_execution_port import execution_id_for_run
 from intergrax.runtime.task.task_state import TaskState
 from pydantic import ValidationError
 
-from agents.scenario_factory.canonical import canonical_json_bytes, parse_json_strict
+from agents.scenario_factory.canonical import answer_value, canonical_json_bytes
 from agents.scenario_factory.contracts import CaseFailure, ScenarioTestPlan
 from agents.scenario_factory.discovery.errors import ScopeMismatchError
 from agents.scenario_factory.intake import IntakeRefusalCode, IntakeRefused
@@ -186,13 +186,7 @@ def _output_json(answer: str) -> str | None:
     """A JSON object or array answer stays structured; any other answer is a JSON string."""
     if not answer:
         return None
-    value: object = answer
-    if answer.lstrip().startswith(("{", "[")):
-        try:
-            value = parse_json_strict(answer)
-        except ValueError:
-            value = answer
-    return canonical_json_bytes(value).decode("utf-8")
+    return canonical_json_bytes(answer_value(answer)).decode("utf-8")
 
 
 def _platform_refs(executed: RuntimeExecution | None) -> tuple[str, ...]:

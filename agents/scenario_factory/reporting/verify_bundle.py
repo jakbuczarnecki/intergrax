@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import stat
@@ -185,6 +186,47 @@ def _json(content: bytes) -> Any:
     return json.loads(content.decode("utf-8"), object_pairs_hook=_strict_object)
 
 
+def _no_constant(token: str) -> Any:
+    raise ValueError(f"{token} is not a JSON number")
+
+
+def _canonical_numbers(value: Any) -> bool:
+    """Whether the canonical form can hold every number of ``value``."""
+    if isinstance(value, dict):
+        return all(_canonical_numbers(item) for item in value.values())
+    if isinstance(value, list):
+        return all(_canonical_numbers(item) for item in value)
+    if isinstance(value, float):
+        return math.isfinite(value)
+    return not isinstance(value, int) or abs(value) < 2**53
+
+
+def _expected_value(text: str) -> Any:
+    """The value of an expected outcome, read as the run read the answer: an object, an array or text."""
+    if not text.lstrip().startswith(("{", "[")):
+        return text
+    try:
+        value = json.loads(text, object_pairs_hook=_strict_object, parse_constant=_no_constant)
+        if not _canonical_numbers(value):
+            return text
+    except (ValueError, RecursionError):
+        return text
+    if isinstance(value, dict):
+        value.pop("canonical_digest", None)  # the canonical form leaves this member out
+    return value
+
+
+def _same(left: Any, right: Any) -> bool:
+    """JSON equality; unlike ``==`` in Python, ``true`` is not ``1``."""
+    if isinstance(left, bool) or isinstance(right, bool):
+        return left is right
+    if isinstance(left, dict) and isinstance(right, dict):
+        return left.keys() == right.keys() and all(_same(left[key], right[key]) for key in left)
+    if isinstance(left, list) and isinstance(right, list):
+        return len(left) == len(right) and all(map(_same, left, right))
+    return bool(left == right)
+
+
 def _check_listing(
     manifest: dict[str, Any], files: dict[str, bytes], directories: set[str], findings: list[str]
 ) -> None:
@@ -271,7 +313,9 @@ def _replay(manifest: dict[str, Any], files: dict[str, bytes], findings: list[st
     for test_id, case in planned.items():
         output_json = observed[test_id]["output_json"]
         output = None if output_json is None else _json(output_json.encode("utf-8"))
-        matches = observed[test_id]["status"] == "COMPLETED" and output == case["expected_outcome"]
+        matches = observed[test_id]["status"] == "COMPLETED" and _same(
+            output, _expected_value(case["expected_outcome"])
+        )
         result, source = recorded[test_id]["result"], recorded[test_id]["source"]
         if recorded[test_id].get("inputs", []) != observed[test_id].get("inputs", []):
             findings.append(f"replay: {test_id} names other input digests than the run")

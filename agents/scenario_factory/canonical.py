@@ -156,3 +156,21 @@ def parse_json_strict(text: str | bytes) -> Any:
         raise CanonicalizationError(str(exc), code="sfx.canonical.invalid_json") from exc
     except UnicodeDecodeError as exc:
         raise CanonicalizationError("input is not valid Unicode text", code="sfx.canonical.invalid_json") from exc
+
+
+def answer_value(text: str) -> Any:
+    """The value of an answer text: a JSON object or array stays structured, all else is the text.
+
+    JSON that has no canonical form is text as well.
+
+    The runner reads an answer and the evaluation reads the expected outcome with this rule;
+    ``reporting/verify_bundle.py`` repeats it, because it runs without this package.
+    """
+    if text.lstrip().startswith(("{", "[")):
+        try:
+            value = parse_json_strict(text)
+            canonical_json_bytes(value)
+        except (ValueError, RecursionError):
+            return text
+        return value
+    return text

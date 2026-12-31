@@ -14,6 +14,7 @@ from typing import Final, Literal
 
 from intergrax.contracts.collaborative_work import WorkArtifactVersionRef
 
+from ..blueprint import blueprint_contributors
 from ..contracts import (
     ArtifactVersionRef,
     EngineeringHandoffRequest,
@@ -26,7 +27,6 @@ from ..contracts import (
 from ..execution import RecordedSandboxRuns
 from ..persistence import SfxArtifactStore, SfxScope, SfxTransitionRejected, sfx_artifact_id
 from . import commands as c
-from .approvals import blueprint_contributors
 from .errors import SfxError, SfxPolicyError
 from .layer import SfxResult
 from .lifecycle import ScenarioProgress

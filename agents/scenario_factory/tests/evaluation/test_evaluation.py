@@ -23,7 +23,9 @@ from agents.scenario_factory.evaluation import (
     overall_result,
 )
 from agents.scenario_factory.execution import RunRecordRefused
+from agents.scenario_factory.execution.runner import _output_json
 from agents.scenario_factory.persistence import SfxConflict, SfxNotFound, SfxScopeViolation
+from agents.scenario_factory.reporting import verify_bundle
 from agents.scenario_factory.tests.evaluation.support import (
     CANDIDATE_ID,
     MISSION_ID,
@@ -33,7 +35,7 @@ from agents.scenario_factory.tests.evaluation.support import (
     engineering_output,
     world,
 )
-from agents.scenario_factory.tests.testplan.support import REF1_ORACLES
+from agents.scenario_factory.tests.testplan.support import REF1_ORACLES, specification
 
 GOLDEN = Path(__file__).parent / "golden" / "ref1_verdict.json"
 SCHEMA = (
@@ -230,3 +232,35 @@ def test_a_completed_case_without_its_input_digest_is_insufficient(ref1: World) 
 
     case = next(item for item in result.report.cases if item.test_id == test_id)
     assert (case.result, case.reason) == ("INSUFFICIENT_EVIDENCE", "input_not_recorded")
+
+
+def test_a_case_that_names_a_rule_and_its_handling_is_evaluated(tmp_path: Path) -> None:
+    rule_id = specification().business_rules[0].rule_id
+    stated = world(tmp_path, requirement_ids=[rule_id], expected_handling="SENT_TO_PERSON")
+    result = stated.service.evaluate(SCOPE, stated.request(), stated.run())
+    assert result.verdict.overall == "PASS"
+
+
+@pytest.mark.parametrize(
+    ("expected", "answer", "verdict"),
+    [
+        ('{"decision": "ACCEPTED", "lines": [1, 2]}', '{"lines":[1,2.0],"decision":"ACCEPTED"}', "PASS"),
+        ('["a", "b"]', '["a","b"]', "PASS"),
+        ('{"approved": true}', '{"approved": 1}', "FAIL"),
+        ("[order 7] accepted", "[order 7] accepted", "PASS"),
+        ('{"n": NaN}', '{"n": NaN}', "PASS"),
+        ('{"n": 9007199254740993}', '{"n": 9007199254740993}', "PASS"),
+        ('{"decision": "ACCEPTED"}', '{"decision": "REJECTED"}', "FAIL"),
+    ],
+)
+def test_the_answer_and_the_expected_outcome_are_read_by_one_rule(
+    tmp_path: Path, expected: str, answer: str, verdict: str
+) -> None:
+    stated = world(tmp_path, expected_outcome=expected)
+    recorded = _output_json(answer)
+    assert recorded is not None
+    run = stated.with_observation(FIRST, output=json.loads(recorded))
+    assert stated.service.evaluate(SCOPE, stated.request(), run).verdict.overall == verdict
+    # The verifier runs without this package, so it repeats the rule.
+    replayed = verify_bundle._same(json.loads(recorded), verify_bundle._expected_value(expected))
+    assert replayed is (verdict == "PASS")

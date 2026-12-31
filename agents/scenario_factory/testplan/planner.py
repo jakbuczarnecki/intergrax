@@ -99,6 +99,20 @@ def _cases(truth: CriterionTruth) -> tuple[TruthCase, ...]:
     return cases
 
 
+def planned_case(criterion_id: str, case: TruthCase) -> TestCase:
+    """The one plan case of a truth case; the evaluation rebuilds the plan with the same rule."""
+    return TestCase(
+        test_id=f"{criterion_id}:{case.case_id}",
+        kind=case.kind,
+        description=case.description,
+        fixture_ref=case.fixture_ref,
+        expected_outcome=case.expected_outcome,
+        acceptance_criterion_ids=(criterion_id,),
+        requirement_ids=case.requirement_ids,
+        expected_handling=case.expected_handling,
+    )
+
+
 def plan_scenario_tests(scope: SfxScope, request: PlanningRequest) -> ScenarioTestPlan:
     """Build the sealed test plan, or refuse with a typed error."""
     _require_exact_types(request)
@@ -107,18 +121,7 @@ def plan_scenario_tests(scope: SfxScope, request: PlanningRequest) -> ScenarioTe
     if blueprint.authority_level not in ("L1", "L2"):
         raise PlanningInputError("sfx.testplan.authority_level", "a sandbox test plan needs authority L1 or L2")
     test_cases = [
-        TestCase(
-            test_id=f"{truth.criterion_id}:{case.case_id}",
-            kind=case.kind,
-            description=case.description,
-            fixture_ref=case.fixture_ref,
-            expected_outcome=case.expected_outcome,
-            acceptance_criterion_ids=(truth.criterion_id,),
-            requirement_ids=case.requirement_ids,
-            expected_handling=case.expected_handling,
-        )
-        for truth in _require_oracles(request)
-        for case in _cases(truth)
+        planned_case(truth.criterion_id, case) for truth in _require_oracles(request) for case in _cases(truth)
     ]
     if not any(case.kind in _NEGATIVE_KINDS for case in test_cases):
         raise NegativeCasesMissingError("sfx.testplan.negatives_missing", "a plan needs negative or adversarial cases")

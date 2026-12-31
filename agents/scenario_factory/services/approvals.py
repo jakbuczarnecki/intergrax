@@ -8,32 +8,15 @@ artifact version it names, then ``require_valid`` decides. ``approval_ref`` is t
 
 from __future__ import annotations
 
-from ..blueprint import ScenarioApprovalService
+from ..blueprint import ScenarioApprovalService, blueprint_contributors
 from ..contracts import (
     DecisionProposalLocator,
     HumanApprover,
-    PrincipalRef,
     ScenarioApprovalRef,
     ScenarioBlueprint,
     WorkArtifactVersionLocator,
 )
 from ..persistence import SfxArtifactStore, SfxPersistenceError, SfxScope, version_id
-
-
-def blueprint_contributors(
-    records: SfxArtifactStore, scope: SfxScope, blueprint: ScenarioBlueprint
-) -> tuple[PrincipalRef, ...]:
-    """Every author of any blueprint version and of the specification it was composed from."""
-    authors = {
-        item.created_by.principal_id: item.created_by
-        for item in records.history(scope, blueprint.artifact_id, ScenarioBlueprint)
-    }
-    ref = blueprint.specification_ref
-    stored = records.require_reference(scope, blueprint.scenario_id, ref)
-    authors.setdefault(
-        stored.created_by_principal_id, PrincipalRef(principal_id=stored.created_by_principal_id, actor_kind="HUMAN")
-    )
-    return tuple(authors[key] for key in sorted(authors))
 
 
 class RecordedBlueprintApprovals:

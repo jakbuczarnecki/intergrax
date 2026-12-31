@@ -20,7 +20,7 @@ from .inputs import (
     message_tokens,
 )
 from .models import AcceptanceTruth, CriterionTruth, PlanningRequest, TruthCase
-from .planner import parse_planning_request, plan_scenario_tests
+from .planner import parse_planning_request, plan_scenario_tests, planned_case
 from .requests import TenantRuntimeRequests
 from .runners import (
     CONFORMANCE_ENTRY_POINT,
@@ -53,5 +53,6 @@ __all__ = [
     "message_tokens",
     "parse_planning_request",
     "plan_scenario_tests",
+    "planned_case",
     "to_eval_cases",
 ]

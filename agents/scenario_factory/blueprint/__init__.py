@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from .approval import ArtifactVersionReader, DecisionBindingPort, ScenarioApprovalService
+from .authorship import artifact_author, blueprint_contributors
 from .composer import compose_blueprint
 from .diff import BlueprintDiff, BlueprintState, DiffChange, semantic_diff
 from .errors import ApprovalError, BlueprintError
@@ -30,6 +31,8 @@ __all__ = [
     "SandboxBudgets",
     "SandboxL2Profile",
     "ScenarioApprovalService",
+    "artifact_author",
+    "blueprint_contributors",
     "compose_blueprint",
     "compose_integration_plan",
     "compose_sandbox_profile",

@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -78,16 +79,35 @@ class World:
         gates_pass: bool = True,
         verdict: str = "PASS",
         certified: bool = True,
+        authors: Mapping[str, str] | None = None,
+        first_spec_author: str | None = None,
     ) -> Chain:
+        """``authors`` names the writer of single records; ``first_spec_author`` wrote specification version 1."""
         r: dict[str, Any] = {}
 
         def put(name: str, contract: type[Any], kind: str, **fields: Any) -> None:
+            if authors and name in authors:
+                fields["created_by"] = {"principal_id": authors[name], "actor_kind": "HUMAN"}
             r[name] = self.put(build(contract, artifact_id=aid(kind), **fields))
 
         put("problem", c.BusinessProblemStatement, "problem-statement")
         put("discovery", c.DiscoveryRecord, "discovery", problem_statement_ref=r["problem"].artifact_ref())
+        found = r["discovery"].artifact_ref()
+        if first_spec_author is not None:
+            self.put(
+                build(
+                    c.BusinessScenarioSpecification,
+                    artifact_id=aid("specification"),
+                    discovery_record_ref=found,
+                    created_by={"principal_id": first_spec_author, "actor_kind": "HUMAN"},
+                )
+            )
         put(
-            "spec", c.BusinessScenarioSpecification, "specification", discovery_record_ref=r["discovery"].artifact_ref()
+            "spec",
+            c.BusinessScenarioSpecification,
+            "specification",
+            discovery_record_ref=found,
+            version=1 if first_spec_author is None else 2,
         )
         put("resolution", c.CapabilityResolutionReport, "resolution", specification_ref=r["spec"].artifact_ref())
         put(

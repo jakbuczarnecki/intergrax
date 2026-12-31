@@ -4,7 +4,7 @@
 
 Expected outcomes are read from the acceptance truth only, which must have the digest
 locked in the mission. An output passes when its canonical JSON form equals that of the
-expected outcome, the exact comparison ``intergrax.eval.EvalRunner`` applies.
+expected outcome; both texts are read by the one rule ``canonical.answer_value``.
 
 Precedence of results, for a criterion and for the overall verdict (first present wins):
 ``BLOCKED_POLICY``, ``FAIL``, ``BLOCKED_ENVIRONMENT``, ``INSUFFICIENT_EVIDENCE``, ``PASS``.
@@ -20,7 +20,12 @@ from dataclasses import dataclass
 from intergrax.contracts.resilience_policy import FailureClass
 from pydantic import ValidationError
 
-from agents.scenario_factory.canonical import CanonicalizationError, canonical_digest, canonical_json_bytes
+from agents.scenario_factory.canonical import (
+    CanonicalizationError,
+    answer_value,
+    canonical_digest,
+    canonical_json_bytes,
+)
 from agents.scenario_factory.contracts import (
     EngineeringJobOutput,
     PrincipalRef,
@@ -28,7 +33,7 @@ from agents.scenario_factory.contracts import (
     TestCase,
 )
 from agents.scenario_factory.persistence import MissionRecord, SfxScope
-from agents.scenario_factory.testplan import AcceptanceTruth
+from agents.scenario_factory.testplan import AcceptanceTruth, planned_case
 
 from .contracts import (
     CaseEvaluation,
@@ -109,20 +114,10 @@ def _planned_cases(truth: AcceptanceTruth, plan: ScenarioTestPlan) -> dict[str, 
     expected: dict[str, tuple[str, TestCase]] = {}
     for criterion in truth.criteria:
         for case in criterion.stated_cases():
-            test_id = f"{criterion.criterion_id}:{case.case_id}"
-            if test_id in expected:
-                raise EvaluationInputError("sfx.evaluation.case_duplicate", f"truth repeats case {test_id}")
-            expected[test_id] = (
-                criterion.criterion_id,
-                TestCase(
-                    test_id=test_id,
-                    kind=case.kind,
-                    description=case.description,
-                    fixture_ref=case.fixture_ref,
-                    expected_outcome=case.expected_outcome,
-                    acceptance_criterion_ids=(criterion.criterion_id,),
-                ),
-            )
+            rebuilt = planned_case(criterion.criterion_id, case)
+            if rebuilt.test_id in expected:
+                raise EvaluationInputError("sfx.evaluation.case_duplicate", f"truth repeats case {rebuilt.test_id}")
+            expected[rebuilt.test_id] = (criterion.criterion_id, rebuilt)
     planned = {case.test_id: case for case in plan.test_cases}
     if planned != {test_id: case for test_id, (_, case) in expected.items()} or (plan.eval_suites != truth.eval_suites):
         raise EvaluationMismatchError("sfx.evaluation.plan_truth_mismatch", "the plan does not state the truth")
@@ -147,7 +142,7 @@ def _observations(run: RunUnderEvaluation, planned: Iterable[str]) -> dict[str, 
 
 def _matches(output: object, expected_outcome: str) -> bool:
     try:
-        return canonical_json_bytes(output) == canonical_json_bytes(expected_outcome)
+        return canonical_json_bytes(output) == canonical_json_bytes(answer_value(expected_outcome))
     except CanonicalizationError:
         return False
 

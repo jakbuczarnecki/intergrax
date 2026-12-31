@@ -76,10 +76,19 @@ def _view(state: BlueprintState) -> dict[tuple[DiffSection, str], str]:
         ("goal", "title"): _text(spec.title),
         ("goal", "objective"): _text(spec.objective),
         ("goal", "authority_level_requested"): _text(spec.authority_level_requested),
+        ("goal", "non_functional"): _text(spec.non_functional),
         ("blueprint", "scenario_slug"): _text(blueprint.scenario_slug),
         ("blueprint", "workspace_path"): _text(blueprint.workspace_path),
         ("blueprint", "authority_level"): _text(blueprint.authority_level),
     }
+    for actor in spec.actors:
+        view[("goal", f"actor:{actor.actor_id}")] = _text(actor)
+    for given in spec.inputs:
+        view[("goal", f"input:{given.input_id}")] = _text(given)
+    for output in spec.outputs:
+        view[("goal", f"output:{output.output_id}")] = _text(output)
+    for integration in spec.integrations_required:
+        view[("goal", f"integration:{integration.integration_id}")] = _text(integration)
     for item in spec.acceptance_criteria:
         view[("goal", f"criterion:{item.criterion_id}")] = _text(item)
     for rule in spec.business_rules:
