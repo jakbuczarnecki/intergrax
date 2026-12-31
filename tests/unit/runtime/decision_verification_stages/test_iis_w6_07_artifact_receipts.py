@@ -8,7 +8,6 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import pytest
-from intergrax.applications._shared.artifact_receipt_evidence import compose_artifact_receipt_stage
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.contracts.artifact_ref import ArtifactClass, ArtifactLineage, ArtifactProvenance
 from intergrax.contracts.decision_identity import (
@@ -22,6 +21,7 @@ from intergrax.contracts.decision_record import candidate_decision
 from intergrax.contracts.decision_verification import VerificationStageOutcome
 from intergrax.contracts.decision_verification_stage import VerificationStageUnavailableError
 from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id
+from intergrax.runtime.execution.artifact_receipt_composition import compose_artifact_receipt_stage
 from intergrax.runtime.nexus.artifacts.context_reference import ArtifactReferenceToken
 from intergrax.runtime.nexus.artifacts.models import Artifact
 from intergrax.runtime.nexus.artifacts.sqlite_artifact_store import SQLiteArtifactStore

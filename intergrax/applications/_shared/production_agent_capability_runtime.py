@@ -116,7 +116,7 @@ from intergrax.runtime.task.active_task_registry import (
 )
 
 if TYPE_CHECKING:
-    from intergrax.runtime.nexus.config import RuntimeConfig
+    from intergrax.runtime.execution.host_runtime_config import RuntimeConfig
 
 RequestT = TypeVar("RequestT")
 ResultT = TypeVar("ResultT")

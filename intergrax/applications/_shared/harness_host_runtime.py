@@ -253,6 +253,7 @@ from intergrax.runtime.execution.harness_host_internal_composition import (
 from intergrax.runtime.execution.harness_host_orchestration_wiring import (
     orchestration_application_wiring_target_from_materialization,
 )
+from intergrax.runtime.execution.host_goal_runtime import GoalRuntimeHost
 from intergrax.runtime.execution.host_task import HostTaskExecution
 from intergrax.runtime.execution.reasoning_tool_planning_composition import accepted_plan_ref
 from intergrax.runtime.execution.root_execution_transport_detachment_supervision import (
@@ -274,7 +275,6 @@ from intergrax.runtime.human.persistence_contract import HumanDecisionPersistenc
 from intergrax.runtime.long_running.persistence_contract import (
     TaskCheckpointPersistence,
 )
-from intergrax.runtime.nexus.orchestration.goal_completion import GoalCriterionVerifierResolver
 from intergrax.runtime.notifications.adapter_contract import NotificationAdapter
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
@@ -388,17 +388,6 @@ async def consume_goal(execution: GoalExecutionPort, request: GoalConsumptionReq
 @runtime_checkable
 class _GraphCouncilHost(Protocol):
     def apply_graph_council(self, council: ApplicationCouncil) -> None: ...
-
-
-@runtime_checkable
-class _GoalRuntimeHost(Protocol):
-    def apply_goal_runtime(
-        self,
-        *,
-        source: AcceptedGoalSource,
-        verifiers: GoalCriterionVerifierResolver | None = None,
-        finalization: DecisionFinalizationPersistence | None = None,
-    ) -> None: ...
 
 
 def build_harness_host_runtime(
@@ -849,7 +838,7 @@ def build_harness_host_runtime(
                 raise ValueError("Council declared but the orchestration backend cannot use it")
             orchestration_host.apply_graph_council(decision_wiring.council)
         if accepted_goal_source is not None:
-            if not isinstance(orchestration_host, _GoalRuntimeHost):
+            if not isinstance(orchestration_host, GoalRuntimeHost):
                 raise ValueError("accepted goal source configured but the orchestration backend cannot use it")
             goal_verifiers = compose_goal_criterion_verifiers(goal_criterion_recipes)
             orchestration_host.apply_goal_runtime(

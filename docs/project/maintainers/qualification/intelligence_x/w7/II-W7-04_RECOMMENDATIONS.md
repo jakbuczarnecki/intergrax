@@ -14,7 +14,7 @@ W = `AS/optimization_recommendation_wiring.py`.
 |---|---|
 | Path | `OptimizationRecommender.recommend` builds an `AdaptationProposalCandidate` and passes it to `ProposalBuilder.build_package` (`AD/proposal_builder.py:15`) |
 | Authority | `RECOMMEND`, `requires_human_approval=True`; the package is not recorded as issued, stored, promoted or applied |
-| Verified only | cited signals are read from the `SignalStore`, tenant-filtered, id prefix `sig_verified_` (`AS/verified_outcome_feed_wiring.py:39`) |
+| Verified only | cited signals are read from the `SignalStore`, tenant-filtered, id prefix `sig_verified_` (`intergrax/runtime/execution/verified_outcome_feed.py`) |
 | Matched | same tenant, task class and application; both strategies cover the same set of `work_key` |
 | Quality | sum of verified `quality_score` / attempted work items; a failed item counts as zero |
 | Full cost | mean per attempted item of model + retries + failed attempts + tools + verification |
@@ -50,7 +50,7 @@ five cost parts in one currency unit.
 
 | Owner file | Change |
 |---|---|
-| `AS/verified_outcome_feed_wiring.py:176` | pass `last_llm_call` and the tool ids used, so identity comes from the run; make the id prefix public |
+| `intergrax/runtime/execution/verified_outcome_feed.py` | pass `last_llm_call` and the tool ids used, so identity comes from the run |
 | `AD/contracts.py:67` | signal fields: tool ids, comparable work key, cost by part with "unknown"; today no tool identity and unknown cost is `0.0` |
 | AS feed / AHI intake | record failed and unverified attempts; only verified completed outcomes reach the store |
 | `AD/routing_tuning_engine.py:41` | accept a compared candidate strategy instead of fixed arms |

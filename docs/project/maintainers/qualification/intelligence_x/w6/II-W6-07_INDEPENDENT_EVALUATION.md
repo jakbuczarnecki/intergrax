@@ -56,7 +56,7 @@ Not added. `docs/project/architecture/DECISION_VERIFICATION.md` marks the archit
 
 ## Receipt producer (IMPLEMENTED, not qualified)
 
-`compose_artifact_receipt_stage(store)` (`applications/_shared/artifact_receipt_evidence.py`) returns the required `receipt` stage over the execution `ArtifactStore`. The result cites `{"artifact_ref": <ArtifactReferenceToken>}` in `evidence`; the store supplies the digest. Refused: no citation, unknown or malformed reference, digest mismatch, foreign tenant, another run, task or attempt, no attempt on the artifact, an artifact no tool produced. An unreadable store makes the stage unavailable.
+`compose_artifact_receipt_stage(store)` (`runtime/execution/artifact_receipt_composition.py`) returns the required `receipt` stage over the execution `ArtifactStore`. The result cites `{"artifact_ref": <ArtifactReferenceToken>}` in `evidence`; the store supplies the digest. Refused: no citation, unknown or malformed reference, digest mismatch, foreign tenant, another run, task or attempt, no attempt on the artifact, an artifact no tool produced. An unreadable store makes the stage unavailable.
 
 Open:
 

@@ -9,7 +9,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from intergrax.applications._shared.verified_outcome_feed_wiring import FeedRefusal, VerifiedOutcomeFeed
 from intergrax.contracts.accepted_goal import (
     AcceptedGoal,
     GoalCriterionId,
@@ -42,6 +41,7 @@ from intergrax.runtime.decision_verification_stages.structural import (
     NonEmptyTextStructuralValidator,
     StructuralVerificationStage,
 )
+from intergrax.runtime.execution.verified_outcome_feed import FeedRefusal, VerifiedOutcomeFeed
 from intergrax.runtime.metrics.export import RunMetricsExport
 from intergrax.runtime.nexus.orchestration.goal_completion import (
     GoalCriterionArtifact,
