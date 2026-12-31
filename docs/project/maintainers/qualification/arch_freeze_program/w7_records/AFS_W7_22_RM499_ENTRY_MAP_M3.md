@@ -43,7 +43,7 @@ No condition is added or removed. The 46 ids of the old map are kept (M10.A is t
 | M05 | Unresolved Top-Tier frozen-scope gap = 0 (read through `FRZ-HRN-02` and `-08`) | OD-109:42 (HRN-08); OD-112:33 (HRN-02); `W7/AFS_W7_05_SEVENTH_ROW_RULINGS_M3.md`:35-38 | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-109 point 8.2; OD-AF-112 point 1) |
 | M06 | Failing mandatory architecture gate = 0 | W7-02:235, :237-244 (limits :259) | EVIDENCED AT M3 |
 | M07 | Docs/code semantic discrepancy = 0 | `W7/AFS_W7_21_PROMOTION_MAP_M3.md`:83-87; OD-112:35; OD-109:41 (DOC-06 `OPEN` as an X-1 exclusion) | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-112 point 3; OD-AF-109 point 8.1) |
-| M08 | Unversioned frozen public contract = 0 | Missing: no M3-bound record states this count. Nearest: residual verdicts on CMP-01..08 (Second) and CTR-04; the "public stable noncompliant 0" value in Checklist:210 is bound to a historical SHA | NOT EVIDENCED AT M3 |
+| M08 | Unversioned frozen public contract = 0 | `tests/qualification/compat_x/test_compat_x_versioning_r1_gates.py`:58-60 (public stable missing version identity = 0, noncompliant = 0); JUnit of the M3 certifying run 52758776104: 32 of 32 nodes of that file passed; `check_contract_schema_versions.py` OK. Scope limit and reading points: addendum A1 | EVIDENCED AT M3 |
 | M09 | Unclassified compatibility seam = 0 | Carry:38, :319 (seam inventory gate OK, 169 listed entries with owners); Checklist:216 | EVIDENCED AT M3 |
 | M10.1 | `VENDOR_BACKEND_DEPENDENCY_INVENTORY` accepted | W7-04:40 (by equivalence) | EVIDENCED AT M3 |
 | M10.2 | `CORE_HARDCODING_FINDINGS_REGISTER` accepted | W7-04:41, limit :54 | EVIDENCED AT M3 |
@@ -73,7 +73,7 @@ No condition is added or removed. The 46 ids of the old map are kept (M10.A is t
 | M25d | Unclassified findings = 0 | W7-03:36, :69-70 | EVIDENCED AT M3 |
 | M25e | Expired debt = 0 | W7-03:36; limit :80-82 (not taken from the debt register) | EVIDENCED AT M3 |
 | M25f | Unresolved enterprise BLOCKER findings = 0 | W7-03:36 | EVIDENCED AT M3 |
-| M26 | Enterprise audit baseline SHA recorded | Missing: no M3-bound accepted baseline SHA. `Q/ARCH_FREEZE_SHA_LADDER.md`:18 holds the earlier `480550d8`; `AFP/AFS_W5_11_PRE_FREEZE_BASELINE_RECORD.md`:74, :89 leave `ACCEPTED_BASELINE_SHA` pending. The separate post-freeze baseline is AFS-W8-02 (Spec:1364-1370); the roadmap text does not say it means that one | NOT EVIDENCED AT M3 |
+| M26 | Enterprise audit baseline SHA recorded | `tests/qualification/ent_audit_x/ENTERPRISE_AUDIT_BASELINE.json` in the M3 tree: `accepted_baseline_sha` `38db01540ecb797108ae6d9a054f23205f96f675`; `Q/ent_audit_x/ENT_AUDIT_X_SHA_LADDER.md`:76; delegated decision `OD_ENT_01_AFS_W5_11.json`. Not the post-freeze baseline of AFS-W8-02 (open). Reading points: addendum A2 | EVIDENCED AT M3 |
 | M27 | Explicit resolution of data lifecycle/security, capacity/overload, backup/restore and operability through the applicable architecture-scoped SEC, REL, REC, PRD and TEN rows | Parent rows: counters section; TEN and REC all PASS. Missing: the same X-1 A sub-row cells as M02 (Checklist:85-97 read `OPEN`) | NOT EVIDENCED AT M3 |
 | M28 | Contract, layer, ownership and composition manifests frozen | `W7/AFS_W7_21_PROMOTION_MAP_M3.md`:95-98; Carry:38 (manifest drift OK); OD-109:44 (FRZ-08: EX-L-04, EX-L-14) | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-109 point 8.4) |
 | M29 | Mandatory qualification suite green | `W7/AFS_W7_05_FOURTH_ROW_RULINGS_M3.md`:13 (FRZ-03 CLOSED); `W7/AFS_W7_05_FINAL_CERT_RUN_RESULTS_M3.md`; known reds tolerated by OD-AF-107, OD-AF-111 point 2 and OD-AF-112 point 6 | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-111 point 2; OD-AF-107) |
@@ -89,9 +89,9 @@ No condition is added or removed. The 46 ids of the old map are kept (M10.A is t
 
 | Status | Count |
 |---|---|
-| EVIDENCED AT M3 | 25 |
+| EVIDENCED AT M3 | 27 |
 | EVIDENCED WITH DECLARED RESIDUAL | 13 |
-| NOT EVIDENCED AT M3 | 6 |
+| NOT EVIDENCED AT M3 | 4 |
 | W8 SCOPE | 2 |
 | Total | 46 |
 
@@ -99,7 +99,37 @@ NOT EVIDENCED AT M3:
 
 - M01: an M3-bound count of mandatory roadmap `OPEN`/`BLOCKED` rows.
 - M02: the X-1 A sub-row statuses in the checklist.
-- M08: an M3-bound count of unversioned frozen public contracts.
-- M26: an M3-bound accepted enterprise audit baseline SHA.
 - M27: the same X-1 A sub-row statuses as M02.
 - PB1: follows M01 and M02.
+
+## Evidence located after first issue (2026-12-31)
+
+Recorder's addendum (AFS-W7-22-P451). It updates rows M08 and M26 and the summary counts only, and rules on nothing. The first issue had M08 and M26 as `NOT EVIDENCED AT M3`. Facts were read at HEAD `65502fdd48`; `git diff --stat af686cd4 HEAD -- scripts intergrax tests` is empty.
+
+### A1. M08
+
+- Gate: `tests/qualification/compat_x/test_compat_x_versioning_r1_gates.py`:58-60 asserts `public_stable_without_version_obligation` = 0, `public_stable_missing_version_identity` = 0 and `public_stable_noncompliant_version_identity_count` = 0.
+- M3 run: GitHub Actions 52758776104, tested tree `af686cd497` (`W7/AFS_W7_05_FINAL_CERT_RUN_RESULTS_M3.md`:11, :14, :54). Suite `compat_x`: 333 tests, 332 passed, 1 failed. The failed node is `test_ec04_compat_exact_delta_negative_controls.py::test_ec04_fixture_matches_ec03_exact_accepted_membership` (:104), in another file (class OUT by OD-AF-111 point 2 and OD-AF-112 point 6).
+- Committed per-file result: `W7/AFS_W7_05_FINAL_CERT_RUN_52758776104_digest.json`:667-675, 32 tests, 32 passed, 0 failed, 0 errors, 0 skipped.
+- JUnit XML (not committed): artifact `w7-final-m3-qual-prod-af686cd497310f2133eae49caac86428a2a77546`, file `tests_qualification_compat_x.xml`, sha256 `be08f982d5d6b69d05356406a924af51b53f41c034791f409e1cc17baae69672`. Downloaded 2026-12-31; the digest matches the committed one. Retention of the artifact is limited (`W7/AFS_W7_05_FINAL_CERT_RUN_RESULTS_M3.md`:154).
+- Testcases in it (classname `tests.qualification.compat_x.test_compat_x_versioning_r1_gates`): 32, none with a failure, error or skip element, among them `test_cx_r1_inventory_fully_classified`, `test_cx_r1_adversarial_a_public_stable_missing_version_fails`, `test_cx_r1_r3_adversarial_l_public_inherited_unresolved_fails`, `test_cx_r1_r2_adversarial_m_proof_receipt_production_surface`, `test_cx_r1_adversarial_b_persisted_without_version_remains_blocker`.
+- `uv run python scripts/maintenance/check_contract_schema_versions.py`: `Contract schema versions: OK`, exit 0. It covers the entries of `CONTRACT_SCHEMA_REGISTRY` only.
+
+Points for the auditor (scope reading):
+
+- The gate counts the `PUBLIC_STABLE` surfaces of the COMPAT-X inventory. No record found states that this set equals "frozen public contract" in the roadmap row.
+- The `FRZ-CTR-01..06` row titles do not speak of versioning. The nearest link is `FRZ-CMP-01` ("frozen contracts inventory exists", PASS), which cites the COMPAT-X inventory.
+- `AFP/manifests/contract_manifest.json` (`public_surface_rule`) marks modules `PUBLIC_CANDIDATE` by naming and states that a hand-reviewed public/internal split is not part of the manifest. The gate does not check the manifest's set.
+- The inventory holds persisted-without-version findings (20 rows of `PERSISTED_SCHEMA_FINDING_RECONCILIATION` in `_compat_x_persisted_schema_reconciliation.py`; `Q/AFS_W3_22_P27_PHASE_A_RECORD.md` section 7.1 records them as assessed `not_a_persisted_schema`). They are not counted by the `PUBLIC_STABLE` counters above.
+
+### A2. M26
+
+- `tests/qualification/ent_audit_x/ENTERPRISE_AUDIT_BASELINE.json`: `accepted_baseline_sha` `38db01540ecb797108ae6d9a054f23205f96f675`; the file is the same git blob (`17c1984942`) at M3 and HEAD.
+- Promoted by commit `b55990fa3b` (ancestor of M3). `38db01540` is also an ancestor of M3.
+- `Q/ent_audit_x/ENT_AUDIT_X_SHA_LADDER.md`:76 records the same value and the archive of the earlier `480550d8...`.
+- Decision: `Q/iiac_evidence/ENT-AUDIT-X/operator_decisions/OD_ENT_01_AFS_W5_11.json`, present at M3, `record_origin` `operator-delegate` (delegated signature, delegation `DELEGATION_ENT_OD_ENT_01_AFS_W5_11.md`).
+- This is the pre-freeze accepted baseline. The post-freeze baseline (AFS-W8-02, OD-AF-16b; `FRZ-FRZ-13`) is still open, W8 scope.
+- Stale statements in `Q/ARCH_FREEZE_SHA_LADDER.md` (row `ACCEPTED_BASELINE_SHA`) and `AFP/AFS_W5_11_PRE_FREEZE_BASELINE_RECORD.md` carry dated correction notes in the same change.
+- Not edited (outside this item): the `FRZ-FRZ-13` annotation at `Checklist`:322 still cites `480550d8...`.
+
+Points for the auditor: the baseline SHA is not M3; the roadmap clause stands inside "exact-freeze-SHA enterprise audit" and says "reference for post-freeze scenario development". The map reads it as recording the accepted pre-freeze baseline, not the AFS-W8-02 one.
