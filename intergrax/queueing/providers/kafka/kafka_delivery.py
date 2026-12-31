@@ -40,6 +40,18 @@ class PositionedMessageConsumer(Protocol):
 
 
 @dataclass(frozen=True, slots=True)
+class KafkaTenantCoverage:
+    """
+    The tenants one worker may write task rows for.
+
+    A record of any other tenant is refused; the refusal is recorded under ``host_tenant_id``.
+    """
+
+    host_tenant_id: str
+    tenant_ids: frozenset[str]
+
+
+@dataclass(frozen=True, slots=True)
 class KafkaEnvelope:
     """A decoded message that names a tenant and a task, so it can have a status row."""
 
@@ -100,6 +112,9 @@ def parse_envelope(payload: bytes) -> KafkaEnvelope | None:
     if not isinstance(task_id, str) or not task_id.strip() or not _is_encodable(task_id):
         return None
     if not isinstance(tenant_id, str) or not tenant_id.strip() or not _is_encodable(tenant_id):
+        return None
+    # A padded tenant would pass later checks as its stripped form and keep its rows under another key.
+    if tenant_id != tenant_id.strip():
         return None
     return KafkaEnvelope(task_id=task_id, tenant_id=tenant_id, message=message)
 

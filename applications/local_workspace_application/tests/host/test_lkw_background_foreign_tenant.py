@@ -11,9 +11,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from intergrax.applications._shared.host_queue_execution_wiring import HostQueueExecutionDependencies
+from intergrax.contracts.task_artifacts import ARTIFACT_RETENTION_SWEEP_TASK_NAME
 from intergrax.integrations.providers.message_bus.kafka.bundle import create_kafka_worker
 from intergrax.queueing.contracts.message_consumer import MessageConsumer
 from intergrax.queueing.providers.kafka.kafka_delivery import KafkaMessagePosition
+from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
+from intergrax.runtime.execution.identity_authority import mint_background_transport_identity
 from intergrax.runtime.observability.memory_causal_evidence_persistence import (
     InMemoryCausalEvidencePersistence,
 )
@@ -80,7 +83,21 @@ class _OneMessage(MessageConsumer):
         return None
 
 
-def test_job_of_a_covered_foreign_tenant_fails_and_runs_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+def _record(tenant_id: str, task_name: str = LKW_BACKGROUND_INGEST_TASK_NAME) -> bytes:
+    payload = b""
+    if task_name == LKW_BACKGROUND_INGEST_TASK_NAME:
+        payload = encode_background_ingest_job(_sample_job(tenant_id=tenant_id))
+    message = {
+        "task_id": "t-foreign",
+        "tenant_id": tenant_id,
+        "run_id": "run-foreign",
+        "task_name": task_name,
+        "payload": base64.b64encode(payload).decode(),
+    }
+    return json.dumps(message).encode()
+
+
+def _wiring(monkeypatch: pytest.MonkeyPatch, record: bytes):
     monkeypatch.setattr(OTLPLogExporter, "export", lambda _self, _batch: LogRecordExportResult.SUCCESS)
     monkeypatch.setenv("INTERGRAX_HARNESS_API_KEY", "test-lkw-foreign-tenant-key")
     monkeypatch.setenv(_CURSOR_SECRET_ENV, "unit-test-diagnostic-problem-list-cursor-secret")
@@ -90,27 +107,30 @@ def test_job_of_a_covered_foreign_tenant_fails_and_runs_nothing(monkeypatch: pyt
     _, projection = activate_local_workspace_reference_production_authority(LocalWorkspaceBackendSettings.from_env())
     kv = _DurableKV()
     evidence = InMemoryCausalEvidencePersistence()
-    tenant_id = LKW_BACKGROUND_PROOF_TENANT_ID
-    message = {
-        "task_id": "t-foreign",
-        "tenant_id": tenant_id,
-        "run_id": "run-foreign",
-        "task_name": LKW_BACKGROUND_INGEST_TASK_NAME,
-        "payload": base64.b64encode(encode_background_ingest_job(_sample_job(tenant_id=tenant_id))).decode(),
-    }
-    consumer = _OneMessage(json.dumps(message).encode())
+    consumer = _OneMessage(record)
 
     # Only the broker producer is replaced: no Kafka client is installed or reached.
     monkeypatch.setattr("intergrax.integrations.providers.message_bus.kafka.opens.open_kafka_producer", MagicMock())
-    with patch(
-        "local_workspace_application.host.background_worker_factory.resolve_host_queue_execution_dependencies",
-        return_value=HostQueueExecutionDependencies(kv_store=kv, causal_evidence_persistence=evidence),
+    with (
+        patch(
+            "local_workspace_application.host.background_worker_factory.resolve_host_queue_execution_dependencies",
+            return_value=HostQueueExecutionDependencies(kv_store=kv, causal_evidence_persistence=evidence),
+        ),
+        patch(
+            "local_workspace_application.host.background_worker_constructor.create_kafka_worker",
+            partial(create_kafka_worker, consumer=consumer),
+        ),
     ):
         wiring = build_local_workspace_background_worker_wiring(
             manifest=LOCAL_WORKSPACE_APPLICATION_MANIFEST,
             registry_projection=projection,
-            worker_constructor=partial(create_kafka_worker, consumer=consumer),
         )
+    return wiring, kv, consumer
+
+
+def test_job_of_a_covered_foreign_tenant_fails_and_runs_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    tenant_id = LKW_BACKGROUND_PROOF_TENANT_ID
+    wiring, kv, consumer = _wiring(monkeypatch, _record(tenant_id))
     assert tenant_id in wiring.retention_schedule._tenant_ids
 
     with patch(
@@ -123,3 +143,45 @@ def test_job_of_a_covered_foreign_tenant_fails_and_runs_nothing(monkeypatch: pyt
     assert b"host_tenant_mismatch" in (kv.get(tenant_id, "task:t-foreign:result") or b"")
     assert consumer.committed
     agent.assert_not_awaited()
+
+
+@pytest.mark.parametrize("task_name", [LKW_BACKGROUND_INGEST_TASK_NAME, ARTIFACT_RETENTION_SWEEP_TASK_NAME])
+def test_record_of_an_uncovered_tenant_does_not_settle_its_pending_task(
+    monkeypatch: pytest.MonkeyPatch, task_name: str
+) -> None:
+    wiring, kv, consumer = _wiring(monkeypatch, _record("uncovered-tenant", task_name))
+    kv.set("uncovered-tenant", "task:t-foreign:status", b"PENDING")
+
+    with pytest.raises(_Drained):
+        wiring.worker.start()
+
+    assert kv.get("uncovered-tenant", "task:t-foreign:status") == b"PENDING"
+    assert kv.get("uncovered-tenant", "task:t-foreign:result") is None
+    assert consumer.committed
+
+
+def test_sweep_handler_refuses_a_tenant_retention_does_not_cover(monkeypatch: pytest.MonkeyPatch) -> None:
+    wiring, *_ = _wiring(monkeypatch, b"")
+    sweep = MagicMock()
+    monkeypatch.setattr("intergrax.runtime.nexus.artifacts.retention.ArtifactRetentionSweeper.sweep", sweep)
+    minted = mint_background_transport_identity()
+    identity = BackgroundExecutionIdentity(
+        tenant_id="uncovered-tenant",
+        task_id=minted.task_id,
+        run_id=minted.run_id,
+        attempt_id=minted.attempt_id,
+        execution_id=minted.execution_id,
+    )
+
+    result = wiring.registry.get_handler(ARTIFACT_RETENTION_SWEEP_TASK_NAME)(
+        tenant_id="uncovered-tenant",
+        run_id=str(minted.run_id),
+        payload=b"",
+        idempotency_key=None,
+        execution_identity=identity,
+    )
+
+    assert not result.success
+    assert result.error is not None
+    assert result.error.error_code == "tenant_not_covered_by_artifact_retention"
+    sweep.assert_not_called()

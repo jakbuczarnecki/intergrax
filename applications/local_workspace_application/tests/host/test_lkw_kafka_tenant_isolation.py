@@ -176,17 +176,13 @@ def _record(tenant_id: str, task_id: str = "t-other") -> dict[str, object]:
 @pytest.mark.usefixtures("lkw_admitting_trust_admission")
 @pytest.mark.parametrize(
     ("tenant_id", "reason"),
-    [
-        (LKW_BACKGROUND_PROOF_TENANT_ID, b"host_tenant_mismatch"),
-        # Not covered by retention either, so it is refused one step earlier.
-        ("owner-tenant", b"tenant_not_covered_by_artifact_retention"),
-    ],
+    [(LKW_BACKGROUND_PROOF_TENANT_ID, b"host_tenant_mismatch"), ("owner-tenant", None)],
 )
 def test_record_of_a_tenant_the_host_does_not_serve_fails_visibly_and_the_worker_goes_on(
     monkeypatch: pytest.MonkeyPatch,
     lkw_strict_host: str,  # noqa: F811
     tenant_id: str,
-    reason: bytes,
+    reason: bytes | None,
 ) -> None:
     wiring, kv, consumer, producer, _subscribed, agent = _run_worker(
         monkeypatch, [_record(tenant_id, "t-first"), _record(tenant_id, "t-second")]
@@ -196,8 +192,13 @@ def test_record_of_a_tenant_the_host_does_not_serve_fails_visibly_and_the_worker
         wiring.worker.start()
 
     for task_id in ("t-first", "t-second"):
-        assert kv.get(tenant_id, f"task:{task_id}:status") == b"FAILED"
-        assert reason in (kv.get(tenant_id, f"task:{task_id}:result") or b"")
+        status = kv.get(tenant_id, f"task:{task_id}:status")
+        if reason is None:
+            # Not covered by retention: refused without a row under that tenant.
+            assert status is None
+        else:
+            assert status == b"FAILED"
+            assert reason in (kv.get(tenant_id, f"task:{task_id}:result") or b"")
     assert consumer.commits == 2
     agent.assert_not_awaited()
     assert [topic for topic, _ in producer.published if topic.startswith(_TASK_TOPIC_PREFIX)] == []

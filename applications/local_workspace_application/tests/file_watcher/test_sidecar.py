@@ -1127,3 +1127,24 @@ def test_boundary_static_inspection() -> None:
     run_method = sidecar_text.split("def run(self)", 1)[1].split("def _run_after_signals", 1)[0]
     assert "time.sleep" not in run_method
     assert "time.sleep(seconds)" in sidecar_text
+
+
+def test_host_environment_failure_is_not_reported_as_a_message_bus_failure(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    def _fail(*_args: object, **_kwargs: object) -> None:
+        raise RuntimeError("environment redis://secret")
+
+    monkeypatch.setattr(
+        "local_workspace_application.file_watcher.sidecar.local_workspace_message_bus_enabled",
+        lambda: True,
+    )
+    monkeypatch.setattr(
+        "local_workspace_application.file_watcher.sidecar.build_local_workspace_host_environment",
+        _fail,
+    )
+    result = run_local_workspace_file_watcher_sidecar(settings=_enabled_settings(tmp_path))
+    assert result.exit_kind == "startup_failed"
+    assert result.error_id == "host_environment_initialization_failed"
+    assert "redis" not in result.model_dump_json().lower()

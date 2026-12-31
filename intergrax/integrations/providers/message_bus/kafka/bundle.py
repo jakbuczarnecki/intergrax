@@ -32,6 +32,7 @@ from intergrax.integrations.providers.message_bus.kafka.opens import (
 )
 from intergrax.queueing.contracts.message_consumer import MessageConsumer
 from intergrax.queueing.contracts.message_producer import MessageProducer
+from intergrax.queueing.providers.kafka.kafka_delivery import KafkaTenantCoverage
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
 from intergrax.runtime.observability.causal_evidence_persistence import (
     CausalEvidencePersistence,
@@ -161,6 +162,7 @@ def create_kafka_worker(
     consumer: MessageConsumer | None = None,
     poll_timeout_seconds: float = 1.0,
     causal_evidence_persistence: CausalEvidencePersistence,
+    tenant_coverage: KafkaTenantCoverage | None = None,
     **config_overrides: object,
 ) -> object:
     overrides: dict[str, object] = dict(config_overrides)
@@ -182,6 +184,7 @@ def create_kafka_worker(
         consumer=consumer,
         poll_timeout_seconds=poll_timeout_seconds,
         causal_evidence_persistence=causal_evidence_persistence,
+        tenant_coverage=tenant_coverage,
     )
 
 
