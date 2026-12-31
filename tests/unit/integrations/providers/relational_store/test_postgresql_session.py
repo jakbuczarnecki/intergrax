@@ -10,7 +10,6 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
-
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.providers.relational_store.postgresql.config import PostgreSQLIntegrationConfig
 from intergrax.integrations.providers.relational_store.postgresql.session import (
@@ -81,10 +80,7 @@ def test_provider_transaction_commits_on_success() -> None:
     assert conn.committed == 1
     assert conn.rolled_back == 0
     assert conn.closed is True
-    assert any(
-        "SET TRANSACTION ISOLATION LEVEL READ COMMITTED" in str(item[0])
-        for item in conn.executed
-    )
+    assert any("SET TRANSACTION ISOLATION LEVEL READ COMMITTED" in str(item[0]) for item in conn.executed)
 
 
 def test_provider_transaction_rollbacks_on_exception() -> None:
@@ -171,18 +167,52 @@ def test_session_execute_statement_delegates_to_connection() -> None:
     assert conn.executed[-1] == (statement, ())
 
 
-def test_ensure_schema_exists_uses_session_public_api() -> None:
-    conn, factory = _connection_factory()
+class _CatalogConnection(_FakeConnection):
+    """Answers the schema existence question; ``appears_on_lock`` plays a concurrent creator."""
+
+    def __init__(self, *, exists: bool = False, appears_on_lock: bool = False) -> None:
+        super().__init__()
+        self.exists = exists
+        self.appears_on_lock = appears_on_lock
+
+    def execute(self, sql: Any, params: Sequence[Any] = ()) -> _FakeCursor:
+        self.executed.append((sql, params))
+        if "pg_advisory_xact_lock" in str(sql) and self.appears_on_lock:
+            self.exists = True
+        if "pg_namespace" in str(sql):
+            return _FakeCursor([{"found": 1}] if self.exists else [])
+        return _FakeCursor()
+
+
+def _ensure_tenant_schema(conn: _CatalogConnection) -> list[str]:
     provider = PostgreSQLConnectionProvider(
         PostgreSQLIntegrationConfig(dsn="postgresql://localhost/test", tenant_schema="tenant_a"),
-        connection_factory=factory,
+        connection_factory=lambda: conn,
     )
-
     with provider.connection() as session:
         provider.ensure_schema_exists(session, "tenant_a")
+    return [str(statement) for statement, _ in conn.executed[1:]]
 
-    assert len(conn.executed) == 2
-    assert "CREATE SCHEMA" in str(conn.executed[-1][0])
+
+def test_ensure_schema_exists_creates_a_missing_schema_under_a_lock() -> None:
+    statements = _ensure_tenant_schema(_CatalogConnection())
+
+    assert "pg_advisory_xact_lock" in statements[-3]
+    assert "pg_namespace" in statements[-2]
+    assert "CREATE SCHEMA" in statements[-1]
+
+
+def test_ensure_schema_exists_needs_no_create_privilege_for_an_existing_schema() -> None:
+    statements = _ensure_tenant_schema(_CatalogConnection(exists=True))
+
+    assert len(statements) == 1
+    assert "pg_namespace" in statements[0]
+
+
+def test_ensure_schema_exists_does_not_create_after_a_concurrent_creator() -> None:
+    statements = _ensure_tenant_schema(_CatalogConnection(appears_on_lock=True))
+
+    assert not any("CREATE SCHEMA" in statement for statement in statements)
 
 
 def test_ensure_schema_exists_skips_public_schema() -> None:

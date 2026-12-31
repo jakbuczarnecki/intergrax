@@ -103,12 +103,39 @@ class PostgreSQLTaskCheckpointStore(TaskCheckpointPersistence):
         digest = hashlib.sha256(f"ddl:{self._provider.tenant_schema}".encode()).digest()
         return struct.unpack("!q", digest[:8])[0]
 
+    def _ensure_configured_schema(self, session: PostgreSQLSession) -> bool:
+        """
+        Create the configured schema when its checkpoint table is not there yet.
+
+        search_path skips a missing schema, so tables would land in ``public``. True when ``public``
+        already holds checkpoint rows that this store will not read.
+        """
+        schema = self._provider.tenant_schema
+        if schema == "public":
+            return False
+        first_use = session.execute(
+            "SELECT to_regclass(%s) IS NULL AS missing",
+            (f'"{schema}".task_checkpoints',),
+        ).fetchone()
+        if first_use is None or not first_use["missing"]:
+            return False
+        self._provider.ensure_schema_exists(session)
+        # NULL when the table is absent; a table this role cannot read is left alone.
+        public_table = session.execute(
+            "SELECT has_table_privilege(to_regclass(%s), 'SELECT') AS readable",
+            ("public.task_checkpoints",),
+        ).fetchone()
+        if public_table is None or not public_table["readable"]:
+            return False
+        return session.execute("SELECT 1 FROM public.task_checkpoints LIMIT 1").fetchone() is not None
+
     def _ensure_schema(self) -> None:
         with self._provider.transaction() as session:
             session.execute(
                 "SELECT pg_advisory_xact_lock(%s)",
                 (self._schema_init_advisory_key(),),
             )
+            unread_public_rows = self._ensure_configured_schema(session)
             session.execute(
                 """
                 CREATE TABLE IF NOT EXISTS task_checkpoints (
@@ -198,6 +225,13 @@ class PostgreSQLTaskCheckpointStore(TaskCheckpointPersistence):
                     PRIMARY KEY (tenant_id, task_id)
                 );
                 """,
+            )
+        if unread_public_rows:
+            logger.warning(
+                "PostgreSQL schema %s had no task_checkpoints table, but public.task_checkpoints holds rows. "
+                "These rows are not read by the store of schema %s and are left in place.",
+                self._provider.tenant_schema,
+                self._provider.tenant_schema,
             )
 
     def get_terminal_record(self, *, tenant_id: str, task_id: str) -> ExecutionTerminalRecord | None:

@@ -36,6 +36,11 @@ def open_postgresql_decision_checkpoint_store(
     provider: PostgreSQLConnectionProvider | None = None,
     payload_codecs: DecisionArtifactPayloadCodecRegistry,
 ) -> PostgreSQLDecisionCheckpointPersistence:
+    if provider is None:
+        provider = PostgreSQLConnectionProvider(config or PostgreSQLIntegrationConfig.from_env())
+    # The store creates its table but not its schema, and search_path then falls back to public.
+    with provider.transaction() as session:
+        provider.ensure_schema_exists(session)
     return PostgreSQLDecisionCheckpointPersistence(
         config=config,
         provider=provider,

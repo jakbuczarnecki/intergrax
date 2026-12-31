@@ -429,9 +429,21 @@ class PostgreSQLConnectionProvider:
         schema = validate_schema_identifier(schema_name or self._tenant_schema)
         if schema == "public":
             return
+        # CREATE SCHEMA checks the database privilege even with IF NOT EXISTS, so ask first. The lock
+        # keeps concurrent creators, which IF NOT EXISTS does not serialize, apart until commit.
+        if self._schema_present(session, schema):
+            return
+        session.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (f"schema:{schema}",))
+        if self._schema_present(session, schema):
+            return
         _, _, _, sql = import_psycopg()
         statement = sql.SQL("CREATE SCHEMA IF NOT EXISTS {}").format(sql.Identifier(schema))
         session.execute_statement(statement)
+
+    @staticmethod
+    def _schema_present(session: PostgreSQLSession, schema: str) -> bool:
+        statement = "SELECT 1 AS found FROM pg_namespace WHERE nspname = %s"
+        return session.execute(statement, (schema,)).fetchone() is not None
 
     def _open_raw_connection(self) -> Any:
         if self._connection_factory is not None:
