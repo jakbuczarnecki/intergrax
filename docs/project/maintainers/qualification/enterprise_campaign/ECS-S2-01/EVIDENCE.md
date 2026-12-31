@@ -195,6 +195,8 @@ deprecation, an old-format read, a dual path, a fallback or a second authority. 
 from `intergrax/autonomous_work` (no re-export left behind); its sync and async dispatch are two call surfaces, not old and new.
 The second repeats `ServiceToolHandler.execute` and adds the run tenant; it uses the same handler-visible wiring context as
 that base class. No semantic analysis and no independent TRANSLATION_ONLY confirmation exists for these two.
+Update 2026-12-31: `REVIEW_SEVEN_MEMBERS.md` is the independent static review of both. It corrects the sentence on the second
+module: it has two handler bases, and the second refuses a missing or different tenant.
 
 Records: `accepted_shim_delta_replay_x_05549f9.json` (`added_paths`, `repin_additions_w7_05`), `COMPAT_EXACT_DELTA.json`
 (`later_membership`, `AFS-W7-05-COMPAT-REPIN`), `repin_pdc_x_p7_delta.json` (`shim_heuristic_hits` 31); the p7 test counts
@@ -285,6 +287,7 @@ Read by the author of the re-pin (not an independent review): the file is a new 
 the speech translation operation. The public function of the same name in `intergrax/multimedia/audio_loader.py` existed
 before and now delegates to this contract; the contract keeps no old name, parameter or path alive. No semantic analysis
 and no independent TRANSLATION_ONLY confirmation exists for this path.
+Update 2026-12-31: `REVIEW_SEVEN_MEMBERS.md` is the independent static review of this path.
 
 Records: `accepted_shim_delta_replay_x_05549f9.json` (`added_paths`, `repin_additions_p126`), `COMPAT_EXACT_DELTA.json`
 (`later_membership`, `AFS-W7-05-P126`), `repin_pdc_x_p7_delta.json` (`shim_heuristic_hits` 32); the p7 test counts

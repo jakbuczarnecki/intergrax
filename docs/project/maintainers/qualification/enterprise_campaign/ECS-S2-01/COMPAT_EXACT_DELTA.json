@@ -259,7 +259,7 @@
         }
       ],
       "removed": [],
-      "cause": "Module moved to the execution runtime and now imports the engine adapters; new tenant-scoped handler base that imports the wiring adapter. Heuristic hits, class TRANSLATION_ONLY, not compatibility shims."
+      "cause": "Module moved to the execution runtime and now imports the engine adapters; new module with two tool handler bases (one passes the run tenant on, one refuses a missing or different tenant) that imports the wiring adapter. Heuristic hits, class TRANSLATION_ONLY, not compatibility shims."
     },
     {
       "repin": "AFS-W7-05-P126",
@@ -331,7 +331,7 @@
         }
       ],
       "removed": [],
-      "cause": "Tenant binding of the database, document, graph and records tool handlers (PR 2361) imports *_adapter modules. Heuristic hit, class TRANSLATION_ONLY, not a compatibility shim."
+      "cause": "Refusals in the database, document, graph and records tool handlers (PR 2361): run tenant in graph and records, one store type in database, source path allowlist in document; the modules import *_adapter modules. Heuristic hit, class TRANSLATION_ONLY, not a compatibility shim."
     },
     {
       "repin": "ECS-S2-01 RP15",

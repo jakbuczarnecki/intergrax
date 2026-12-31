@@ -797,3 +797,12 @@ The acceptance check's finding about `document_parser.py` in OD-AF-90, OD-AF-93 
 The acceptance of clause 1 is bound to the unpublished candidate and has to hold again at ECS-S6-01.
 
 Counts: total 445 to 446; DISPOSITIONED 151 to 154; EXACT_BLOCKED 112 to 111; FIXED 149 (unchanged); OPEN_EC 33 to 32.
+
+## ECS-S5-42-REV7 (2026-12-31): classification review of seven members
+
+Row S2-AC-REVIEW7: OPEN_EC to DISPOSITIONED (delivered fix), basis `ECS-S2-01/REVIEW_SEVEN_MEMBERS.md`. The review found no
+shim and no parallel authority and three inaccurate cause texts, now corrected; paths, counts and the classifier are
+unchanged. `INPUT_REVISION` is not moved. It notes that `graph/handlers.py:46` returns a node without `tenant_id` to any
+run; that is the known gap of `graph.get_node` (`TOOL_SELECTOR_RULING_2.md`), covered by OPD-142.
+
+Counts: total 446 (unchanged); DISPOSITIONED 154 to 155; OPEN_EC 32 to 31.

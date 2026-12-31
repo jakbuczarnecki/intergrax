@@ -4885,6 +4885,7 @@
       "title": "COMPAT-X fixture texts stale once PR 2365 merges (freeze_label of RP14, P19 label of RP10, P126 text)"
     },
     {
+      "basis": "ECS-S2-01/REVIEW_SEVEN_MEMBERS.md is the separate static review (AI session, no tests run): four CONFIRMED, three CONFIRMED WITH CORRECTION; the three cause texts of COMPAT_EXACT_DELTA.json are corrected. No limitation is accepted.",
       "files": [
         "intergrax/runtime/execution/worker_recovery_governed_fulfillment_composition.py",
         "intergrax/tools/core/run_tenant_handler.py",
@@ -4896,18 +4897,23 @@
       ],
       "group": "curated",
       "id": "S2-AC-REVIEW7",
-      "refs": [],
-      "settle": "A reviewer who wrote neither the modules nor their re-pins records a TRANSLATION_ONLY classification review of the seven paths; they rest today on the decisions that name them.",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 11,
+          "path": "ECS-S2-01/REVIEW_SEVEN_MEMBERS.md",
+          "quote": "none of the seven is a compatibility shim or a parallel authority"
+        }
+      ],
       "severity": "LOW",
       "source": {
         "line": 37,
         "path": "ECS-S2-01/ACCEPTANCE_CHECK_AFTER_PR_2365.md",
         "quote": "- LOW, no separate classification review exists"
       },
-      "status": "OPEN_EC",
+      "status": "DISPOSITIONED",
       "test": "tests/qualification/compat_x/test_ec04_compat_exact_delta_negative_controls.py",
-      "title": "No separate classification review for seven shim members (two COMPAT-REPIN paths, document_parser.py, four tool handler modules)",
-      "work": "now"
+      "title": "No separate classification review for seven shim members (two COMPAT-REPIN paths, document_parser.py, four tool handler modules)"
     },
     {
       "basis": "Repaired by the register refresh ECS-S5-42-REG (33024f41874070e47d7967853c25f0cd105617c4, 19 passed). Not independently verified.",
@@ -8743,7 +8749,8 @@
       "ECS-S2-01/REPIN_6.md",
       "ECS-S2-01/REPIN_7.md",
       "ECS-S2-01/REPIN_8_INDEPENDENT_VERDICT.md",
-      "ECS-S2-01/REPIN_9_EVENT_SITE.md"
+      "ECS-S2-01/REPIN_9_EVENT_SITE.md",
+      "ECS-S2-01/REVIEW_SEVEN_MEMBERS.md"
     ],
     "not_read": {
       "ECS-S2-01/REPIN_2_INDEPENDENT_VERDICT.md": "Not read: not opened in this pass; its findings are carried by REPIN_3 and REPIN_4 which were read. A verifier should read it.",
@@ -8771,6 +8778,7 @@
       "ECS-S2-01/REPIN_6.md",
       "ECS-S2-01/REPIN_7.md",
       "ECS-S2-01/REPIN_8_INDEPENDENT_VERDICT.md",
+      "ECS-S2-01/REVIEW_SEVEN_MEMBERS.md",
       "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
       "ECS-S5-27/INDEPENDENT_VERDICT_4.md",
       "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
@@ -9186,7 +9194,7 @@
     "acceptance": {
       "claim": "Producer view only. No clause is claimed as met by this record.",
       "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
-      "clause_1_reason": "32 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_1_reason": "31 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
       "clause_2_reason": "OPEN_EC rows with severity BLOCKER: none",
       "clause_2_zero_ec_owned_unresolved_blocker": "MET",
       "clause_3_independent_verification_recorded": "OPEN",
@@ -9202,15 +9210,14 @@
       "UNRATED": 240
     },
     "by_status": {
-      "DISPOSITIONED": 154,
+      "DISPOSITIONED": 155,
       "EXACT_BLOCKED": 111,
       "FIXED": 149,
-      "OPEN_EC": 32
+      "OPEN_EC": 31
     },
     "ec_owned_unresolved_blocker": [],
     "open_ec_now": [
-      "FIXF-NO-EXTRA",
-      "S2-AC-REVIEW7"
+      "FIXF-NO-EXTRA"
     ],
     "open_ec_waits": [
       "A2-001",
@@ -9249,7 +9256,7 @@
         "BLOCKER": 1,
         "HIGH": 5,
         "INFO": 25,
-        "LOW": 24,
+        "LOW": 25,
         "MEDIUM": 12,
         "MEDIUM-LOW": 1,
         "UNRATED": 86
@@ -9272,7 +9279,7 @@
       "OPEN_EC": {
         "HIGH": 2,
         "INFO": 4,
-        "LOW": 5,
+        "LOW": 4,
         "MEDIUM": 3,
         "UNRATED": 18
       }

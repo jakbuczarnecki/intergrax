@@ -9,9 +9,9 @@ Input revision: `f9c5ff33cf61a20f8095060cdb5e6def1c85281e`. Rows: 446.
 | Status | Rows |
 | --- | --- |
 | FIXED | 149 |
-| DISPOSITIONED | 154 |
+| DISPOSITIONED | 155 |
 | EXACT_BLOCKED | 111 |
-| OPEN_EC | 32 |
+| OPEN_EC | 31 |
 
 ## Counts per severity (as written in the source; UNRATED where absent)
 
@@ -30,15 +30,15 @@ Input revision: `f9c5ff33cf61a20f8095060cdb5e6def1c85281e`. Rows: 446.
 | Status | BLOCKER | HIGH | INFO | LOW | MEDIUM | MEDIUM-LOW | UNRATED |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | FIXED | 0 | 4 | 10 | 56 | 20 | 0 | 59 |
-| DISPOSITIONED | 1 | 5 | 25 | 24 | 12 | 1 | 86 |
+| DISPOSITIONED | 1 | 5 | 25 | 25 | 12 | 1 | 86 |
 | EXACT_BLOCKED | 1 | 6 | 3 | 14 | 10 | 0 | 77 |
-| OPEN_EC | 0 | 2 | 4 | 5 | 3 | 0 | 18 |
+| OPEN_EC | 0 | 2 | 4 | 4 | 3 | 0 | 18 |
 
 ## Acceptance clauses (producer view)
 
 | Clause | State | Reason |
 | --- | --- | --- |
-| Every cross-cutting finding dispositioned or exact-blocked on an external owner | NOT MET | 32 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8). |
+| Every cross-cutting finding dispositioned or exact-blocked on an external owner | NOT MET | 31 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8). |
 | 0 EC-owned unresolved BLOCKER | MET | OPEN_EC rows with severity BLOCKER: none |
 | Independent verification recorded | OPEN | This is the producer part (ECS-S5-42-D); the independent verification is a separate later item. |
 
@@ -51,7 +51,6 @@ Input revision: `f9c5ff33cf61a20f8095060cdb5e6def1c85281e`. Rows: 446.
 | Id | Work | Files | Proposed test |
 | --- | --- | --- | --- |
 | FIXF-NO-EXTRA | Add runtime extras to the root project for docling and requests and declare them, or change what the profiles bind. | pyproject.toml, tests/unit/applications/test_application_dependency_model.py | tests/unit/applications/test_application_dependency_model.py |
-| S2-AC-REVIEW7 | A reviewer who wrote neither the modules nor their re-pins records a TRANSLATION_ONLY classification review of the seven paths; they rest today on the decisions that name them. | intergrax/runtime/execution/worker_recovery_governed_fulfillment_composition.py, intergrax/tools/core/run_tenant_handler.py, intergrax/integrations/contracts/document_parser.py, intergrax/tools/providers/database/handlers.py, intergrax/tools/providers/document/handlers.py, intergrax/tools/providers/graph/handlers.py, intergrax/tools/providers/records/handlers.py | tests/qualification/compat_x/test_ec04_compat_exact_delta_negative_controls.py |
 
 ## OPEN_EC rows that wait
 
@@ -342,7 +341,7 @@ Input revision: `f9c5ff33cf61a20f8095060cdb5e6def1c85281e`. Rows: 446.
 | S2-D-F1 | MEDIUM | DISPOSITIONED | ECS-S2-01/INDEPENDENT_VERDICT_DELTA.md:132 | document_parser member: later notes still say pending although its acceptance is recorded |
 | S2-D-F2F3 | LOW | DISPOSITIONED | ECS-S2-01/INDEPENDENT_VERDICT_DELTA.md:133 | Stale counts in COMPAT_EXACT_DELTA.json and EVIDENCE.md (delta verdict F2, F3) |
 | S2-D-F4 | INFO | DISPOSITIONED | ECS-S2-01/INDEPENDENT_VERDICT_DELTA.md:135 | COMPAT-X fixture texts stale once PR 2365 merges (freeze_label of RP14, P19 label of RP10, P126 text) |
-| S2-AC-REVIEW7 | LOW | OPEN_EC | ECS-S2-01/ACCEPTANCE_CHECK_AFTER_PR_2365.md:37 | No separate classification review for seven shim members (two COMPAT-REPIN paths, document_parser.py, four tool handler modules) |
+| S2-AC-REVIEW7 | LOW | DISPOSITIONED | ECS-S2-01/ACCEPTANCE_CHECK_AFTER_PR_2365.md:37 | No separate classification review for seven shim members (two COMPAT-REPIN paths, document_parser.py, four tool handler modules) |
 | RP16V-C1 | MEDIUM | DISPOSITIONED | ECS-S2-01/INDEPENDENT_CHECK_RP16.md:88 | Five tests of the cross-cutting register test file red on the RP16 batch |
 | RP16V-C2C4C5 | LOW | DISPOSITIONED | ECS-S2-01/INDEPENDENT_CHECK_RP16.md:89 | RP16 check C-2, C-4, C-5: run before its commit, logger name changed, q22 alone does not prove one parse |
 | RP16V-C3 | LOW | FIXED | ECS-S2-01/INDEPENDENT_CHECK_RP16.md:90 | Function-local imports in checkpoint_resume_validation.py keep a COMPAT-X line pin |
