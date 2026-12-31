@@ -44,3 +44,24 @@ Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DEL
 ## Follow-up
 
 The corrections that need no Operator decision are applied to the map in the same change. M10.4, M10.A and M21 are set to `NOT EVIDENCED AT M3` pending an Operator decision. M08 is set to `NOT EVIDENCED AT M3`; its gap is recorded as DF-302.
+
+## How the refusals and notes were addressed (2026-12-31)
+
+Recorder's note (AFS-W7-22-P455). The verdict above is unchanged and stays NOT PASS. Whether each point is sufficiently addressed is for the second check; the recorder rules on nothing. PR 2428 is the change that added this record and the map corrections.
+
+| Refused row | How addressed |
+|---|---|
+| M08 | OD-AF-114 point 4 (narrower reading, declared residual; DF-302). No record other than that Operator decision equates the gate with "frozen public contract". |
+| M10.4 | OD-AF-114 point 1 (OD-AF-26 R1, R2, R4, R5 apply at M3). |
+| M10.A | OD-AF-114 point 1. |
+| M21 | OD-AF-114 point 2 (declared residual). The 315 dispositions are still not independently replayed. |
+| M25e | PR 2428: the map cites `AFS_W7_03_ECAP_2C_M3_AF686CD4_RECORD.md`:61 and :76. |
+| M25f | PR 2428: the same correction. |
+| M26 | PR 2428: the map marks the row `W8 SCOPE`. |
+
+| Note | How addressed |
+|---|---|
+| OD-AF-82 point 12 not carried to M3 | OD-AF-114 point 3. |
+| M06 label | PR 2428: the map marks M06 `EVIDENCED WITH DECLARED RESIDUAL (OD-AF-107)`. |
+| OD-AF-82 point 1 relied on at `AFS_W7_D1_HARNESS_FINAL_RECORDS.md`:323 | **NOT addressed.** No record carries point 1 to M3; OD-AF-114 does not name it. Open note for the second check. |
+| Freeze checklist `FRZ-FRZ-11` status reads `PASS — SCOPED` (line 320 at `7b0d21993a`, line 322 at `171a095e1f`) | **NOT addressed.** The wording is unchanged. Open note for the second check. |
