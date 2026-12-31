@@ -7,6 +7,7 @@ from __future__ import annotations
 import base64
 import json
 import uuid
+from typing import Protocol, runtime_checkable
 
 from intergrax.background_tasks.events import TaskEvent, TaskEventName
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
@@ -19,6 +20,11 @@ from intergrax.queueing.contracts.task_queue import (
     TaskStatus,
 )
 from intergrax.queueing.providers.broker_task_queue_base import BrokerBackedTaskQueueBase
+
+
+@runtime_checkable
+class _BufferingProducer(Protocol):
+    def flush_pending(self) -> None: ...
 
 
 class KafkaTaskQueue(BrokerBackedTaskQueueBase):
@@ -43,6 +49,15 @@ class KafkaTaskQueue(BrokerBackedTaskQueueBase):
         self._producer: MessageProducer = producer
         self._config = config
         self._lifecycle_emitter = lifecycle_emitter
+
+    def close(self) -> None:
+        """
+        Hand over what the producer still buffers, with the producer's bounded wait.
+
+        The producer is injected, so it is not shut down here.
+        """
+        if isinstance(self._producer, _BufferingProducer):
+            self._producer.flush_pending()
 
     def _emit_enqueue_event(
         self,
