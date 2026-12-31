@@ -92,6 +92,22 @@ dimension remains OPEN" and "Historical gate PASS at scoped SHA does not imply c
 3. **Baseline.** Not promoted. OD-AF-16b stays `OPEN`. The delegation signature named in OD-AF-118 point 7 is not given.
    AFS-W8-02 is not met.
 
+## Publication base: freeze checks do not hold
+
+Checked at `f6021440b4bd2ac78c34fc1b6def5ede2eb5e7a4`, this publication on `development` at
+`b54522df57f84c995db72a0a6a759efc6f21edb1`. The run above is bound to M3 and does not cover this later tree.
+
+- `verify_held_path_freeze --head HEAD`: `FREEZE_HOLD: 2 held path(s) changed since
+  4d605cc0ce7ed1a469ee4b9a42441a91e411d999, 2 without a valid exception` (`pyproject.toml`, `uv.lock`: DENIED).
+- `executable_identity_violations(M3, HEAD)` returned 10 paths, not the seven of OD-AF-113 point 1. The three additional
+  paths are `pyproject.toml`, `uv.lock` and
+  `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md`. OD-AF-118 point 3
+  accepts only the seven.
+- The publication commit changes nothing outside `docs/`. The three paths come from `development`: commits `8366d12551`,
+  `0614ce3ba2`, `29be4b3551`, `96a66ce457`, `2ae9272686`, `16be2c17c5` (dependency updates) and `b54522df57` (the
+  specification), all after M3.
+- Not repaired and not decided here.
+
 ## Run conditions
 
 - Pre-flight: the orchestrator reports that it waived an idle pytest process of another project (PID 13080). This is the
