@@ -231,3 +231,7 @@ Recorder's addendum. It changes no row, status or count and rules on nothing. Re
 - The status text "no Operator decision cited" on the ten rows M10.5, M10.6, M13, M14, M19, M23 and M25a-d is superseded by OD-AF-118 point 5 **to the extent the Operator was shown the limit**. The limits not shown are listed in that record as not covered.
 - Point 5 also names line 54 of the AFS-W7-04 record; the clause on unregistered silent fallbacks was not shown and stays not covered (M11 and the register rows).
 - The same status text on M10.1, M16, M18, M25e and M25f is not addressed by point 5.
+
+## Update after OD-AF-119 (2026-12-31, AFS-W8-02-P467)
+
+Recorder's addendum: [OD-AF-119](../operator_decisions/OD-AF-119-W8-02-BUNDLE-INDEPENDENCE-AND-RESIDUALS-AF686CD4-2026-12-31.md) accepts, as shown, declared residuals of rows M10.1, M10.2, M10.5, M10.6, M10.7, M11, M13, M14, M16, M18, M19, M23 and M25a-f and of harness row G; limits not shown are listed there as not covered; no row, status or count changes.
