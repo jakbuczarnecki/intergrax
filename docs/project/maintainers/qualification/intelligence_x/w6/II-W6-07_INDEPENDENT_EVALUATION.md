@@ -61,9 +61,9 @@ Not added. `docs/project/architecture/DECISION_VERIFICATION.md` marks the archit
 Open:
 
 - No host adds the stage to a recipe yet (`harness_host_runtime.py`, before `compose_goal_criterion_verifiers`).
-- No platform writer stamps `ArtifactLineage.attempt_id`, and tool output spill (`nexus/artifacts/spill.py`) stamps no `task_id` from its caller. Until then receipts of spilled output stay unresolved.
+- Tool output spill, the artifact gateway (`RuntimeContext.create_artifact`) and the retention sweep evidence stamp `attempt_id` from the writer's active execution identity (`nexus/artifacts/execution_lineage.py`), `task_id` likewise. Written outside that identity, or for another run, an artifact has none and stays unresolved. The `RunArtifactBundle.durable_refs` projection carries no attempt: its sources record none.
 - Artifacts record no goal revision, so a receipt made under an earlier goal revision within the same attempt is not told apart.
-- Nothing puts the citation into `evidence`; the producing agent must.
+- Nothing puts the citation into `evidence`; the producing agent must. No result assembly point holds the produced references: `RuntimeAnswer` carries none, and `RuntimeState.artifacts` records no digest and no spilled output.
 
 ## Phase B
 

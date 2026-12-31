@@ -89,6 +89,7 @@ def _spill_large_tool_output(state: RuntimeState, text: str, *, tool_id: str) ->
         run_id=state.run_id,
         tool_id=tool_id,
         agent_id=state.request.agent_id or "",
+        task_id=str(state.request.task_id) if state.request.task_id else None,
         content=text,
     )
     if spill.reference is None:
