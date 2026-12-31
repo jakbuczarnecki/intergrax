@@ -66,6 +66,8 @@ The recorder opened the cited records. Where a record does not say what the pack
 | 6 | No earlier decision accepting AI-auditor independence for the AFS-W7-03 or AFS-W7-04 audit was found (OD-AF-106 covers the B6 audit only). Inside point 6 this element is a new acceptance, not a carry. |
 | 6 | OD-AF-85 carries its points to a new pin only where the ruled evidence is unchanged; this record makes no finding on that condition. |
 
+Dated note (2026-12-31, AFS-W7-22-P461, not part of the decision): the [third L499 check](../w7_records/AFS_W7_22_L499_CHECK_THIRD_VERDICT_M3.md) ruled on open points of this table. The decision text and the table are unchanged.
+
 ## Application
 
 Applied by the same change in the [entry condition map](../w7_records/AFS_W7_22_RM499_ENTRY_MAP_M3.md), in a dated note of the [acceptance checklist](../../PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md) (no row cell or status changed) and in the references of DF-280, DF-285 and DF-286 of the [deferred findings](../ARCH_FREEZE_DEFERRED_FINDINGS.md).
