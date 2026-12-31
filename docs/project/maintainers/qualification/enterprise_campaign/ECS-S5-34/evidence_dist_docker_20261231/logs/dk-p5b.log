@@ -1,0 +1,23 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- <REPO>\.venv\Scripts\python.exe
+cachedir: build\pytest\42416-c353f67f\pytest-cache
+rootdir: <REPO>
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Faker-40.23.0, Intergrax-ai-0.1.0, langsmith-0.6.4, asyncio-0.25.3, xdist-3.8.0
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 7 items
+
+tests/qualification/dist_scale_x/p5_j_evidence_contract.py::test_p5_j_reuse_contract_registered[J-01_competing_writers] SKIPPED [ 14%]
+tests/qualification/dist_scale_x/p5_j_evidence_contract.py::test_p5_j_reuse_contract_registered[J-02_duplicate_delivery] SKIPPED [ 28%]
+tests/qualification/dist_scale_x/p5_j_evidence_contract.py::test_p5_j_reuse_contract_registered[J-04_lost_ack_after_commit] SKIPPED [ 42%]
+tests/qualification/dist_scale_x/p5_j_evidence_contract.py::test_p5_j_reuse_contract_registered[J-07_failed_commit_retry] SKIPPED [ 57%]
+tests/qualification/dist_scale_x/p5_j_evidence_contract.py::test_p5_j_reuse_contract_registered[J-08_delayed_after_timeout] SKIPPED [ 71%]
+tests/qualification/dist_scale_x/p5_j_evidence_contract.py::test_p5_j_gap_stale_replay_rejected_by_idempotency_ledger PASSED [ 85%]
+tests/qualification/dist_scale_x/p5_resource_exhaustion.py::test_p5_l_admission_reject_when_saturated PASSED [100%]
+
+=========================== short test summary info ===========================
+SKIPPED [1] tests\qualification\dist_scale_x\p5_j_evidence_contract.py:137: NOT RUN, not a pass: stale evidence: tests/qualification/dist_scale_x/wl_03_hot_key_contention.py changed since cited 8656fb7d8c42e24e1448c4b7e97f18a15c1d765c (blob dd9cfe865b9dac39916b01d96dde706a7f028177 at the SHA, a2a4a2f2b50bfd68ffbe3826ece596d19adb42c8 at HEAD)
+SKIPPED [1] tests\qualification\dist_scale_x\p5_j_evidence_contract.py:137: NOT RUN, not a pass: stale evidence: tests/qualification/dist_scale_x/wl_06_rabbit_broker_storm.py changed since cited e6020efc3f299afc9ff776fd8a1e4a4ac1ac913c (blob 311d7327a121c2ef1d8d6701f75682fa5534fad7 at the SHA, 11e5ab65cd7830bf5ae6455463f6b5310a9a5a44 at HEAD)
+SKIPPED [2] tests\qualification\dist_scale_x\p5_j_evidence_contract.py:137: NOT RUN, not a pass: stale evidence: tests/qualification/dist_scale_x/wl_04_http_physical_qualification.py changed since cited e6020efc3f299afc9ff776fd8a1e4a4ac1ac913c (blob 514d7e0883663d0de6afa23822089c51874a0d3b at the SHA, b2d9e50b3e253e457613875dfac612f48c32df0b at HEAD)
+SKIPPED [1] tests\qualification\dist_scale_x\p5_j_evidence_contract.py:137: NOT RUN, not a pass: stale evidence: tests/qualification/dist_scale_x/wl_06_retry_storm.py changed since cited e6020efc3f299afc9ff776fd8a1e4a4ac1ac913c (blob 701450af90352caba27773446a573474f43ffe84 at the SHA, fb523d43dc269504cd018681e83c886998e0b3d4 at HEAD)
+======================== 2 passed, 5 skipped in 12.60s ========================

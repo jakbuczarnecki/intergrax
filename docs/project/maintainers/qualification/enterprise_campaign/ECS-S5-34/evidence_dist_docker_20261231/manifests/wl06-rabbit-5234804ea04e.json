@@ -1,0 +1,45 @@
+{
+  "catalog_integrity_sha256": "118155c03887d12d04184526018bf8020f7a124ceb513b39ec2c025e0c826268",
+  "code_sha": "b2ffb31304dc52e1a0987ad9299b162627e094f4",
+  "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN taken from the INTERGRAX_POSTGRESQL_DSN environment variable (never recorded); ACTUAL RUN ENVIRONMENT (out of locked profile): local Windows 11; Docker postgres:16.6 + rabbitmq:3.13-management (the images of the locked profile; the harness prints out-of-profile wording for any label); P3 envelope DIST-SCALE-X-ENVELOPE-P3-v1; local HTTP loopback; ENVELOPE_ONLY; NOT_LOCKED",
+  "qualification_phase": "P3",
+  "records": [
+    {
+      "code_sha": "b2ffb31304dc52e1a0987ad9299b162627e094f4",
+      "container_service_versions": [],
+      "correctness_violations": [],
+      "dimension_ids": [
+        "C",
+        "E"
+      ],
+      "disposition": "PASS",
+      "duration_seconds": 120.0,
+      "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN taken from the INTERGRAX_POSTGRESQL_DSN environment variable (never recorded); ACTUAL RUN ENVIRONMENT (out of locked profile): local Windows 11; Docker postgres:16.6 + rabbitmq:3.13-management (the images of the locked profile; the harness prints out-of-profile wording for any label); P3 envelope DIST-SCALE-X-ENVELOPE-P3-v1; local HTTP loopback; ENVELOPE_ONLY; NOT_LOCKED",
+      "fault_description": "20% RetryableHandlerError; Celery dispatcher retry/backoff",
+      "historical_reconciliation": null,
+      "mandatory_fields_complete": true,
+      "metrics": {
+        "error_rate": null,
+        "extra": {
+          "dispatcher_retries_scheduled": 12.0,
+          "duplicate_effects": 0.0,
+          "logical_submissions": 60.0,
+          "physical_attempts": 72.0,
+          "semantic_effects": 60.0
+        },
+        "max_queue_depth": null,
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "retry_amplification_factor": 1.2,
+        "throughput_per_sec": null
+      },
+      "performance_threshold_metric_ids": [],
+      "record_id": "wl06-rabbit-5234804ea04e-wl06-rabbit",
+      "topology_description": "P3 WL-6 RabbitMQ M (AMQP broker); retry_owner=queueing.worker.dispatcher.RetryPolicy via create_celery_worker_app; max_retries=24; fault_window_s=120.0; drain_cap_s=600.0; OS celery workers=2; no qualification test-loop redrive; create_rabbitmq_worker poll path documented non-retrying (auto_ack)",
+      "workload_id": "WL-6"
+    }
+  ],
+  "run_id": "wl06-rabbit-5234804ea04e",
+  "schema_version": 1,
+  "topology_description": "P3 WL-6 RabbitMQ M (AMQP broker); retry_owner=queueing.worker.dispatcher.RetryPolicy via create_celery_worker_app; max_retries=24; fault_window_s=120.0; drain_cap_s=600.0; OS celery workers=2; no qualification test-loop redrive; create_rabbitmq_worker poll path documented non-retrying (auto_ack)"
+}

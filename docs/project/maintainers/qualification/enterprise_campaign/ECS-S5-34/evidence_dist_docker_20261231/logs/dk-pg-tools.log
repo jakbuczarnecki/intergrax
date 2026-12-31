@@ -1,0 +1,30 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- <REPO>\.venv\Scripts\python.exe
+cachedir: build\pytest\40720-c578a9ce\pytest-cache
+rootdir: <REPO>
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Faker-40.23.0, Intergrax-ai-0.1.0, langsmith-0.6.4, asyncio-0.25.3, xdist-3.8.0
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 19 items
+
+tests/unit/tools/providers/test_tool_life_x_l3_physical_postgresql_qualification.py::test_pg_fast_query_via_canonical_database_tool PASSED [  5%]
+tests/unit/tools/providers/test_tool_life_x_l3_physical_postgresql_qualification.py::test_pg_statement_timeout_on_slow_query PASSED [ 10%]
+tests/unit/tools/providers/test_tool_life_x_l3_physical_postgresql_qualification.py::test_pg_physical_backend_cancel_during_pg_sleep PASSED [ 15%]
+tests/unit/tools/providers/test_tool_life_x_l3_physical_postgresql_qualification.py::test_pg_lock_wait_timeout_and_rollback_no_side_effect PASSED [ 21%]
+tests/unit/tools/providers/test_tool_life_x_l3_physical_postgresql_qualification.py::test_pg_bounded_query_physical_enforcement PASSED [ 26%]
+tests/unit/tools/providers/test_tool_life_x_l3_physical_postgresql_qualification.py::test_pg_bounded_query_stops_remote_work_early PASSED [ 31%]
+tests/unit/tools/providers/test_tool_life_x_l3_physical_postgresql_qualification.py::test_pg_bounded_query_byte_limit_before_row_limit PASSED [ 36%]
+tests/unit/tools/providers/test_tool_life_x_l3_physical_postgresql_qualification.py::test_pg_bounded_query_single_row_byte_limit_raises PASSED [ 42%]
+tests/unit/tools/providers/test_tool_life_x_l3_physical_postgresql_qualification.py::test_pg_bounded_query_empty_result PASSED [ 47%]
+tests/unit/tools/providers/test_tool_life_x_l3_physical_postgresql_qualification.py::test_pg_bounded_query_exact_row_boundary PASSED [ 52%]
+tests/unit/tools/providers/test_tool_life_x_l3_physical_postgresql_qualification.py::test_pg_bounded_query_cancel_during_streamed_fetch PASSED [ 57%]
+tests/unit/tools/providers/test_tool_life_x_l3_physical_postgresql_qualification.py::test_pg_connection_acquisition_timeout_unreachable_host PASSED [ 63%]
+tests/unit/tools/providers/test_tool_life_x_l3_physical_postgresql_qualification.py::test_pg_tenant_schema_isolation_coexistent_tenants PASSED [ 68%]
+tests/unit/tools/providers/test_tool_life_x_l3_physical_postgresql_qualification.py::test_pg_sql_error_rolls_back_mutating_transaction PASSED [ 73%]
+tests/unit/tools/providers/test_tool_life_x_l3_physical_postgresql_qualification.py::test_pg_bounded_fetch_does_not_commit_caller_owned_write_transaction PASSED [ 78%]
+tests/unit/tools/providers/test_tool_life_x_l3_physical_postgresql_qualification.py::test_pg_bounded_fetch_inside_caller_read_only_transaction PASSED [ 84%]
+tests/unit/tools/providers/test_tool_life_x_l3_physical_postgresql_qualification.py::test_pg_bounded_fetch_uses_named_server_side_cursor PASSED [ 89%]
+tests/unit/tools/providers/test_tool_life_x_l3_physical_postgresql_qualification.py::test_pg_bounded_fetch_rejects_inerror_transaction_state PASSED [ 94%]
+tests/unit/tools/providers/test_tool_life_x_l3_physical_postgresql_qualification.py::test_pg_bounded_fetch_rejects_active_query_on_same_connection PASSED [100%]
+
+============================= 19 passed in 10.37s =============================

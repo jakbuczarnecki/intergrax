@@ -1,0 +1,42 @@
+{
+  "catalog_integrity_sha256": "118155c03887d12d04184526018bf8020f7a124ceb513b39ec2c025e0c826268",
+  "code_sha": "b2ffb31304dc52e1a0987ad9299b162627e094f4",
+  "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN taken from the INTERGRAX_POSTGRESQL_DSN environment variable (never recorded); ACTUAL RUN ENVIRONMENT (out of locked profile): local Windows 11; Docker postgres:16.6 + rabbitmq:3.13-management (the images of the locked profile; the harness prints out-of-profile wording for any label); P5 envelope DIST-SCALE-X-ENVELOPE-P5-v1; ENVELOPE_ONLY; NOT_LOCKED; LKW; Rabbit M",
+  "qualification_phase": "P5",
+  "records": [
+    {
+      "code_sha": "b2ffb31304dc52e1a0987ad9299b162627e094f4",
+      "container_service_versions": [],
+      "correctness_violations": [],
+      "dimension_ids": [
+        "I"
+      ],
+      "disposition": "PASS",
+      "duration_seconds": 76.1470277000044,
+      "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN taken from the INTERGRAX_POSTGRESQL_DSN environment variable (never recorded); ACTUAL RUN ENVIRONMENT (out of locked profile): local Windows 11; Docker postgres:16.6 + rabbitmq:3.13-management (the images of the locked profile; the harness prints out-of-profile wording for any label); P5 envelope DIST-SCALE-X-ENVELOPE-P5-v1; ENVELOPE_ONLY; NOT_LOCKED; LKW; Rabbit M",
+      "fault_description": "docker pause intergrax-postgresql",
+      "historical_reconciliation": null,
+      "mandatory_fields_complete": true,
+      "metrics": {
+        "error_rate": null,
+        "extra": {
+          "write_attempted": 30.0,
+          "write_errors": 5.0,
+          "write_success": 25.0
+        },
+        "max_queue_depth": null,
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "retry_amplification_factor": null,
+        "throughput_per_sec": null
+      },
+      "performance_threshold_metric_ids": [],
+      "record_id": "p5-i-pg-1d456dc491d6-pg",
+      "topology_description": "I-02 PG pause; fail-closed writes; recovery after unpause",
+      "workload_id": "WL-5"
+    }
+  ],
+  "run_id": "p5-i-pg-1d456dc491d6",
+  "schema_version": 1,
+  "topology_description": "I-02 PG pause; fail-closed writes; recovery after unpause"
+}
