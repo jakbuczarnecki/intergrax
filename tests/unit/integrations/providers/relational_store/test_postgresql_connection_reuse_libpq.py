@@ -8,6 +8,7 @@ from __future__ import annotations
 import socket
 import struct
 import threading
+from contextlib import suppress
 from typing import BinaryIO
 
 import pytest
@@ -30,7 +31,8 @@ def _message(kind: bytes, body: bytes) -> bytes:
 class _Server:
     """Answers the simple query protocol and tracks the transaction status."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, silent_on: str | None = None) -> None:
+        self.silent_on = silent_on
         self.queries: list[list[str]] = []
         self.peers: list[socket.socket] = []
         self.workers: list[threading.Thread] = []
@@ -68,6 +70,8 @@ class _Server:
         while stream.read(1) == b"Q":
             query = stream.read(struct.unpack("!I", stream.read(4))[0] - 4)[:-1].decode()
             queries.append(query)
+            if query == self.silent_on:
+                continue
             if query.startswith("BEGIN"):
                 status = b"T"
             elif query in ("COMMIT", "ROLLBACK"):
@@ -78,7 +82,8 @@ class _Server:
 
     def drop_clients(self) -> None:
         for peer in self.peers:
-            peer.shutdown(socket.SHUT_RDWR)
+            with suppress(OSError):  # already closed by the client
+                peer.shutdown(socket.SHUT_RDWR)
 
     def close(self) -> None:
         self.listener.close()
@@ -86,13 +91,48 @@ class _Server:
             worker.join(timeout=5)
 
 
-def test_real_connection_is_reset_and_reused_and_replaced_when_dropped() -> None:
-    server = _Server()
-    dsn = f"host=127.0.0.1 port={server.port} user=u dbname=d sslmode=disable gssencmode=disable connect_timeout=5"
-    provider = PostgreSQLConnectionProvider(
+def _provider(server: _Server, *, connect_timeout: int) -> PostgreSQLConnectionProvider:
+    dsn = (
+        f"host=127.0.0.1 port={server.port} user=u dbname=d sslmode=disable gssencmode=disable "
+        f"connect_timeout={connect_timeout}"
+    )
+    return PostgreSQLConnectionProvider(
         PostgreSQLIntegrationConfig(dsn=dsn),
         reuse_idle_connections=True,
     )
+
+
+def test_rollback_on_return_to_a_silent_server_ends_and_keeps_the_callers_result() -> None:
+    server = _Server(silent_on="ROLLBACK")
+    provider = _provider(server, connect_timeout=2)
+    results: list[str] = []
+
+    def read() -> None:
+        with provider.connection():
+            result = "read"
+        results.append(result)
+
+    caller = threading.Thread(target=read, daemon=True)
+    try:
+        caller.start()
+        caller.join(timeout=10)
+        assert not caller.is_alive()
+        assert results == ["read"]
+
+        server.silent_on = None
+        with provider.connection():
+            pass
+        assert len(server.queries) == 2
+    finally:
+        server.drop_clients()
+        caller.join(timeout=10)
+        provider.close_idle_connections()
+        server.close()
+
+
+def test_real_connection_is_reset_and_reused_and_replaced_when_dropped() -> None:
+    server = _Server()
+    provider = _provider(server, connect_timeout=5)
     try:
         for _ in range(3):
             with provider.connection():

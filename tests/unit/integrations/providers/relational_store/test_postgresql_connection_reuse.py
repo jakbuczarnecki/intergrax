@@ -179,6 +179,35 @@ def test_close_releases_idle_and_borrowed_and_provider_stays_usable() -> None:
     assert len(factory.opened) == 3
 
 
+def test_close_while_a_connection_is_being_returned_leaves_nothing_idle(monkeypatch) -> None:
+    provider, factory = _provider()
+    check = session_module._rolled_back
+
+    def close_after_the_generation_check(*args: Any) -> bool:
+        provider.close_idle_connections()
+        return check(*args)
+
+    monkeypatch.setattr(session_module, "_rolled_back", close_after_the_generation_check)
+    _use(provider)
+
+    assert factory.opened[0].closed
+
+
+def test_close_right_after_the_borrow_closes_that_connection_on_return(monkeypatch) -> None:
+    provider, factory = _provider()
+    borrow = provider._borrow
+
+    def borrow_then_close(pool: Any) -> Any:
+        connection = borrow(pool)
+        provider.close_idle_connections()
+        return connection
+
+    monkeypatch.setattr(provider, "_borrow", borrow_then_close)
+    _use(provider)
+
+    assert factory.opened[0].closed
+
+
 def test_connection_of_another_process_is_neither_reused_nor_closed(monkeypatch) -> None:
     provider, factory = _provider()
     _use(provider)
