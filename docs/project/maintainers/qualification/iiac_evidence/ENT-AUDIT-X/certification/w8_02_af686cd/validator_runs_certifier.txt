@@ -1,0 +1,25 @@
+AFS-W8-02 certifier validator runs @ 379556d475aa951b913fc65be32a457cc9ef6685 (branch claude/hopeful-pasteur-a4aba4, base origin/development 379556d47 = audit publication 76b49d93e plus the docs-only PR #2440, pre phase-1 commit)
+certifier session c3678b18-0d54-4994-bac9-7b0fbd2abdad
+PYTHONUTF8=1
+
+$ uv run --frozen python scripts/governance/verify_iiac_policy_activation.py --require-in-force
+IIAC policy activation: IN_FORCE @ IIAC-2026-11-05.1 from 4388aeea11b296a4289b3e8eca4f9a205a303f56
+IIAC product qualification @ HEAD: IN_FORCE_PRODUCT_CERTIFIED
+exit=0
+$ uv run --frozen python scripts/governance/verify_iiac_audit_manifest.py docs/project/maintainers/qualification/iiac_evidence/ENT-AUDIT-X/certification/w8_02_af686cd/iiac_audit_session_manifest.ENT-AUDIT-X.w8_02.json --require-handoff-template
+verify_iiac_audit_manifest: PASS
+exit=0
+$ uv run --frozen python scripts/governance/verify_iiac_role_separation.py docs/project/maintainers/qualification/iiac_evidence/ENT-AUDIT-X/certification/w8_02_af686cd/iiac_audit_session_manifest.ENT-AUDIT-X.w8_02.json --strict-product-diff
+verify_iiac_role_separation: PASS
+exit=0
+$ python -I .tmp/session/w8-02-cert/inspect.py <repo>   (certifier's own sha256 recomputation; stdlib only; script not committed)
+audit folder: 6/6 files equal to EVIDENCE_INDEX.json; 4/4 manifest digests equal the files
+published tree: 8 files; 7/7 equal to publication_index.v1.json; 5/5 equal to evidence_manifest.v1.json; MISMATCH count 0
+exit=0
+$ uv run --frozen python -c "from intergrax.platform.enterprise_audit.digests import manifest_digest; print(manifest_digest())"
+81c2635edb720399cb3607ad3a50ebb30c0f5ddece276236cb60587681f1d7ab
+exit=0
+$ sha256sum <off-git>/w8-02-wave/CANDIDATE_ENTERPRISE_AUDIT_BASELINE.json   (read only)
+00bd800ddf93be03b9559505593863f5278df8fa013538ee676c0aeaa4b920ad
+exit=0
+not run: pytest, run_qual_wave, run_enterprise_audit, CI, verify_b5_publication_tree, verify_closed_evidence_bundle, verify_od_ent_02_compensating_control
