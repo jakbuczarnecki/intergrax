@@ -767,7 +767,7 @@ index_ingested=1
 search_results=<n>
 evidence_marker_found=true
 kafka_ui_url=http://127.0.0.1:8085
-kafka_topics=intergrax.tasks,intergrax.task-events,intergrax.task-status,intergrax.task-results
+kafka_topics=intergrax.tasks.<host tenant label>-<digest>,intergrax.task-events,intergrax.task-status,intergrax.task-results
 mock_queue=false
 inmemory_bypass=false
 direct_handler_call=false
@@ -826,7 +826,7 @@ http://127.0.0.1:8085
 Topics to inspect:
 
 ```text
-intergrax.tasks
+intergrax.tasks.<host tenant label>-<digest>
 intergrax.task-events
 intergrax.task-status
 intergrax.task-results
@@ -834,7 +834,7 @@ intergrax.task-results
 
 Expected in Kafka UI:
 
-- `TaskRequest` message exists for the printed `run_id` / `correlation_id` in `intergrax.tasks`,
+- `TaskRequest` message exists for the printed `run_id` / `correlation_id` in the task topic of the host tenant (`intergrax.tasks.<host tenant label>-<digest>`, printed first in `kafka_topics`),
 - lifecycle events `task.enqueued`, `task.started`, `task.succeeded`, `task.result_stored` exist in `intergrax.task-events`,
 - status/result records exist in `intergrax.task-status` / `intergrax.task-results`.
 
@@ -1805,7 +1805,7 @@ Mongo Express: http://127.0.0.1:8086
 Kafka topics to inspect:
 
 ```text
-intergrax.tasks
+intergrax.tasks.<host tenant label>-<digest>
 intergrax.task-events
 intergrax.task-status
 intergrax.task-results
@@ -1813,7 +1813,7 @@ intergrax.task-results
 
 Expected in Kafka UI:
 
-- `TaskRequest` message exists for `run_id` / `correlation_id` in `intergrax.tasks`,
+- `TaskRequest` message exists for `run_id` / `correlation_id` in the task topic of the host tenant (`intergrax.tasks.<host tenant label>-<digest>`),
 - lifecycle events `task.enqueued`, `task.started`, `task.succeeded`, `task.result_stored` exist in `intergrax.task-events`,
 - status/result records exist in `intergrax.task-status` / `intergrax.task-results`.
 

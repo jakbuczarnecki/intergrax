@@ -79,7 +79,8 @@ files are baseline-only and are not enqueued as `created` at sidecar start.
 
 ## Kafka evidence
 
-`task_count_after_file > task_count_before_file` on `intergrax.tasks`.
+`task_count_after_file > task_count_before_file` on the task topic of the host tenant,
+`intergrax.tasks.<host tenant label>-<digest>` (base `intergrax.tasks`; the proof receipt names it in full).
 After non-destructive restart of watcher/worker/backend/Qdrant,
 `task_count_after_restart == task_count_before_restart`.
 

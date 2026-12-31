@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
 
 from intergrax.background_tasks.events import TaskEvent, TaskEventEmitter, TaskEventName
 from intergrax.contracts.idempotency_store import (
@@ -17,7 +16,7 @@ from intergrax.contracts.idempotency_store import (
 from intergrax.integrations.providers.message_bus.kafka.config import KafkaIntegrationConfig
 from intergrax.integrations.providers.message_bus.kafka.lifecycle import KafkaTaskLifecycleEmitter
 from intergrax.queueing.contracts.message_consumer import MessageConsumer
-from intergrax.queueing.contracts.message_producer import MessageProducer, MessageRejectedError
+from intergrax.queueing.contracts.message_producer import MessageRejectedError
 from intergrax.queueing.contracts.task_queue import TERMINAL_TASK_STATUSES, TaskStatus
 from intergrax.queueing.providers.broker_worker_base import BrokerWorkerBase
 from intergrax.queueing.providers.kafka.kafka_delivery import (
@@ -85,8 +84,8 @@ class KafkaWorker(BrokerWorkerBase):
     - Commit the Kafka offset only after the message's terminal outcome is recorded;
       otherwise raise without committing, so a restart redelivers it
 
-    The commits without a status row are a message that cannot be decoded or names no
-    tenant and task, and a message handed to the topic of the tenant that owns it.
+    The one commit without a status row is a message that cannot be decoded or names
+    no tenant and task.
     """
 
     def __init__(
@@ -103,14 +102,7 @@ class KafkaWorker(BrokerWorkerBase):
         attempt_lifecycle: AttemptLifecycleService,
         execution_terminal: ExecutionTerminalService,
         poll_timeout_seconds: float = 1.0,
-        owner_topic: Callable[[str, str], str | None] | None = None,
-        producer: MessageProducer | None = None,
     ) -> None:
-        """``owner_topic(tenant_id, task_name)`` names the topic of a message this worker must not serve."""
-        if owner_topic is not None and producer is None:
-            raise ValueError("a worker that hands messages to their owner needs a producer")
-        self._owner_topic = owner_topic
-        self._producer = producer
         self._lifecycle = _FailureTrackingEmitter(lifecycle_emitter)
         super().__init__(
             registry=registry,
@@ -201,9 +193,6 @@ class KafkaWorker(BrokerWorkerBase):
             self._commit()
             return
 
-        if self._hand_to_owner(envelope, payload):
-            return
-
         # A redelivery of a settled task must neither run nor overwrite it.
         status = self._kv_store.get(envelope.tenant_id, self._status_key(envelope.task_id))
         if status not in _TERMINAL_STATUS_VALUES:
@@ -240,22 +229,6 @@ class KafkaWorker(BrokerWorkerBase):
             correlation_id=envelope.text("correlation_id") or None,
         )
         self._commit()
-
-    def _hand_to_owner(self, envelope: KafkaEnvelope, payload: bytes) -> bool:
-        """Republish another tenant's message unchanged and unrecorded; commit once it is confirmed."""
-        if self._owner_topic is None or self._producer is None:
-            return False
-        topic = self._owner_topic(envelope.tenant_id, envelope.text("task_name"))
-        if topic is None:
-            return False
-        _LOGGER.error(
-            "Kafka worker does not serve the tenant of the message at %s and hands it to topic %s",
-            self._position(),
-            topic,
-        )
-        self._producer.publish(topic=topic, payload=payload)
-        self._commit()
-        return True
 
     def _record_message_fault(self, envelope: KafkaEnvelope, error_message: str) -> None:
         """Record FAILED for a fault of the message itself, then commit. A failed write raises."""

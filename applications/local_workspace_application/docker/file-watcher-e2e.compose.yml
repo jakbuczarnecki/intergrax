@@ -52,6 +52,8 @@ services:
         condition: service_started
       lkw-kafka-topics:
         condition: service_completed_successfully
+      lkw-kafka-tenant-topic:
+        condition: service_completed_successfully
       lkw-redis:
         condition: service_started
     restart: "no"
@@ -78,5 +80,9 @@ services:
       LOCAL_WORKSPACE_HOST_TENANT_ID: lkw-file-watcher-e2e
 
   lkw-background-worker:
+    environment:
+      LOCAL_WORKSPACE_HOST_TENANT_ID: lkw-file-watcher-e2e
+
+  lkw-kafka-tenant-topic:
     environment:
       LOCAL_WORKSPACE_HOST_TENANT_ID: lkw-file-watcher-e2e

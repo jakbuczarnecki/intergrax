@@ -9,7 +9,6 @@ Only this module may construct Kafka producer/consumer/queue/worker instances.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from intergrax.contracts.idempotency_store import IdempotencyStore
@@ -38,6 +37,13 @@ def open_kafka_producer(
     )
 
     return ConfluentKafkaMessageProducer(bootstrap_servers=config.bootstrap_servers)
+
+
+def open_kafka_topic(config: KafkaIntegrationConfig, *, topic: str) -> bool:
+    """Create ``topic`` with one partition; False when it already exists."""
+    from intergrax.queueing.providers.kafka.confluent_kafka_topic import ensure_kafka_topic
+
+    return ensure_kafka_topic(bootstrap_servers=config.bootstrap_servers, topic=topic)
 
 
 def open_kafka_consumer(
@@ -106,7 +112,6 @@ def open_kafka_worker(
     consumer: MessageConsumer | None = None,
     poll_timeout_seconds: float = 1.0,
     causal_evidence_persistence: CausalEvidencePersistence,
-    owner_topic: Callable[[str, str], str | None] | None = None,
 ) -> object:
     from intergrax.queueing.providers.kafka.kafka_worker import KafkaWorker
     from intergrax.runtime.background_execution.admission_wiring import (
@@ -134,6 +139,4 @@ def open_kafka_worker(
         attempt_lifecycle=admission.attempt_lifecycle,
         execution_terminal=admission.execution_terminal,
         poll_timeout_seconds=poll_timeout_seconds,
-        owner_topic=owner_topic,
-        producer=resolved_producer,
     )

@@ -1072,6 +1072,7 @@ def build_file_watcher_e2e_proof_receipt(
     run_id: str,
     workload_evidence: FileWatcherE2EWorkloadEvidence,
     mongo_express_url: str = _DEFAULT_MONGO_EXPRESS_URL,
+    task_topic: str | None = None,
 ) -> ProofReceipt:
     if not isinstance(workload_evidence, FileWatcherE2EWorkloadEvidence):
         raise TypeError("workload_evidence_must_be_typed")
@@ -1095,7 +1096,7 @@ def build_file_watcher_e2e_proof_receipt(
             "vector_store_provider": "qdrant",
             "persistent_index": True,
             "document_store_provider": "mongodb",
-            "kafka_task_topic": _TASK_TOPIC,
+            "kafka_task_topic": task_topic or tenant_kafka_name(_TASK_TOPIC, _TENANT_ID),
             "task_count_before_file": workload_evidence.task_count_before_file,
             "task_count_after_file": workload_evidence.task_count_after_file,
             "task_topic_increased": workload_evidence.task_topic_increased,
@@ -1233,6 +1234,7 @@ def build_pass_evidence(
     verified_receipt: ProofReceipt,
     integration_class: str,
     mongo_express_url: str,
+    task_topic: str | None = None,
 ) -> dict[str, object]:
     if not isinstance(workload_evidence, FileWatcherE2EWorkloadEvidence):
         raise TypeError("workload_evidence_must_be_typed")
@@ -1259,7 +1261,7 @@ def build_pass_evidence(
         "broker_run_id": workload_evidence.broker_run_id,
         "idempotency_key": workload_evidence.idempotency_key,
         "platform_execution_linkage_gap": PLATFORM_EXECUTION_LINKAGE_GAP,
-        "task_topic": _TASK_TOPIC,
+        "task_topic": task_topic or tenant_kafka_name(_TASK_TOPIC, _TENANT_ID),
         "task_count_before_file": workload_evidence.task_count_before_file,
         "task_count_after_file": workload_evidence.task_count_after_file,
         "task_topic_increased": workload_evidence.task_topic_increased,
@@ -1769,6 +1771,7 @@ def main(argv: list[str] | None = None) -> int:
         return fail(str(exc))
 
     receipt = build_file_watcher_e2e_proof_receipt(
+        task_topic=tenant_kafka_name(str(args.topic), _TENANT_ID),
         run_id=document.marker,
         workload_evidence=workload_evidence,
         mongo_express_url=mongo_express_url,
@@ -1786,6 +1789,7 @@ def main(argv: list[str] | None = None) -> int:
         return fail_receipt_recording(exc)
 
     evidence = build_pass_evidence(
+        task_topic=tenant_kafka_name(str(args.topic), _TENANT_ID),
         workload_evidence=workload_evidence,
         verified_receipt=verified_receipt,
         integration_class=type(integration).__name__,

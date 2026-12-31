@@ -95,6 +95,8 @@ class _FakeTable:
         attribute, *values = expression["values"]
         if operator == "attribute_not_exists":
             return attribute.name not in item
+        if operator == "attribute_exists":
+            return attribute.name in item
         assert operator in ("=", "<=", ">"), operator
         if attribute.name not in item:
             return False

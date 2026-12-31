@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from typing import Protocol, runtime_checkable
 
 from intergrax.contracts.idempotency_store import IdempotencyStore
@@ -38,7 +37,6 @@ def create_default_background_worker(
     causal_evidence_persistence: CausalEvidencePersistence,
     topic: str | None = None,
     consumer_group: str | None = None,
-    owner_topic: Callable[[str, str], str | None] | None = None,
 ) -> BlockingBackgroundWorker:
     """The factory binds the three routing arguments to the host tenant."""
     worker = create_kafka_worker(
@@ -48,7 +46,6 @@ def create_default_background_worker(
         causal_evidence_persistence=causal_evidence_persistence,
         topic=topic,
         consumer_group=consumer_group,
-        owner_topic=owner_topic,
     )
     if not isinstance(worker, BlockingBackgroundWorker):
         raise TypeError("create_kafka_worker returned an invalid worker type")

@@ -89,6 +89,8 @@ services:
         condition: service_started
       lkw-kafka-topics:
         condition: service_started
+      lkw-kafka-tenant-topic:
+        condition: service_completed_successfully
       lkw-mongodb:
         condition: service_healthy
 
@@ -130,6 +132,28 @@ services:
         for topic in intergrax.tasks intergrax.task-events intergrax.task-status intergrax.task-results; do
           /opt/kafka/bin/kafka-topics.sh --bootstrap-server lkw-kafka:9092 --create --if-not-exists --topic "$$topic" --partitions 1 --replication-factor 1
         done
+    restart: "no"
+
+  # The task topic of the host tenant: its name is derived in code, so the application creates it.
+  lkw-kafka-tenant-topic:
+    image: local_workspace-application:latest
+    build:
+      context: ./runtime-context
+      dockerfile: Dockerfile
+    command:
+      [
+        "python",
+        "-m",
+        "local_workspace_application.host.kafka_topic_setup",
+      ]
+    env_file:
+      - ../.env
+    environment:
+      INTERGRAX_KAFKA_BOOTSTRAP_SERVERS: lkw-kafka:9092
+      INTERGRAX_KAFKA_TOPIC: intergrax.tasks
+    depends_on:
+      lkw-kafka-topics:
+        condition: service_completed_successfully
     restart: "no"
 
   lkw-kafka-ui:

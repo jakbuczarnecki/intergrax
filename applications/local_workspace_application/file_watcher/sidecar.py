@@ -15,6 +15,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal, Protocol, cast
 
+from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.hosting.control import HostedApplicationControlCoordinator
 from intergrax.hosting.shutdown import MonotonicClock, SystemMonotonicClock
 from intergrax.hosting.signals import (
@@ -47,12 +48,15 @@ from local_workspace_application.file_watcher.runtime import (
     build_file_watcher_runtime,
 )
 from local_workspace_application.host.host_runtime_composition import (
+    LocalWorkspaceHostRuntimeAuthorityError,
+    build_local_workspace_host_environment,
     resolve_local_workspace_host_tenant_binding,
 )
 from local_workspace_application.host.message_bus_wiring import (
     create_local_workspace_kafka_message_bus,
     local_workspace_message_bus_enabled,
 )
+from local_workspace_application.host.recovery_tenants import require_recovery_tenants_of_host
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 
 _SNAPSHOT_ERROR_IDS = frozenset(
@@ -642,7 +646,17 @@ def run_local_workspace_file_watcher_sidecar(
             cycles_completed=0,
         )
     try:
-        message_bus = create_local_workspace_kafka_message_bus(tenant_id=_bus_tenant_id(resolved))
+        bus_tenant_id = _bus_tenant_id(resolved)
+        if wiring_fails_closed(build_local_workspace_host_environment(resolved)):
+            require_recovery_tenants_of_host(resolved, bus_tenant_id)
+        message_bus = create_local_workspace_kafka_message_bus(tenant_id=bus_tenant_id)
+    except LocalWorkspaceHostRuntimeAuthorityError as exc:
+        return FileWatcherSidecarResult(
+            exit_kind="configuration_error",
+            exit_code=2,
+            error_id=str(exc).partition(":")[0],
+            cycles_completed=0,
+        )
     except Exception:
         return FileWatcherSidecarResult(
             exit_kind="startup_failed",

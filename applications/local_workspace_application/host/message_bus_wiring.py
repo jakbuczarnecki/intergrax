@@ -5,15 +5,14 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Callable
 
-from intergrax.contracts.task_artifacts import ARTIFACT_RETENTION_SWEEP_TASK_NAME
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations.contracts.message_bus import MessageBus
 from intergrax.integrations.contracts.shipped_manifests import KAFKA, REDIS
 from intergrax.integrations.providers.key_value_cache.redis.bundle import create_redis_kv_store
 from intergrax.integrations.providers.message_bus.kafka.bundle import (
     create_kafka_message_bus,
+    ensure_kafka_bus_topic,
     resolve_kafka_config,
 )
 from intergrax.integrations.providers.message_bus.kafka.tenant_routing import tenant_kafka_name
@@ -44,21 +43,10 @@ def lkw_kafka_task_names(tenant_id: str) -> tuple[str, str]:
     return tenant_kafka_name(config.topic, tenant_id), tenant_kafka_name(config.consumer_group, tenant_id)
 
 
-def lkw_record_owner_topic(
-    *,
-    served_tenant_ids: tuple[str, ...],
-    swept_tenant_ids: tuple[str, ...],
-) -> Callable[[str, str], str | None]:
-    """Name the owner's task topic for a record this host must not serve, else ``None``."""
-
-    def owner_topic(tenant_id: str, task_name: str) -> str | None:
-        own = swept_tenant_ids if task_name == ARTIFACT_RETENTION_SWEEP_TASK_NAME else served_tenant_ids
-        # A padded tenant id names no host; the execution gate refuses it as before.
-        if tenant_id in own or tenant_id != tenant_id.strip():
-            return None
-        return lkw_kafka_task_names(tenant_id)[0]
-
-    return owner_topic
+def ensure_local_workspace_task_topic(tenant_id: str) -> tuple[str, bool]:
+    """Create the task topic of the host bound to ``tenant_id``; its name and whether it was created."""
+    topic, _consumer_group = lkw_kafka_task_names(tenant_id)
+    return topic, ensure_kafka_bus_topic(topic)
 
 
 def create_local_workspace_kafka_message_bus(

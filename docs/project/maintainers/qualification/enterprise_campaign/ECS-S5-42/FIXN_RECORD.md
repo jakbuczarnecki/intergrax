@@ -50,8 +50,8 @@ The other tests that enable the bus compose the worker or a proof script, not `h
 
 - With the bus enabled, a host that cannot construct the Kafka producer or the Redis store now fails at start, as the
   worker and the file watcher already do; before, it started with a bus that refused every call.
-- A proof job published for a tenant other than the host tenant goes to the host tenant's topic; the worker then serves
-  it or hands it to the owner's topic as described in FIXM. No such case was run.
+- A proof job published for a tenant other than the host tenant goes to the host tenant's topic; since FIXO a fail-closed worker
+  records it `FAILED` and does not run it (see FIXO_RECORD.md).
 - The status and result routes were not exercised beyond the status read the enqueue route performs itself.
 
 ## Not run
