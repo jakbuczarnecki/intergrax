@@ -32,6 +32,7 @@ Paths: `APP` = `applications/scenario_studio_application`, `SF` = `agents/scenar
 | MCP exposes every catalog operation as a tool, including approve and submit, with ceiling L2 | `APP/mcp/server.py:54`, `:76`; `SF/services/policy.py:24` |
 | The extension sends the human's token; only prose forbids the agent from approving or submitting | `APP/ide/extension/mcp.json:7`, `SESSION_GUIDE.md:21` |
 | `sfx.submit_engineering` has no `human_approver` check; only its L2 level and authorship check protect it | `SF/services/operations.py:230`, `:458` |
+| A person who writes a specification with an API key (recorded as `SERVICE`) and approves it with an own bearer token (recorded as `HUMAN`) is seen as two principals, so the self-approval check does not notice it | `SF/services/product.py:576-577`, `SF/services/support.py:75` |
 | No token scope, client id or delegation claim is checked | scopes are only copied, `APP/host/identity.py:58` |
 
 The same token also works on the HTTP API (`APP/serving/api_v1.py:56`), so removing MCP tools alone does not close the risk. With a non-author approver's token an agent can approve; after approval it can submit, and the record names the human. OD-SFX-17 holds as attribution, not as proof that the human acted.
