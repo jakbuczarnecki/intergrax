@@ -19,10 +19,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Protocol
 
 from intergrax.applications._shared.harness_host_runtime import GoalExecutionPort, consume_goal
-from intergrax.contracts.accepted_goal import AcceptedGoal, GoalRevisionRef
+from intergrax.contracts.accepted_goal import AcceptedGoalRecorder
 from intergrax.contracts.actor_identity import ActorIdentity, ActorKind
 from intergrax.contracts.goal_consumption import (
     GoalConsumptionRequest,
@@ -31,16 +30,6 @@ from intergrax.contracts.goal_consumption import (
     GoalSubmissionRefusedError,
     goal_consumption_request_from_wire,
 )
-
-
-class AcceptedGoalRecorder(Protocol):
-    def accept(
-        self,
-        goal: AcceptedGoal,
-        *,
-        actor: ActorIdentity,
-        human_submission_ref: str | None,
-    ) -> GoalRevisionRef: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,7 +87,6 @@ class GoalConsumerAdapter:
 
 
 __all__ = [
-    "AcceptedGoalRecorder",
     "GoalConsumer",
     "GoalConsumerAdapter",
 ]
