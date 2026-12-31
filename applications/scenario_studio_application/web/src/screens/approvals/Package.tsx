@@ -4,7 +4,7 @@ import { VersionLine } from "../common-c/parts";
 import { bindingWords, handlingWords, PreviousRun, RuleGaps, testWords } from "../common-c/rules";
 import { NOT_CONFIRMED_MEANS, Origin, sourceOf } from "../common-c/statements";
 import { choiceWords, levelWords, provenanceWords, when, who } from "../common-c/words";
-import { designApproval, type Reviewed } from "./reads";
+import { designApproval, unverifiedApproval, type Reviewed } from "./reads";
 
 const UNCONFIRMED = new Set(["INFERRED", "DEFAULT"]);
 
@@ -280,6 +280,7 @@ function Changes({ reviewed }: { reviewed: Reviewed }) {
 export function Outcome({ reviewed }: { reviewed: Reviewed }) {
   const { pack } = reviewed;
   const approval = designApproval(pack);
+  const unverified = unverifiedApproval(pack);
   return (
     <>
       {pack.status === "SUPERSEDED" ? (
@@ -289,6 +290,12 @@ export function Outcome({ reviewed }: { reviewed: Reviewed }) {
         <Banner tone="ok">
           Approved by {approval.approver.principal_id}, {when(approval.decided_at)}. Reason:{" "}
           {approval.reason ?? "none recorded"}
+        </Banner>
+      ) : null}
+      {unverified ? (
+        <Banner tone="warning">
+          An approval by {unverified.approver.principal_id} is recorded, but the decision records do not confirm it. It
+          does not count as an approval.
         </Banner>
       ) : null}
       {pack.rejection ? (

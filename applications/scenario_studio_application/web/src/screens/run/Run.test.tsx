@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Schemas } from "../shared/api";
-import { click, digest, installDom, recordedRun, refuse, renderSignedIn, store, type, typeRunIds } from "../testHarness";
+import { artifact, click, digest, installDom, recordedRun, refuse, renderSignedIn, store, type, typeRunIds } from "../testHarness";
 import { Run } from "./Run";
 
 installDom();
@@ -147,5 +147,45 @@ describe("Run results", () => {
     await show();
 
     expect(await screen.findByText("There is no such run.")).toBeTruthy();
+  });
+});
+
+describe("Run results of an older run", () => {
+  const plan = (version: number, description: string) =>
+    ({ test_cases: [{ test_id: "T1", description }], version }) as unknown as Schemas["ScenarioTestPlan"];
+  const planRef = (version: number) => ({
+    artifact_id: "sfx:REF-1:test-plan",
+    version,
+    schema_id: "sfx.scenario_test_plan.v1",
+    canonical_digest: digest("5"),
+  });
+
+  it("names its cases from the plan version it executed, not from a newer plan", async () => {
+    const reading = store({ "sfx:REF-1:blueprint": blueprint, "sfx:REF-1:test-plan": plan(2, "A newer case") });
+    renderSignedIn(<Run scenarioId="REF-1" />, {
+      ...reading,
+      list_artifacts: () => ({
+        scenario_id: "REF-1",
+        artifacts: [artifact("blueprint"), artifact("test-plan", 2)],
+        next_after_artifact_id: null,
+      }),
+      read_version: (body) =>
+        body.artifact_id === "sfx:REF-1:test-plan" && body.version === 1
+          ? plan(1, "The case that ran")
+          : reading.read_version?.(body),
+      list_sandbox_runs: () => ({ scenario_id: "REF-1", runs: [recordedRun()], unfinished: [], next_after_id: null }),
+      read_evidence: () => ({ text_untrusted: JSON.stringify({ run: { test_plan_ref: planRef(1) } }) }),
+      run_report: () => ({
+        ...report(["sandbox-run:run-7"]),
+        test_results: [{ test_id: "T1", status: "PASS", evidence_ref: null, failure: null }],
+      }),
+    });
+    await screen.findByRole("option", { name: /code run passed/ });
+
+    type("Sandbox run", "run-7");
+    click("Make and show the run report");
+
+    expect(await screen.findByText(/The case that ran/)).toBeTruthy();
+    expect(screen.queryByText(/A newer case/)).toBeNull();
   });
 });

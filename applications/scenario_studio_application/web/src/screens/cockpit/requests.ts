@@ -75,11 +75,31 @@ export interface Progress {
   mission: Mission;
   candidates: Schemas["CandidateSummary"][];
   runs: RunSummary[];
+  /** True when the newest comparison of the mission ruled the champion out. */
+  championRuledOut: boolean;
+}
+
+async function ruledOut(scope: Scope, mission: Mission): Promise<boolean> {
+  const champion = mission.champion_candidate_id;
+  if (!champion) {
+    return false;
+  }
+  const [newest] = await listComparisons(scope, mission.mission_id);
+  if (!newest) {
+    return false;
+  }
+  const { report } = await readComparison(scope, mission.mission_id, newest.comparison_id);
+  return report.findings.some((item) => item.candidate_id === champion && item.status === "DISQUALIFIED");
 }
 
 export async function readProgress(scope: Scope, known: Mission): Promise<Progress> {
   const mission = (await listMissions(scope)).find((item) => item.mission_id === known.mission_id) ?? known;
-  return { mission, candidates: await listCandidates(scope, mission.mission_id), runs: await listRuns(scope) };
+  return {
+    mission,
+    candidates: await listCandidates(scope, mission.mission_id),
+    runs: await listRuns(scope),
+    championRuledOut: await ruledOut(scope, mission),
+  };
 }
 
 export interface Evaluated {

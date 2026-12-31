@@ -1,6 +1,7 @@
 // `sfx.run_report` returns the report of one evaluated run and the reference other requests need.
-import { latestOfKind, listArtifacts, ofKind, readVersion, type Schemas, type Scope, type VersionRef } from "./api";
-import type { RunIds } from "./runIds";
+import { SfxError } from "../../api/errors";
+import { listArtifacts, ofKind, readVersion, type Schemas, type Scope, type VersionRef } from "./api";
+import { listRuns, type RunIds } from "./runIds";
 
 export interface RunReport {
   /** Descriptions of the planned cases, by test code. */
@@ -20,7 +21,6 @@ export async function makeRunReport(scope: Scope, ids: RunIds): Promise<RunRepor
       design.artifact_id,
       ids.blueprintVersion ?? design.latest_version,
     ));
-  const [plan] = await latestOfKind<Schemas["ScenarioTestPlan"]>(scope, artifacts, "test-plan");
   if (!blueprint) {
     return { blocked: "The scenario has no blueprint, so no run report can be made." };
   }
@@ -41,6 +41,7 @@ export async function makeRunReport(scope: Scope, ids: RunIds): Promise<RunRepor
     },
     { workspace: scope.workspace },
   );
+  const plan = await planOfRun(scope, ids.runId.trim());
   return {
     cases: new Map(plan?.test_cases.map((item) => [item.test_id, item.description])),
     report: answer.record,
@@ -51,4 +52,31 @@ export async function makeRunReport(scope: Scope, ids: RunIds): Promise<RunRepor
       canonical_digest: answer.canonical_digest,
     },
   };
+}
+
+/** The plan version the run executed; none when the service does not give it, never the newest one. */
+async function planOfRun(scope: Scope, runId: string): Promise<Schemas["ScenarioTestPlan"] | undefined> {
+  const summary = (await listRuns(scope)).find((item) => item.run_id === runId);
+  if (!summary) {
+    return undefined;
+  }
+  let text: string;
+  try {
+    // `sfx.read_version` does not answer for run records; the evidence read does.
+    const { record } = await scope.client.call(
+      "read_evidence",
+      { workspace_id: scope.workspace, scenario_id: scope.scenarioId, evidence_ref: summary.evidence_ref },
+      { workspace: scope.workspace },
+    );
+    text = record.text_untrusted;
+  } catch (error) {
+    // The descriptions are an extra: a refused read leaves them out, the report is still made.
+    if (error instanceof SfxError) {
+      return undefined;
+    }
+    throw error;
+  }
+  // Parsed as data: only the reference is taken.
+  const { run } = JSON.parse(text) as { run: Schemas["SandboxRunResult"] };
+  return readVersion<Schemas["ScenarioTestPlan"]>(scope, run.test_plan_ref.artifact_id, run.test_plan_ref.version);
 }

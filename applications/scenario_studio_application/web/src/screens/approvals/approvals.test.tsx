@@ -370,6 +370,14 @@ describe("approval inbox (SCR-08)", () => {
     expect(screen.getByText(/cannot say which interview statements/)).toBeTruthy();
   });
 
+  it("does not show an unconfirmed approval binding as an approval and leaves the decision open", async () => {
+    host({ read_approval_package: () => pack({ approvals: [{ ...approval, verdict: "UNVERIFIED" }] }) });
+    open(detail);
+    expect(await screen.findByText(/the decision records do not confirm it/)).toBeTruthy();
+    expect(screen.queryByText(/Approved by/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Approve this version" })).toBeTruthy();
+  });
+
   it("approves only with a reason and a confirmation that repeats version and digest", async () => {
     let decided = false;
     const calls = host({

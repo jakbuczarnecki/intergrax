@@ -101,8 +101,15 @@ export async function listRejections(door: Door): Promise<Rejection[]> {
   return found;
 }
 
+const designBindings = (pack: ApprovalPackage) =>
+  pack.approvals.filter((item) => item.approval_kind === "BLUEPRINT_APPROVAL");
+
+/** Only a binding the decision records confirm is an approval. */
 export const designApproval = (pack: ApprovalPackage) =>
-  pack.approvals.find((item) => item.approval_kind === "BLUEPRINT_APPROVAL");
+  designBindings(pack).find((item) => item.verdict === "APPROVED");
+
+export const unverifiedApproval = (pack: ApprovalPackage) =>
+  designApproval(pack) ? undefined : designBindings(pack)[0];
 
 /** A version can be decided once, and only while it is the newest one. */
 export const isOpen = (pack: ApprovalPackage) =>
