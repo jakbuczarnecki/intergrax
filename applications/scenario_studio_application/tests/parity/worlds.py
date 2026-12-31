@@ -524,7 +524,7 @@ def _catalog_world(operation_id: str) -> Callable[[Path], World]:
 
         def prepare(invoke: Invoke, door: str) -> dict[str, Any]:
             if operation_id == "sfx.catalog_list":
-                return _data(CatalogListRequest.sealed(**tenant, tag=None))
+                return _data(CatalogListRequest.sealed(**tenant, tag=None, include_retired=False))
             if operation_id == "sfx.catalog_list_package":
                 return _data(
                     CatalogListPackageRequest.sealed(

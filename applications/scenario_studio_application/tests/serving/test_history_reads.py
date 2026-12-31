@@ -173,7 +173,11 @@ def test_the_failed_cases_of_the_last_run_are_read_for_the_named_version(studio:
 
 def test_a_catalog_is_read_without_a_scenario_and_without_derived_members(studio: support.Studio) -> None:
     view = studio.ok(
-        "sfx.catalog_list", schema_version="sfx.catalog_list_request.v1", workspace_id=support.WORKSPACE, tag=None
+        "sfx.catalog_list",
+        schema_version="sfx.catalog_list_request.v1",
+        workspace_id=support.WORKSPACE,
+        tag=None,
+        include_retired=False,
     )
 
     assert view["entries"] == []

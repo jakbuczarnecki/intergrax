@@ -56,27 +56,25 @@ export async function makeRunReport(scope: Scope, ids: RunIds): Promise<RunRepor
 
 /** The plan version the run executed; none when the service does not give it, never the newest one. */
 async function planOfRun(scope: Scope, runId: string): Promise<Schemas["ScenarioTestPlan"] | undefined> {
-  const summary = (await listRuns(scope)).find((item) => item.run_id === runId);
-  if (!summary) {
-    return undefined;
-  }
-  let text: string;
   try {
+    const summary = (await listRuns(scope)).find((item) => item.run_id === runId);
+    if (!summary) {
+      return undefined;
+    }
     // `sfx.read_version` does not answer for run records; the evidence read does.
     const { record } = await scope.client.call(
       "read_evidence",
       { workspace_id: scope.workspace, scenario_id: scope.scenarioId, evidence_ref: summary.evidence_ref },
       { workspace: scope.workspace },
     );
-    text = record.text_untrusted;
+    // Parsed as data: only the reference is taken.
+    const { run } = JSON.parse(record.text_untrusted) as { run: Schemas["SandboxRunResult"] };
+    return await readVersion<Schemas["ScenarioTestPlan"]>(scope, run.test_plan_ref.artifact_id, run.test_plan_ref.version);
   } catch (error) {
-    // The descriptions are an extra: a refused read leaves them out, the report is still made.
-    if (error instanceof SfxError) {
+    // The report is already stored and the descriptions are an extra: a read that fails only leaves them out.
+    if (error instanceof SfxError || error instanceof SyntaxError) {
       return undefined;
     }
     throw error;
   }
-  // Parsed as data: only the reference is taken.
-  const { run } = JSON.parse(text) as { run: Schemas["SandboxRunResult"] };
-  return readVersion<Schemas["ScenarioTestPlan"]>(scope, run.test_plan_ref.artifact_id, run.test_plan_ref.version);
 }

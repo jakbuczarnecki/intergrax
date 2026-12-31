@@ -16,7 +16,7 @@ export interface Group {
   empty: string;
 }
 
-const REUSE: Record<string, string> = {
+export const REUSE: Record<string, string> = {
   REUSE_AS_IS: "reused as it is",
   REUSE_WITH_CONFIGURATION: "reused with settings",
   EXTEND: "needs an extension",
@@ -24,15 +24,23 @@ const REUSE: Record<string, string> = {
   UNRESOLVED: "not resolved",
 };
 
-export function buildModel(blueprint: Blueprint, specification: Specification, report: Resolution | null): Group[] {
-  const statements = new Map<string, string>([
+/** The words of every need of the summary, by its code. */
+export function statementsOf(specification: Specification): Map<string, string> {
+  const { latency_p95_target_ms: latency, volume_per_day: volume } = specification.non_functional;
+  return new Map<string, string>([
     ...specification.business_rules.map((item) => [item.rule_id, item.statement] as const),
     ...specification.decision_points.map((item) => [item.decision_id, item.description] as const),
     ...specification.integrations_required.map((item) => [item.integration_id, item.purpose] as const),
     ...specification.inputs.map((item) => [item.input_id, item.description] as const),
     ...specification.outputs.map((item) => [item.output_id, item.description] as const),
     ...specification.acceptance_criteria.map((item) => [item.criterion_id, item.statement] as const),
+    ...(latency === null || latency === undefined ? [] : [["nfr:latency", `Answer within ${latency} ms`] as const]),
+    ...(volume === null || volume === undefined ? [] : [["nfr:volume", `Handle ${volume} cases per day`] as const]),
   ]);
+}
+
+export function buildModel(blueprint: Blueprint, specification: Specification, report: Resolution | null): Group[] {
+  const statements = statementsOf(specification);
   const meaning = (requirement: string) => statements.get(requirement) ?? requirement;
   const bound = new Set(blueprint.capability_bindings.map((item) => item.requirement_id));
   const part = (requirement: string, note: string) =>

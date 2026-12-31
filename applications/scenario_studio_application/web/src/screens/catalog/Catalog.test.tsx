@@ -31,6 +31,14 @@ describe("Catalog", () => {
     expect(screen.getByText(/Metadata only/)).toBeTruthy();
   });
 
+  it("asks for retired entries too and shows their state", async () => {
+    const retired = { ...entry, listing_state: "retired" as const };
+    const calls = renderSignedIn(<Catalog />, { ...reads, catalog_list: () => ({ entries: [retired] }) });
+
+    expect(await screen.findByText("Retired")).toBeTruthy();
+    expect(calls.find((call) => call.operation === "catalog_list")?.body.include_retired).toBe(true);
+  });
+
   it("says the catalog is empty", async () => {
     renderSignedIn(<Catalog />, { ...reads, catalog_list: () => ({ entries: [] }) });
 
@@ -42,6 +50,6 @@ describe("Catalog", () => {
     await screen.findByRole("heading", { name: "The catalog is empty" });
 
     const sent = calls.find((call) => call.operation === "catalog_list")?.body ?? {};
-    expect(Object.keys(sent).sort()).toEqual(["schema_version", "tag", "workspace_id"]);
+    expect(Object.keys(sent).sort()).toEqual(["include_retired", "schema_version", "tag", "workspace_id"]);
   });
 });

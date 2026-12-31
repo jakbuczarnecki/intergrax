@@ -29,6 +29,7 @@ from agents.scenario_factory.tests.catalog.support import (
     World,
     later,
 )
+from agents.scenario_factory.tests.ref1_fixtures import build
 
 
 def request(chain: Chain, **overrides: Any) -> DossierRequest:
@@ -88,6 +89,80 @@ def test_a_complete_dossier_is_not_an_admission_and_names_what_is_absent() -> No
     assert chain.ref("blueprint") in dossier.canonical_artifacts
     assert [item.prod_q_status for item in dossier.required_integrations_for_prod_q] == ["NOT_QUALIFIED"]
     assert {item.status for item in dossier.security_gate_results} == {"PASS"}
+
+
+def _run_report(world: World, chain: Chain, artifact: str = "run-report-1", **overrides: Any) -> c.ScenarioRunReport:
+    fields = {"artifact_id": f"sfx:{SCENARIO}:{artifact}", "package": chain.records["job"].output.package, **overrides}
+    record = build(c.ScenarioRunReport, **fields)
+    world.put(record)
+    return record
+
+
+def _with_reports(world: World, chain: Chain, *records: c.SfxArtifactRecord) -> DossierAssembly:
+    mission(world)
+    return assembled(world, chain, report_refs=tuple(record.artifact_ref() for record in records))
+
+
+def test_the_reports_of_the_exported_package_are_included() -> None:
+    world = World()
+    chain = world.chain()
+    run = _run_report(world, chain)
+    value = build(
+        c.ScenarioValueReport, artifact_id=f"sfx:{SCENARIO}:value-report-1", run_report_refs=[run.artifact_ref()]
+    )
+    world.put(value)
+
+    dossier = _with_reports(world, chain, value).dossier
+
+    assert dossier is not None
+    assert all(ref in dossier.canonical_artifacts for ref in (run.artifact_ref(), value.artifact_ref()))
+    assert not any("reports are not included" in item for item in dossier.known_limitations)
+    assert any("estimate, not a measured result" in item for item in dossier.known_limitations)
+
+
+def test_a_run_that_did_not_pass_is_stated_as_a_limitation() -> None:
+    world = World()
+    chain = world.chain()
+    failed = [{"test_id": "t-duplicate", "status": "FAIL", "evidence_ref": None}]
+
+    dossier = _with_reports(world, chain, _run_report(world, chain, outcome="PARTIAL", test_results=failed)).dossier
+
+    assert dossier is not None
+    stated = [item for item in dossier.known_limitations if "did not pass completely" in item]
+    assert len(stated) == 1 and "PARTIAL" in stated[0] and "1 of 1 tests" in stated[0]
+
+
+def test_another_record_does_not_stand_for_a_scenario_report() -> None:
+    world = World()
+    chain = world.chain()
+
+    result = _with_reports(world, chain, chain.records["blueprint"])
+
+    assert result.dossier is None
+    assert {item.part for item in result.missing} == {"scenario_report"}
+
+
+def test_the_run_report_of_another_package_is_refused() -> None:
+    world = World()
+    chain = world.chain()
+    other = chain.records["job"].output.package.model_copy(update={"package_checksum": "sha256:" + "1" * 64})
+
+    result = _with_reports(world, chain, _run_report(world, chain, package=other))
+
+    assert result.dossier is None
+    assert [item.reason for item in result.missing] == ["the run report is of another package"]
+
+
+@pytest.mark.parametrize("name", ["blueprint", "qualification"])
+def test_no_record_is_accepted_as_adversarial_test_results(name: str) -> None:
+    world = World()
+    chain = world.chain()
+    mission(world)
+
+    result = assembled(world, chain, adversarial_result_refs=(chain.ref(name),))
+
+    assert result.dossier is None
+    assert {item.part for item in result.missing} == {"adversarial_result"}
 
 
 def test_reassembly_of_unchanged_records_keeps_the_version() -> None:

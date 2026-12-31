@@ -17,7 +17,6 @@ from intergrax.collaborative_work.content_storage import ArtifactContentStorageE
 
 from ..catalog.loading import load_ref
 from ..contracts import (
-    CONTRACTS_BY_SCHEMA_ID,
     ArtifactVersionRef,
     BusinessProblemStatement,
     BusinessScenarioSpecification,
@@ -32,7 +31,9 @@ from ..contracts import (
     ScenarioAdmissionDossier,
     ScenarioBlueprint,
     ScenarioQualificationRecord,
+    ScenarioRunReport,
     ScenarioTestPlan,
+    ScenarioValueReport,
     SecurityGateResult,
     SfxArtifactRecord,
 )
@@ -172,11 +173,11 @@ class DossierAssembler:
         head = self._lifecycle.current(scope, request.scenario_id)
         if head is None or head.to not in _CERTIFIED_STATES:
             found.lack("sandbox_certification", "the scenario is not SANDBOX_CERTIFIED")
-        absent = self._soft_inputs(found, request)
+        limits = self._soft_inputs(found, request, output)
 
         if found.missing or job is None or output is None or plan is None:
             return DossierAssembly(dossier=None, missing=tuple(found.missing))
-        limitations = {NOT_ADMISSION_STATEMENT, *absent}
+        limitations = {NOT_ADMISSION_STATEMENT, *limits}
         for record in qualifications:
             limitations.update(record.limitations)
         content = {
@@ -312,32 +313,46 @@ class DossierAssembler:
             for gate in SafetyGate
         )
 
-    def _soft_inputs(self, found: _Collector, request: DossierRequest) -> tuple[str, ...]:
-        """Verify supplied references; return the limitation text of each input not supplied."""
-        absent: list[str] = []
-        for part, name, refs in (
-            ("scenario_report", "Scenario reports", request.report_refs),
-            ("adversarial_result", "Adversarial test results", request.adversarial_result_refs),
-        ):
-            if not refs:
-                absent.append(f"{name} are not included: no recorded artifact was supplied.")
-            for ref in refs:
-                contract = CONTRACTS_BY_SCHEMA_ID.get(ref.schema_id)
-                if contract is not None and issubclass(contract, SfxArtifactRecord):
-                    found.load(part, ref, contract)
-                    continue
-                try:
-                    self._records.require_reference(found.scope, request.scenario_id, ref)
-                except SfxNotFound:
-                    found.lack(part, "not recorded in this scope")
-                    continue
-                except SfxIntegrityError as error:
-                    raise DossierError(f"{part} does not match its digest", code="sfx.dossier.integrity") from error
-                if require_current(self._records, found.scope, ref):
-                    found.use(ref)
-                else:
-                    found.lack(part, "superseded by a newer version")
-        return tuple(absent)
+    def _soft_inputs(
+        self, found: _Collector, request: DossierRequest, output: EngineeringJobOutput | None
+    ) -> tuple[str, ...]:
+        """Verify the supplied reports; return the limitation text of what is absent or did not pass."""
+        limits: list[str] = []
+        if not request.report_refs:
+            limits.append("Scenario reports are not included: no recorded artifact was supplied.")
+        for ref in request.report_refs:
+            if ref.schema_id == ScenarioRunReport.SCHEMA_ID:
+                self._run_report(found, ref, output, limits)
+            elif ref.schema_id == ScenarioValueReport.SCHEMA_ID:
+                value = found.load("scenario_report", ref, ScenarioValueReport)
+                for run_ref in () if value is None else value.run_report_refs:
+                    self._run_report(found, run_ref, output, limits)
+                if value is not None and value.basis == "ESTIMATE":
+                    limits.append("The value report is an estimate, not a measured result.")
+            else:
+                found.lack("scenario_report", f"{ref.schema_id} is not a scenario report")
+        # No record kind of this product carries adversarial results, so no reference can stand for them.
+        limits.append("Adversarial test results are not included: no recorded artifact carries them.")
+        for ref in request.adversarial_result_refs:
+            found.lack("adversarial_result", f"{ref.schema_id} does not carry adversarial test results")
+        return tuple(limits)
+
+    @staticmethod
+    def _run_report(
+        found: _Collector, ref: ArtifactVersionRef, output: EngineeringJobOutput | None, limits: list[str]
+    ) -> None:
+        report = found.load("scenario_report", ref, ScenarioRunReport)
+        if report is None:
+            return
+        if output is None or report.package != output.package:
+            found.lack("scenario_report", "the run report is of another package")
+            return
+        unpassed = sum(item.status != "PASS" for item in report.test_results)
+        if report.outcome != "SUCCEEDED" or unpassed:
+            limits.append(
+                f"Run {report.run_id} did not pass completely: outcome {report.outcome}, "
+                f"{unpassed} of {len(report.test_results)} tests not passed."
+            )
 
     def _persist(
         self,

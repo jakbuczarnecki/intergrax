@@ -249,6 +249,7 @@ def payloads() -> dict[type[c.SfxRecord], dict[str, Any]]:
         },
         c.ScenarioCatalogEntry: {
             **envelope("catalog-1"),
+            "scenario_work_item_id": "wi-1",
             **PACKAGE,
             "listing_state": "listed",
             "title": "Invoice matching",

@@ -25,11 +25,10 @@ from ..contracts import (
     ScenarioQualificationRecord,
 )
 from ..persistence import SfxArtifactStore, SfxConflict, SfxScope, sfx_artifact_id
-from ..persistence.scope import CATALOG_ENTRY_KIND
+from ..persistence.scope import CATALOG_ENTRY_KIND, CATALOG_WORK_ITEM
 from .errors import CatalogError
 from .loading import load_ref
 
-CATALOG_WORK_ITEM: Final = "sfx-catalog"
 ENTRY_KIND: Final = CATALOG_ENTRY_KIND
 ListingState = Literal["listed", "deprecated", "retired"]
 
@@ -92,6 +91,7 @@ class ScenarioCatalog:
             version=1,
             created_at=at if stored is None else stored.created_at,
             created_by=actor if stored is None else stored.created_by,
+            scenario_work_item_id=job.work_item_id,
             package_id=package.package_id,
             package_version=package.package_version,
             package_checksum=package.package_checksum,

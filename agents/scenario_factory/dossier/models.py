@@ -31,7 +31,8 @@ class DossierRequest(SfxRecord):
     mission_id: Identifier | None
     candidate_id: Identifier | None
     run_id: Identifier | None
-    #: Soft inputs (SFS-W2-11 reports, SFS-W2-10 adversarial results), by reference.
+    #: Soft inputs by reference: run and value reports (SFS-W2-11). No record kind carries adversarial
+    #: results, so any reference to them is refused and the dossier states that they are absent.
     report_refs: ArrayOf[ArtifactVersionRef]
     adversarial_result_refs: ArrayOf[ArtifactVersionRef]
 

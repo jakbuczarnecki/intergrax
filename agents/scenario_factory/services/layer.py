@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any, Final
@@ -13,7 +12,7 @@ from pydantic import BaseModel
 
 from ..canonical import canonical_json_bytes
 from ..contracts import SfxRecord
-from ..intake.secrets import content_holds_secret, holds_secret_value
+from ..intake.secrets import content_holds_secret, holds_secret_value, is_secret_reference
 from .artifacts import MAX_INPUT_BYTES, load_artifact, load_draft
 from .catalog import CANONICALIZE, CORE_CATALOG, SHOW, VALIDATE, OperationCatalog, SfxOperation
 from .errors import SfxError, SfxPolicyError
@@ -108,41 +107,42 @@ def _caller_scope(record: BaseModel, context: SfxRequestContext) -> SfxRequestCo
 #: Members that name the value beside them, as in ``{"name": "password", "value": "..."}``.
 _NAMING: Final = ("name", "key", "field", "label", "parameter", "id")
 _NAMED: Final = ("value", "values", "default", "example")
-#: Where a secret is kept. The name of its member says "secret", the text itself holds none.
-_SECRET_REFERENCE: Final = re.compile(r"secretref:[a-z0-9_-]+(/[A-Za-z0-9_-]{1,64})+")
 
 
-def _texts(node: object, name: str) -> Iterator[tuple[str, str]]:
+def _texts(node: object, name: str, labels: tuple[str, ...] = ()) -> Iterator[tuple[str, str]]:
     """Every string value and member name, each with the name of the member that holds it.
 
     A value is also given as ``name=value``: the name alone may tell that it is a credential.
-    A reference to a secret is given without the name, so only the credential formats refuse it.
+    ``labels`` name the value from beside it and hold for everything below, until nearer ones do.
+    A reference to a secret is given without a name, so only the credential formats refuse it.
     The content of an uploaded source is left out; intake screens it decoded.
     """
     if isinstance(node, str):
-        yield "" if _SECRET_REFERENCE.fullmatch(node) else name, node
-        # Without the name beside it: the added text would make a short word look random.
-        yield "", f"{name}={node}"
+        if is_secret_reference(node):
+            yield "", node
+            return
+        for known in (name, *labels):
+            yield known, node
+            # Without the name beside it: the added text would make a short word look random.
+            yield "", f"{known}={node}"
     elif isinstance(node, int) and not isinstance(node, bool):
-        yield "", f"{name}={node}"
+        for known in (name, *labels):
+            yield "", f"{known}={node}"
     elif isinstance(node, Mapping):
+        nearest = tuple(node[member] for member in _NAMING if isinstance(node.get(member), str)) or labels
         for member, value in node.items():
             if (name, member) != ("sources", "content_base64"):
                 yield name, str(member)
-                yield from _texts(value, str(member))
-        for label in (node[member] for member in _NAMING if isinstance(node.get(member), str)):
-            for member in _NAMED:
-                for _, text in _texts(node.get(member), label):
-                    yield label, text
-                    yield name, f"{label}={text}"
+                yield from _texts(value, str(member), nearest if member in _NAMED else labels)
     elif isinstance(node, (list, tuple)):
         # A credential split over neighbouring items is still written down.
         # One item is no split, and it is read below.
         texts = [value for value in node if isinstance(value, str)]
         for separator in (" ", "") if len(texts) > 1 else ():
-            yield name, separator.join(texts)
+            for known in (name, *labels):
+                yield known, separator.join(texts)
         for value in node:
-            yield from _texts(value, name)
+            yield from _texts(value, name, labels)
 
 
 def _refuse_secrets(record: BaseModel) -> None:

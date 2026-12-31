@@ -27,6 +27,7 @@ from .secrets import content_holds_secret
 
 _READ_BYTES = 64 * 1024
 _PDF_MAGIC = b"%PDF-"
+_PDF_HEADER_WINDOW = 1024
 _ZIP_MAGICS = (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")
 _OTHER_ARCHIVE_MAGICS = (
     b"\x1f\x8b",
@@ -89,6 +90,15 @@ def _is_archive(head: bytes) -> bool:
     return head.startswith(_ZIP_MAGICS + _OTHER_ARCHIVE_MAGICS) or head[257:262] == b"ustar"
 
 
+def _is_pdf(head: bytes) -> bool:
+    """Readers also open a PDF whose header stands further on; such a file is refused, not read as text."""
+    if head.startswith(_PDF_MAGIC):
+        return True
+    if _PDF_MAGIC in head[:_PDF_HEADER_WINDOW]:
+        raise _Rejected(ScreeningReason.TYPE_MISMATCH, "SCAN_FAIL")
+    return False
+
+
 def _decode_text(content: bytes) -> str:
     if b"\x00" in content:
         raise _Rejected(ScreeningReason.TYPE_MISMATCH, "SCAN_FAIL")
@@ -120,7 +130,7 @@ def _screen_member(
         head = member.read(_READ_BYTES)
         if _is_archive(head):
             raise _Rejected(ScreeningReason.NESTED_ARCHIVE)
-        is_pdf = head.startswith(_PDF_MAGIC)
+        is_pdf = _is_pdf(head)
         piece = head
         while piece:
             size += len(piece)
@@ -209,7 +219,7 @@ def _screen(content: bytes, kind: SourceKind, limits: ScreeningLimits) -> str:
     # A document that is also a readable ZIP is a polyglot.
     if zipfile.is_zipfile(io.BytesIO(content)):
         raise _Rejected(ScreeningReason.TYPE_MISMATCH)
-    if content.startswith(_PDF_MAGIC):
+    if _is_pdf(content):
         if kind != "PDF" and kind not in _ARCHIVE_KINDS:
             raise _Rejected(ScreeningReason.TYPE_MISMATCH, "SCAN_FAIL")
         _screen_document(content, DecodeBudget(limits.max_total_uncompressed_bytes))

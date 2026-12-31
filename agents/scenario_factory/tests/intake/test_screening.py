@@ -156,7 +156,46 @@ def test_prose_and_data_models_that_only_name_a_password_pass(text: str) -> None
 
 
 @pytest.mark.parametrize(
-    "unit", ["SECRET=", "A_SECRET", "a.a.a.", "eyJ-", "eyJaaaaaaaaa.", "password=", "a://", "x@", "PASSWORD =\t"]
+    "text",
+    [
+        "aws_access_key = q8Zr2Lx0",
+        "signing_key: q8Zr2Lx0",
+        "dbPassword=hunter2x",
+        "dbPwd=hunter2x",
+        "authToken = q8Zr2Lx0",
+        "token: q8Zr2Lx0",
+        "client secret = q8Zr2Lx0",
+        '"auth": "q8Zr2Lx0"',
+        "bearer=q8Zr2Lx0",
+    ],
+)
+def test_a_value_beside_a_credential_name_fails(text: str) -> None:
+    assert _reasons(text.encode()) == ("SCAN_FAIL", ScreeningReason.SECRET_IN_CONTENT)
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["auth: oauth2_client", "token = sha256sum(body)", "secret: secretref:lab/erp2/reader", "Token: 1200 per page."],
+)
+def test_a_setting_that_only_names_a_credential_passes(text: str) -> None:
+    assert _reasons(text.encode())[0] == "SCAN_PASS"
+
+
+@pytest.mark.parametrize(
+    "unit",
+    [
+        "SECRET=",
+        "A_SECRET",
+        "a.a.a.",
+        "eyJ-",
+        "eyJaaaaaaaaa.",
+        "password=",
+        "a://",
+        "x@",
+        "PASSWORD =\t",
+        "token=a.",
+        "xToken",
+    ],
 )
 def test_the_search_for_credentials_stays_linear(unit: str) -> None:
     from time import perf_counter
@@ -189,6 +228,13 @@ def test_encoded_credential_fails() -> None:
         zip_bytes({"a.pdf": flate}),
     ):
         assert _reasons(content) == ("SCAN_FAIL", ScreeningReason.SECRET_IN_CONTENT)
+
+
+@pytest.mark.parametrize("prefix", [b"\n", b"note\n", b"x" * 1000])
+def test_a_pdf_whose_header_stands_further_on_is_refused(prefix: bytes) -> None:
+    content = prefix + _pdf(b"/Filter /ASCIIHexDecode", b"41>")
+    assert _reasons(content) == ("SCAN_FAIL", ScreeningReason.TYPE_MISMATCH)
+    assert _reasons(zip_bytes({"a.txt": content})) == ("SCAN_FAIL", ScreeningReason.TYPE_MISMATCH)
 
 
 def _rows(tag: int, data: bytes, columns: int) -> bytes:
@@ -225,6 +271,9 @@ def _rows(tag: int, data: bytes, columns: int) -> bytes:
         b"BI /W 1 ID % ( EI [(pass)(word = hunter2x)] TJ",
         b"(BI ID ) EI [(pass)(word = hunter2x)] TJ (a) Tj )",
         b"(never closed [(pass)(word = hunter2x)] TJ",
+        b"[<7061\x007373> -10 <77\x006f\x007264203d2068756e7465723278>] TJ",
+        b"[<7061z7373> -10 <776f7264203d2068756e7465723278>] TJ",
+        b"BI /W 1 ID\x00( EI [(pass)(word = hunter2x)] TJ (end) Tj",
     ],
 )
 def test_a_credential_shown_in_pieces_fails(shown: bytes, packed: bool) -> None:
@@ -255,6 +304,11 @@ def test_a_stream_whose_dictionary_can_be_read_two_ways_is_quarantined() -> None
         b"/Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns 5 0 R >>",
         b"/Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns 1 /Columns 2 >>",
         b"/Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns 1 >>",
+        b"/Filter /FlateDecode /DecodeParms [5\x000\x00R]",
+        b"/Filter /FlateDecode /DecodeParms << /Predictor 12 /Colors 999999 /BitsPerComponent 8000 >>",
+        b"/Filter /FlateDecode /DecodeParms << /Predictor 12 /Colors 0 >>",
+        b"/Filter /FlateDecode /DecodeParms << /Predictor 12 /BitsPerComponent 3 >>",
+        b"/Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns 999999 >>",
         b"/Filter [/ASCIIHexDecode % ]\n /FlateDecode]",
         b"/Filter /FlateDecode /DecodeParms << %>>\n /Predictor 12 >>",
         b"/Filter [5 0 R]",

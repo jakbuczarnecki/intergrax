@@ -14,7 +14,7 @@ from agents.scenario_factory.contracts import SfxSessionState
 
 from .artifacts import SfxArtifactStore
 from .errors import SfxConflict, SfxNotFound, SfxScopeViolation
-from .scope import SESSION_STATE_KIND, SfxScope, sfx_artifact_id
+from .scope import CATALOG_WORK_ITEM, SESSION_STATE_KIND, SfxScope, sfx_artifact_id
 
 SCENARIO_METADATA_KEY = "sfx_scenario_id"
 WORK_ITEM_METADATA_KEY = "work_item_id"
@@ -52,6 +52,8 @@ class ScenarioSessionStore:
         user_id: str,
     ) -> ChatSession:
         sfx_artifact_id(scenario_id, SESSION_STATE_KIND)
+        if work_item_id == CATALOG_WORK_ITEM:
+            raise SfxScopeViolation("the catalog work item is reserved")
         self._records.require_work_item(scope, work_item_id)
         # Some storages overwrite on create, so an existing session is refused here.
         sessions = self._manager()

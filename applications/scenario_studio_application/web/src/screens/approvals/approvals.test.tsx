@@ -5,6 +5,7 @@ import {
   digest,
   discovery,
   open,
+  plan,
   ref,
   Refusal,
   scenarioHost,
@@ -439,6 +440,48 @@ describe("approval inbox (SCR-08)", () => {
       "tool.look: reads",
       "tool.none: changes nothing and reads nothing outside",
     ]);
+  });
+
+  it("says which platform part must be extended or set up, and with which settings and secrets", async () => {
+    const read = scenarioHost().read_version;
+    const bound = (binding_id: string, requirement_id: string, resolution: string, configuration_ref: string | null) => ({
+      ...blueprint.capability_bindings[0],
+      binding_id,
+      requirement_id,
+      resolution,
+      configuration_ref,
+    });
+    host({
+      read_approval_package: () =>
+        pack({
+          rule_checks: [{ ...(checks[1] as RuleCheck), binding_status: "REUSE", reuse_class: "EXTEND" }],
+          integration_plan: { ...plan, integrations: plan.integrations.map((item) => ({ ...item, settings: { folder: "inbox" } })) },
+        }),
+      read_version: (body) => {
+        if (body["artifact_id"] !== "sfx:inv:blueprint") {
+          return read?.(body);
+        }
+        return {
+          ...blueprint,
+          capability_bindings: [
+            bound("b1", "BR-001", "EXTEND", null),
+            bound("b2", "OUT-001", "REUSE_WITH_CONFIGURATION", "settings/invoices.json"),
+            bound("b3", "INT-001", "REUSE_WITH_CONFIGURATION", null),
+          ],
+        };
+      },
+    });
+    open(detail);
+
+    const parts = await screen.findByRole("region", { name: "Platform parts used" });
+    const [extended, configured, unknown] = within(parts).getAllByRole("listitem").map((item) => item.textContent);
+    expect(extended).toBe("Unknown supplier is rejected: rules.engine, needs an extension");
+    expect(configured).toBe("Booked invoice: rules.engine, reused with settings, settings settings/invoices.json");
+    expect(unknown).toContain("which settings is not recorded");
+    expect(screen.getAllByText(/existing part vat\.check, to be extended with new code/).length).toBeGreaterThan(0);
+    const connections = screen.getByRole("region", { name: "Connections" }).textContent;
+    expect(connections).toContain("mail_ref: secretref:lab/mail");
+    expect(connections).toContain("Settings: folder: inbox.");
   });
 
   it("does not say in the list that someone approved when the record is not confirmed", async () => {

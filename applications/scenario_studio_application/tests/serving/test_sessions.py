@@ -73,6 +73,29 @@ def test_a_state_in_another_door_or_name_is_refused(state: SfxSessionState, code
     assert isinstance(refused.value, SfxPolicyError)
 
 
+@pytest.mark.parametrize(("door", "named"), [("STUDIO", "MCP"), ("MCP", "STUDIO")])
+def test_a_clone_that_names_another_door_is_refused(tmp_path: Path, door: Door, named: Door) -> None:
+    """The lineage and the first lifecycle record keep the door; a caller must not choose it."""
+    records = Platform("memory", tmp_path).open().records
+    layer = build_service_layer(SfxPorts(memberships=members(), records=records))
+    request = {
+        "schema_version": "sfx.scenario_clone_request.v1",
+        "workspace_id": "workspace-a",
+        "package_id": "invoice_matching",
+        "package_version": "0.1.0",
+        "scenario_id": "ref1-copy",
+        "work_item_id": "work-item-copy",
+    }
+    context = request_context(principal(), door=door, host_tenant_id="tenant-a", mode="MANUAL", level=None)
+
+    with pytest.raises(SfxPolicyError) as refused:
+        invoke(layer, "sfx.scenario_clone", json.dumps({**request, "door": named}).encode(), context)
+    assert refused.value.code == "sfx.policy.door_mismatch"
+    with pytest.raises(SfxError) as unknown:
+        invoke(layer, "sfx.scenario_clone", json.dumps({**request, "door": door}).encode(), context)
+    assert unknown.value.code == "sfx.catalog.not_found"
+
+
 @pytest.mark.parametrize("door", ["STUDIO", "MCP"])
 def test_a_client_saves_the_next_state_as_the_guide_says(tmp_path: Path, door: Door) -> None:
     """The first state after opening, then the returned state changed: new version, no digest."""

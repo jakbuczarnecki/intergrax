@@ -93,7 +93,7 @@
             "propertyNames": {
               "pattern": "^[a-z][a-z0-9_]*$",
               "not": {
-                "pattern": "(password|passwd|passphrase|pwd|secret|token|apikey|api_key|credential|private_key)"
+                "pattern": "(password|passwd|passphrase|pwd|secret|token|bearer|credential|(^|_)auth$|(api|access|signing|private)_?key)"
               }
             },
             "additionalProperties": {

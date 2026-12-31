@@ -31,6 +31,10 @@ export interface FieldShape {
   main?: string;
 }
 
+/** A new entry; a box left unchecked says no, so it is sent as no and not left out. */
+export const newEntry = (field: FieldShape): Entry =>
+  Object.fromEntries(field.members.filter((item) => item.type === "flag").map((item) => [item.key, false]));
+
 const text = (key: string, label: string): Member => ({ key, label, type: "text" });
 const CLASSIFICATIONS = ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"] as const;
 

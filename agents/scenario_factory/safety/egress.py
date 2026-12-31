@@ -27,8 +27,8 @@ ENFORCEMENT_NOTE = (
     "SandboxSecurityRequirements(network_egress='deny') and the substrate proves it"
 )
 _NETWORK_MODULES = frozenset(
-    {"socket", "ssl", "http", "urllib3", "requests", "httpx", "aiohttp", "websockets", "websocket", "ftplib",
-     "smtplib", "poplib", "imaplib", "telnetlib", "xmlrpc", "socketserver", "paramiko", "grpc", "boto3",
+    {"socket", "_socket", "_ssl", "ssl", "http", "urllib3", "requests", "httpx", "aiohttp", "websockets", "websocket",
+     "ftplib", "smtplib", "poplib", "imaplib", "telnetlib", "xmlrpc", "socketserver", "paramiko", "grpc", "boto3",
      "botocore", "webbrowser", "nntplib"}
 )  # fmt: skip
 _NETWORK_NAMES = ("urllib.request", "intergrax.integrations.providers", "intergrax.websearch")

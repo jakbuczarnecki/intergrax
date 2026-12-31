@@ -189,3 +189,16 @@ def test_another_tenant_is_refused(operation: str) -> None:
     context = SfxRequestContext(door="MCP", credential="IDP_BEARER", tenant_id="tenant-b")
     assert error_of(operation, ref1_bytes(), context).code == "sfx.policy.tenant_mismatch"
     assert error_of(operation, ref1_bytes(), offline_context(tenant_id="tenant-b")).code == "sfx.policy.tenant_mismatch"
+
+
+def test_the_texts_of_nested_named_values_grow_with_the_input() -> None:
+    from agents.scenario_factory.services.layer import _texts
+
+    def nested(depth: int) -> object:
+        node: object = "x"
+        for _ in range(depth):
+            node = {"name": "a", "key": "b", "label": "c", "value": node}
+        return node
+
+    counts = [sum(1 for _ in _texts(nested(depth), "note")) for depth in (10, 20, 40)]
+    assert counts[2] - counts[1] == 2 * (counts[1] - counts[0])

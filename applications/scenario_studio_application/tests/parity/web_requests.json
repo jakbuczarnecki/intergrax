@@ -125,6 +125,7 @@
     "method": "POST",
     "path": "/v1/sfx/catalog_list?workspace=workspace-a",
     "body": {
+      "include_retired": true,
       "schema_version": "sfx.catalog_list_request.v1",
       "tag": null,
       "workspace_id": "workspace-a"

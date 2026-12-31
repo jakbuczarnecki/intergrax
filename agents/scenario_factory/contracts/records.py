@@ -55,6 +55,8 @@ class ScenarioCatalogEntry(SfxArtifactRecord):
     SCHEMA_ID: ClassVar[str] = "sfx.scenario_catalog_entry.v1"
 
     schema_version: Literal["sfx.scenario_catalog_entry.v1"]
+    #: Work item of the scenario itself; ``work_item_id`` is the one of the catalog.
+    scenario_work_item_id: Identifier
     package_id: Identifier
     package_version: SemVer
     package_checksum: Digest

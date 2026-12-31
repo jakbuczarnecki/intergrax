@@ -8,6 +8,8 @@ from dataclasses import dataclass
 
 from .errors import SfxScopeViolation
 
+#: The one work item of a workspace that holds catalog entries and nothing else (ADR-SFX-005).
+CATALOG_WORK_ITEM = "sfx-catalog"
 LIFECYCLE_KIND = "lifecycle"
 SESSION_STATE_KIND = "session-state"
 MISSION_KIND = "mission"

@@ -17,6 +17,7 @@ from agents.scenario_factory.tests.value.support import (
     delivery,
     money,
     number,
+    share,
 )
 from agents.scenario_factory.value import (
     PRODUCTION_STATEMENT,
@@ -106,7 +107,9 @@ def test_recorded_run_cost_is_measured_but_the_estimate_is_not(tmp_path: Path) -
 @pytest.mark.parametrize(
     ("member", "claim"),
     [
+        ("manual_minutes_per_case", number(10, source="MEASURED")),
         ("cases_per_month", number(1000, source="MEASURED")),
+        ("automated_share_bp", {**share(8000).model_dump(), "source": "MEASURED"}),
         ("cost_per_hour", money(6000, source="MEASURED")),
         ("run_cost_per_case", money(20, source="MEASURED")),
         ("one_off_cost", money(5, source="MEASURED")),
@@ -164,6 +167,18 @@ def test_handoff_states_production_as_separate_work(tmp_path: Path) -> None:
     assert "987654" not in text and "://" not in text
     for item in (*briefing.value_numbers, *briefing.shown[0].numbers):
         assert item.sources
+
+
+def test_a_superseded_estimate_is_not_handed_off(tmp_path: Path) -> None:
+    case = delivery(tmp_path)
+    service = ScenarioValueService(records=case.world.records)
+    first = service.estimate(SCOPE, case.request(), created_by=AUTHOR, created_at=AT).report
+    newer = service.estimate(SCOPE, case.request(cases_per_month=number(10)), created_by=AUTHOR, created_at=AT).report
+    assert first is not None and newer is not None and newer.version == 2
+
+    with pytest.raises(SfxError, match="sfx.value.superseded"):
+        service.handoff(SCOPE, case.handoff_request(value_report_ref=first.artifact_ref()))
+    assert service.handoff(SCOPE, case.handoff_request(value_report_ref=newer.artifact_ref())).value_numbers
 
 
 def test_handoff_without_estimate_says_so(tmp_path: Path) -> None:

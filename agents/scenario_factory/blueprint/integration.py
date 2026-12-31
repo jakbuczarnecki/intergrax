@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-import re
 from datetime import datetime
 
 from intergrax.core.security.secret_safety import is_secret_shaped_string
@@ -16,21 +15,14 @@ from ..contracts import (
     PrincipalRef,
     ScenarioBlueprint,
 )
+from ..intake.secrets import is_secret_reference
 from .errors import BlueprintError
 from .profile import SANDBOX_ADAPTER_KINDS
 from .scope import require_same_scope
 
-_SECRET_REF = re.compile(r"^secretref:[a-z0-9_-]+(/[A-Za-z0-9_-]+)+$")
-_MAX_SECRET_REF_SEGMENT = 64
-
 
 def _require_reference(value: str) -> None:
-    segments = value.partition(":")[2].split("/")
-    if (
-        not _SECRET_REF.match(value)
-        or any(len(segment) > _MAX_SECRET_REF_SEGMENT for segment in segments)
-        or any(is_secret_shaped_string(segment) for segment in segments)
-    ):
+    if not is_secret_reference(value):
         # The rejected text may be a pasted secret: it is never echoed.
         raise BlueprintError(
             "a secret is given only as secretref:<scope>/<name>",

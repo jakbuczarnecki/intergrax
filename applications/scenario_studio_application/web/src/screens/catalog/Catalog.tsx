@@ -13,7 +13,7 @@ export function Catalog() {
   const catalog = useLoad<Schemas["ScenarioCatalogEntry"][]>(`catalog ${workspace}`, async () => {
     const { record } = await client.call(
       "catalog_list",
-      { schema_version: "sfx.catalog_list_request.v1", workspace_id: workspace, tag: null },
+      { schema_version: "sfx.catalog_list_request.v1", workspace_id: workspace, tag: null, include_retired: true },
       { workspace },
     );
     return record.entries;

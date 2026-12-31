@@ -30,15 +30,19 @@ from intergrax.core.security.secret_safety import (
 _URL_POLICY = SecretSafeValidationPolicy(
     forbidden_key_names=frozenset(
         {
+            "access_key",
             "access_token",
             "api_key",
             "apikey",
+            "auth",
+            "bearer",
             "client_secret",
             "key",
             "password",
             "secret",
             "sig",
             "signature",
+            "signing_key",
             "token",
         }
     ),
@@ -48,11 +52,20 @@ _OVERLAP_CHARS = 4 * 1024
 #: Text that still changes after so many rounds hides something and counts as a secret.
 _DECODE_ROUNDS = 8
 # "password = hunter2", "api_key: a1b2c3". After a colon a plain word is a type or a description, not a value.
+# A word starts after a separator or where the case changes, as in "dbPwd".
+_WORD_START = r"(?:(?<![A-Za-z0-9])|(?-i:(?<=[a-z0-9])(?=[A-Z])))"
 _NAMED_VALUE = re.compile(
-    r"(?<![A-Za-z0-9])"
-    r"(?:password|passwd|passphrase|pwd|client_secret|api[_-]?key|access[_-]?token|secret[_-]?key)\b[\"']?[ \t]*"
+    r"(?:password|passwd|passphrase|client[_-]?secret|(?:api|access|secret|signing|private)[_-]?key"
+    r"|(?:access|auth|refresh|bearer)[_-]?token|" + _WORD_START + r"pwd)\b[\"']?[ \t]*"
     r"(?:=[ \t]*[\"']?(?!(?:true|false|none|null)\b)[^\s\"',;}=$<{(]{4,}"
     r"|:[ \t]*[\"']?(?=[^\s\"',;}]{0,256}[0-9])(?=[^\s\"',;}]{0,256}[A-Za-z])[^\s\"',;}$<{(]{6,})",
+    re.IGNORECASE,
+)
+# "token = a1b2c3d4": these words also name ordinary things, so the value has to look like a credential.
+_LOOSELY_NAMED_VALUE = re.compile(
+    _WORD_START + r"(?:token|secret|auth|bearer)\b[\"']?[ \t]*[=:][ \t]*[\"']?"
+    r"(?!secretref:|oauth|openid|[A-Za-z_][\w.]{0,128}[(\[])"
+    r"(?=[^\s\"',;}]{0,256}[0-9])(?=[^\s\"',;}]{0,256}[A-Za-z])[^\s\"',;}$<{(]{8,}",
     re.IGNORECASE,
 )
 _ESCAPE = re.compile(
@@ -72,12 +85,29 @@ def holds_secret_value(value: str, *, field_name: str) -> bool:
     return False
 
 
+#: Where a secret is kept, not the secret itself.
+_SECRET_REFERENCE = re.compile(r"secretref:[a-z0-9_-]+(?:/[A-Za-z0-9_-]{1,64})+")
+#: Letters, capitals and digits that alternate inside one word; a chosen name does this rarely.
+_ALTERNATION = re.compile(r"(?<=[a-z])[A-Z0-9]|(?<=[A-Z])[0-9]|(?<=[0-9])[A-Za-z]")
+_MIN_RANDOM_CHARS = 20
+_MIN_ALTERNATIONS = 4
+
+
+def is_secret_reference(value: str) -> bool:
+    """True for ``secretref:<scope>/<name>`` whose parts are names; a pasted credential is no name."""
+    return _SECRET_REFERENCE.fullmatch(value) is not None and not any(
+        is_secret_shaped_string(part)
+        or (len(part) >= _MIN_RANDOM_CHARS and len(_ALTERNATION.findall(part)) >= _MIN_ALTERNATIONS)
+        for part in value.partition(":")[2].split("/")
+    )
+
+
 def _written_secret(text: str) -> bool:
     """A credential inside running text: a named value, a setting, or a URL that carries one."""
     # Imported here: the reporting package reads its inputs through this module.
     from ..reporting.verify_bundle import credential_format, url_targets
 
-    if credential_format(text) or _NAMED_VALUE.search(text):
+    if credential_format(text) or _NAMED_VALUE.search(text) or _LOOSELY_NAMED_VALUE.search(text):
         return True
     for authority, rest in url_targets(text):
         if "@" in authority:

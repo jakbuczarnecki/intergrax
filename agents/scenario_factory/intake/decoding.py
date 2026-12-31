@@ -25,11 +25,11 @@ _PARENTHESIS = re.compile(rb"[()\\%]")
 _LINE_END = re.compile(rb"[\r\n]|\Z")
 _STRUCTURE = re.compile(rb"(?P<comment>%[^\r\n]*+)|\(|(?P<open><<)|(?P<close>>>)|(?P<object>\bobj\b)")
 _SHOWN = re.compile(
-    rb"%[^\r\n]*+|\(|<<|(?<!<)<(?P<hex>[0-9A-Fa-f\s]*+)>|(?P<open>\[)|(?P<close>\])"
+    rb"%[^\r\n]*+|\(|<<|(?<!<)<(?P<hex>[^<>()]*+)>|(?P<open>\[)|(?P<close>\])"
     rb"|(?P<gap>-\d{3,}+)|(?P<line>['\"])|(?P<move>\b(?:T[dDm]|BT|ET)\b|\bT\*)"
 )
-_IMAGE_DATA = re.compile(rb"\bID\s")
-_IMAGE_END = re.compile(rb"\sEI\b")
+_IMAGE_DATA = re.compile(rb"\bID[\s\x00]")
+_IMAGE_END = re.compile(rb"[\s\x00]EI\b")
 _STRING_ESCAPE = re.compile(rb"\\(?:([0-7]{1,3})|(\r\n|\r|\n)|(.))", re.DOTALL)
 _CONTROLS = {b"n": b"\n", b"r": b"\r", b"t": b"\t", b"b": b"\b", b"f": b"\f"}
 _NAME_ESCAPE = re.compile(rb"#([0-9A-Fa-f]{2})")
@@ -41,7 +41,13 @@ _FILTER = re.compile(rb"/Filter\s*(\[[^\]]*\]|/[A-Za-z0-9]+|[^/>\s][^/>]*)")
 _PARAMETERS_KEY = re.compile(rb"/DecodeParms\b")
 _PARAMETERS = re.compile(rb"/DecodeParms\s*(\[[^\]]*\]|<<[^<>]*>>|[^\[<\s][^/>]*)")
 _ENCRYPT = re.compile(rb"/Encrypt(?:[\s\x00]|%[^\r\n]*+[\r\n])*+(?:\d|<<)")
-_HEX_STRING = re.compile(rb"(?<!<)<([0-9A-Fa-f\s]{2,})>")
+_HEX_STRING = re.compile(rb"(?<!<)<([0-9A-Fa-f\s\x00]{2,})>")
+#: White space of the PDF format; unlike the one of Python it holds the zero byte.
+_WHITE_SPACE = b"\x00\t\n\x0b\x0c\r "
+_NOT_HEX = re.compile(rb"[^0-9A-Fa-f]")
+#: The sample sizes and the most colour components a PNG prediction can be declared with.
+_SAMPLE_BITS = frozenset({1, 2, 4, 8, 16})
+_MAX_COLORS = 32
 _BASE64_RUN = re.compile(rb"[A-Za-z0-9+/_-]{16,}(?:\r?\n[A-Za-z0-9+/_-]+)*")
 _FLATE = frozenset({b"FlateDecode", b"Fl"})
 _ASCII_HEX = frozenset({b"ASCIIHexDecode", b"AHx"})
@@ -252,7 +258,7 @@ def _without_predictor(data: bytes, dictionary: bytes, filters: list[bytes]) -> 
         return data
     match = _PARAMETERS.search(dictionary)
     parameters = b"" if match is None else match.group(1)
-    readable = parameters.startswith((b"[", b"<<", b"null")) and re.search(rb"\d\s+R\b", parameters) is None
+    readable = parameters.startswith((b"[", b"<<", b"null")) and re.search(rb"\d[\s\x00]+R\b", parameters) is None
     if keys > 1 or not readable:
         raise Undecodable("the decode parameters cannot be read")
     predictor = _number(parameters, b"Predictor", 1)
@@ -260,10 +266,14 @@ def _without_predictor(data: bytes, dictionary: bytes, filters: list[bytes]) -> 
         return data
     if not 10 <= predictor <= 15 or sum(name in _FLATE for name in filters) != 1:
         raise Undecodable("the stream prediction is not supported")
-    bits = _number(parameters, b"Colors", 1) * _number(parameters, b"BitsPerComponent", 8)
+    colors, sample = _number(parameters, b"Colors", 1), _number(parameters, b"BitsPerComponent", 8)
+    if not 1 <= colors <= _MAX_COLORS or sample not in _SAMPLE_BITS:
+        raise Undecodable("a decode parameter is outside the format")
+    bits = colors * sample
     row_bytes = (bits * _number(parameters, b"Columns", 1) + 7) // 8
-    if row_bytes == 0:
-        raise Undecodable("a decode parameter cannot be read")
+    # The sizes are the document's own claim, so they never decide how much memory is taken.
+    if row_bytes == 0 or (data and row_bytes >= len(data)):
+        raise Undecodable("the declared row does not fit the stream")
     step = max(1, bits // 8)
     above = bytes(row_bytes)
     rows: list[bytes] = []
@@ -326,7 +336,8 @@ def _shown_text(stream: bytes) -> Iterator[bytes]:
         if kind == "string":
             yield _literal(value)
         elif kind == "hex":
-            digits = b"".join(value.split())
+            # Readers skip what is no digit.
+            digits = _NOT_HEX.sub(b"", value)
             yield binascii.unhexlify(digits + b"0" * (len(digits) % 2))
         elif kind in ("open", "close"):
             in_array = kind == "open"
@@ -347,7 +358,7 @@ def _literal(value: bytes) -> bytes:
 
 
 def _hex(data: bytes, budget: DecodeBudget) -> bytes:
-    digits = b"".join(data.split())
+    digits = data.translate(None, _WHITE_SPACE)
     try:
         decoded = binascii.unhexlify(digits + b"0" * (len(digits) % 2))
     except binascii.Error as exc:

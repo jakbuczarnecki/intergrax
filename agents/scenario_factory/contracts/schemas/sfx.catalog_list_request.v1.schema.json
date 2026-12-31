@@ -8,6 +8,10 @@
       "title": "Canonical Digest",
       "type": "string"
     },
+    "include_retired": {
+      "title": "Include Retired",
+      "type": "boolean"
+    },
     "schema_version": {
       "const": "sfx.catalog_list_request.v1",
       "title": "Schema Version",
@@ -46,7 +50,8 @@
     "schema_version",
     "tenant_id",
     "workspace_id",
-    "tag"
+    "tag",
+    "include_retired"
   ],
   "title": "CatalogListRequest",
   "type": "object"

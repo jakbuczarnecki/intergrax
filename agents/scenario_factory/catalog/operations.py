@@ -4,7 +4,8 @@
 
 A request is one sealed record naming its tenant and workspace, so the service layer
 reconciles the tenant. The acting principal and the clock come from the composing host,
-never from the request. The offline door is refused for all of them.
+never from the request, and a request that names a door names the one it came through.
+The offline door is refused for all of them.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ from ..contracts import ArtifactVersionRef, Door, Identifier, PrincipalRef, SemV
 from ..contracts.base import bounded
 from ..contracts.records import CatalogTags
 from ..persistence import SfxPersistenceError, SfxScope
-from ..services import MAX_INPUT_BYTES, OperationHandler, SfxError, SfxOperation, SfxResult
+from ..services import MAX_INPUT_BYTES, OperationHandler, SfxError, SfxOperation, SfxPolicyError, SfxResult
 from .errors import CatalogError
 from .reuse import ScenarioReuse
 from .service import ScenarioCatalog
@@ -37,6 +38,8 @@ class CatalogListRequest(SfxRecord):
     tenant_id: Identifier
     workspace_id: Identifier
     tag: Annotated[str, bounded(200)] | None
+    #: Retired entries stay readable; without this only listed and deprecated ones are answered.
+    include_retired: bool
 
 
 class CatalogLookupRequest(SfxRecord):
@@ -148,12 +151,12 @@ def result(operation: SfxOperation, request: SfxRecord, body: dict[str, Any]) ->
 
 
 def catalog_handlers(
-    catalog: ScenarioCatalog, reuse: ScenarioReuse, *, actor: ActorSource, clock: Clock
+    catalog: ScenarioCatalog, reuse: ScenarioReuse, *, actor: ActorSource, clock: Clock, door: Door
 ) -> Mapping[str, OperationHandler]:
     def _list(request: CatalogListRequest) -> SfxResult:
         scope = SfxScope(request.tenant_id, request.workspace_id)
-        entries = [item.model_dump(mode="json") for item in catalog.entries(scope, tag=request.tag)]
-        return result(CATALOG_LIST, request, {"entries": entries})
+        found = catalog.entries(scope, tag=request.tag, include_retired=request.include_retired)
+        return result(CATALOG_LIST, request, {"entries": [item.model_dump(mode="json") for item in found]})
 
     def _lookup(request: CatalogLookupRequest) -> SfxResult:
         scope = SfxScope(request.tenant_id, request.workspace_id)
@@ -189,6 +192,8 @@ def catalog_handlers(
         return result(CATALOG_SET_STATE, request, entry.model_dump(mode="json"))
 
     def _clone(request: ScenarioCloneRequest) -> SfxResult:
+        if request.door != door:
+            raise SfxPolicyError("sfx.policy.door_mismatch", "the request names another door")
         cloned = reuse.clone(
             SfxScope(request.tenant_id, request.workspace_id),
             package_id=request.package_id,

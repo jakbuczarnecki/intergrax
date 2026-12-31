@@ -32,6 +32,13 @@ export function handlingWords(value: Schemas["TestCase"]["expected_handling"]): 
   }[value];
 }
 
+/** How an existing part is used; an extension is new code too, so it is never named as ready. */
+const REUSED: Record<string, string> = {
+  REUSE_AS_IS: "as it is",
+  REUSE_WITH_CONFIGURATION: "with settings",
+  EXTEND: "to be extended with new code",
+};
+
 /** In words, what carries out one rule or decision. */
 export function bindingWords(rule: RuleCheck): string {
   if (rule.binding_status === "NOT_RECORDED_BY_DESIGN") {
@@ -41,7 +48,10 @@ export function bindingWords(rule: RuleCheck): string {
     return `nothing carries out this ${noun(rule)} yet`;
   }
   const part = rule.capability_id ?? "part not recorded";
-  return rule.binding_status === "REUSE" ? `existing part ${part}` : `planned as new code (${part}), to be written`;
+  if (rule.binding_status !== "REUSE") {
+    return `planned as new code (${part}), to be written`;
+  }
+  return `existing part ${part}, ${REUSED[rule.reuse_class ?? ""] ?? "how it is used is not recorded"}`;
 }
 
 export function testWords(rule: RuleCheck): string {

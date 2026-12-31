@@ -98,6 +98,7 @@ def test_the_plan_holds_secret_references_and_no_secret_values() -> None:
     [
         {"settings": {"note": "sk-" + "a1B2c3D4" * 6}},
         {"secret_refs": (c.SecretBinding(name="x", secret_ref="env:sk-" + "a1B2c3D4" * 6),)},
+        {"secret_refs": (c.SecretBinding(name="x", secret_ref="secretref:lab/" + "a1B2c3D4" * 6),)},
         {"kind": "LIVE_VENDOR"},
         {"network_egress": c.NetworkEgress(mode="ALLOWLIST", allowlist=("erp.example.test",))},
     ],

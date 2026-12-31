@@ -93,7 +93,11 @@ def _catalog(ports: SfxPorts, context: SfxRequestContext) -> Mapping[str, Operat
     records = bound(ports.records, "records")
     catalog = ScenarioCatalog(records)
     return catalog_handlers(
-        catalog, ScenarioReuse(records, catalog), actor=partial(actor_of, context), clock=ports.clock
+        catalog,
+        ScenarioReuse(records, catalog),
+        actor=partial(actor_of, context),
+        clock=ports.clock,
+        door=context.door,
     )
 
 

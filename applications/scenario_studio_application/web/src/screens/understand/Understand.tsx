@@ -15,7 +15,7 @@ import { NOT_CONFIRMED_MEANS, Origin, PartAnswer, readSources, sourceOf, type So
 import type { Discovery, Specification } from "../common-c/types";
 import { useLoad } from "../common-c/useLoad";
 import { choiceWords, levelWords, provenanceWords, who } from "../common-c/words";
-import { editsFor, FIELDS, fromEntries, toEntries, type Entry, type FieldShape, type Member } from "./fields";
+import { editsFor, FIELDS, fromEntries, newEntry, toEntries, type Entry, type FieldShape, type Member } from "./fields";
 
 type Save = (field: FieldShape, value: unknown, done: string, saved?: () => void) => void;
 
@@ -188,7 +188,7 @@ function Editor({
         </fieldset>
       ))}
       {field.shape === "list" ? (
-        <Button onClick={() => setEntries([...entries, {}])}>Add an entry</Button>
+        <Button onClick={() => setEntries([...entries, newEntry(field)])}>Add an entry</Button>
       ) : null}
       {changedElsewhere ? (
         <p role="alert">This part changed after you started editing. Discard your changes and edit the new version.</p>

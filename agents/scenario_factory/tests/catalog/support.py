@@ -81,8 +81,12 @@ class World:
         certified: bool = True,
         authors: Mapping[str, str] | None = None,
         first_spec_author: str | None = None,
+        built: c.PackageIdentity | None = None,
     ) -> Chain:
-        """``authors`` names the writer of single records; ``first_spec_author`` wrote specification version 1."""
+        """``authors`` names the writer of single records; ``first_spec_author`` wrote specification version 1.
+
+        ``built`` is the identity of a package that was really generated.
+        """
         r: dict[str, Any] = {}
 
         def put(name: str, contract: type[Any], kind: str, **fields: Any) -> None:
@@ -142,7 +146,7 @@ class World:
             blueprint_ref=blueprint.artifact_ref(),
             blueprint_digest=blueprint.canonical_digest,
         )
-        package = build(c.ScenarioCatalogEntry)
+        package = built or build(c.ScenarioCatalogEntry)
         identity = {
             "package_id": package.package_id,
             "package_version": package.package_version,

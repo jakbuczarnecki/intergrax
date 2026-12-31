@@ -245,6 +245,9 @@ def test_a_query_without_tenant_and_digest_is_completed_and_a_wrong_one_refused(
         ({"name": "currency", "value": "PLN"}, False),
         ({"secret_ref": "secretref:production/invoice-mailbox/password"}, False),
         ({"secret_ref": "secretref:lab/" + "sk-" + "a1B2c3D4" * 5}, True),
+        ({"password": "secretref:production/invoice-mailbox-password"}, False),
+        ({"token": "secretref:lab/Xk39vQ7mZr28LpT4wYb6"}, True),
+        ({"name": "password", "value": {"value": {"text": "hunter2x"}}}, True),
         ({"secret_ref": "Xk39vQ7mZr28LpT4wYb6"}, True),
     ],
 )

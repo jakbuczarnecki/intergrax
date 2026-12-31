@@ -31,7 +31,7 @@ _GOLDEN_DIGESTS = {
     "sfx.engineering_handoff_request.v1": "3c7b41f4591c47ce00b2bc7e941afa464115c361faf5b918e8f5d7ba9ff5a702",
     "sfx.scenario_run_report.v1": "e58709fda3476e4b001ba9430081b15900e721e3d1790009f5cde2bf5c96d968",
     "sfx.scenario_value_report.v1": "94e55d3dd91f0e5ded8bc0d066079b0809058ae7298573fff98570f453ca2fdd",
-    "sfx.scenario_catalog_entry.v1": "5669d5c45fc122b154dbb52a8c50c3d03d86456b7b1c63ecd6884d63373f948d",
+    "sfx.scenario_catalog_entry.v1": "e74f9d51d69908e28a14fee13208b787edd9278497b755581a8a3c8a88df86a7",
     "sfx.sfx_session_state.v1": "9041c875ac7644ca0c546434c0b16f1806c1cd3eabb4e17556e7f6102cd97f6c",
     "sfx.scenario_approval_ref.v1": "4c5c90ccc105f209a6d0214e190c83b975cfbbedc229ae349ce8514c281f8660",
     "sfx.scenario_lifecycle_record.v1": "3b5015b0d49f69d87f66825892b914c9439c9d4d984c19452c6a68ef57a624bc",

@@ -16,6 +16,7 @@
     "canonical_digest",
     "created_at",
     "created_by",
+    "scenario_work_item_id",
     "package_id",
     "package_version",
     "package_checksum",
@@ -62,6 +63,10 @@
     },
     "created_by": {
       "$ref": "#/$defs/principal_ref"
+    },
+    "scenario_work_item_id": {
+      "$ref": "#/$defs/id",
+      "description": "Work item of the scenario the package came from; the entry itself lives in the catalog's own work item."
     },
     "package_id": {
       "$ref": "#/$defs/id"

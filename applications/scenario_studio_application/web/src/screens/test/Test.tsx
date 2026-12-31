@@ -28,7 +28,6 @@ type Unfinished = Schemas["UnfinishedRunSummary"];
 async function readTests(scope: Scope) {
   const artifacts = await listArtifacts(scope);
   const [plan] = await latestOfKind<Plan>(scope, artifacts, "test-plan");
-  const [spec] = await latestOfKind<Schemas["BusinessScenarioSpecification"]>(scope, artifacts, "specification");
   const { record: started } = await scope.client.call(
     "list_sandbox_runs",
     { workspace_id: scope.workspace, scenario_id: scope.scenarioId, after_id: null, limit: 1 },
@@ -37,10 +36,21 @@ async function readTests(scope: Scope) {
   return {
     plan,
     unfinished: started.unfinished,
-    criteria: new Map(spec?.acceptance_criteria.map((item) => [item.criterion_id, item.statement])),
     runs: ofKind(artifacts, "sandbox-run").length,
     jobs: ofKind(artifacts, "engineering-job").map((item) => idPart(item.artifact_id)),
   };
+}
+
+/** The criteria in the words of the summary the run was made from; none when the run records no design version. */
+async function criteriaOfRun(scope: Scope, runId: string): Promise<ReadonlyMap<string, string> | null> {
+  const version = (await listRuns(scope)).find((item) => item.run_id === runId)?.blueprint_version;
+  const [design] = ofKind(await listArtifacts(scope), "blueprint");
+  if (!version || !design) {
+    return null;
+  }
+  const { specification_ref: ref } = await readVersion<Schemas["ScenarioBlueprint"]>(scope, design.artifact_id, version);
+  const spec = await readVersion<Schemas["BusinessScenarioSpecification"]>(scope, ref.artifact_id, ref.version);
+  return new Map(spec.acceptance_criteria.map((item) => [item.criterion_id, item.statement]));
 }
 
 /** What the server knows of a started run that has no result: still going on, or stopped without one. */
@@ -73,7 +83,13 @@ function StartedRun({ run, onReload }: { run: Unfinished; onReload: () => void }
   );
 }
 
-function RunResult({ scenarioId, run, plan }: { scenarioId: string; run: Run; plan: Plan }) {
+function RunResult({ scope, run }: { scope: Scope; run: Run }) {
+  const { scenarioId } = scope;
+  // The plan this run executed; a newer plan may have other cases.
+  const ref = run.test_plan_ref;
+  const executed = useLoad(`plan ${scope.workspace} ${scenarioId} ${ref.artifact_id} ${ref.version}`, () =>
+    readVersion<Plan>(scope, ref.artifact_id, ref.version),
+  );
   const tone: Tone = run.code_verdict === "PASSED" ? "info" : "danger";
   return (
     <div>
@@ -84,6 +100,19 @@ function RunResult({ scenarioId, run, plan }: { scenarioId: string; run: Run; pl
       <p>This says whether the code ran. It does not say that any business decision was right.</p>
       {run.result_label ? <Banner tone="warning">This package is a scaffold, not a working proof of concept.</Banner> : null}
       {run.blocked_reason ? <Banner tone="danger">The run was blocked: {words(run.blocked_reason)}.</Banner> : null}
+      <Load state={executed} label="the test plan of this run">
+        {(plan) => <CaseResults scenarioId={scenarioId} run={run} plan={plan} />}
+      </Load>
+      <Tech>
+        <pre>{JSON.stringify(run.observations, null, 2)}</pre>
+      </Tech>
+    </div>
+  );
+}
+
+function CaseResults({ scenarioId, run, plan }: { scenarioId: string; run: Run; plan: Plan }) {
+  return (
+    <>
       <p>
         {run.observations.length} case results for {plan.test_cases.length} planned cases.
       </p>
@@ -122,10 +151,7 @@ function RunResult({ scenarioId, run, plan }: { scenarioId: string; run: Run; pl
           },
         ]}
       />
-      <Tech>
-        <pre>{JSON.stringify(run.observations, null, 2)}</pre>
-      </Tech>
-    </div>
+    </>
   );
 }
 
@@ -193,16 +219,9 @@ function RuleChecks({ scope, runId }: { scope: Scope; runId: string }) {
   );
 }
 
-function BusinessVerdict({
-  scenarioId,
-  verdict,
-  criteria,
-}: {
-  scenarioId: string;
-  verdict: Verdict;
-  /** Statements of the specification, by criterion code. */
-  criteria: ReadonlyMap<string, string>;
-}) {
+function BusinessVerdict({ scope, runId, verdict }: { scope: Scope; runId: string; verdict: Verdict }) {
+  const { scenarioId } = scope;
+  const criteria = useLoad(`criteria ${scope.workspace} ${scenarioId} ${runId}`, () => criteriaOfRun(scope, runId));
   const counts = new Map<string, number>();
   for (const item of verdict.criteria) {
     counts.set(item.result, (counts.get(item.result) ?? 0) + 1);
@@ -221,6 +240,16 @@ function BusinessVerdict({
         </Banner>
       )}
       <p>Criteria in this evaluation record: {[...counts].map(([result, n]) => `${words(result)} ${n}`).join(", ")}.</p>
+      <Load state={criteria} label="the words of the criteria">
+        {(found) =>
+          found ? null : (
+            <p>
+              The design version of this run is not recorded, so the criteria are shown by code only. The newest summary may
+              word them differently.
+            </p>
+          )
+        }
+      </Load>
       <Table
         caption="Criteria of the evaluation record"
         rows={rows}
@@ -231,7 +260,8 @@ function BusinessVerdict({
             header: "Criterion",
             cell: (row) => (
               <>
-                {criteria.get(row.criterion_id) ?? "Not named in the specification"} <code>({row.criterion_id})</code>
+                {criteria.data ? (criteria.data.get(row.criterion_id) ?? "Not named in the specification") : "Words not shown"}{" "}
+                <code>({row.criterion_id})</code>
               </>
             ),
           },
@@ -281,7 +311,7 @@ export function Test({ scenarioId }: { scenarioId: string }) {
     <ScreenFrame title="Sandbox tests" scenarioId={scenarioId} stateKey={turn}>
       <GeneratedNotCertifiedBanner />
       <Load state={tests} label="the test plan">
-        {({ plan, criteria, runs, jobs, unfinished }) => {
+        {({ plan, runs, jobs, unfinished }) => {
           const chosen = job || jobs.at(-1) || "";
           const started = unfinished?.find((item) => item.job_id === chosen);
           return (
@@ -396,7 +426,7 @@ export function Test({ scenarioId }: { scenarioId: string }) {
                 </Field>
               </Tech>
               <ActionFeedback action={runAction} />
-              {run && plan ? <RunResult scenarioId={scenarioId} run={run} plan={plan} /> : null}
+              {run ? <RunResult scope={scope} run={run} /> : null}
               <Iteration
                 scope={scope}
                 jobs={jobs}
@@ -455,7 +485,7 @@ export function Test({ scenarioId }: { scenarioId: string }) {
                 what="business result"
                 none={<p className="muted">No business result is loaded, so nothing here counts as a success.</p>}
               >
-                {(found) => <BusinessVerdict scenarioId={scenarioId} verdict={found} criteria={criteria} />}
+                {(found) => <BusinessVerdict scope={scope} runId={ids.runId.trim()} verdict={found} />}
               </ForRun>
             </>
           );

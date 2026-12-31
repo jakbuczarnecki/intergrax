@@ -39,12 +39,12 @@ from intergrax.contracts.collaborative_decision_binding import CollaborativeDeci
 from intergrax.contracts.collaborative_work import WorkArtifactVersion, WorkItem, WorkItemState
 
 from agents.scenario_factory.canonical import canonical_digest, canonical_json_bytes, parse_json_strict
-from agents.scenario_factory.contracts import ScenarioLifecycleRecord, SfxSessionState
+from agents.scenario_factory.contracts import ScenarioCatalogEntry, ScenarioLifecycleRecord, SfxSessionState
 from agents.scenario_factory.contracts.base import ArtifactVersionRef, SfxArtifactRecord, SfxRecord
 
 from .contracts import MissionRecord
 from .errors import SfxConflict, SfxIntegrityError, SfxNotFound, SfxScopeViolation
-from .scope import RESERVED_KINDS, SfxScope, require_scenario_artifact, sfx_artifact_id
+from .scope import CATALOG_WORK_ITEM, RESERVED_KINDS, SfxScope, require_scenario_artifact, sfx_artifact_id
 
 PersistedRecord = SfxRecord
 RecordT = TypeVar("RecordT", bound=PersistedRecord)
@@ -184,6 +184,8 @@ class SfxArtifactStore:
     ) -> None:
         """Create version 1 or compare-and-swap the current pointer to ``version``."""
         record.verify_digest()
+        if (work_item_id == CATALOG_WORK_ITEM) != isinstance(record, ScenarioCatalogEntry):
+            raise SfxScopeViolation("the catalog work item holds catalog entries and nothing else")
         self.require_work_item(scope, work_item_id)
         media_type = media_type_for(type(record))
         current = self._artifacts.get(

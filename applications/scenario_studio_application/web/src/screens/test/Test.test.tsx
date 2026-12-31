@@ -10,9 +10,11 @@ import {
   renderSignedIn,
   rule,
   ruleChecks,
+  specification,
   store,
   type,
   typeRunIds,
+  type Handlers,
 } from "../testHarness";
 import { approvedDesign, caller } from "../buildPath.fixtures";
 import { Test } from "./Test";
@@ -44,6 +46,12 @@ const run = {
   code_verdict: "PASSED",
   blocked_reason: null,
   result_label: null,
+  test_plan_ref: {
+    schema_id: "sfx.scenario_test_plan.v1",
+    artifact_id: "sfx:REF-1:test-plan",
+    version: 1,
+    canonical_digest: digest("5"),
+  },
   observations: [{ case_id: "T1", status: "COMPLETED", failure: null, finding: null, evidence_refs: [] }],
 } as unknown as Schemas["SandboxRunResult"];
 
@@ -160,7 +168,7 @@ describe("Sandbox tests", () => {
 
     click("Run sandbox tests");
     expect(await screen.findByText("Technical: the code run passed")).toBeTruthy();
-    expect(screen.getByText("No result in this run")).toBeTruthy();
+    expect(await screen.findByText("No result in this run")).toBeTruthy();
     // A new run starts without a chosen evaluation, so the ids are typed after it.
     typeRunIds();
     click("Read the business result");
@@ -172,6 +180,67 @@ describe("Sandbox tests", () => {
     );
     expect(screen.queryByText(/all exceptions/i)).toBeNull();
     expect(document.querySelectorAll(".tone-ok .chip, .chip.tone-ok")).toHaveLength(1);
+  });
+});
+
+describe("A run made from an older design", () => {
+  const summaryOf = (version: number, statement: string) =>
+    specification({ version, acceptance_criteria: [{ criterion_id: "AC-1", statement }] as never });
+  const reads = (blueprint_version: number | null) => ({
+    ...store({ ...records, "sfx:REF-1:blueprint": {}, "sfx:REF-1:specification": {} }),
+    read_version: (body: Record<string, unknown>) => {
+      switch (body["artifact_id"]) {
+        case "sfx:REF-1:blueprint":
+          return { specification_ref: { artifact_id: "sfx:REF-1:specification", version: body["version"] } };
+        case "sfx:REF-1:specification":
+          return body["version"] === 2 ? summaryOf(2, "Words of the run") : summaryOf(3, "Newest words");
+        default:
+          return body["version"] === 4 ? { ...plan, version: 4, test_cases: [{ ...plan.test_cases[0], description: "The case it ran" }] } : plan;
+      }
+    },
+    list_sandbox_runs: () => ({
+      scenario_id: "REF-1",
+      runs: [recordedRun({ run_id: "run-1", blueprint_version })],
+      unfinished: [],
+      next_after_id: null,
+    }),
+    show_verdict: () => verdict,
+  });
+
+  it("names the criteria in the words that run was judged by", async () => {
+    renderSignedIn(<Test scenarioId="REF-1" />, reads(2));
+    await screen.findByRole("option", { name: /code run passed/ });
+    typeRunIds();
+    click("Read the business result");
+
+    expect(await screen.findByText(/Words of the run/)).toBeTruthy();
+    expect(screen.queryByText(/Newest words/)).toBeNull();
+    expect(screen.getByText(/Not named in the specification/)).toBeTruthy();
+  });
+
+  it("gives no words when the design of the run is not recorded", async () => {
+    renderSignedIn(<Test scenarioId="REF-1" />, reads(null));
+    await screen.findByRole("option", { name: /code run passed/ });
+    typeRunIds();
+    click("Read the business result");
+
+    expect(await screen.findByText(/The design version of this run is not recorded/)).toBeTruthy();
+    expect(screen.getAllByText(/Words not shown/)).toHaveLength(2);
+    expect(screen.queryByText(/Newest words/)).toBeNull();
+  });
+
+  it("shows the cases of the plan the run executed", async () => {
+    renderSignedIn(<Test scenarioId="REF-1" />, {
+      ...reads(2),
+      list_sandbox_runs: store(records).list_sandbox_runs,
+      run_sandbox: () => ({ ...run, test_plan_ref: { ...run.test_plan_ref, version: 4 } }),
+    } as Handlers);
+    await screen.findByText("Not tested yet.");
+
+    click("Run sandbox tests");
+
+    expect(await screen.findByText("1 case results for 1 planned cases.")).toBeTruthy();
+    expect(screen.queryByText("No result in this run")).toBeNull();
   });
 });
 

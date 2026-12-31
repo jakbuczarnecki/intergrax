@@ -13,6 +13,7 @@ import pytest
 from agents.scenario_factory.autonomy.contracts import GrantQuery
 from agents.scenario_factory.catalog.operations import CatalogListRequest
 from agents.scenario_factory.persistence import SfxArtifactStore, SfxConflict
+from agents.scenario_factory.persistence.scope import CATALOG_WORK_ITEM
 from agents.scenario_factory.services.discovery_records import StoredDiscoveryRecords
 from agents.scenario_factory.services.ports import SfxPorts
 from agents.scenario_factory.tests.autonomy import support as autonomy
@@ -151,6 +152,8 @@ def test_an_opening_interrupted_after_the_work_item_is_finished_by_its_author(
     caller.refused("sfx.open_scenario", _open_body() | {"title": "Another title"})
     # The work item now holds records, so it opens no second scenario.
     caller.refused("sfx.open_scenario", _open_body() | {"scenario_id": "ref2"})
+    reserved = _open_body() | {"scenario_id": "ref2", "work_item_id": CATALOG_WORK_ITEM}
+    assert caller.refused("sfx.open_scenario", reserved) == "sfx.persistence.scope_violation"
 
 
 def test_metrics_are_declared_and_the_mission_is_read(tmp_path: Path) -> None:
@@ -192,7 +195,7 @@ def test_the_catalog_of_a_workspace_is_listed() -> None:
     world = catalog.World()
     caller = _Caller(catalog.SCOPE, {"records": world.records})
     request = CatalogListRequest.sealed(
-        tenant_id=catalog.SCOPE.tenant_id, workspace_id=catalog.SCOPE.workspace_id, tag=None
+        tenant_id=catalog.SCOPE.tenant_id, workspace_id=catalog.SCOPE.workspace_id, tag=None, include_retired=False
     )
 
     caller.ok("sfx.catalog_list", request)

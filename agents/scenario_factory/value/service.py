@@ -195,6 +195,8 @@ class ScenarioValueService:
         report = self._records.get(scope, ref.artifact_id, ref.version, ScenarioValueReport)
         if report is None:
             raise SfxError("sfx.value.record_missing", "the value report is not in scope")
+        if self._records.current_version_number(scope, ref.artifact_id) != ref.version:
+            raise SfxError("sfx.value.superseded", "a newer value report replaced this one")
         shown = sorted(run.run_report_ref.canonical_digest for run in request.runs)
         if sorted(item.canonical_digest for item in report.run_report_refs) != shown:
             raise SfxError("sfx.value.foreign_runs", "the value report was computed from other runs")

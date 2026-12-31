@@ -4,6 +4,7 @@ import { Notices } from "../common-c/Notices";
 import { VersionLine } from "../common-c/parts";
 import { bindingWords, handlingWords, PreviousRun, RuleGaps, testWords } from "../common-c/rules";
 import { NOT_CONFIRMED_MEANS, Origin, sourceOf } from "../common-c/statements";
+import { REUSE, statementsOf } from "../design/model";
 import { choiceWords, levelWords, provenanceWords, when, who } from "../common-c/words";
 import { designApproval, unverifiedApproval, type Reviewed } from "./reads";
 
@@ -202,6 +203,36 @@ function Parts({ reviewed }: { reviewed: Reviewed }) {
   );
 }
 
+/** Which platform part meets each need and how: an extension or settings are part of what is approved. */
+function PlatformParts({ reviewed }: { reviewed: Reviewed }) {
+  const statements = statementsOf(reviewed.specification);
+  const bindings = reviewed.blueprint.capability_bindings;
+  return (
+    <section aria-label="Platform parts used" className="statement-group">
+      <h2>Platform parts used</h2>
+      {bindings.length === 0 ? (
+        <p>The design uses no platform part.</p>
+      ) : (
+        <ul>
+          {bindings.map((item) => (
+            <li key={item.binding_id}>
+              <span className="user-text">{statements.get(item.requirement_id) ?? item.requirement_id}</span>:{" "}
+              <code>{item.capability_id}</code>, {REUSE[item.resolution] ?? item.resolution}
+              {item.configuration_ref ? (
+                <>
+                  , settings <code>{item.configuration_ref}</code>
+                </>
+              ) : item.resolution === "REUSE_WITH_CONFIGURATION" ? (
+                ", which settings is not recorded"
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function Unconfirmed({ reviewed }: { reviewed: Reviewed }) {
   const { pack, specification } = reviewed;
   // These lists are named statement by statement, the other parts only as a whole.
@@ -353,7 +384,14 @@ function Connections({ reviewed }: { reviewed: Reviewed }) {
             <li key={item.integration_id}>
               {item.adapter_ref} ({item.kind}). Network:{" "}
               {item.network_egress.mode === "DENY_ALL" ? "no access" : item.network_egress.allowlist.join(", ")}. Secrets
-              by reference only: {item.secret_refs.map((secret) => secret.secret_ref).join(", ") || "none"}.
+              by reference only:{" "}
+              {item.secret_refs.map((secret) => `${secret.name}: ${secret.secret_ref}`).join(", ") || "none"}. Settings:{" "}
+              <span className="user-text">
+                {Object.entries(item.settings)
+                  .map(([name, value]) => `${name}: ${value}`)
+                  .join(", ") || "none"}
+              </span>
+              .
               {item.prod_q_required ? " Needs a production qualification before any live use." : ""}
             </li>
           ))}
@@ -458,6 +496,7 @@ export function PackageView({ reviewed }: { reviewed: Reviewed }) {
       <SuccessChecks reviewed={reviewed} />
       <Frame reviewed={reviewed} />
       <Parts reviewed={reviewed} />
+      <PlatformParts reviewed={reviewed} />
       <Unconfirmed reviewed={reviewed} />
       <Tests reviewed={reviewed} />
       <Connections reviewed={reviewed} />

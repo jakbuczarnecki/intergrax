@@ -37,6 +37,7 @@ from ..persistence import (
     SfxTransitionRejected,
     sfx_artifact_id,
 )
+from ..persistence.scope import CATALOG_WORK_ITEM
 from ..resolution.resolver import resolve_capabilities
 from ..specification.author import compose_specification
 from ..specification.validation_record import (
@@ -158,6 +159,8 @@ def _open_scenario(ports: SfxPorts, command: c.OpenScenarioCommand, context: Sfx
         data_classification=command.data_classification,
         source_door=context.door if stored is None else stored.source_door,
     )
+    if command.work_item_id == CATALOG_WORK_ITEM:
+        raise SfxError("sfx.persistence.scope_violation", "the catalog work item is reserved", pointer="/work_item_id")
     if stored is None:
         principal_id = principal_of(context)
         # An interrupted opening with this request leaves an empty work item; any other one is refused.

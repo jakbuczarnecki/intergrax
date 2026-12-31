@@ -297,7 +297,7 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
     "sfx.lifecycle_read": lambda _: _sealed(LifecycleQuery, **_tenant_scoped(scenario_id="ref1")),
     "sfx.mission_status": _mission_command,
     "sfx.mission_stop": _mission_command,
-    "sfx.catalog_list": lambda _: _sealed(CatalogListRequest, **_tenant_scoped(tag=None)),
+    "sfx.catalog_list": lambda _: _sealed(CatalogListRequest, **_tenant_scoped(tag=None, include_retired=False)),
     "sfx.catalog_lookup": lambda _: _sealed(CatalogLookupRequest, **_package()),
     "sfx.catalog_list_package": lambda _: _sealed(
         CatalogListPackageRequest,

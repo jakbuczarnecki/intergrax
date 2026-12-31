@@ -11,6 +11,7 @@ import {
   statements,
   specification,
   summary,
+  type Handlers,
 } from "./testing/host";
 
 afterEach(() => {
@@ -292,6 +293,26 @@ describe("SCR-04 understand", () => {
     });
   });
 
+  it("sends a box left unchecked in a new rule as no", async () => {
+    const calls = serve(
+      scenarioHost(undefined, {
+        store_specification: () => ({ ...specification, version: 2, canonical_digest: digest("2") }),
+      }),
+    );
+    open("/scenarios/inv/understand");
+    fireEvent.click(await screen.findByRole("button", { name: "This is wrong (Rules 1)" }));
+    click("Add an entry");
+    fireEvent.change(screen.getAllByLabelText("Rule")[1] as HTMLElement, { target: { value: "Ask above 5000" } });
+    click("Save correction");
+
+    await screen.findByText("Rules: the correction was saved as a new version.");
+    const edits = calls.find((call) => call.operation === "store_specification")?.body["edits"];
+    expect((edits as { business_rules: unknown[] }).business_rules[1]).toMatchObject({
+      statement: "Ask above 5000",
+      deterministic: false,
+    });
+  });
+
   it("previews what is missing before the first summary is stored", async () => {
     const calls = serve(
       scenarioHost(["problem-statement", "discovery"], {
@@ -553,6 +574,64 @@ describe("SCR-05 design form", () => {
     expect((rule as HTMLSelectElement).value).toBe("REUSE_AS_IS");
     const open_ = screen.getByLabelText("How is it met: Amount differs") as HTMLSelectElement;
     expect(open_.value).toBe("");
+  });
+});
+
+describe("SCR-05 a later design version", () => {
+  const evidence = { ...ref("evidence", 1, "9") };
+  const claims = (calls: { operation: string; body: Record<string, unknown> }[]) =>
+    calls.find((call) => call.operation === "store_blueprint")?.body["claims"] as Record<string, unknown>[];
+  const withEvidence = (extra: Handlers = {}) => {
+    const base = scenarioHost(undefined, { store_blueprint: () => ({ version: 2 }), ...extra });
+    return serve({
+      ...base,
+      read_version: (body) => {
+        const record = base["read_version"]?.(body) as Record<string, unknown> | undefined;
+        return record && "resolutions" in record
+          ? {
+              ...record,
+              resolutions: (record["resolutions"] as object[]).map((item) => ({ ...item, evidence_ref: evidence })),
+            }
+          : record;
+      },
+    });
+  };
+
+  it("drops the evidence of a part when another part is named", async () => {
+    const calls = withEvidence();
+    open("/scenarios/inv/design");
+    await screen.findByLabelText("How is it met: Unknown supplier is rejected");
+    fireEvent.change(screen.getByLabelText("Kind of part: Unknown supplier is rejected"), { target: { value: "tool" } });
+    fireEvent.change(screen.getByLabelText("Name of the part: Unknown supplier is rejected"), {
+      target: { value: "rules.other" },
+    });
+    click(/^Publish the design version/);
+
+    await screen.findByText("Design version 2 is published. It needs approval.");
+    expect(claims(calls).find((item) => item["requirement_id"] === "BR-001")).toMatchObject({
+      logical_id: "rules.other",
+      evidence_ref: null,
+    });
+  });
+
+  it.each(["specification", "blueprint"])("publishes nothing when the %s changed elsewhere", async (kind) => {
+    const list = scenarioHost().list_versions;
+    const calls = withEvidence({
+      list_versions: (body) =>
+        String(body["artifact_id"]).endsWith(`:${kind}`)
+          ? { versions: [{ artifact_ref: ref(kind, 2, "7") }], next_after_version: null }
+          : list?.(body),
+    });
+    open("/scenarios/inv/design");
+    await screen.findByLabelText("How is it met: Unknown supplier is rejected");
+    fireEvent.change(screen.getByLabelText("Kind of part: Unknown supplier is rejected"), { target: { value: "tool" } });
+    fireEvent.change(screen.getByLabelText("Name of the part: Unknown supplier is rejected"), {
+      target: { value: "rules.engine" },
+    });
+    click(/^Publish the design version/);
+
+    expect(await screen.findByText(new RegExp(`The ${kind} changed after this page was loaded`))).toBeTruthy();
+    expect(calls.some((call) => call.operation === "store_blueprint")).toBe(false);
   });
 });
 

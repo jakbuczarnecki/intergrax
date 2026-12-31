@@ -54,9 +54,17 @@ _DYNAMIC_ATTRIBUTES = frozenset(
 )  # fmt: skip
 _DYNAMIC_MODULES = frozenset(
     {"importlib", "builtins", "ctypes", "pickle", "marshal", "shelve", "runpy", "code", "codeop", "pkgutil",
-     "inspect", "gc", "subprocess", "multiprocessing", "pty", "cffi", "winreg", "_winapi"}
+     "inspect", "gc", "subprocess", "multiprocessing", "pty", "cffi", "winreg", "_winapi",
+     "nt", "posix", "_posixsubprocess", "_multiprocessing", "_ctypes", "_imp", "_pickle"}
 )  # fmt: skip
-_PROCESS_CALLS = re.compile(r"^os\.(system|popen|startfile|fork|putenv|unsetenv|exec\w+|spawn\w+|posix_spawn\w*)$")
+_PROCESS_CALLS = re.compile(
+    r"^(?:os\.(?:system|popen|startfile|fork\w*|putenv|unsetenv|exec\w+|spawn\w+|posix_spawn\w*)"
+    r"|asyncio\.(?:subprocess\b.*|(?:\w+\.)*create_subprocess_\w+))$"
+)
+#: Methods of an event loop start a process too, whatever the loop is called.
+_PROCESS_METHODS = frozenset(
+    {"subprocess_exec", "subprocess_shell", "create_subprocess_exec", "create_subprocess_shell"}
+)
 _ENVIRON_MUTATORS = frozenset({"os.environ.update", "os.environ.setdefault", "os.environ.pop", "os.environ.clear"})
 
 # The only factories the platform scaffold uses; every other use of these types is refused.
@@ -115,7 +123,7 @@ class _ModuleRules:
                 any(_PROTECTED_SYMBOLS.search(part) for part in parts[1:]) or parts[-1] in _PROTECTED_ENUMS
             ):
                 self.reject(node, "protected_symbol", f"imports {name}")
-            if parts[0] == "os" and len(parts) > 1 and _PROCESS_CALLS.match(f"os.{parts[1]}"):
+            if _PROCESS_CALLS.match(name):
                 self.reject(node, "process", f"imports {name}")
             if name in ("sys.modules", "sys.path", "os.environ"):
                 self.reject(node, "runtime_state", f"imports {name}")
@@ -127,8 +135,8 @@ class _ModuleRules:
             self.reject(node, "dynamic_code", f"uses {node.attr}")
         name = qualified(node, self.bindings)
         last = name.rsplit(".", 1)[-1] or (node.attr if isinstance(node, ast.Attribute) else "")
-        if _PROCESS_CALLS.match(name):
-            self.reject(node, "process", f"uses {name}")
+        if _PROCESS_CALLS.match(name) or last in _PROCESS_METHODS:
+            self.reject(node, "process", f"uses {name or last}")
         if name in ("sys.modules", "sys.path"):
             self.reject(node, "runtime_state", f"uses {name}")
         if _PROTECTED_SYMBOLS.fullmatch(last) or last in _PROTECTED_ENUMS:

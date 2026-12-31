@@ -176,6 +176,35 @@ function DossierView({ scope, dossier }: { scope: Scope; dossier: Dossier }) {
         Dossier version {dossier.version} <Digest value={dossier.canonical_digest} />. Sandbox only; it is not an
         admission.
       </p>
+      <h3>What was built</h3>
+      <ul>
+        <li>
+          Package <code>{dossier.package.package_id}</code> version {dossier.package.package_version}, checksum{" "}
+          <Digest value={dossier.package.package_checksum} />
+        </li>
+        <li>
+          Evidence of the build:{" "}
+          {dossier.engineering_evidence_bundle_digest ? (
+            <Digest value={dossier.engineering_evidence_bundle_digest} />
+          ) : (
+            "not recorded"
+          )}
+        </li>
+        <li>Who decides on an admission: {dossier.admission_owner_ref ?? "not recorded"}</li>
+      </ul>
+      <h3>Qualification records in the dossier</h3>
+      {dossier.qualification_record_refs.length === 0 ? (
+        <p>The dossier lists none.</p>
+      ) : (
+        <ul>
+          {dossier.qualification_record_refs.map((item) => (
+            <li key={`${item.artifact_id}:${item.version}`}>
+              <OpenRecord scenarioId={scope.scenarioId} target={item} name={`Open qualification record version ${item.version}`} />{" "}
+              <RefLine reference={item} />
+            </li>
+          ))}
+        </ul>
+      )}
       <h3>Contents</h3>
       <ul>
         {dossier.canonical_artifacts.map((item) => (

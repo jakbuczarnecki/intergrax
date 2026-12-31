@@ -97,13 +97,16 @@ def test_a_certified_scenario_is_listed_cloned_and_retired_over_the_door(studio:
     )
     change = {"state": "retired", "reason": "Replaced", "replacement_package_id": None}
     retired = studio.ok("sfx.catalog_set_state", schema_version="sfx.catalog_set_state_request.v1", **package, **change)
-    listed = studio.ok("sfx.catalog_list", schema_version="sfx.catalog_list_request.v1", tag=None)
+    listing = {"schema_version": "sfx.catalog_list_request.v1", "tag": None}
+    listed = studio.ok("sfx.catalog_list", include_retired=False, **listing)
+    everything = studio.ok("sfx.catalog_list", include_retired=True, **listing)
 
     assert entry["certification_scope"] == "SANDBOX_ONLY"
     assert entry["qualification_record_ref"] == reference(certified)
     assert clone["scenario_id"] == "invoice_copy"
     assert (retired["version"], retired["listing_state"]) == (2, "retired")
     assert listed["entries"] == []
+    assert [item["listing_state"] for item in everything["entries"]] == ["retired"]
     assert studio.state() == "SANDBOX_CERTIFIED"
 
 

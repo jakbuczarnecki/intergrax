@@ -78,6 +78,7 @@ def test_unjudgeable_files_reject_every_gate(tmp_path: Path, name: str) -> None:
     "code",
     [
         "import socket",
+        "import _socket",
         "import requests",
         "from urllib.request import urlopen",
         "from http.client import HTTPSConnection",

@@ -3,10 +3,12 @@
 import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
 import { useDraft } from "../common-c/drafts";
+import { requireCurrent } from "../common-c/reads";
 import type { Blueprint, Resolution, Specification } from "../common-c/types";
 import type { Schemas } from "../shared/api";
 import { useAction, useScope } from "../shared/hooks";
 import { ActionFeedback, Tech } from "../shared/parts";
+import { statementsOf } from "./model";
 
 type How = "" | Schemas["CapabilityClaim"]["resolution"];
 type Kind = "" | Schemas["CapabilityKind"];
@@ -47,21 +49,6 @@ const HOW = [
   ["REUSE_WITH_CONFIGURATION", "Use an existing part with settings"],
   ["EXTEND", "Extend an existing part"],
 ] as const;
-
-/** Every need of the summary, in its own words. */
-function needs(specification: Specification): [string, string][] {
-  const { latency_p95_target_ms: latency, volume_per_day: volume } = specification.non_functional;
-  return [
-    ...specification.business_rules.map((item): [string, string] => [item.rule_id, item.statement]),
-    ...specification.decision_points.map((item): [string, string] => [item.decision_id, item.description]),
-    ...specification.integrations_required.map((item): [string, string] => [item.integration_id, item.purpose]),
-    ...specification.inputs.map((item): [string, string] => [item.input_id, item.description]),
-    ...specification.outputs.map((item): [string, string] => [item.output_id, item.description]),
-    ...specification.acceptance_criteria.map((item): [string, string] => [item.criterion_id, item.statement]),
-    ...(latency === null || latency === undefined ? [] : [["nfr:latency", `Answer within ${latency} ms`] as [string, string]]),
-    ...(volume === null || volume === undefined ? [] : [["nfr:volume", `Handle ${volume} cases per day`] as [string, string]]),
-  ];
-}
 
 /** A later version starts from what the previous design and its capability report say; a first one from nothing. */
 function start(previous: { blueprint: Blueprint; report: Resolution } | null): Form {
@@ -155,10 +142,17 @@ export function Compose({
   const version = previous?.blueprint.version ?? 0;
   const [form, setForm, forget] = useDraft<Form>(`compose ${scenarioId} ${version}`, start(previous), { unsaved: true });
   const action = useAction();
-  const rows = needs(specification);
+  const rows = [...statementsOf(specification)];
   const claim = (id: string) => form.claims[id] ?? NONE;
   const change = (id: string, next: Partial<Claim>) =>
-    setForm({ ...form, claims: { ...form.claims, [id]: { ...claim(id), ...next } } });
+    setForm({
+      ...form,
+      claims: {
+        ...form.claims,
+        // The evidence kept from the last version was given for that part; it says nothing about another one.
+        [id]: { ...claim(id), ...next, ...("settings" in next ? {} : { evidence: null }) },
+      },
+    });
   const unnamed = rows.some(([id]) => reuses(claim(id)) && !(claim(id).kind && claim(id).name.trim()));
   const unfinished =
     form.agents.some((item) => !item.id.trim() || !item.role.trim()) || form.tools.some((item) => !item.id.trim());
@@ -277,6 +271,9 @@ export function Compose({
         }
         onClick={() =>
           action.run(async () => {
+            // The form was filled in for this summary and on top of this design; never for newer ones.
+            await requireCurrent(scope, scenarioId, "specification", specification.canonical_digest);
+            await requireCurrent(scope, scenarioId, "blueprint", previous?.blueprint.canonical_digest ?? null);
             const { record } = await scope.client.call(
               "store_blueprint",
               {

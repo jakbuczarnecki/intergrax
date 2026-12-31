@@ -14,6 +14,12 @@ const dossier = (version: number, char: string) =>
     tenant_id: "tenant-1",
     version,
     is_admission: false,
+    package: { package_id: "ref1", package_version: "0.1.0", package_checksum: digest("7") },
+    engineering_evidence_bundle_digest: digest("8"),
+    qualification_record_refs: [
+      { schema_id: "sfx.scenario_qualification_record.v1", artifact_id: "sfx:REF-1:qualification", version: 3, canonical_digest: digest("9") },
+    ],
+    admission_owner_ref: null,
     canonical_artifacts: [],
     security_gate_results: [],
     known_limitations: ["Synthetic data only"],
@@ -48,6 +54,17 @@ describe("Qualification and dossier", () => {
     click("Assemble");
 
     expect(await screen.findByText("no run named")).toBeTruthy();
+  });
+
+  it("names the package and the evidence that the export carries", async () => {
+    renderSignedIn(<Dossier scenarioId="REF-1" />, handlers(() => dossier(1, "d")));
+
+    const text = (await screen.findByRole("heading", { name: "What was built" })).parentElement?.textContent;
+    expect(text).toContain("Package ref1 version 0.1.0");
+    expect(screen.getByRole("button", { name: `Digest ${digest("7")}` })).toBeTruthy();
+    expect(screen.getByRole("button", { name: `Digest ${digest("8")}` })).toBeTruthy();
+    expect(text).toContain("Who decides on an admission: not recorded");
+    expect(screen.getByRole("button", { name: /Open qualification record version 3/ })).toBeTruthy();
   });
 
   it("approves and exports the reviewed version", async () => {

@@ -12,6 +12,7 @@ from agents.scenario_factory.persistence import (
     SfxScope,
     SfxScopeViolation,
 )
+from agents.scenario_factory.persistence.scope import CATALOG_WORK_ITEM
 from agents.scenario_factory.tests.persistence.support import (
     FOREIGN_SCOPES,
     SCOPE,
@@ -84,3 +85,12 @@ async def test_sessions_are_isolated(backend: Backend, foreign: SfxScope) -> Non
         await store.save_state(foreign, session_state(2))
     with pytest.raises(SfxNotFound):
         await store.open(foreign, session_id="chat-9", scenario_id="ref1", work_item_id=WORK_ITEM, user_id="user-1")
+
+
+async def test_a_session_does_not_open_in_the_work_item_of_the_catalog(backend: Backend) -> None:
+    store = ScenarioSessionStore(backend.sessions, backend.records)
+
+    with pytest.raises(SfxScopeViolation, match="reserved"):
+        await store.open(
+            SCOPE, session_id="chat-1", scenario_id="ref1", work_item_id=CATALOG_WORK_ITEM, user_id="user-1"
+        )
