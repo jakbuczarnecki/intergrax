@@ -3,8 +3,8 @@
 """
 Give the planner validated experience of the caller's own scope (IIS-W7-03).
 
-Composition only: patterns come from ``StrategyPatternPublisher.applicable`` over the Memory
-trusted experience port. Experience is advisory data; it never changes the agent list, a budget,
+Composition only: patterns come from the host's pattern source over the Memory trusted
+experience port. Experience is advisory data; it never changes the agent list, a budget,
 a policy or a permission, and no retrieval failure stops planning. A host opts in by wrapping its
 planner; without the wrapper the planner is unchanged.
 """
@@ -17,14 +17,15 @@ import re
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
+from typing import Protocol
 
-from intergrax.applications._shared.strategy_pattern_wiring import StrategyPatternPublisher
 from intergrax.experiments.persistence_contract import ExperimentPersistence
 from intergrax.memory.contracts.trusted_experience import (
     ExperienceOutcomeKind,
     ExperienceReference,
     ExperienceScope,
 )
+from intergrax.runtime.execution.verified_outcome_feed import VERIFIED_SIGNAL_ID_PREFIX
 from intergrax.runtime.nexus.planning.nexus_llm_plan_builder import PLAN_EXPERIENCE_METADATA_KEY
 from intergrax.runtime.nexus.planning.nexus_planner_protocol import NexusTaskPlannerProtocol
 from intergrax.runtime.nexus.planning.task_planner import NexusPlan
@@ -40,8 +41,26 @@ ENABLED_ARM = "enabled"
 DISABLED_ARM = "disabled"
 
 _LOGGER = logging.getLogger(__name__)
-_VERIFIED_PREFIX = "sig_verified_"
 _PLAIN = re.compile(r"[A-Za-z0-9._:=/@-]{1,200}")
+
+
+# The planner port a host wraps.
+type HostTaskPlanner = NexusTaskPlannerProtocol
+
+
+class ApplicablePatternSource(Protocol):
+    """Advisory patterns whose declared conditions hold; ``StrategyPatternPublisher`` satisfies it."""
+
+    def applicable(
+        self,
+        *,
+        task_class: str,
+        conditions: frozenset[str],
+        max_age: timedelta,
+        min_confidence: float,
+        limit: int,
+        at: datetime,
+    ) -> tuple[ExperienceReference, ...]: ...
 
 
 class ExperienceAwarePlanner:
@@ -51,7 +70,7 @@ class ExperienceAwarePlanner:
         self,
         inner: NexusTaskPlannerProtocol,
         *,
-        publisher: StrategyPatternPublisher,
+        publisher: ApplicablePatternSource,
         scope: ExperienceScope,
         application_id: str,
         experiment_id: str,
@@ -174,7 +193,7 @@ class ExperienceAwarePlanner:
             item.scope == self._scope
             and item.outcome is ExperienceOutcomeKind.VERIFIED_IMPROVEMENT
             and bool(item.evaluation_refs)
-            and all(ref.startswith(_VERIFIED_PREFIX) for ref in item.evaluation_refs)
+            and all(ref.startswith(VERIFIED_SIGNAL_ID_PREFIX) for ref in item.evaluation_refs)
             and item.experience_id not in barred
             and barred.isdisjoint(item.evaluation_refs)
             and all(_PLAIN.fullmatch(value) for value in (item.experience_id, *item.applicable_conditions))

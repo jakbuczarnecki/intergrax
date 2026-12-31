@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel
+from intergrax.tools.providers.invocation_requirements import REQUIRE_SHADOW_WORKSPACE
 from intergrax.tools.providers.workspace.contracts import (
     WorkspaceArtifactOutput,
     WorkspaceDeleteFileInput,
@@ -42,7 +43,6 @@ from intergrax.tools.providers.workspace.service import (
     WORKSPACE_SNAPSHOT_TOOL_ID,
     WORKSPACE_WRITE_FILE_TOOL_ID,
 )
-from intergrax.tools.providers.invocation_requirements import REQUIRE_SHADOW_WORKSPACE
 from intergrax.tools.registry.runtime import ToolRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
 
@@ -57,6 +57,12 @@ WORKSPACE_TOOL_IDS: tuple[str, ...] = (
     WORKSPACE_EXPORT_ARTIFACT_TOOL_ID,
     WORKSPACE_IMPORT_ARTIFACT_TOOL_ID,
 )
+
+
+def _search_count_within_limit(args: WorkspaceSearchInput, out: WorkspaceSearchOutput) -> str | None:
+    if out.match_count != len(out.matches):
+        return "match_count_mismatch"
+    return "match_limit_exceeded" if out.match_count > args.max_matches else None
 
 
 def register_workspace_tools(registry: ToolRegistry, ctx: ToolWiringContext) -> None:
@@ -153,6 +159,7 @@ def register_workspace_tools(registry: ToolRegistry, ctx: ToolWiringContext) -> 
             description_short="Search shadow workspace files.",
             input_schema=WorkspaceSearchInput,
             output_schema=WorkspaceSearchOutput,
+            result_invariants=(_search_count_within_limit,),
             error_mapping={},
             side_effects=False,
             category="workspace",

@@ -211,6 +211,15 @@ class CostAccount:
         self._bookings.remove(booking)
         self._add(booking.scope, top_up_micros)
 
+    def holds_booking(self, booking: CostBooking) -> bool:
+        return booking in self._bookings
+
+    def rebook(self, booking: CostBooking) -> None:
+        """Put a booking back whose settlement was not persisted."""
+        if booking.scope not in self._holds:
+            booking.scope = None
+        self._bookings.add(booking)
+
     def assert_releasable(self, execution_id: ExecutionId) -> None:
         if any(hold.backing == execution_id for hold in self._holds.values()):
             raise ExecutionBudgetReservationError(

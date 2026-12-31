@@ -84,3 +84,23 @@ since the task binding is the only tenant proof of a shared context.
 bridge, execution attach, session resume and obstacle routing cases, and one mixed two-tenant case on the IIS-W8-01 admission (round-robin grant, bounded queue share of
 the noisy tenant, no marker of one tenant in the other's context). Per-tenant resource and trace
 observations from a real run are not produced; they need an executed run.
+
+## 6. Message bus and document listing (IMPLEMENTED)
+
+- `message_bus.enqueue` (catalog entry point): the model's idempotency key is stored as
+  `mbus:` + SHA-256 of the JSON list (run user, task name, key). A caller that passes `identity`
+  keeps its key. A task enqueued earlier under the raw key is not deduplicated against the new one.
+- The tool invoker now passes the governed task into its tool threads; without it the catalog
+  `message_bus.enqueue` refused every call with `producer_identity_required`.
+- Open, not changed: `message_bus.get_status`, `get_result`, `list_tasks`, `cancel` and
+  `purge_completed` (`tools/providers/message_bus/service.py`) are confined to the tenant only, and
+  the stored task carries no owner for them to check, so one user reaches another user's task in the
+  same tenant. No existing contract demands user scope there.
+
+Tests: `tests/unit/tools/providers/message_bus/test_message_bus_idempotency_scope.py`.
+
+- IMPLEMENTED: with a store manager bound to a namespace or workspace, `rag.list_documents`,
+  `rag.get_document` and `rag.search_by_metadata` stay inside it (the store's own listing filters the
+  tenant only) and `rag.purge_collection`, which removes the whole tenant, is refused
+  (`tools/providers/rag/index_lifecycle_service.py`). Tests:
+  `tests/unit/tools/providers/rag/test_rag_lifecycle_bound_scope.py`.

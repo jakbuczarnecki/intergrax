@@ -105,6 +105,8 @@ class SqliteDistributedKVStore(DistributedKVStore):
         del ttl_seconds
         with self._lock:
             with self._connect() as conn:
+                # Take the write lock before the read: two processes must not both see ``expected``.
+                conn.execute("BEGIN IMMEDIATE")
                 row = conn.execute(
                     "SELECT value FROM distributed_kv_entries WHERE tenant_id = ? AND key = ?",
                     (tenant_id, key),

@@ -57,6 +57,11 @@ and neither identical-failure nor the progress verdict.
     host_recovery = compose_host_recovery(recovery_settings, tenant_id=resolved_tenant_id)
 ```
 
+## Host opt-in
+
+IMPLEMENTED: `create_governed_contractor_backend_app(recovery_settings=)` passes the settings to
+`build_harness_host_runtime`, `None` by default. No host supplies values: the policies are a product choice.
+
 ## Gaps
 
 - `build_host_task_execution` (`runtime/execution/nexus_host_execution.py:40`) has no

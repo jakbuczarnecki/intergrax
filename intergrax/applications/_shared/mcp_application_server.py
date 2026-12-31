@@ -47,7 +47,7 @@ from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.tools.registry.runtime import ToolRegistry
 
 if TYPE_CHECKING:
-    from intergrax.runtime.nexus.config import RuntimeConfig
+    from intergrax.runtime.execution.host_runtime_config import RuntimeConfig
 
 
 def compose_application_mcp_server(

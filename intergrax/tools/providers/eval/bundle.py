@@ -53,6 +53,19 @@ EVAL_TOOL_IDS: tuple[str, ...] = (
 )
 
 
+def _release_summary_is_consistent(
+    args: EvalSummarizeReleaseInput,
+    out: EvalSummarizeReleaseOutput,
+) -> str | None:
+    if out.release_id != args.release_id.strip():
+        return "release_id_mismatch"
+    if out.passed_count + out.failed_count != out.observation_count:
+        return "observation_count_mismatch"
+    total = out.observation_count
+    pass_rate = float(out.passed_count) / float(total) if total else 0.0
+    return "pass_rate_mismatch" if out.pass_rate != pass_rate else None
+
+
 def register_eval_tools(registry: ToolRegistry, ctx: ToolWiringContext) -> None:
     registry.register(
         ToolContract(
@@ -94,6 +107,7 @@ def register_eval_tools(registry: ToolRegistry, ctx: ToolWiringContext) -> None:
             description_short="Summarize release eval.",
             input_schema=EvalSummarizeReleaseInput,
             output_schema=EvalSummarizeReleaseOutput,
+            result_invariants=(_release_summary_is_consistent,),
             error_mapping={},
             side_effects=False,
             category="eval",

@@ -45,14 +45,16 @@ ROOT_BUDGET_POOL_PARENT: ExecutionId = validate_execution_id("exec_0000000000000
 
 # Counters that are charged when new work starts. Tokens, wall time and cost are settlement of work
 # already dispatched and are recorded even on a closed execution, so that actuals are never lost.
-_WORK_START_DIMENSIONS = (
-    "llm_calls",
-    "tool_calls",
-    "rag_invocations",
-    "websearch_invocations",
-    "planner_iterations",
-    "replans",
-)
+def _starts_work(amounts: BudgetUsageTotals) -> bool:
+    """Whether ``amounts`` books new work, as opposed to settling usage of work already started."""
+    return bool(
+        amounts.llm_calls
+        or amounts.tool_calls
+        or amounts.rag_invocations
+        or amounts.websearch_invocations
+        or amounts.planner_iterations
+        or amounts.replans
+    )
 
 
 @dataclass
@@ -418,9 +420,7 @@ class InMemoryExecutionBudgetLedger:
         with self._lock:
             record = self._require_active_record_unlocked(execution_id)
             self._validate_positive_request(amounts)
-            if any(getattr(amounts, name) for name in _WORK_START_DIMENSIONS) and self._is_closed_unlocked(
-                self._lineage_unlocked(execution_id)
-            ):
+            if _starts_work(amounts) and self._is_closed_unlocked(self._lineage_unlocked(execution_id)):
                 raise ExecutionBudgetError(f"execution {execution_id!r} is closed: no new work is admitted")
             own_reserved, ancestor_debits, root_shared = self._partition_consumption_unlocked(
                 record,
@@ -484,6 +484,14 @@ class InMemoryExecutionBudgetLedger:
     def settle_call_cost(self, booking: CostBooking, top_up_micros: int) -> None:
         with self._lock:
             self._cost.settle(booking, top_up_micros)
+
+    def holds_call_cost(self, booking: CostBooking) -> bool:
+        with self._lock:
+            return self._cost.holds_booking(booking)
+
+    def rebook_call_cost(self, booking: CostBooking) -> None:
+        with self._lock:
+            self._cost.rebook(booking)
 
     def cost_in_flight_micros(self) -> int:
         """Worst case still booked for the calls admitted and not settled."""

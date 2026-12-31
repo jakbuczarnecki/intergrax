@@ -6,7 +6,9 @@ from __future__ import annotations
 
 import json
 import math
+import random
 import threading
+import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -543,21 +545,16 @@ class DurableExecutionBudgetLedger:
         parent_execution_id: ExecutionId,
         decision: ChildBudgetAllocationDecision,
     ) -> ExecutionBudgetReservationGrant:
-        with self._lock:
-            self._require_not_fenced()
-            grant = self._inner.grant_child_budget(
+        return self._mutate(
+            lambda: self._inner.grant_child_budget(
                 execution_id=execution_id,
                 parent_execution_id=parent_execution_id,
                 decision=decision,
             )
-            self._persist_current_state()
-            return grant
+        )
 
     def release_child_budget(self, execution_id: ExecutionId) -> None:
-        with self._lock:
-            self._require_not_fenced()
-            self._inner.release_child_budget(execution_id)
-            self._persist_current_state()
+        self._mutate(lambda: self._inner.release_child_budget(execution_id))
 
     def ensure_shared_participant(
         self,
@@ -565,28 +562,21 @@ class DurableExecutionBudgetLedger:
         *,
         parent_execution_id: ExecutionId,
     ) -> None:
-        with self._lock:
-            self._require_not_fenced()
-            self._inner.ensure_shared_participant(
+        self._mutate(
+            lambda: self._inner.ensure_shared_participant(
                 execution_id,
                 parent_execution_id=parent_execution_id,
             )
-            self._persist_current_state()
+        )
 
     def consume_budget(self, execution_id: ExecutionId, amounts: BudgetUsageTotals) -> None:
-        with self._lock:
-            self._require_not_fenced()
-            self._inner.consume_budget(execution_id, amounts)
-            self._persist_current_state()
+        self._mutate(lambda: self._inner.consume_budget(execution_id, amounts))
 
     def snapshot_root_available(self) -> RunBudget:
         return self._inner.snapshot_root_available()
 
     def close_execution(self, execution_id: ExecutionId) -> None:
-        with self._lock:
-            self._require_not_fenced()
-            self._inner.close_execution(execution_id)
-            self._persist_current_state()
+        self._mutate(lambda: self._inner.close_execution(execution_id))
 
     def cost_tracked(self) -> bool:
         return self._inner.cost_tracked()
@@ -619,14 +609,18 @@ class DurableExecutionBudgetLedger:
         )
 
     def charge_cost(self, execution_id: ExecutionId, micros: int | None) -> str | None:
-        with self._lock:
-            self._require_not_fenced()
-            refusal = self._inner.charge_cost(execution_id, micros)
-            self._persist_current_state()
-            return refusal
+        return self._mutate(lambda: self._inner.charge_cost(execution_id, micros))
 
     def snapshot_reservation_remaining(self, execution_id: ExecutionId) -> RunBudget:
         return self._inner.snapshot_reservation_remaining(execution_id)
+
+    def _mutate[R](self, operation: Callable[[], R]) -> R:
+        """Apply ``operation`` and persist the result; a concurrent write raises."""
+        with self._lock:
+            self._require_not_fenced()
+            result = operation()
+            self._persist_current_state()
+            return result
 
     def _require_not_fenced(self) -> None:
         if self._fenced:
@@ -663,6 +657,91 @@ class DurableExecutionBudgetLedger:
         self._last_known_raw = raw
 
 
+_SHARED_WRITE_ATTEMPTS = 64
+
+
+class SharedDurableExecutionBudgetLedger(DurableExecutionBudgetLedger):
+    """The durable ledger when several processes write one Run attempt through one store.
+
+    Every read and admission starts from the stored state, and a mutation that lost the
+    compare-and-swap is applied again to the winner's state, so limits are decided on what was
+    persisted. An unreadable or vanished record refuses; a newer attempt fences this ledger.
+    The worst case of a call in flight is process state, as in the in-memory ledger.
+    """
+
+    __slots__ = ()
+
+    def _sync(self) -> None:
+        self._require_not_fenced()
+        self._reload_from_storage()
+        self._require_not_fenced()
+
+    def _mutate[R](self, operation: Callable[[], R]) -> R:
+        with self._lock:
+            for round_number in range(_SHARED_WRITE_ATTEMPTS):
+                self._sync()
+                result = operation()
+                try:
+                    self._persist_current_state()
+                except StaleRunBudgetSnapshotWriteError:
+                    self._require_not_fenced()
+                    time.sleep(random.uniform(0.0, min(0.001 * (round_number + 1), 0.02)))
+                    continue
+                return result
+        raise StaleRunBudgetSnapshotWriteError(
+            f"run budget of run {self._run_id} stayed contended; the operation was not applied",
+        )
+
+    def settle_call_cost(self, booking: CostBooking, top_up_micros: int) -> None:
+        with self._lock:
+            if not self._inner.holds_call_cost(booking):
+                return
+            if not top_up_micros:
+                self._inner.settle_call_cost(booking, 0)
+                return
+
+            def settle() -> None:
+                self._inner.rebook_call_cost(booking)
+                self._inner.settle_call_cost(booking, top_up_micros)
+
+            try:
+                self._mutate(settle)
+            except Exception:
+                # Not persisted: the worst case stays booked, so the room is not offered again.
+                self._inner.rebook_call_cost(booking)
+                raise
+
+    def book_call_cost(self, execution_id: ExecutionId, quote: Callable[[int], int]) -> CostBooking | None:
+        with self._lock:
+            self._sync()
+            return self._inner.book_call_cost(execution_id, quote)
+
+    def snapshot_root_available(self) -> RunBudget:
+        with self._lock:
+            self._sync()
+            return self._inner.snapshot_root_available()
+
+    def snapshot_reservation_remaining(self, execution_id: ExecutionId) -> RunBudget:
+        with self._lock:
+            self._sync()
+            return self._inner.snapshot_reservation_remaining(execution_id)
+
+    def cost_admission_error(self, execution_id: ExecutionId) -> str | None:
+        with self._lock:
+            self._sync()
+            return self._inner.cost_admission_error(execution_id)
+
+    def cost_available_micros(self, execution_id: ExecutionId) -> int | None:
+        with self._lock:
+            self._sync()
+            return self._inner.cost_available_micros(execution_id)
+
+    def cost_consumed_micros(self) -> int | None:
+        with self._lock:
+            self._sync()
+            return self._inner.cost_consumed_micros()
+
+
 @dataclass(frozen=True, slots=True)
 class DurableRunBudgetLedgerFactory:
     """Create durable per-Run ledgers backed by platform storage."""
@@ -672,6 +751,7 @@ class DurableRunBudgetLedgerFactory:
     # Applied when the Run's ledger is created; a restored snapshot keeps the limit it was created with.
     cost_limit_micros: int | None = None
     prices: PriceSource | None = None
+    ledger_class: type[DurableExecutionBudgetLedger] = DurableExecutionBudgetLedger
 
     def create_ledger(
         self,
@@ -703,7 +783,7 @@ class DurableRunBudgetLedgerFactory:
                 expected=None,
                 snapshot=snapshot,
             ):
-                return DurableExecutionBudgetLedger(
+                return self.ledger_class(
                     inner=inner,
                     persistence=self.persistence,
                     tenant_id=tenant_id,
@@ -762,7 +842,7 @@ class DurableRunBudgetLedgerFactory:
                         prices=prices,
                     )
                     winner_inner.restore_snapshot(current_snapshot)
-                    return DurableExecutionBudgetLedger(
+                    return self.ledger_class(
                         inner=winner_inner,
                         persistence=self.persistence,
                         tenant_id=tenant_id,
@@ -774,7 +854,7 @@ class DurableRunBudgetLedgerFactory:
                     f"stale run budget redelivery settlement for run {run_id}",
                 )
             raw = encode_run_budget_snapshot(settled)
-        return DurableExecutionBudgetLedger(
+        return self.ledger_class(
             inner=inner,
             persistence=self.persistence,
             tenant_id=tenant_id,

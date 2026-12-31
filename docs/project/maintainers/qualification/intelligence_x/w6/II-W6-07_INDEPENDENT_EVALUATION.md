@@ -50,9 +50,20 @@ Not added. `docs/project/architecture/DECISION_VERIFICATION.md` marks the archit
 - Identities are host declarations. Nothing observes the served model.
 - `VerifierIndependenceMode.INDEPENDENT` without `producer_identity` still compares only profile ids, as before; existing tests rely on it.
 - The built-in application semantic stage stays `SHARED_PROFILE`, and `resolve_decision_verifier_llm_adapter` still falls back to the producer adapter for it.
-- No canonical receipt shape exists in `AgentExecutionResult.evidence`; the host supplies `CitedReceiptProvider` and `ReceiptDigestResolver`. Neither has a host implementation.
+- A receipt is the existing artifact reference; see "Receipt producer" below. Callers of the stage can still supply their own `CitedReceiptProvider` and `ReceiptDigestResolver`.
 - Blinding marks named keys only; producer claims in free text, or under kept keys such as `model` or `provider`, remain.
 - No production caller: IIS-W2-06 binds the resolver.
+
+## Receipt producer (IMPLEMENTED, not qualified)
+
+`compose_artifact_receipt_stage(store)` (`runtime/execution/artifact_receipt_composition.py`) returns the required `receipt` stage over the execution `ArtifactStore`. The result cites `{"artifact_ref": <ArtifactReferenceToken>}` in `evidence`; the store supplies the digest. Refused: no citation, unknown or malformed reference, digest mismatch, foreign tenant, another run, task or attempt, no attempt on the artifact, an artifact no tool produced. An unreadable store makes the stage unavailable.
+
+Open:
+
+- The LKW and GCA host factories accept `goal_criterion_recipes` (empty by default), so a caller can add the stage. No shipped configuration does: the `verification_ref` and its `AgentContract` are a product choice.
+- No platform writer stamps `ArtifactLineage.attempt_id`, and tool output spill (`nexus/artifacts/spill.py`) stamps no `task_id` from its caller. Until then receipts of spilled output stay unresolved.
+- Artifacts record no goal revision, so a receipt made under an earlier goal revision within the same attempt is not told apart.
+- Nothing puts the citation into `evidence`; the producing agent must.
 
 ## Phase B
 

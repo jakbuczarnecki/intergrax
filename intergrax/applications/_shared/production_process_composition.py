@@ -42,7 +42,7 @@ if TYPE_CHECKING:
     from intergrax.memory.contracts.provider_admission_evidence import (
         MemoryProviderAdmissionEvidenceContext,
     )
-    from intergrax.runtime.nexus.config import RuntimeConfig
+    from intergrax.runtime.execution.host_runtime_config import RuntimeConfig
 
 
 @dataclass(frozen=True, slots=True)

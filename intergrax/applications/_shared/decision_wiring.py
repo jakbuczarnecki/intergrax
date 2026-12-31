@@ -6,7 +6,6 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from functools import partial
 
 from intergrax.applications._shared.application_decision_composition import (
     ApplicationDecisionComposition,
@@ -41,12 +40,11 @@ from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.decision_flow_host import evaluate_agent_execution_flow
 from intergrax.runtime.decision_verification_composition import ToolWiringEvalVerificationBridge
+from intergrax.runtime.execution.agent_result_council import bind_agent_result_council
 from intergrax.runtime.execution.council_deliberation import (
     EvidenceAdmission,
-    execute_council_deliberation,
 )
 from intergrax.runtime.execution.execution_work_port import ExecutionWorkPort
-from intergrax.runtime.nexus.orchestration.graph_runner import agent_result_position_key
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 
 
@@ -104,20 +102,18 @@ def compose_application_council(
     synthesizer: CouncilSynthesizer[AgentExecutionResult],
     admit_evidence: EvidenceAdmission | None = None,
     escalation_authority: str | None = None,
-    position_key: Callable[[AgentExecutionResult], object] = agent_result_position_key,
+    position_key: Callable[[AgentExecutionResult], object] | None = None,
 ) -> ApplicationCouncil:
     """Bind the existing Council to host ports; without ``admit_evidence`` a conflict only escalates.
 
     Failed participants are recorded as absent instead of failing the whole deliberation.
     """
-    return partial(
-        execute_council_deliberation,
+    return bind_agent_result_council(
         strategy=strategy,
         work_port=work_port,
         concurrent_work_policy=concurrent_work_policy,
         disagreement_analyzer=disagreement_analyzer,
         synthesizer=synthesizer,
-        resilient_participant_failures=True,
         admit_evidence=admit_evidence,
         escalation_authority=escalation_authority,
         position_key=position_key,

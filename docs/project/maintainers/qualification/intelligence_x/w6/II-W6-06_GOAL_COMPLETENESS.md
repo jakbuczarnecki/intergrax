@@ -31,6 +31,7 @@ The agent result is only the candidate; its status and summary are not evidence.
 - "Plan revision" is compared as `plan_id`; no plan revision contract was found at this base.
 - Self-verification is detected only by equal ids on the domain stage; profile separation stays the domain stage's `independence` setting.
 - Results are not durable (IIS-W2-05).
+- Receipt-backed criteria: the producer over the artifact store is IMPLEMENTED (II-W6-07, "Receipt producer"), with its open items there. A criterion needing receipts stays unsatisfied in a shipped path until those are closed.
 
 ## 4. Host wiring: missing inputs
 

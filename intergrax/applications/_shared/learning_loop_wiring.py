@@ -13,9 +13,8 @@ uncalled), and no failure of learning reaches the run.
 from __future__ import annotations
 
 import logging
-from collections import OrderedDict
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from intergrax.applications._shared.adaptive_wiring import ApplicationAdaptiveWiring
@@ -28,34 +27,26 @@ from intergrax.applications._shared.verified_outcome_feed_wiring import (
     VerifiedOutcomeFeedResult,
     wire_verified_outcome_feed,
 )
-from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.decision_identity import DecisionExecutionLineage
-from intergrax.contracts.decision_record import CandidateDecision
 from intergrax.contracts.decision_resolution import DecisionResolution
-from intergrax.contracts.decision_verification import VerificationResult
-from intergrax.contracts.decision_verification_stage import VerificationStageRecord, VerificationStageRegistration
 from intergrax.contracts.execution_identity import AttemptId, ExecutionId, RunId
 from intergrax.contracts.goal_consumption import GOAL_COMPLETION_KEY, GOAL_OUTCOME_KEY
 from intergrax.contracts.run_budget import RunBudget
 from intergrax.contracts.run_trace_store import RunTraceReader
 from intergrax.runtime.adaptive.proposal_builder import ProposalBuilder
-from intergrax.runtime.decision_verification import VerificationPipeline
-from intergrax.runtime.decision_verification_observability import VerificationObserver
 from intergrax.runtime.execution.authority.goal_binding import AcceptedGoalSource
+from intergrax.runtime.execution.experience_aware_planner import HostTaskPlanner
+from intergrax.runtime.execution.host_goal_runtime import (
+    GoalVerificationCapture,
+    GoalVerifiers,
+    verified_goal_request,
+)
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.metrics.export import RunMetricsExport, export_run_metrics
-from intergrax.runtime.nexus.orchestration.goal_completion import (
-    GoalCriterionVerifierResolver,
-    GoalProjectionRequest,
-    VerifiedGoalEvidence,
-)
-from intergrax.runtime.nexus.planning.nexus_planner_protocol import NexusTaskPlannerProtocol
 from intergrax.runtime.task.task import Task, TaskResult, TaskState
 
 _LOGGER = logging.getLogger(__name__)
-# Memory bound for runs that verified but never returned through this loop; the oldest is dropped.
-_MAX_PENDING_EXECUTIONS = 256
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,87 +63,6 @@ class PatternPublication:
     excluded_signal_ids: Callable[[], frozenset[str]]
 
 
-class _EvidenceCapture:
-    """Verification results by the execution they were produced in; not a store."""
-
-    def __init__(self) -> None:
-        self._pending: OrderedDict[DecisionExecutionLineage, list[VerificationResult]] = OrderedDict()
-
-    def add(self, execution: DecisionExecutionLineage, result: VerificationResult) -> None:
-        self._pending.setdefault(execution, []).append(result)
-        while len(self._pending) > _MAX_PENDING_EXECUTIONS:
-            self._pending.popitem(last=False)
-
-    def take(self, execution: DecisionExecutionLineage) -> tuple[VerificationResult, ...]:
-        return tuple(self._pending.pop(execution, ()))
-
-
-class _CapturingObserver:
-    """Records each completed verification and forwards every signal to the pipeline's observer."""
-
-    def __init__(self, capture: _EvidenceCapture, inner: VerificationObserver[AgentExecutionResult] | None) -> None:
-        self._capture = capture
-        self._inner = inner
-
-    def verification_started(self, candidate: CandidateDecision[AgentExecutionResult], *, stage_count: int) -> None:
-        if self._inner is not None:
-            self._inner.verification_started(candidate, stage_count=stage_count)
-
-    def stage_completed(
-        self,
-        candidate: CandidateDecision[AgentExecutionResult],
-        registration: VerificationStageRegistration[AgentExecutionResult],
-        record: VerificationStageRecord,
-    ) -> None:
-        if self._inner is not None:
-            self._inner.stage_completed(candidate, registration, record)
-
-    def stage_unavailable(
-        self,
-        candidate: CandidateDecision[AgentExecutionResult],
-        registration: VerificationStageRegistration[AgentExecutionResult],
-        *,
-        required: bool,
-    ) -> None:
-        if self._inner is not None:
-            self._inner.stage_unavailable(candidate, registration, required=required)
-
-    def probabilistic_skipped(
-        self, candidate: CandidateDecision[AgentExecutionResult], *, skipped_stage_count: int
-    ) -> None:
-        if self._inner is not None:
-            self._inner.probabilistic_skipped(candidate, skipped_stage_count=skipped_stage_count)
-
-    def verification_completed(
-        self,
-        candidate: CandidateDecision[AgentExecutionResult],
-        result: VerificationResult,
-        *,
-        executed_stage_count: int,
-        challenged_stage_count: int,
-    ) -> None:
-        self._capture.add(candidate.identity.execution, result)
-        if self._inner is not None:
-            self._inner.verification_completed(
-                candidate,
-                result,
-                executed_stage_count=executed_stage_count,
-                challenged_stage_count=challenged_stage_count,
-            )
-
-
-@dataclass(frozen=True, slots=True)
-class _CapturingVerifiers:
-    inner: GoalCriterionVerifierResolver
-    capture: _EvidenceCapture
-
-    def resolve(self, verification_ref: str) -> VerificationPipeline[AgentExecutionResult] | None:
-        pipeline = self.inner.resolve(verification_ref)
-        if pipeline is None:
-            return None
-        return replace(pipeline, observer=_CapturingObserver(self.capture, pipeline.observer))
-
-
 class HostLearningLoop:
     """One host's opted-in learning pieces; a piece that is not configured does not exist."""
 
@@ -164,7 +74,7 @@ class HostLearningLoop:
         goals: AcceptedGoalSource | None = None,
         is_held_out: Callable[[Task], bool] | None = None,
         publication: PatternPublication | None = None,
-        experience: Callable[[NexusTaskPlannerProtocol], NexusTaskPlannerProtocol] | None = None,
+        experience: Callable[[HostTaskPlanner], HostTaskPlanner] | None = None,
         run_budget: RunBudget | None = None,
     ) -> None:
         """
@@ -183,9 +93,9 @@ class HostLearningLoop:
         self._publication = publication
         self._experience = experience
         self._run_budget = run_budget
-        self._capture = _EvidenceCapture()
+        self._capture = GoalVerificationCapture()
 
-    def planner(self, inner: NexusTaskPlannerProtocol) -> NexusTaskPlannerProtocol:
+    def planner(self, inner: HostTaskPlanner) -> HostTaskPlanner:
         if self._experience is None:
             return inner
         try:
@@ -194,8 +104,8 @@ class HostLearningLoop:
             _LOGGER.exception("experience reuse could not be composed; planning without it")
             return inner
 
-    def observe(self, verifiers: GoalCriterionVerifierResolver) -> GoalCriterionVerifierResolver:
-        return verifiers if self._feed is None else _CapturingVerifiers(verifiers, self._capture)
+    def observe(self, verifiers: GoalVerifiers) -> GoalVerifiers:
+        return verifiers if self._feed is None else self._capture.observe(verifiers)
 
     def execution(self, inner: HostTaskExecutionPort, *, traces: RunTraceReader) -> HostTaskExecutionPort:
         """The host execution that learns from each finished run; ``inner`` itself without a feed."""
@@ -247,9 +157,7 @@ class HostLearningLoop:
         outcome = self._feed.feed(
             task=task,
             result=result,
-            goal_request=GoalProjectionRequest(
-                goal=goal, goal_ref=goal.revision_ref, evidence=VerifiedGoalEvidence(records)
-            ),
+            goal_request=verified_goal_request(goal, records),
             execution=execution,
             run_metrics=_run_metrics(traces, task, result),
             run_budget=self._run_budget,

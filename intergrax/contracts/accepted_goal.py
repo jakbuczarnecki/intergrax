@@ -15,10 +15,10 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, fields
 from datetime import UTC, datetime
-from typing import NewType
+from typing import NewType, Protocol
 from uuid import uuid4
 
-from intergrax.contracts.actor_identity import ActorKind
+from intergrax.contracts.actor_identity import ActorIdentity, ActorKind
 from intergrax.contracts.canonical_payload_hash import stable_payload_hash
 from intergrax.contracts.decision_verification import (
     VerificationStageKind,
@@ -512,3 +512,15 @@ def accepted_goal_from_wire(wire: Mapping[str, StructuredJsonValue]) -> Accepted
     if goal.digest != declared:
         raise GoalDigestMismatchError(f"declared digest {declared} does not match content {goal.digest}")
     return goal
+
+
+class AcceptedGoalRecorder(Protocol):
+    """Records an admitted submission as an accepted revision with its durable owner."""
+
+    def accept(
+        self,
+        goal: AcceptedGoal,
+        *,
+        actor: ActorIdentity,
+        human_submission_ref: str | None,
+    ) -> GoalRevisionRef: ...
