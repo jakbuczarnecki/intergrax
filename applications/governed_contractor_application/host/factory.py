@@ -87,8 +87,8 @@ from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.fastapi_core.app_factory import create_app
 from intergrax.fastapi_core.auth.api_key import ApiKeyConfig
 from intergrax.fastapi_core.config import ApiConfig
-from intergrax.integrations._shared.conformance import assert_conditional_document_store
 from intergrax.integrations.contracts.document_store import DocumentStore
+from intergrax.integrations.registry.bootstrap_conformance import assert_conditional_document_store
 from intergrax.runtime.execution.continuation.durability_policy import (
     validate_execution_continuation_for_composition,
 )
