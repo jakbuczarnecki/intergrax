@@ -258,13 +258,14 @@ async def test_exhausted_cost_budget_stops_the_council() -> None:
 async def test_composed_council_is_requested_by_the_host() -> None:
     council = compose_application_council(
         strategy=_two_participant_strategy(),
-        work_port=_port("contain", "escalate"),
+        work_port=_AgentPort("contain", "escalate"),
         concurrent_work_policy=_POLICY,
-        disagreement_analyzer=_Analyzer({}),
-        synthesizer=_Synthesizer("contain"),
+        disagreement_analyzer=_AgentAnalyzer(None),
+        synthesizer=_AgentSynthesizer("contain"),
     )
 
-    result = await council(deliberation_input=_deliberation_input())
+    # The application Council deliberates agent results; its position key reads their answer.
+    result = await council(deliberation_input=replace(_deliberation_input(), output_type=AgentExecutionResult))
 
     assert result.disposition == CouncilResolutionDisposition.DEADLOCK
 

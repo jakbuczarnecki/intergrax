@@ -17,15 +17,25 @@ from intergrax.contracts.agent_execution_result import AgentExecutionResult, Age
 from intergrax.contracts.agent_run_enums import TerminalReason
 from intergrax.contracts.agent_step_context import AgentStepContext
 from intergrax.runtime.cancellation.coordinator import CancellationCoordinator
+from intergrax.runtime.execution.active_decision_lifecycle_host import (
+    bind_active_decision_lifecycle_host,
+    reset_active_decision_lifecycle_host,
+)
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.attempt_lifecycle import (
     AttemptLifecycleService,
     InMemoryAttemptLifecycleStore,
 )
 from intergrax.runtime.execution.budget.ledger import InMemoryExecutionBudgetLedger
+from intergrax.runtime.execution.decision_lifecycle_host import CanonicalDecisionLifecycleHost
 from intergrax.runtime.execution.execution_terminal import (
     ExecutionTerminalService,
     InMemoryExecutionTerminalStore,
+)
+from intergrax.runtime.governance.active_execution_governance_identity import (
+    ActiveExecutionGovernanceIdentity,
+    bind_active_execution_governance_identity,
+    reset_active_execution_governance_identity,
 )
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
 from intergrax.runtime.nexus.config import RuntimeConfig
@@ -203,6 +213,10 @@ async def _run(
     )
     runner.council = council if council_for is None else council_for(task)
     metric_scope = open_runtime_event_metric_scope_for_tests(task_id=task.task_id, run_id="r")
+    lifecycle_token = bind_active_decision_lifecycle_host(CanonicalDecisionLifecycleHost())
+    governance_token = bind_active_execution_governance_identity(
+        ActiveExecutionGovernanceIdentity(tenant_id="tenant", workspace_id="ws-test", principal_id="user"),
+    )
     try:
         with bound_graph_execution_context():
             outcome = await runner.run(
@@ -214,6 +228,8 @@ async def _run(
                 runtime_event_metric_scope=metric_scope,
             )
     finally:
+        reset_active_execution_governance_identity(governance_token)
+        reset_active_decision_lifecycle_host(lifecycle_token)
         metric_scope.close()
     return SimpleNamespace(task=task, graph=graph, outcome=outcome, hitl=hitl, runner=runner)
 
@@ -377,7 +393,9 @@ async def test_acp_result_with_only_runtime_data_has_no_position() -> None:
 
     assert all(_traces(run))
     assert [agent_result_position_key(node.execution_result) for node in run.graph.nodes] == [None, None]
-    assert run.outcome.early_result is _PAUSED
+    # An empty answer fails structural validation, so it never reaches the group settlement.
+    assert [node.metadata["node_validation_errors"] for node in run.graph.nodes] == [["empty summary"]] * 2
+    assert run.task.state is TaskState.FAILED
 
 
 def _finished_graph() -> ExecutionGraph:
