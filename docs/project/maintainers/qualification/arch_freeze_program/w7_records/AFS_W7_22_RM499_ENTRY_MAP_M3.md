@@ -7,6 +7,7 @@ Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DEL
 - Recorder's map. It rules on nothing, records no ENTRY, promotes no row and closes no stage. An independent auditor judges it.
 - Replaces [`RM499_ENTRY_MAP.md`](../RM499_ENTRY_MAP.md) (base `332c5217c`), which stays as history.
 - M3 = `af686cd497310f2133eae49caac86428a2a77546`. Records were read at HEAD `ec3fc98e59`.
+- First L499 check: NOT PASS, [`AFS_W7_22_L499_CHECK_FIRST_VERDICT_M3.md`](AFS_W7_22_L499_CHECK_FIRST_VERDICT_M3.md). The corrections that need no Operator decision are applied below (addendum A4, AFS-W7-22-P454, read at `b05b56dc9f`).
 - Paths: `Q` = `docs/project/maintainers/qualification`; `AFP` = `Q/arch_freeze_program`; `W7` = `AFP/w7_records`; `W6-13` = `AFP/w6_audits/AFS_W6_13_PREDECESSOR_CLOSURE_TABLE.md`; `Spec` = the specification above; `OD-109` = `AFP/operator_decisions/OD-AF-109-M3-PACKAGE-EIGHT-POINTS-AF686CD4-2026-12-30.md`; `OD-112` = the `OD-AF-112` record in the same folder; `OD-113` = the `OD-AF-113` record in the same folder; `Carry` = `W7/AFS_W7_05_M3_G9_ROW_CARRY_RECORD.md`; `Final`/`Second` = `W7/AFS_W7_05_FINAL_ROW_RULINGS_M3.md` / `W7/AFS_W7_05_SECOND_ROW_RULINGS_M3.md`; `W7-02`/`W7-03`/`W7-04` = `W7/AFS_W7_02_FREEZE_CERTIFYING_RUN_RECORD.md` / `W7/AFS_W7_03_ECAP_2C_M3_AF686CD4_RECORD.md` / `W7/AFS_W7_04_PT_VBN_M3_AF686CD4_EQUIVALENCE_RECORD.md`; `Checklist` = `Q/PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md`.
 
 ## Source row at M3
@@ -41,18 +42,18 @@ No condition is added or removed. The 46 ids of the old map are kept (M10.A is t
 | M03 | Unresolved architecture debt in frozen scope = 0 | `W7/AFS_W7_21_PROMOTION_MAP_M3.md`:88-92, :101-107; `W7/AFS_W7_05_SEVENTH_ROW_RULINGS_M3.md`:11; OD-109:41, :43. DEBT-02 stays `OPEN` as an X-1 exclusion | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-109 point 8.1, point 8.3) |
 | M04 | Unresolved Harness invariant = 0 (read through `FRZ-HRN-01`, INV-1..INV-34; the roadmap defines no counter) | Final:18 (HRN-01 CLOSED); Checklist:290 | EVIDENCED AT M3 |
 | M05 | Unresolved Top-Tier frozen-scope gap = 0 (read through `FRZ-HRN-02` and `-08`) | OD-109:42 (HRN-08); OD-112:33 (HRN-02); `W7/AFS_W7_05_SEVENTH_ROW_RULINGS_M3.md`:35-38 | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-109 point 8.2; OD-AF-112 point 1) |
-| M06 | Failing mandatory architecture gate = 0 | W7-02:235, :237-244 (limits :259) | EVIDENCED AT M3 |
+| M06 | Failing mandatory architecture gate = 0 | W7-02:235, :237-244 (limits :259). Residual: a scoped equivalence, not one certifying run on one SHA; four reds are class OUT (W7-02 section 10.6) | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-107) |
 | M07 | Docs/code semantic discrepancy = 0 | `W7/AFS_W7_21_PROMOTION_MAP_M3.md`:83-87; OD-112:35; OD-109:41 (DOC-06 `OPEN` as an X-1 exclusion) | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-112 point 3; OD-AF-109 point 8.1) |
-| M08 | Unversioned frozen public contract = 0 | `tests/qualification/compat_x/test_compat_x_versioning_r1_gates.py`:58-60 (public stable missing version identity = 0, noncompliant = 0); JUnit of the M3 certifying run 52758776104: 32 of 32 nodes of that file passed; `check_contract_schema_versions.py` OK. Scope limit and reading points: addendum A1 | EVIDENCED AT M3 |
+| M08 | Unversioned frozen public contract = 0 | `tests/qualification/compat_x/test_compat_x_versioning_r1_gates.py`:58-60 (public stable missing version identity = 0, noncompliant = 0); JUnit of the M3 certifying run 52758776104: 32 of 32 nodes of that file passed; `check_contract_schema_versions.py` OK. Scope limit and reading points: addendum A1; gate set against the contract manifest: addendum A4. No record equates the gate with "frozen public contract" (first L499 check) | NOT EVIDENCED AT M3 |
 | M09 | Unclassified compatibility seam = 0 | Carry:38, :319 (seam inventory gate OK, 169 listed entries with owners); Checklist:216 | EVIDENCED AT M3 |
 | M10.1 | `VENDOR_BACKEND_DEPENDENCY_INVENTORY` accepted | W7-04:40 (by equivalence) | EVIDENCED AT M3 |
 | M10.2 | `CORE_HARDCODING_FINDINGS_REGISTER` accepted | W7-04:41, limit :54 | EVIDENCED AT M3 |
 | M10.3 | `CROSS_LAYER_REPLACEABILITY_MATRIX` accepted | W7-04:42 | EVIDENCED AT M3 |
-| M10.4 | `ALLOWED_FIXED_SUBSTRATE_DECISIONS` accepted | W7-04:43 (scoped) | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-26 R1, R2, R5) |
+| M10.4 | `ALLOWED_FIXED_SUBSTRATE_DECISIONS` accepted | W7-04:43 (scoped). Rests on OD-AF-26, which has no SHA clause and no carry to M3 (first L499 check); pending Operator decision | NOT EVIDENCED AT M3 |
 | M10.5 | `VENDOR_SELECTION_REACHABILITY_EVIDENCE` accepted | W7-04:44 | EVIDENCED AT M3 |
 | M10.6 | `ALTERNATIVE_BACKEND_BEHAVIORAL_PROOF` accepted | W7-04:45 | EVIDENCED AT M3 |
 | M10.7 | `CURRENT_HEAD_VENDOR_NEUTRALITY_AUDIT` accepted | W7-04:46, :50 | EVIDENCED AT M3 |
-| M10.A | SQLite annex (map annex row) | W7-04:48 (scoped) | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-26 R1, R4) |
+| M10.A | SQLite annex (map annex row) | W7-04:48 (scoped). Rests on OD-AF-26, which has no SHA clause and no carry to M3 (first L499 check); pending Operator decision | NOT EVIDENCED AT M3 |
 | M11 | In-scope `PROHIBITED-*` vendor hardcoding unresolved = 0 | W7-04:41; limit :54 (register and rulings, not absence of unregistered silent fallbacks) | EVIDENCED AT M3 |
 | M12 | Promised extensibility without RPL qualification = 0 | W7-04:42, :45; Carry:182-185; `W7/AFS_W7_21_PROMOTION_MAP_M3.md`:46-49 | EVIDENCED AT M3 |
 | M13 | `SKILL-X` = CLOSED | W6-13:122 | EVIDENCED AT M3 |
@@ -63,17 +64,17 @@ No condition is added or removed. The 46 ids of the old map are kept (M10.A is t
 | M18 | `EBH-7` = CLOSED | W6-13:61, :131 | EVIDENCED AT M3 |
 | M19 | `EVOL-X` = CLOSED | W6-13:126 | EVIDENCED AT M3 |
 | M20 | Reopened historical stages = 0 | W6-13:136, :147 (run `52265229407`) | EVIDENCED AT M3 |
-| M21 | Unresolved replay findings = 0 | W6-13:136, :147; OD-109:35 (rows 12, 52, 53). DF-285 stays open and no cited decision covers it (Final:67) | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-109 point 3) |
+| M21 | Unresolved replay findings = 0 | W6-13:136, :147; OD-109:35 (rows 12, 52, 53). DF-285 stays open: 315 p233 dispositions `IMPLEMENTED - PENDING VERIFICATION`, and no cited decision covers it (Final:67; first L499 check); pending Operator decision | NOT EVIDENCED AT M3 |
 | M22 | `ENT-AUDIT-X` independently CLOSED | W6-13:127; OD-109:37 (waiver) | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-109 point 5) |
 | M23 | `MCP-SERVER-X` independently CLOSED | W6-13:128 | EVIDENCED AT M3 |
 | M24 | `PDC-X` independently CLOSED | W6-13:129; OD-109:36 | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-109 point 4) |
 | M25a | Exact-freeze-SHA enterprise audit completed = yes | W7-03:61, :69-70; Carry:334 | EVIDENCED AT M3 |
 | M25b | Audit internal failure = 0 | W7-03:69-70 | EVIDENCED AT M3 |
 | M25c | New enterprise violations = 0 | W7-03:69-70 | EVIDENCED AT M3 |
-| M25d | Unclassified findings = 0 | W7-03:36, :69-70 | EVIDENCED AT M3 |
-| M25e | Expired debt = 0 | W7-03:36; limit :80-82 (not taken from the debt register) | EVIDENCED AT M3 |
-| M25f | Unresolved enterprise BLOCKER findings = 0 | W7-03:36 | EVIDENCED AT M3 |
-| M26 | Enterprise audit baseline SHA recorded | `tests/qualification/ent_audit_x/ENTERPRISE_AUDIT_BASELINE.json` in the M3 tree: `accepted_baseline_sha` `38db01540ecb797108ae6d9a054f23205f96f675`; `Q/ent_audit_x/ENT_AUDIT_X_SHA_LADDER.md`:76; delegated decision `OD_ENT_01_AFS_W5_11.json`. Not the post-freeze baseline of AFS-W8-02 (open). Reading points: addendum A2 | EVIDENCED AT M3 |
+| M25d | Unclassified findings = 0 | W7-03:69-70 | EVIDENCED AT M3 |
+| M25e | Expired debt = 0 | W7-03:61, :76; limit :80-82 (not taken from the debt register) | EVIDENCED AT M3 |
+| M25f | Unresolved enterprise BLOCKER findings = 0 | W7-03:61, :76 | EVIDENCED AT M3 |
+| M26 | Enterprise audit baseline SHA recorded | AFS-W8-02, `FRZ-FRZ-13`, OD-AF-16b (post-freeze baseline, open). Context, pre-freeze baseline: `tests/qualification/ent_audit_x/ENTERPRISE_AUDIT_BASELINE.json` in the M3 tree: `accepted_baseline_sha` `38db01540ecb797108ae6d9a054f23205f96f675`; `Q/ent_audit_x/ENT_AUDIT_X_SHA_LADDER.md`:76; delegated decision `OD_ENT_01_AFS_W5_11.json` (addendum A2) | W8 SCOPE |
 | M27 | Explicit resolution of data lifecycle/security, capacity/overload, backup/restore and operability through the applicable architecture-scoped SEC, REL, REC, PRD and TEN rows | Parent rows: counters section; TEN and REC all PASS. The X-1 A sub-row cells as in M02 (OD-113 point 2) | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-113 point 2; OD-AF-107) |
 | M28 | Contract, layer, ownership and composition manifests frozen | `W7/AFS_W7_21_PROMOTION_MAP_M3.md`:95-98; Carry:38 (manifest drift OK); OD-109:44 (FRZ-08: EX-L-04, EX-L-14) | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-109 point 8.4) |
 | M29 | Mandatory qualification suite green | `W7/AFS_W7_05_FOURTH_ROW_RULINGS_M3.md`:13 (FRZ-03 CLOSED); `W7/AFS_W7_05_FINAL_CERT_RUN_RESULTS_M3.md`; known reds tolerated by OD-AF-107, OD-AF-111 point 2 and OD-AF-112 point 6 | EVIDENCED WITH DECLARED RESIDUAL (OD-AF-111 point 2; OD-AF-107) |
@@ -89,17 +90,19 @@ No condition is added or removed. The 46 ids of the old map are kept (M10.A is t
 
 | Status | Count |
 |---|---|
-| EVIDENCED AT M3 | 27 |
-| EVIDENCED WITH DECLARED RESIDUAL | 17 |
-| NOT EVIDENCED AT M3 | 0 |
-| W8 SCOPE | 2 |
+| EVIDENCED AT M3 | 24 |
+| EVIDENCED WITH DECLARED RESIDUAL | 15 |
+| NOT EVIDENCED AT M3 | 4 |
+| W8 SCOPE | 3 |
 | Total | 46 |
 
-NOT EVIDENCED AT M3: none. M01, M02, M27 and PB1 moved on 2026-12-31 by OD-AF-113 (AFS-W7-22-P453); this is not ENTRY.
+NOT EVIDENCED AT M3: M08, M10.4, M10.A, M21 (first L499 check, AFS-W7-22-P454; M10.4, M10.A and M21 pending Operator decision). M01, M02, M27 and PB1 moved on 2026-12-31 by OD-AF-113 (AFS-W7-22-P453); this is not ENTRY.
 
 ## Evidence located after first issue (2026-12-31)
 
 Recorder's addendum (AFS-W7-22-P451). It updates rows M08 and M26 and the summary counts only, and rules on nothing. The first issue had M08 and M26 as `NOT EVIDENCED AT M3`. Facts were read at HEAD `65502fdd48`; `git diff --stat af686cd4 HEAD -- scripts intergrax tests` is empty.
+
+Superseded 2026-12-31 (AFS-W7-22-P454): the statuses that A1 and A2 led to (M08 and M26 `EVIDENCED AT M3`) no longer stand. M08 is `NOT EVIDENCED AT M3` (A4) and M26 is `W8 SCOPE`. The facts of A1 and A2 are kept.
 
 ### A1. M08
 
@@ -126,6 +129,8 @@ Points for the auditor (scope reading):
 - This is the pre-freeze accepted baseline. The post-freeze baseline (AFS-W8-02, OD-AF-16b; `FRZ-FRZ-13`) is still open, W8 scope.
 - Stale statements in `Q/ARCH_FREEZE_SHA_LADDER.md` (row `ACCEPTED_BASELINE_SHA`) and `AFP/AFS_W5_11_PRE_FREEZE_BASELINE_RECORD.md` carry dated correction notes in the same change.
 - Not edited (outside this item): the `FRZ-FRZ-13` annotation at `Checklist`:322 still cites `480550d8...`.
+
+Superseded 2026-12-31 (AFS-W7-22-P454): the reading in the next paragraph is not kept; the first L499 check reads the clause as the post-freeze baseline.
 
 Points for the auditor: the baseline SHA is not M3; the roadmap clause stands inside "exact-freeze-SHA enterprise audit" and says "reference for post-freeze scenario development". The map reads it as recording the accepted pre-freeze baseline, not the AFS-W8-02 one.
 
@@ -158,3 +163,24 @@ Points for the auditor:
 ### I-2 note (OD-AF-113 point 1)
 
 The seven documentation paths that `executable_identity_violations(M3, HEAD)` returns (DF-296; listed in OD-113) stay at ENTRY as a declared, explained difference. No new G2; the EBH-7 allowlist is corrected after CLOSED (DF-301); PR 2424 is closed unmerged. This supersedes the route of OD-AF-112 point 4. The note does not say that the check returns no violation.
+
+## Corrections after the first L499 check (2026-12-31)
+
+Recorder's addendum (AFS-W7-22-P454). It applies the corrections that need no Operator decision and rules on nothing. Rows changed: M06, M08, M10.4, M10.A, M21, M25d, M25e, M25f, M26, and the summary counts.
+
+### A4. M08: gate set against the contract manifest
+
+Read-only join, 2026-12-31, at `b05b56dc9f`: the `modules` list of `AFP/manifests/contract_manifest.json` joined by module path with `COMPAT_X_INVENTORY` and `COMPAT_X_R1_CLASSIFICATIONS` of `tests/qualification/compat_x/`.
+
+| Fact | Value |
+|---|---|
+| Manifest modules marked `PUBLIC_CANDIDATE` | 853 |
+| Inventory surfaces classed `PUBLIC_STABLE` (`_compat_x_inventory.py`:119-121, :145-147) | 10: 8 in 6 manifest modules (`acp_state`, `agent_run`, `agent_run_trace`, `artifact_ref`, `org_policy`, `side_effect`), 2 (`ProofReceipt`, `intergrax/proofs/receipts/contracts.py`) in a module the manifest does not list |
+| Manifest modules in the inventory only under other classes | 278, with 825 surfaces |
+| Of those surfaces, classed `VERSION_REQUIRED_BUT_MISSING` | 7; the `PUBLIC_STABLE` counters skip them (`_compat_x_versioning_gates.py`:171-175) |
+| Manifest modules not in the inventory | 569: not assessed, not shown defective |
+
+- The seven are version-field surfaces: `SerializedSuspendedOperationEnvelope.payload_schema_version`, `_LegacySuspendedExecutionOperationDescriptor.schema_version`, `ExecutionBoundCatalogToolOperationPayload.payload_schema_version`, `ExecutionDeadlineAuthoritySnapshot.schema_version`, `PersistedTraceEvent.payload_schema_version`, `AutonomyEvaluationAuditTrailEntry.contract_version`, `AutonomyEvaluationResult.contract_version` (all under `intergrax/contracts/`). The classification was read as recorded; each field was not examined.
+- The gate does not read the manifest: no file of `tests/qualification/compat_x/` names it.
+- `Q/ENTERPRISE_CONTINUOUS_ARCHITECTURE_ASSURANCE_PROTOCOL.md`:1127 defines a "public contract" (in its sections 16, 2.C and 15) as a module the manifest lists as public.
+- The gap is recorded as DF-302 in `AFP/ARCH_FREEZE_DEFERRED_FINDINGS.md`.
