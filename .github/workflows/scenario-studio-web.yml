@@ -6,10 +6,16 @@ on:
     branches: [main, development]
     paths:
       - 'applications/scenario_studio_application/web/**'
+      - 'applications/scenario_studio_application/openapi.json'
+      - 'applications/scenario_studio_application/tests/parity/web_requests.json'
+      - 'applications/scenario_studio_application/tests/e2e_host/**'
       - '.github/workflows/scenario-studio-web.yml'
   pull_request:
     paths:
       - 'applications/scenario_studio_application/web/**'
+      - 'applications/scenario_studio_application/openapi.json'
+      - 'applications/scenario_studio_application/tests/parity/web_requests.json'
+      - 'applications/scenario_studio_application/tests/e2e_host/**'
       - '.github/workflows/scenario-studio-web.yml'
 
 permissions:
@@ -22,7 +28,7 @@ concurrency:
 jobs:
   web:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: applications/scenario_studio_application/web
@@ -42,5 +48,34 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
+      # The browser specs run against a seeded host with invented data; without it they would prove nothing.
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+      - name: Install the host dependencies
+        working-directory: .
+        run: uv sync --extra dev-ci --frozen
+      - name: Start the seeded Studio host
+        working-directory: .
+        env:
+          PYTHONPATH: .:applications:agents
+        run: |
+          SFX_E2E_TOKEN="$(openssl rand -hex 24)"
+          SFX_E2E_AUTHOR_TOKEN="$(openssl rand -hex 24)"
+          echo "::add-mask::$SFX_E2E_TOKEN"
+          echo "::add-mask::$SFX_E2E_AUTHOR_TOKEN"
+          export SFX_E2E_TOKEN SFX_E2E_AUTHOR_TOKEN
+          {
+            echo "SFX_E2E_TOKEN=$SFX_E2E_TOKEN"
+            echo "SFX_E2E_AUTHOR_TOKEN=$SFX_E2E_AUTHOR_TOKEN"
+          } >> "$GITHUB_ENV"
+          nohup uv run --no-sync python -m scenario_studio_application.tests.e2e_host > "$RUNNER_TEMP/sfx-e2e-host.log" 2>&1 &
+          curl --silent --output /dev/null --retry 90 --retry-delay 2 --retry-connrefused http://127.0.0.1:8097/ \
+            || { cat "$RUNNER_TEMP/sfx-e2e-host.log"; exit 1; }
       - run: npm run e2e
+        env:
+          SFX_STUDIO_DEV_HOST: http://127.0.0.1:8097
+          SFX_E2E_WORKSPACE: workspace-a
+          SFX_E2E_SCENARIO: ref1
       - run: npm run audit

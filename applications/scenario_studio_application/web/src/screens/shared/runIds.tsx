@@ -102,7 +102,11 @@ function CandidateChoice({ scope, ids, onChange }: { scope: Scope; ids: RunIds; 
     <Load state={missions} label="the missions">
       {(found) =>
         found.length === 0 ? (
-          <p>No mission is recorded for this scenario, so there is no candidate to choose.</p>
+          <p>
+            No mission is recorded for this scenario, so there is no candidate to choose. Studio has no form for a mission
+            or a candidate yet: an IDE over MCP or the API records them (<code>sfx.store_mission</code>,{" "}
+            <code>sfx.record_iteration</code>).
+          </p>
         ) : (
           <>
             <Choice
