@@ -106,7 +106,10 @@ def classify_retry_failure(
         has_unknown_side_effect=has_unknown_side_effect
         or (obstacle is not None and obstacle.recoverability is ObstacleRecoverability.RECONCILE_BEFORE_ANY_ACTION),
     )
-    return default_execution_failure_classifier().classify(context).retry_projection
+    projection = default_execution_failure_classifier().classify(context).retry_projection
+    if projection is None:
+        raise RuntimeError("failure classifier returned no retry projection")
+    return projection
 
 
 def _exhausted_budget_dimensions() -> tuple[str, ...]:
@@ -171,7 +174,6 @@ def select_execution_recovery(
     eligibility = evaluate_execution_retry_eligibility(request)
     safe_stop = None if obstacle is None else obstacle.safe_stop
     recoverability = None if obstacle is None else obstacle.recoverability
-    stalled = progress is not None and progress.action is not ProgressAction.CONTINUE
 
     if classification.kind in _DENIALS or safe_stop in _DENIALS:
         chosen = RecoveryStrategy.STOP
@@ -182,7 +184,7 @@ def select_execution_recovery(
         chosen, why = RecoveryStrategy.STOP, "budget_exhausted: a limit is never raised"
     elif classification.has_unknown_side_effect:
         chosen, why = RecoveryStrategy.WAIT, "reconcile_first: external effect unknown"
-    elif stalled:
+    elif progress is not None and progress.action is not ProgressAction.CONTINUE:
         chosen = RecoveryStrategy.REPLAN if progress.action is ProgressAction.ALTERNATIVE else RecoveryStrategy.STOP
         why = progress.reason or "non_progress"
     elif recoverability is ObstacleRecoverability.RECONCILE_BEFORE_ANY_ACTION:

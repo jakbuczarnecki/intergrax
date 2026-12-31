@@ -102,6 +102,9 @@ class ExecutionBudgetLedger(Protocol):
     def snapshot_root_available(self) -> RunBudget:
         """Return remaining capacity at the Run root pool."""
 
+    def snapshot_reservation_remaining(self, execution_id: ExecutionId) -> RunBudget:
+        """Return remaining capacity of the reservation held by ``execution_id``."""
+
     def close_execution(self, execution_id: ExecutionId) -> None:
         """Refuse new grants and new work of an execution and its descendants (cancel, deadline)."""
 
