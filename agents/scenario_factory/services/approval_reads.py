@@ -263,6 +263,8 @@ def blueprint_decision(ports: SfxPorts, scope: SfxScope, blueprint: ScenarioBlue
 
 def _list_rejections(ports: SfxPorts, command: ListRejectionsCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
+    if command.scenario_id is not None:
+        current_problem(ports, scope, command.scenario_id)
     records = records_of(ports)
     found: list[RejectionSummary] = []
     for _, artifact_id in _blueprints(ports, scope, command.scenario_id):

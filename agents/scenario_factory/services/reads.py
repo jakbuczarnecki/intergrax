@@ -67,6 +67,7 @@ from .product import (
     PROBLEM_KIND,
     RESOLUTION_KIND,
     SPECIFICATION_KIND,
+    current_problem,
 )
 from .support import Operation, command_operation, record_result, scope_of, stored_record, view_result
 
@@ -420,6 +421,8 @@ def bound_version(binding: CollaborativeDecisionBinding, scenario_id: str | None
 
 def _list_approvals(ports: SfxPorts, command: ListApprovalsCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
+    if command.scenario_id is not None:
+        current_problem(ports, scope, command.scenario_id)
     found: list[tuple[CollaborativeDecisionBinding, str, int]] = []
     for work_item_id in work_item_ids_of(ports, scope):
         for binding in bindings_of(ports, scope, work_item_id):

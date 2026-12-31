@@ -13,7 +13,8 @@ file. The Studio owns the records, the authorization and the effects; this exten
   identity token; set `SFX_STUDIO_MCP_URL` if the Studio is not on the default address. Never write a
   token into a file. `sfx_validate`, `sfx_show` and `sfx_canonicalize` take
   `content` (the artifact as a JSON string); every other tool takes one parameter per member of its input,
-  as its schema shows. All of them also take `mode` and `level`.
+  as its schema shows. All of them also take `mode`, `level` and `workspace`. A tool with a `workspace_id` needs no
+  `workspace`; give `workspace` to a tool that has none and answers `sfx.policy.workspace_required`.
   Two answers to a normal call come from the platform and not from the Studio: `MCP_PRINCIPAL_REQUIRED` (no valid caller:
   check `SFX_STUDIO_TOKEN`) and `MCP_RESULT_BOUND_EXCEEDED` (the result is above 1 MiB and was not sent:
   read it in the Studio). After `MCP_RESULT_BOUND_EXCEEDED` a write is already stored: look before you
@@ -26,7 +27,9 @@ file. The Studio owns the records, the authorization and the effects; this exten
    verdict or digest by hand, and never claim an effect that no tool reported.
 2. Show every `sfx.error` to the user as it is (`code`, `pointer`, `message`). Do not work around it.
 3. Approval and submission are the human's acts. Never call `sfx_approve_blueprint`, `sfx_reject_blueprint`,
-   `sfx_submit_engineering`, `sfx_submit_agentic_handoff`, `sfx_certify_sandbox` or `sfx_approve_dossier_export` yourself; the user does it in the Studio.
+   `sfx_submit_engineering`, `sfx_submit_agentic_handoff`, `sfx_submit_delegated`, `sfx_store_mission`,
+   `sfx_record_qualification`, `sfx_record_iteration`, `sfx_certify_sandbox` or `sfx_approve_dossier_export` yourself;
+   the user does it in the Studio.
 4. Only the architect persona writes files, and only drafts under `.tmp/sfx/<slug>/`. Every other persona
    returns its result as text.
 5. Secrets appear only as `secret_ref` names. A pasted secret stays out of every file and call; tell the

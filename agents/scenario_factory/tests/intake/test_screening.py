@@ -124,6 +124,54 @@ def test_credential_inside_content_fails() -> None:
         assert _reasons(content) == ("SCAN_FAIL", ScreeningReason.SECRET_IN_CONTENT)
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "DB_PASS" + "WORD=changeme",
+        "Our DB is postgres://admin:" + "S3cret@db/x",
+        "pass" + "word = hunter22",
+        "api_" + "key: a1b2c3d4",
+        "Use DB_PASS" + "WORD=changeme in the test system.",
+        "see https://example.test/export?api_" + "key=abc",
+    ],
+)
+def test_a_credential_written_in_running_text_fails(text: str) -> None:
+    assert _reasons(f"first line\n{text}\n".encode()) == ("SCAN_FAIL", ScreeningReason.SECRET_IN_CONTENT)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Password: minimum 12 characters, changed every 90 days.",
+        "properties:\n  password:\n    type: string\n  api_key: string\n",
+        "Set DB_PASSWORD=${DB_PASSWORD} or DB_PASSWORD=<your value>.",
+        "if password == expected: accept",
+        "def connect(password=None, show_password=True): ...",
+        "The host is https://[your-host]/api?page=2&sort=name, write to it@example.test.",
+        "Every invoice token is counted; tokens: 1200.",
+    ],
+)
+def test_prose_and_data_models_that_only_name_a_password_pass(text: str) -> None:
+    assert _reasons(text.encode())[0] == "SCAN_PASS"
+
+
+@pytest.mark.parametrize(
+    "unit", ["SECRET=", "A_SECRET", "a.a.a.", "eyJ-", "eyJaaaaaaaaa.", "password=", "a://", "x@", "PASSWORD =\t"]
+)
+def test_the_search_for_credentials_stays_linear(unit: str) -> None:
+    from time import perf_counter
+
+    from agents.scenario_factory.intake.secrets import content_holds_secret
+
+    def seconds(size: int) -> float:
+        content = (unit * (size // len(unit))).encode()
+        started = perf_counter()
+        content_holds_secret(content)
+        return perf_counter() - started
+
+    assert seconds(1024 * 1024) < 20
+
+
 def _pdf(filters: bytes, body: bytes) -> bytes:
     return b"%PDF-1.7\n1 0 obj\n<< " + filters + b" >>\nstream\n" + body + b"\nendstream\nendobj\n"
 

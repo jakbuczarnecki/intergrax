@@ -35,6 +35,8 @@ _SHARED_FOLDERS: Final = frozenset({"agent-env", ".claude", ".cursor", ".codex"}
 #: ``outdated`` is a file of the version that an interrupted upgrade was replacing.
 FileState = Literal["installed", "outdated", "changed", "missing"]
 _STAGED_SUFFIX: Final = ".sfx-new"
+#: The first bytes of every record (``_Record.dump``).
+_RECORD_START: Final = b'{\n  "api_version": '
 
 
 @dataclass(frozen=True, slots=True)
@@ -148,10 +150,37 @@ def _read_record(target: Path) -> _Record | None:
     return record
 
 
+def _own_staged(target: Path, relative: str, content: bytes | None, record: _Record | None) -> bool:
+    """Whether the staged file beside ``relative`` was left by an interrupted write of this installer.
+
+    Such a file holds the beginning of what the installer writes, or a whole content its record names.
+    """
+    staged = target / (relative + _STAGED_SUFFIX)
+    if staged.is_symlink() or not staged.is_file() or not staged.resolve().is_relative_to(target):
+        return False
+    held = staged.read_bytes()
+    if relative == RECORD_NAME:
+        return held.startswith(_RECORD_START) or _RECORD_START.startswith(held)
+    return (content is not None and content.startswith(held)) or (
+        record is not None and record.owns(relative, _digest(held))
+    )
+
+
+def _refuse_foreign_staged(target: Path, relative: str, content: bytes, record: _Record | None) -> None:
+    staged = target / (relative + _STAGED_SUFFIX)
+    if (staged.is_symlink() or staged.exists()) and not _own_staged(target, relative, content, record):
+        raise SfxPolicyError(
+            "sfx.ide.foreign_file", f"{relative}{_STAGED_SUFFIX} exists and this extension did not write it"
+        )
+
+
 def _write(path: Path, content: bytes) -> None:
     """Replace ``path`` as a whole: an interrupted write leaves the earlier content."""
     staged = path.with_name(path.name + _STAGED_SUFFIX)
-    staged.write_bytes(content)
+    staged.unlink(missing_ok=True)
+    # Exclusive creation follows no link and never writes into a file that appeared meanwhile.
+    with staged.open("xb") as stream:
+        stream.write(content)
     os.replace(staged, path)
 
 
@@ -160,10 +189,12 @@ def install(target_name: str) -> ExtensionStatus:
     target = _target(target_name)
     payload = extension_files()
     previous = _read_record(target) if target.is_dir() else None
+    _refuse_foreign_staged(target, RECORD_NAME, b"", previous)
     writes: list[tuple[Path, bytes]] = []
     replaced: dict[str, str] = {}
     for relative, content in payload.items():
         path = _destination(target, relative)
+        _refuse_foreign_staged(target, relative, content, previous)
         current = _current_digest(path, relative)
         if current is not None and (previous is None or relative not in previous.files):
             raise SfxPolicyError("sfx.ide.foreign_file", f"{relative} exists and this extension did not write it")
@@ -237,12 +268,15 @@ def uninstall(target_name: str) -> ExtensionStatus:
     target = _target(target_name)
     record = _read_record(target)
     assert record is not None
+    payload = extension_files()
     try:
         for relative, state in found.files.items():
-            (target / (relative + _STAGED_SUFFIX)).unlink(missing_ok=True)
+            if _own_staged(target, relative, payload.get(relative), record):
+                (target / (relative + _STAGED_SUFFIX)).unlink()
             if state in ("installed", "outdated"):
                 (target / relative).unlink()
-        (target / (RECORD_NAME + _STAGED_SUFFIX)).unlink(missing_ok=True)
+        if _own_staged(target, RECORD_NAME, None, record):
+            (target / (RECORD_NAME + _STAGED_SUFFIX)).unlink()
         (target / RECORD_NAME).unlink()
         # Deepest first; a folder that holds anything else stays.
         for folder in sorted(record.directories, key=lambda item: item == "."):

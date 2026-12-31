@@ -54,7 +54,7 @@ from .errors import SfxError
 from .layer import SfxResult
 from .policy import SfxRequestContext
 from .ports import SfxPorts
-from .product import BLUEPRINT_KIND, SPECIFICATION_KIND
+from .product import BLUEPRINT_KIND, SPECIFICATION_KIND, current_problem
 from .reads import DEFAULT_PAGE, PageLimit, records_of
 from .rule_checks import (
     RuleCheck,
@@ -399,6 +399,7 @@ def unfinished_runs(ports: SfxPorts, scope: SfxScope, scenario_id: str) -> tuple
 
 def _list_runs(ports: SfxPorts, command: ListScenarioRecordsCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
+    current_problem(ports, scope, command.scenario_id)
     records = records_of(ports)
     runs = recorded_runs(records, scope, command.scenario_id)
     page, last = _page(runs, [item.run.run_id for item in runs], command.after_id, command.limit)
@@ -456,6 +457,7 @@ def _candidates(records: SfxArtifactStore, scope: SfxScope, scenario_id: str) ->
 
 def _list_candidates(ports: SfxPorts, command: ListCandidatesCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
+    current_problem(ports, scope, command.scenario_id)
     records = records_of(ports)
     found = [
         item
@@ -471,6 +473,7 @@ def _list_candidates(ports: SfxPorts, command: ListCandidatesCommand, context: S
 
 def _list_missions(ports: SfxPorts, command: ListScenarioRecordsCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
+    current_problem(ports, scope, command.scenario_id)
     records = records_of(ports)
     candidates = _candidates(records, scope, command.scenario_id)
     found: list[MissionSummary] = []
@@ -502,6 +505,7 @@ def _list_metric_declarations(
     ports: SfxPorts, command: ListMetricDeclarationsCommand, context: SfxRequestContext
 ) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
+    current_problem(ports, scope, command.scenario_id)
     records = records_of(ports)
     found: list[MetricDeclarationSummary] = []
     for artifact_id, _ in current_records(
@@ -529,6 +533,7 @@ def _list_metric_declarations(
 
 def _list_comparisons(ports: SfxPorts, command: ListComparisonsCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
+    current_problem(ports, scope, command.scenario_id)
     records = records_of(ports)
     service = CandidateComparisonService(records)
     reports = current_records(

@@ -46,9 +46,10 @@ RECORDS = (
 _TENANT_RECORDS = ("approval", "blueprint", "evaluation_report", "run_report", "run_result", "test_plan")
 
 _SECRET_VARIABLE = (
-    r"(?-i:\b[A-Z0-9_]*(?:SECRET|TOKEN(?!S)|PASSWORD|PASSWD|CREDENTIAL"
-    r"|API_KEY|ACCESS_KEY|PRIVATE_KEY|SIGNING_KEY)[A-Z0-9_]*)"
+    r"(?-i:\b[A-Z0-9_]{0,64}(?:SECRET|TOKEN(?!S)|PASSWORD|PASSWD|CREDENTIAL"
+    r"|API_KEY|ACCESS_KEY|PRIVATE_KEY|SIGNING_KEY)[A-Z0-9_]{0,64})"
 )
+_MIXED_VALUE = r"(?=[^\s\"']{0,256}[0-9])(?=[^\s\"']{0,256}[A-Za-z])[A-Za-z0-9/+=_.\-]{8,}"
 _SECRETS = tuple(
     re.compile(pattern, re.IGNORECASE)
     for pattern in (
@@ -58,10 +59,11 @@ _SECRETS = tuple(
         r"\bxox[abprs]-[A-Za-z0-9-]{10,}",
         r"\bAKIA[0-9A-Z]{16}\b",
         r"\bbearer\s+[A-Za-z0-9._\-]{20,}",
-        r"\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}",
+        # A JSON web token, found at its second part: the first part has no end a search could be bounded by.
+        r"[A-Za-z0-9_-]{8}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}",
         # An environment variable named as a secret, with a value: a line of a settings file, or a mixed value anywhere.
         rf"(?m:^)[ \t]*(?:\#[ \t]*)?(?:export[ \t]+)?{_SECRET_VARIABLE}=[ \t]*[\"']?[^\s\"'$<{{]{{4,}}",
-        rf"{_SECRET_VARIABLE}[ \t]*=[ \t]*[\"']?(?=[^\s\"']*[0-9])(?=[^\s\"']*[A-Za-z])[A-Za-z0-9/+=_.\-]{{8,}}",
+        rf"{_SECRET_VARIABLE}[ \t]*=[ \t]*[\"']?{_MIXED_VALUE}",
         r"\b(password|passwd|client_secret|api[_-]?key|access[_-]?token)\b[\"']?\s*[:=]\s*[\"']?[^\s\"',}]{4,}",
     )
 )
@@ -73,7 +75,7 @@ _ABSOLUTE_PATHS = tuple(
         r"(?<![A-Za-z0-9_.\-/])/(?:home|Users|root|tmp|var|etc|opt|srv|mnt|private|workspace)/",
     )
 )
-_URL = re.compile(r"\b[A-Za-z][A-Za-z0-9+.\-]*://([^\s\"'<>\\)\]}`,]*)")
+_URL = re.compile(r"[A-Za-z0-9+.\-]://([^\s\"'<>\\)\]}`,]*)")
 _LOCAL_HOSTS = ("localhost", "127.0.0.1", "[::1]", "json-schema.org", "example.com", "example.org", "example.net")
 _RESERVED_SUFFIXES = (".example", ".invalid", ".test", ".example.com", ".example.org", ".example.net")
 _JSON_STRING = re.compile(r'"(?:[^"\\\n]|\\.)*"')
@@ -120,14 +122,26 @@ def leak_findings(content: bytes) -> list[str]:
     return list(findings)
 
 
+def credential_format(text: str) -> bool:
+    """True when the text holds a credential format or a variable named as a secret with a value."""
+    # The last pattern also matches a named field of a data model, which only a package never holds.
+    return any(pattern.search(text) for pattern in _SECRETS[:-1])
+
+
+def url_targets(text: str) -> Iterator[tuple[str, str]]:
+    """The authority and the rest of every URL written in the text."""
+    for match in _URL.finditer(text):
+        authority = re.split(r"[/?#]", match.group(1), maxsplit=1)[0]
+        yield authority.lower(), match.group(1)[len(authority) :]
+
+
 def _text_findings(text: str) -> list[str]:
     findings: list[str] = []
     if any(pattern.search(text) for pattern in _SECRETS):
         findings.append("secret")
     if any(pattern.search(text) for pattern in _ABSOLUTE_PATHS):
         findings.append("absolute_path")
-    for match in _URL.finditer(text):
-        authority = match.group(1).split("/")[0].split("?")[0].split("#")[0].lower()
+    for authority, _ in url_targets(text):
         if "@" in authority:
             findings.append("url_credential")
             break

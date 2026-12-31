@@ -152,6 +152,49 @@ def test_an_interrupted_upgrade_is_recoverable(
     assert found.installed or list(tmp_path.iterdir()) == []
 
 
+@pytest.mark.parametrize("name", ["mcp.json", "steps/specify.md", RECORD_NAME])
+def test_a_foreign_staged_file_is_neither_overwritten_nor_removed(name: str, tmp_path: Path) -> None:
+    staged = tmp_path / f"{name}.sfx-new"
+    staged.parent.mkdir(exist_ok=True)
+    staged.write_bytes(b"mine")
+    before = tree(tmp_path)
+    with pytest.raises(SfxPolicyError) as refused:
+        install(str(tmp_path))
+    assert refused.value.code == "sfx.ide.foreign_file"
+    assert tree(tmp_path) == before
+
+    staged.unlink()
+    install(str(tmp_path))
+    staged.write_bytes(b"mine")
+    uninstall(str(tmp_path))
+    assert tree(tmp_path) == before
+
+
+def test_a_staged_link_is_not_followed(tmp_path: Path) -> None:
+    other = tmp_path / "other.txt"
+    other.write_bytes(b"mine")
+    target = tmp_path / "target"
+    target.mkdir()
+    try:
+        (target / "mcp.json.sfx-new").symlink_to(other)
+    except OSError:
+        pytest.skip("this account may not create symbolic links")
+    with pytest.raises(SfxPolicyError):
+        install(str(target))
+    assert other.read_bytes() == b"mine"
+
+
+@pytest.mark.parametrize("finish", [install, uninstall])
+def test_a_staged_file_of_an_interrupted_write_is_replaced_or_removed(
+    finish: Callable[[str], object], tmp_path: Path
+) -> None:
+    install(str(tmp_path))
+    (tmp_path / "mcp.json.sfx-new").write_bytes(extension_files()["mcp.json"][:20])
+    (tmp_path / f"{RECORD_NAME}.sfx-new").write_bytes((tmp_path / RECORD_NAME).read_bytes()[:40])
+    finish(str(tmp_path))
+    assert not list(tmp_path.rglob("*.sfx-new"))
+
+
 def _install_with_a_retired_file(target: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     current = extension_files()
     monkeypatch.setattr(installer, "extension_files", lambda: {**current, "steps/retired.md": b"older\n"})

@@ -50,7 +50,7 @@ def test_a_door_only_transports_to_the_one_service(operation_id: str) -> None:
     content = encode(sample(operation_id, "STUDIO"))
 
     over_api = via_api(layer, operation_id, content, principal())
-    over_mcp = via_mcp(layer, operation_id, content, principal())
+    over_mcp = via_mcp(layer, operation_id, content, principal(), recorded=True)
 
     (api_id, api_bytes, api_context), (mcp_id, mcp_bytes, mcp_context) = layer.calls
     assert api_id == mcp_id == operation_id

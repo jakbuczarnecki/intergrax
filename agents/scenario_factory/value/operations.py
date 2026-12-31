@@ -9,6 +9,7 @@ handlers to one authenticated request; scope and author never come from a payloa
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from datetime import datetime
 from typing import Final
 
 from ..canonical import parse_json_strict
@@ -75,12 +76,12 @@ def _handler[RecordT: (ValueRequest, HandoffRequest)](
 
 
 def value_handlers(
-    service: ScenarioValueService, *, scope: SfxScope, principal: PrincipalRef
+    service: ScenarioValueService, *, scope: SfxScope, principal: PrincipalRef, clock: Callable[[], datetime]
 ) -> Mapping[str, OperationHandler]:
     """Handlers of one authenticated request."""
 
     def estimate(payload: ValueRequest) -> SfxResult:
-        outcome = service.estimate(scope, payload, created_by=principal)
+        outcome = service.estimate(scope, payload, created_by=principal, created_at=clock())
         if outcome.report is None:
             raise SfxError("sfx.value.no_estimate", "; ".join(outcome.reasons))
         return SfxResult(

@@ -146,6 +146,9 @@ def test_an_opening_interrupted_after_the_work_item_is_finished_by_its_author(
     caller.refused("sfx.open_scenario", _open_body())
 
     assert caller.ok("sfx.open_scenario", _open_body())["record"]["work_item_id"] == "work-item-ref1"
+    # A repeat after success gives the same answer; another statement is another scenario.
+    assert caller.ok("sfx.open_scenario", _open_body())["record"]["work_item_id"] == "work-item-ref1"
+    caller.refused("sfx.open_scenario", _open_body() | {"title": "Another title"})
     # The work item now holds records, so it opens no second scenario.
     caller.refused("sfx.open_scenario", _open_body() | {"scenario_id": "ref2"})
 

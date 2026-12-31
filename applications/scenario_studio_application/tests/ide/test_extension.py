@@ -4,15 +4,20 @@
 
 from __future__ import annotations
 
+import inspect
 import json
 import re
+from functools import partial
 from pathlib import Path
+from typing import Any
 
 import pytest
 from agents.scenario_factory.cli.main import main
 from agents.scenario_factory.contracts import BusinessProblemStatement
+from agents.scenario_factory.services import operations
 from agents.scenario_factory.services.operations import SERVICE_CATALOG, build_service_layer
 from agents.scenario_factory.services.ports import SfxPorts
+from agents.scenario_factory.services.support import human_approver
 
 from scenario_studio_application.ide import extension_files
 from scenario_studio_application.mcp.server import tool_name
@@ -55,6 +60,34 @@ def test_every_named_tool_and_command_exists_in_the_catalog() -> None:
     text = b"\n".join(extension_files().values()).decode("utf-8")
     assert set(re.findall(r"\bsfx_[a-z_]+\b", text)) <= set(TOOLS)
     assert set(re.findall(r"`sfx ([a-z_]+)", text)) <= {"validate", "show", "canonicalize"}
+
+
+def _asks_for_a_human(function: Any, seen: set[str] | None = None) -> bool:
+    """Whether the handler, or a function of the services it calls, requires a human approver."""
+    seen = set() if seen is None else seen
+    function = inspect.unwrap(function.func if isinstance(function, partial) else function)
+    for name in function.__code__.co_names:
+        if name == human_approver.__name__:
+            return True
+        called = function.__globals__.get(name)
+        if (
+            inspect.isfunction(called)
+            and called.__module__.startswith("agents.scenario_factory.services")
+            and called.__qualname__ not in seen
+        ):
+            seen.add(called.__qualname__)
+            if _asks_for_a_human(called, seen):
+                return True
+    return False
+
+
+def test_the_guide_names_every_act_that_is_the_humans() -> None:
+    declared = operations._OPERATIONS  # pyright: ignore[reportPrivateUsage]
+    human = {tool_name(item.descriptor.operation_id) for item in declared if _asks_for_a_human(item.handle)}
+    rule = extension_files()["SESSION_GUIDE.md"].decode("utf-8").split("Never call ")[1].split("yourself")[0]
+
+    assert len(human) > 5
+    assert set(re.findall(r"`(sfx_[a-z_]+)`", rule)) == human
 
 
 def test_the_client_configuration_holds_no_secret() -> None:

@@ -11,7 +11,7 @@ import asyncio
 import inspect
 import json
 from collections.abc import Awaitable, Callable
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, Final, cast
 
 from agents.scenario_factory.services import SFX_API_VERSION, OperationCatalog, SfxError, SfxServiceLayer
 from agents.scenario_factory.services.operations import COMMAND_TYPES
@@ -60,7 +60,7 @@ async def _invoke(
     layer: SfxServiceLayer,
     operation_id: str,
     harness_auth: HarnessAuthState,
-    content: bytes,
+    content: bytes | None,
     *,
     host_tenant_id: str,
     mode: str,
@@ -75,35 +75,65 @@ async def _invoke(
         context = request_context(
             principal, door="MCP", host_tenant_id=host_tenant_id, mode=mode, level=level, workspace=workspace
         )
+        if content is None:
+            raise SfxError(
+                "sfx.validation.failed",
+                "an artifact tool takes the operation input as text in the one argument content",
+                pointer="/content",
+            )
         return await asyncio.to_thread(invoke, layer, operation_id, content, context)
     except SfxError as error:
         return error_body(error)
 
 
+#: What a call that names no request context means, as on the API.
+_CONTEXT_DEFAULTS: Final[dict[str, object]] = {"mode": "MANUAL", "level": None, "workspace": None}
+
+
 def _artifact_tool(
     layer: SfxServiceLayer, operation_id: str, harness_auth: HarnessAuthState, host_tenant_id: str
 ) -> McpTool:
-    async def call(
-        content: str, mode: str = "MANUAL", level: str | None = None, workspace: str | None = None
-    ) -> dict[str, object]:
+    """One tool for a whole artifact: ``content`` reaches the strict parser of the service layer as sent."""
+
+    async def call(**arguments: Any) -> dict[str, object]:
+        from scenario_studio_application.mcp.unknown_members import unknown_members
+
+        arguments = {**_CONTEXT_DEFAULTS, **arguments}
+        content = arguments.get("content", MISSING)
         return await _invoke(
             layer,
             operation_id,
             harness_auth,
-            content.encode("utf-8"),
+            # A lone surrogate is refused by the parser.
+            content.encode("utf-8", "surrogatepass") if isinstance(content, str) and not unknown_members() else None,
             host_tenant_id=host_tenant_id,
-            mode=mode,
-            level=level,
-            workspace=workspace,
+            mode=arguments["mode"],
+            level=arguments["level"],
+            workspace=arguments["workspace"],
         )
 
-    call.__name__ = tool_name(operation_id)
-    call.__doc__ = f"{operation_id}: content is the operation input as a JSON object."
-    return call
+    doc = f"{operation_id}: content is the operation input as a JSON object."
+    return _described(
+        call, operation_id, doc, [_parameter("content", _published(str), MISSING), *_context_parameters()]
+    )
 
 
 def _parameter(name: str, annotation: Any, default: object) -> inspect.Parameter:
     return inspect.Parameter(name, inspect.Parameter.KEYWORD_ONLY, default=default, annotation=annotation)
+
+
+def _context_parameters() -> list[inspect.Parameter]:
+    """The request context is checked by ``request_context``, as the API parameters are."""
+    types = {"mode": str, "level": str | None, "workspace": str | None}
+    return [_parameter(name, _published(types[name]), default) for name, default in _CONTEXT_DEFAULTS.items()]
+
+
+def _described(call: McpTool, operation_id: str, doc: str, parameters: list[inspect.Parameter]) -> McpTool:
+    call.__name__ = tool_name(operation_id)
+    call.__doc__ = doc
+    call.__signature__ = inspect.Signature(parameters, return_annotation=dict[str, object])  # type: ignore[attr-defined]
+    call.__annotations__ = {item.name: item.annotation for item in parameters} | {"return": dict[str, object]}
+    return call
 
 
 def _published(annotation: Any) -> Any:
@@ -127,10 +157,9 @@ def _command_tool(
     async def call(**arguments: Any) -> dict[str, object]:
         from scenario_studio_application.mcp.unknown_members import unknown_members
 
-        supplied = {name: value for name, value in arguments.items() if value is not MISSING}
-        mode = supplied.pop("mode", "MANUAL")
-        level = supplied.pop("level", None)
-        workspace = supplied.pop("workspace", None)
+        given = {**_CONTEXT_DEFAULTS, **arguments}
+        supplied = {name: value for name, value in given.items() if value is not MISSING}
+        mode, level, workspace = supplied.pop("mode"), supplied.pop("level"), supplied.pop("workspace")
         # A lone surrogate reaches the strict parser and is refused there.
         content = json.dumps({**supplied, **unknown_members()}, ensure_ascii=False, separators=(",", ":")).encode(
             "utf-8", "surrogatepass"
@@ -150,17 +179,9 @@ def _command_tool(
         _parameter(name, _published(field.rebuild_annotation()), MISSING)
         for name, field in command.model_fields.items()
     ]
-    parameters += [
-        _parameter("mode", str, "MANUAL"),
-        _parameter("level", str | None, None),
-        _parameter("workspace", str | None, None),
-    ]
     required = ", ".join(name for name, field in command.model_fields.items() if field.is_required())
-    call.__name__ = tool_name(operation_id)
-    call.__doc__ = f"{operation_id} ({command.__name__}). Required members: {required}."
-    call.__signature__ = inspect.Signature(parameters, return_annotation=dict[str, object])  # type: ignore[attr-defined]
-    call.__annotations__ = {item.name: item.annotation for item in parameters} | {"return": dict[str, object]}
-    return call
+    doc = f"{operation_id} ({command.__name__}). Required members: {required}."
+    return _described(call, operation_id, doc, [*parameters, *_context_parameters()])
 
 
 def sfx_mcp_tools(layer: SfxServiceLayer, harness_auth: HarnessAuthState, *, host_tenant_id: str) -> dict[str, McpTool]:
@@ -188,6 +209,7 @@ def build_sfx_mcp_server(
     from intergrax.applications._shared.mcp_identity_mode import McpIdentityMode
     from intergrax.applications._shared.mcp_server_engine import McpServerCompositionDeps
 
+    from scenario_studio_application.mcp.published_schemas import publish_schemas
     from scenario_studio_application.mcp.unknown_members import hand_over_unknown_members
 
     tools = sfx_mcp_tools(layer, harness_auth, host_tenant_id=host_tenant_id)
@@ -202,6 +224,8 @@ def build_sfx_mcp_server(
             harness_auth=harness_auth,
         ),
     )
-    commands = [tool_name(item.operation_id) for item in layer.catalog.operations if item.operation_id in COMMAND_TYPES]
-    hand_over_unknown_members(server, {name: frozenset(inspect.signature(tools[name]).parameters) for name in commands})
+    hand_over_unknown_members(
+        server, {name: frozenset(inspect.signature(tool).parameters) for name, tool in tools.items()}
+    )
+    publish_schemas(server, {tool_name(item.operation_id): item.operation_id for item in layer.catalog.operations})
     return server

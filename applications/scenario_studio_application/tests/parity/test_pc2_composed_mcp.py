@@ -109,6 +109,79 @@ async def test_an_unknown_member_passes_the_platform_call_limit(monkeypatch: pyt
     assert body["sfx.error"]["code"] == "sfx.validation.failed", body
 
 
+_INVALID = "sfx.policy.context_invalid"
+#: A text that names no mode or level has its own code; every other value here is not even a text.
+_CONTEXT_REFUSAL = {
+    str({"mode": "NO_SUCH_MODE"}): "sfx.policy.mode_unknown",
+    str({"level": "L9"}): "sfx.policy.level_unknown",
+}
+_WRONG_CONTEXT: list[dict[str, Any]] = [
+    {"mode": 5},
+    {"mode": {"a": 1}},
+    {"mode": None},
+    {"mode": "NO_SUCH_MODE"},
+    {"level": 7},
+    {"level": ["L0"]},
+    {"level": "L9"},
+    {"workspace": 3},
+    {"workspace": {"id": WORKSPACE}},
+]
+
+
+@pytest.mark.parametrize("operation_id", ["sfx.validate", "sfx.open_scenario"])
+async def test_a_wrong_request_context_is_refused_in_the_sfx_form(
+    operation_id: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    require_fastmcp()
+    monkeypatch.setattr(_PRINCIPAL, lambda **_: principal())
+    monkeypatch.setattr(_GATE, lambda **_: principal())
+    layer = build_service_layer(SfxPorts(memberships=members()))
+    valid = _arguments(operation_id, encode(sample(operation_id, "MCP")))
+
+    bodies = await _call_all(layer, [(operation_id, {**valid, **wrong}) for wrong in _WRONG_CONTEXT])
+
+    assert [body["sfx.error"]["code"] for body in bodies] == [
+        _CONTEXT_REFUSAL.get(str(wrong), _INVALID) for wrong in _WRONG_CONTEXT
+    ]
+
+
+async def test_an_artifact_tool_refuses_every_wrong_argument_in_the_sfx_form(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    require_fastmcp()
+    monkeypatch.setattr(_PRINCIPAL, lambda **_: principal())
+    monkeypatch.setattr(_GATE, lambda **_: principal())
+    content = encode(sample("sfx.validate", "MCP")).decode()
+    marker = "value-of-the-caller"
+    wrong: list[dict[str, Any]] = [
+        {},
+        {"content": {"held": marker}},
+        {"content": [marker]},
+        {"content": 5},
+        {"content": None},
+        {"content": content, "zz_unknown": marker},
+    ]
+    calls = [(name, arguments) for name in ("sfx.validate", "sfx.show", "sfx.canonicalize") for arguments in wrong]
+
+    bodies = await _call_all(build_service_layer(SfxPorts()), calls)
+
+    for (name, arguments), body in zip(calls, bodies, strict=True):
+        assert body["sfx.error"]["code"] == "sfx.validation.failed", (name, arguments, body)
+        assert body["sfx.error"]["pointer"] == "/content"
+        assert marker not in json.dumps(body)
+    assert marker not in caplog.text
+
+
+async def test_a_wrong_argument_does_not_pass_the_caller_check() -> None:
+    calls: list[tuple[str, dict[str, Any]]] = [
+        ("sfx.validate", {"content": 5}),
+        ("sfx.validate", {}),
+        ("sfx.open_scenario", {"mode": 5}),
+    ]
+    for body in await _call_all(build_service_layer(SfxPorts()), calls):
+        assert body["wire_error"].startswith("MCP_PRINCIPAL_REQUIRED"), body
+
+
 async def test_an_unauthenticated_call_gets_the_platform_refusal() -> None:
     """Accepted deviation OD-SFX-27: the platform gate answers before the SFX tool runs."""
     require_fastmcp()

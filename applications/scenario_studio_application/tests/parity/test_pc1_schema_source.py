@@ -6,18 +6,30 @@ from __future__ import annotations
 
 import inspect
 import json
+import re
+from typing import Any
 
 import pytest
 from agents.scenario_factory.services.operations import COMMAND_TYPES, SERVICE_CATALOG, build_service_layer
 from agents.scenario_factory.services.ports import SfxPorts
+from intergrax.contracts.mcp_server_definition import compute_mcp_exposure_schema_fingerprint
 
-from scenario_studio_application.mcp.server import sfx_mcp_tools, tool_name
+from scenario_studio_application.mcp.server import (
+    build_sfx_mcp_definition,
+    build_sfx_mcp_server,
+    sfx_mcp_tools,
+    tool_name,
+)
 from scenario_studio_application.serving.api_v1 import route_path
 from scenario_studio_application.serving.openapi_export import SNAPSHOT_PATH
+from scenario_studio_application.tests.parity.doors import require_fastmcp
 from scenario_studio_application.tests.support import harness_auth
 
 pytestmark = pytest.mark.unit
 
+_CONTEXT = {"mode", "level", "workspace"}
+#: The exposed MCP tool set. A change here is a change of the API version's operation map (PC-6).
+_EXPOSURE_FINGERPRINT = "sha256:84d5cc8d8ca69742f8de7d9ce27334538e5aa94e8396c6be9ed554d890330821"
 _ARTIFACT_OPERATIONS = sorted({item.operation_id for item in SERVICE_CATALOG.operations} - set(COMMAND_TYPES))
 
 
@@ -57,3 +69,82 @@ def test_an_mcp_tool_schema_names_the_command_members(operation_id: str) -> None
 
     parameters = set(inspect.signature(tool).parameters)
     assert parameters == set(COMMAND_TYPES[operation_id].model_fields) | {"mode", "level", "workspace"}
+
+
+def _referenced(schema: Any) -> Any:
+    """``schema`` with every component reference written the way an MCP schema writes it."""
+    return json.loads(json.dumps(schema).replace("#/components/schemas/", "#/$defs/"))
+
+
+def _definitions(schema: Any) -> dict[str, Any]:
+    components = _referenced(_snapshot()["components"]["schemas"])
+    found: dict[str, Any] = {}
+    waiting = [schema]
+    while waiting:
+        for name in re.findall(r'"#/\$defs/([^"]+)"', json.dumps(waiting.pop())):
+            if name not in found:
+                found[name] = components[name]
+                waiting.append(components[name])
+    return found
+
+
+@pytest.mark.parametrize("operation_id", [item.operation_id for item in SERVICE_CATALOG.operations])
+def test_an_mcp_output_schema_is_the_one_of_the_committed_document(operation_id: str) -> None:
+    require_fastmcp()
+    from scenario_studio_application.mcp.published_schemas import output_schema
+
+    responses = _snapshot()["paths"][route_path(operation_id)]["post"]["responses"]
+    result, refusal = (
+        _referenced(responses[status]["content"]["application/json"]["schema"]) for status in ("200", "422")
+    )
+    published = output_schema(operation_id)
+
+    assert published["type"] == "object"
+    assert published["anyOf"] == [result, refusal]
+    assert published["$defs"] == _definitions(published["anyOf"])
+
+
+@pytest.mark.parametrize("operation_id", sorted(COMMAND_TYPES))
+def test_an_mcp_input_schema_is_the_one_of_the_committed_document(operation_id: str) -> None:
+    require_fastmcp()
+    from scenario_studio_application.mcp.published_schemas import input_schema
+
+    body = _referenced(_body_schema(operation_id))
+    if "$ref" in body:
+        body = _referenced(_snapshot()["components"]["schemas"][body["$ref"].rsplit("/", 1)[1]])
+    published = dict(input_schema(operation_id))
+    definitions = published.pop("$defs", {})
+    members = {name: value for name, value in published["properties"].items() if name not in _CONTEXT}
+
+    assert set(published["properties"]) - set(members) == _CONTEXT
+    assert {**published, "properties": members} == body
+    assert definitions == _definitions(body)
+
+
+async def test_an_mcp_client_reads_the_generated_schemas() -> None:
+    fastmcp = require_fastmcp()
+    from fastmcp.utilities.json_schema import dereference_refs
+
+    from scenario_studio_application.mcp.published_schemas import input_schema, output_schema
+
+    server = build_sfx_mcp_server(
+        layer=build_service_layer(SfxPorts()),
+        harness_auth=harness_auth(),
+        host_tenant_id="tenant-a",
+        host_execution=object(),  # type: ignore[arg-type]
+        registry=object(),  # type: ignore[arg-type]
+    )
+    async with fastmcp.Client(server) as client:
+        listed = {tool.name: tool for tool in await client.list_tools()}
+
+    assert set(listed) == {tool_name(item.operation_id) for item in SERVICE_CATALOG.operations}
+    for item in SERVICE_CATALOG.operations:
+        tool = listed[tool_name(item.operation_id)]
+        assert tool.inputSchema == dereference_refs(input_schema(item.operation_id)), item.operation_id
+        assert tool.outputSchema == dereference_refs(output_schema(item.operation_id)), item.operation_id
+
+
+def test_the_mcp_exposure_is_pinned() -> None:
+    fingerprint = compute_mcp_exposure_schema_fingerprint(build_sfx_mcp_definition(SERVICE_CATALOG))
+
+    assert fingerprint == _EXPOSURE_FINGERPRINT

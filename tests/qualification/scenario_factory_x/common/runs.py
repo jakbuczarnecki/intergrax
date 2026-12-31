@@ -231,7 +231,7 @@ def reference_flow_main(
             write=plain_writer,
         )
     found = missing_preconditions(repo_root, records=records, decisions=decisions, base_url=args.base_url)
-    found += [f"input --{n.replace('_', '-')}" for n in ("run_id", "base_url") if not getattr(args, n)]
+    found += [f"input --{n.replace('_', '-')}" for n in ("run_id", "base_url") if not vars(args)[n]]
     if found:
         print(json.dumps({"runner": runner_id, "status": "REFUSED", "result": "INSUFFICIENT_EVIDENCE",
                           "missing": found}, indent=1))  # fmt: skip

@@ -487,6 +487,9 @@ def _autonomy_world(operation_id: str) -> Callable[[Path], World]:
                 return _data(GrantQuery.sealed(**address))
             if operation_id == "sfx.autonomy_revoke":
                 return _data(GrantRevocation.sealed(**address, reason="stop"))
+            if operation_id == "sfx.mission_resume":
+                # Only a paused mission reaches the check of its grant.
+                invoke("sfx.mission_pause", _data(command))
             return _data(command)
 
         records = case.backend.records
@@ -955,7 +958,7 @@ WORLDS: dict[str, Callable[[Path], World]] = {
     "sfx.resume_session": _session_world(_saved),
     "sfx.show_job": _job_world(_submitted),
     "sfx.list_scenarios": _studio_world(_seed_listing({})),
-    "sfx.list_approvals": _studio_world(_seed_listing({})),
+    "sfx.list_approvals": _studio_world(_seed_listing(_named({}))),
     "sfx.list_rejections": _studio_world(_seed_listing({})),
     "sfx.list_pending_approvals": _studio_world(_seed_pending),
     "sfx.read_approval_package": _studio_world(_seed_listing(_named({"version": 1}))),

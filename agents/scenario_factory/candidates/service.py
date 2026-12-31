@@ -33,7 +33,7 @@ from .contracts import (
     MetricRule,
 )
 from .errors import CandidateDeclarationError, CandidateInputError
-from .evidence import evaluation_recorded, read_mission_evidence, require_locked
+from .evidence import MissionEvidence, evaluation_recorded, read_mission_evidence, require_locked
 from .selection import AssessedCandidate, assess, select_champion
 
 _BEFORE_RUN_PHASES = frozenset({"PLAN", "HANDOFF_PENDING"})
@@ -61,6 +61,20 @@ class ComparisonRequest:
 class ComparisonOutcome:
     comparison: CandidateComparison
     report: CandidateComparisonReport
+
+
+def _require_comparable(declaration: MetricDeclaration, evidence: MissionEvidence) -> None:
+    """The champion is open, and the metrics were declared for this goal before any evaluation."""
+    mission = evidence.mission
+    if mission.lifecycle_phase in ("CHAMPION_FROZEN", "CLOSED"):
+        raise CandidateInputError("sfx.candidates.champion_frozen", "the champion of this mission is final")
+    if (declaration.goal_digest, declaration.acceptance_suite_digest) != require_locked(mission):
+        raise CandidateDeclarationError("sfx.candidates.declaration_stale", "goal or suite changed since")
+    for item in evidence.candidates:
+        if item.report is not None and item.report.created_at < declaration.created_at:
+            raise CandidateDeclarationError(
+                "sfx.candidates.declaration_late", "metrics were declared after an evaluation"
+            )
 
 
 class CandidateComparisonService:
@@ -149,15 +163,14 @@ class CandidateComparisonService:
             work_item_id=request.work_item_id,
         )
         mission = evidence.mission
-        if mission.lifecycle_phase in ("CHAMPION_FROZEN", "CLOSED"):
-            raise CandidateInputError("sfx.candidates.champion_frozen", "the champion of this mission is final")
-        if (declaration.goal_digest, declaration.acceptance_suite_digest) != require_locked(mission):
-            raise CandidateDeclarationError("sfx.candidates.declaration_stale", "goal or suite changed since")
-        for item in evidence.candidates:
-            if item.report is not None and item.report.created_at < declaration.created_at:
-                raise CandidateDeclarationError(
-                    "sfx.candidates.declaration_late", "metrics were declared after an evaluation"
-                )
+        try:
+            _require_comparable(declaration, evidence)
+        except (CandidateDeclarationError, CandidateInputError):
+            # The mission moved on after this very comparison was stored: its answer is still the answer.
+            recorded = self._recorded(scope, request, declaration)
+            if recorded is None:
+                raise
+            return recorded
 
         assessed: dict[str, AssessedCandidate] = {}
         refs: dict[str, str] = {}
@@ -256,6 +269,21 @@ class CandidateComparisonService:
         if comparison is None or report is None:
             return None
         return ComparisonOutcome(comparison=comparison, report=report)
+
+    def _recorded(
+        self, scope: SfxScope, request: ComparisonRequest, declaration: MetricDeclaration
+    ) -> ComparisonOutcome | None:
+        """The stored outcome of the same request by the same person; anything else is not a repeat."""
+        outcome = self.comparison(scope, request.scenario_id, request.mission_id, request.comparison_id)
+        if outcome is None:
+            return None
+        report = outcome.report
+        same = (report.declaration_ref, report.created_by, report.work_item_id) == (
+            declaration.artifact_ref(),
+            request.compared_by,
+            request.work_item_id,
+        )
+        return outcome if same else None
 
     def _declaration(self, scope: SfxScope, request: ComparisonRequest) -> MetricDeclaration:
         artifact_id = _artifact_id(request.scenario_id, METRIC_DECLARATION_KIND, request.mission_id)

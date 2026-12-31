@@ -97,6 +97,14 @@ def test_a_repeated_clone_finishes_the_interrupted_one(monkeypatch: pytest.Monke
     assert cloned.lineage.problem_ref == cloned.problem.artifact_ref()
 
 
+def test_the_same_clone_again_returns_the_stored_one() -> None:
+    world = listed_world()
+    first = clone(world)
+
+    assert clone(world) == first
+    assert LifecycleStore(world.records).history(SCOPE, "ref1-copy") == (first.lifecycle,)
+
+
 def interrupted_before_the_problem(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
     """Test double of a process that dies after the work item is created."""
     append = SfxArtifactStore.append

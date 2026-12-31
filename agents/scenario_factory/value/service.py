@@ -9,6 +9,7 @@ a technical success alone never does.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, Protocol
 
 from ..canonical import canonical_json_bytes, parse_json_strict
@@ -88,8 +89,10 @@ class ScenarioValueService:
         self._records = records
         self._measurements = measurements
 
-    def estimate(self, scope: SfxScope, request: ValueRequest, *, created_by: PrincipalRef) -> ValueOutcome:
-        """Record CON-10, or record nothing and say why.
+    def estimate(
+        self, scope: SfxScope, request: ValueRequest, *, created_by: PrincipalRef, created_at: datetime
+    ) -> ValueOutcome:
+        """Record CON-10, or record nothing and say why; ``created_at`` is the time of the server.
 
         The same person with the same inputs again gets the report already stored.
         """
@@ -112,7 +115,7 @@ class ScenarioValueService:
             scenario_id=request.scenario_id,
             artifact_id=artifact_id,
             version=self._records.current_version_number(scope, artifact_id) + 1,
-            created_at=request.requested_at,
+            created_at=created_at.isoformat(),
             created_by=created_by,
             run_report_refs=tuple(run.run_report_ref for run in request.runs),
             currency=currency,

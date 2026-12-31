@@ -1,11 +1,11 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""One answer to an unknown command member on every door.
+"""One answer to an unknown member on every door.
 
 FastMCP compares the named arguments with the published parameters before the tool runs and answers
 an unknown one in its own words. Here such members are taken out of the call and handed to the SFX
-tool, which adds them to the command again. The call still passes every platform gate, and the service
-layer refuses it as it does on the API.
+tool: a command tool adds them to the command again, an artifact tool refuses them. The call still
+passes every platform gate, and a command is refused by the service layer as it is on the API.
 """
 
 from __future__ import annotations
@@ -51,5 +51,5 @@ class _UnknownMembers(Middleware):
 
 
 def hand_over_unknown_members(server: FastMCP, parameters: Mapping[str, frozenset[str]]) -> None:
-    """``parameters`` names the published parameters of every command tool."""
+    """``parameters`` names the published parameters of every SFX tool."""
     server.add_middleware(_UnknownMembers(parameters))

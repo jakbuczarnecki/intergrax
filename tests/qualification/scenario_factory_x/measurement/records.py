@@ -150,7 +150,7 @@ class ScenarioRecords:
         return [record for record in self.records if type(record) is record_type]
 
     def require_scenario(self, scenario_id: str) -> None:
-        foreign = {r.scenario_id for r in self.records if getattr(r, "scenario_id", scenario_id) != scenario_id}
+        foreign = {r.scenario_id for r in self.records if vars(r).get("scenario_id", scenario_id) != scenario_id}
         if foreign:
             raise MeasurementRefused("records of another scenario are present")
 

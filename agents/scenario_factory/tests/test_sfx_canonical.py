@@ -120,6 +120,12 @@ def test_values_without_canonical_form_are_rejected(value: object) -> None:
         canonical_json_bytes({"v": value})
 
 
+def test_the_strict_parser_refuses_a_document_nested_too_deeply() -> None:
+    with pytest.raises(CanonicalizationError) as refused:
+        parse_json_strict("[" * 200_000 + "]" * 200_000)
+    assert refused.value.code == "sfx.canonical.invalid_json"
+
+
 @pytest.mark.parametrize("text", ['{"a":1,"a":2}', '{"a":NaN}', '{"a":Infinity}', '{"a":-Infinity}', "{"])
 def test_strict_parser_rejects(text: str) -> None:
     with pytest.raises(CanonicalizationError):

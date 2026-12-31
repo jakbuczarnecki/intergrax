@@ -48,7 +48,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "qualify":
         found = missing(REPO_ROOT, base_url=args.base_url)
-        found += [f"input --{n.replace('_', '-')}" for n in ("run_id", "base_url") if not getattr(args, n)]
+        found += [f"input --{n.replace('_', '-')}" for n in ("run_id", "base_url") if not vars(args)[n]]
         if found:
             return refuse("SFS-W2-12", found)
         dataset = build_dataset()

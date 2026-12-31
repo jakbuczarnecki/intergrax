@@ -16,11 +16,13 @@ import pytest
 
 from agents.scenario_factory.candidates import (
     CandidateDeclarationError,
+    CandidateInputError,
     CandidateMismatchError,
     MetricRule,
 )
 from agents.scenario_factory.contracts.base import SfxRecord
 from agents.scenario_factory.persistence import (
+    MissionRecord,
     MissionStore,
     SfxArtifactStore,
     SfxConflict,
@@ -218,6 +220,34 @@ def test_the_same_comparison_again_returns_the_stored_one(tmp_path: Path) -> Non
     assert again == first
     history = world.missions.mission_history(s.SCOPE, s.SCENARIO, s.MISSION_ID)
     assert [item.champion_candidate_id for item in history] == [None, "candidate-1"]
+
+
+@pytest.mark.parametrize(
+    ("overrides", "refused"),
+    [({}, False), ({"compared_by": s.PRINCIPAL.model_copy(update={"principal_id": "someone-else"})}, True)],
+)
+def test_a_comparison_repeated_after_the_champion_is_final_returns_the_stored_one(
+    tmp_path: Path, overrides: dict[str, object], refused: bool
+) -> None:
+    world = _with_champion(tmp_path)
+    first = world.service.comparison(s.SCOPE, s.SCENARIO, s.MISSION_ID, "cmp-1")
+    frozen = world.mission().model_dump(mode="json", exclude={"canonical_digest"}) | {
+        "lifecycle_phase": "CHAMPION_FROZEN"
+    }
+    world.missions.append_mission(
+        s.SCOPE,
+        MissionRecord.sealed(**frozen),
+        work_item_id=world.work_item_id,
+        expected_version=world.missions.mission_version(s.SCOPE, s.SCENARIO, s.MISSION_ID),
+    )
+
+    if refused:
+        with pytest.raises(CandidateInputError, match="champion_frozen"):
+            world.service.compare(s.SCOPE, world.request("cmp-1", **overrides))
+    else:
+        assert world.service.compare(s.SCOPE, world.request("cmp-1", **overrides)) == first
+    with pytest.raises(CandidateInputError, match="champion_frozen"):
+        world.compare("cmp-2")
 
 
 def test_a_comparison_id_used_for_other_candidates_is_a_conflict(tmp_path: Path) -> None:

@@ -5,6 +5,10 @@
 Content is also read the way a consumer would read it: backslash escapes (JSON, YAML, source
 code, PDF literal strings), HTML/XML references, percent encoding, decoded JSON strings and
 member names, and two-byte text with its zero bytes removed.
+
+The formats an exported package may not hold are refused here too, so nothing is accepted that
+a later export has to refuse. A password written in plain words ("the password is blue") has no
+form a program can recognise; the author stays responsible for it.
 """
 
 from __future__ import annotations
@@ -13,11 +17,12 @@ import html
 import json
 import re
 from collections.abc import Iterator
-from urllib.parse import unquote
+from urllib.parse import parse_qsl, unquote
 
 from intergrax.core.security.secret_safety import (
     SecretSafetyValidationError,
     SecretSafeValidationPolicy,
+    is_secret_like_key,
     is_secret_shaped_string,
     validate_secret_safe_url,
 )
@@ -41,6 +46,13 @@ _URL_POLICY = SecretSafeValidationPolicy(
 _CHUNK_CHARS = 64 * 1024
 _OVERLAP_CHARS = 4 * 1024
 _DECODE_ROUNDS = 3
+# "password = hunter2", "api_key: a1b2c3". After a colon a plain word is a type or a description, not a value.
+_NAMED_VALUE = re.compile(
+    r"(?<![A-Za-z0-9])(?:password|passwd|pwd|client_secret|api[_-]?key|access[_-]?token|secret[_-]?key)\b[\"']?[ \t]*"
+    r"(?:=[ \t]*[\"']?(?!(?:true|false|none|null)\b)[^\s\"',;}=$<{(]{4,}"
+    r"|:[ \t]*[\"']?(?=[^\s\"',;}]{0,256}[0-9])(?=[^\s\"',;}]{0,256}[A-Za-z])[^\s\"',;}$<{(]{6,})",
+    re.IGNORECASE,
+)
 _ESCAPE = re.compile(
     r"\\(?:u([0-9a-fA-F]{4})|U([0-9a-fA-F]{8})|x([0-9a-fA-F]{2})|([0-7]{3})|(\r?\n[ \t]*)|([nrtbf])|([^0-9A-Za-z\r\n]))"
 )
@@ -49,13 +61,38 @@ _ESCAPE = re.compile(
 def holds_secret_value(value: str, *, field_name: str) -> bool:
     """True when a manifest field carries a secret value; an unparsable value counts as one."""
     try:
-        if is_secret_shaped_string(value, key=field_name):
+        if _holds_credential(value, key=field_name):
             return True
         if "://" in value:
             validate_secret_safe_url(value, field_name=field_name, policy=_URL_POLICY)
     except (SecretSafetyValidationError, ValueError):
         return True
     return False
+
+
+def _written_secret(text: str) -> bool:
+    """A credential inside running text: a named value, a setting, or a URL that carries one."""
+    # Imported here: the reporting package reads its inputs through this module.
+    from ..reporting.verify_bundle import credential_format, url_targets
+
+    if credential_format(text) or _NAMED_VALUE.search(text):
+        return True
+    for authority, rest in url_targets(text):
+        if "@" in authority:
+            return True
+        query = rest.partition("?")[2].partition("#")[0]
+        for name, value in parse_qsl(query):
+            if value and is_secret_like_key(name, policy=_URL_POLICY):
+                return True
+    return False
+
+
+def _holds_credential(text: str, *, key: str | None = None) -> bool:
+    if _written_secret(text):
+        return True
+    # No JSON web token is left here. The platform rule for one takes quadratic time on "eyJ-eyJ-...",
+    # so its start mark is taken away; every other rule reads the same kinds of characters.
+    return is_secret_shaped_string(text.replace("eyJ", "eyK"), key=key)
 
 
 class ContentSecretScan:
@@ -72,7 +109,7 @@ class ContentSecretScan:
             # Credential formats are ASCII; latin-1 maps every byte and never fails.
             window = self._tail + data[start : start + _CHUNK_CHARS].decode("latin-1")
             try:
-                self.found = is_secret_shaped_string(window)
+                self.found = _holds_credential(window)
             except ValueError:
                 self.found = True
             self._tail = window[-_OVERLAP_CHARS:]

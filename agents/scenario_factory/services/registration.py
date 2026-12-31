@@ -105,7 +105,9 @@ def _dossier(ports: SfxPorts, context: SfxRequestContext) -> Mapping[str, Operat
 
 def _value(ports: SfxPorts, context: SfxRequestContext) -> Mapping[str, OperationHandler]:
     service = ScenarioValueService(records=bound(ports.records, "records"), measurements=ports.business_measurements)
-    return value_handlers(service, scope=scope_of(context, workspace_of(context)), principal=actor_of(context))
+    return value_handlers(
+        service, scope=scope_of(context, workspace_of(context)), principal=actor_of(context), clock=ports.clock
+    )
 
 
 def _operation(

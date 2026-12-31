@@ -88,6 +88,12 @@ class ScenarioProgress:
             raise SfxTransitionRejected(f"the operation needs {' or '.join(states)}; the scenario is {head.to}")
         return head
 
+    def names(self, subject: ArtifactVersionRef) -> bool:
+        """True when the history already records this exact version, so a repeated request adds nothing."""
+        return any(
+            event.subject_artifact_ref == subject for event in self._store.history(self._scope, self._scenario_id)
+        )
+
     def require_submittable(self, request_ref: ArtifactVersionRef) -> ScenarioLifecycleRecord | None:
         """A new submission needs APPROVED; a repeated one is recognised by its request."""
         head = self.head()

@@ -378,12 +378,12 @@ class Studio:
         )
         return "assume:0-1"
 
-    def specify(self) -> dict[str, Any]:
+    def specify(self, **edits: Any) -> dict[str, Any]:
         # Only an L2 blueprint runs in the sandbox.
         self.specification = self.on(
             "sfx.store_specification",
             scenario_slug="invoice_validation",
-            edits={"authority_level_requested": "L2"},
+            edits={"authority_level_requested": "L2", **edits},
         )
         return self.specification
 
@@ -425,8 +425,11 @@ class Studio:
     def design_body(self) -> dict[str, Any]:
         return {"claims": _claims(), "agents": _agents(), "tools": _tools()}
 
-    def design(self) -> dict[str, Any]:
-        self.blueprint = self.on("sfx.store_blueprint", **self.design_body())
+    def design(self, *, role: str = "matches") -> dict[str, Any]:
+        """Another ``role`` of the agent is another design."""
+        body = self.design_body()
+        body["agents"][0]["role"] = role
+        self.blueprint = self.on("sfx.store_blueprint", **body)
         self.blueprint_ref = _ref(self.blueprint, "sfx.scenario_blueprint.v1")
         return self.blueprint
 

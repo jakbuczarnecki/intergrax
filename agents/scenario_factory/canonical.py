@@ -156,6 +156,8 @@ def parse_json_strict(text: str | bytes) -> Any:
         raise CanonicalizationError(str(exc), code="sfx.canonical.invalid_json") from exc
     except UnicodeDecodeError as exc:
         raise CanonicalizationError("input is not valid Unicode text", code="sfx.canonical.invalid_json") from exc
+    except RecursionError as exc:
+        raise CanonicalizationError("input is nested too deeply", code="sfx.canonical.invalid_json") from exc
 
 
 def answer_value(text: str) -> Any:

@@ -13,6 +13,7 @@ import io
 import json
 from collections.abc import Awaitable
 from contextlib import redirect_stderr, redirect_stdout
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +24,7 @@ from agents.scenario_factory.services.operations import COMMAND_TYPES
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from intergrax.http_auth.harness_principal import HarnessAuthenticatedPrincipal
+from jsonschema import Draft202012Validator
 
 from scenario_studio_application.mcp.server import sfx_mcp_tools, tool_name
 from scenario_studio_application.serving.api_v1 import register_sfx_routes, route_path
@@ -79,15 +81,30 @@ def via_mcp(
     level: str | None = None,
     mode: str = "MANUAL",
     workspace: str | None = None,
+    recorded: bool = False,
 ) -> dict[str, Any]:
-    """An artifact tool takes ``content``; a command tool takes one argument per member."""
+    """An artifact tool takes ``content``; a command tool takes one argument per member.
+
+    ``recorded`` marks a layer that answers a stand-in instead of a result of the operation.
+    """
     require_fastmcp()
     tools = sfx_mcp_tools(layer, harness_auth(), host_tenant_id=_host_tenant(caller))
     tool = tools[tool_name(operation_id)]
     arguments = json.loads(content) if operation_id in COMMAND_TYPES else {"content": content.decode("utf-8")}
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(_MCP_PRINCIPAL, lambda **_: caller)
-        return asyncio.run(_awaited(tool(**arguments, mode=mode, level=level, workspace=workspace)))
+        body = asyncio.run(_awaited(tool(**arguments, mode=mode, level=level, workspace=workspace)))
+    if not recorded:
+        _validator(operation_id).validate(body)
+    return body
+
+
+@cache
+def _validator(operation_id: str) -> Draft202012Validator:
+    """An MCP client checks every answer against the published output schema."""
+    from scenario_studio_application.mcp.published_schemas import output_schema
+
+    return Draft202012Validator(output_schema(operation_id))
 
 
 def _unique_members(pairs: list[tuple[str, Any]]) -> dict[str, Any]:

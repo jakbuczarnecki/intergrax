@@ -118,7 +118,7 @@ def test_a_refused_specification_blocks_the_step_and_says_what_to_correct(studio
 
 def test_a_new_specification_and_blueprint_invalidate_what_was_made_of_the_old_one(studio: support.Studio) -> None:
     studio.walk_to("SANDBOX_TESTED")
-    studio.specify()
+    studio.specify(title="Invoice check, second edition")
     assert _statuses(studio)["design"] == "invalidated"
 
     studio.design()
@@ -136,7 +136,7 @@ def test_a_plan_for_an_earlier_blueprint_is_invalidated(studio: support.Studio) 
     studio.seed_integration_plan()
     assert _statuses(studio)["configure"] == "done"
 
-    studio.specify()
+    studio.specify(title="Invoice check, second edition")
     studio.design()
 
     assert _statuses(studio)["configure"] == "invalidated"

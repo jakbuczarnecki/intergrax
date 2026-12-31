@@ -12,7 +12,7 @@ from pydantic import BaseModel
 
 from ..canonical import canonical_json_bytes
 from ..contracts import SfxRecord
-from ..intake.secrets import holds_secret_value
+from ..intake.secrets import content_holds_secret, holds_secret_value
 from .artifacts import load_artifact, load_draft
 from .catalog import CANONICALIZE, CORE_CATALOG, SHOW, VALIDATE, OperationCatalog, SfxOperation
 from .errors import SfxError, SfxPolicyError
@@ -104,24 +104,30 @@ def _caller_scope(record: BaseModel, context: SfxRequestContext) -> SfxRequestCo
     return context.model_copy(update={"workspace_id": declared})
 
 
-def _texts(node: object) -> Iterator[str]:
-    """Every member name and string value; uploaded content is left out, intake screens it decoded."""
+def _texts(node: object, name: str) -> Iterator[tuple[str, str]]:
+    """Every string value and member name, each with the name of the member that holds it.
+
+    Uploaded content is left out; intake screens it decoded.
+    """
     if isinstance(node, str):
-        yield node
+        yield name, node
     elif isinstance(node, Mapping):
-        for name, value in node.items():
-            if name != "content_base64":
-                yield str(name)
-                yield from _texts(value)
+        for member, value in node.items():
+            if member != "content_base64":
+                yield name, str(member)
+                yield from _texts(value, str(member))
     elif isinstance(node, (list, tuple)):
         for value in node:
-            yield from _texts(value)
+            yield from _texts(value, name)
 
 
 def _refuse_secrets(record: BaseModel) -> None:
     """Records are immutable, so a credential is refused before anything is stored; it is never echoed."""
     for name, value in record.model_dump(mode="json").items():
-        if any(holds_secret_value(text, field_name="input") for text in _texts(value)):
+        if any(
+            holds_secret_value(text, field_name=member) or content_holds_secret(text.encode("utf-8", errors="replace"))
+            for member, text in _texts(value, name)
+        ):
             raise SfxPolicyError("sfx.policy.secret_value", "the input holds a secret value", pointer=f"/{name}")
 
 

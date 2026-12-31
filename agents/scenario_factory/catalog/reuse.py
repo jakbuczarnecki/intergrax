@@ -76,18 +76,20 @@ class ScenarioReuse:
         actor: PrincipalRef,
         at: datetime,
     ) -> ClonedScenario:
-        """Open ``scenario_id`` as a new ``DRAFT`` from a listed package of this scope."""
+        """Open ``scenario_id`` as a new ``DRAFT`` from a listed package of this scope.
+
+        The same request again by the same person returns the stored clone.
+        """
         entry = self._catalog.lookup(scope, package_id, package_version)
         if entry is None:
             raise CatalogError("no such catalog entry", code="sfx.catalog.not_found")
         if entry.listing_state == "retired":
             raise CatalogError("a retired entry is not reused", code="sfx.catalog.retired")
         lifecycle_id = sfx_artifact_id(scenario_id, "lifecycle")
-        if (
-            scenario_id == entry.scenario_id
-            or work_item_id == CATALOG_WORK_ITEM
-            or self._records.current_version_number(scope, lifecycle_id) != 0
-        ):
+        lifecycle = LifecycleStore(self._records)
+        history = lifecycle.history(scope, scenario_id)
+        opened_otherwise = bool(history) and self.lineage(scope, scenario_id) is None
+        if scenario_id == entry.scenario_id or work_item_id == CATALOG_WORK_ITEM or opened_otherwise:
             raise CatalogError("a clone needs a new scenario and work item", code="sfx.catalog.not_new")
 
         source = entry.scenario_id
@@ -152,6 +154,8 @@ class ScenarioReuse:
         )
         if recorded is None:
             self._records.append_envelope(scope, lineage)
+        if history:
+            return ClonedScenario(problem, lineage, history[0])
         draft = ScenarioLifecycleRecord.sealed(
             **envelope,
             artifact_id=lifecycle_id,
@@ -170,7 +174,7 @@ class ScenarioReuse:
             reason=f"cloned from {entry.package_id} {entry.package_version}",
             door=door,
         )
-        LifecycleStore(self._records).append(scope, draft)
+        lifecycle.append(scope, draft)
         return ClonedScenario(problem, lineage, draft)
 
     def lineage(self, scope: SfxScope, scenario_id: str) -> ScenarioCloneLineage | None:

@@ -30,8 +30,8 @@ def _factory(reference: str) -> Callable[[], ProblemRunner]:
     def load() -> ProblemRunner:
         module, _, name = reference.partition(":")
         try:
-            return getattr(importlib.import_module(module), name)()
-        except (ImportError, AttributeError, ValueError) as error:
+            return vars(importlib.import_module(module))[name]()
+        except (ImportError, KeyError, ValueError) as error:
             raise GenRefused(f"the runner {reference} cannot be loaded: {error}") from error
 
     return load

@@ -10,6 +10,7 @@ from dataclasses import replace
 from typing import Any
 
 import pytest
+from agents.scenario_factory.services.errors import SfxError
 from agents.scenario_factory.services.operations import build_service_layer
 from agents.scenario_factory.services.policy import SfxRequestContext
 
@@ -147,12 +148,10 @@ def test_another_scope_sees_no_declaration_and_no_comparison(studio: support.Stu
     )
     content = json.dumps({"workspace_id": "workspace-other", "scenario_id": support.SCENARIO}).encode()
 
-    for operation_id, member in (
-        ("sfx.list_metric_declarations", "declarations"),
-        ("sfx.list_comparisons", "comparisons"),
-    ):
-        record = other.invoke(operation_id, content, context).record
-        assert record is not None and record[member] == []
+    for operation_id in ("sfx.list_metric_declarations", "sfx.list_comparisons"):
+        with pytest.raises(SfxError) as refused:
+            other.invoke(operation_id, content, context)
+        assert refused.value.code == "sfx.persistence.not_found"
 
 
 def test_a_candidate_states_the_recorded_hypothesis_and_no_cost_it_lacks(studio: support.Studio) -> None:

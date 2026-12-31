@@ -199,6 +199,15 @@ def test_a_confirmed_direction_does_not_cover_a_wider_one(studio: support.Studio
         ("sfx.edit_discovery", {"set_facts": {"group:actors": "x"}}),
         ("sfx.preview_specification", {"scenario_slug": _SLUG}),
         ("sfx.read_statement_sources", {}),
+        ("sfx.list_sandbox_runs", {}),
+        ("sfx.list_candidates", {}),
+        ("sfx.list_missions", {}),
+        ("sfx.list_metric_declarations", {}),
+        ("sfx.list_comparisons", {}),
+        ("sfx.list_rejections", {}),
+        ("sfx.list_artifacts", {}),
+        ("sfx.list_approvals", {}),
+        ("sfx.read_steps", {}),
     ],
 )
 def test_an_unknown_scenario_is_refused_by_every_operation(
@@ -209,6 +218,7 @@ def test_an_unknown_scenario_is_refused_by_every_operation(
     status, result = studio.post(operation_id, scenario_id="unknown-scenario", **body)
 
     assert status != 200, result
+    assert result["sfx.error"]["code"] == "sfx.persistence.not_found"
 
 
 def test_a_query_without_tenant_and_digest_is_completed_and_a_wrong_one_refused(studio: support.Studio) -> None:
@@ -237,14 +247,21 @@ def test_a_query_without_tenant_and_digest_is_completed_and_a_wrong_one_refused(
         ("sfx.store_blueprint", lambda secret: {"claims": [], "configuration_refs": {"erp": secret}}),
     ],
 )
-@pytest.mark.parametrize("form", ["key", "bearer", "jwt"])
+@pytest.mark.parametrize("form", ["key", "bearer", "jwt", "named", "setting", "database_url"])
 def test_a_credential_in_any_written_text_is_refused_stored_nowhere_and_not_echoed(
     studio: support.Studio, operation_id: str, body: Any, form: str
 ) -> None:
     studio.walk_to("DRAFT")
     studio.on("sfx.discovery_turn", action="START")
     part = "a1B2c3D4" * 3
-    secret = {"key": credential(), "bearer": f"Bearer {part}", "jwt": f"eyJ{part}.eyJ{part}.{part}"}[form]
+    secret = {
+        "key": credential(),
+        "bearer": f"Bearer {part}",
+        "jwt": f"eyJ{part}.eyJ{part}.{part}",
+        "named": "our password" + " = hunter22",
+        "setting": "DB_PASS" + "WORD=changeme",
+        "database_url": "postgres://admin:" + "S3cret@db/orders",
+    }[form]
     before = studio.stored()
 
     status, result = studio.post(operation_id, support.OPERATOR, scenario_id=support.SCENARIO, **body(secret))

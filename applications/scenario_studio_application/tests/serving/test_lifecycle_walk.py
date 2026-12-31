@@ -227,11 +227,65 @@ def test_a_failed_job_returns_to_the_approval_and_is_submitted_again(studio: Stu
 def test_an_improvement_returns_a_tested_scenario_to_a_new_blueprint(studio: Studio) -> None:
     studio.walk_to("SANDBOX_TESTED")
 
-    studio.design()
+    studio.design(role="matches and explains")
     studio.approve()
 
     assert studio.states() == [*WALK[:8], "BLUEPRINTED", "APPROVED"]
     assert studio.blueprint["version"] == 2
+
+
+def test_the_same_specification_and_design_again_add_nothing(studio: Studio) -> None:
+    studio.walk_to("APPROVED")
+    specification, blueprint = studio.specification, studio.blueprint
+    before = studio.stored()
+
+    assert studio.specify() == specification
+    assert studio.design() == blueprint
+
+    assert studio.stored() == before
+    assert studio.states()[-1] == "APPROVED"
+
+
+def test_the_same_design_by_another_person_is_a_new_version(studio: Studio) -> None:
+    studio.walk_to("BLUEPRINTED")
+
+    status, result = studio.post("sfx.store_blueprint", APPROVER, scenario_id=SCENARIO, **studio.design_body())
+
+    assert status == 200, result
+    assert result["record"]["version"] == 2
+
+
+@pytest.mark.parametrize("operation_id", ["sfx.store_specification", "sfx.store_blueprint"])
+def test_a_design_step_cut_short_before_the_lifecycle_is_completed_by_the_same_request(
+    studio: Studio, monkeypatch: pytest.MonkeyPatch, operation_id: str
+) -> None:
+    from agents.scenario_factory.persistence import LifecycleStore, SfxConflict
+
+    repeat = {"sfx.store_specification": studio.specify, "sfx.store_blueprint": studio.design}[operation_id]
+    studio.walk_to("DISCOVERED" if operation_id == "sfx.store_specification" else "SPECIFIED")
+    states = studio.states()
+
+    def interrupted(*_: object) -> None:
+        raise SfxConflict("the lifecycle write fails")
+
+    with monkeypatch.context() as broken:
+        broken.setattr(LifecycleStore, "append", interrupted)
+        with pytest.raises(AssertionError):
+            repeat()
+    assert studio.states() == states
+
+    assert repeat()["version"] == 1
+    assert len(studio.states()) == len(states) + 1
+
+
+def test_the_same_intake_again_adds_no_version(studio: Studio) -> None:
+    studio.walk_to("SPECIFIED")
+    studio.mission()
+    before = studio.stored()
+
+    studio.intake_fixture()
+
+    assert studio.stored() == before
 
 
 def test_a_candidate_iteration_is_recorded_from_the_stored_records_once(studio: Studio) -> None:
@@ -268,7 +322,7 @@ def test_a_foreign_caller_and_another_scenario_record_no_iteration(
 def test_a_superseded_blueprint_takes_no_integration_plan(studio: Studio) -> None:
     studio.walk_to("BLUEPRINTED")
     stale = studio.integration_body()
-    studio.design()
+    studio.design(role="matches and explains")
 
     code = studio.refused("sfx.store_integration_plan", scenario_id=SCENARIO, **stale)
 

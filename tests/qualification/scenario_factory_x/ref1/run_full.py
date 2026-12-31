@@ -117,7 +117,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     qualify.add_argument("--base-url")
     args = parser.parse_args(argv)
     found = missing(REPO_ROOT, accuracy_target_bp=args.accuracy_target_bp, base_url=args.base_url)
-    found += [f"input --{n.replace('_', '-')}" for n in ("run_id", "base_url") if not getattr(args, n)]
+    found += [f"input --{n.replace('_', '-')}" for n in ("run_id", "base_url") if not vars(args)[n]]
     if found:
         return refuse("SFS-W5-01", found)
     dataset = build_dataset()

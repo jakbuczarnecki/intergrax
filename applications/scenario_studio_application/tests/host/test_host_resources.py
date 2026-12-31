@@ -241,7 +241,9 @@ def test_a_membership_survives_a_restart_and_other_tenants_are_not_members(tmp_p
         assert memberships.get_for_principal(tenant_id="tenant-b", workspace_id="ws-1", principal_id="user-1") is None
 
 
-def _open_scenario(built: HostResources, tenant_id: str, user_id: str) -> int:
+def _open_scenario(
+    built: HostResources, tenant_id: str, user_id: str, problem: str = "Invoices are checked by hand."
+) -> int:
     app = create_scenario_studio_application(
         settings=ScenarioStudioApplicationSettings(include_mcp=False, host_tenant_id="tenant-a"),
         resources=built.resources,
@@ -254,7 +256,7 @@ def _open_scenario(built: HostResources, tenant_id: str, user_id: str) -> int:
                 "workspace_id": "ws-1",
                 "scenario_id": "scenario-1",
                 "work_item_id": "work-item-1",
-                "problem_text_untrusted": "Invoices are checked by hand.",
+                "problem_text_untrusted": problem,
                 "language": "en",
                 "domain": "finance",
                 "business_objective": "Validate invoices",
@@ -275,7 +277,8 @@ def test_a_stored_scenario_is_read_again_by_a_rebuilt_host(tmp_path: Path) -> No
         assert _open_scenario(built, "tenant-a", "user-1") == 200
 
     with _host(tmp_path) as built:
-        assert _open_scenario(built, "tenant-a", "user-1") == 409
+        assert _open_scenario(built, "tenant-a", "user-1") == 200, "a repeated request is answered again"
+        assert _open_scenario(built, "tenant-a", "user-1", "Another problem.") == 409
         records = _ports(built).records
         assert records is not None
         head = LifecycleStore(records).current(scope, "scenario-1")

@@ -263,7 +263,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     qualify.add_argument("--base-url")
     args = parser.parse_args(argv)
     found = missing(REPO_ROOT, base_url=args.base_url)
-    found += [f"input --{name.replace('_', '-')}" for name in ("plan", "run_id", "base_url") if not getattr(args, name)]
+    found += [f"input --{name.replace('_', '-')}" for name in ("plan", "run_id", "base_url") if not vars(args)[name]]
     if found:
         return refuse("SFS-W3-05", found)
     plan = BoundedPlan.load(args.plan)

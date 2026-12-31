@@ -52,7 +52,7 @@ def openapi_document() -> dict[str, Any]:
         body = document["paths"][route_path(operation_id)]["post"]["requestBody"]
         schema = mapping[(command, "validation")]
         if operation_id in DERIVED_INPUTS:
-            schema = _optional_members(schema, components["schemas"], DERIVED_INPUTS[operation_id])
+            schema = optional_members(schema, components["schemas"], DERIVED_INPUTS[operation_id])
         body["content"]["application/json"]["schema"] = schema
     # An artifact operation takes any canonical contract; the service layer selects it by schema_version.
     artifacts = {"type": "object", "anyOf": [mapping[(contract, "validation")] for contract in contracts]}
@@ -69,7 +69,7 @@ def openapi_document() -> dict[str, Any]:
         }
         responses["200"] = {
             "description": "The operation succeeded",
-            "content": {"application/json": {"schema": _envelope(operation_id, records)}},
+            "content": {"application/json": {"schema": result_envelope(operation_id, records)}},
         }
         document["paths"][route_path(operation_id)]["post"]["responses"] = responses
     # The validation error of the framework is answered by no route; drop what nothing references.
@@ -78,19 +78,19 @@ def openapi_document() -> dict[str, Any]:
     return document
 
 
-def _optional_members(schema: dict[str, Any], components: dict[str, Any], path: tuple[str, ...]) -> dict[str, Any]:
+def optional_members(schema: dict[str, Any], components: dict[str, Any], path: tuple[str, ...]) -> dict[str, Any]:
     """An inline copy of ``schema`` in which the record at ``path`` does not require derived members."""
     resolved = dict(components[schema["$ref"].rsplit("/", 1)[1]]) if "$ref" in schema else dict(schema)
     if path:
         properties = dict(resolved["properties"])
-        properties[path[0]] = _optional_members(properties[path[0]], components, path[1:])
+        properties[path[0]] = optional_members(properties[path[0]], components, path[1:])
         resolved["properties"] = properties
     else:
         resolved["required"] = [name for name in resolved["required"] if name not in DERIVED_MEMBERS]
     return resolved
 
 
-def _envelope(operation_id: str, records: list[dict[str, Any]]) -> dict[str, Any]:
+def result_envelope(operation_id: str, records: list[dict[str, Any]]) -> dict[str, Any]:
     """The wire body of ``door.result_body`` around the operation's declared result."""
     record: dict[str, Any] = {"type": "null"}
     if records:

@@ -88,6 +88,7 @@ class ValueRequest(SfxRecord):
     tenant_id: Identifier
     workspace_id: Identifier
     scenario_id: Identifier
+    # What the caller states; the report carries the time of the server.
     requested_at: Timestamp
     runs: NonEmptyArrayOf[RunInput]
     manual_minutes_per_case: DeclaredNumber | None = None

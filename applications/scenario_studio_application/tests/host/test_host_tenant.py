@@ -97,7 +97,7 @@ def test_every_mcp_tool_refuses_another_tenant_with_the_api_error(monkeypatch: p
     for operation_id in _OPERATIONS:
         tool = tools[tool_name(operation_id)]
         # An artifact tool takes the document; a command tool takes members, all omitted here.
-        over_mcp = asyncio.run(tool() if operation_id in COMMAND_TYPES else tool("{}"))  # type: ignore[arg-type]
+        over_mcp = asyncio.run(tool() if operation_id in COMMAND_TYPES else tool(content="{}"))  # type: ignore[arg-type]
         over_api = app_client.post(route_path(operation_id), content=b"{}", headers=bearer("tenant-b"))
         assert over_mcp == over_api.json(), operation_id
         assert over_api.json()["sfx.error"]["code"] == _REFUSED, operation_id
