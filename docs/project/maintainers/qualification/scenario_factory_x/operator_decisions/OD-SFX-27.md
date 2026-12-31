@@ -14,12 +14,13 @@
 On the composed MCP door the platform answer is accepted in two cases, as a deviation from PC-2 and PC-4 of [ADR-SFX-004](../../../../technical/adr/entries/2026-11-12/ADR-SFX-004.md):
 
 1. A call without a valid caller is answered with `MCP_PRINCIPAL_REQUIRED` instead of `sfx.policy.principal_required`.
-2. A result above the platform limit of 1 MiB is answered with `MCP_RESULT_BOUND_EXCEEDED` instead of the result. The API and the CLI still give it.
+2. A result above the platform limit of 1 MiB is answered with `MCP_RESULT_BOUND_EXCEEDED` instead of the result. The API still gives it; the CLI gives it for a local file only.
 
 ## How it is applied
 
 - ADR-SFX-004 names both cases in an amendment, and the session guide of the IDE extension tells the user what they mean.
-- `tests/parity/test_pc2_composed_mcp.py` requires exactly these two platform answers.
+- `tests/parity/test_pc2_composed_mcp.py` requires exactly these two platform answers and compares every other refusal of an invalid input with the API.
+- The basis lists what was measured after the decision: the size check runs after the tool, and two failure answers of the platform exist beside these two cases. This decision does not cover those two.
 
 ## What this does not do
 

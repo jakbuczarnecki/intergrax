@@ -125,12 +125,16 @@ def _command_tool(
     """
 
     async def call(**arguments: Any) -> dict[str, object]:
+        from scenario_studio_application.mcp.unknown_members import unknown_members
+
         supplied = {name: value for name, value in arguments.items() if value is not MISSING}
         mode = supplied.pop("mode", "MANUAL")
         level = supplied.pop("level", None)
         workspace = supplied.pop("workspace", None)
         # A lone surrogate reaches the strict parser and is refused there.
-        content = json.dumps(supplied, ensure_ascii=False, separators=(",", ":")).encode("utf-8", "surrogatepass")
+        content = json.dumps({**supplied, **unknown_members()}, ensure_ascii=False, separators=(",", ":")).encode(
+            "utf-8", "surrogatepass"
+        )
         return await _invoke(
             layer,
             operation_id,
@@ -184,14 +188,20 @@ def build_sfx_mcp_server(
     from intergrax.applications._shared.mcp_identity_mode import McpIdentityMode
     from intergrax.applications._shared.mcp_server_engine import McpServerCompositionDeps
 
-    return compose_mcp_fastmcp_for_definition(
+    from scenario_studio_application.mcp.unknown_members import hand_over_unknown_members
+
+    tools = sfx_mcp_tools(layer, harness_auth, host_tenant_id=host_tenant_id)
+    server = compose_mcp_fastmcp_for_definition(
         build_sfx_mcp_definition(layer.catalog),
         McpServerCompositionDeps(
             host_execution=host_execution,
             registry=registry,
-            custom_host_tools=sfx_mcp_tools(layer, harness_auth, host_tenant_id=host_tenant_id),
+            custom_host_tools=tools,
             identity_mode=McpIdentityMode.HARNESS_BOUND,
             fails_closed=True,
             harness_auth=harness_auth,
         ),
     )
+    commands = [tool_name(item.operation_id) for item in layer.catalog.operations if item.operation_id in COMMAND_TYPES]
+    hand_over_unknown_members(server, {name: frozenset(inspect.signature(tools[name]).parameters) for name in commands})
+    return server

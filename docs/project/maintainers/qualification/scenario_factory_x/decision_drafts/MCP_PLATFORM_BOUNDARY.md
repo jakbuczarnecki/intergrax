@@ -17,11 +17,13 @@ Use, modification, or distribution without written permission is prohibited.
 | A call without a valid caller | `sfx.error` with `sfx.policy.principal_required` | `MCP_PRINCIPAL_REQUIRED` | `intergrax/applications/_shared/mcp_server_engine.py`, the gate around every custom tool |
 | A result above 1 MiB | The same result as on the API; Scenario Factory accepts artifacts up to 5 MiB | `MCP_RESULT_BOUND_EXCEEDED` | `intergrax/applications/_shared/mcp_wire_errors.py`, the result bound |
 
-Both answers come before or after the Scenario Factory tool runs. Scenario Factory cannot change them without changing the platform, and it owns no platform mechanism (specification, section 1.8b).
+The first answer comes before the Scenario Factory tool runs, the second after it. Scenario Factory cannot change them without changing the platform, and it owns no platform mechanism (specification, section 1.8b).
 
 ## Safety
 
-Both cases fail closed. The unauthenticated call reaches no operation. The large result is withheld whole, not cut. The effect is a different error form, and an artifact between 1 and 5 MiB cannot be read over MCP; the API and the CLI still give it.
+Both cases fail closed. The unauthenticated call reaches no operation. The large result is withheld whole, not cut. The effect is a different error form, and an artifact between 1 and 5 MiB cannot be read over MCP; the API still gives it. The CLI reads local files only, so it gives such a result for a local file and not for a stored artifact.
+
+The size is checked after the tool has run. A writing operation whose answer is too large is therefore stored, although the caller gets an error. Read the record over the API before you repeat the call.
 
 ## Options
 
@@ -31,3 +33,10 @@ Both cases fail closed. The unauthenticated call reaches no operation. The large
 | B | The platform owner lets an application map the two answers to its own error form and set its own result bound | A platform change after ARCH-FREEZE, with its own review | The three doors answer alike |
 
 `tests/parity/test_pc2_composed_mcp.py` requires the platform answer in both cases, so a platform change is noticed.
+
+## Added after the decision (2026-12-31)
+
+An independent audit measured the composed server again. These facts were not part of the question above, and the decision does not cover them.
+
+- **An unknown argument of a tool** was answered by the MCP library in its own words, with the value the caller sent. It is not a platform answer and needed no deviation: Scenario Factory now answers it in the `sfx.error` form (`mcp/unknown_members.py`). The same test file sends every invalid input of PC-2 that an MCP client can send through the composed server and compares it with the API.
+- **Two failure answers of the platform** remain in the platform form: `MCP_INTERNAL_ERROR` (an unexpected exception; the class name only) and `MCP_CONCURRENT_CALL_LIMIT_EXCEEDED` (too many calls at the same time). They report a failure or an overload of the server, not a refusal of Scenario Factory, so no PC-2 rule has an answer to compare them with. They are named here and are not claimed as accepted.

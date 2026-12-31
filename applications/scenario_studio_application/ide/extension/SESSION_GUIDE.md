@@ -14,9 +14,11 @@ file. The Studio owns the records, the authorization and the effects; this exten
   token into a file. `sfx_validate`, `sfx_show` and `sfx_canonicalize` take
   `content` (the artifact as a JSON string); every other tool takes one parameter per member of its input,
   as its schema shows. All of them also take `mode` and `level`.
-  Two answers come from the platform and not from the Studio: `MCP_PRINCIPAL_REQUIRED` (no valid caller:
+  Two answers to a normal call come from the platform and not from the Studio: `MCP_PRINCIPAL_REQUIRED` (no valid caller:
   check `SFX_STUDIO_TOKEN`) and `MCP_RESULT_BOUND_EXCEEDED` (the result is above 1 MiB and was not sent:
-  read it in the Studio).
+  read it in the Studio). After `MCP_RESULT_BOUND_EXCEEDED` a write is already stored: look before you
+  repeat it. `MCP_CONCURRENT_CALL_LIMIT_EXCEEDED` means too many calls at once: try again later.
+  `MCP_INTERNAL_ERROR` means the server failed: check the stored state, then report it.
 
 ## Rules
 

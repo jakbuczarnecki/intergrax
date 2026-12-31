@@ -1,21 +1,28 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PC-2 and PC-4 on the composed MCP server, where platform gates wrap every SFX tool."""
+"""PC-2 and PC-4 on the composed MCP server, where platform gates wrap every SFX tool.
+
+The bytes go through a real MCP client, so the argument checks of the server library count too.
+"""
 
 from __future__ import annotations
 
 import asyncio
 import json
+from collections.abc import AsyncIterator, Sequence
+from contextlib import asynccontextmanager
 from typing import Any
 
 import pytest
-from agents.scenario_factory.services.operations import build_service_layer
+from agents.scenario_factory.services import SfxServiceLayer
+from agents.scenario_factory.services.operations import COMMAND_TYPES, SERVICE_CATALOG, build_service_layer
 from agents.scenario_factory.services.ports import SfxPorts
-from agents.scenario_factory.tests.parity.samples import encode, sample
+from agents.scenario_factory.tests.parity.samples import WORKSPACE, encode, sample
 
 from scenario_studio_application.mcp.server import build_sfx_mcp_server, tool_name
-from scenario_studio_application.tests.parity.doors import require_fastmcp, via_api
-from scenario_studio_application.tests.support import harness_auth, principal
+from scenario_studio_application.tests.parity.doors import mcp_can_send, require_fastmcp, via_api
+from scenario_studio_application.tests.parity.test_pc2_errors import CORPUS
+from scenario_studio_application.tests.support import harness_auth, members, principal
 
 pytestmark = pytest.mark.unit
 
@@ -23,19 +30,83 @@ _PRINCIPAL = "intergrax.applications._shared.mcp_harness_principal.resolve_mcp_c
 _GATE = "intergrax.applications._shared.mcp_server_engine.require_mcp_caller_principal"
 
 
-async def _call(operation_id: str, content: bytes) -> dict[str, Any]:
+async def _call_all(layer: SfxServiceLayer, calls: Sequence[tuple[str, dict[str, Any]]]) -> list[dict[str, Any]]:
     fastmcp = require_fastmcp()
     server = build_sfx_mcp_server(
-        layer=build_service_layer(SfxPorts()),
+        layer=layer,
         harness_auth=harness_auth(),
         host_tenant_id="tenant-a",
         host_execution=object(),  # type: ignore[arg-type]
         registry=object(),  # type: ignore[arg-type]
     )
+    bodies: list[dict[str, Any]] = []
     async with fastmcp.Client(server) as client:
-        result = await client.call_tool(tool_name(operation_id), {"content": content.decode()}, raise_on_error=False)
-    text = result.content[0].text
-    return {"wire_error": text} if result.is_error else json.loads(text)
+        for operation_id, arguments in calls:
+            result = await client.call_tool(tool_name(operation_id), arguments, raise_on_error=False)
+            text = result.content[0].text
+            bodies.append({"wire_error": text} if result.is_error else json.loads(text))
+    return bodies
+
+
+async def _call(operation_id: str, content: bytes) -> dict[str, Any]:
+    return (await _call_all(build_service_layer(SfxPorts()), [(operation_id, {"content": content.decode()})]))[0]
+
+
+def _arguments(operation_id: str, content: bytes) -> dict[str, Any]:
+    arguments = json.loads(content) if operation_id in COMMAND_TYPES else {"content": content.decode()}
+    return {**arguments, "workspace": WORKSPACE}
+
+
+@pytest.mark.parametrize("rule", sorted(CORPUS))
+async def test_every_operation_refuses_an_invalid_input_as_the_api_does(
+    rule: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    require_fastmcp()
+    monkeypatch.setattr(_PRINCIPAL, lambda **_: principal())
+    monkeypatch.setattr(_GATE, lambda **_: principal())
+    layer = build_service_layer(SfxPorts(memberships=members()))
+    build = CORPUS[rule][0]
+    operations = [
+        item.operation_id
+        for item in SERVICE_CATALOG.operations
+        # 5 MiB of blanks has no member to send, and an MCP client writes NaN as null.
+        if not (rule in ("too_large", "not_a_number") and item.operation_id in COMMAND_TYPES)
+        and mcp_can_send(item.operation_id, build(sample(item.operation_id, "MCP")))
+    ]
+
+    over_mcp = await _call_all(layer, [(name, _arguments(name, build(sample(name, "MCP")))) for name in operations])
+
+    assert operations
+    for name, body in zip(operations, over_mcp, strict=True):
+        over_api = await asyncio.to_thread(
+            via_api, layer, name, build(sample(name, "STUDIO")), principal(), workspace=WORKSPACE
+        )
+        assert body == over_api, name
+
+
+async def test_an_unknown_member_does_not_pass_the_caller_check() -> None:
+    body = (await _call_all(build_service_layer(SfxPorts()), [("sfx.open_scenario", {"zz_unknown": 1})]))[0]
+
+    assert body["wire_error"].startswith("MCP_PRINCIPAL_REQUIRED"), body
+
+
+async def test_an_unknown_member_passes_the_platform_call_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    require_fastmcp()
+    monkeypatch.setattr(_PRINCIPAL, lambda **_: principal())
+    monkeypatch.setattr(_GATE, lambda **_: principal())
+    admitted: list[object] = []
+
+    @asynccontextmanager
+    async def admission(limit: object) -> AsyncIterator[None]:
+        admitted.append(limit)
+        yield
+
+    monkeypatch.setattr("intergrax.applications._shared.mcp_server_engine.optional_mcp_call_admission", admission)
+
+    body = (await _call_all(build_service_layer(SfxPorts()), [("sfx.open_scenario", {"zz_unknown": 1})]))[0]
+
+    assert len(admitted) == 1
+    assert body["sfx.error"]["code"] == "sfx.validation.failed", body
 
 
 async def test_an_unauthenticated_call_gets_the_platform_refusal() -> None:
