@@ -1,0 +1,47 @@
+{
+  "catalog_integrity_sha256": "118155c03887d12d04184526018bf8020f7a124ceb513b39ec2c025e0c826268",
+  "code_sha": "878edcfddc5cf5fdff3d91b46d9d438fcfb1c3dc",
+  "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN taken from the INTERGRAX_POSTGRESQL_DSN environment variable (never recorded); PostgreSQL server version declared, not detected; ACTUAL RUN ENVIRONMENT NOT DECLARED (the harness does not detect it; the locked profile is only claimed, not verified; set DIST_SCALE_X_ACTUAL_ENV_LABEL for any other environment)",
+  "qualification_phase": "P2",
+  "records": [
+    {
+      "code_sha": "878edcfddc5cf5fdff3d91b46d9d438fcfb1c3dc",
+      "container_service_versions": [],
+      "correctness_violations": [],
+      "dimension_ids": [
+        "C"
+      ],
+      "disposition": "PASS",
+      "duration_seconds": 240.0,
+      "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN taken from the INTERGRAX_POSTGRESQL_DSN environment variable (never recorded); PostgreSQL server version declared, not detected; ACTUAL RUN ENVIRONMENT NOT DECLARED (the harness does not detect it; the locked profile is only claimed, not verified; set DIST_SCALE_X_ACTUAL_ENV_LABEL for any other environment)",
+      "fault_description": "bounded overload step",
+      "historical_reconciliation": null,
+      "mandatory_fields_complete": true,
+      "metrics": {
+        "error_rate": 0.0,
+        "extra": {
+          "actual_offered_per_sec": 5.533333333333333,
+          "completed_terminal_overload": 246.0,
+          "depth_after_drain": 0.0,
+          "depth_before_drain": 82.0,
+          "outstanding_after_overload": 86.0,
+          "submitted_overload": 332.0,
+          "sustainable_completed_per_sec": 3.6944444444444446,
+          "target_offered_per_sec": 5.541666666666667
+        },
+        "max_queue_depth": 123,
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "retry_amplification_factor": null,
+        "throughput_per_sec": null
+      },
+      "performance_threshold_metric_ids": [],
+      "record_id": "dim-c-d3f81433bc15-dim-c",
+      "topology_description": "dim C: N=2 baseline 180s; target_offered=5.542/s; actual_offered=5.533/s; step=60s; depth_samples=468",
+      "workload_id": "WL-1"
+    }
+  ],
+  "run_id": "dim-c-d3f81433bc15",
+  "schema_version": 1,
+  "topology_description": "dim C: N=2 baseline 180s; target_offered=5.542/s; actual_offered=5.533/s; step=60s; depth_samples=468"
+}
