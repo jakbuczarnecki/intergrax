@@ -2021,8 +2021,10 @@ class GraphExecutor:
         failed = True
         execution: AgentExecutionResult
         validation = ValidationResult(valid=False, errors=["not executed"])
+        # A node revised by its evaluator loop is corrected there, with feedback, not retried blind.
+        loop_revises_node = loop_spec is not None and loop_spec.revise_node_id == node.node_id
         while True:
-            if child_request.substitute:
+            if child_request.substitute or loop_revises_node:
                 execution, retries = await execute_fn(agent), []
                 validation = validate_fn(execution, agent)
             else:
