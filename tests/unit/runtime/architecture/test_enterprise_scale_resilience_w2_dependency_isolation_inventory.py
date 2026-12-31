@@ -115,8 +115,9 @@ def test_local_root_capacity_admission_ignores_tenant_for_slots() -> None:
             granted.append(name)
 
         # One tenant may hold every slot: none is reserved for another tenant.
-        await enter("a1", "a")
-        await enter("a2", "a")
+        # Every acquire runs in its own task, as every root execution does.
+        await asyncio.create_task(enter("a1", "a"))
+        await asyncio.create_task(enter("a2", "a"))
         assert admission.active_count == 2 and admission.waiting_count == 0
 
         queued = [asyncio.create_task(enter("a3", "a"))]
@@ -125,7 +126,7 @@ def test_local_root_capacity_admission_ignores_tenant_for_slots() -> None:
         await _until_waiting(admission, 2)
         # One tenant cannot fill the shared queue.
         with pytest.raises(ExecutionCapacityQueueFullError):
-            await admission.acquire(_request("a"))
+            await asyncio.create_task(admission.acquire(_request("a")))
         queued.append(asyncio.create_task(enter("b1", "b")))
         await _until_waiting(admission, 3)
 
