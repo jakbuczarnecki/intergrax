@@ -738,7 +738,10 @@ class NexusGraphRunner:
                 task=task,
             )
             # A local retry keeps Run, Attempt and Execution; only a whole-Run retry
-            # opens a new Attempt (IIS-W6-03).
+            # opens a new Attempt (IIS-W6-03). Retry execution in production still
+            # requires a durable attempt lifecycle.
+            if self.production_mode:
+                self.attempt_lifecycle.require_durable()
             await self.events.publish(
                 RetryCoordinator.build_started_event(
                     task,
