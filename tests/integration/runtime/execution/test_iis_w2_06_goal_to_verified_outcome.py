@@ -44,7 +44,12 @@ from intergrax.contracts.decision_verification_stage import (
     VerificationStageExecutionClass,
     VerificationStageRegistration,
 )
-from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id
+from intergrax.contracts.execution_identity import (
+    mint_attempt_id,
+    mint_execution_id,
+    mint_run_id,
+    peek_active_execution_identity,
+)
 from intergrax.contracts.goal_consumption import (
     GOAL_COMPLETION_KEY,
     GOAL_OUTCOME_KEY,
@@ -55,6 +60,7 @@ from intergrax.contracts.semantic_verification import resolved_semantic_rubric, 
 from intergrax.runtime.cancellation.coordinator import CancellationCoordinator
 from intergrax.runtime.decision_verification_stages.independence import EvaluatorIdentity, SemanticEvaluator
 from intergrax.runtime.execution.decision_finalization_composition import default_decision_finalization_persistence
+from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
 from intergrax.runtime.nexus.orchestration.goal_completion import (
     GOAL_END_REASON_METADATA_KEY,
@@ -63,9 +69,11 @@ from intergrax.runtime.nexus.orchestration.goal_completion import (
     verify_goal_criteria,
 )
 from intergrax.runtime.task.task import Task
+from intergrax.runtime.task.task_contract import TaskExecutionOptions, TaskLongRunningOptions
 from intergrax.runtime.task.task_state import ControlledStopReason, TaskState
 from intergrax.tools.providers.eval.contracts import EvalJudgeInput, EvalJudgeOutput
 from testing_support.builder import canonical_run_id_for_tests, canonical_task_id_for_tests
+from testing_support.nexus_hitl_test_agent import NexusBasicHitlTestAgent, prepare_nexus_hitl_resume_task
 
 from echo.echo_agent import EchoAgent
 
@@ -170,20 +178,26 @@ def _host(
     goal: AcceptedGoal | None,
     *,
     recipes: tuple[GoalCriterionVerificationRecipe, ...] = (),
+    binding: AgentBinding | None = None,
+    run_retries: int = 0,
+    checkpoint_store: SQLiteTaskCheckpointStore | None = None,
 ) -> HarnessHostRuntime:
     manifest = ApplicationManifest.lab(
         app_id="goal_outcome_test",
         name="Goal Outcome Test",
         route_prefix="/v1/goal_outcome_test",
         env_prefix="GOAL_OUTCOME_TEST_",
-        agents=[AgentBinding.mount(EchoAgent, contract_id="echo", capabilities=["echo.basic"])],
+        agents=[binding or AgentBinding.mount(EchoAgent, contract_id="echo", capabilities=["echo.basic"])],
     )
+    environment = ApplicationEnvironmentProfile.lab_defaults(profile_id="goal_outcome_test.lab")
+    orchestration = environment.orchestration_profile.model_copy(update={"max_run_retries": run_retries})
     return build_harness_host_runtime(
         manifest,
-        ApplicationEnvironmentProfile.lab_defaults(profile_id="goal_outcome_test.lab"),
+        environment.model_copy(update={"orchestration_profile": orchestration}),
         tenant_id=_TENANT,
         use_in_memory_trace=True,
         checkpoints_db_path=tmp_path / "checkpoints.db",
+        checkpoint_store=checkpoint_store,
         accepted_goal_source=None if goal is None else _Goals(goal),
         goal_criterion_recipes=recipes,
     )
@@ -377,6 +391,89 @@ async def test_restarted_commit_keeps_one_authoritative_outcome(tmp_path: Path) 
 
     assert first == "accepted"
     assert second == first
+
+
+class _ApprovedEchoAgent(NexusBasicHitlTestAgent):
+    """Echoes the request and asks for one human approval before it completes."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            agent_id="echo",
+            capability="echo.basic",
+            step_summary="echo: hello",
+            extended_human_approval=True,
+        )
+
+
+@pytest.mark.asyncio
+async def test_paused_goal_run_commits_no_outcome_and_is_accepted_after_resume(tmp_path: Path) -> None:
+    goal = _goal()
+    options = TaskExecutionOptions(long_running=TaskLongRunningOptions(enabled=True))
+    task = _goal_task(goal).model_copy(update={"options": options})
+    run_id = mint_run_id()
+    binding = AgentBinding.mount(_ApprovedEchoAgent, contract_id="echo", capabilities=["echo.basic"])
+    store = SQLiteTaskCheckpointStore(db_path=tmp_path / "pause.db")
+    runtime = _host(tmp_path, goal, recipes=(_oracle_recipe(),), binding=binding, checkpoint_store=store)
+    try:
+        paused = await runtime.execution.execute(task, run_id=run_id)
+
+        assert paused.state is TaskState.WAITING_FOR_HUMAN
+        assert paused.metadata[GOAL_COMPLETION_KEY]["remaining_criteria"] == [_KEY]
+        assert paused.metadata[GOAL_END_REASON_METADATA_KEY]
+        assert GOAL_OUTCOME_KEY not in paused.metadata
+
+        checkpoint = store.get_latest(paused.task_id, _TENANT)
+        assert checkpoint is not None and checkpoint.runtime is not None
+        token = paused.summary.resume_token
+        resume = _goal_task(goal).model_copy(
+            update={
+                "task_id": paused.task_id,
+                "options": TaskExecutionOptions(long_running=TaskLongRunningOptions(enabled=True, resume_token=token)),
+                "metadata": {"workspace_id": "ws-1", "human_approved": True, "resume_token": token},
+            }
+        )
+        prepare_nexus_hitl_resume_task(resume, loaded=checkpoint, run_id=run_id, human_approved=True)
+        completed = await runtime.execution.execute(
+            resume, run_id=run_id, attempt_id=checkpoint.runtime.attempt_id, resume_checkpoint=checkpoint
+        )
+    finally:
+        runtime.close()
+
+    assert completed.state is TaskState.COMPLETED
+    assert completed.metadata[GOAL_COMPLETION_KEY]["remaining_criteria"] == []
+    assert completed.metadata[GOAL_OUTCOME_KEY] == "accepted"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("goal_bound", "expected_attempts"), [(False, 2), (True, 1)], ids=["no_goal", "goal_bound"])
+async def test_run_retry_through_the_shared_host(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, goal_bound: bool, expected_attempts: int
+) -> None:
+    attempts: list[str] = []
+    echo_act = EchoAgent.act
+
+    async def fail_first_attempt(self, step_ctx, reasoning):
+        identity = peek_active_execution_identity()
+        assert identity is not None
+        if identity[1] not in attempts:
+            attempts.append(identity[1])
+        if identity[1] == attempts[0]:
+            raise ValueError("transient")
+        return await echo_act(self, step_ctx, reasoning)
+
+    monkeypatch.setattr(EchoAgent, "act", fail_first_attempt)
+    goal = _goal()
+    task = _goal_task(goal) if goal_bound else Task(tenant_id=_TENANT, user_id="user-1", message="hello")
+    runtime = _host(tmp_path, goal if goal_bound else None, run_retries=1)
+    try:
+        result = await runtime.execution.execute(task)
+    finally:
+        runtime.close()
+
+    assert len(attempts) == expected_attempts
+    assert result.state is (TaskState.FAILED if goal_bound else TaskState.COMPLETED)
+    if goal_bound:
+        assert result.metadata[GOAL_COMPLETION_KEY]["remaining_criteria"] == [_KEY]
 
 
 @pytest.mark.asyncio

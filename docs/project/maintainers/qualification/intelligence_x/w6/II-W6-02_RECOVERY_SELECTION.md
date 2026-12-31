@@ -79,4 +79,6 @@ type check and the TYP ratchet.
 
 IMPLEMENTED: the whole-run retry refuses when a failed node has an effect that may already have happened (`GraphExecutor.has_unsettled_effect`: unknown effect, tool without a side-effect-free declaration, uncertain compensation job) and records `awaiting_reconciliation`.
 
-Open: the whole-run retry itself cannot complete through `NexusLoop`: `rebind_active_attempt_for_retry` clears the ExecutionId and publishing the retry-started event requires one.
+IMPLEMENTED: a retried root execution gets a new root `ExecutionId` for its new attempt (`runtime/execution/retry/root_attempt.py`): identity, a shared participant of the same run budget under the previous root, failure-evidence attempt and the lineage segment of the new attempt.
+
+Open: a goal-bound or child execution is not retried in place and the run ends with its failure. Its goal binding and parent edge name the ExecutionId; `runtime/execution/authority/goal_binding.py` (`bind_root_goal_binding`, `root_goal_refusal`) offers no rebinding of a goal to a new attempt's root.

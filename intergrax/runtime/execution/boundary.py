@@ -19,17 +19,21 @@ from intergrax.contracts.execution_continuation_state_store import (
     ExecutionContinuationStateStore,
 )
 from intergrax.contracts.execution_identity import (
+    AttemptId,
+    ExecutionId,
+    RunId,
+    TaskId,
     bind_active_execution_identity,
     reset_active_execution_identity,
 )
 from intergrax.runtime.execution.active_execution_continuation_store import (
     peek_active_execution_continuation_state_store,
 )
-from intergrax.runtime.execution.continuation.lifecycle_driver import (
-    ExecutionContinuationLifecycleDriver,
-)
 from intergrax.runtime.execution.continuation.execution_continuation_identity import (
     require_execution_continuation_identity,
+)
+from intergrax.runtime.execution.continuation.lifecycle_driver import (
+    ExecutionContinuationLifecycleDriver,
 )
 from intergrax.runtime.execution.continuation.progress_gate import (
     assert_canonical_execution_may_progress,
@@ -48,6 +52,25 @@ RequestT = TypeVar("RequestT")
 ResultT = TypeVar("ResultT")
 
 
+def bind_retry_attempt_root_identity(
+    *,
+    run_id: RunId,
+    attempt_id: AttemptId,
+    execution_id: ExecutionId,
+    task_id: TaskId,
+) -> None:
+    """Bind the root execution of a retry attempt inside the boundary that admitted the run.
+
+    That boundary resets the identity with its own token when it exits.
+    """
+    bind_active_execution_identity(
+        run_id=run_id,
+        attempt_id=attempt_id,
+        execution_id=execution_id,
+        task_id=task_id,
+    )
+
+
 class ExecutionDelegate(Protocol[RequestT, ResultT]):
     """Typed executor invoked exactly once by :class:`ExecutionBoundary`."""
 
@@ -60,7 +83,7 @@ class ExecutionAdmissionHook(Protocol[RequestT]):
     async def admit(self, request: RequestT) -> None: ...
 
 
-class ExecutionBoundary(Generic[RequestT, ResultT]):
+class ExecutionBoundary(Generic[RequestT, ResultT]):  # noqa: UP046
     """
     Canonical coordination boundary skeleton (UE-1B).
 
@@ -145,10 +168,7 @@ class ExecutionBoundary(Generic[RequestT, ResultT]):
         )
         if pending is None:
             return
-        if (
-            pending.lifecycle_state
-            is not ExecutionContinuationLifecycleState.PAUSE_REQUESTED
-        ):
+        if pending.lifecycle_state is not ExecutionContinuationLifecycleState.PAUSE_REQUESTED:
             return
         driver = ExecutionContinuationLifecycleDriver(
             ExecutionContinuationService(store),
@@ -162,9 +182,7 @@ class ExecutionBoundary(Generic[RequestT, ResultT]):
         store = self._resolve_continuation_state_store()
         continuation_identity: ExecutionContinuationIdentity | None = None
         if store is not None:
-            continuation_identity = require_execution_continuation_identity(
-                self._identity
-            )
+            continuation_identity = require_execution_continuation_identity(self._identity)
             assert_canonical_execution_may_progress(
                 store=store,
                 identity=continuation_identity,

@@ -17,7 +17,9 @@ from intergrax.contracts.execution_identity import (
     AttemptId,
     RunId,
     TaskId,
+    peek_active_execution_id,
     peek_active_execution_identity,
+    peek_active_parent_execution_id,
     rebind_active_attempt_for_retry,
 )
 from intergrax.contracts.execution_lineage import (
@@ -49,6 +51,7 @@ from intergrax.runtime.execution.attempt_lifecycle.durability_policy import (
 from intergrax.runtime.execution.attempt_lifecycle.service import (
     AttemptLifecycleService,
 )
+from intergrax.runtime.execution.authority.goal_binding import peek_active_goal_binding
 from intergrax.runtime.execution.lineage.seal import seal_lineage_attempt
 from intergrax.runtime.execution.retry.backoff import (
     backoff_config_from_resilience_policy,
@@ -57,6 +60,7 @@ from intergrax.runtime.execution.retry.backoff import (
 from intergrax.runtime.execution.retry.policy import (
     evaluate_execution_retry_eligibility,
 )
+from intergrax.runtime.execution.retry.root_attempt import open_retry_attempt_root_execution
 
 _DENIALS = frozenset(
     {
@@ -321,6 +325,14 @@ class ExecutionAttemptRetryService:
         if self._production_mode:
             self._attempt_lifecycle.require_durable()
 
+        previous_execution_id = peek_active_execution_id()
+        # A goal binding and a parent edge name the execution id. Nothing re-establishes either for a
+        # new one, so such an execution is not retried in place.
+        if previous_execution_id is not None and (
+            peek_active_goal_binding() is not None or peek_active_parent_execution_id() is not None
+        ):
+            return None
+
         try:
             transition = self._attempt_lifecycle.transition_to_next_attempt(
                 tenant_id=tenant_id,
@@ -352,6 +364,13 @@ class ExecutionAttemptRetryService:
             )
             if rebound != transition.active_attempt_id:
                 return None
+            if previous_execution_id is not None:
+                open_retry_attempt_root_execution(
+                    run_id=transition.run_id,
+                    attempt_id=transition.active_attempt_id,
+                    task_id=task_id,
+                    previous_execution_id=previous_execution_id,
+                )
 
         return ExecutionAttemptRetryTransitionResult(
             run_id=transition.run_id,
