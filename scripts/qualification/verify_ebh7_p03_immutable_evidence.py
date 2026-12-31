@@ -39,6 +39,14 @@ _EXECUTABLE_IDENTITY_ALLOWLIST_EXACT: frozenset[str] = frozenset(
         "docs/project/architecture/PLATFORM_FOUNDATION.md",
         "docs/project/maintainers/architecture/LAYER_BOUNDARY_HARDENING.md",
         "docs/project/architecture/DEPENDENCY_OWNERSHIP.md",
+        # Documentation changed after M3 (OD-AF-112 point 4): these exact non-executable docs only.
+        "docs/project/architecture/satellites/INTEGRATIONS_provider_catalog.md",
+        "docs/project/architecture/satellites/LLM_ADAPTERS_providers_catalog.md",
+        "docs/project/architecture/satellites/PLATFORM_FOUNDATION_extended_depth.md",
+        "docs/project/technical/guides/AGENT_CREATION_GUIDE.md",
+        "docs/project/technical/guides/HARNESS_ENVIRONMENT.md",
+        "docs/project/capabilities/plan/SCENARIO_FACTORY.md",
+        "docs/project/maintainers/delivery-specifications/SCENARIO_FACTORY_DELIVERY_SPECIFICATION.md",
     }
 )
 
