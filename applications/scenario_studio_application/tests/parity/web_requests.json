@@ -128,6 +128,23 @@
     }
   },
   {
+    "operation": "certify_sandbox",
+    "method": "POST",
+    "path": "/v1/sfx/certify_sandbox?workspace=workspace-a",
+    "body": {
+      "decision_proposal": null,
+      "qualification_ref": {
+        "artifact_id": "sfx:REF-1:qualification:sandbox_tested",
+        "canonical_digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+        "schema_id": "sfx.scenario_qualification_record.v1",
+        "version": 1
+      },
+      "reviewed_digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+      "scenario_id": "REF-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "check_safety",
     "method": "POST",
     "path": "/v1/sfx/check_safety?workspace=workspace-a",
@@ -360,6 +377,34 @@
       "set_facts": {
         "assume:1-1": "VAT is 8 percent"
       },
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "evaluate_run",
+    "method": "POST",
+    "path": "/v1/sfx/evaluate_run?workspace=workspace-a",
+    "body": {
+      "acceptance_truth": {
+        "criteria": [
+          {
+            "adversarial_cases": [],
+            "criterion_id": "AC-1",
+            "oracle": {}
+          }
+        ],
+        "specification_ref": {
+          "artifact_id": "sfx:inv:specification",
+          "canonical_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "schema_id": "sfx.specification.v1",
+          "version": 1
+        }
+      },
+      "candidate_id": "candidate-1",
+      "job_id": "job-1",
+      "mission_id": "mission-1",
+      "run_id": "run-1",
+      "scenario_id": "REF-1",
       "workspace_id": "workspace-a"
     }
   },
@@ -869,6 +914,41 @@
     }
   },
   {
+    "operation": "record_iteration",
+    "method": "POST",
+    "path": "/v1/sfx/record_iteration?workspace=workspace-a",
+    "body": {
+      "candidate_id": "candidate-1",
+      "improvement_hypothesis": null,
+      "job_id": "job-1",
+      "mission_id": "mission-1",
+      "scenario_id": "REF-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "record_qualification",
+    "method": "POST",
+    "path": "/v1/sfx/record_qualification?workspace=workspace-a",
+    "body": {
+      "candidate_id": "candidate-1",
+      "checks": [
+        {
+          "check_id": "TEST_PLAN",
+          "evidence_ref": null,
+          "status": "PASS"
+        }
+      ],
+      "job_id": "job-1",
+      "limitations": [],
+      "mission_id": "mission-1",
+      "run_id": "run-1",
+      "scenario_id": "REF-1",
+      "verdict": "PASS",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "reject_blueprint",
     "method": "POST",
     "path": "/v1/sfx/reject_blueprint?workspace=workspace-a",
@@ -1026,6 +1106,47 @@
         }
       ],
       "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "store_mission",
+    "method": "POST",
+    "path": "/v1/sfx/store_mission?workspace=workspace-a",
+    "body": {
+      "acceptance_truth": {
+        "criteria": [
+          {
+            "adversarial_cases": [
+              {
+                "case_id": "refused",
+                "description": "An invoice",
+                "expected_outcome": "Routed",
+                "fixture_ref": null,
+                "kind": "NEGATIVE"
+              }
+            ],
+            "criterion_id": "AC-1",
+            "oracle": {
+              "case_id": "main",
+              "description": "An invoice",
+              "expected_outcome": "Routed",
+              "fixture_ref": null,
+              "kind": "POSITIVE"
+            }
+          }
+        ],
+        "eval_suites": [],
+        "specification_ref": {
+          "artifact_id": "sfx:REF-1:specification",
+          "canonical_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "schema_id": "sfx.business_scenario_specification.v1",
+          "version": 1
+        }
+      },
+      "execution_mode": "MANUAL",
+      "mission_id": "mission-1767323045000",
+      "scenario_id": "REF-1",
       "workspace_id": "workspace-a"
     }
   },

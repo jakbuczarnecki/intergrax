@@ -20,6 +20,7 @@ import { ActionFeedback, Code, Load, RefLine, ScreenFrame, Tech } from "../share
 import { EvidenceLinks, OpenRecord } from "../shared/record";
 import { RunChooser, useRunIds, type RunIds } from "../shared/runIds";
 import { makeRunReport } from "../shared/runReport";
+import { Certify, RecordQualification } from "./Qualify";
 import { label, words } from "../shared/words";
 
 type Qualification = Schemas["ScenarioQualificationRecord"];
@@ -30,7 +31,8 @@ async function readDossier(scope: Scope) {
   const artifacts = await listArtifacts(scope);
   const qualifications = await latestOfKind<Qualification>(scope, artifacts, "qualification");
   const [dossier] = await latestOfKind<Dossier>(scope, artifacts, "admission-dossier");
-  return { qualifications, dossier };
+  const head = await lifecycleHead(scope, artifacts);
+  return { qualifications, dossier, state: head?.to };
 }
 
 function refOf(record: Qualification | Dossier | Schemas["IntegrationSetupPlan"]): VersionRef {
@@ -220,13 +222,13 @@ function DossierView({ scope, dossier }: { scope: Scope; dossier: Dossier }) {
 export function Dossier({ scenarioId }: { scenarioId: string }) {
   const scope = useScope(scenarioId);
   const data = useLoad(`dossier ${scope.workspace} ${scenarioId}`, () => readDossier(scope));
-  const { ids, setIds, complete } = useRunIds(scenarioId);
+  const { ids, setIds, complete, missing: noRun } = useRunIds(scenarioId);
   const [missing, setMissing] = useState<Missing[]>();
   const action = useAction();
   return (
     <ScreenFrame title="Qualification and dossier" scenarioId={scenarioId}>
       <Load state={data} label="qualification records">
-        {({ qualifications, dossier }) => (
+        {({ qualifications, dossier, state }) => (
           <>
             <h2>Qualification</h2>
             {qualifications.length === 0 ? (
@@ -267,14 +269,25 @@ export function Dossier({ scenarioId }: { scenarioId: string }) {
                       },
                     ]}
                   />
+                  {item.qualification_level === "SANDBOX_TESTED" && item.verdict === "PASS" && state === "SANDBOX_TESTED" ? (
+                    <Certify scope={scope} record={item} onCertified={data.reload} />
+                  ) : null}
                 </article>
               ))
             )}
+            <h2>Which run</h2>
+            <RunChooser scenarioId={scenarioId} ids={ids} onChange={setIds} />
+            <RecordQualification
+              scope={scope}
+              ids={ids}
+              missing={noRun}
+              state={state}
+              onRecorded={data.reload}
+            />
             <h2>Admission dossier</h2>
             {dossier ? <DossierView scope={scope} dossier={dossier} /> : <p>No dossier is assembled.</p>}
             <h2>Assemble the dossier</h2>
-            <p>Choosing a run is optional here: without one the server says what is missing.</p>
-            <RunChooser scenarioId={scenarioId} ids={ids} onChange={setIds} />
+            <p>The run chosen above is used. It is optional here: without one the server says what is missing.</p>
             <Button
               authority="L1"
               onClick={() =>

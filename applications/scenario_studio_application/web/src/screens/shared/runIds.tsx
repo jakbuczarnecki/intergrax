@@ -93,9 +93,19 @@ export function Choice({
 }
 
 /** Shown only for a run without a recorded evaluation, which would have named both. */
-function CandidateChoice({ scope, ids, onChange }: { scope: Scope; ids: RunIds; onChange: (ids: RunIds) => void }) {
-  const missions = useLoad(`missions ${scope.workspace} ${scope.scenarioId}`, () => listMissions(scope));
-  const candidates = useLoad(`candidates ${scope.workspace} ${scope.scenarioId} ${ids.missionId}`, async () =>
+function CandidateChoice({
+  scope,
+  ids,
+  turn,
+  onChange,
+}: {
+  scope: Scope;
+  ids: RunIds;
+  turn: number;
+  onChange: (ids: RunIds) => void;
+}) {
+  const missions = useLoad(`missions ${scope.workspace} ${scope.scenarioId} ${turn}`, () => listMissions(scope));
+  const candidates = useLoad(`candidates ${scope.workspace} ${scope.scenarioId} ${ids.missionId} ${turn}`, async () =>
     ids.missionId ? listCandidates(scope, ids.missionId) : [],
   );
   return (
@@ -103,9 +113,8 @@ function CandidateChoice({ scope, ids, onChange }: { scope: Scope; ids: RunIds; 
       {(found) =>
         found.length === 0 ? (
           <p>
-            No mission is recorded for this scenario, so there is no candidate to choose. Studio has no form for a mission
-            or a candidate yet: an IDE over MCP or the API records them (<code>sfx.store_mission</code>,{" "}
-            <code>sfx.record_iteration</code>).
+            No mission is recorded for this scenario, so there is no candidate to choose. On the Test step, lock the
+            mission and record the iteration first.
           </p>
         ) : (
           <>
@@ -120,17 +129,21 @@ function CandidateChoice({ scope, ids, onChange }: { scope: Scope; ids: RunIds; 
             />
             {ids.missionId ? (
               <Load state={candidates} label="the candidates">
-                {(items) => (
-                  <Choice
-                    label="Candidate"
-                    value={ids.candidateId}
-                    options={items.map((item) => [
-                      item.candidate_id,
-                      `Attempt ${item.candidate_revision} of ${when(item.created_at)}, ${words(item.phase).toLowerCase()}, ${design(item.blueprint_version)}`,
-                    ])}
-                    onChange={(candidateId) => onChange({ ...ids, candidateId })}
-                  />
-                )}
+                {(items) =>
+                  items.length === 0 ? (
+                    <p>No iteration is recorded for this mission. Record it on the Test step.</p>
+                  ) : (
+                    <Choice
+                      label="Candidate"
+                      value={ids.candidateId}
+                      options={items.map((item) => [
+                        item.candidate_id,
+                        `Attempt ${item.candidate_revision} of ${when(item.created_at)}, ${words(item.phase).toLowerCase()}, ${design(item.blueprint_version)}`,
+                      ])}
+                      onChange={(candidateId) => onChange({ ...ids, candidateId })}
+                    />
+                  )
+                }
               </Load>
             ) : null}
           </>
@@ -204,7 +217,7 @@ export function RunChooser({
               {run && run.evaluations.length === 0 ? (
                 <>
                   <p>No business evaluation of this run is recorded. Choose the candidate it belongs to.</p>
-                  <CandidateChoice scope={scope} ids={ids} onChange={onChange} />
+                  <CandidateChoice scope={scope} ids={ids} turn={turn} onChange={onChange} />
                 </>
               ) : null}
               {run?.run_report_ref ? (

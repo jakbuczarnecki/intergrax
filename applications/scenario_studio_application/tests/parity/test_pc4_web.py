@@ -38,17 +38,12 @@ NOT_SENT: dict[str, str] = {
     **{
         f"sfx.{name}": "a step of the engineering pipeline or of its qualification, run by an IDE, the API or an agent"
         for name in (
-            "certify_sandbox",
-            "record_iteration",
-            "record_qualification",
-            "store_mission",
             "submit_delegated",
             "value_handoff",
             "verify_delivery",
         )
     },
-    "sfx.evaluate_run": "it needs the locked acceptance cases of the mission, which API v1 does not give out",
-    "sfx.autonomy_record": "an agent may propose a grant; only a person records it, by an IDE or the API",
+    "sfx.autonomy_record": "no form records a grant: bounded autonomy is off by an open Operator decision",
     "sfx.autonomy_revoke": "the web withdraws a grant with sfx.mission_revoke_grant",
     "sfx.export_package": _NO_SCREEN,
     "sfx.open_session": "the web saves no session; it only resumes one",
@@ -123,6 +118,10 @@ def _body(entry: dict[str, Any], command: dict[str, Any], state: dict[str, Any])
         # A plan is made of whole records, so the world's own are planned.
         assert set(sent["planning"]) == set(command["planning"])
         body["planning"] = command["planning"]
+    if "acceptance_truth" in sent:
+        # The evaluation accepts only the suite the mission of the world locked, so the world's own is sent.
+        assert set(sent["acceptance_truth"]) <= set(command["acceptance_truth"])
+        body["acceptance_truth"] = command["acceptance_truth"]
     if entry["operation"] == "dossier_assemble":
         # The dossier world holds no run report to name.
         body["report_refs"] = command["report_refs"]

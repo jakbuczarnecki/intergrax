@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import schema from "../api/schema.gen.ts?raw";
 import { approvedDesign } from "../screens/buildPath.fixtures";
 import { open, discovery, ref, scenarioHost, summary } from "../screens/common-c/testing/host";
-import { digest, installDom, recordedRun, store, typeRunIds } from "../screens/testHarness";
+import { digest, installDom, lifecycle, recordedRun, store, typeRunIds } from "../screens/testHarness";
 
 installDom();
 vi.setConfig({ testTimeout: 60_000 });
@@ -240,6 +240,103 @@ describe("the requests of the web", () => {
     await press("Prepare an engineering draft");
     await press("Submit this draft");
     await sent("submit_agentic_handoff");
+  });
+
+  it("locks a mission, records an iteration, evaluates, qualifies and certifies", async () => {
+    const mission = {
+      mission_id: "mission-1",
+      goal_digest: digest("2"),
+      execution_mode: "MANUAL",
+      phase: "GOAL_LOCKED",
+      created_at: "2026-01-02T03:04:05.000000Z",
+      updated_at: "2026-01-02T03:04:05.000000Z",
+      blueprint_version: null,
+    };
+    const list = (missions: unknown[]) => () => ({ scenario_id: "REF-1", missions, next_after_id: null });
+    visit("/scenarios/REF-1/test", approvedDesign(true, { store_mission: () => ({}) }));
+    for (const [title, kind] of [
+      ["Main case", "POSITIVE"],
+      ["Refused case", "NEGATIVE"],
+    ] as const) {
+      await fill(`${title}: kind of case`, kind);
+      await fill(`${title}: what happens`, "An invoice");
+      await fill(`${title}: what must come out`, "Routed");
+    }
+    await fill("How the work is led", "MANUAL");
+    await press("Lock the mission");
+    fireEvent.click(screen.getByRole("checkbox"));
+    await press("Lock goal and cases");
+    await sent("store_mission");
+
+    const recorded = {
+      list_sandbox_runs: () => ({
+        scenario_id: "REF-1",
+        runs: [recordedRun({ run_id: "run-1", job_id: "job-1", evaluations: [] })],
+        unfinished: [],
+        next_after_id: null,
+      }),
+    };
+    const built = {
+      ...approvedDesign(true, { record_iteration: () => ({}), evaluate_run: () => ({ criteria: [] }) }),
+      ...recorded,
+      list_missions: list([mission]),
+      list_artifacts: () => ({
+        scenario_id: "REF-1",
+        artifacts: ["blueprint", "specification", "test-plan", "engineering-job:job-1"].map((part) => ({
+          artifact_id: `sfx:REF-1:${part}`,
+          kind: part.split(":")[0],
+          latest_version: 1,
+        })),
+        next_after_artifact_id: null,
+      }),
+    };
+    const tested = (extra: object, records: Record<string, unknown> = {}) => ({
+      ...store({ "sfx:REF-1:lifecycle": { ...lifecycle, to: "SANDBOX_TESTED" }, ...records }),
+      ...recorded,
+      ...extra,
+    });
+    visit("/scenarios/REF-1/test", built);
+    await press("Record the iteration");
+    await sent("record_iteration");
+    typeRunIds();
+    const content = JSON.stringify({
+      specification_ref: ref("specification", 1, "2"),
+      criteria: [{ criterion_id: "AC-1", oracle: {}, adversarial_cases: [] }],
+    });
+    const file = new File([content], "cases.json", { type: "application/json" });
+    // jsdom has no File.text; browsers do.
+    Object.assign(file, { text: async () => content });
+    fireEvent.change(screen.getByLabelText("File of the acceptance cases"), { target: { files: [file] } });
+    await press("Evaluate this run");
+    await sent("evaluate_run");
+
+    visit("/scenarios/REF-1/dossier", tested({ record_qualification: () => ({}) }));
+    await screen.findByLabelText("Verdict");
+    typeRunIds();
+    await fill("Test plan (TEST_PLAN)", "PASS");
+    await fill("Verdict", "PASS");
+    await press("Record the qualification");
+    await sent("record_qualification");
+
+    const qualification = {
+      artifact_id: "sfx:REF-1:qualification:sandbox_tested",
+      schema_version: "sfx.scenario_qualification_record.v1",
+      canonical_digest: digest("7"),
+      version: 1,
+      qualification_level: "SANDBOX_TESTED",
+      verdict: "PASS",
+      implementer: anna,
+      verifier: null,
+      checks: [],
+    };
+    visit(
+      "/scenarios/REF-1/dossier",
+      tested({ certify_sandbox: () => ({}) }, { "sfx:REF-1:qualification:sandbox_tested": qualification }),
+    );
+    await press("Certify in the sandbox");
+    fireEvent.click(screen.getByRole("checkbox"));
+    await press("Certify version 1");
+    await sent("certify_sandbox");
   });
 
   it("approves and rejects a design", async () => {
