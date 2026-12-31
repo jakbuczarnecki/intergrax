@@ -14,7 +14,7 @@ from intergrax.contracts.execution_retry import ExecutionRecoverySelection, Exec
 from intergrax.contracts.progress_verdict import ProgressVerdict
 from intergrax.contracts.resilience_policy import FailureClass
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
-from intergrax.runtime.events.trace_bridge import runtime_event_from_task_state
+from intergrax.runtime.events.trace_bridge import runtime_event_from_task_notification
 from intergrax.runtime.execution.retry.service import classify_retry_failure, select_execution_recovery
 from intergrax.runtime.nexus.errors.error_codes import RuntimeErrorCode
 from intergrax.runtime.nexus.retry.retry_types import RetryRecord
@@ -94,23 +94,20 @@ class RetryCoordinator:
         scope: str,
         alternate_agent_id: str | None = None,
     ) -> RuntimeEvent:
-        return runtime_event_from_task_state(
+        return runtime_event_from_task_notification(
             task,
             run_id=run_id,
             attempt_id=attempt_id,
             message=f"retry scheduled ({scope}): {reason}",
-        ).model_copy(
-            update={
-                "event_type": RuntimeEventType.RETRY_SCHEDULED,
-                "phase": ExecutionPhase.RETRY_HANDLING,
-                "payload": {
-                    "scope": scope,
-                    "attempt": attempt,
-                    "max_retries": max_retries,
-                    "reason": reason,
-                    "alternate_agent_id": alternate_agent_id,
-                },
-            }
+            event_type=RuntimeEventType.RETRY_SCHEDULED,
+            phase=ExecutionPhase.RETRY_HANDLING,
+            payload_raw={
+                "scope": scope,
+                "attempt": attempt,
+                "max_retries": max_retries,
+                "reason": reason,
+                "alternate_agent_id": alternate_agent_id,
+            },
         )
 
     @staticmethod
@@ -123,21 +120,14 @@ class RetryCoordinator:
         retry_ordinal: int,
         reason: str = "",
     ) -> RuntimeEvent:
-        return runtime_event_from_task_state(
+        return runtime_event_from_task_notification(
             task,
             run_id=run_id,
             attempt_id=attempt_id,
             message=f"retry started ({scope})",
-        ).model_copy(
-            update={
-                "event_type": RuntimeEventType.RETRY_STARTED,
-                "phase": ExecutionPhase.RETRY_HANDLING,
-                "payload": {
-                    "scope": scope,
-                    "retry_ordinal": retry_ordinal,
-                    "reason": reason,
-                },
-            }
+            event_type=RuntimeEventType.RETRY_STARTED,
+            phase=ExecutionPhase.RETRY_HANDLING,
+            payload_raw={"scope": scope, "retry_ordinal": retry_ordinal, "reason": reason},
         )
 
     def scheduled_event_for_run_retry(

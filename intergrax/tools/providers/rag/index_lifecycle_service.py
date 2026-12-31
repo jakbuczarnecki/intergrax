@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from intergrax.rag.graph.lifecycle.graph_lifecycle_sync import sync_graph_purge_collection
+from intergrax.rag.vectorstore.vectorstore_manager import VectorstoreManager
 from intergrax.tools.providers.rag.index_lifecycle_contracts import (
     RagCheckIndexStatusInput,
     RagCheckIndexStatusOutput,
@@ -28,6 +29,15 @@ RAG_SEARCH_BY_METADATA_TOOL_ID = "rag.search_by_metadata"
 RAG_PURGE_COLLECTION_TOOL_ID = "rag.purge_collection"
 
 
+def _bound_routing(vectorstore: VectorstoreIndexLifecycleBinding) -> dict[str, str]:
+    """Namespace and workspace the manager is bound to; the store's own filters cover the tenant only."""
+    bound = vectorstore.bound_scope if isinstance(vectorstore, VectorstoreManager) else None
+    if bound is None:
+        return {}
+    routing = (("namespace", bound.namespace), ("workspace_id", bound.workspace_id))
+    return {key: value for key, value in routing if value is not None}
+
+
 def perform_rag_list_documents(
     ctx: ToolWiringContext,
     params: RagListDocumentsInput,
@@ -39,7 +49,14 @@ def perform_rag_list_documents(
         return RagListDocumentsOutput(used=False, reason="list_documents_not_supported")
 
     try:
-        document_ids = [str(item) for item in vectorstore.list_document_ids(limit=params.limit, offset=params.offset)]
+        routing = _bound_routing(vectorstore)
+        if routing:
+            found = vectorstore.search_by_metadata(conditions=routing, limit=params.offset + params.limit)
+            document_ids = [str(item.get("id") or "") for item in found[params.offset :]]
+        else:
+            document_ids = [
+                str(item) for item in vectorstore.list_document_ids(limit=params.limit, offset=params.offset)
+            ]
     except RuntimeError as exc:
         if "not_supported" in str(exc):
             return RagListDocumentsOutput(used=False, reason="list_documents_not_supported")
@@ -73,7 +90,14 @@ def perform_rag_get_document(
         return RagGetDocumentOutput(used=False, reason="get_document_not_supported")
 
     try:
-        payload = vectorstore.get_document(params.document_id.strip())
+        routing = _bound_routing(vectorstore)
+        if routing:
+            document_id = params.document_id.strip()
+            # ``count`` is bound-scoped, so this covers every document the manager may read.
+            found = vectorstore.search_by_metadata(conditions=routing, limit=max(1, vectorstore.count()))
+            payload = next((item for item in found if str(item.get("id")) == document_id), None)
+        else:
+            payload = vectorstore.get_document(params.document_id.strip())
     except RuntimeError as exc:
         if "not_supported" in str(exc):
             return RagGetDocumentOutput(used=False, reason="get_document_not_supported")
@@ -161,6 +185,10 @@ def perform_rag_search_by_metadata(
     tenant_id = params.tenant_id.strip()
     if tenant_id:
         conditions["tenant_id"] = tenant_id
+    for key, value in _bound_routing(vectorstore).items():
+        if conditions.get(key, value) != value:
+            return RagSearchByMetadataOutput(used=False, reason="bound_scope_conflict")
+        conditions[key] = value
 
     try:
         raw_matches = vectorstore.search_by_metadata(conditions=conditions, limit=params.limit)
@@ -200,6 +228,9 @@ def perform_rag_purge_collection(
         return RagPurgeCollectionOutput(used=False, reason="vectorstore_manager_not_configured")
     if not isinstance(vectorstore, VectorstoreIndexLifecycleBinding):
         return RagPurgeCollectionOutput(used=False, reason="purge_collection_not_supported")
+    if _bound_routing(vectorstore):
+        # A store purge removes the whole tenant, past the bound namespace and workspace.
+        return RagPurgeCollectionOutput(used=False, reason="purge_collection_not_supported_for_bound_scope")
 
     try:
         result = vectorstore.purge_collection(

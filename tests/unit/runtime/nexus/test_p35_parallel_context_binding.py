@@ -11,7 +11,7 @@ import pytest
 from intergrax.context.bootstrap import materialize_context_plugin_registry
 from intergrax.contracts.delegation import DelegationSpec
 from intergrax.contracts.delegation_authority import ParentExecutionAuthority
-from intergrax.contracts.execution_identity import mint_run_id, peek_active_execution_id
+from intergrax.contracts.execution_identity import peek_active_execution_id
 from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.governance.active_execution_authority import (
     bind_active_execution_authority,
@@ -65,14 +65,15 @@ class _TwoParallel:
         self._parallel = parallel
 
     def plan(self, task: Task, registry: object) -> NexusPlan:
-        parent_run = str(mint_run_id())
+        # the declared parent is checked against the running run (IIS-W4-02)
+        parent_run = str(canonical_run_id_for_tests("p35-run"))
 
         def child(step_id: str, agent_id: str, cap: str, depends_on: str) -> PlanStep:
             return PlanStep(
                 step_id=step_id,
                 agent_id=agent_id,
                 capability=cap,
-                depends_on=[depends_on],
+                depends_on=list(dict.fromkeys(["parent", depends_on])),
                 delegation=(
                     DelegationSpec(child_agent_id=agent_id, parent_run_id=parent_run, parent_node_id="parent")
                     if self._delegated

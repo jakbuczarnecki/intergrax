@@ -23,6 +23,7 @@ from intergrax.agents.persistence.idempotency_store_wiring import (
 )
 from intergrax.agents.persistence.tool_invoker_wiring import inject_acp_tool_invoker_metadata
 from intergrax.contracts.accepted_goal import AcceptedGoal, GoalRevisionRef
+from intergrax.contracts.agent_decision import AgentDecision, AgentDecisionType
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.contracts.agent_execution_validation_engine import (
     AgentExecutionValidationEnginePort,
@@ -81,6 +82,7 @@ from intergrax.contracts.progress_verdict import (
 )
 from intergrax.contracts.reasoning_failure import ReasoningFailureKind
 from intergrax.contracts.resilience_policy import FailureClass, FailureResponse, ResiliencePolicy
+from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.contracts.validation import ValidationResult
 from intergrax.knowledge.contracts.validation import JsonObject
 from intergrax.runtime.architecture.multi_agent_coordination import CoordinationPattern
@@ -110,6 +112,7 @@ from intergrax.runtime.governance.orchestration_consequential_effect_reliability
 from intergrax.runtime.hooks.hook_context import HookAction, HookContext
 from intergrax.runtime.hooks.hook_point import HookPoint
 from intergrax.runtime.interrupts.handler import (
+    GovernanceResolution,
     admitted_plan_revision,
     is_safe_stop,
     recorded_stop_reason,
@@ -981,6 +984,7 @@ class GraphExecutor:
                 )
 
             cancelled_batch = False
+            reported = len(all_executions)
             for _execution, retries, _failed, cancelled, handoff_extras in results:
                 all_retries.extend(retries)
                 cancelled_batch = cancelled_batch or cancelled
@@ -1005,6 +1009,15 @@ class GraphExecutor:
                 elif execution.status is AgentExecutionStatus.NEEDS_INPUT:
                     paused.add(node.node_id)
                     graph.hold(node.node_id)
+
+            # A sole node is reported before the follow-ups it handed off to.
+            if len(batch) == 1 and results:
+                own = results[0][0]
+                all_executions[reported:] = sorted(all_executions[reported:], key=lambda item: item is not own)
+                requests.sort(key=lambda item: item is not own)
+                for node_id, _extra in results[0][4]:
+                    if node_id in prior_outputs:
+                        prior_outputs[node_id] = prior_outputs.pop(node_id)
 
             # The batch has settled, so no node of this run is active while a revision applies.
             revised = await self._apply_plan_revisions(
@@ -2011,23 +2024,31 @@ class GraphExecutor:
         failed = True
         execution: AgentExecutionResult
         validation = ValidationResult(valid=False, errors=["not executed"])
+        # A node revised by its evaluator loop is corrected there, with feedback, not retried blind.
+        loop_revises_node = loop_spec is not None and loop_spec.revise_node_id == node.node_id
         while True:
-            if child_request.substitute:
-                execution, retries = await execute_fn(agent), []
-                validation = validate_fn(execution, agent)
-            else:
-                execution, retries, validation = await self._retry_engine.execute_with_retry(
-                    active_node_task,
-                    agent,
-                    execute_fn,
-                    validate_fn=validate_fn,
-                    on_retry=on_retry,
-                    effect_unsettled=lambda result: self._effect_unsettled(
-                        task,
-                        node,
-                        frozenset({agent.get_contract().id}),
-                    ),
-                )
+            try:
+                if child_request.substitute or loop_revises_node:
+                    execution, retries = await execute_fn(agent), []
+                    validation = validate_fn(execution, agent)
+                else:
+                    execution, retries, validation = await self._retry_engine.execute_with_retry(
+                        active_node_task,
+                        agent,
+                        execute_fn,
+                        validate_fn=validate_fn,
+                        on_retry=on_retry,
+                        effect_unsettled=lambda result: self._effect_unsettled(
+                            task,
+                            node,
+                            frozenset({agent.get_contract().id}),
+                        ),
+                    )
+            except PermissionError as denial:
+                execution = self._effect_denied(node, agent.get_contract().id, denial)
+                handoff_extras = []
+                failed = True
+                break
             accumulated_retries.extend(retries)
             # Taken off the result so no dependency output or shared read shows it to a non-recipient.
             proposed_messages = execution.structured_data.pop(AGENT_MESSAGES_STRUCTURED_KEY, None)
@@ -2193,6 +2214,33 @@ class GraphExecutor:
         node.execution_result = failed
         node.status = ExecutionNodeStatus.FAILED
         node.metadata["context_distribution_refusal"] = refusal.reason.value
+        return failed
+
+    def _effect_denied(
+        self,
+        node: ExecutionNode,
+        agent_id: str,
+        denial: PermissionError,
+    ) -> AgentExecutionResult:
+        """Fail ``node`` with a recorded policy denial, so no retry or exchange repeats the effect."""
+        reason = str(denial) or type(denial).__name__
+        decision = AgentDecision(type=AgentDecisionType.FAIL, reason=reason)
+        resolution = GovernanceResolution(
+            policy_decision=PolicyDecision(action=PolicyAction.DENY, reason=reason),
+            agent_decision=decision,
+        )
+        failed = AgentExecutionResult(
+            agent_id=agent_id,
+            run_id=self._require_run_id(),
+            status=AgentExecutionStatus.FAILED,
+            summary="",
+            errors=[reason],
+            agent_decision=decision,
+            structured_data={"governance": resolution.model_dump()},
+        )
+        node.execution_result = failed
+        node.status = ExecutionNodeStatus.FAILED
+        node.metadata["effect_denial"] = type(denial).__name__
         return failed
 
     def _route_agent_messages(
@@ -2471,7 +2519,8 @@ class GraphExecutor:
             node_id=node.node_id,
             node_agent_id=node.agent_id,
             depends_on=tuple(node.depends_on),
-            run_id=str(self._require_run_id()),
+            # only a declared parent run needs the active identity (fail-closed when declared)
+            run_id="" if node.delegation.parent_run_id is None else str(self._require_run_id()),
         )
         if topology_error is not None:
             return topology_error

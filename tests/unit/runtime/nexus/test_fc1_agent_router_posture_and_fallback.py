@@ -103,7 +103,7 @@ def test_nexus_loop_requires_explicit_production_mode() -> None:
 
 
 def test_strict_router_refuses_first_routable_fallback() -> None:
-    """NT-FC1-07: STRICT/PRODUCT never picks the first routable agent; no event is emitted."""
+    """NT-FC1-07: STRICT/PRODUCT never picks the first routable agent; only the refusal is recorded."""
     store = InMemoryRuntimeEventStore()
     bus = RuntimeEventBus(persistence=store)
     router = AgentRouter(_registry(), production_mode=True, event_bus=bus)
@@ -114,7 +114,10 @@ def test_strict_router_refuses_first_routable_fallback() -> None:
             router.route(task)
     finally:
         reset_active_execution_identity(token)
-    assert store.list_for_task(task.task_id, tenant_id="t1") == []
+    # the refusal is selection evidence (IIS-W4-01); no agent is selected
+    events = store.list_for_task(task.task_id, tenant_id="t1")
+    assert [event.event_type for event in events] == [RuntimeEventType.DECISION_EMITTED]
+    assert events[0].payload["data"]["decision_type"] == "agent_selection_refused"
 
 
 def test_lab_router_without_opt_in_refuses_fallback() -> None:

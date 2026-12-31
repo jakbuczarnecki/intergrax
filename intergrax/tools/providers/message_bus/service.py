@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import base64
+import hashlib
+import json
 
 from intergrax.integrations.contracts.message_bus import MessageBus
 from intergrax.queueing.contracts.task_queue import TaskExecutionIdentity, TaskHandle, TaskRequest
@@ -54,25 +56,43 @@ def _caller_identity(tenant_id: str) -> TaskExecutionIdentity:
     return TaskExecutionIdentity(principal_id=task.user_id)
 
 
+def _run_user_idempotency_key(principal_id: str, params: MessageBusEnqueueInput) -> str | None:
+    """Namespace the model's key by run user and task name; the bus adds the tenant.
+
+    Hashed JSON: the parts cannot run into each other and the stored key has a fixed length.
+    """
+    if not params.idempotency_key:
+        return None
+    parts = json.dumps([principal_id, params.task_name.strip(), params.idempotency_key])
+    return "mbus:" + hashlib.sha256(parts.encode("utf-8")).hexdigest()
+
+
 def message_bus_enqueue(
     ctx: ToolWiringContext,
     params: MessageBusEnqueueInput,
     *,
     identity: TaskExecutionIdentity | None = None,
 ) -> MessageBusEnqueueOutput:
-    """``identity`` is for trusted in-process hosts; tool input cannot set it."""
+    """``identity`` is for trusted in-process hosts; tool input cannot set it.
+
+    With ``identity`` the idempotency key is the host's and is passed on unchanged.
+    """
     if identity is not None and identity.principal_id is None:
         raise RuntimeError("producer_identity_required")
     bus = _require_bus(ctx)
     payload = base64.b64decode(params.payload_base64)
+    idempotency_key = params.idempotency_key
+    if identity is None:
+        identity = _caller_identity(params.tenant_id.strip())
+        idempotency_key = _run_user_idempotency_key(identity.principal_id, params)
     handle = bus.enqueue(
         TaskRequest(
             tenant_id=params.tenant_id.strip(),
             run_id=params.run_id.strip(),
             task_name=params.task_name.strip(),
             payload=payload,
-            idempotency_key=params.idempotency_key,
-            identity=identity or _caller_identity(params.tenant_id.strip()),
+            idempotency_key=idempotency_key,
+            identity=identity,
         )
     )
     return MessageBusEnqueueOutput(

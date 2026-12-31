@@ -86,6 +86,11 @@ from intergrax.runtime.external_operations.tool_external_operation_attempt impor
     ToolExternalOperationAttempt,
     tool_external_operation_identity,
 )
+from intergrax.runtime.governance.active_governed_execution_task import (
+    bind_governed_execution_task,
+    peek_governed_execution_task,
+    reset_governed_execution_task,
+)
 from intergrax.runtime.nexus.errors.declarative_policy_violation_error import (
     DeclarativePolicyHitlRequiredError,
     DeclarativePolicyViolationError,
@@ -2234,11 +2239,19 @@ class RuntimeToolInvoker:
         """Submit one attempt that must not start once its caller's wait has expired."""
         start_before = time.monotonic() + timeout_s
         execute = self._executor.execute
+        # Pool threads do not inherit context: handlers take the caller from the governed task.
+        task = peek_governed_execution_task()
 
         def _start_within_deadline() -> BaseModel:
             if time.monotonic() >= start_before:
                 raise FuturesTimeoutError("tool attempt expired before execution started")
-            return execute(request)
+            if task is None:
+                return execute(request)
+            token = bind_governed_execution_task(task)
+            try:
+                return execute(request)
+            finally:
+                reset_governed_execution_task(token)
 
         with self._inflight_lock:
             try:

@@ -41,11 +41,11 @@ from intergrax.contracts.decision_strategy import (
     register_decision_strategy,
     validate_decision_strategy_kind,
 )
-from intergrax.llm.messages import ChatMessage
 from intergrax.contracts.inference_profile_id import (
     InferenceProfileId,
     validate_inference_profile_id,
 )
+from intergrax.llm.messages import ChatMessage
 
 _COUNCIL_KIND = validate_decision_strategy_kind("council")
 
@@ -57,21 +57,21 @@ def council_strategy_kind() -> DecisionStrategyKind:
     return _COUNCIL_KIND
 
 
-class CouncilResolutionDisposition(str, Enum):
+class CouncilResolutionDisposition(str, Enum):  # noqa: UP042
     """Top-level Council deliberation outcome — not Decision lifecycle resolution."""
 
     SYNTHESIZED = "synthesized"
     DEADLOCK = "deadlock"
 
 
-class CouncilSynthesisDisposition(str, Enum):
+class CouncilSynthesisDisposition(str, Enum):  # noqa: UP042
     """Per-round synthesis attempt outcome."""
 
     RESOLVED = "resolved"
     UNRESOLVED_CONFLICT = "unresolved_conflict"
 
 
-class CouncilDeadlockReasonCode(str, Enum):
+class CouncilDeadlockReasonCode(str, Enum):  # noqa: UP042
     """Typed Council deadlock reason for lifecycle routing."""
 
     PERSISTENT_DISAGREEMENT = "persistent_disagreement"
@@ -100,18 +100,15 @@ class CouncilParticipantFailurePolicy:
     minimum_successful_participants: int
 
     def __post_init__(self) -> None:
-        if (
-            type(self.minimum_successful_participants) is not int
-            or isinstance(self.minimum_successful_participants, bool)
+        if type(self.minimum_successful_participants) is not int or isinstance(
+            self.minimum_successful_participants, bool
         ):
             raise TypeError(
-                "CouncilParticipantFailurePolicy.minimum_successful_participants "
-                "must be int",
+                "CouncilParticipantFailurePolicy.minimum_successful_participants must be int",
             )
         if self.minimum_successful_participants < 2:
             raise ValueError(
-                "CouncilParticipantFailurePolicy.minimum_successful_participants "
-                "must be >= 2",
+                "CouncilParticipantFailurePolicy.minimum_successful_participants must be >= 2",
             )
 
 
@@ -129,18 +126,15 @@ class CouncilSynthesisConfiguration:
             )
         if not self.synthesis_instruction or not self.synthesis_instruction.strip():
             raise ValueError(
-                "CouncilSynthesisConfiguration.synthesis_instruction "
-                "must be non-empty",
+                "CouncilSynthesisConfiguration.synthesis_instruction must be non-empty",
             )
         if self.synthesis_instruction != self.synthesis_instruction.strip():
             raise ValueError(
-                "CouncilSynthesisConfiguration.synthesis_instruction "
-                "must not contain leading or trailing whitespace",
+                "CouncilSynthesisConfiguration.synthesis_instruction must not contain leading or trailing whitespace",
             )
         if type(self.failure_policy) is not CouncilParticipantFailurePolicy:
             raise TypeError(
-                "CouncilSynthesisConfiguration.failure_policy must be "
-                "CouncilParticipantFailurePolicy",
+                "CouncilSynthesisConfiguration.failure_policy must be CouncilParticipantFailurePolicy",
             )
 
 
@@ -195,8 +189,7 @@ def _canonicalize_context_surfaces(
         )
         if validated.context_id in seen:
             raise ValueError(
-                "context_surfaces must not contain duplicate context_id: "
-                f"{validated.context_id!r}",
+                f"context_surfaces must not contain duplicate context_id: {validated.context_id!r}",
             )
         seen.add(validated.context_id)
         normalized.append(validated)
@@ -214,7 +207,7 @@ def _require_canonical_context_surfaces(
 
 
 @dataclass(frozen=True, slots=True)
-class CouncilDeliberationInput(Generic[T]):
+class CouncilDeliberationInput(Generic[T]):  # noqa: UP046
     """Provider-neutral Council deliberation input."""
 
     identity: DecisionIdentity
@@ -231,7 +224,7 @@ class CouncilDeliberationInput(Generic[T]):
         if len(self.task_messages) == 0:
             raise ValueError("CouncilDeliberationInput.task_messages must not be empty")
         _require_canonical_context_surfaces(self.context_surfaces)
-        if type(self.output_type) is not type:
+        if not isinstance(self.output_type, type):
             raise TypeError("CouncilDeliberationInput.output_type must be type")
         validate_decision_artifact_kind(self.artifact_kind)
 
@@ -250,8 +243,7 @@ class CouncilStrategy:
         validated_kind = validate_decision_strategy_kind(self.kind)
         if validated_kind != _COUNCIL_KIND:
             raise ValueError(
-                "CouncilStrategy.kind must be council "
-                f"got {validated_kind!r}",
+                f"CouncilStrategy.kind must be council got {validated_kind!r}",
             )
         if type(self.participants) is not ParticipantConfiguration:
             raise TypeError("CouncilStrategy.participants must be ParticipantConfiguration")
@@ -276,7 +268,7 @@ class CouncilStrategy:
 
 
 @dataclass(frozen=True, slots=True)
-class CouncilParticipantProposal(Generic[T]):
+class CouncilParticipantProposal(Generic[T]):  # noqa: UP046
     """Typed participant proposal bound to decision identity and lineage."""
 
     participant_id: ParticipantId
@@ -327,7 +319,7 @@ class CouncilRoundState:
 
 
 @dataclass(frozen=True, slots=True)
-class CouncilSynthesisAttempt(Generic[T]):
+class CouncilSynthesisAttempt(Generic[T]):  # noqa: UP046
     """One synthesis attempt — candidate or explicit unresolved conflict."""
 
     disposition: CouncilSynthesisDisposition
@@ -342,8 +334,7 @@ class CouncilSynthesisAttempt(Generic[T]):
         elif self.disposition == CouncilSynthesisDisposition.UNRESOLVED_CONFLICT:
             if self.candidate is not None:
                 raise ValueError(
-                    "CouncilSynthesisAttempt with UNRESOLVED_CONFLICT "
-                    "must not include candidate",
+                    "CouncilSynthesisAttempt with UNRESOLVED_CONFLICT must not include candidate",
                 )
         else:
             raise ValueError(f"unknown CouncilSynthesisDisposition: {self.disposition!r}")
@@ -377,7 +368,7 @@ class CouncilSynthesizer(Protocol[T]):
 
 
 @dataclass(frozen=True, slots=True)
-class CouncilDeliberationResult(Generic[T]):
+class CouncilDeliberationResult(Generic[T]):  # noqa: UP046
     """Typed top-level Council outcome — exactly one valid state."""
 
     disposition: CouncilResolutionDisposition
@@ -397,8 +388,7 @@ class CouncilDeliberationResult(Generic[T]):
         for ref in self.proposal_refs:
             if type(ref) is not DecisionProposalRef:
                 raise TypeError(
-                    "CouncilDeliberationResult.proposal_refs must contain "
-                    "DecisionProposalRef",
+                    "CouncilDeliberationResult.proposal_refs must contain DecisionProposalRef",
                 )
         if self.disposition == CouncilResolutionDisposition.SYNTHESIZED:
             if self.candidate is None:
@@ -407,8 +397,7 @@ class CouncilDeliberationResult(Generic[T]):
                 )
             if self.deadlock_reason is not None:
                 raise ValueError(
-                    "CouncilDeliberationResult SYNTHESIZED must not include "
-                    "deadlock_reason",
+                    "CouncilDeliberationResult SYNTHESIZED must not include deadlock_reason",
                 )
             if self.disagreement is None:
                 raise ValueError(
@@ -429,8 +418,7 @@ class CouncilDeliberationResult(Generic[T]):
                 CouncilDeadlockReasonCode.EXECUTION_BUDGET_EXHAUSTED,
             ):
                 raise ValueError(
-                    "CouncilDeliberationResult DEADLOCK requires disagreement "
-                    "except for participant failure reasons",
+                    "CouncilDeliberationResult DEADLOCK requires disagreement except for participant failure reasons",
                 )
         else:
             raise ValueError(f"unknown CouncilResolutionDisposition: {self.disposition!r}")
@@ -500,7 +488,7 @@ def register_council_strategy(
     )
 
 
-def council_deliberation_result_synthesized(
+def council_deliberation_result_synthesized(  # noqa: UP047
     *,
     candidate: CandidateDecision[T],
     proposal_refs: tuple[DecisionProposalRef, ...],
@@ -527,7 +515,7 @@ def council_deliberation_result_deadlock[T](
     deadlock_reason: CouncilDeadlockReasonCode,
 ) -> CouncilDeliberationResult[T]:
     """Build one validated Council deadlock result."""
-    if type(result_payload_type) is not type:
+    if not isinstance(result_payload_type, type):
         raise TypeError("result_payload_type must be type")
     return CouncilDeliberationResult(
         disposition=CouncilResolutionDisposition.DEADLOCK,

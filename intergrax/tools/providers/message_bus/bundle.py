@@ -57,6 +57,7 @@ def register_message_bus_tools(registry: ToolRegistry, ctx: ToolWiringContext) -
             description_short="Enqueue async task.",
             input_schema=MessageBusEnqueueInput,
             output_schema=MessageBusEnqueueOutput,
+            result_reference_fields=("task_id",),
             error_mapping={},
             side_effects=True,
             category="message_bus",

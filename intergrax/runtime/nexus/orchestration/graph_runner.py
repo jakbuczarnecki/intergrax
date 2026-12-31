@@ -737,18 +737,16 @@ class NexusGraphRunner:
                 ),
                 task=task,
             )
-            new_attempt_id = self._transition_attempt_for_retry(
-                task,
-                run_id=run_id,
-                expected_attempt_id=attempt_id,
-            )
-            if new_attempt_id is None:
-                raise RuntimeError("attempt lifecycle transition failed for agent retry")
+            # A local retry keeps Run, Attempt and Execution; only a whole-Run retry
+            # opens a new Attempt (IIS-W6-03). Retry execution in production still
+            # requires a durable attempt lifecycle.
+            if self.production_mode:
+                self.attempt_lifecycle.require_durable()
             await self.events.publish(
                 RetryCoordinator.build_started_event(
                     task,
                     run_id=run_id,
-                    attempt_id=new_attempt_id,
+                    attempt_id=attempt_id,
                     scope="agent",
                     retry_ordinal=record.attempt,
                     reason=record.reason,

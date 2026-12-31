@@ -6,7 +6,9 @@ from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_decision import AgentDecision, AgentDecisionType
 from intergrax.contracts.agent_handoff import AgentHandoff
 from intergrax.contracts.agent_step import AgentStep, StepOutput
+from intergrax.contracts.capability import CapabilityMatchResult
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
+from intergrax.contracts.task_envelope import TaskEnvelope
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.events.runtime_event import RuntimeEventType
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
@@ -82,6 +84,16 @@ class _HandoffTargetAgent(HarnessReferenceAgent):
             description="accepts handoff",
             capabilities=["cap.target"],
             max_steps=1,
+        )
+
+    def can_handle(self, task: TaskEnvelope) -> CapabilityMatchResult:
+        _ = task
+        return CapabilityMatchResult(
+            matched=True,
+            agent_id="handoff_target",
+            matched_capabilities=["cap.target"],
+            score=1.0,
+            rationale="handoff target",
         )
 
     def build_context(self, request: RuntimeRequest) -> RuntimeContext:
