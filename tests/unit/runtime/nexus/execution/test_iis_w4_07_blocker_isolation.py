@@ -507,7 +507,7 @@ async def test_plan_revision_event_carries_cognition_feedback() -> None:
             payload={"cognition_feedback.v1": feedback},
         ),
     )
-    record = SimpleNamespace(applied=True, model_dump=lambda mode: {})
+    record = SimpleNamespace(applied=True, refusals=(), model_dump=lambda mode: {})
 
     class _Delegate:
         async def execute(self, _request: object) -> None:

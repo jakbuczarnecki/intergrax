@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -64,7 +65,7 @@ class _ScriptedLLM(FakeLLMAdapter):
         )
         text = self._responses[min(len(self.prompts), len(self._responses) - 1)]
         self.prompts.append(messages[-1].content)
-        return response.model_copy(update={"content": text})
+        return replace(response, content=text)
 
 
 class _LlmPlanner:
@@ -304,6 +305,7 @@ async def test_run_stops_invalid_plan_as_failed_with_reason() -> None:
     token = bind_active_execution_identity(
         run_id=mint_run_id(),
         attempt_id=mint_attempt_id(),
+        execution_id=mint_execution_id(),
         task_id=task.task_id,
     )
     try:

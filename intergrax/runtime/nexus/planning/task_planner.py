@@ -130,7 +130,8 @@ class TaskPlanner:
             step_id="step_1",
             agent_id=agent_id,
             capability=capability,
-            description="execute primary agent",
+            # The sole step has no part of its own: the agent is given the task itself.
+            description="",
         )
 
         criteria = ["non_empty_summary"]

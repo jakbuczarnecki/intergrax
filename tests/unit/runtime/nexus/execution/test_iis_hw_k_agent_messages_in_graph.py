@@ -22,6 +22,7 @@ from intergrax.contracts.execution_identity import (
     mint_attempt_id,
     mint_execution_id,
     mint_run_id,
+    mint_task_id,
     require_active_execution_id,
 )
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
@@ -36,6 +37,11 @@ from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.boundary import ExecutionBoundary, ExecutionIdentityBinding
 from intergrax.runtime.execution.budget.ledger import create_execution_budget_ledger
 from intergrax.runtime.execution.strategy_router import StrategyExecutionRouter
+from intergrax.runtime.governance.active_execution_governance_identity import (
+    ActiveExecutionGovernanceIdentity,
+    bind_active_execution_governance_identity,
+    reset_active_execution_governance_identity,
+)
 from intergrax.runtime.nexus.context.context_manager import AGENT_STATEMENTS_HEADING
 from intergrax.runtime.nexus.execution.execution_graph import (
     ExecutionGraph,
@@ -56,6 +62,7 @@ from echo.echo_agent import EchoAgent
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
 _GOAL = mint_accepted_goal_id()
+_TASK_ID = mint_task_id()
 _REVISION = GoalRevisionRef(goal_id=_GOAL, revision=2, digest="sha256:" + "a" * 64)
 _OLD_REVISION = GoalRevisionRef(goal_id=_GOAL, revision=1, digest="sha256:" + "b" * 64)
 
@@ -84,11 +91,12 @@ def _graph(*steps: tuple[str, str, list[str]]) -> ExecutionGraph:
         ExecutionNode(node_id=node_id, agent_id=agent_id, capability="echo.basic", depends_on=depends_on)
         for node_id, agent_id, depends_on in steps
     ]
-    return ExecutionGraph(graph_id="g1", task_id="task1", nodes=nodes)
+    return ExecutionGraph(graph_id="g1", task_id=_TASK_ID, nodes=nodes)
 
 
 def _task(revision: GoalRevisionRef | None = _REVISION) -> Task:
     return Task(
+        task_id=_TASK_ID,
         tenant_id="t1",
         user_id="u1",
         message="talk",
@@ -159,21 +167,29 @@ async def _drive(
                     node = next(node for node in graph.nodes if node.node_id == replay)
                     node.status = ExecutionNodeStatus.PENDING
                     node.execution_result = None
+                    # The checkpoint would restore the node as completed; drop it so the node runs again.
+                    task.runtime.orchestration.runtime_checkpoint = None
                     await executor.execute(graph, task, current_goal_ref=lambda: goal)
                 return None
             finally:
                 if token is not None:
                     reset_active_execution_budget(token)
 
-    await ExecutionBoundary(
-        _GraphDelegate(),
-        identity=ExecutionIdentityBinding(
-            run_id=mint_run_id(),
-            attempt_id=mint_attempt_id(),
-            execution_id=mint_execution_id(),
-        ),
-        authority=ParentExecutionAuthority.unknown(),
-    ).execute(None)
+    governance_token = bind_active_execution_governance_identity(
+        ActiveExecutionGovernanceIdentity(tenant_id=task.tenant_id, workspace_id="ws-test", principal_id="u1"),
+    )
+    try:
+        await ExecutionBoundary(
+            _GraphDelegate(),
+            identity=ExecutionIdentityBinding(
+                run_id=mint_run_id(),
+                attempt_id=mint_attempt_id(),
+                execution_id=mint_execution_id(),
+            ),
+            authority=ParentExecutionAuthority.unknown(),
+        ).execute(None)
+    finally:
+        reset_active_execution_governance_identity(governance_token)
 
 
 def _say(kind: str, recipient: str, **fields: Any) -> dict[str, Any]:

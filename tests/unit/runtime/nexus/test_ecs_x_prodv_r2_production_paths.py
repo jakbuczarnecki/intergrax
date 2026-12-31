@@ -229,7 +229,7 @@ class _DelegatingPlanner:
                     depends_on=["parent"],
                     delegation=DelegationSpec(
                         child_agent_id="r2_child",
-                        parent_run_id=str(mint_run_id()),
+                        parent_run_id=str(canonical_run_id_for_tests("r2-child")),
                         parent_node_id="parent",
                     ),
                 ),
