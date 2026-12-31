@@ -2,9 +2,10 @@
 
 """PC-2: one corpus of invalid inputs, one ``sfx.error`` (code and pointer) on every door.
 
-A command tool of MCP takes named arguments, so an input that is not an object with unique
-members cannot be sent there. The CLI reads files only for its offline operations; for every
-other operation it refuses before the file.
+A command tool of MCP takes named arguments, so an input that is not an object cannot be sent
+there. A repeated member can, but only as raw HTTP text: ``tests/host/test_mcp_raw_calls.py``.
+The CLI reads files only for its offline operations; for every other operation it refuses before
+the file.
 """
 
 from __future__ import annotations
@@ -37,6 +38,7 @@ CORPUS: dict[str, tuple[_Build, str, str | None]] = {
     "scalar": (lambda _: b'"x"', "sfx.validation.not_object", ""),
     "duplicate_member": (lambda _: b'{"a": 1, "a": 1}', "sfx.canonical.duplicate_key", ""),
     "not_a_number": (lambda _: b'{"a": NaN}', "sfx.canonical.invalid_value", ""),
+    "beyond_a_double": (lambda _: b'{"a": 1e400}', "sfx.canonical.invalid_value", ""),
     "too_large": (lambda _: b" " * (MAX_INPUT_BYTES + 1), "sfx.input.too_large", ""),
     "unknown_member": (lambda data: encode({**data, "zz_unknown": 1}), "sfx.validation.failed", None),
     "wrong_type": (lambda data: encode({**data, _scope_member(data): 12345}), "sfx.validation.failed", None),

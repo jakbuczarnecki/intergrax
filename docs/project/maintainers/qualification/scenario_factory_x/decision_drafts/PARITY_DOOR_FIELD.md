@@ -39,4 +39,4 @@ In the 69 operations the door is the only cause of a difference. A scenario is o
 | A (recommended) | Read the door as an input of the operation: with the same door value the records are byte-equal, and between doors only the door members and the digests that follow from them differ. State it in PC-4 and test exactly that | One sentence in the ADR and in the canonicalization design, a change of the parity test | The record keeps saying where a scenario came from |
 | B | Take the door out of every record and keep it in an audit entry outside the digest | Contract change of three schemas, a new audit entry, new digests for all records | PC-4 holds word for word |
 
-**Until it is decided** the parity test stays as strict as the ADR and fails for the 10 operations. Option A is a change of an acceptance text, so the test is not relaxed before the signature.
+**Until it is decided** the parity test stays as strict as the ADR and fails for the 10 operations. The browser rows of the same cause fail too (`test_pc4_web.py`, 11 requests), so 21 tests are red. Option A is a change of an acceptance text, so the test is not relaxed before the signature.

@@ -69,8 +69,8 @@ async def test_every_operation_refuses_an_invalid_input_as_the_api_does(
     operations = [
         item.operation_id
         for item in SERVICE_CATALOG.operations
-        # 5 MiB of blanks has no member to send, and an MCP client writes NaN as null.
-        if not (rule in ("too_large", "not_a_number") and item.operation_id in COMMAND_TYPES)
+        # 5 MiB of blanks has no member to send, and an MCP client writes NaN and Infinity as null.
+        if not (rule in ("too_large", "not_a_number", "beyond_a_double") and item.operation_id in COMMAND_TYPES)
         and mcp_can_send(item.operation_id, build(sample(item.operation_id, "MCP")))
     ]
 

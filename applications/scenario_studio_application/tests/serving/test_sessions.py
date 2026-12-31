@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import pytest
 from agents.scenario_factory.contracts import SfxSessionState
@@ -71,3 +71,49 @@ def test_a_state_in_another_door_or_name_is_refused(state: SfxSessionState, code
         )
     assert refused.value.code == code
     assert isinstance(refused.value, SfxPolicyError)
+
+
+@pytest.mark.parametrize("door", ["STUDIO", "MCP"])
+def test_a_client_saves_the_next_state_as_the_guide_says(tmp_path: Path, door: Door) -> None:
+    """The first state after opening, then the returned state changed: new version, no digest."""
+    backend = Platform("memory", tmp_path).open()
+    open_scenario(backend.records)
+    layer = build_service_layer(
+        SfxPorts(sessions=ScenarioSessionStore(backend.sessions, backend.records), memberships=members())
+    )
+    context = request_context(principal(), door=door, host_tenant_id="tenant-a", mode="MANUAL", level=None)
+
+    def call(operation_id: str, body: dict[str, Any]) -> dict[str, Any]:
+        return invoke(layer, operation_id, json.dumps(body).encode(), context)
+
+    scenario = {"workspace_id": "workspace-a", "scenario_id": "ref1"}
+    call("sfx.open_session", {**scenario, "session_id": "chat-1", "work_item_id": "work-item-ref1"})
+    with pytest.raises(SfxError) as nothing:
+        call("sfx.resume_session", scenario)
+    first = {
+        **scenario,
+        "schema_version": "sfx.sfx_session_state.v1",
+        "work_item_id": "work-item-ref1",
+        "artifact_id": "sfx:ref1:session-state",
+        "version": 1,
+        "created_at": "2027-01-31T09:30:00Z",
+        "created_by": {"principal_id": "user-1", "actor_kind": "HUMAN"},
+        "chat_session_id": "chat-1",
+        "door": door,
+        "current_stage": "DESCRIBE",
+        "lifecycle_state_snapshot": "DRAFT",
+        "active_artifact_refs": [],
+        "pending_question_ids": [],
+        "resume_cursor": None,
+    }
+    call("sfx.save_session", {"workspace_id": "workspace-a", "state": first})
+    returned = call("sfx.resume_session", scenario)
+    changed = {**returned["record"], "version": 2, "created_at": "2027-01-31T10:00:00Z", "current_stage": "DISCOVER"}
+    del changed["canonical_digest"]
+
+    saved = call("sfx.save_session", {"workspace_id": "workspace-a", "state": changed})
+
+    assert nothing.value.code == "sfx.persistence.not_found"
+    assert returned["record"]["version"] == 1
+    assert call("sfx.resume_session", scenario)["canonical_digest"] == saved["canonical_digest"]
+    assert saved["canonical_digest"] != returned["canonical_digest"]

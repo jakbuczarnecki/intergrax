@@ -154,11 +154,14 @@ def _own_staged(target: Path, relative: str, content: bytes | None, record: _Rec
     """Whether the staged file beside ``relative`` was left by an interrupted write of this installer.
 
     Such a file holds the beginning of what the installer writes, or a whole content its record names.
+    An empty file proves nothing, so it is the user's.
     """
     staged = target / (relative + _STAGED_SUFFIX)
     if staged.is_symlink() or not staged.is_file() or not staged.resolve().is_relative_to(target):
         return False
     held = staged.read_bytes()
+    if not held:
+        return False
     if relative == RECORD_NAME:
         return held.startswith(_RECORD_START) or _RECORD_START.startswith(held)
     return (content is not None and content.startswith(held)) or (

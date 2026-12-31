@@ -54,7 +54,7 @@ class SignedTokenProvider:
         return ()
 
 
-def _token(key: Any = _KEY, algorithm: str = "RS256", **changes: Any) -> str:
+def signed_token(key: Any = _KEY, algorithm: str = "RS256", **changes: Any) -> str:
     claims = {
         "iss": _ISSUER,
         "aud": _AUDIENCE,
@@ -67,19 +67,19 @@ def _token(key: Any = _KEY, algorithm: str = "RS256", **changes: Any) -> str:
 
 
 def _payload_swapped() -> str:
-    header, _, signature = _token().split(".")
-    _, payload, _ = _token(sub="user-2").split(".")
+    header, _, signature = signed_token().split(".")
+    _, payload, _ = signed_token(sub="user-2").split(".")
     return ".".join((header, payload, signature))
 
 
 HOSTILE = {
-    "expired": lambda: _token(exp=int(time.time()) - 600),
-    "never_expires": lambda: _token(exp=None),
-    "signed_with_another_key": lambda: _token(_OTHER_KEY),
+    "expired": lambda: signed_token(exp=int(time.time()) - 600),
+    "never_expires": lambda: signed_token(exp=None),
+    "signed_with_another_key": lambda: signed_token(_OTHER_KEY),
     "payload_changed_after_signing": _payload_swapped,
-    "unsigned": lambda: _token(None, "none"),
-    "another_audience": lambda: _token(aud="another-application"),
-    "another_issuer": lambda: _token(iss="https://another.example.test"),
+    "unsigned": lambda: signed_token(None, "none"),
+    "another_audience": lambda: signed_token(aud="another-application"),
+    "another_issuer": lambda: signed_token(iss="https://another.example.test"),
 }
 
 
@@ -92,8 +92,11 @@ def client() -> Iterator[TestClient]:
         yield started
 
 
-def _over_mcp(client: TestClient, token: str) -> dict[str, Any]:
-    """The answer to one ``sfx_validate`` tool call, from the session start on."""
+def over_mcp(client: TestClient, token: str, call: str | None = None) -> dict[str, Any]:
+    """The answer to one tool call, ``sfx_validate`` by default, from the session start on.
+
+    ``call`` is the text of ``params`` as the client writes it.
+    """
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/json, text/event-stream"}
 
     def send(message: dict[str, Any]) -> Any:
@@ -111,7 +114,9 @@ def _over_mcp(client: TestClient, token: str) -> dict[str, Any]:
     if session := opened.headers.get("mcp-session-id"):
         headers["mcp-session-id"] = session
     send({"method": "notifications/initialized"})
-    called = send({"id": 2, "method": "tools/call", "params": {"name": "sfx_validate", "arguments": {"content": "{}"}}})
+    params = call or '{"name": "sfx_validate", "arguments": {"content": "{}"}}'
+    text = '{"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": ' + params + "}"
+    called = client.post("/mcp", content=text, headers={**headers, "Content-Type": "application/json"})
     text = called.text
     if text.lstrip().startswith("{"):
         return json.loads(text)
@@ -119,10 +124,10 @@ def _over_mcp(client: TestClient, token: str) -> dict[str, Any]:
 
 
 def test_a_valid_token_reaches_the_operation_through_both_doors(client: TestClient) -> None:
-    headers = {"Authorization": f"Bearer {_token()}"}
+    headers = {"Authorization": f"Bearer {signed_token()}"}
 
     assert client.post(route_path("sfx.validate"), content=b"{}", headers=headers).status_code == 422
-    assert "sfx.error" in json.dumps(_over_mcp(client, _token()))
+    assert "sfx.error" in json.dumps(over_mcp(client, signed_token()))
 
 
 @pytest.mark.parametrize("case", HOSTILE)
@@ -136,7 +141,7 @@ def test_a_hostile_token_is_refused_on_the_api(client: TestClient, case: str) ->
 
 @pytest.mark.parametrize("case", HOSTILE)
 def test_a_hostile_token_reaches_no_operation_over_mcp(client: TestClient, case: str) -> None:
-    answer = json.dumps(_over_mcp(client, HOSTILE[case]()))
+    answer = json.dumps(over_mcp(client, HOSTILE[case]()))
 
     assert "sfx.error" not in answer
     assert "MCP_PRINCIPAL_REQUIRED" in answer

@@ -143,14 +143,22 @@ def _reject_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
-def _reject_constant(token: str) -> Any:
-    raise CanonicalizationError(f"{token} is not a JSON number")
+def _reject_constant(_: str) -> Any:
+    raise CanonicalizationError("NaN, Infinity and a number beyond the range of a double are not accepted")
+
+
+def _finite(token: str) -> float:
+    """``1e400`` would become Infinity here and in every transport that parses before this function."""
+    value = float(token)
+    return value if math.isfinite(value) else _reject_constant(token)
 
 
 def parse_json_strict(text: str | bytes) -> Any:
-    """Parse JSON text, rejecting duplicate member names, NaN and Infinity."""
+    """Parse JSON text, rejecting duplicate member names, NaN, Infinity and numbers that become Infinity."""
     try:
-        return json.loads(text, object_pairs_hook=_reject_duplicates, parse_constant=_reject_constant)
+        return json.loads(
+            text, object_pairs_hook=_reject_duplicates, parse_constant=_reject_constant, parse_float=_finite
+        )
     except json.JSONDecodeError as exc:
         # The decoder's message and position quote nothing of the input.
         raise CanonicalizationError(str(exc), code="sfx.canonical.invalid_json") from exc

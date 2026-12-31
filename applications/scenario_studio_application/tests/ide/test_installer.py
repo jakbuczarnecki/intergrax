@@ -152,11 +152,12 @@ def test_an_interrupted_upgrade_is_recoverable(
     assert found.installed or list(tmp_path.iterdir()) == []
 
 
+@pytest.mark.parametrize("content", [b"mine", b""])
 @pytest.mark.parametrize("name", ["mcp.json", "steps/specify.md", RECORD_NAME])
-def test_a_foreign_staged_file_is_neither_overwritten_nor_removed(name: str, tmp_path: Path) -> None:
+def test_a_foreign_staged_file_is_neither_overwritten_nor_removed(name: str, content: bytes, tmp_path: Path) -> None:
     staged = tmp_path / f"{name}.sfx-new"
     staged.parent.mkdir(exist_ok=True)
-    staged.write_bytes(b"mine")
+    staged.write_bytes(content)
     before = tree(tmp_path)
     with pytest.raises(SfxPolicyError) as refused:
         install(str(tmp_path))
@@ -165,7 +166,7 @@ def test_a_foreign_staged_file_is_neither_overwritten_nor_removed(name: str, tmp
 
     staged.unlink()
     install(str(tmp_path))
-    staged.write_bytes(b"mine")
+    staged.write_bytes(content)
     uninstall(str(tmp_path))
     assert tree(tmp_path) == before
 

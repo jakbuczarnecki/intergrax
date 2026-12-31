@@ -114,7 +114,10 @@ def _unique_members(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 
 def mcp_can_send(operation_id: str, content: bytes) -> bool:
-    """A command tool takes named arguments: only an object without repeated members is sent."""
+    """Whether named arguments can hold the input: an object without repeated members.
+
+    Repeated names reach a command tool only as raw HTTP text (``tests/host/test_mcp_raw_calls.py``).
+    """
     if operation_id not in COMMAND_TYPES:
         return True
     try:

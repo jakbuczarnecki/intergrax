@@ -14,15 +14,18 @@ from typing import Any
 import pytest
 from agents.scenario_factory.cli.main import main
 from agents.scenario_factory.contracts import BusinessProblemStatement
-from agents.scenario_factory.services import operations
+from agents.scenario_factory.persistence import SfxPersistenceError
+from agents.scenario_factory.services import SfxError, operations, registration
 from agents.scenario_factory.services.operations import SERVICE_CATALOG, build_service_layer
 from agents.scenario_factory.services.ports import SfxPorts
 from agents.scenario_factory.services.support import human_approver
+from agents.scenario_factory.tests.parity.samples import encode, sample
+from agents.scenario_factory.tests.persistence.support import Platform
 
 from scenario_studio_application.ide import extension_files
 from scenario_studio_application.mcp.server import tool_name
 from scenario_studio_application.serving.door import invoke, request_context
-from scenario_studio_application.tests.support import principal
+from scenario_studio_application.tests.support import members, principal
 
 pytestmark = pytest.mark.unit
 
@@ -58,7 +61,7 @@ def test_personas_are_read_only_except_architect_drafts(name: str) -> None:
 
 def test_every_named_tool_and_command_exists_in_the_catalog() -> None:
     text = b"\n".join(extension_files().values()).decode("utf-8")
-    assert set(re.findall(r"\bsfx_[a-z_]+\b", text)) <= set(TOOLS)
+    assert set(re.findall(r"(?<!sfx\.)\bsfx_[a-z_]+\b", text)) <= set(TOOLS)
     assert set(re.findall(r"`sfx ([a-z_]+)", text)) <= {"validate", "show", "canonicalize"}
 
 
@@ -81,13 +84,43 @@ def _asks_for_a_human(function: Any, seen: set[str] | None = None) -> bool:
     return False
 
 
-def test_the_guide_names_every_act_that_is_the_humans() -> None:
+class _Asked(Exception):
+    """A handler asked who the human approver is."""
+
+
+def _package_operations_that_ask(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> set[str]:
+    """These handlers get the check as a value, so each one is called and has to ask for it."""
+
+    def asked(*_: object) -> None:
+        raise _Asked
+
+    monkeypatch.setattr(registration, "human_approver", asked)
+    backend = Platform("memory", tmp_path).open()
+    ports = SfxPorts(records=backend.records, approvals=object(), memberships=members())  # type: ignore[arg-type]
+    context = request_context(
+        principal(), door="MCP", host_tenant_id="tenant-a", mode="MANUAL", level=None, workspace="workspace-a"
+    )
+    asking: set[str] = set()
+    for item in registration.PACKAGE_OPERATIONS:
+        operation_id = item.descriptor.operation_id
+        try:
+            item.handle(ports, item.load(encode(sample(operation_id, "MCP"))), context)
+        except _Asked:
+            asking.add(tool_name(operation_id))
+        except (SfxError, SfxPersistenceError):
+            pass  # refused for another reason
+    return asking
+
+
+def test_the_guide_names_every_act_that_is_the_humans(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     declared = operations._OPERATIONS  # pyright: ignore[reportPrivateUsage]
     human = {tool_name(item.descriptor.operation_id) for item in declared if _asks_for_a_human(item.handle)}
+    injected = _package_operations_that_ask(tmp_path, monkeypatch)
     rule = extension_files()["SESSION_GUIDE.md"].decode("utf-8").split("Never call ")[1].split("yourself")[0]
 
     assert len(human) > 5
-    assert set(re.findall(r"`(sfx_[a-z_]+)`", rule)) == human
+    assert len(injected) > 5
+    assert set(re.findall(r"`(sfx_[a-z_]+)`", rule)) == human | injected
 
 
 def test_the_client_configuration_holds_no_secret() -> None:

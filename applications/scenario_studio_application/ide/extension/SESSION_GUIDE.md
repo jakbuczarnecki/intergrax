@@ -23,12 +23,15 @@ file. The Studio owns the records, the authorization and the effects; this exten
 
 ## Rules
 
-1. The Studio's answer is the truth. Never write a session state, approval, job record, run result,
-   verdict or digest by hand, and never claim an effect that no tool reported.
+1. The Studio's answer is the truth. Never write an approval, job record, run result, verdict or digest by
+   hand, and never claim an effect that no tool reported. The one record you prepare is the session state of
+   step 4; it only says where the work stands, and every reference in it is copied from an answer of the Studio.
 2. Show every `sfx.error` to the user as it is (`code`, `pointer`, `message`). Do not work around it.
 3. Approval and submission are the human's acts. Never call `sfx_approve_blueprint`, `sfx_reject_blueprint`,
    `sfx_submit_engineering`, `sfx_submit_agentic_handoff`, `sfx_submit_delegated`, `sfx_store_mission`,
-   `sfx_record_qualification`, `sfx_record_iteration`, `sfx_certify_sandbox` or `sfx_approve_dossier_export` yourself;
+   `sfx_record_qualification`, `sfx_record_iteration`, `sfx_certify_sandbox`, `sfx_approve_dossier_export`,
+   `sfx_autonomy_record`, `sfx_autonomy_revoke`, `sfx_mission_pause`, `sfx_mission_resume`,
+   `sfx_mission_revoke_grant` or `sfx_mission_stop` yourself;
    the user does it in the Studio.
 4. Only the architect persona writes files, and only drafts under `.tmp/sfx/<slug>/`. Every other persona
    returns its result as text.
@@ -52,15 +55,27 @@ file. The Studio owns the records, the authorization and the effects; this exten
 ## Procedure
 
 1. Ask for the workspace id, the scenario id (slug `^[a-z][a-z0-9_]*$`, at most 64) and the work item id.
-2. Resume with `sfx_resume_session` (`workspace_id`, `scenario_id`). If there is no session, open one with
-   `sfx_open_session` (`workspace_id`, `scenario_id`, `session_id`, `work_item_id`).
+2. Resume with `sfx_resume_session` (`workspace_id`, `scenario_id`). If the Studio has no session state, ask whether
+   the scenario is new. A new scenario is stored first, with `sfx_open_scenario` as `steps/discover.md` says: a session
+   needs its work item. Then open a session with `sfx_open_session` (`workspace_id`, `scenario_id`, `session_id`,
+   `work_item_id`). Choose the `session_id` yourself; if the answer is that it exists, choose another one.
 3. Tell the user in plain words what is done, what comes next and what they still have to decide, then run one step.
    Ask one question at a time. After every step give a short summary, without ids and codes, and say whether
    an independent review was done and whether later corrections were checked again. Explain "the platform" in one sentence
    at its first mention, and give no percentages or counts of requirements unless the user asks. While a review runs, say how
    long it usually takes and what to type if nothing comes; if its report does not arrive, start a new one and say so.
 4. Save with `sfx_save_session` (`workspace_id`, `state`) after a completed step and when the user stops.
-   Start from the state the Studio returned and change only what the step changed.
+   Every save is a new version. Take the state that the Studio returned last and
+   - leave out `canonical_digest`: the Studio computes it;
+   - raise `version` by 1 and set `created_at` to the current time in UTC, like `2027-01-31T09:30:00Z`;
+   - set `door` to `MCP`, and `created_by` to the user who is signed in: `principal_id` and `actor_kind` `HUMAN`;
+   - change `current_stage`, `lifecycle_state_snapshot`, `active_artifact_refs`, `pending_question_ids` and
+     `resume_cursor` only as far as the step changed them. Both lists are sorted and hold nothing twice.
+   A session that has no state yet gets version 1 with these members: `schema_version` `sfx.sfx_session_state.v1`,
+   `workspace_id`, `work_item_id`, `scenario_id`, `artifact_id` `sfx:<scenario_id>:session-state`, `version`,
+   `created_at`, `created_by`, `chat_session_id` (the `session_id`), `door`, `current_stage` (`DESCRIBE`),
+   `lifecycle_state_snapshot` (as `sfx_lifecycle_read` shows it), `active_artifact_refs` (`[]`),
+   `pending_question_ids` (`[]`) and `resume_cursor` (`null`).
 5. Close by listing what the Studio recorded, what exists only as a local draft, the design defects that are still
    open, and the open questions. Ask those this user can answer now, or offer to go through them.
    Before closing, ask in groups of about five about every clause you added and the user has not confirmed, and name the

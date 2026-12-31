@@ -70,11 +70,16 @@ async def _invoke(
     from intergrax.applications._shared.mcp_harness_principal import resolve_mcp_caller_principal
     from intergrax.applications._shared.mcp_identity_mode import McpIdentityMode
 
+    from scenario_studio_application.mcp.unknown_members import refused_body
+
     principal = resolve_mcp_caller_principal(harness_auth=harness_auth, identity_mode=McpIdentityMode.HARNESS_BOUND)
     try:
         context = request_context(
             principal, door="MCP", host_tenant_id=host_tenant_id, mode=mode, level=level, workspace=workspace
         )
+        refused = refused_body()
+        if refused is not None:
+            return await asyncio.to_thread(invoke, layer, operation_id, refused, context)
         if content is None:
             raise SfxError(
                 "sfx.validation.failed",
