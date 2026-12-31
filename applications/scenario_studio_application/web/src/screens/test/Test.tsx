@@ -6,14 +6,16 @@ import { Field } from "../../components/Field";
 import { EmptyState } from "../../components/states";
 import { StatusChip, type Tone } from "../../components/StatusChip";
 import { Table } from "../../components/Table";
-import { idPart, latestOfKind, listArtifacts, ofKind, type Schemas, type Scope } from "../shared/api";
+import { idPart, latestOfKind, listArtifacts, ofKind, readVersion, type Schemas, type Scope } from "../shared/api";
 import { useDraft } from "../common-c/drafts";
+import { SfxError } from "../../api/errors";
+import { PlanTests } from "./PlanTests";
 import { bindingWords, handlingWords } from "../common-c/rules";
 import { when } from "../common-c/words";
 import { useAction, useLoad, useScope } from "../shared/hooks";
 import { ActionFeedback, Load, ScreenFrame, Tech } from "../shared/parts";
 import { EvidenceLinks } from "../shared/record";
-import { RunChooser, useRunIds } from "../shared/runIds";
+import { listRuns, RunChooser, useRunIds } from "../shared/runIds";
 import { words } from "../shared/words";
 
 type Plan = Schemas["ScenarioTestPlan"];
@@ -301,9 +303,10 @@ export function Test({ scenarioId }: { scenarioId: string }) {
                 />
               ) : (
                 <EmptyState title="No test plan yet">
-                  <p>Make the test plan from the command line or an IDE after the blueprint is approved.</p>
+                  <p>Make the test plan below after the design is approved.</p>
                 </EmptyState>
               )}
+              <PlanTests scope={scope} onPlanned={tests.reload} />
               <h2>Run the sandbox tests</h2>
               <Field label="Build job">
                 {(control) => (
@@ -338,14 +341,33 @@ export function Test({ scenarioId }: { scenarioId: string }) {
                     // Kept before the send: a retry after a lost answer names the same run.
                     setNewRunId(newRunId);
                     // Read again after a refusal too: another door may have started the run.
-                    const { record } = await scope.client
-                      .call("run_sandbox", runBody(scope, plan as Plan, chosen, newRunId), options)
-                      .finally(tests.reload);
+                    let record: Run;
+                    let recorded = false;
+                    try {
+                      ({ record } = await scope.client
+                        .call("run_sandbox", runBody(scope, plan as Plan, chosen, newRunId), options)
+                        .finally(tests.reload));
+                    } catch (error) {
+                      if (!(error instanceof SfxError) || error.code !== "sfx.execution.run_recorded") {
+                        throw error;
+                      }
+                      // The answer of an earlier send was lost: show what that send recorded.
+                      const found = (await listRuns(scope)).find((item) => item.run_id === newRunId.trim());
+                      if (!found) {
+                        throw error;
+                      }
+                      const ref = found.record_ref;
+                      record = await readVersion<Run>(scope, ref.artifact_id, ref.version);
+                      recorded = true;
+                    }
                     setRun(record);
                     setVerdict(undefined);
                     setIds({ missionId: "", candidateId: "", runId: record.run_id, blueprintVersion: null });
                     forgetNewRunId();
                     setTurn((value) => value + 1);
+                    if (recorded) {
+                      return "This run was already recorded. Its result is shown below.";
+                    }
                     return "Sandbox run recorded. Read its results below.";
                   })
                 }
@@ -383,6 +405,11 @@ export function Test({ scenarioId }: { scenarioId: string }) {
               />
               {ids.runId.trim() ? <RuleChecks scope={scope} runId={ids.runId.trim()} /> : null}
               <h2>Business result (evaluation record)</h2>
+              <p className="muted">
+                Studio cannot evaluate a recorded run: the evaluation needs the locked acceptance cases of the mission,
+                and the service does not give them out. An IDE over MCP or the API can evaluate it (
+                <code>sfx.evaluate_run</code>).
+              </p>
               <Button
                 disabledReason={missing}
                 onClick={() =>

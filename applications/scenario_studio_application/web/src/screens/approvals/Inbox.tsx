@@ -108,9 +108,12 @@ function Decided({ door, titleOf }: { door: Door; titleOf: TitleOf }) {
                   <span className="muted">
                     (ID <code>{item.scenario_id}</code>)
                   </span>
-                  : approved by {item.approver.principal_id}, {when(item.decided_at)}
+                  :{" "}
+                  {item.verdict === "UNVERIFIED"
+                    ? `approval not confirmed: a record names ${item.approver.principal_id}`
+                    : `approved by ${item.approver.principal_id}`}
+                  , {when(item.decided_at)}
                   {item.status === "SUPERSEDED" ? " - superseded by a newer version" : ""}
-                  {item.verdict === "UNVERIFIED" ? " - the service could not verify this record" : ""}
                   <p className="user-text">Reason: {item.reason ?? "none recorded"}</p>
                 </li>
               ))}

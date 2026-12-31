@@ -94,6 +94,10 @@ export function Present({ scenarioId }: { scenarioId: string }) {
   const { ids, setIds, missing } = useRunIds(scenarioId);
   const [entries, setEntries] = useDraft<Partial<Record<Key, Entry>>>(`value ${scenarioId}`, {});
   const [currency, setCurrency] = useDraft(`currency ${scenarioId}`, "");
+  // The same inputs are sent with the same time again, so a repeat after a lost answer is the same request.
+  const [sent, setSent] = useDraft<{ content: string; at: string } | null>(`value sent ${scenarioId}`, null, {
+    unsaved: false,
+  });
   const [result, setResult] = useState<{ report: ValueReport; evidence: string[] }>();
   const action = useAction();
 
@@ -118,7 +122,6 @@ export function Present({ scenarioId }: { scenarioId: string }) {
         schema_version: "sfx.scenario_value_request.v1" as const,
         workspace_id: scope.workspace,
         scenario_id: scenarioId,
-        requested_at: new Date().toISOString().replace("Z", "000Z"),
         runs: [{ mission_id: ids.missionId.trim(), candidate_id: ids.candidateId.trim(), run_report_ref: run.ref }],
         manual_minutes_per_case: number("manual_minutes_per_case"),
         cases_per_month: number("cases_per_month"),
@@ -127,7 +130,14 @@ export function Present({ scenarioId }: { scenarioId: string }) {
         automated_share_bp: number("automated_share_bp"),
         one_off_cost: money("one_off_cost"),
       };
-      const { record } = await scope.client.call("value_estimate", request, { workspace: scope.workspace });
+      const content = JSON.stringify(request);
+      const at = sent?.content === content ? sent.at : new Date().toISOString().replace("Z", "000Z");
+      setSent({ content, at });
+      const { record } = await scope.client.call(
+        "value_estimate",
+        { ...request, requested_at: at },
+        { workspace: scope.workspace },
+      );
       setResult({ report: record, evidence: run.report.evidence_refs });
       return "Value report recorded and shown below.";
     });

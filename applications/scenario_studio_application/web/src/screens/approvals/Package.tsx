@@ -90,6 +90,48 @@ function Headline({ reviewed }: { reviewed: Reviewed }) {
   );
 }
 
+const ACTOR_KINDS = { HUMAN: "a person", SYSTEM: "a system", AGENT: "an agent" } as const;
+
+function Frame({ reviewed }: { reviewed: Reviewed }) {
+  const { actors, inputs, outputs, non_functional: targets } = reviewed.specification;
+  const target = (value: number | null | undefined, unit: string) =>
+    value === null || value === undefined ? "no target is set" : `${value} ${unit}`;
+  return (
+    <section aria-label="Who and what is involved" className="statement-group">
+      <h2>Who and what is involved</h2>
+      <h3>People and systems</h3>
+      <ul>
+        {actors.map((item) => (
+          <li key={item.actor_id} className="user-text">
+            {item.role} ({ACTOR_KINDS[item.kind]})
+          </li>
+        ))}
+      </ul>
+      <h3>Inputs</h3>
+      <ul>
+        {inputs.map((item) => (
+          <li key={item.input_id} className="user-text">
+            {item.description} (data class: {item.data_classification.toLowerCase()})
+          </li>
+        ))}
+      </ul>
+      <h3>Outputs</h3>
+      <ul>
+        {outputs.map((item) => (
+          <li key={item.output_id} className="user-text">
+            {item.description}
+          </li>
+        ))}
+      </ul>
+      <h3>Volume and speed</h3>
+      <p>
+        Time to answer: {target(targets.latency_p95_target_ms, "ms for 95 of 100 cases")}. Cases per day:{" "}
+        {target(targets.volume_per_day, "")}
+      </p>
+    </section>
+  );
+}
+
 function Unconfirmed({ reviewed }: { reviewed: Reviewed }) {
   const { pack, specification } = reviewed;
   // These lists are named statement by statement, the other parts only as a whole.
@@ -343,6 +385,7 @@ export function PackageView({ reviewed }: { reviewed: Reviewed }) {
         does not allow any production use. Expiry date of an approval: not recorded. Withdrawal of an approval: the service has none. Risk
         owner: not recorded. Limit of the total cost: not recorded.
       </p>
+      <Frame reviewed={reviewed} />
       <Unconfirmed reviewed={reviewed} />
       <Tests reviewed={reviewed} />
       <Connections reviewed={reviewed} />
@@ -350,8 +393,9 @@ export function PackageView({ reviewed }: { reviewed: Reviewed }) {
       <section aria-label="Who may decide" className="statement-group">
         <h2>Who may decide</h2>
         <p>
-          A person with approval rights in this workspace who wrote no part of this version. The service checks both and
-          does not name the people who have the right.
+          A person with approval rights in this workspace may decide. A person who wrote a version of this design or of
+          its specification may not decide it; a person who only answered interview questions may. The service checks both
+          and does not name the people who have the right.
         </p>
         <p>
           Written by {who(pack.author)}. Cannot decide, because they contributed:{" "}

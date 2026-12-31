@@ -454,7 +454,8 @@ describe("SCR-05 design", () => {
 
     expect(within(canvas).getByRole("region", { name: "Goes to a person" }).textContent).toContain("Amount differs");
     // Nothing composes a design by itself after a correction.
-    expect(screen.getByText(/compose the design again in the command line or the IDE/)).toBeTruthy();
+    expect(screen.getByText(/To change the design, publish a new version below/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Publish the design version/ })).toBeTruthy();
 
     fireEvent.click(screen.getByLabelText("List"));
 
@@ -484,6 +485,83 @@ describe("SCR-05 design", () => {
     open("/scenarios/inv/design");
 
     expect(await screen.findByText(/There is no design yet/)).toBeTruthy();
+  });
+});
+
+describe("SCR-05 design form", () => {
+  it("publishes a first version with only what the person says about each need", async () => {
+    const calls = serve(
+      scenarioHost(["problem-statement", "discovery", "specification"], {
+        store_blueprint: () => ({ version: 1 }),
+      }),
+    );
+    open("/scenarios/inv/design");
+
+    // Nothing is preselected: no need is claimed before the person chooses.
+    const rule = await screen.findByLabelText("How is it met: Unknown supplier is rejected");
+    for (const control of screen.getAllByLabelText(/^How is it met/)) {
+      expect((control as HTMLSelectElement).value).toBe("");
+    }
+    fireEvent.change(rule, { target: { value: "REUSE_AS_IS" } });
+    const publish = screen.getByRole("button", { name: /^Publish the design version/ });
+    expect(publish.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.change(screen.getByLabelText("Kind of part: Unknown supplier is rejected"), { target: { value: "tool" } });
+    fireEvent.change(screen.getByLabelText("Name of the part: Unknown supplier is rejected"), {
+      target: { value: "rules.check" },
+    });
+    fireEvent.change(screen.getByLabelText("How is it met: Booked invoice"), { target: { value: "NEW_REQUIRED" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add an agent" }));
+    fireEvent.change(screen.getByLabelText("Agent 1: ID"), { target: { value: "matcher" } });
+    fireEvent.change(screen.getByLabelText("Agent 1: what it does"), { target: { value: "matches" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add a tool" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove tool 1" }));
+    fireEvent.click(publish);
+
+    expect(await screen.findByText("Design version 1 is published. It needs approval.")).toBeTruthy();
+    expect(calls.find((call) => call.operation === "store_blueprint")?.body).toEqual({
+      workspace_id: "ws-1",
+      scenario_id: "inv",
+      claims: [
+        {
+          requirement_id: "BR-001",
+          resolution: "REUSE_AS_IS",
+          kind: "tool",
+          logical_id: "rules.check",
+          source_id: null,
+          evidence_ref: null,
+        },
+        {
+          requirement_id: "OUT-001",
+          resolution: "NEW_REQUIRED",
+          kind: null,
+          logical_id: null,
+          source_id: null,
+          evidence_ref: null,
+        },
+      ],
+      agents: [{ agent_id: "matcher", role: "matches", lifecycle_state: "experimental" }],
+      tools: [],
+      configuration_refs: {},
+    });
+  });
+
+  it("starts a later version from the previous design", async () => {
+    serve(scenarioHost());
+    open("/scenarios/inv/design");
+
+    const rule = await screen.findByLabelText("How is it met: Unknown supplier is rejected");
+    expect((rule as HTMLSelectElement).value).toBe("REUSE_AS_IS");
+    const open_ = screen.getByLabelText("How is it met: Amount differs") as HTMLSelectElement;
+    expect(open_.value).toBe("");
+  });
+});
+
+describe("Help", () => {
+  it("says it needs a workspace instead of loading for ever", async () => {
+    serve({});
+    open("/help", "");
+    expect(await screen.findByText(/The service needs a workspace ID/)).toBeTruthy();
+    expect(screen.queryByText("Loading the steps")).toBeNull();
   });
 });
 

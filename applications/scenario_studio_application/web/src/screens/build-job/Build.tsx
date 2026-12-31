@@ -11,6 +11,7 @@ import { useAction, useLoad, useScope } from "../shared/hooks";
 import { ActionFeedback, Code, Load, NotAvailable, RefLine, ScreenFrame, Tech } from "../shared/parts";
 import { when } from "../common-c/words";
 import { words } from "../shared/words";
+import { Submit } from "./Submit";
 
 type Job = Schemas["EngineeringJobRecord"];
 
@@ -49,9 +50,8 @@ const REFUSALS: Partial<Record<string, string>> = {
 // The service returns an ended job unchanged, so the button would do nothing.
 const ENDED: Partial<Record<Job["job_state"], string>> = {
   SUCCEEDED: "This job is finished.",
-  FAILED: "This job has ended. To build again, submit the approved blueprint again from the command line or an IDE.",
-  DEAD_LETTERED:
-    "This job has ended. To build again, submit the approved blueprint again from the command line or an IDE.",
+  FAILED: "This job has ended. To build again, submit the approved design again below.",
+  DEAD_LETTERED: "This job has ended. To build again, submit the approved design again below.",
 };
 
 function JobPanel({ scope, job, onChanged }: { scope: Scope; job: Job; onChanged: () => void }) {
@@ -193,13 +193,14 @@ export function Build({ scenarioId }: { scenarioId: string }) {
         {(found) =>
           found.length === 0 ? (
             <EmptyState title="No build job yet">
-              <p>A job is created when an approved blueprint is submitted. Submit it from the command line or an IDE.</p>
+              <p>A job is created when an approved design is submitted.</p>
             </EmptyState>
           ) : (
             found.map((job) => <JobPanel key={job.artifact_id} scope={scope} job={job} onChanged={changed} />)
           )
         }
       </Load>
+      <Submit scope={scope} turn={turn} onSubmitted={changed} />
       <NotAvailable what="Build log and step list" why="API v1 records neither." />
     </ScreenFrame>
   );

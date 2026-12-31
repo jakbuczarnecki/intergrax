@@ -32,28 +32,23 @@ _NO_SCREEN = "no screen of the web offers it"
 #: Operations of the service the web never sends, each with its reason.
 NOT_SENT: dict[str, str] = {
     **{
-        f"sfx.{name}": "a core artifact operation of the command line and IDEs"
-        for name in ("validate", "show", "canonicalize")
+        f"sfx.{name}": "a check of one artifact, used by the command line and IDEs on files"
+        for name in ("validate", "show")
     },
     **{
-        f"sfx.{name}": "a step of the engineering pipeline, run from the command line, an IDE or an agent"
+        f"sfx.{name}": "a step of the engineering pipeline or of its qualification, run by an IDE, the API or an agent"
         for name in (
             "certify_sandbox",
-            "evaluate_run",
-            "plan_tests",
-            "prepare_engineering_draft",
             "record_iteration",
             "record_qualification",
-            "store_blueprint",
             "store_mission",
-            "submit_agentic_handoff",
             "submit_delegated",
-            "submit_engineering",
             "value_handoff",
             "verify_delivery",
         )
     },
-    "sfx.autonomy_record": "a grant is proposed by an agent; the web only reads and withdraws it",
+    "sfx.evaluate_run": "it needs the locked acceptance cases of the mission, which API v1 does not give out",
+    "sfx.autonomy_record": "an agent may propose a grant; only a person records it, by an IDE or the API",
     "sfx.autonomy_revoke": "the web withdraws a grant with sfx.mission_revoke_grant",
     "sfx.export_package": _NO_SCREEN,
     "sfx.open_session": "the web saves no session; it only resumes one",
@@ -76,6 +71,7 @@ _IDENTITY = frozenset(
         "version",
         "from_version",
         "to_version",
+        "workspace_path",
     }
 )
 
@@ -112,11 +108,26 @@ def _members(value: Any) -> Any:
 
 def _body(entry: dict[str, Any], command: dict[str, Any], state: dict[str, Any]) -> dict[str, Any]:
     sent = entry["body"]
+    if entry["operation"] == "canonicalize":
+        # The web seals the handoff request it is about to submit.
+        sealed: dict[str, Any] = _named(sent, command["request"])
+        if sent["sef_intent_draft"]:
+            sealed["sef_intent_draft"] = command["request"]["sef_intent_draft"]
+        return sealed
     body: dict[str, Any] = _named(sent, command)
     if "approval" in sent:
         # The web passes on the record the approval answered with, so the whole record is the world's.
         assert _members(sent["approval"]) == _members(command["approval"])
         body["approval"] = command["approval"]
+    if "planning" in sent:
+        # A plan is made of whole records, so the world's own are planned.
+        assert set(sent["planning"]) == set(command["planning"])
+        body["planning"] = command["planning"]
+    if entry["operation"] == "dossier_assemble":
+        # The dossier world holds no run report to name.
+        body["report_refs"] = command["report_refs"]
+    if sent.get("request", {}).get("sef_intent_draft"):
+        body["request"]["sef_intent_draft"] = command["request"]["sef_intent_draft"]
     if sent.get("set_facts"):
         [text] = sent["set_facts"].values()
         body["set_facts"] = {state["fact_id"]: text}
@@ -128,6 +139,8 @@ def _body(entry: dict[str, Any], command: dict[str, Any], state: dict[str, Any])
 def _world(entry: dict[str, Any], operation_id: str) -> tuple[str, str]:
     """The world of the operation and the extra step a variant of its request needs."""
     body = entry["body"]
+    if operation_id == "sfx.canonicalize":
+        return ("sfx.submit_agentic_handoff" if body["sef_intent_draft"] else "sfx.submit_engineering"), ""
     if operation_id == "sfx.discovery_turn" and body["action"] == "ANSWER":
         return operation_id, "interview"
     if operation_id == "sfx.edit_discovery" and body["set_facts"]:
@@ -157,8 +170,13 @@ def _replay(door: str, entry: dict[str, Any], root: Path) -> tuple[Any, Any, lis
         if step == "interview":
             view = invoke(operation_id, command)["record"]
             state["question_id"] = view["next_question_id"]
+        body = _body(entry, command, state)
+        if "request" in body:
+            # As the screen does: the service seals the request before it is submitted.
+            unsealed = {name: item for name, item in body["request"].items() if name != "canonical_digest"}
+            body["request"] = {**unsealed, "canonical_digest": invoke("sfx.canonicalize", unsealed)["canonical_digest"]}
         before = set(world.transitions())
-        answer = call(operation_id, _body(entry, command, state))
+        answer = call(operation_id, body)
         added = [item for item in world.transitions() if item not in before]
         return answer, world.stored(), added
     finally:

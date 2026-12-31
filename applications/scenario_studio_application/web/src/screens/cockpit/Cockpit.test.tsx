@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import type { Schemas } from "../shared/api";
@@ -550,6 +551,74 @@ describe("comparison", () => {
     }
     const ids = calls.filter((call) => call.operation === "compare_candidates").map((call) => call.body["comparison_id"]);
     expect(new Set(ids).size).toBe(1);
+  });
+
+  test("a second try after leaving the screen still repeats the same comparison", async () => {
+    function Leavable() {
+      const [shown, setShown] = useState(true);
+      return (
+        <>
+          <button type="button" onClick={() => setShown(!shown)}>
+            Leave or come back
+          </button>
+          {shown ? <Cockpit scenarioId="REF-1" /> : null}
+        </>
+      );
+    }
+    const calls = renderSignedIn(
+      <Leavable />,
+      handlers({ compare_candidates: () => refuse("sfx.port.unavailable", "Not reachable.", 503) }),
+    );
+    const sent = () => calls.filter((call) => call.operation === "compare_candidates").map((call) => call.body);
+    for (const count of [1, 2]) {
+      await loaded();
+      await screen.findByRole("table", { name: "Declared measures of this mission" });
+      click("Compare the evaluated candidates");
+      click("Yes, compare and record");
+      await screen.findByText("Not reachable.");
+      expect(sent()).toHaveLength(count);
+      click("Leave or come back");
+      click("Leave or come back");
+    }
+    expect(sent()[1]).toEqual(sent()[0]);
+  });
+
+  test("a champion ruled out by the server is marked wherever it is named", async () => {
+    const ruled = {
+      ...report,
+      champion_after: "candidate-7",
+    } as Schemas["CandidateComparisonReport"];
+    open({
+      list_missions: () => ({
+        scenario_id: "REF-1",
+        missions: [mission({ champion_candidate_id: "candidate-7" })],
+        next_after_id: null,
+      }),
+      list_comparisons: () => ({
+        scenario_id: "REF-1",
+        comparisons: [
+          {
+            mission_id: "mission-7",
+            comparison_id: "comparison-1",
+            compared_at: "2026-01-02T05:00:00.000000Z",
+            compared_by: person,
+            decision: "NO_CHAMPION",
+            champion_before: "candidate-7",
+            champion_after: "candidate-7",
+            declaration_ref: reference("metric-declaration"),
+            report_ref: reference("candidate-comparison-report"),
+          },
+        ],
+        next_after_id: null,
+      }),
+      read_comparison: () => ({ scenario_id: "REF-1", comparison: { candidates: [] }, report: ruled }),
+    });
+    await loaded();
+    const list = await screen.findByRole("table", { name: /Recorded comparisons of this mission/ });
+    await waitFor(() => expect(list.textContent).toContain("Champion - ruled out"));
+    click(/^Show/);
+    const findings = await screen.findByRole("table", { name: /Findings for each candidate/ });
+    expect(findings.parentElement?.parentElement?.textContent).toContain("Champion - ruled out");
   });
 
   test("earlier comparisons are listed and opened with their measured values", async () => {

@@ -47,8 +47,8 @@ function Saved({ data }: { data: ScenarioData }) {
         if (!state) {
           return (
             <p>
-              No session was saved for this scenario. Studio cannot save one yet; open a step above. The command line and
-              the IDE can save a session.
+              No session was saved for this scenario. Studio cannot save one yet; open a step above. An IDE over MCP
+              or the API can save a session.
             </p>
           );
         }

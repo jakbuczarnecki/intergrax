@@ -69,7 +69,13 @@ function MissionView({ scope, known, address }: { scope: Scope; known: Mission; 
         </Load>
       </Part>
       <Part title="Compare candidates">
-        <Comparison scope={scope} address={address} readKey={key} onChanged={changed} />
+        <Comparison
+          scope={scope}
+          address={address}
+          readKey={key}
+          ruledOut={progress.data?.championRuledOut ? (progress.data.mission.champion_candidate_id ?? null) : null}
+          onChanged={changed}
+        />
       </Part>
     </>
   );
@@ -87,7 +93,11 @@ function Criteria({
   const state = useLoad(readKey, () => readChecklist(scope, progress));
   return (
     <Load state={state} label="the acceptance criteria">
-      {(found) => <AcceptanceChecklist data={found} champion={progress.mission.champion_candidate_id} />}
+      {(found) => <AcceptanceChecklist
+          data={found}
+          champion={progress.mission.champion_candidate_id}
+          ruledOut={progress.championRuledOut}
+        />}
     </Load>
   );
 }

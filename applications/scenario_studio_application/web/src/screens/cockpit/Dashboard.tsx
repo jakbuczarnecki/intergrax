@@ -190,7 +190,15 @@ export function GrantPanel({ data }: { data: { status: GrantStatus; grant: Grant
   );
 }
 
-export function AcceptanceChecklist({ data, champion }: { data: Checklist | null; champion: string | null }) {
+export function AcceptanceChecklist({
+  data,
+  champion,
+  ruledOut,
+}: {
+  data: Checklist | null;
+  champion: string | null;
+  ruledOut: boolean;
+}) {
   if (!data) {
     return <p>No specification is recorded, so there are no acceptance criteria.</p>;
   }
@@ -205,7 +213,12 @@ export function AcceptanceChecklist({ data, champion }: { data: Checklist | null
               locked ? "No stored version has the digest of the mission's goal." : "The mission has not locked a goal."
             }`}
       </p>
-      {report ? <p>Results of the champion, from the run that finished {when(report.finishedAt)}.</p> : null}
+      {report ? (
+        <p>
+          Results of the champion, from the run that finished {when(report.finishedAt)}.{" "}
+          {ruledOut ? <StatusChip tone="danger" label="Champion - ruled out" /> : null}
+        </p>
+      ) : null}
       <Table
         caption="Acceptance criteria"
         columns={[

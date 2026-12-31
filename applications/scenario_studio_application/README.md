@@ -78,11 +78,14 @@ describe, discover, understand, design, configure, approve, build, test, run, pr
 for the scenario list, the approval inbox and one approval, the catalog, and per scenario the
 dossier, the timeline and the mission cockpit.
 
-Not in the client: Help says that it is not built. In the panel beside each step only the version
+The browser walks the steps with its own forms: a design is composed and published, the test plan is
+made and an approved design is submitted for building. In the panel beside each step only the version
 named by the link is shown (no explanations, validation issues or evidence), and the stepper shows no
-step status. These operations have no form and are started over MCP, the API or the command line; the
-result is then shown on the screens: storing a mission and a design, planning the tests, submitting a
-build job, recording an iteration and evaluating a run.
+step status. These operations have no form and are started by an IDE over MCP or by the API (the
+command line refuses them); the result is then shown on the screens: storing a mission, recording an
+iteration, recording an autonomy grant (by a person) and evaluating a recorded run, which needs the
+locked acceptance cases that the service does not give out. So a scenario begun in the browser gets no
+run report and no value report until an IDE or the API has stored its mission and an iteration.
 Node `^22.13` or `^24`; packages come from the public npm registry into `web/node_modules`.
 
 ```bash
@@ -95,6 +98,18 @@ npm run generate   # API types from ../openapi.json; generate:check fails when t
 npm run audit      # no high or critical finding, direct dependencies on the allowlist
 npm run e2e        # needs `npx playwright install chromium` once
 ```
+
+The browser specs need the seeded host (`tests/e2e_host`: invented data, test doubles, never a deployment). Without
+`SFX_E2E_TOKEN` they are skipped, except in CI, where a missing variable fails the job. From the repository root, with
+two tokens of your own choice in the environment, `SFX_E2E_TOKEN` (approves) and `SFX_E2E_AUTHOR_TOKEN` (writes):
+
+```bash
+PYTHONPATH=.:applications:agents uv run python -m scenario_studio_application.tests.e2e_host   # 127.0.0.1:8097
+```
+
+(On Windows separate the `PYTHONPATH` entries with `;`.) In the shell of `npm run e2e` set the same two tokens,
+`SFX_E2E_WORKSPACE=workspace-a` and `SFX_E2E_SCENARIO=ref1`. The specs change what the host holds, so start it again
+before a second run.
 
 `SFX_STUDIO_DEV_HOST` names another host for the development proxy. The host serves `web/dist`, or
 the directory in `SCENARIO_STUDIO_WEB_DIST_DIR`, with a strict Content-Security-Policy and

@@ -14,6 +14,7 @@ import {
   type,
   typeRunIds,
 } from "../testHarness";
+import { approvedDesign, caller } from "../buildPath.fixtures";
 import { Test } from "./Test";
 
 installDom();
@@ -194,5 +195,57 @@ describe("The ID of a new sandbox run", () => {
 
     const sent = calls.filter((call) => call.operation === "run_sandbox").map((call) => call.body["run_id"]);
     expect(sent).toEqual(["run-20260102030405", "run-20260102030405"]);
+  });
+});
+
+describe("A run whose first answer was lost", () => {
+  it("shows the recorded run of that ID instead of refusing it for ever", async () => {
+    let listed = false;
+    const calls = renderSignedIn(<Test scenarioId="REF-1" />, {
+      ...store(records),
+      read_version: (body) =>
+        body.artifact_id === "sfx:REF-1:sandbox-run" ? run : store(records).read_version?.(body),
+      list_sandbox_runs: () => ({
+        scenario_id: "REF-1",
+        runs: listed ? [recordedRun({ run_id: "run-again", record_ref: {
+          schema_id: "sfx.sandbox-run.v1", artifact_id: "sfx:REF-1:sandbox-run", version: 1, canonical_digest: digest("b"),
+        } })] : [],
+        unfinished: [],
+        next_after_id: null,
+      }),
+      run_sandbox: () => {
+        listed = true;
+        return refuse("sfx.execution.run_recorded", "This run is already recorded.", 409);
+      },
+    });
+    await screen.findByText("Not tested yet.");
+    type("ID of the new run", "run-again");
+
+    click("Run sandbox tests");
+
+    expect(await screen.findByText("This run was already recorded. Its result is shown below.")).toBeTruthy();
+    expect((screen.getByLabelText("ID of the new run") as HTMLInputElement).value).not.toBe("run-again");
+    expect(calls.filter((call) => call.operation === "run_sandbox")).toHaveLength(1);
+  });
+});
+
+describe("Making the test plan of an approved design", () => {
+  it("sends the cases the person wrote, and asks for one that must be refused", async () => {
+    const calls = renderSignedIn(<Test scenarioId="REF-1" />, approvedDesign(false, { plan_tests: () => ({}) }));
+    await screen.findByRole("heading", { name: "Make the test plan" });
+    type("Main case: kind of case", "POSITIVE");
+    type("Main case: what happens", "A normal invoice");
+    type("Main case: what must come out", "Routed");
+    expect(screen.getByText("Add at least one case that must be refused.")).toBeTruthy();
+    type("Refused case: kind of case", "NEGATIVE");
+    type("Refused case: what happens", "A changed bank account");
+    type("Refused case: what must come out", "Sent to a person");
+
+    click("Make the test plan");
+
+    expect(await screen.findByText("The test plan is recorded.")).toBeTruthy();
+    const body = calls.find((call) => call.operation === "plan_tests")?.body;
+    expect(body).toMatchObject({ approval_ref: "bind-1", planning: { created_by: caller, version: 1 } });
+    expect(JSON.stringify(body)).toContain('"case_id":"refused","kind":"NEGATIVE"');
   });
 });

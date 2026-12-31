@@ -397,6 +397,32 @@ describe("approval inbox (SCR-08)", () => {
     expect(within(first).getByText("T4")).toBeTruthy();
   });
 
+  it("says who may decide and lists who and what is involved at a first approval", async () => {
+    host();
+    open(detail);
+    const involved = await screen.findByRole("region", { name: "Who and what is involved" });
+    for (const text of ["Accountant (a person)", "Invoice (data class: internal)", "Booked invoice", "no target is set"]) {
+      expect(involved.textContent).toContain(text);
+    }
+    const who = screen.getByRole("region", { name: "Who may decide" }).textContent;
+    expect(who).toContain("wrote a version of this design or of its specification may not decide it");
+    expect(who).toContain("only answered interview questions may");
+  });
+
+  it("does not say in the list that someone approved when the record is not confirmed", async () => {
+    host({
+      list_approvals: () => ({
+        workspace_id: "ws-1",
+        approvals: [{ ...approval, verdict: "UNVERIFIED" }],
+        next_after_binding_id: null,
+      }),
+    });
+    open("/approvals");
+    const decided = await screen.findByRole("region", { name: "Decided" });
+    await within(decided).findByText(/approval not confirmed: a record names maria/);
+    expect(decided.textContent).not.toContain("approved by");
+  });
+
   it("names the success checks that no planned test covers", async () => {
     host({
       read_approval_package: () =>
