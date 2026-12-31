@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import base64
-from typing import List, Optional
 
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.queueing.contracts.task_queue import (
@@ -49,6 +48,14 @@ class BrokerBackedTaskQueueBase(TaskQueue):
         self._kv_store: DistributedKVStore = kv_store
         self._provider_name: str = provider_name
 
+    def close(self) -> None:
+        """
+        Release the transport side of the queue. Safe to call more than once.
+
+        Nothing to do here: a transport whose producer buffers records overrides this.
+        The KV store is not the queue's to close.
+        """
+
     # ------------------------------------------------------------------
     # Storage keys
     # ------------------------------------------------------------------
@@ -83,7 +90,7 @@ class BrokerBackedTaskQueueBase(TaskQueue):
     def get_result(
         self,
         handle: TaskHandle,
-    ) -> Optional[TaskResult]:
+    ) -> TaskResult | None:
         if handle.tenant_id is None:
             return None
 
@@ -104,11 +111,11 @@ class BrokerBackedTaskQueueBase(TaskQueue):
         status = TaskStatus(parts[0])
         attempts = int(parts[1])
 
-        error_message: Optional[str] = None
+        error_message: str | None = None
         if len(parts) >= 3 and parts[2]:
             error_message = parts[2]
 
-        output: Optional[bytes] = None
+        output: bytes | None = None
         if len(parts) == 4 and parts[3]:
             try:
                 output = base64.b64decode(parts[3].encode("ascii"))
@@ -145,7 +152,7 @@ class BrokerBackedTaskQueueBase(TaskQueue):
         tenant_id: str,
         *,
         limit: int = 50,
-        status_filter: Optional[TaskStatus] = None,
+        status_filter: TaskStatus | None = None,
     ) -> list[TaskSummary]:
         return list_tasks_from_index(
             self._kv_store,

@@ -4,9 +4,15 @@
 
 from __future__ import annotations
 
+import logging
+
 from confluent_kafka import KafkaError, KafkaException, Message, Producer
 
 from intergrax.queueing.contracts.message_producer import MessageProducer, MessageRejectedError
+
+logger = logging.getLogger(__name__)
+
+_FLUSH_TIMEOUT_SECONDS = 10.0
 
 # Refusals that belong to the record. Anything else (outage, timeout, ACL, missing topic)
 # can be fixed around the same record, so it stays a plain RuntimeError.
@@ -91,7 +97,7 @@ class ConfluentKafkaMessageProducer(MessageProducer):
         self._producer.poll(0)
 
         # Ensure message is delivered
-        remaining: int = self._producer.flush(timeout=10.0)
+        remaining: int = self._producer.flush(timeout=_FLUSH_TIMEOUT_SECONDS)
 
         if not reports:
             raise RuntimeError(
@@ -99,3 +105,14 @@ class ConfluentKafkaMessageProducer(MessageProducer):
             )
         if reports[0] is not None:
             raise _delivery_failure(topic, reports[0])
+
+    def flush_pending(self) -> None:
+        """
+        Send what is still buffered, waiting a bounded time.
+
+        Does not raise for leftovers: the caller is shutting down, and each publish
+        has already reported its own failure.
+        """
+        remaining: int = self._producer.flush(timeout=_FLUSH_TIMEOUT_SECONDS)
+        if remaining:
+            logger.warning("Kafka producer closed with %s message(s) still queued", remaining)
