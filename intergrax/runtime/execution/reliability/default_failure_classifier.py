@@ -13,6 +13,7 @@ from intergrax.contracts.execution_reliability.failure_classification_contract i
     ExecutionFailureSemanticCategory,
 )
 from intergrax.contracts.execution_retry import (
+    ExecutionFailureClassification,
     ExecutionFailureKind,
     ObstacleClass,
     ObstacleDisposition,
@@ -22,7 +23,6 @@ from intergrax.contracts.execution_retry import (
     ObstacleUncertainty,
 )
 from intergrax.contracts.resilience_policy import FailureClass
-from intergrax.runtime.execution.retry.classification import classify_execution_failure
 
 __all__ = [
     "DefaultExecutionFailureClassifier",
@@ -420,7 +420,7 @@ class DefaultExecutionFailureClassifier:
     def classify(self, failure_context: ExecutionFailureContext) -> ExecutionFailureDecision:
         category = _semantic_category(failure_context)
         kind = _retry_kind_for_category(category, context=failure_context)
-        projection = classify_execution_failure(
+        projection = ExecutionFailureClassification(
             kind=kind,
             reason=failure_context.reason,
             failure_class=failure_context.failure_class,

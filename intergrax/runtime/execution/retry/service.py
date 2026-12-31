@@ -50,6 +50,11 @@ from intergrax.runtime.execution.attempt_lifecycle.service import (
     AttemptLifecycleService,
 )
 from intergrax.runtime.execution.lineage.seal import seal_lineage_attempt
+from intergrax.runtime.execution.reliability.default_failure_classifier import (
+    default_execution_failure_classifier,
+    obstacle_disposition,
+    resolve_obstacle,
+)
 from intergrax.runtime.execution.retry.backoff import (
     backoff_config_from_resilience_policy,
     compute_backoff_delay,
@@ -86,12 +91,6 @@ def classify_retry_failure(
     has_unknown_side_effect: bool = False,
 ) -> ExecutionFailureClassification:
     """Retry projection of one failure: the canonical classifier plus the obstacle routing."""
-    # Local import: the classifier imports this package.
-    from intergrax.runtime.execution.reliability.default_failure_classifier import (
-        default_execution_failure_classifier,
-        resolve_obstacle,
-    )
-
     obstacle = None if signal is None else resolve_obstacle(signal)
     safe_stop = None if obstacle is None else obstacle.safe_stop
     context = ExecutionFailureContext(
@@ -141,11 +140,6 @@ def _obstacle_for(
     budget_exhausted: bool,
     progress: ProgressVerdict | None,
 ) -> ObstacleDisposition | None:
-    from intergrax.runtime.execution.reliability.default_failure_classifier import (
-        obstacle_disposition,
-        resolve_obstacle,
-    )
-
     if signal is not None:
         return resolve_obstacle(signal)
     if classification.has_unknown_side_effect:

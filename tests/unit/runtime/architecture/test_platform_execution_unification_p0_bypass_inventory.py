@@ -188,8 +188,18 @@ def test_p0_scenario_entry_uses_host_task_execution() -> None:
 
 def test_p0_host_task_routes_through_execution_facade() -> None:
     source = _HOST_TASK.read_text(encoding="utf-8")
+    # host_task -> root launcher -> host intake -> Execution facade.
+    execution = _INTERGRAX_ROOT / "runtime" / "execution"
+    launcher = (_INTERGRAX_ROOT / "runtime" / "governance" / "default_root_execution_launcher.py").read_text(
+        encoding="utf-8"
+    )
+    intake = (execution / "host_root_execution_intake.py").read_text(encoding="utf-8")
     assert "ExecutionRuntime" in source
-    assert "Execution(" in source
+    assert "DefaultRootExecutionLauncher(" in source
+    assert "HostFacadeRootExecutionIntake(" in source
+    assert "launcher.launch(" in source
+    assert "self._execution_intake.dispatch(" in launcher
+    assert "Execution(self._runtime)" in intake
     assert "UnifiedTaskRunner" not in source
 
 

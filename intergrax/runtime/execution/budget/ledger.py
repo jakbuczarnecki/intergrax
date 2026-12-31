@@ -34,6 +34,7 @@ from intergrax.runtime.execution.budget.models import (
     reservation_remaining_to_run_budget,
     run_budget_to_usage_totals,
 )
+from intergrax.runtime.execution.budget.owner_accounting_factory import load_configured_price_source
 from intergrax.runtime.execution.budget.snapshot import (
     PersistedBudgetRecord,
     RunBudgetLedgerSnapshot,
@@ -201,8 +202,6 @@ def composition_price_source(prices: PriceSource | None, *, limited: bool) -> Pr
     """The given source, else the configured price table when a cost limit is set, else none."""
     if prices is not None or not limited:
         return prices
-    from intergrax.runtime.execution.budget.owner_accounting_factory import load_configured_price_source
-
     return load_configured_price_source()
 
 
