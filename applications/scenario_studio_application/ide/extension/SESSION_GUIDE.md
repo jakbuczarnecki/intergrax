@@ -14,6 +14,9 @@ file. The Studio owns the records, the authorization and the effects; this exten
   token into a file. `sfx_validate`, `sfx_show` and `sfx_canonicalize` take
   `content` (the artifact as a JSON string); every other tool takes one parameter per member of its input,
   as its schema shows. All of them also take `mode` and `level`.
+  Two answers come from the platform and not from the Studio: `MCP_PRINCIPAL_REQUIRED` (no valid caller:
+  check `SFX_STUDIO_TOKEN`) and `MCP_RESULT_BOUND_EXCEEDED` (the result is above 1 MiB and was not sent:
+  read it in the Studio).
 
 ## Rules
 

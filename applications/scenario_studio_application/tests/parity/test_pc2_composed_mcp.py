@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from typing import Any
 
@@ -37,29 +38,18 @@ async def _call(operation_id: str, content: bytes) -> dict[str, Any]:
     return {"wire_error": text} if result.is_error else json.loads(text)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="GAP platform MCP: mcp_server_engine gates custom tools and answers MCP_PRINCIPAL_REQUIRED, not sfx.error",
-)
-async def test_an_unauthenticated_call_gets_the_sfx_error() -> None:
+async def test_an_unauthenticated_call_gets_the_platform_refusal() -> None:
+    """Accepted deviation OD-SFX-27: the platform gate answers before the SFX tool runs."""
     require_fastmcp()
     content = encode(sample("sfx.validate", "MCP"))
 
     body = await _call("sfx.validate", content)
 
-    assert "sfx.error" in body, body
-    assert body["sfx.error"]["code"] == "sfx.policy.principal_required"
+    assert body["wire_error"].startswith("MCP_PRINCIPAL_REQUIRED"), body
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="GAP platform MCP: results are bounded at 1 MiB, SFX accepts 5 MiB (mcp_wire_errors.py:84)",
-)
-def test_a_large_result_is_returned_as_on_the_api(monkeypatch: pytest.MonkeyPatch) -> None:
-    import asyncio
-
+async def test_a_large_result_is_withheld_whole_by_the_platform(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Accepted deviation OD-SFX-27: the API returns the result, the platform bound of MCP does not."""
     require_fastmcp()
     monkeypatch.setattr(_PRINCIPAL, lambda **_: principal())
     monkeypatch.setattr(_GATE, lambda **_: principal())
@@ -67,6 +57,11 @@ def test_a_large_result_is_returned_as_on_the_api(monkeypatch: pytest.MonkeyPatc
     data["constraints"] = ["x" * 1000] * 1200
     content = encode(data)
 
-    over_api = via_api(build_service_layer(SfxPorts()), "sfx.canonicalize", content, principal())
+    body = await _call("sfx.canonicalize", content)
+    over_api = await asyncio.to_thread(
+        via_api, build_service_layer(SfxPorts()), "sfx.canonicalize", content, principal()
+    )
 
-    assert asyncio.run(_call("sfx.canonicalize", content)) == over_api
+    assert "sfx.error" not in over_api
+    assert set(body) == {"wire_error"}
+    assert body["wire_error"].startswith("MCP_RESULT_BOUND_EXCEEDED"), body["wire_error"][:200]

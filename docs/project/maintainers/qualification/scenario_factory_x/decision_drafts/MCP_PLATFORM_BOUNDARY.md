@@ -6,7 +6,7 @@ Use, modification, or distribution without written permission is prohibited.
 
 # Deviation - two answers the platform MCP boundary gives instead of Scenario Factory
 
-**DRAFT - NOT SIGNED.** Prepared for the Operator and the owner of the platform MCP engine. It decides nothing and is not a signature or evidence.
+**DECIDED on 2026-12-31: option A**, recorded in [OD-SFX-27](../operator_decisions/OD-SFX-27.md). This file is the basis of that decision; it is not itself a signature or evidence.
 
 **Question:** may the composed MCP door answer these two cases in the platform form, while the API and the CLI answer in the `sfx.error` form?
 
@@ -30,4 +30,4 @@ Both cases fail closed. The unauthenticated call reaches no operation. The large
 | A (recommended) | Accept the platform answer for these two cases as a recorded deviation of PC-2 and PC-4 on the MCP door, and name both in the MCP manual | One sentence in the ADR, one paragraph in the manual, the two tests then state the platform answer | No platform change |
 | B | The platform owner lets an application map the two answers to its own error form and set its own result bound | A platform change after ARCH-FREEZE, with its own review | The three doors answer alike |
 
-**Until it is decided** `tests/parity/test_pc2_composed_mcp.py` holds both cases as strict expected failures, so a platform change that closes one of them is noticed.
+`tests/parity/test_pc2_composed_mcp.py` requires the platform answer in both cases, so a platform change is noticed.

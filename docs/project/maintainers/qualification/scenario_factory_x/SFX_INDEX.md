@@ -59,6 +59,7 @@ Records are written under [`operator_decisions/`](./operator_decisions/). The im
 | [`OD-SFX-24.md`](./operator_decisions/OD-SFX-24.md) | Atomic create in the platform file storage and the approval grant of a LAB Studio host. Recorded, not signed; SFX integration branch only until publication |
 | [`OD-SFX-25.md`](./operator_decisions/OD-SFX-25.md) | Microsoft Defender as the malware scanner of Scenario Studio. Recorded, not signed; SFX integration branch only until publication |
 | [`OD-SFX-26.md`](./operator_decisions/OD-SFX-26.md) | Independent sessions play the roles of external people (usability rounds, PF-3 walkthrough); results labelled `SIMULATED`. Recorded, not signed |
+| [`OD-SFX-27.md`](./operator_decisions/OD-SFX-27.md) | Two answers of the platform MCP boundary accepted as a deviation from PC-2 and PC-4. Recorded, not signed; SFX integration branch only until publication |
 
 The Operator decided OD-SFX-05, 06, 09, 10, 14, 17..20, R2-03 and R2-04 on 2026-12-13 (records below). OD-SFX-07, 08, 11, 12, 13 and R2-01 stay open; their recommendations are in [`SFX_ENTRY_DECISION_PACKAGE.md`](./SFX_ENTRY_DECISION_PACKAGE.md).
 
