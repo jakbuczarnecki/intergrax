@@ -1,5 +1,5 @@
 import { screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Schemas } from "../shared/api";
 import { button, click, digest, installDom, notPermitted, refuse, renderSignedIn, store, type, typeRunIds } from "../testHarness";
 import { Present } from "./Present";
@@ -98,5 +98,34 @@ describe("Report and value", () => {
     expect(await screen.findByText(/An estimate needs a run whose business result is PASS/)).toBeTruthy();
     expect(screen.queryByText("Correct the input and try again.")).toBeNull();
     expect(screen.getByText("No value report is loaded.")).toBeTruthy();
+  });
+});
+
+describe("A value estimate sent again after a lost answer", () => {
+  it("is the same request, although time has passed, and a changed number is a new one", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-01-02T03:04:05Z"));
+    const calls = renderSignedIn(<Present scenarioId="REF-1" />, {
+      ...reads,
+      run_report: runReport,
+      value_estimate: () => refuse("sfx.port.unavailable", "Not reachable.", 503),
+    });
+    await screen.findByRole("heading", { name: "Report and value" });
+    fill();
+    const sent = () => calls.filter((call) => call.operation === "value_estimate").map((call) => call.body);
+
+    for (const count of [1, 2, 3]) {
+      if (count === 3) {
+        type("Number", "101", 1);
+      }
+      click("Record the value estimate");
+      await waitFor(() => expect(sent()).toHaveLength(count));
+      await screen.findByRole("alert");
+      vi.setSystemTime(new Date(`2026-01-02T03:1${count}:00Z`));
+    }
+    vi.useRealTimers();
+
+    expect(sent()[1]).toEqual(sent()[0]);
+    expect(sent()[2]?.["requested_at"]).not.toBe(sent()[0]?.["requested_at"]);
   });
 });

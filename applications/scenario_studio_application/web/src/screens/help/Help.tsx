@@ -6,6 +6,7 @@ import { ErrorPanel } from "../../components/ErrorPanel";
 import { LoadingState } from "../../components/states";
 import { StepStatusChip } from "../../shell/Stepper";
 import type { StepStatus } from "../../shell/steps";
+import { NeedsWorkspace } from "../common-c/parts";
 import { useLoad } from "../common-c/useLoad";
 import type { Schemas } from "../shared/api";
 
@@ -39,7 +40,9 @@ export function Help() {
           <Button onClick={reload}>Try again</Button>
         </>
       ) : null}
-      {data ? (
+      {!workspace ? (
+        <NeedsWorkspace />
+      ) : data ? (
         <ol>
           {data.steps.map((step) => (
             <li key={step.step_id}>

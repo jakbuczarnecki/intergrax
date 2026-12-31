@@ -7,6 +7,7 @@ import { StatusChip, type Tone } from "../../components/StatusChip";
 import { Table } from "../../components/Table";
 import { when, who } from "../common-c/words";
 import type { Scope } from "../shared/api";
+import { useDraft } from "../common-c/drafts";
 import { useLoad } from "../shared/hooks";
 import { Load, Tech } from "../shared/parts";
 import { OpenRecord } from "../shared/record";
@@ -32,13 +33,18 @@ const TONE: Record<Report["findings"][number]["status"], Tone> = {
 
 const newId = () => `comparison-${Date.now()}`;
 
+const RuledOut = () => <StatusChip tone="danger" label="Champion - ruled out" />;
+
 export function ComparisonReport({ scenarioId, report }: { scenarioId: string; report: Report }) {
+  const ruledOut = report.findings.some(
+    (item) => item.candidate_id === report.champion_after && item.status === "DISQUALIFIED",
+  );
   return (
     <>
       <Banner tone="info">
         <p>
           <strong>{say(report.decision)}.</strong> Champion before: {report.champion_before ?? "none"}. Champion now:{" "}
-          {report.champion_after ?? "none"}.
+          {report.champion_after ?? "none"}. {ruledOut ? <RuledOut /> : null}
         </p>
       </Banner>
       <Table
@@ -138,21 +144,30 @@ export function Comparison({
   scope,
   address,
   readKey,
+  ruledOut,
   onChanged,
 }: {
   scope: Scope;
   address: MissionAddress;
   readKey: string;
+  /** The champion, when the newest comparison ruled it out. */
+  ruledOut: string | null;
   onChanged: () => void;
 }) {
   const [chosen, setChosen] = useState("");
-  // Kept until an answer arrives: sending again after a lost answer repeats the same comparison.
-  const [comparisonId, setComparisonId] = useState(newId);
+  // Kept until an answer arrives, also across screens: sending again repeats the same comparison.
+  const [sent, setSent, forgetSent] = useDraft<{ id: string; declaration: string } | null>(
+    `comparison ${scope.scenarioId} ${address.missionId}`,
+    null,
+    { unsaved: false },
+  );
+  const [freshId, setFreshId] = useState(newId);
   const [opened, setOpened] = useState("");
   const declarations = useLoad(readKey, () => listDeclarations(scope, address.missionId));
   const earlier = useLoad(readKey, () => listComparisons(scope, address.missionId));
   const usable = (declarations.data ?? []).filter((item) => item.confirmed);
-  const declaration = chosen || (usable.length === 1 ? (usable[0]?.declaration_digest ?? "") : "");
+  const declaration =
+    chosen || sent?.declaration || (usable.length === 1 ? (usable[0]?.declaration_digest ?? "") : "");
   return (
     <>
       <Declarations scope={scope} address={address} declarations={declarations} onChanged={onChanged} />
@@ -163,9 +178,12 @@ export function Comparison({
         confirm="Yes, compare and record"
         disabledReason={declaration ? undefined : "Choose the declared measures first."}
         send={async () => {
-          const answer = await compare(scope, address, comparisonId, declaration);
+          const id = sent?.declaration === declaration ? sent.id : freshId;
+          setSent({ id, declaration });
+          const answer = await compare(scope, address, id, declaration);
           setOpened(answer.comparison_id);
-          setComparisonId(newId());
+          forgetSent();
+          setFreshId(newId());
           onChanged();
           return `The server answered: ${say(answer.decision)}.`;
         }}
@@ -187,7 +205,15 @@ export function Comparison({
             columns={[
               { header: "Made", cell: (row) => `${when(row.compared_at)} by ${who(row.compared_by)}` },
               { header: "Outcome", cell: (row) => say(row.decision) },
-              { header: "Champion after", cell: (row) => row.champion_after ?? "none" },
+              {
+                header: "Champion after",
+                cell: (row) => (
+                  <>
+                    {row.champion_after ?? "none"}{" "}
+                    {row === found[0] && ruledOut !== null && row.champion_after === ruledOut ? <RuledOut /> : null}
+                  </>
+                ),
+              },
               {
                 header: "Values",
                 cell: (row) => (
