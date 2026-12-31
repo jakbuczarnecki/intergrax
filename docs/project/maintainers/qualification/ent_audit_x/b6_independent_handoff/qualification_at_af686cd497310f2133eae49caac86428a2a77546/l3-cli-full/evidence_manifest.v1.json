@@ -1,0 +1,35 @@
+{
+  "artifacts": [
+    {
+      "path": "enterprise_audit_outcomes.json",
+      "sha256": "bfdd56952fae668111fae30dcc6357a83a0560089050b7c99cefd595367b4a35"
+    },
+    {
+      "path": "enterprise_audit_report.json",
+      "sha256": "b4deb78e35bb112646f9e076fee4f430d195805b965a4d65b886bcdc0e8995c3"
+    },
+    {
+      "path": "enterprise_audit_report.md",
+      "sha256": "fe856a978350aa42c0de636b3ec0faa4d04e828addbfa8da448a5db7c6eade0c"
+    },
+    {
+      "path": "frz_coverage.v1.json",
+      "sha256": "7d4f73460afe24320553e31b19e52e608cd489fe54bccbb58c38fc55c4e6fe40"
+    },
+    {
+      "path": "vbn_domains.v1.json",
+      "sha256": "1ed4172ba70a7bab1543d83150e2cb2cf788779562ac6cb21f8ded0cb824c281"
+    }
+  ],
+  "audit_execution_sha": "af686cd497310f2133eae49caac86428a2a77546",
+  "certifying_run": true,
+  "check_manifest_digest": "81c2635edb720399cb3607ad3a50ebb30c0f5ddece276236cb60587681f1d7ab",
+  "environment_fingerprint": {
+    "implementation": "CPython",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python_version": "3.12.11"
+  },
+  "qualification_sha": "af686cd497310f2133eae49caac86428a2a77546",
+  "run_id": "l3-cli-full",
+  "schema_version": 1
+}
