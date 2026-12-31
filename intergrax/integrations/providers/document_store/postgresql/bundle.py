@@ -26,10 +26,8 @@ from intergrax.integrations.providers.relational_store.postgresql.session import
 POSTGRESQL_DOCUMENT_STORE_PROVIDER_ID = "postgresql"
 
 
-def _cursor_secret_for_config(
-    config: PostgreSQLIntegrationConfig, tenant_schema: str
-) -> bytes:
-    material = f"{config.connection_string()}:{tenant_schema}".encode("utf-8")
+def _cursor_secret_for_config(config: PostgreSQLIntegrationConfig, tenant_schema: str) -> bytes:
+    material = f"{config.connection_string()}:{tenant_schema}".encode()
     return hashlib.sha256(material).digest()
 
 
@@ -49,6 +47,7 @@ def create_postgresql_document_store(
         config,
         connection_factory=connection_factory,
         tenant_schema=tenant_schema,
+        reuse_idle_connections=True,
     )
     client = PostgreSQLDocumentTableClient(
         provider,

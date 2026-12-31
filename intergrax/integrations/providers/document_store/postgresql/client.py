@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import threading
 from collections.abc import Sequence
+
 from intergrax.integrations._shared.document_store_query_support import (
     query_documents_with_data_filters,
 )
@@ -93,7 +94,8 @@ class PostgreSQLDocumentTableClient:
                 session.commit()
 
     def close(self) -> None:
-        """Adapter lifecycle hook; pooled connections are per-operation."""
+        """Store lifecycle hook: close the provider's idle connections."""
+        self._provider.close_idle_connections()
 
     def get(self, partition_key: str, row_key: str) -> DocumentRecord | None:
         with self._lock:
@@ -134,9 +136,7 @@ class PostgreSQLDocumentTableClient:
                 )
                 session.commit()
 
-    def _load_partition_rows(
-        self, partition_key: str
-    ) -> dict[tuple[str, str], DocumentRecord]:
+    def _load_partition_rows(self, partition_key: str) -> dict[tuple[str, str], DocumentRecord]:
         with self._provider.connection() as session:
             result = session.execute(
                 f"""

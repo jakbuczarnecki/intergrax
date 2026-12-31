@@ -10,8 +10,13 @@ Domain adapters consume ``PostgreSQLConnectionProvider`` via typed session APIs.
 
 from __future__ import annotations
 
+import os
+import selectors
+import time
+import weakref
+from collections import deque
 from collections.abc import Callable, Generator, Mapping, Sequence
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from enum import Enum
 from typing import Any
 
@@ -28,6 +33,13 @@ from intergrax.utils import attribute_access
 _PSYCOPG_INSTALL_GUIDANCE = (
     "PostgreSQL integration requires psycopg. Install with: uv sync --extra integrations-postgresql"
 )
+
+_MAX_IDLE_CONNECTIONS = 4
+_MAX_IDLE_SECONDS = 60.0
+_DEFAULT_REUSE_CHECK_SECONDS = 10.0
+# Connections opened by a parent process: closing one in a forked child would end the parent's session,
+# so the child only keeps them referenced.
+_INHERITED_CONNECTIONS: list[Any] = []
 
 
 class PostgreSQLIsolationLevel(str, Enum):  # noqa: UP042
@@ -170,12 +182,133 @@ class PostgreSQLSession:
         self._connection.rollback()
 
 
+def _close_quietly(connection: Any) -> None:
+    with suppress(Exception):
+        connection.close()
+
+
+def _discard(connection: Any, pid: int) -> None:
+    if pid == os.getpid():
+        _close_quietly(connection)
+    else:
+        _INHERITED_CONNECTIONS.append(connection)
+
+
+def _discard_all(idle: deque[tuple[Any, float, int]]) -> None:
+    while True:
+        try:
+            connection, _, pid = idle.pop()
+        except IndexError:
+            return
+        _discard(connection, pid)
+
+
+def _rolled_back(connection: Any) -> bool:
+    """Roll back uncommitted work; True only when the connection is safe to hand out again."""
+
+    def unusable() -> bool:
+        return any(attribute_access.optional_bool(connection, name) for name in ("closed", "broken", "autocommit"))
+
+    if unusable():
+        return False
+    try:
+        connection.rollback()
+    except Exception:
+        return False
+    return not unusable()
+
+
+class _IdleConnections:
+    """
+    Bounded set of idle connections of one provider (one DSN, one schema).
+
+    Borrowing never blocks. ``deque.pop`` is atomic, so two threads never receive the same connection,
+    and no lock exists that a fork could leave held.
+    """
+
+    def __init__(self) -> None:
+        self._idle: deque[tuple[Any, float, int]] = deque()
+        self.generation = 0
+        weakref.finalize(self, _discard_all, self._idle)
+
+    def take(self) -> Any | None:
+        while True:
+            try:
+                connection, returned_at, pid = self._idle.pop()
+            except IndexError:
+                return None
+            if pid == os.getpid() and time.monotonic() - returned_at < _MAX_IDLE_SECONDS:
+                return connection
+            _discard(connection, pid)
+
+    def give_back(self, connection: Any, *, reusable: bool, pid: int, generation: int) -> None:
+        if pid != os.getpid() or not reusable or generation != self.generation or not _rolled_back(connection):
+            _discard(connection, pid)
+            return
+        self._idle.append((connection, time.monotonic(), pid))
+        self._trim()
+
+    def _trim(self) -> None:
+        """Close the oldest idle connections above the size or age bound."""
+        while True:
+            try:
+                oldest = self._idle.popleft()
+            except IndexError:
+                return
+            connection, returned_at, pid = oldest
+            if len(self._idle) < _MAX_IDLE_CONNECTIONS and time.monotonic() - returned_at < _MAX_IDLE_SECONDS:
+                self._idle.appendleft(oldest)
+                return
+            _discard(connection, pid)
+
+    def drop_idle(self) -> None:
+        _discard_all(self._idle)
+
+    def close(self) -> None:
+        """Close idle connections; those borrowed now are closed when they come back."""
+        self.generation += 1
+        self.drop_idle()
+
+
+def _session_reset_answered(pgconn: Any, timeout: float) -> bool:
+    """
+    Run ``DISCARD ALL`` on an idle connection within ``timeout`` seconds.
+
+    Proves the server still answers and clears session state left by the previous borrower. The driver's
+    blocking ``execute`` has no time limit, so the libpq calls are driven here.
+    """
+    psycopg, _, _, _ = import_psycopg()
+    deadline = time.monotonic() + timeout
+    with selectors.DefaultSelector() as selector:
+        selector.register(pgconn.socket, selectors.EVENT_READ | selectors.EVENT_WRITE)
+        pgconn.send_query(b"DISCARD ALL")
+        while pgconn.flush():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0 or not selector.select(remaining):
+                return False
+            pgconn.consume_input()
+        selector.modify(pgconn.socket, selectors.EVENT_READ)
+        succeeded = False
+        while True:
+            pgconn.consume_input()
+            while not pgconn.is_busy():
+                result = pgconn.get_result()
+                if result is None:
+                    return succeeded
+                succeeded = result.status == psycopg.pq.ExecStatus.COMMAND_OK
+            remaining = deadline - time.monotonic()
+            if remaining <= 0 or not selector.select(remaining):
+                return False
+
+
 class PostgreSQLConnectionProvider:
     """
     Platform-owned PostgreSQL connection lifecycle for transactional domain repositories.
 
     Owns driver loading, connection acquisition, search_path setup, schema identifier safety,
     and explicit transaction boundaries.
+
+    Each use opens and closes its own connection unless ``reuse_idle_connections`` is set.
     """
 
     def __init__(
@@ -184,11 +317,13 @@ class PostgreSQLConnectionProvider:
         *,
         connection_factory: Callable[[], Any] | None = None,
         tenant_schema: str | None = None,
+        reuse_idle_connections: bool = False,
     ) -> None:
         self._config = config
         self._connection_factory = connection_factory
         resolved_schema = tenant_schema or config.tenant_schema or "public"
         self._tenant_schema = validate_schema_identifier(resolved_schema)
+        self._idle = _IdleConnections() if reuse_idle_connections else None
 
     @property
     def config(self) -> PostgreSQLIntegrationConfig:
@@ -207,13 +342,73 @@ class PostgreSQLConnectionProvider:
 
     @contextmanager
     def connection(self) -> Generator[PostgreSQLSession, None, None]:
-        connection = self._open_raw_connection()
-        session = PostgreSQLSession(connection)
+        pool = self._idle
+        if pool is None:
+            connection = self._open_raw_connection()
+            session = PostgreSQLSession(connection)
+            try:
+                self._apply_search_path_on_connection(connection)
+                yield session
+            finally:
+                connection.close()
+            return
+        connection = self._borrow(pool)
+        pid, generation = os.getpid(), pool.generation
+        completed = False
         try:
-            self._apply_search_path_on_connection(connection)
-            yield session
+            yield PostgreSQLSession(connection)
+            completed = True
         finally:
-            connection.close()
+            pool.give_back(connection, reusable=completed, pid=pid, generation=generation)
+
+    def close_idle_connections(self) -> None:
+        """Close reused connections; the provider stays usable."""
+        if self._idle is not None:
+            self._idle.close()
+
+    def _borrow(self, pool: _IdleConnections) -> Any:
+        """
+        Return a connection with search_path applied, before any statement of the caller.
+
+        A dead idle connection is replaced here. Nothing of the caller is ever sent twice.
+        """
+        idle = pool.take()
+        if idle is not None:
+            try:
+                if self._answers(idle):
+                    self._apply_search_path_on_connection(idle)
+                    return idle
+            except Exception:
+                pass  # dead connection: replaced below
+            except BaseException:
+                _close_quietly(idle)
+                raise
+            _close_quietly(idle)
+            # The others share its fate after a restart or an outage; checking each would add up the waits.
+            pool.drop_idle()
+        connection = self._open_raw_connection()
+        try:
+            # Server-side prepared statements would not survive the reset between borrowers.
+            connection.prepare_threshold = None
+            self._apply_search_path_on_connection(connection)
+        except BaseException:
+            _close_quietly(connection)
+            raise
+        return connection
+
+    def _answers(self, connection: Any) -> bool:
+        pgconn = attribute_access.optional(connection, "pgconn", None)
+        if pgconn is None:  # injected connection without libpq: the search_path statement is the check
+            return True
+        return _session_reset_answered(pgconn, self._reuse_check_seconds())
+
+    def _reuse_check_seconds(self) -> float:
+        """The DSN's connect_timeout (libpq minimum 2 s) or a default below the driver's 130 s."""
+        psycopg, _, _, _ = import_psycopg()
+        options = psycopg.conninfo.conninfo_to_dict(self._config.connection_string())
+        value = options.get("connect_timeout") or os.environ.get("PGCONNECT_TIMEOUT")
+        seconds = int(value) if value else 0
+        return float(max(2, seconds)) if seconds > 0 else _DEFAULT_REUSE_CHECK_SECONDS
 
     @contextmanager
     def transaction(
