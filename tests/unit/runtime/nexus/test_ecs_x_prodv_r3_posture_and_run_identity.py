@@ -184,7 +184,7 @@ class _SiblingPlanner:
                 depends_on=["parent"],
                 delegation=DelegationSpec(
                     child_agent_id=agent_id,
-                    parent_run_id=str(mint_run_id()),
+                    parent_run_id=str(canonical_run_id_for_tests("r3-siblings")),
                     parent_node_id="parent",
                 ),
             )

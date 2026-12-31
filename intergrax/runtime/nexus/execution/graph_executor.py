@@ -2471,7 +2471,8 @@ class GraphExecutor:
             node_id=node.node_id,
             node_agent_id=node.agent_id,
             depends_on=tuple(node.depends_on),
-            run_id=str(self._require_run_id()),
+            # only a declared parent run needs the active identity (fail-closed when declared)
+            run_id="" if node.delegation.parent_run_id is None else str(self._require_run_id()),
         )
         if topology_error is not None:
             return topology_error
