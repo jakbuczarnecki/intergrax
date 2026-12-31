@@ -109,3 +109,7 @@ Since this note was written the host composes root admission
   `celery` only, so another provider reads as depth 0.
 - Controlled degradation (04.11) and workload-aware allocation (04.03) need a product decision.
 
+
+Tenant rule: root slots are never partitioned or reserved per tenant (`ADR_ENTERPRISE_DEPENDENCY_CONCURRENCY_ADMISSION.md`); the tenant only bounds its share of the waiting queue and takes its turn when a slot is freed (IIS-W8-01, no starvation).
+
+Host wiring (IMPLEMENTED, not qualified): `build_harness_host_runtime` with configured root admission exposes `execution_capacity_admission` and `capacity_scaling`, whose collector receives queued and refused admissions and reads the depth of this process's queue. The harness starts no capacity scheduler.
