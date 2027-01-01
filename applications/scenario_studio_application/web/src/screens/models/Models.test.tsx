@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Schemas } from "../shared/api";
 import { click, installDom, refuse, renderSignedIn, type, type Handlers } from "../testHarness";
 import { LanguageModels } from "./Models";
+import { shownCodes } from "../shared/testing/codes";
 
 installDom();
 
@@ -167,5 +168,23 @@ describe("Language models", () => {
     expect(screen.getAllByText("Changing and testing need the administrator role of this workspace.").length)
       .toBeGreaterThan(1);
     expect(calls.map((call) => call.operation)).toEqual(["model_configuration"]);
+  });
+});
+
+describe("Language models with the values the service writes", () => {
+  it("shows none of them as a code", async () => {
+    const history = (["CONNECTION_SET", "CONNECTION_REMOVED", "PURPOSE_ASSIGNED", "PURPOSE_UNASSIGNED"] as const).map(
+      (change, index) => ({
+        version: index + 1,
+        changed_at: "2027-01-01T10:00:00.000000Z",
+        changed_by: { principal_id: "anna", actor_kind: "HUMAN" as const },
+        change,
+        changed_target: change.startsWith("PURPOSE_") ? "DISCOVERY" : "local",
+      }),
+    );
+    show({}, { history });
+    await ready();
+
+    expect(shownCodes()).toEqual([]);
   });
 });

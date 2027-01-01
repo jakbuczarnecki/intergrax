@@ -5,28 +5,41 @@ import { StatusChip } from "../../components/StatusChip";
 import { RuledOut } from "./RuledOut";
 import { Table } from "../../components/Table";
 import { PART, SUCCESS_CHECK } from "../shared/summaryParts";
-import { when, who, missionPhase, MODE_MEANS } from "../shared/words";
+import { when, who, MODE_MEANS } from "../shared/words";
+import { ServerCode } from "../shared/ServerCode";
+import { missionPhase, UNKNOWN_CODE } from "../shared/serverCodes";
 import { NotAvailable, Tech } from "../shared/parts";
 import type { Checklist, Grant, GrantStatus, Mission, MissionStatus } from "./requests";
 import { GRANT_STATE, MISSION_STATE, say } from "./words";
 
 export function StateBadge({ status }: { status: MissionStatus }) {
-  const reason = status.reason ? say(status.reason) : null;
   const interventions = status.interventions ?? [];
   return (
     <>
-      <p>
-        <StatusChip {...(MISSION_STATE[status.state] ?? { tone: "neutral", label: status.state })} />{" "}
-        {status.stop_code ? `${say(status.stop_code)}. ` : null}
-        {reason ? <>Recorded reason: {reason}</> : "No reason is recorded."}
-      </p>
+      <div>
+        <StatusChip {...(MISSION_STATE[status.state] ?? { tone: "neutral", label: UNKNOWN_CODE })} />{" "}
+        {status.stop_code ? (
+          <>
+            <ServerCode value={status.stop_code} />.{" "}
+          </>
+        ) : null}
+        {status.reason ? (
+          <>
+            Recorded reason: <ServerCode value={status.reason} personMayWrite />
+          </>
+        ) : (
+          "No reason is recorded."
+        )}
+      </div>
       {interventions.length > 0 ? (
         <Table
           caption="When the mission was held or ended"
           columns={[
-            { header: "State", cell: (row) => MISSION_STATE[row.state]?.label ?? row.state },
+            { header: "State", cell: (row) => MISSION_STATE[row.state]?.label ?? say(row.state) },
             { header: "Since", cell: (row) => `${when(row.raised_at)} by ${row.requested_by}` },
-            { header: "Why", cell: (row) => (row.reason_code === row.state ? "No code recorded" : say(row.reason_code)) },
+            { header: "Why", cell: (row) => (
+              row.reason_code === row.state ? "No code recorded" : <ServerCode value={row.reason_code} personMayWrite />
+            ) },
             {
               header: "Until",
               cell: (row) =>
@@ -227,7 +240,7 @@ export function AcceptanceChecklist({
                 <ul>
                   {cases.map((item) => (
                     <li key={item.test_id}>
-                      {say(item.result)}: {item.reason}
+                      {say(item.result)}: <ServerCode value={item.reason} />
                     </li>
                   ))}
                 </ul>

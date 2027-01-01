@@ -354,15 +354,12 @@ const WORDS: Record<string, string> = {
 /** Every code of the contract that has words here: none of them belongs in the text a person reads. */
 export const contractCodes = (): string[] => Object.keys(WORDS);
 
+/** The words of an enum code or of a recorded reason, even where they read like the code; nothing when it has none. */
+export const wordsIfAny = (code: string): string | undefined =>
+  [WORDS, REASON].find((table) => Object.hasOwn(table, code))?.[code];
+
 export function words(code: string): string {
   return (Object.hasOwn(WORDS, code) ? WORDS[code] : undefined) ?? code;
-}
-
-/** How far a mission is: its own phase, then that of the candidate it shows. */
-export function missionPhase(mission: Schemas["MissionSummary"]): string {
-  const whose = mission.champion_candidate_id ? "champion" : "last candidate";
-  const work = mission.candidate_phase ? `${whose}: ${words(mission.candidate_phase).toLowerCase()}` : "no candidate yet";
-  return `${words(mission.phase)}, ${work}`;
 }
 
 /** `failed_checks` to "Failed checks". */

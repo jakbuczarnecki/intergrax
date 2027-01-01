@@ -12,7 +12,8 @@ import { NeedsWorkspace, Load, VersionLine } from "../shared/parts";
 import { ScenarioProvider, useScenario, type ScenarioData } from "../shared/scenario";
 import type { SessionState } from "../shared/types";
 import { useLatest } from "../shared/hooks";
-import { kindWords, reasonWords, stateWords, when, who, words } from "../shared/words";
+import { kindWords, stateWords, when, who, words } from "../shared/words";
+import { ServerCode } from "../shared/ServerCode";
 
 /** Records of a newer version than the one the session was saved with. */
 function changes(session: SessionState, data: ScenarioData) {
@@ -112,7 +113,7 @@ function Body() {
           <>
             <DescriptionList>
               <Term name="State">{stateWords(data.summary.state)}</Term>
-              <Term name="Last step">{data.summary.last_step ? reasonWords(data.summary.last_step) : "not recorded"}</Term>
+              <Term name="Last step">{data.summary.last_step ? <ServerCode value={data.summary.last_step} /> : "not recorded"}</Term>
               <Term name="By">
                 {who(data.summary.last_actor)}, {when(data.summary.updated_at)}
               </Term>

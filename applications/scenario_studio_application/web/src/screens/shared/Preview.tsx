@@ -14,6 +14,7 @@ import { PreviousRun, RuleGaps } from "./rules";
 import { NOT_CONFIRMED_MEANS, Origin, readDiscovery } from "./statements";
 import { ENTRY_ID, partName } from "./summaryParts";
 import type { Discovery } from "./types";
+import { serverText } from "./serverCodes";
 
 type View = components["schemas"]["SpecificationPreviewView"];
 
@@ -52,7 +53,7 @@ function Shown({ view, discovery }: { view: View; discovery: Discovery | null })
             {view.pending_question_id ? <li>A question of the interview is still open.</li> : null}
             {issues.map((issue) => (
               <li key={`${issue.pointer} ${issue.code}`} className="user-text">
-                {issue.message} <span className="muted">(at {issue.pointer || "the whole summary"})</span>
+                {serverText(issue.message)} <span className="muted">(at {issue.pointer || "the whole summary"})</span>
               </li>
             ))}
           </ul>

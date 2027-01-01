@@ -12,6 +12,7 @@ import { useAction, useLoad, useScope } from "../shared/hooks";
 import { ActionFeedback, Code, Load, NotAvailable, RefLine, ScreenFrame, Tech } from "../shared/parts";
 import { when, words } from "../shared/words";
 import { Submit } from "./Submit";
+import { serverText } from "../shared/serverCodes";
 
 type Job = Schemas["EngineeringJobRecord"];
 
@@ -72,7 +73,7 @@ function JobPanel({ scope, job, onChanged }: { scope: Scope; job: Job; onChanged
       </p>
       {job.failure ? (
         <div className="tone-danger">
-          <p>Failure: {REFUSALS[job.failure.code] ?? job.failure.message}</p>
+          <p>Failure: {REFUSALS[job.failure.code] ?? serverText(job.failure.message)}</p>
           <Tech>
             {REFUSALS[job.failure.code] ? <p>{job.failure.message}</p> : null}
             <code>{job.failure.code}</code>

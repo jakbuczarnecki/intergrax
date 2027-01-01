@@ -19,6 +19,7 @@ import {
   type Handlers,
 } from "../testHarness";
 import { Cockpit } from "./Cockpit";
+import { shownCodes } from "../shared/testing/codes";
 
 installDom();
 
@@ -124,7 +125,7 @@ const criteria = [
 ];
 
 const evaluation = {
-  cases: [{ test_id: "T1", criterion_id: "A1", result: "FAIL", reason: "One invoice was paid", kind: "NEGATIVE" }],
+  cases: [{ test_id: "T1", criterion_id: "A1", result: "FAIL", reason: "outcome_mismatch", kind: "NEGATIVE" }],
 };
 
 const declaration = (
@@ -219,7 +220,7 @@ describe("what the page shows", () => {
 
     const checklist = await part("Acceptance checklist");
     expect(within(checklist).getByText(/the goal this mission is locked to/)).toBeTruthy();
-    expect(within(checklist).getByRole("row", { name: /Doubtful invoices/ }).textContent).toContain("Failed: One invoice was paid");
+    expect(within(checklist).getByRole("row", { name: /Doubtful invoices/ }).textContent).toContain("Failed: The result differs from the expected one");
     expect(within(checklist).getByRole("row", { name: /Every invoice/ }).textContent).toContain("Not recorded");
   });
 
@@ -722,5 +723,82 @@ describe("declaring the measures", () => {
     const table = await screen.findByRole("table", { name: "Declared measures of this mission" });
     expect(table.textContent).toContain("900");
     expect(screen.queryByRole("button", { name: "Declare the measures" })).toBeNull();
+  });
+});
+
+describe("the codes the server writes for a mission", () => {
+  test.each([
+    ["STOPPED", "STOP-SAFE", "safety_gates_rejected,security_regression", "grant_refused:no_grant"],
+    ["ESCALATED", null, "state_unreadable:safety_verdict", "state_unreadable:grant_state"],
+    ["BOUND_REACHED", "STOP-STAGNATE", "no_metric_delta", "max_iterations"],
+    ["STOPPED", "STOP-REVOKE", "grant_revoked", "grant_expired"],
+  ] as const)("%s %s is said in words", async (state, stopCode, reason, reasonCode) => {
+    open({
+      mission_status: () =>
+        status({
+          state,
+          stop_code: stopCode,
+          reason,
+          interventions: [
+            {
+              mission_version: 3,
+              state,
+              reason_code: reasonCode,
+              raised_at: "2026-01-02T04:00:00.000000Z",
+              requested_by: "anna",
+              resolved_at: null,
+              resolved_by: null,
+            },
+          ],
+        }),
+    });
+    await loaded();
+    expect(shownCodes()).toEqual([]);
+  });
+
+  test("a comparison and an evaluation show every reason in words; an unknown one stays a detail", async () => {
+    const reasons = [
+      "metric_missing:runtime_ms_p50",
+      "threshold_missed:cost_total_minor",
+      "safety_unreadable",
+      "safety_foreign",
+      "a_reason_added_later",
+    ];
+    const report = {
+      comparison_id: "comparison-1",
+      canonical_digest: digest("c"),
+      decision: "NO_CHAMPION",
+      champion_before: null,
+      champion_after: null,
+      not_evaluated: [],
+      findings: [
+        {
+          candidate_id: "candidate-7",
+          status: "DISQUALIFIED",
+          reasons,
+          verdict_digest: null,
+          evaluation_report_ref: null,
+          safety_report_ref: null,
+        },
+      ],
+    };
+    open({
+      list_comparisons: () => ({
+        scenario_id: "REF-1",
+        comparisons: [
+          { comparison_id: "comparison-1", compared_at: "2026-01-02T04:00:00.000000Z", compared_by: person, decision: "NO_CHAMPION" },
+        ],
+        next_after_id: null,
+      }),
+      read_comparison: () => ({ scenario_id: "REF-1", comparison: { candidates: [] }, report }),
+    });
+    await loaded();
+    click("Show the comparison of 2026-01-02 04:00 UTC");
+
+    const table = await screen.findByRole("table", { name: /Findings for each candidate/ });
+    expect(table.textContent).toContain("No measure of the typical run time");
+    expect(table.textContent).toContain("Below the limit set for the total cost");
+    expect(within(table).getByText("a_reason_added_later").closest("details")).toBeTruthy();
+    expect(shownCodes()).toEqual([]);
   });
 });

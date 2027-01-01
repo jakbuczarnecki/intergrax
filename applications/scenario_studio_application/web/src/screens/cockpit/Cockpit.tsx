@@ -1,6 +1,7 @@
 // The mission cockpit (SFS-W4-03): what a mission may do, what it did, and the controls a person has over it.
 import { useState, type ReactNode } from "react";
-import { designVersion, missionPhase, when } from "../shared/words";
+import { missionPhase } from "../shared/serverCodes";
+import { designVersion, when } from "../shared/words";
 import type { Scope } from "../shared/api";
 import { useLoad, useScope } from "../shared/hooks";
 import { Load, NotAvailable, ScreenFrame } from "../shared/parts";

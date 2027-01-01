@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Schemas } from "../shared/api";
 import { digest, installDom, renderSignedIn, store, type Handlers } from "../testHarness";
 import { Catalog } from "./Catalog";
+import { shownCodes } from "../shared/testing/codes";
 
 installDom();
 
@@ -37,6 +38,13 @@ describe("Catalog", () => {
 
     expect(await screen.findByText("Retired")).toBeTruthy();
     expect(calls.find((call) => call.operation === "catalog_list")?.body.include_retired).toBe(true);
+  });
+
+  it("shows the values of an entry without codes", async () => {
+    renderSignedIn(<Catalog />, { ...reads, catalog_list: () => ({ entries: [{ ...entry, tags: ["finance"] }] }) });
+    await screen.findByText("Invoice intake");
+
+    expect(shownCodes()).toEqual([]);
   });
 
   it("says the catalog is empty", async () => {

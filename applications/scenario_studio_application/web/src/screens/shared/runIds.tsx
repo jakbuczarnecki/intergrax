@@ -2,12 +2,13 @@
 import type { ReactNode } from "react";
 import { SelectField, type Option } from "../../components/SelectField";
 import { TextField } from "../../components/TextField";
-import { designVersion, missionPhase, when, words } from "./words";
+import { designVersion, when, words } from "./words";
 import { useDraft } from "./drafts";
 import type { Schemas, Scope } from "./api";
 import { useLoad, useScope } from "./hooks";
 import { Load, Tech } from "./parts";
 import { OpenRecord } from "./record";
+import { codeText, missionPhase } from "./serverCodes";
 
 export type RunSummary = Schemas["SandboxRunSummary"];
 
@@ -173,7 +174,7 @@ function CandidateChoice({
                       value={ids.candidateId}
                       options={items.map((item) => [
                         item.candidate_id,
-                        `Attempt ${item.candidate_revision} of ${when(item.created_at)}, ${words(item.phase).toLowerCase()}, ${designVersion(item.blueprint_version)}`,
+                        `Attempt ${item.candidate_revision} of ${when(item.created_at)}, ${codeText(item.phase).toLowerCase()}, ${designVersion(item.blueprint_version)}`,
                       ])}
                       onChange={(candidateId) => onChange({ ...ids, candidateId })}
                     />

@@ -9,8 +9,9 @@ import { useDraft, useDraftStored } from "../shared/drafts";
 import { useAction, useLoad } from "../shared/hooks";
 import { ActionFeedback, Load } from "../shared/parts";
 import { Choice, listCandidates, listMissions } from "../shared/runIds";
-import { missionPhase, words, when } from "../shared/words";
+import { when } from "../shared/words";
 import { humanLed } from "./PlanTests";
+import { codeText, missionPhase } from "../shared/serverCodes";
 
 const NEW = "new";
 
@@ -74,7 +75,7 @@ export function Iteration({
                 options={[
                   [NEW, "A new attempt"],
                   ...[...new Map((candidates.data ?? []).map((item) => [item.candidate_id, item])).values()].map(
-                    (item) => [item.candidate_id, `${item.candidate_id}, ${words(item.phase).toLowerCase()}`] as const,
+                    (item) => [item.candidate_id, `${item.candidate_id}, ${codeText(item.phase).toLowerCase()}`] as const,
                   ),
                 ]}
                 onChange={(value) => change({ candidate: value })}

@@ -16,7 +16,7 @@ function advice(error: SfxError): string {
     return "A needed service is not available. Try again later.";
   }
   if (error.code === "sfx.value.no_estimate") {
-    return "An estimate needs a run whose business result is PASS and all five numbers with their source.";
+    return "An estimate needs a run whose business result is Passed and all five numbers with their source.";
   }
   return "Correct the input and try again.";
 }

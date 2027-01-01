@@ -1,5 +1,5 @@
 // The server compares; this shows its findings and measured values. No score, order or ranking is computed here.
-import { useState } from "react";
+import { useState, Fragment } from "react";
 import { Banner } from "../../components/Banner";
 import { Button } from "../../components/Button";
 import { Digest } from "../../components/Digest";
@@ -25,6 +25,7 @@ import {
   type StoredComparison,
 } from "./requests";
 import { say } from "./words";
+import { ServerCode } from "../shared/ServerCode";
 
 const TONE: Record<Report["findings"][number]["status"], Tone> = {
   ELIGIBLE: "ok",
@@ -54,7 +55,16 @@ export function ComparisonReport({ scenarioId, report }: { scenarioId: string; r
             header: "Finding",
             cell: (row) => <StatusChip tone={TONE[row.status] ?? "neutral"} label={say(row.status)} />,
           },
-          { header: "Why", cell: (row) => row.reasons.map(say).join("; ") || "No reason against it" },
+          { header: "Why", cell: (row) =>
+              row.reasons.length === 0
+                ? "No reason against it"
+                : row.reasons.map((reason, index) => (
+                    <Fragment key={reason}>
+                      {index > 0 ? "; " : null}
+                      <ServerCode value={reason} />
+                    </Fragment>
+                  )),
+          },
           {
             header: "Evidence",
             cell: (row) => (
