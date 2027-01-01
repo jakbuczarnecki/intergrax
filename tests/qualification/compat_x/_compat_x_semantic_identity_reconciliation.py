@@ -104,6 +104,8 @@ PDC_X_P7_REPIN_MEASURED_AT_SHA = "bd8d705efa883fcb04b3c6cae55fa7d61b8935e4"
 # 5540; persisted-without-version 25 (20 on development), every added row assessed not_a_persisted_schema, the
 # optional eval_thresholds bundle field (1437716ae4) included; the promotion_approvals.py schema constant is
 # recorded as removed. The accepted shim delta is NOT re-pinned: no recorded acceptance covers it.
+# AHS-W8-05 correction round: 28 wire exclusion ids in repin_pdc_x_p7_delta.json re-keyed, statement and
+# scope unchanged (line movement only); raw ids, surfaces, counters and the fingerprint are unchanged.
 REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7702
 REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "f4ac6d3ab1c4f0e0078fab00a6c8aec113f070112632a71dca361336b8a44181"
 ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES = 7703

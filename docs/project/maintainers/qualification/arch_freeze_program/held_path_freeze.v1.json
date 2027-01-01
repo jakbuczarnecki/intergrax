@@ -132,7 +132,7 @@
         },
         {
           "path": "intergrax/memory/contracts/trusted_experience.py",
-          "result": "c5c47f15f2d948555e8fd12de66361e116050748"
+          "result": "7ba72be5013a7658f3f79985f68715ec1b1cd8c8"
         },
         {
           "path": "intergrax/memory/experience_quality.py",
@@ -140,11 +140,11 @@
         },
         {
           "path": "intergrax/memory/stores/sqlite_trusted_experience_store.py",
-          "result": "69eedca268e699880006639992c70278185275e8"
+          "result": "4ee30f9679fbb904412586c4357dcef601c4e9dc"
         },
         {
           "path": "intergrax/memory/trusted_experience_service.py",
-          "result": "76c5e917aee2314e38da2233ab0db38d64bee8f4"
+          "result": "47b98adfc5830532fd4a350d73d16bb7655c9542"
         },
         {
           "path": "intergrax/runtime/adaptive/agent_design_search/adaptive_stopping.py",
@@ -156,7 +156,7 @@
         },
         {
           "path": "intergrax/runtime/adaptive/agent_design_search/candidate_evaluator.py",
-          "result": "3b1649aa2187cf338877408eaa0010c4448a036b"
+          "result": "3bdbbbc9b7d02013b0cc988f5684f7cc4d3013ae"
         },
         {
           "path": "intergrax/runtime/adaptive/agent_design_search/candidate_selection.py",
@@ -180,7 +180,7 @@
         },
         {
           "path": "intergrax/runtime/adaptive/agent_design_search/contracts.py",
-          "result": "2689f0b9d6d4ef88a97866f76222b1d6650218b4"
+          "result": "545ef85d542dc32a35b5c56406fc5faa2a0b62a5"
         },
         {
           "path": "intergrax/runtime/adaptive/agent_design_search/data_authorization.py",
@@ -260,7 +260,7 @@
         },
         {
           "path": "intergrax/runtime/adaptive/agent_design_search/model_call_accounting.py",
-          "result": "47b1595bccf357893dcbb208b5e1ad5e12a99496"
+          "result": "fc97a05b2a42f70d70bbda972e2f367ad18dea2d"
         },
         {
           "path": "intergrax/runtime/adaptive/agent_design_search/multi_criteria.py",
@@ -296,7 +296,7 @@
         },
         {
           "path": "intergrax/runtime/adaptive/agent_design_search/promotion_evidence.py",
-          "result": "5aa0c10ef9cb392d365f3807cca809ea2fdbf38b"
+          "result": "cd9bde5cdc9245c64f05178e48d1c9d4cd0ef1bc"
         },
         {
           "path": "intergrax/runtime/adaptive/agent_design_search/promotion_journal.py",
@@ -312,7 +312,7 @@
         },
         {
           "path": "intergrax/runtime/adaptive/agent_design_search/promotion_shadow.py",
-          "result": "09cf05a3d34865c2f3d2989626d969a59c9946f8"
+          "result": "8a585f3af283ed7217be4d4801d60405eaa73084"
         },
         {
           "path": "intergrax/runtime/adaptive/agent_design_search/public_contract.py",
@@ -332,7 +332,7 @@
         },
         {
           "path": "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
-          "result": "e30e06f27ac58688c29a0a59df6b9c98c03c22e1"
+          "result": "dcd9b2076141bbb6f1749e071deb7efbf603f64e"
         },
         {
           "path": "intergrax/runtime/adaptive/agent_design_search/search_envelope.py",
@@ -348,7 +348,7 @@
         },
         {
           "path": "intergrax/runtime/adaptive/agent_design_search/selection_report.py",
-          "result": "753923821c208328f480f0160ab7f39bb15b57b6"
+          "result": "17872062726e8b60c2f389e4bc6bd4668236ed0b"
         },
         {
           "path": "intergrax/runtime/adaptive/agent_design_search/selection_robustness.py",
@@ -356,7 +356,7 @@
         },
         {
           "path": "intergrax/runtime/adaptive/agent_design_search/shared_selection.py",
-          "result": "f7510fe721991a0408f51a24db87bb6aa017e6d2"
+          "result": "10354b42ca77ab7c09756676556178363b916bd9"
         },
         {
           "path": "intergrax/runtime/adaptive/agent_design_search/sqlite_archive.py",
@@ -404,11 +404,11 @@
         },
         {
           "path": "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
-          "result": "6b5ba9accb1e41074f9a7e8f19f15135afd6b3c2"
+          "result": "3fa87478a2c24a136a32b049369b6ec83a4e9af5"
         },
         {
           "path": "intergrax/runtime/adaptive/agent_design_search/w2_settings.py",
-          "result": "9f675155ec02d959d03a7f99eb6ee37241fc210f"
+          "result": "ffcc69d6ec5045437f0336e30fecbf62863473eb"
         },
         {
           "path": "intergrax/runtime/adaptive/agent_design_search/w2_store.py",
@@ -436,7 +436,7 @@
         },
         {
           "path": "intergrax/runtime/adaptive/promotion_authority.py",
-          "result": "1d56903ba52d5d51cd3a1473eb9a1b39e0245190"
+          "result": "783cad42489074f04f6e4b1f7867db1133581782"
         },
         {
           "path": "intergrax/runtime/adaptive/signal_collector.py",
@@ -504,15 +504,15 @@
         },
         {
           "path": "scripts/qualification/ahe_w7/__main__.py",
-          "result": "d546c97d4d28e56c1e72e834f88e3d293595f9de"
+          "result": "50220e33dd30c532be51d8387e0fca9f3eef9d31"
         },
         {
           "path": "scripts/qualification/ahe_w7/authoring.py",
-          "result": "1eef2de43d382bc7534a49e3418991ae8a1dd5d6"
+          "result": "d7decd42a2215dd00f416e047576697ece50d5ca"
         },
         {
           "path": "scripts/qualification/ahe_w7/campaign.py",
-          "result": "b2e956dd7b9eb54eb8f85e62a6cf0b77fa2ee979"
+          "result": "aee1c65bf13566d6a18b3b7a1b7adaa54c5f78f4"
         },
         {
           "path": "scripts/qualification/ahe_w7/campaign_journal.py",
@@ -520,23 +520,23 @@
         },
         {
           "path": "scripts/qualification/ahe_w7/campaign_production.py",
-          "result": "1613871325688f33ad482c540ee74314e4f02128"
+          "result": "88fd145db1ca549b4ef58bc84f2880cd9a8d1b05"
         },
         {
           "path": "scripts/qualification/ahe_w7/dossier.py",
-          "result": "0dae7edbf89c25d92d94f6f9df34810e14a9db21"
+          "result": "059316e4e2d0ba4d2df4b3f3caafc47bde5d25b4"
         },
         {
           "path": "scripts/qualification/ahe_w7/dry_run.py",
-          "result": "24c4c01a3cf7d255786f1502fc7d554bc9776160"
+          "result": "d0325b5bfed3edd627e93471d75f6070e3f1b6ef"
         },
         {
           "path": "scripts/qualification/ahe_w7/evidence.py",
-          "result": "b2e1add5773e00671ebd1f2becb517faca5f07be"
+          "result": "55d769b437869049f5e6324347252d8198a4beea"
         },
         {
           "path": "scripts/qualification/ahe_w7/lab_host.py",
-          "result": "3fc10090efbeb9d5b6d42fd7dfeae0d7466ed910"
+          "result": "9d9899eb30b2ecfcb5aa3d8a83d131b58f6a7c8a"
         },
         {
           "path": "scripts/qualification/ahe_w7/lab_plan.py",
@@ -552,11 +552,11 @@
         },
         {
           "path": "scripts/qualification/ahe_w7/protocol.py",
-          "result": "a993ff6813a768c160d8d9c5fe6bd57d111d0d1c"
+          "result": "f3eb2ba115e6650f03f80bf46aad3c0529c94126"
         },
         {
           "path": "scripts/qualification/ahe_w8/__main__.py",
-          "result": "f6640838a31008091c8c39891ac9cf54ae1af0be"
+          "result": "49de32c0224bb10eda50ce1ba7a8583a2d5b4348"
         },
         {
           "path": "scripts/qualification/ahe_w8/reference_scenario.py",
@@ -572,7 +572,7 @@
         },
         {
           "path": "scripts/qualification/ahe_w8/scenario_runner.py",
-          "result": "e3c99af1b362759187f77b24e9605b6811f37e8f"
+          "result": "3d86d4b859a2043eceacdfab810a9254d73fd267"
         },
         {
           "path": "scripts/qualification/ahe_w8/w7_reference.py",
