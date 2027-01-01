@@ -65,8 +65,31 @@ FRZ_ROWS = ("FRZ-BND-05", "FRZ-PRD-07", "FRZ-BND-01")
 STATUSES = ("MET", "MET WITH RESIDUE", "NOT MET", "OPEN (verifier)")
 
 
+AF = "docs/project/maintainers/qualification/arch_freeze_program"
+
+
 class DossierError(Exception):
     """An input is missing, inconsistent or unparsable; the dossier is not built."""
+
+
+def closure_evidence() -> list[str]:
+    """What the published ARCH-FREEZE records give for A3-004 part 2; each cited quote must exist."""
+    cites = {
+        f"{AF}/w7_records/AFS_W7_05_M3_G9_ROW_CARRY_RECORD.md": "| FRZ-BND-05 | PASS | STANDS | cited tests green in CI at the M3-identical tree |",
+        f"{AF}/w7_records/AFS_W7_02_FREEZE_CERTIFYING_RUN_RECORD.md": "full run 52233897973 (all non-skipped jobs success",
+        f"{AF}/w7_records/rows_m3_ef79ae44/WP_L_ROW_VERDICTS.md": "FRZ-PRD-07",
+        f"{AF}/w7_records/AFS_W7_21_PROMOTION_MAP_M3.md": "FRZ-BND-01",
+        f"{AF}/operator_decisions/OD-AF-112-ENTRY-PACKAGE-EIGHT-POINTS-AF686CD4-2026-12-31.md": "promotion is a reserved decision",
+    }
+    for path, quote in cites.items():
+        if quote not in read(path):
+            raise DossierError(f"quote not found in {path}: {quote}")
+    carry, run, wp_l, pmap, od112 = (f"`{p}`" for p in cites)
+    return [
+        "- Earlier related work over the ECS-S3 records (`ECS-S3-05`, `ECS-S3-06`, `ECS-S3-09`; EQOA-A3-026 and A3-028) did not by itself promote a row or replay on an integrated revision.",
+        f"- After the ARCH-FREEZE closure (awaiting independent check), verdict on part 2: **PARTLY**. (a) Integrated revision: M3 is pinned on the ladder (delegate-pinned). (b) Replay on record: the cited tests of the three rows are reported green in CI on the M3-identical tree ({carry}; full run 52233897973 at `924360fe`, equal to M3 outside documentation, {run}); the row review did not execute the tests at M3; `FRZ-PRD-07` also has the auditor's own run at `ef79ae44` ({wp_l}). (c) Promotion: the three rows are `PASS` ({pmap}) under `OD-AF-112` point 8 ({od112}); that record says the Operator's reply names no SHA and no points.",
+        "- Remaining for A3-004 part 2: no record of a targeted replay of these three rows on a clean M3 checkout by a verifier independent of the row producer exists. An independent verdict on `ECS-S5-28` part 2 must either accept the collective CI run plus the row carry review as the clean replay of OPD-15, or run that targeted replay. The finding stays `PLANNED`.",
+    ]
 
 
 def read(rel: str, root: Path = ROOT) -> str:
@@ -672,9 +695,8 @@ def render(d: dict) -> str:
         + "; ".join(f"{k} `{v}`" for k, v in p["ladder_rungs"].items())
         + "."
     )
-    w(
-        '- Related later work found by `git grep` over the ECS-S3 records (not a satisfaction of the blocker): `ECS-S3-05` (EQOA-A3-028, FRZ-BND-01 downgrade stale, `DELIVERED_EARLIER`), `ECS-S3-06` and `ECS-S3-09` (EQOA-A3-026, FRZ-BND-05: construction gate `test_rw_gates_construction_ownership.py` exists and passes, covers RuntimeContext and NexusLoop construction only, FRZ-BND-05 "stays OPEN"). No record promotes any of the three rows and no replay on an integrated revision exists.'
-    )
+    for line in closure_evidence():
+        w(line)
     w(
         f"- A6-004: decision D-5 is recorded as OPD-14 (`{OPD}`): first requalify, then promote again. Baseline pin `{p['ent_baseline_check_manifest_digest'][:16]}...` equals the pin the A6-004 record quotes: **{p['pin_unchanged_since_a6_record']}**."
         + (
@@ -682,6 +704,9 @@ def render(d: dict) -> str:
             if p["pin_unchanged_since_a6_record"]
             else " The pin was promoted again after that record; whether the requalification OPD-14 requires came first is for the independent verifier, not for this dossier."
         )
+    )
+    w(
+        f"- A6-004 after the ARCH-FREEZE closure (awaiting independent check): the current pin is set in `{AF}/w8_records/AFS_W8_02_CERTIFYING_RUN_RECORD.md` (FULL certifying run at M3) and signed as `OD-ENT-01` by the Operator's delegate (`iiac_evidence/ENT-AUDIT-X/operator_decisions/OD_ENT_01_AFS_W8_02.json`, `record_origin: operator-delegate`, baseline M3; decisions `OD-AF-118` point 7, `OD-AF-119`, `OD-AF-121`). No pin is left to set. Remaining: an independent verdict that this order (certifying run first, then the signature) meets OPD-14. The A6-004 finding keeps its state."
     )
     w(
         "- Finding: **this dossier lifts neither blocker; both keep the state their records give them until an independent verdict says otherwise.** Reproduce: `grep -nE 'FRZ-(BND-05|PRD-07|BND-01) ' "

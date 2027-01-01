@@ -31,7 +31,7 @@
     {
       "clause": "bindings complete (every FULL surface: owner task or exact blocker)",
       "command": "uv run pytest tests/qualification/enterprise_campaign/s5_31/test_ecs_s5_31_requalification_bindings.py; uv run python docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-32/build_campaign_c_dossier.py --check",
-      "detail": "17 of 17 FULL surfaces carry an owner task (15) or an exact blocker (8; some carry both). Residue: the owner tasks are not shown as finished here (ladder G2 4d605cc0ce7ed1a469ee4b9a42441a91e411d999, R e1e44ad2f24916e84a1274033b0e51b6302b3744, FCS 277d417a70050850833c078bab1818be92d36145, M3 277d417a70050850833c078bab1818be92d36145); this dossier requalifies no surface.",
+      "detail": "17 of 17 FULL surfaces carry an owner task (15) or an exact blocker (8; some carry both). Residue: the owner tasks are not shown as finished here (ladder G2 4d605cc0ce7ed1a469ee4b9a42441a91e411d999, R 24831cb8d05be44ae176e6b7445c55ebad2aa9da, FCS af686cd497310f2133eae49caac86428a2a77546, M3 af686cd497310f2133eae49caac86428a2a77546); this dossier requalifies no surface.",
       "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REQUALIFICATION_BINDINGS.json",
       "status": "MET WITH RESIDUE"
     },
@@ -57,27 +57,27 @@
     "files": {
       "ent_baseline": {
         "path": "tests/qualification/ent_audit_x/ENTERPRISE_AUDIT_BASELINE.json",
-        "sha256": "3214b7e159883f35999045709ae0777930183938cdc702f55b74a90bda9bc232"
+        "sha256": "2c21fc944784aa7cebb21a0a95356352fdd887b5c1e964668458981475559c5a"
       },
       "frz_matrix": {
         "path": "docs/project/maintainers/qualification/ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md",
-        "sha256": "a43f8c41497dca690a10e526f353720cee17bb6ee3746a1295adbd2e6c852ea0"
+        "sha256": "d8a22f3678622d14b644c95c23fe01ce7af1b33d7b98c71c58e30e8a8de4ef4f"
       },
       "ladder": {
         "path": "docs/project/maintainers/qualification/ARCH_FREEZE_SHA_LADDER.md",
-        "sha256": "4a3496458460ec9e79d6e620d7efec81db09b9a48ad7e0328922e4bf514b1f39"
+        "sha256": "d3f95255ed2cf8b75d19205535f8de685c5120b29916e7e4a01eb517afa3dae2"
       }
     },
     "frz_rows_status": {
-      "FRZ-BND-01": "OPEN",
-      "FRZ-BND-05": "OPEN",
-      "FRZ-PRD-07": "OPEN"
+      "FRZ-BND-01": "PASS",
+      "FRZ-BND-05": "PASS",
+      "FRZ-PRD-07": "PASS"
     },
     "ladder_rungs": {
-      "FCS": "277d417a70050850833c078bab1818be92d36145",
+      "FCS": "af686cd497310f2133eae49caac86428a2a77546",
       "G2": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999",
-      "M3": "277d417a70050850833c078bab1818be92d36145",
-      "R": "e1e44ad2f24916e84a1274033b0e51b6302b3744"
+      "M3": "af686cd497310f2133eae49caac86428a2a77546",
+      "R": "24831cb8d05be44ae176e6b7445c55ebad2aa9da"
     },
     "pin_unchanged_since_a6_record": false
   },
