@@ -444,6 +444,22 @@ def test_run_summary_does_not_report_an_incomplete_goal_as_succeeded(tmp_path) -
     assert verified.metadata[key]["terminal_status"] == "succeeded"
 
 
+@pytest.mark.parametrize(
+    ("state", "expected"),
+    [
+        (TaskState.WAITING_FOR_HUMAN, "paused"),
+        (TaskState.NEEDS_MORE_INFORMATION, "paused"),
+        (TaskState.WAITING_FOR_RESOURCES, "paused"),
+        (TaskState.CANCELLED, "cancelled"),
+        (TaskState.FAILED, "failed"),
+    ],
+)
+def test_run_summary_of_an_unverified_goal_agrees_with_the_task_state(tmp_path, state, expected) -> None:
+    result = _finish(tmp_path, state=state, verified=(_A,))
+
+    assert result.metadata[TaskResultMetadataKey.APPLICATION_RUN_SUMMARY]["terminal_status"] == expected
+
+
 def test_finisher_refuses_completed_task_with_incomplete_goal(tmp_path) -> None:
     with pytest.raises(GoalProjectionBindingError):
         _finish(tmp_path, state=TaskState.COMPLETED, verified=(_A,))

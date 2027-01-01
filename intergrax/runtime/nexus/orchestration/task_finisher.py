@@ -54,7 +54,11 @@ from intergrax.runtime.task.task_contract import (
     TaskRetryRecord,
     TaskValidationSummary,
 )
-from intergrax.runtime.task.task_state import TaskState
+from intergrax.runtime.task.task_state import (
+    ControlledStopReason,
+    TaskState,
+    task_states_for_stop_reason,
+)
 from intergrax.runtime.task.task_trace import TaskTraceEmitter
 from intergrax.runtime.workspace.manager import ShadowWorkspaceManager
 from intergrax.runtime.workspace.shadow_workspace import SHADOW_WORKSPACE_ID_KEY
@@ -62,6 +66,16 @@ from intergrax.utils.time_provider import SystemTimeProvider
 
 if TYPE_CHECKING:
     from intergrax.contracts.execution_identity import RunId
+
+
+def _unverified_goal_run_status(state: TaskState) -> AgentRunStatus:
+    """Run status of a task with an unverified goal; it agrees with the task state."""
+    if state is TaskState.CANCELLED:
+        return AgentRunStatus.CANCELLED
+    waiting = task_states_for_stop_reason(ControlledStopReason.WAITING_FOR_HUMAN)
+    if state in waiting or state is TaskState.WAITING_FOR_RESOURCES:
+        return AgentRunStatus.PAUSED
+    return AgentRunStatus.FAILED
 
 
 def build_nexus_task_result(
@@ -208,7 +222,7 @@ def build_nexus_task_result(
         and not goal_completion.verified
         and app_summary.terminal_status is AgentRunStatus.SUCCEEDED
     ):
-        app_summary.terminal_status = AgentRunStatus.FAILED
+        app_summary.terminal_status = _unverified_goal_run_status(task.state)
     app_summary.metadata[RUN_ARTIFACT_BUNDLE_METADATA_KEY] = bundle_payload
     result.metadata[TaskResultMetadataKey.APPLICATION_RUN_SUMMARY] = app_summary.model_dump(mode="json")
     result.metadata[TaskResultMetadataKey.RUN_ARTIFACT_BUNDLE] = bundle_payload

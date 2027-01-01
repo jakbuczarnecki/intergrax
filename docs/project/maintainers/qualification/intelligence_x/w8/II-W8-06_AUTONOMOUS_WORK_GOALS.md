@@ -99,7 +99,8 @@ from the application. No shipped application passes the settings (open product c
 | `UNAVAILABLE` or no reader, generic service without the flag | `DISPATCHED` counts as success |
 
 In the same composition the run summary of a task with an unverified accepted goal no longer reads
-`succeeded` (`task_finisher.py`).
+`succeeded`; it agrees with the task state (`task_finisher.py`): `paused` for a waiting state, `cancelled`
+for a cancelled task, otherwise `failed`.
 
 Reconciliation applies the same rule: a failed run is one failed attempt, so while attempts remain the episode
 returns to `PENDING`; before, the first failure observed by reconciliation failed the whole episode. Other
