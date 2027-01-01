@@ -2,7 +2,7 @@ Specification: docs/project/maintainers/delivery-specifications/INTERGRAX_INTELL
 
 # IIS-W2-06 Goal to verified outcome on the shared host path (phase A candidate)
 
-Base `8623c90d31`. Tests are written and not run. Nothing here is verified or accepted.
+Base `8623c90d31`. Tests have since been run locally as diagnostics on the integration branch, which is not acceptance. Nothing here is verified or accepted.
 
 ## Path
 
@@ -51,7 +51,7 @@ The worker path (`nexus_worker_execution.py`, not changed) reports the resume re
 
 Read against `governance/merge_policy/protected_paths.yaml`: no changed file is Operator-tier or elevated.
 
-## Tests (written, not run)
+## Tests
 
 `tests/integration/runtime/execution/test_iis_w2_06_goal_to_verified_outcome.py`, `tests/unit/applications/shared/test_iis_w2_06_consume_goal.py`, `tests/unit/applications/shared/test_iis_w2_06_resume_refusal.py`. The task control re-read refusal and the retry stop reason have no case of their own.
 

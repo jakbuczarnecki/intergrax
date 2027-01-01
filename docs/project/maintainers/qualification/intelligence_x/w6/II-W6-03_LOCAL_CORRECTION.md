@@ -2,7 +2,7 @@
 
 Specification: `docs/project/maintainers/delivery-specifications/INTERGRAX_INTELLIGENCE_DELIVERY_SPECIFICATION.md` (block `IIS-W6-03`).
 
-Status: implementation candidate. Tests are written, not run. No qualification, no acceptance claim.
+Status: implementation candidate. Tests have since been run locally as diagnostics on the integration branch, which is not acceptance. No qualification, no acceptance claim.
 
 ## Behaviour in code
 

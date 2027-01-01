@@ -1,6 +1,6 @@
 # II-W5-04 Dynamic context distribution
 
-Status: candidate prepared in phase A. Base `46c8cad433`. Tests are written and not run.
+Status: candidate prepared in phase A. Base `46c8cad433`. Tests have since been run locally as diagnostics on the integration branch, which is not acceptance.
 
 ## Code
 
