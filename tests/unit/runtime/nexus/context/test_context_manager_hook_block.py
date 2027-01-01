@@ -17,6 +17,7 @@ from intergrax.runtime.middleware.base import RuntimeMiddleware
 from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
 from intergrax.runtime.nexus.context.context_engine import DefaultNexusContextEngine
 from intergrax.runtime.nexus.context.context_manager import ContextManager
+from intergrax.runtime.nexus.context.shared_task_context import load_shared_task_context
 from intergrax.runtime.nexus.execution.execution_graph import ExecutionNode
 from intergrax.runtime.nexus.uaep import UAEPBlockedError
 from intergrax.runtime.task.task import Task, TaskContext
@@ -106,20 +107,23 @@ async def test_blocked_before_context_build_stops_assembly(action: HookAction) -
 
 
 async def test_blocked_after_context_build_does_not_return_a_bundle() -> None:
-    engine = _SpyEngine()
+    engine, task = _SpyEngine(), _task()
+    metadata_before = dict(task.metadata)
 
     with pytest.raises(UAEPBlockedError, match=_REASON):
-        await _build(HookPoint.AFTER_CONTEXT_BUILD, HookAction.BLOCK, engine, _task())
+        await _build(HookPoint.AFTER_CONTEXT_BUILD, HookAction.BLOCK, engine, task)
 
     assert engine.assembled == 1
+    assert task.metadata == metadata_before
 
 
 @pytest.mark.parametrize("point", [HookPoint.BEFORE_CONTEXT_BUILD, HookPoint.AFTER_CONTEXT_BUILD])
 @pytest.mark.parametrize("action", [HookAction.ALLOW, HookAction.MODIFY])
 async def test_allow_and_modify_keep_assembling(point: HookPoint, action: HookAction) -> None:
-    engine = _SpyEngine()
+    engine, task = _SpyEngine(), _task()
 
-    bundle = await _build(point, action, engine, _task())
+    bundle = await _build(point, action, engine, task)
 
     assert engine.assembled == 1
+    assert load_shared_task_context(task) == bundle.shared_context
     assert bundle.metadata["engine_id"] == "default"

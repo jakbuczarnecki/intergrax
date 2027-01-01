@@ -22,6 +22,7 @@ from intergrax.queueing.contracts.task_queue import (
     is_terminal_task_status,
 )
 from intergrax.queueing.providers.broker_task_queue_base import BrokerBackedTaskQueueBase
+from intergrax.queueing.task_index import is_task_indexed
 
 
 @runtime_checkable
@@ -106,6 +107,7 @@ class KafkaTaskQueue(BrokerBackedTaskQueueBase):
         A run id names one submission (task name and payload) of a tenant until the task is purged;
         another submission under it is refused. A repeat of a settled task returns it unchanged. A
         repeat of an unsettled one publishes again, so an enqueue that raised can be retried.
+        A status is written only over the one that was read, so a repeat never unsettles a task.
         """
         self._require_tenant_spelling(request.tenant_id)
         task_id = request.run_id.strip() or str(uuid.uuid4())
@@ -125,17 +127,29 @@ class KafkaTaskQueue(BrokerBackedTaskQueueBase):
         )
 
         if status is not TaskStatus.RUNNING:
-            self._kv_store.set(
-                tenant_id=request.tenant_id,
-                key=self._status_key(task_id),
-                value=TaskStatus.PENDING.value.encode("utf-8"),
-            )
-            self.register_task_index(
-                tenant_id=request.tenant_id,
-                task_id=task_id,
-                task_name=request.task_name,
-                status=TaskStatus.PENDING,
-            )
+            if self._kv_store.compare_and_set(
+                request.tenant_id,
+                self._status_key(task_id),
+                stored_status,
+                TaskStatus.PENDING.value.encode("utf-8"),
+            ):
+                # An indexed row may already carry the worker's status; only a missing one is added.
+                if status is None or not is_task_indexed(
+                    self._kv_store,
+                    tenant_id=request.tenant_id,
+                    task_id=task_id,
+                    provider=self._provider_name,
+                ):
+                    self.register_task_index(
+                        tenant_id=request.tenant_id,
+                        task_id=task_id,
+                        task_name=request.task_name,
+                        status=TaskStatus.PENDING,
+                    )
+            else:
+                current = self._kv_store.get(tenant_id=request.tenant_id, key=self._status_key(task_id))
+                if current is not None and is_terminal_task_status(TaskStatus(current.decode("utf-8"))):
+                    return handle
 
         encoded_payload = base64.b64encode(request.payload).decode("ascii")
         message = {

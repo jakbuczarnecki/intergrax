@@ -9,11 +9,17 @@ No OS process, sleep, or loop.
 
 from __future__ import annotations
 
+import logging
 import math
 from pathlib import Path
 from typing import Literal, Protocol
 
-from intergrax.tools.providers.message_bus.contracts import MessageBusEnqueueOutput
+from intergrax.queueing.contracts.task_queue import TaskStatus
+from intergrax.tools.providers.message_bus.contracts import (
+    MessageBusEnqueueOutput,
+    MessageBusGetStatusInput,
+)
+from intergrax.tools.providers.message_bus.service import message_bus_get_status
 from intergrax.tools.registry.wiring import ToolWiringContext
 from pydantic import (
     BaseModel,
@@ -49,6 +55,8 @@ from local_workspace_application.file_watcher.snapshot import (
     snapshot_allowed_roots,
 )
 
+_LOGGER = logging.getLogger(__name__)
+
 FileWatcherCycleStatus = Literal[
     "idle",
     "pending",
@@ -58,6 +66,11 @@ FileWatcherCycleStatus = Literal[
 ]
 
 _ENQUEUE_FAILED_ERROR_ID = "background_ingest_enqueue_failed"
+_TASK_SETTLED_FAILED_ERROR_ID = "background_ingest_task_settled_failed"
+
+
+class BackgroundIngestTaskSettledFailed(RuntimeError):
+    """The run id of this change names a task that already failed, so nothing was published."""
 
 
 class FileSnapshotProvider(Protocol):
@@ -215,8 +228,8 @@ class FileWatcherCycleResult(BaseModel):
                 raise ValueError("enqueue_failed requires a non-empty change_token")
             if self.task_id is not None or self.provider is not None:
                 raise ValueError("enqueue_failed must not include task_id or provider")
-            if self.error_id != _ENQUEUE_FAILED_ERROR_ID:
-                raise ValueError(f"enqueue_failed requires error_id == {_ENQUEUE_FAILED_ERROR_ID!r}")
+            if self.error_id not in (_ENQUEUE_FAILED_ERROR_ID, _TASK_SETTLED_FAILED_ERROR_ID):
+                raise ValueError("enqueue_failed requires a known enqueue error_id")
             return self
         raise ValueError(f"unsupported cycle status: {self.status}")
 
@@ -442,7 +455,7 @@ class FileWatcherRuntime:
 
         try:
             output = self._enqueuer(job)
-        except Exception:
+        except Exception as exc:
             result = FileWatcherCycleResult(
                 status="enqueue_failed",
                 detected_change_count=detected_change_count,
@@ -450,7 +463,11 @@ class FileWatcherRuntime:
                 actionable_path_count=len(batch.source_snapshots),
                 deleted_path_count=len(batch.deleted_paths),
                 change_token=batch.change_token,
-                error_id=_ENQUEUE_FAILED_ERROR_ID,
+                error_id=(
+                    _TASK_SETTLED_FAILED_ERROR_ID
+                    if isinstance(exc, BackgroundIngestTaskSettledFailed)
+                    else _ENQUEUE_FAILED_ERROR_ID
+                ),
             )
             self._accept_time(now_monotonic)
             return result
@@ -487,6 +504,23 @@ class FileWatcherRuntime:
         return result
 
 
+def _refuse_settled_failure(wiring_context: ToolWiringContext, output: MessageBusEnqueueOutput) -> None:
+    """A repeat of a failed run id returns its handle without publishing; the change stays pending."""
+    if not output.task_id.strip() or not output.provider.strip():
+        return
+    try:
+        status = message_bus_get_status(
+            wiring_context,
+            MessageBusGetStatusInput(task_id=output.task_id, provider=output.provider, tenant_id=output.tenant_id),
+        ).status
+    except Exception:
+        # The enqueue was accepted; enqueueing again could duplicate the ingest.
+        _LOGGER.warning("file_watcher_task_status_unavailable", exc_info=True)
+        return
+    if status in (TaskStatus.FAILED, TaskStatus.DEAD_LETTERED):
+        raise BackgroundIngestTaskSettledFailed(output.task_id)
+
+
 def build_file_watcher_runtime(
     *,
     config: FileWatcherRuntimeConfig,
@@ -499,7 +533,9 @@ def build_file_watcher_runtime(
         raise RuntimeError("file_watcher_principal_id_required")
 
     def _enqueuer(job: LkwBackgroundIngestJob) -> MessageBusEnqueueOutput:
-        return enqueue_background_ingest_job(wiring_context, job, principal_id=principal_id)
+        output = enqueue_background_ingest_job(wiring_context, job, principal_id=principal_id)
+        _refuse_settled_failure(wiring_context, output)
+        return output
 
     return FileWatcherRuntime(
         config=config,

@@ -29,7 +29,7 @@ records a digest of task name and payload under `task:<id>:submission`, by `comp
 
 Behaviour change for callers:
 - another task name or payload under a used run id raises `ValueError("kafka_task_queue_run_id_reused")`;
-- a repeat of a settled task (`SUCCEEDED`, `FAILED`, `DEAD_LETTERED`) returns its handle; nothing is written,
+- a repeat of a settled task (`SUCCEEDED`, `FAILED`, `DEAD_LETTERED`) returns its handle; nothing is written (corrected by FIXAC: this was not true for a repeat that raced with the finishing worker, which could write `PENDING` over the settled status; see `FIXAC_RECORD.md`),
   published or emitted. Running a failed or cancelled task again needs a new run id or a purge;
 - a repeat of an unsettled task publishes again as before; a `RUNNING` status is no longer set back to `PENDING`;
 - `purge_completed` also removes the record, so the run id is free again;

@@ -1071,22 +1071,36 @@ class RuntimeToolInvoker:
         if boundary is None:
             if autonomy_required is not None:
                 raise self._autonomy_refusal(state, agent_id, contract, autonomy_required)
+            reason = None
             if state.context.config.production_mode:
-                raise MeaningfulSideEffectAuthorizationRequiredError(
-                    run_id=state.run_id,
-                    agent_id=agent_id,
-                    tool_id=contract.tool_id,
-                    reason=SideEffectAuthorizationFailureReason.NOT_CONFIGURED,
-                )
+                reason = SideEffectAuthorizationFailureReason.NOT_CONFIGURED
             # OPD-16a: with no authorization port a side-effecting tool needs a rule that applies to it.
-            if declarative_enforcer is None or not declarative_enforcer.has_applicable_rule(contract.tool_id):
-                raise MeaningfulSideEffectAuthorizationRequiredError(
-                    run_id=state.run_id,
-                    agent_id=agent_id,
-                    tool_id=contract.tool_id,
-                    reason=SideEffectAuthorizationFailureReason.NO_APPLICABLE_RULE,
+            elif declarative_enforcer is None or not declarative_enforcer.has_applicable_rule(contract.tool_id):
+                reason = SideEffectAuthorizationFailureReason.NO_APPLICABLE_RULE
+            if reason is None:
+                return
+            refusal = MeaningfulSideEffectAuthorizationRequiredError(
+                run_id=state.run_id,
+                agent_id=agent_id,
+                tool_id=contract.tool_id,
+                reason=reason,
+            )
+            try:
+                state.trace_event(
+                    component=TraceComponent.TOOLS,
+                    step="meaningful_side_effect_authorization_required",
+                    message="Meaningful side-effect authorization is required.",
+                    level=TraceLevel.ERROR,
+                    payload=MeaningfulSideEffectAuthorizationRequiredDiagV1(
+                        tool_id=refusal.tool_id,
+                        agent_id=refusal.agent_id,
+                        run_id=refusal.run_id,
+                        reason=refusal.reason.value,
+                    ),
                 )
-            return
+            except Exception:
+                pass
+            raise refusal
 
         from intergrax.runtime.agent_governance.errors import (
             ToolGovernanceApprovalRequiredError,
@@ -1098,10 +1112,6 @@ class RuntimeToolInvoker:
         )
         from intergrax.runtime.nexus.tracing.tools.tool_invocation import (
             ToolInvocationErrorDiagV1,
-        )
-        from intergrax.runtime.nexus.tracing.trace_models import (
-            TraceComponent,
-            TraceLevel,
         )
 
         enforcement_request = build_tool_invocation_meaningful_side_effect_enforcement_request(
