@@ -18,7 +18,7 @@ under `intergrax/`, `agents/` and `applications/` that differs from `af2952782b`
 
 ## TRACE-X and COMPAT-X
 
-All 43 TRACE-X files and all 27 COMPAT-X files, each in three parts; results in the runs table below.
+All 43 TRACE-X files and all 27 COMPAT-X files, each in three parts; results in the runs table below. No pin changed.
 
 ## Register
 
@@ -37,7 +37,23 @@ exits 0.
 | rp22-cx2 | COMPAT-X files 10-18 | `6a2e386447` | 131 passed | 250 |
 | rp22-cx3 | COMPAT-X files 19-27 | `6a2e386447` | 139 passed | 1306 |
 | rp22-replay | replay ledger files without the freshness gate, s5_42 register test, s5_27 closure tests | `6a2e386447` | 504 passed | 323 |
-| rp22-gate | row-head freshness gate | pending | pending | pending |
+| rp22-gate | row-head freshness gate | `30f47fcdb9` | 15 passed, 1 failed | 5637 |
+| rp22-gate1 | the one failed test of the gate, rerun once | `30f47fcdb9` | 1 passed | 738 |
+
+The failed test of `rp22-gate` was `test_real_ledger_without_the_rp6_rows_is_red_for_exactly_their_paths`
+(line 306 of the test file):
+
+```text
+E       AssertionError: ['intergrax/integrations/contracts/document_parser.py']
+E         Extra items in the left set:
+E         'intergrax/integrations/contracts/document_parser.py'
+```
+
+That path has one ledger row, at head `725e71e123`, which is also its latest change; the test removes no row of it,
+and a direct call of `head_covers` on the same revision returns `ancestor`. The gate reports a path as stale when its
+git calls return a non-zero exit code, so a failed git call during the run is the likely cause; the log does not show
+one, so this is an inference. No row, pinned count or test changed before the rerun. The other 15 tests were not
+repeated.
 
 ## Publication condition
 
