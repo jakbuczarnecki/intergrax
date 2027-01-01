@@ -9,16 +9,16 @@ Specification: `docs/project/maintainers/delivery-specifications/INTERGRAX_INTEL
 | Item | Value |
 |---|---|
 | Intelligence branch read | `ii-integration` at `7c599b0b8f740ae6b8c0da29c86453be33dc3750` |
-| ARCH-FREEZE documents read | `e4dfffd6d0ea0db32903cf12b053cc60dd88e481` (`origin/development`) |
+| ARCH-FREEZE documents read | RM499 map cites (`map:N`): `e4dfffd6d0ea0db32903cf12b053cc60dd88e481`; closure records: `5044a6c8357cd506480b07e4c32b59802b393c61` (`origin/development`, 2027-01-01) |
 | ARCH-FREEZE candidate M3 | `af686cd497310f2133eae49caac86428a2a77546` |
-| ARCH-FREEZE state | ENTRY recorded (OD-AF-117); **not formally closed**; W8 remains |
+| ARCH-FREEZE state | **CLOSED** with declared scope and residuals at `FORMAL_CLOSURE_PUBLICATION_SHA` `1d6173e62b18d0bd141855d4ae7a4a98a6f75312` (OD-AF-125; PR 2452, terminal check PR 2453) |
 | Binding | `W0/II-W0-06_ADOPTION_PACKAGE.md` section 2, adopted by OD-II-W0-06-ADOPTION-01 (D-1, D-3, D-3a); master plan section 4.1 |
 
-`Q/` = `docs/project/maintainers/qualification/`; `W0` = `Q/intelligence_x/w0/`; `AFP/` = `Q/arch_freeze_program/`; `W7/` = `AFP/w7_records/`; `map:N` = line N of `W7/AFS_W7_22_RM499_ENTRY_MAP_M3.md` at `e4dfffd6d0`. Cites inside a `map:` cell (`W6-13`, `W7-02`, `W7-03`, `W7-04`, `Carry`, `Checklist`, `Final`, `OD-109`) are the map's own.
+`Q/` = `docs/project/maintainers/qualification/`; `W0` = `Q/intelligence_x/w0/`; `AFP/` = `Q/arch_freeze_program/`; `W7/` = `AFP/w7_records/`; `map:N` = line N of `W7/AFS_W7_22_RM499_ENTRY_MAP_M3.md` at `e4dfffd6d0`. `N13` = `AFP/w8_records/AFS_W8_08_N13_TERMINAL_VERIFICATION.md`; `W8-03` = `AFP/w8_records/AFS_W8_03_INDEPENDENT_AUDIT.md`. Cites inside a `map:` cell (`W6-13`, `W7-02`, `W7-03`, `W7-04`, `Carry`, `Checklist`, `Final`, `OD-109`) are the map's own.
 
 ## 2. Proposed record location (U-10)
 
-Proposed: `docs/project/maintainers/qualification/intelligence_x/w0/II-W0-07_FOUNDATION_ACCEPTED.md` (a new file; this draft is not it). The Operator confirms the location **before** ARCH-FREEZE closure.
+Proposed: `docs/project/maintainers/qualification/intelligence_x/w0/II-W0-07_FOUNDATION_ACCEPTED.md` (a new file; this draft is not it). IIS-W0-07 asks for the location to be fixed **before** ARCH-FREEZE closure. ARCH-FREEZE closed on 2027-01-01 without that confirmation (K-10); it is still owed.
 
 This differs from the earlier answer (K-5): DEC-12 (`governance/tickets/T-IGX-079-G.md`:33) offers a GATE-II-ENTRY decision ticket or a `T-IGX-079-F` checkpoint, and authorization record D7 (`Q/intelligence_x/INTELLIGENCE_X_MANDATE_AUTHORIZATION_RECORD.md`) names the `T-IGX-079-F` checkpoint. Per-task tickets were retired afterwards (PR #1345, `cd6ee42f76`). If the Operator does not supersede D7, D7 stands.
 
@@ -37,27 +37,29 @@ This differs from the earlier answer (K-5): DEC-12 (`governance/tickets/T-IGX-07
 2. ENTRY does **not** state enterprise or data-intensive production readiness. M15 is closed only within the no-database envelope.
 3. The I-2 list of seven documentation paths is re-read at the ENTRY head.
 
-ENTRY only: not admission (OD-ARCH-FREEZE-01), not OD-AF-15, not OD-AF-16b, not CLOSED. Nothing unrun is claimed PASS.
+Admission (OD-ARCH-FREEZE-01), OD-AF-15 and OD-AF-16b were applied later by OD-AF-123, and CLOSED by OD-AF-125, both from the Operator's advance acceptance OD-AF-122.
+
+Limits that travel with CLOSED (OD-AF-124, OD-AF-125, `N13`), none of them a PASS: DF-305 (six `FRZ-EVOL` rows keep `SCOPED` labels), DF-306 (`QUAL-X-P0` not CLOSED), DF-307 (ENT-AUDIT-X closure preflight fails), DF-308 (no audit run at the closure SHA); rows `FRZ-DEBT-02` and `FRZ-DOC-06` stay OPEN; no pytest and no CI dispatch at the closure SHA; no production readiness. Nothing unrun is claimed PASS.
 
 ## 5. Status vocabulary
 
 - `EVIDENCE PRESENT AT M3`: an M3-bound record exists and is cited. It is **not** acceptance and not the required verdict.
-- `PENDING CLOSURE`: the evidence or verdict arises only from W8 or the closure acts.
-- `MISSING`: the required exact-SHA evidence was not found, and ARCH-FREEZE closure will not itself produce it.
+- `EVIDENCE PRESENT AT CLOSURE`: a record bound to the closure SHA (or to M3 by a W8 act) exists and is cited. It is **not** acceptance; `MET (scoped)` in a source is quoted with its scope and is not an unscoped PASS.
+- `MISSING`: the required exact-SHA evidence was not found, and ARCH-FREEZE closure did not itself produce it.
 - `UNKNOWN`: not determinable from the sources read.
 
 "Found" means found in the sources cited here; cited records were not re-verified and no test was run.
 
 ## 6. Counts
 
-| Group | Rows | EVIDENCE PRESENT AT M3 | PENDING CLOSURE | MISSING | UNKNOWN |
+| Group | Rows | EVIDENCE PRESENT AT M3 | EVIDENCE PRESENT AT CLOSURE | MISSING | UNKNOWN |
 |---|---|---|---|---|---|
 | RM499 | 46 | 43 | 3 | 0 | 0 |
 | MEP-AF2 N1-N13 | 13 | 0 | 13 | 0 | 0 |
 | EC C01-C24 | 24 | 0 | 2 | 22 | 0 |
 | Total | 83 | 43 | 18 | 22 | 0 |
 
-C25 is listed with class NO_ADDITIONAL_GATE and is not counted. N rows are `PENDING CLOSURE` even where partial M3 evidence exists, because the matrix is all-true or not closed.
+C25 is listed with class NO_ADDITIONAL_GATE and is not counted. The matrix N1-N13 is all-true or not closed: `N13` reports MET 2 (N1, N12), MET (scoped) 11, not met 0. That check was run by the authoring session and says itself that it is not an independent verdict (K-11).
 
 ## 7. Criteria
 
@@ -106,12 +108,12 @@ Required verdict for every row (package): PASS of the quoted condition at the fr
 | RM499-M25d | :116 exact-freeze-SHA enterprise audit: unclassified findings = 0 | map:79: W7-03:69-70; label residual (record limit, no OD; OD-AF-116 point 6 auditor) | EVIDENCE PRESENT AT M3 | S2 PASS at the closure SHA; disposition of the declared residual (K-1); residual has no Operator decision; auditor independence at M3 (OD-AF-117 reservation 1) |
 | RM499-M25e | :117 exact-freeze-SHA enterprise audit: expired debt = 0 | map:80: W7-03:61, :76; label residual (record limit, no OD; OD-AF-116 point 6 auditor) | EVIDENCE PRESENT AT M3 | S2 PASS at the closure SHA; disposition of the declared residual (K-1); residual has no Operator decision; auditor independence at M3 (OD-AF-117 reservation 1) |
 | RM499-M25f | :118 exact-freeze-SHA enterprise audit: unresolved enterprise ... | map:81: W7-03:61, :76; label residual (record limit, no OD; OD-AF-116 point 6 auditor) | EVIDENCE PRESENT AT M3 | S2 PASS at the closure SHA; disposition of the declared residual (K-1); residual has no Operator decision; auditor independence at M3 (OD-AF-117 reservation 1) |
-| RM499-M26 | :119 enterprise audit baseline SHA recorded (reference for ... | map:82: AFS-W8-02, `FRZ-FRZ-13`, OD-AF-16b (post-freeze baseline, open); label W8 SCOPE | PENDING CLOSURE | AFS-W8-02, FRZ-FRZ-13, OD-AF-16b (post-freeze baseline) |
+| RM499-M26 | :119 enterprise audit baseline SHA recorded (reference for ... | Ladder `ACCEPTED_BASELINE_SHA` `af686cd497310f2133eae49caac86428a2a77546` (`Q/ARCH_FREEZE_SHA_LADDER.md`:18); `W8-03`:76 (`FRZ-FRZ-13` PASS_SCOPED); OD-AF-16b-APPLIED | EVIDENCE PRESENT AT CLOSURE | S2 PASS at the closure SHA; reading of PASS_SCOPED (K-1) |
 | RM499-M27 | :120 A complete architecture-scoped freeze checklist ... | map:83: Parent rows: counters section; TEN and REC all PASS; label residual (OD-AF-113 point 2; OD-AF-107) | EVIDENCE PRESENT AT M3 | S2 PASS at the closure SHA; disposition of the declared residual (K-1) |
 | RM499-M28 | :121 canonical contract/layer/ownership/composition manifests ... | map:84: `W7/AFS_W7_21_PROMOTION_MAP_M3.md`:95-98; Carry:38 (manifest drift OK); OD-109:44 (FRZ-08: EX-L-04, ...; label residual (OD-AF-109 point 8.4) | EVIDENCE PRESENT AT M3 | S2 PASS at the closure SHA; disposition of the declared residual (K-1) |
 | RM499-M29 | :122 mandatory qualification suite green | map:85: `W7/AFS_W7_05_FOURTH_ROW_RULINGS_M3.md`:13 (FRZ-03 CLOSED); ...; label residual (OD-AF-111 point 2; OD-AF-107) | EVIDENCE PRESENT AT M3 | S2 PASS at the closure SHA; disposition of the declared residual (K-1); Operator reading of tolerated reds (K-3) |
-| RM499-M30 | :123 non-blocking debt register frozen | map:86: Spec:106 places FRZ-FRZ-09 in the W8 set; label W8 SCOPE | PENDING CLOSURE | FRZ-FRZ-09 in W8 |
-| RM499-M31 | :124 post-freeze change policy (ADR + architecture review + ... | map:87: Spec:106, :1354-1362 (AFS-W8-01 verifies); label W8 SCOPE | PENDING CLOSURE | FRZ-FRZ-10 in W8 (AFS-W8-01 verifies) |
+| RM499-M30 | :123 non-blocking debt register frozen | `W8-03`:74 (`FRZ-FRZ-09` PASS_SCOPED); finding F-W803-06 (:106): nothing freezes the register after M3 | EVIDENCE PRESENT AT CLOSURE | S2 PASS at the closure SHA; reading of PASS_SCOPED and F-W803-06 (K-1) |
+| RM499-M31 | :124 post-freeze change policy (ADR + architecture review + ... | `W8-03`:75 (`FRZ-FRZ-10` PASS_SCOPED); finding F-W803-05 (:105); AFS-W8-01 audit PASS at `419a3b169d`, not at the closure SHA (DF-308) | EVIDENCE PRESENT AT CLOSURE | S2 PASS at the closure SHA; reading of PASS_SCOPED and DF-308 (K-1) |
 | RM499-PB1 | :125 Provider-neutral architecture scope (Dimension A): all ... | map:88: Restates M01 and M02; the reading and limits of those two rows apply; label residual (OD-AF-113 points 2-4) | EVIDENCE PRESENT AT M3 | S2 PASS at the closure SHA; disposition of the declared residual (K-1) |
 
 ### 7.2 MEP-AF2 closure matrix N1-N13
@@ -120,23 +122,25 @@ Required verdict: TRUE at the freeze SHA.
 
 | Criterion | Source line (package) and condition | Evidence today | Status | Still needed |
 |---|---|---|---|---|
-| N1 | :133 Ladder records: AUDIT_BASELINE_2, G2, R, FCS, M3 (= ... | Ladder values M3/FCS/R/G2 recorded (`Q/ARCH_FREEZE_SHA_LADDER.md`:12-14, :25-32); `FORMAL_CLOSURE_PUBLICATION_SHA` unset (:19); M3 pinned by delegate (K-9) | PENDING CLOSURE | Complete ladder and validator run at closure |
-| N2 | :134 Every ladder SHA is an ancestor of development. git diff G2 R is docs ... | Ladder rows only (`Q/ARCH_FREEZE_SHA_LADDER.md`:26-29); `git diff --stat af686cd4 e4dfffd6d0 -- scripts intergrax tests` not run here as the closure check | PENDING CLOSURE | Ancestry and diff check at closure |
-| N3 | :135 Predecessors CLOSED with RM@499 independence: SKILL-X, TOOL-LIFE-X, ... | Predecessor rows RM499-M13..M24 (table above) | PENDING CLOSURE | Closure verdict on predecessors with RM@499 independence |
-| N4 | :136 FRZ architecture-scoped OPEN = 0 and BLOCKED = 0; all TEN rows PASS; ... | Not true today: `W7/AFS_W7_22_ENTRY_RECORD_M3.md` counters: 225 rows, OPEN 24, BLOCKED 0, script exit 1 (K-2) | PENDING CLOSURE | W8 rows closed; reading of the 17 X-1 and 2 excluded rows |
-| N5 | :137 VBN §2.1–2.7 plus the SQLite annex accepted independently at M3 (7 ... | `W7/AFS_W7_04_PT_VBN_M3_AF686CD4_EQUIVALENCE_RECORD.md` (equivalence, not a full audit) | PENDING CLOSURE | VBN 2.1-2.7 and SQLite annex accepted at closure; reservation 1 |
-| N6 | :138 ECAP §2.C PASS at M3; FREEZE exit 0; BLOCKER = 0, unclassified = 0, ... | `W7/AFS_W7_03_ECAP_2C_M3_AF686CD4_RECORD.md`:61-80 (FREEZE mode exit 0, blocker 0, unclassified 0, expired debt 0) | PENDING CLOSURE | Closure verdict; the register for expired debt was not audited (:80) |
-| N7 | :139 EDER frozen: PARTIAL = 0, DEFERRED disposed, every N/A evidenced; ... | No record read states the EDER freeze with PARTIAL = 0 at M3 | PENDING CLOSURE | Closure verdict |
-| N8 | :140 Manifests frozen and drift-gated | `W7/AFS_W7_21_PROMOTION_MAP_M3.md`:95-98 (manifest drift OK, row M28) | PENDING CLOSURE | Closure verdict |
-| N9 | :141 IIAC IN_FORCE bound to G2 (IIAC-GOV-1, PASS); validators exit 0; ... | Ladder G2 and R values only (`Q/ARCH_FREEZE_SHA_LADDER.md`:26-27) | PENDING CLOSURE | IIAC validators exit 0 at closure |
-| N10 | :142 Required checks LIVE (PT-AUD-ENFA PASS); negative trial blocked | `W7/AFS_W7_02_FREEZE_CERTIFYING_RUN_RECORD.md`:80, :155, :250 (enforcement and negative trial met, 2026-12-29; positive trial not met at that writing) | PENDING CLOSURE | PT-AUD-ENFA PASS at closure |
-| N11 | :143 Post-freeze policy active and verified | None read; activation record `Q/AFS_W5_07_PFP_ACTIVATION_RECORD.md`:5 is not M3-bound (row M31) | PENDING CLOSURE | Post-freeze policy active and verified (AFS-W8-01) |
-| N12 | :144 OD-ARCH-FREEZE-01, OD-AF-15 and OD-AF-16b recorded | Not recorded: OD-AF-117:45 excludes admission, OD-AF-15, OD-AF-16b | PENDING CLOSURE | Three Operator decisions |
-| N13 | :145 Post-publication consistency check at FORMAL_CLOSURE_PUBLICATION | None; cannot exist before `FORMAL_CLOSURE_PUBLICATION` | PENDING CLOSURE | Post-publication consistency check |
+| N1 | :133 Ladder records: AUDIT_BASELINE_2, G2, R, FCS, M3 (= ... | `N13`, row N1: MET; ladder check exit 0 with the closure row, which sits in the follow-up commit | EVIDENCE PRESENT AT CLOSURE | S2 PASS with independent verification (K-11) |
+| N2 | :134 Every ladder SHA is an ancestor of development. git diff G2 R is docs ... | `N13`, row N2: MET (scoped); all ladder SHAs are ancestors; eight documentation paths accepted instead of "empty" (DF-301) | EVIDENCE PRESENT AT CLOSURE | S2 PASS with independent verification (K-11) |
+| N3 | :135 Predecessors CLOSED with RM@499 independence: SKILL-X, TOOL-LIFE-X, ... | `N13`, row N3: MET (scoped); predecessor closure table unchanged; `QUAL-X-P0` not CLOSED (DF-306); not re-audited | EVIDENCE PRESENT AT CLOSURE | S2 PASS with independent verification (K-11) |
+| N4 | :136 FRZ architecture-scoped OPEN = 0 and BLOCKED = 0; all TEN rows PASS; ... | `N13`, row N4: MET (scoped, by decision); 225 rows / 26 families, 0 BLOCKED, 19 OPEN; `FRZ-DEBT-02` and `FRZ-DOC-06` stay OPEN (OD-AF-118 point 4); DF-305 | EVIDENCE PRESENT AT CLOSURE | S2 PASS with independent verification (K-11); Operator reading of K-2 |
+| N5 | :137 VBN §2.1–2.7 plus the SQLite annex accepted independently at M3 (7 ... | `N13`, row N5: MET (scoped); seven VBN verdicts by equivalence, not re-run | EVIDENCE PRESENT AT CLOSURE | S2 PASS with independent verification (K-11) |
+| N6 | :138 ECAP §2.C PASS at M3; FREEZE exit 0; BLOCKER = 0, unclassified = 0, ... | `N13`, row N6: MET (scoped); `ecap_section_2c_gate` exit 0 at M3; the input report is outside git | EVIDENCE PRESENT AT CLOSURE | S2 PASS with independent verification (K-11) |
+| N7 | :139 EDER frozen: PARTIAL = 0, DEFERRED disposed, every N/A evidenced; ... | `N13`, row N7: MET (scoped); `eder_freeze_counters.py --check` exit 0, PARTIAL 0; DF-251 and DF-300 open | EVIDENCE PRESENT AT CLOSURE | S2 PASS with independent verification (K-11) |
+| N8 | :140 Manifests frozen and drift-gated | `N13`, row N8: MET (scoped); manifest drift gate exit 0; versioning gate read narrowly (DF-302) | EVIDENCE PRESENT AT CLOSURE | S2 PASS with independent verification (K-11) |
+| N9 | :141 IIAC IN_FORCE bound to G2 (IIAC-GOV-1, PASS); validators exit 0; ... | `N13`, row N9: MET (scoped); IIAC policy in force; delegation validator exits 1 on 28 historical findings | EVIDENCE PRESENT AT CLOSURE | S2 PASS with independent verification (K-11) |
+| N10 | :142 Required checks LIVE (PT-AUD-ENFA PASS); negative trial blocked | `N13`, row N10: MET (scoped); live ruleset read; trials and audit not repeated; enforcement on `main` only | EVIDENCE PRESENT AT CLOSURE | S2 PASS with independent verification (K-11) |
+| N11 | :143 Post-freeze policy active and verified | `N13`, row N11: MET (scoped); record plus equivalence; no audit run at the closure SHA (DF-308) | EVIDENCE PRESENT AT CLOSURE | S2 PASS with independent verification (K-11) |
+| N12 | :144 OD-ARCH-FREEZE-01, OD-AF-15 and OD-AF-16b recorded | `N13`, row N12: MET; the three decisions are applied from an advance acceptance (OD-AF-123); the original register rows still read OPEN (append-only) | EVIDENCE PRESENT AT CLOSURE | S2 PASS with independent verification (K-11); K-9 |
+| N13 | :145 Post-publication consistency check at FORMAL_CLOSURE_PUBLICATION | `N13`, row N13: MET (scoped); the record itself; N1-N12 hold with their limits | EVIDENCE PRESENT AT CLOSURE | S2 PASS with independent verification (K-11) |
 
 ### 7.3 Scoped Enterprise Campaign evidence (C01-C25)
 
-Criteria `Q/ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md` (blob `e60b65b1dd54`, unchanged at `e4dfffd6d0`). Matrix `Q/enterprise_quality_oversight/eqo_closure/EQO_MASTER_CLOSURE_MATRIX.md` (blob `aa51b849dfca`). Finite manifest sha256 `120267ce9d82eec9ce4eae0eac1439925a12c90d9101f83a3d28dbfbc31647af` (346 included obligations; 1197 conservative pending). Authority FA-G-05 is AUTHORITY_UNAVAILABLE (outside S1).
+Criteria `Q/ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md` (blob `e60b65b1dd54`, unchanged at `5044a6c835`). Matrix `Q/enterprise_quality_oversight/eqo_closure/EQO_MASTER_CLOSURE_MATRIX.md` (blob `aa51b849dfca`). Finite manifest sha256 `120267ce9d82eec9ce4eae0eac1439925a12c90d9101f83a3d28dbfbc31647af` (346 included obligations; 1197 conservative pending). Authority FA-G-05 is AUTHORITY_UNAVAILABLE (outside S1).
+
+State on 2027-01-01: matrix blob unchanged, so no new verdict exists. The producing tasks ECS-S7-01..09 of the Enterprise Campaign are not done; they follow its joint qualification ECS-S6-01. The `MISSING` rows therefore stay.
 
 | Criterion | Source line (package) and condition | Evidence today | Status | Still needed |
 |---|---|---|---|---|
@@ -145,7 +149,7 @@ Criteria `Q/ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md` (blob `e60b65b1dd54`, uncha
 | C03 (SCOPED) | :155 All twelve Campaign B work areas are executed, not only registered. | No verdict record at M3 found; matrix status PARTIALLY_MET is pre-M3 history | MISSING | PASS on every manifest obligation of this criterion, exact SHA (EC stage S7) |
 | C04 (SCOPED) | :156 Both Campaign C finding IDs are disposed and the required replay is executed. | No verdict record at M3 found; matrix status PARTIALLY_MET is pre-M3 history | MISSING | PASS on every manifest obligation of this criterion, exact SHA (EC stage S7) |
 | C05 (SCOPED) | :157 All 1073 evidence-debt rows (1069 + 4) have a disposition; triage gate rules ... | No verdict record at M3 found; matrix status PARTIALLY_MET is pre-M3 history | MISSING | PASS on every manifest obligation of this criterion, exact SHA (EC stage S7) |
-| C06 (INHERITED) | :158 Every mandatory FRZ criterion has evidence on the current product and no ... | No separate evidence; follows from RM499 rows and N4 (matrix, pre-M3: PARTIALLY_MET) | PENDING CLOSURE | All RM499 rows and N4 true |
+| C06 (INHERITED) | :158 Every mandatory FRZ criterion has evidence on the current product and no ... | No separate evidence; follows from the RM499 rows and N4 (N4 is MET scoped, by decision) | EVIDENCE PRESENT AT CLOSURE | All RM499 rows and N4 true in S2; Operator reading of K-2 |
 | C07 (SCOPED) | :159 No unresolved BLOCKER-severity finding remains. A merge without a gate run does ... | No verdict record at M3 found; matrix status NOT_MET is pre-M3 history | MISSING | PASS on every manifest obligation of this criterion, exact SHA (EC stage S7) |
 | C08 (REQUIRED) | :160 Absence of a critical-invariant violation is verified on the qualified ... | No verdict record at M3 found; matrix status PARTIALLY_MET is pre-M3 history | MISSING | PASS on the whole criterion at the qualified revision, exact SHA (EC stage S7) |
 | C09 (SCOPED) | :161 All required requalifications are done. | No verdict record at M3 found; matrix status NOT_MET is pre-M3 history | MISSING | PASS on every manifest obligation of this criterion, exact SHA (EC stage S7) |
@@ -163,7 +167,7 @@ Criteria `Q/ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md` (blob `e60b65b1dd54`, uncha
 | C21 (SCOPED) | :173 All qualified code and evidence is published on the integration branch. | No verdict record at M3 found; matrix status PARTIALLY_MET is pre-M3 history | MISSING | PASS on every manifest obligation of this criterion, exact SHA (EC stage S7) |
 | C22 (REQUIRED) | :174 Consistency with the canonical architecture documents is verified after the ... | No verdict record at M3 found; matrix status NOT_VERIFIED is pre-M3 history | MISSING | PASS on the whole criterion at the qualified revision, exact SHA (EC stage S7) |
 | C23 (SCOPED) | :175 Each functionality has one implementation owner across both roadmaps; verified. | No verdict record at M3 found; matrix status PARTIALLY_MET is pre-M3 history | MISSING | PASS on every manifest obligation of this criterion, exact SHA (EC stage S7) |
-| C24 (INHERITED) | :176 No finding has unknown freeze impact; open BLOCKS impacts are not deferred past ... | No separate evidence; follows from RM499 rows and N4 (matrix, pre-M3: NOT_MET) | PENDING CLOSURE | All RM499 rows and N4 true |
+| C24 (INHERITED) | :176 No finding has unknown freeze impact; open BLOCKS impacts are not deferred past ... | No separate evidence; follows from the RM499 rows and N4 (N4 is MET scoped, by decision) | EVIDENCE PRESENT AT CLOSURE | All RM499 rows and N4 true in S2; Operator reading of K-2 |
 | C25 (NO_ADDITIONAL_GATE) | :177 The EQO closure record exists. | not evaluated | not counted | none (not a Foundation predicate) |
 
 ## 8. Contradictions and drift (reported, not resolved)
@@ -171,16 +175,18 @@ Criteria `Q/ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md` (blob `e60b65b1dd54`, uncha
 | Id | Sources | Conflict | Touches |
 |---|---|---|---|
 | K-1 | Package section 2 (only Path B `OPEN` accepted) vs map labels | 42 rows are evidenced "with declared residual", several residuals without an Operator decision; `W7/AFS_W7_22_ENTRY_RECORD_M3.md` also lists SCOPED labels against "SCOPED is never final" | RM499 rows with label residual |
-| K-2 | Package N4, M02 vs ENTRY record counters | N4 wants architecture-scoped OPEN = 0 and only Path B rows OPEN; 17 X-1 rows and FRZ-DEBT-02, FRZ-DOC-06 (excluded by OD-AF-109 8.1) stay OPEN, script exit 1 | N4, M02, M03, M07, PB1, C06, C24 |
+| K-2 | Package N4, M02 vs ENTRY record counters | Closure accepted N4 in scoped form (OD-AF-118 point 4); the Foundation reading is still open. N4 wants architecture-scoped OPEN = 0 and only Path B rows OPEN; 17 X-1 rows and FRZ-DEBT-02, FRZ-DOC-06 (excluded by OD-AF-109 8.1) stay OPEN, script exit 1 | N4, M02, M03, M07, PB1, C06, C24 |
 | K-3 | M06, M29 conditions vs OD-AF-107, -111 pt 2, -112 pt 6 | "failing mandatory gate = 0" and green suite vs tolerated known reds | M06, M29 |
 | K-4 | Binding blob `cfff60abd317` vs M3 map | The bound map is superseded ("kept as history"; blob at `e4dfffd6d0` differs by that note only); evidence sits on a new map with M01 reworded. MP 4.1 requires a drift review without weakening the predicate | M01, all RM499 |
 | K-5 | DEC-12, D7 vs PR #1345 | Record location names retired ticket mechanisms (section 2) | IIS-W0-07 |
 | K-6 | `docs/project/capabilities/plan/INTEGRAX_INTELLIGENCE.md`:36 vs specification 1.7 | Register puts IIS-W0-07 and -08 inside EXIT-W0; the specification defines EXIT-W0 = II-W0-01..06 | gate dossier |
 | K-7 | Master plan section 12 vs specification 1.7 | Plan row GATE-II-ENTRY lists AUTH-W1 and FOUNDATION-ACCEPTED, not EXIT-W0 (ENTRY-W1 lists EXIT-W0) | gate dossier |
 | K-8 | `Q/ENTERPRISE_CAMPAIGN_STATE_LEDGER.md`:45 vs `Q/ARCH_FREEZE_SHA_LADDER.md` | EC ledger says FCS and M3 NOT SET; the ladder sets both | EC rows |
-| K-9 | Ladder vs decision register | M3 pinned by delegate (OD-AF-51), not ratified as such; the Operator later recorded ENTRY at M3. Register row OD-ARCH-FREEZE-01 (:32) reads "entry is not authorized" (admission; wording may be stale) | N1, N12 |
+| K-9 | Ladder vs decision register | M3 pinned by delegate (OD-AF-51), not ratified as such; the Operator later recorded ENTRY at M3. Register row OD-ARCH-FREEZE-01 (:32) reads "entry is not authorized" (admission; wording may be stale). The later rows OD-ARCH-FREEZE-01-APPLIED, OD-AF-15-APPLIED and OD-AF-16b-APPLIED carry the decisions; the original rows still read OPEN. | N1, N12 |
+| K-10 | IIS-W0-07 Scope (U-10) vs the closure date | The record location had to be fixed before ARCH-FREEZE closure; no confirmation existed on 2027-01-01 | IIS-W0-07 |
+| K-11 | MP 4.1 (independent exact-SHA evidence) vs `N13` | The terminal check was run by the authoring session and is "not an independent verdict"; the independent audit `W8-03` covers five FRZ rows and the ECAP section 15 items, not N1-N13 | N1-N13 |
 
-## 9. Record fields (empty until closure)
+## 9. Record fields (filled when the record is written)
 
 | Field | Value |
 |---|---|
@@ -191,4 +197,4 @@ Criteria `Q/ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md` (blob `e60b65b1dd54`, uncha
 | ARCH-FREEZE owner confirmation | |
 | EC owner confirmation | |
 | Independent verification note (party, record) | |
-| Operator disposition of K-1..K-9 | |
+| Operator disposition of K-1..K-11 | |
