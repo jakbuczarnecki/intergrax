@@ -29,7 +29,10 @@ from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter 
     adas_effective_configuration,
     build_production_experiment_bridge,
 )
-from intergrax.runtime.adaptive.agent_design_search.contracts import AgentCandidateEvidenceBundle
+from intergrax.runtime.adaptive.agent_design_search.contracts import (
+    AgentCandidateEvidenceBundle,
+    adas_golden_floor,
+)
 from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
     AdasExperimentBridge,
     AdasRootExecutionOutcome,
@@ -219,6 +222,9 @@ class AdasShadowExecution:
         if objective is None or not evaluator.matches_objective(objective):
             raise AdasShadowRefused("the evaluator dataset is not the sealed objective's dataset")
         task_input, dispatches = _replayed_traffic(evaluator)
+        # A shadow pass is promotion evidence: it is only ever reached under the full golden floor.
+        if adas_golden_floor(evaluator.thresholds) < 1.0:
+            raise AdasShadowRefused("shadow evidence needs a golden pass rate floor of 1.0")
         experiment = build_production_experiment_bridge(
             settings.port, agent_id=settings.agent_id, user_id=settings.user_id
         )
