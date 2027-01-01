@@ -14,6 +14,7 @@ import time
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import Protocol, runtime_checkable
 
 from benchmarks.intelligence_x.harness.agent import (
     INTERRUPTIONS,
@@ -49,11 +50,18 @@ GOAL_CRITERION = GoalCriterionId("objective-answered")
 VERIFICATION_REF = "check:ixbench-structural"
 
 
+@runtime_checkable
+class _MessageCarrier(Protocol):
+    @property
+    def message(self) -> object: ...
+
+
 class TargetAgent(BaselineAgent):
     """The baseline loop, fed with the step the product's plan gave this node."""
 
     def _opening(self, ctx: RuntimeExecutionContext) -> str:
-        message = getattr(ctx.request, "message", None)
+        request = ctx.request
+        message = request.message if isinstance(request, _MessageCarrier) else None
         if not isinstance(message, str) or not message.strip():
             self._probe.failure = "missing_step_message"
             raise AttemptFailed("missing_step_message")
