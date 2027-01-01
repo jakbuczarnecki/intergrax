@@ -1,10 +1,10 @@
-# ADR-EBH-2G-R1 — Subsystem package root leaf-import boundary
+# ADR-EBH-2G-R1 - Subsystem package root leaf-import boundary
 
 | Field | Value |
 | ----- | ----- |
-| **Status** | Accepted (EBH-2G-R1 — pending independent audit) |
+| **Status** | Accepted (EBH-2G-R1 - pending independent audit) |
 | **Date** | 2026-09-25 |
-| **Task** | EBH-2G-R1 — Package Import Boundary & Canonical Leaf API Closure |
+| **Task** | EBH-2G-R1 - Package Import Boundary & Canonical Leaf API Closure |
 | **Semantic authority** | [`INTEGRATIONS.md`](../../architecture/INTEGRATIONS.md) · [`TOOLS.md`](../../architecture/TOOLS.md) · [`SKILLS.md`](../../architecture/SKILLS.md) · [`RAG.md`](../../architecture/RAG.md) · [`PLATFORM_FOUNDATION.md`](../../architecture/PLATFORM_FOUNDATION.md) |
 
 ---
@@ -52,8 +52,8 @@ Each in-scope `__init__.py` must remain **lightweight, deterministic, and side-e
 
 | Surface | Classification |
 | ------- | -------------- |
-| Historical root-level re-exports | **LEGACY CONVENIENCE IMPORT SURFACE** — non-canonical, not frozen |
-| Leaf contract / registry / resolver modules | **Canonical** — import from owner leaf only |
+| Historical root-level re-exports | **LEGACY CONVENIENCE IMPORT SURFACE** - non-canonical, not frozen |
+| Leaf contract / registry / resolver modules | **Canonical** - import from owner leaf only |
 
 ## Relation to COMPAT-X
 
@@ -69,7 +69,7 @@ Each in-scope `__init__.py` must remain **lightweight, deterministic, and side-e
 ## Migration rule
 
 - Production, tests (except explicit root-lightweight gates), docs, examples, and scaffolds: **leaf import path only**; semantics unchanged.
-- If a historical export has no leaf owner → **STOP — architecture decision required** (do not invent a facade).
+- If a historical export has no leaf owner → **STOP - architecture decision required** (do not invent a facade).
 
 ## Regression protection
 
@@ -80,4 +80,4 @@ Each in-scope `__init__.py` must remain **lightweight, deterministic, and side-e
 
 - Qualification and contract consumers can import leaf modules without materializing runtime composition.
 - Documentation and scaffolds must teach leaf paths only.
-- A future stable public SDK facade, if needed, is a separate versioned contract — not subsystem root re-exports.
+- A future stable public SDK facade, if needed, is a separate versioned contract - not subsystem root re-exports.

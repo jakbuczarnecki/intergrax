@@ -9,7 +9,7 @@
 
 ## Context
 
-The **Verified Product Identification (VPI)** enterprise scenario must identify the exact product among near matches, incomplete or conflicting input, and abstain when evidence is insufficient. That requires **independent retrieval channels**—exact identifier lookup, lexical search, structured catalog search, and vector similarity—as **peer inputs** with per-channel success, skip, and controlled failure semantics. A single unified retrieval path cannot express this model.
+The **Verified Product Identification (VPI)** enterprise scenario must identify the exact product among near matches, incomplete or conflicting input, and abstain when evidence is insufficient. That requires **independent retrieval channels**-exact identifier lookup, lexical search, structured catalog search, and vector similarity-as **peer inputs** with per-channel success, skip, and controlled failure semantics. A single unified retrieval path cannot express this model.
 
 Platform `RetrievalService` and `RetrieverRegistry` (`intergrax.rag.retrieval`) model **document-oriented RAG retrieval** (registry of retrievers, unified trace). They do **not** model ordered execution of scenario-defined peer catalog channels with scenario-owned `TResult` and fusion policy downstream.
 
@@ -20,7 +20,7 @@ Implementing another VPI-local orchestration framework would duplicate a **reusa
 ### Platform owns
 
 - Channel execution envelope (`RetrievalChannelOperation` protocol)
-- Typed channel identity (`RetrievalChannelKey` value object—not a platform enum of channel kinds)
+- Typed channel identity (`RetrievalChannelKey` value object-not a platform enum of channel kinds)
 - Typed status (`RetrievalChannelStatus`)
 - Typed controlled failure (`RetrievalChannelFailure` with canonical `failure_code`)
 - Outcome envelope (`RetrievalChannelOutcome[TResult]`) and aggregate (`MultiChannelRetrievalResult[TResult]`)
@@ -115,7 +115,7 @@ P1A does **not** claim completed Execution Engine wiring, governance hooks, or o
 ## Compliance
 
 - Tier boundaries preserved: `intergrax.rag.retrieval.multichannel` has no imports from `platform_proofs` or applications.
-- Platform contracts use frozen dataclasses, protocols, and explicit errors—no untyped dict envelopes.
+- Platform contracts use frozen dataclasses, protocols, and explicit errors-no untyped dict envelopes.
 - Companion doc: [`multichannel_retrieval_coordination.md`](../../platform/multichannel_retrieval_coordination.md).
 
 ## Implementation notes

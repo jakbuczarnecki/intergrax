@@ -1,13 +1,13 @@
-# OBS-DIAG-X3 — Universal Spine Adoption, Zero-Bypass & Operator Read Backbone
+# OBS-DIAG-X3 - Universal Spine Adoption, Zero-Bypass & Operator Read Backbone
 
-> **Maintainer audit / qualification evidence — not architecture SSOT.**
+> **Maintainer audit / qualification evidence - not architecture SSOT.**
 > **CURRENT AUTHORITY:** [`OBSERVABILITY.md`](../../architecture/OBSERVABILITY.md) · [`DIAGNOSTICS.md`](../../architecture/DIAGNOSTICS.md)
 
 | Field | Value |
 | ----- | ----- |
 | **Program** | OBS-DIAG-X3 |
 | **Branch** | `development` |
-| **Verdict** | `PASS — UNIVERSAL OBS/DIAG SPINE ADOPTION AND ZERO-BYPASS QUALIFIED` (static + representative dynamic; see limitations) |
+| **Verdict** | `PASS - UNIVERSAL OBS/DIAG SPINE ADOPTION AND ZERO-BYPASS QUALIFIED` (static + representative dynamic; see limitations) |
 
 ## Scope closed
 
@@ -25,8 +25,8 @@
 
 ## Successor
 
-- **OBS-DIAG-X3A** closed worker/classification anti-drift gaps — [`OBS_DIAG_UNIVERSAL_SURFACE_ANTIDRIFT_X3A.md`](OBS_DIAG_UNIVERSAL_SURFACE_ANTIDRIFT_X3A.md)
-- OBS-DIAG-X4 — external Kafka async + cross-process HITL (pending)
+- **OBS-DIAG-X3A** closed worker/classification anti-drift gaps - [`OBS_DIAG_UNIVERSAL_SURFACE_ANTIDRIFT_X3A.md`](OBS_DIAG_UNIVERSAL_SURFACE_ANTIDRIFT_X3A.md)
+- OBS-DIAG-X4 - external Kafka async + cross-process HITL (pending)
 
 ## Primary gates
 

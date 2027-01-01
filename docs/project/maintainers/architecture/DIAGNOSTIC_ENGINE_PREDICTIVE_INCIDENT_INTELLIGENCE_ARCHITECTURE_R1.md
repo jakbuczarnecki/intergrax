@@ -1,4 +1,4 @@
-# Central Diagnostic Engine — Predictive Incident Intelligence (R1)
+# Central Diagnostic Engine - Predictive Incident Intelligence (R1)
 
 **Task:** `DIAGNOSTIC-ENGINE-PREDICTIVE-INCIDENT-INTELLIGENCE-R1-DOCUMENTATION-AND-ENTERPRISE-PROOF`
 
@@ -40,7 +40,7 @@ Predictive Intelligence **consumes** diagnostic read evidence and execution-deri
 
 ---
 
-## 2. Frozen Architecture Decision — Predictive Intelligence Authority Model
+## 2. Frozen Architecture Decision - Predictive Intelligence Authority Model
 
 **Mandatory contract:**
 
@@ -127,13 +127,13 @@ Contracts: `intergrax/contracts/predictive_*.py`
 
 ## 5. Prediction Lifecycle Contract
 
-1. **Context Collection** — Readonly `PredictiveContext` from diagnostic read facts, execution patterns, performance samples, historical Problem **refs** (correlation only).
-2. **Context Normalization** — Tenant-bound snapshot (`input_snapshot_id`, `as_of`); no cross-tenant mixing.
-3. **Analyzer Selection** — `PredictiveAnalyzerRegistry` orders by `priority` (higher first), then namespace, then `analyzer_id`.
-4. **Analyzer Execution** — Bounded time budget per run; pure `analyze(context)` — no persistence, no Problem API.
-5. **Signal Validation** — Tenant match, non-empty `evidence_refs`, confidence in `[0,1]`, stamped `prediction_run_id` and `analyzer_metadata`.
-6. **Audit Persistence** — `PredictionAuditRecord` per run (`prediction_id`, analyzer outcomes, degraded flag).
-7. **Read Model Exposure** — `RelatedPredictiveRiskSignalView` on `DiagnosticInvestigationView` (readonly enrichment).
+1. **Context Collection** - Readonly `PredictiveContext` from diagnostic read facts, execution patterns, performance samples, historical Problem **refs** (correlation only).
+2. **Context Normalization** - Tenant-bound snapshot (`input_snapshot_id`, `as_of`); no cross-tenant mixing.
+3. **Analyzer Selection** - `PredictiveAnalyzerRegistry` orders by `priority` (higher first), then namespace, then `analyzer_id`.
+4. **Analyzer Execution** - Bounded time budget per run; pure `analyze(context)` - no persistence, no Problem API.
+5. **Signal Validation** - Tenant match, non-empty `evidence_refs`, confidence in `[0,1]`, stamped `prediction_run_id` and `analyzer_metadata`.
+6. **Audit Persistence** - `PredictionAuditRecord` per run (`prediction_id`, analyzer outcomes, degraded flag).
+7. **Read Model Exposure** - `RelatedPredictiveRiskSignalView` on `DiagnosticInvestigationView` (readonly enrichment).
 
 ---
 
@@ -157,7 +157,7 @@ Each plugin must be:
 DO NOT BREAK PREDICTION ENGINE
 ```
 
-Result outcome: **`PLUGIN_UNAVAILABLE`** — run continues, `audit.degraded = true`.
+Result outcome: **`PLUGIN_UNAVAILABLE`** - run continues, `audit.degraded = true`.
 
 **R1 built-in analyzers (priority):**
 
@@ -169,7 +169,7 @@ Result outcome: **`PLUGIN_UNAVAILABLE`** — run continues, `audit.degraded = tr
 
 ---
 
-## 7. Enterprise Showcase — Autonomous Customer Operations Platform
+## 7. Enterprise Showcase - Autonomous Customer Operations Platform
 
 **Scenario:** multi-agent customer operations with external CRM dependency.
 
@@ -188,7 +188,7 @@ CRM Agent        Pricing Agent
 External CRM API
 ```
 
-**Historical window (7 days) — evidence-derived inputs to `PredictiveContext`:**
+**Historical window (7 days) - evidence-derived inputs to `PredictiveContext`:**
 
 | Signal | Trend |
 | ------ | ----- |

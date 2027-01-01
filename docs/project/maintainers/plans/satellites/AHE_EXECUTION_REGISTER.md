@@ -1,4 +1,4 @@
-# Adaptive Harness Evolution — Execution Register
+# Adaptive Harness Evolution - Execution Register
 
 **Roadmap:** [ADAPTIVE_HARNESS_EVOLUTION.md](ADAPTIVE_HARNESS_EVOLUTION.md) · **Mapping:** [AHE_REQUIREMENTS_TRACEABILITY.md](AHE_REQUIREMENTS_TRACEABILITY.md) · **Archive:** [AHE_HISTORICAL_RECORDS.md](AHE_HISTORICAL_RECORDS.md)
 **Observed at:** `development` `c85c884a19e12da7a795912c54fbe4d9ad5224a5`
@@ -16,8 +16,8 @@ Implementation state: `INTEGRATED` (code on `development`), `PARTIAL`, `NOT_IMPL
 | Package | Implementation | Formal acceptance | References | Gap / open qualification |
 |---|---|---|---|---|
 | AHE-W0-01 | DOCUMENT | CLOSED (AHE-W0-SETTLEMENT-01, revision 1.3) | AHE-W0-IQ-01; F-AHE-01 waiver | Revision 2.0 not audited |
-| AHE-W0-02 | DOCUMENT | CLOSED | OD-AHE-02 | — |
-| AHE-W0-03 | DOCUMENT | CLOSED | W1 contract (archive A4) | — |
+| AHE-W0-02 | DOCUMENT | CLOSED | OD-AHE-02 | - |
+| AHE-W0-03 | DOCUMENT | CLOSED | W1 contract (archive A4) | - |
 | AHE-W1-01 | INTEGRATED, PENDING_QUALIFICATION | ACCEPTED (LAB) | W1-B01 commits; PR #815 | Mandatory before W1 closure; F-AHE-05, F-AHE-08 |
 | AHE-W1-02 | INTEGRATED, PENDING_QUALIFICATION | ACCEPTED (LAB) | PR #815 and corrective PRs | §3 residuals |
 | AHE-W1-03 | INTEGRATED, PENDING_QUALIFICATION (test-owned execution port) | ACCEPTED (LAB) | same | No qualified real root execution composition owned by Execution (R-11) |
@@ -81,7 +81,7 @@ Commits: W1-B01 `1a0b4500d`, `66af9c851`, `25886fb8f`, `02b5c837c`, `78de81efa`,
 
 | Operation | Reported result | Open |
 |---|---|---|
-| AHE-0001 | COMPLETE, qualification only; `cfe60e39d0c3b11e446fc471b95a9513bc8ccfd0`; 19 passed | — |
+| AHE-0001 | COMPLETE, qualification only; `cfe60e39d0c3b11e446fc471b95a9513bc8ccfd0`; 19 passed | - |
 | AHE-0002 | PARTIAL; `b29e56d2e70d047fe260bc3c4689b56d4a39d842`; 397 ADAS passed; wider module set 11 failed, 1051 passed, 7 skipped | Failures |
 | AHE-0003 | Specification only | No report |
 | AHE-0004 | PARTIAL (verifier PASS); `36b4b2f184f623f8b8d3a7dd1721bf9706525f2f`; 1573 passed, 7 skipped | CP01 pending; CP04 not met (merged before replay, PR #865); enterprise audit FAIL; certification pending |

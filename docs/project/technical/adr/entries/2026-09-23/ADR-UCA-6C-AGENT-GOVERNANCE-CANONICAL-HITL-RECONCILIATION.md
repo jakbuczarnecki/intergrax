@@ -11,7 +11,7 @@
 
 UCA-6C removed legacy **TIGAE** (tool-invocation governance approval evidence) and AW/UCA pre-derived approval scopes. The canonical tool path now relies on **RuntimeToolInvoker** governance ordering plus **Execution-owned** continuation (`ExecutionContinuationPort`, `SuspendedExecutionOperationStore`, `ContinuationAwareCatalogToolHost`).
 
-Independent audit at `3401d0074a825218f0202dc4c90e770fb9bb6af3` reported **PARTIAL PASS — ARCHITECTURAL DECISION REQUIRED**: **Agent Runtime Governance** can emit `ToolGovernanceApprovalRequiredError` for HIGH/CRITICAL tool invocations **before** declarative policy `REQUIRE_HITL` is evaluated, so the invocation never reaches the existing declarative HITL bridge. There is no typed, durable, execution-bound pause/re-entry for **Agent Governance authority** on the execution-bound catalog path.
+Independent audit at `3401d0074a825218f0202dc4c90e770fb9bb6af3` reported **PARTIAL PASS - ARCHITECTURAL DECISION REQUIRED**: **Agent Runtime Governance** can emit `ToolGovernanceApprovalRequiredError` for HIGH/CRITICAL tool invocations **before** declarative policy `REQUIRE_HITL` is evaluated, so the invocation never reaches the existing declarative HITL bridge. There is no typed, durable, execution-bound pause/re-entry for **Agent Governance authority** on the execution-bound catalog path.
 
 This ADR selects one canonical model. **No production implementation** in this change set (R6-R5 gates only).
 
@@ -28,7 +28,7 @@ Verified in `RuntimeToolInvoker._prepare_invocation` and `invoke` at `3401d0074a
 | 3 | **Agent Runtime Governance** (`_require_agent_runtime_governance` → `authorize_tool`) |
 | 4 | **Scope policy** (`_scope_policy.is_allowed`) |
 | 5 | **Sandbox isolation** (`require_sandbox_isolation` when `contract.requires_sandbox_isolation`) |
-| 6 | **Legacy MSE configuration gate** (`require_meaningful_side_effect_authorization` — fails closed when MSE port missing in production) |
+| 6 | **Legacy MSE configuration gate** (`require_meaningful_side_effect_authorization` - fails closed when MSE port missing in production) |
 | 7 | **Declarative policy** (`declarative_enforcer.evaluate_tool_invocation` → `DeclarativePolicyHitlRequiredError` on `REQUIRE_HITL`) |
 | 8 | **Canonical MSE** (`_require_canonical_meaningful_side_effect_authorization` → may raise `ToolGovernanceApprovalRequiredError` **with** `governed_continuation_request`) |
 | 9 | Input schema validation (after all governance gates above) |
@@ -67,7 +67,7 @@ On **execution-bound L3** (`ContinuationAwareCatalogToolHost`), only `Declarativ
 
 ### 3.2 Correlation on governance request today
 
-`build_tool_authorization_request` supplies typed **TaskId, RunId, AttemptId, ExecutionId** (when active execution context is bound). **Gap:** `approval_evidence_ref` is populated from **declarative** grant/`dhr_*` scope only — not from an Agent Governance grant. Policy providers treat any non-empty `approval_evidence_ref` as satisfied (`high_risk_approval_evidence_present`) without typed grant verification — **unsafe for production** once declarative grants could satisfy Agent Governance (must be fixed in R6-R5).
+`build_tool_authorization_request` supplies typed **TaskId, RunId, AttemptId, ExecutionId** (when active execution context is bound). **Gap:** `approval_evidence_ref` is populated from **declarative** grant/`dhr_*` scope only - not from an Agent Governance grant. Policy providers treat any non-empty `approval_evidence_ref` as satisfied (`high_risk_approval_evidence_present`) without typed grant verification - **unsafe for production** once declarative grants could satisfy Agent Governance (must be fixed in R6-R5).
 
 ## 4. Existing authorities
 
@@ -105,7 +105,7 @@ ToolGovernanceApprovalRequiredError (governed_continuation_request set)
   → Task WAITING_FOR_HUMAN + governed continuation pause projection
 ```
 
-Legal because MSE attaches **typed** `GovernedContinuationRequest` with side-effect scope correlation; grant consumption is via `GovernedContinuationApprovalGrant` on task state and `mse_hitl_effect_gate` — separate from declarative grants.
+Legal because MSE attaches **typed** `GovernedContinuationRequest` with side-effect scope correlation; grant consumption is via `GovernedContinuationApprovalGrant` on task state and `mse_hitl_effect_gate` - separate from declarative grants.
 
 ### 5.3 Legacy `ApprovalRequest` store
 
@@ -115,33 +115,33 @@ Legal because MSE attaches **typed** `GovernedContinuationRequest` with side-eff
 
 | Shortcut | Verdict |
 |----------|---------|
-| Restore TIGAE / AW pre-approval transport | **Rejected** — ARCH-R1 REMOVE |
+| Restore TIGAE / AW pre-approval transport | **Rejected** - ARCH-R1 REMOVE |
 | Worker / CodeCraft / UCA minting approval | **Rejected** |
 | Pre-derived `uca6c-scope:*` or dispatch-time scope | **Rejected** |
-| `except ToolGovernanceApprovalRequiredError` → declarative pending | **Rejected** — authority confusion |
-| Move declarative policy before Agent Governance | **Rejected** — does not remove first blocker; weakens ordering intent |
+| `except ToolGovernanceApprovalRequiredError` → declarative pending | **Rejected** - authority confusion |
+| Move declarative policy before Agent Governance | **Rejected** - does not remove first blocker; weakens ordering intent |
 | Generic `approval_evidence_ref` string without typed grant | **Rejected** |
-| Universal approval megacontract | **Rejected** — HARNESS-003 |
+| Universal approval megacontract | **Rejected** - HARNESS-003 |
 | Second continuation or suspended-work store | **Rejected** |
-| `DEFER_TO_HITL` without enforcement | **Rejected** — bypass risk |
-| Local `except` swallow in RuntimeToolInvoker | **Rejected** — EE host must materialize pause |
+| `DEFER_TO_HITL` without enforcement | **Rejected** - bypass risk |
+| Local `except` swallow in RuntimeToolInvoker | **Rejected** - EE host must materialize pause |
 | CodeCraft / Worker replay instead of suspended-work reentry | **Rejected** |
 
 ## 7. Options considered
 
-### Option A — Authority-specific governed continuation (Agent Governance)
+### Option A - Authority-specific governed continuation (Agent Governance)
 
 Agent Governance produces **typed** pending/grant + `GovernedContinuationRequest` with **Agent-specific** `operation_id` / correlation; EE L3 bridge mirrors declarative/MSE patterns.
 
 **Fits** HARNESS-003, ADR1/ADR2, security invariants. **Chosen** (with Option C envelope).
 
-### Option B — Map to declarative HITL
+### Option B - Map to declarative HITL
 
 Reuse `DeclarativeHitlPendingApproval` / `DeclarativeHitlApprovalGrant`.
 
 **Rejected:** `matched_rule_ids` and policy provenance are **declarative authority evidence**. They cannot legally authorize `HighRiskApprovalPolicyProvider`. `DeclarativeHitlApprovalGrant` must not satisfy Agent Governance (`approval_evidence_ref` rewiring required).
 
-### Option C — Common human continuation envelope
+### Option C - Common human continuation envelope
 
 Shared: `HumanRequest` projection, `ExecutionContinuationPort`, `SuspendedExecutionOperationStore`, `establish_canonical_hitl_pause`, execution identity.
 
@@ -149,11 +149,11 @@ Separate: authority pending/grant types and verification functions.
 
 **Accepted** as the integration shape; combines with Option A contracts.
 
-### Option D — Reorder governance (declarative before Agent Governance)
+### Option D - Reorder governance (declarative before Agent Governance)
 
 **Rejected:** Agent Governance remains the capability/risk gate for HIGH/CRITICAL; declarative HITL cannot subsume that authority. Policy HITL approval ≠ Agent Governance approval.
 
-### Option E — Agent Governance `DEFER_TO_HITL`
+### Option E - Agent Governance `DEFER_TO_HITL`
 
 **Rejected** unless a fail-closed deferral contract exists (none today). Default stance: bypass risk.
 
@@ -175,7 +175,7 @@ Agent Governance **evaluates** and **validates grants**; it does **not** own con
 | Tool path enforcement | `RuntimeToolInvoker` (signals only) |
 | Bridge / materialization | EE L3 orchestration (Nexus-internal, not public) |
 
-## 10. Contracts (define only — R6-R5 implementation)
+## 10. Contracts (define only - R6-R5 implementation)
 
 New **immutable, authority-specific** contracts:
 
@@ -188,9 +188,9 @@ New **immutable, authority-specific** contracts:
 Composition:
 
 - `compose_governed_continuation_from_agent_governance_pause(...)` → `GovernedContinuationRequest` with `ContinuationReason.SECURITY` (or enum extension `AGENT_RUNTIME_GOVERNANCE` in R6-R5) and `operation_id = agent_governance_invocation_scope_id`.
-- `GovernedContinuationCorrelation` carries authority via `reason` + typed pending id — **no** universal L2 bag on `ExecutionBoundCatalogToolInvokeRequest`.
+- `GovernedContinuationCorrelation` carries authority via `reason` + typed pending id - **no** universal L2 bag on `ExecutionBoundCatalogToolInvokeRequest`.
 
-`ToolAuthorizationRequest.approval_evidence_ref` **cannot** satisfy `REQUIRE_APPROVAL` alone (R1 §27.5 / §29). Use `VerifiedAgentGovernanceHumanApproval` from Agent Governance-owned verifier; typed grant on Task/runtime governance state — not declarative leakage.
+`ToolAuthorizationRequest.approval_evidence_ref` **cannot** satisfy `REQUIRE_APPROVAL` alone (R1 §27.5 / §29). Use `VerifiedAgentGovernanceHumanApproval` from Agent Governance-owned verifier; typed grant on Task/runtime governance state - not declarative leakage.
 
 ## 11. Persistence model
 
@@ -210,7 +210,7 @@ Minimum binding:
 - `TaskId`, `RunId`, `AttemptId`, `ExecutionId`
 - `tool_id`, `step_id`, `agent_id`, `tenant_id`
 - `idempotency_key`
-- `agent_governance_invocation_scope_id` (`agr_*`) — **do not** reuse `dhr_*` as Agent Governance evidence
+- `agent_governance_invocation_scope_id` (`agr_*`) - **do not** reuse `dhr_*` as Agent Governance evidence
 
 Grant verification must reject sibling invocations.
 
@@ -302,14 +302,14 @@ Assert: single continuation + suspended-work store; no declarative grant satisfi
 
 ---
 
-## Amendment R1 (UCA-6C-ADR3-R1) — Sequential pause lifecycle & typed grant verification
+## Amendment R1 (UCA-6C-ADR3-R1) - Sequential pause lifecycle & typed grant verification
 
 | Field | Value |
 |-------|-------|
 | **Amendment** | R1 |
 | **Date** | 2026-09-23 |
 | **Audited code baseline** | `350565a867fba05d7d1c858ec5660a2e3613d921` (store/reentry/L3/governance); prior ADR3 audit pin `c1dbe20367591691e0025ffb9245800352443f28` |
-| **Scope** | Architecture hardening only — **no** R6-R5 production implementation in this amendment |
+| **Scope** | Architecture hardening only - **no** R6-R5 production implementation in this amendment |
 
 R1 closes the two ADR3 gaps: (1) sequential authority pauses on one exact logical invocation while descriptor may be `CLAIMED` during reentry, and (2) typed Agent Governance grant verification so a bare `approval_evidence_ref` string is never security proof.
 
@@ -319,24 +319,24 @@ R1 closes the two ADR3 gaps: (1) sequential authority pauses on one exact logica
 
 | From | Operation | To | Notes |
 |------|-----------|-----|-------|
-| — | `prepare` | `PREPARED` | insert only |
+| - | `prepare` | `PREPARED` | insert only |
 | `PREPARED` | `block` | `BLOCKED` | CAS on revision; clears `claim_ownership` |
 | `BLOCKED` | `claim` | `CLAIMED` | fence starts at `1` |
-| `CLAIMED` | `claim` | — | `ALREADY_CLAIMED` |
+| `CLAIMED` | `claim` | - | `ALREADY_CLAIMED` |
 | `CLAIMED` | `reclaim` (expired lease) | `CLAIMED` | new owner; fence `N+1` |
 | `CLAIMED` | `mark_consumed` | `CONSUMED` | terminal success |
 | `BLOCKED` / `CLAIMED` | `abandon` | `ABANDONED` | terminal deny/cancel |
-| `CONSUMED` / `ABANDONED` | any | — | terminal |
+| `CONSUMED` / `ABANDONED` | any | - | terminal |
 
-**`CLAIMED → BLOCKED` does not exist today.** `block()` accepts only `PREPARED`. Sequential pauses therefore require a **new store transition** (R6-R5.3) — not reinterpretation of `block()` or `reclaim()`.
+**`CLAIMED → BLOCKED` does not exist today.** `block()` accepts only `PREPARED`. Sequential pauses therefore require a **new store transition** (R6-R5.3) - not reinterpretation of `block()` or `reclaim()`.
 
-**Reentry coordinator (`ExecutionSuspendedWorkReentryCoordinator.reenter_after_resume`):** requires continuation `RESUMED` → `load_active_for_continuation` → `claim` (`BLOCKED`→`CLAIMED`) → reconstruct → `catalog_host.invoke` → on success `mark_consumed`. On tool failure/exception, descriptor stays `CLAIMED` (no automatic `abandon`). There is **no** branch for a second human pause while `CLAIMED`; a nested `DeclarativePolicyHitlRequiredError` during invoke would attempt **new** `prepare()` + new `continuation_id` in L3 — **duplicate logical work risk** unless R1 model is implemented.
+**Reentry coordinator (`ExecutionSuspendedWorkReentryCoordinator.reenter_after_resume`):** requires continuation `RESUMED` → `load_active_for_continuation` → `claim` (`BLOCKED`→`CLAIMED`) → reconstruct → `catalog_host.invoke` → on success `mark_consumed`. On tool failure/exception, descriptor stays `CLAIMED` (no automatic `abandon`). There is **no** branch for a second human pause while `CLAIMED`; a nested `DeclarativePolicyHitlRequiredError` during invoke would attempt **new** `prepare()` + new `continuation_id` in L3 - **duplicate logical work risk** unless R1 model is implemented.
 
 **L3 host (`ContinuationAwareCatalogToolHost._materialize_pause`):** always `mint_suspended_operation_id()`, `prepare(PREPARED)`, new `continuation_id` from governed request, then `block`. It does **not** consult an existing reentry descriptor. During reentry this is the gap R1 addresses.
 
 **Continuation (`ExecutionContinuationPort` / `execution_continuation.py`):** one record is **one episode**. `RESUMED` is terminal (`advance_continuation_lifecycle` rejects further commands). `execution_continuation_lifecycle_permits_successor_episode()` is true only for terminal states (including `RESUMED`). Sequential human pauses therefore use **successive continuation instances** (new `continuation_id` per pause generation), not one immortal continuation record.
 
-**Agent Governance today:** `HighRiskApprovalPolicyProvider` / `FinancialApprovalPolicyProvider` treat non-empty `approval_evidence_ref` as `ALLOW` (`high_risk_approval_evidence_present`). `build_tool_authorization_request` sets `approval_evidence_ref` from **declarative** grant/scope only. `AgentRuntimeApprovalBoundary` + `InMemoryApprovalStore` are legacy parallel approval IDs — **not** execution-bound typed grants; R6-R5 migrates to Task governance + verifier (deprecate string-only path).
+**Agent Governance today:** `HighRiskApprovalPolicyProvider` / `FinancialApprovalPolicyProvider` treat non-empty `approval_evidence_ref` as `ALLOW` (`high_risk_approval_evidence_present`). `build_tool_authorization_request` sets `approval_evidence_ref` from **declarative** grant/scope only. `AgentRuntimeApprovalBoundary` + `InMemoryApprovalStore` are legacy parallel approval IDs - **not** execution-bound typed grants; R6-R5 migrates to Task governance + verifier (deprecate string-only path).
 
 ## 23. Sequential authority pause lifecycle
 
@@ -351,13 +351,13 @@ ACTIVE_LOGICAL_WORK_COUNT = 1
 
 At most one descriptor (`suspended_operation_id`) per logical invocation; at most one materialization in `{BLOCKED, CLAIMED}` at any time (`load_active_for_continuation` already fails closed if >1 per continuation_id).
 
-### 23.1 Chosen model: Option C — one logical operation + pause generations
+### 23.1 Chosen model: Option C - one logical operation + pause generations
 
 | Model | Verdict |
 |-------|---------|
-| **A — same descriptor, re-block (`CLAIMED→BLOCKED`)** | **Selected mechanism** — requires new `authority_reblock` store API (not `block()` on `PREPARED`) |
-| **B — new descriptor per authority pause** | **Rejected** — violates single logical work item; sibling descriptor races |
-| **C — logical operation + `pause_generation`** | **Selected identity model** — one `suspended_operation_id`, monotonic `pause_generation`, payload unchanged |
+| **A - same descriptor, re-block (`CLAIMED→BLOCKED`)** | **Selected mechanism** - requires new `authority_reblock` store API (not `block()` on `PREPARED`) |
+| **B - new descriptor per authority pause** | **Rejected** - violates single logical work item; sibling descriptor races |
+| **C - logical operation + `pause_generation`** | **Selected identity model** - one `suspended_operation_id`, monotonic `pause_generation`, payload unchanged |
 
 Implementation shape (R6-R5.3):
 
@@ -372,11 +372,11 @@ CLAIMED(owner=A, fence=F)
   → BLOCKED(claim_ownership=None, pause_generation+=1, continuation_id=K+1, invocation_scope_id=new authority scope)
 ```
 
-- **Who releases claim:** the **Execution-owned** pause materialization path (L3 bridge / coordinator hook) that handles the typed pause signal — not Worker, not reclaim-for-lease.
+- **Who releases claim:** the **Execution-owned** pause materialization path (L3 bridge / coordinator hook) that handles the typed pause signal - not Worker, not reclaim-for-lease.
 - **Ownership after reblock:** `None` (must re-`claim` on next resume).
 - **Revision:** `materialization_revision += 1` on every successful mutation (same as today).
 - **Fence:** invalidated on reblock; next `claim` mints **new lease** with `fence = 1` for the new generation (do not continue fence `F` across generations).
-- **`reclaim`:** remains **only** for expired `CLAIMED` lease recovery on **same** generation — **not** for authority pause.
+- **`reclaim`:** remains **only** for expired `CLAIMED` lease recovery on **same** generation - **not** for authority pause.
 
 ### 23.2 Stale host (generation change)
 
@@ -404,7 +404,7 @@ When `catalog_host.invoke` raises typed pause while descriptor is `CLAIMED`:
 2. Coordinator invokes EE pause materialization for the **new** authority (updates same descriptor via `authority_reblock_from_claimed` + new continuation episode).
 3. Returns disposition `PAUSED_FOR_AUTHORITY` (new enum in R6-R5) instead of `FAILED` where appropriate.
 
-Today: **not implemented** — documented gap driving R6-R5.3/R6-R5.6.
+Today: **not implemented** - documented gap driving R6-R5.3/R6-R5.6.
 
 ## 24. Logical invocation vs pause generation model
 
@@ -413,7 +413,7 @@ Today: **not implemented** — documented gap driving R6-R5.3/R6-R5.6.
 | **Logical invocation** | One `ToolExecutionRequest` admitted under one four-ID Execution | Fixed for entire flow |
 | **Logical invocation fingerprint** | Digest over four-ID, tool_id, step_id, agent_id, tenant_id, idempotency_key, canonical payload digest | Fixed |
 | **Suspended operation identity** | `suspended_operation_id` (durable key) | One per logical invocation |
-| **Pause generation** | `G` — increments on each distinct authority human pause | Monotonic |
+| **Pause generation** | `G` - increments on each distinct authority human pause | Monotonic |
 | **Authority scope** | `agr_*`, `dhr_*`, MSE governed correlation | One active pending per generation |
 | **Continuation instance** | `continuation_id` per episode | **New** `continuation_id` each generation |
 | **Materialization state** | PREPARED/BLOCKED/CLAIMED/… | One active BLOCKED/CLAIMED row per descriptor |
@@ -424,11 +424,11 @@ Authority pause generation **does not** change logical invocation fingerprint or
 
 | Event | `materialization_revision` | `pause_generation` | `claim_ownership` | `fence` |
 |-------|---------------------------|-------------------|-------------------|---------|
-| Initial `prepare`+`block` (gen 1) | 0→1 block | 1 | None | — |
+| Initial `prepare`+`block` (gen 1) | 0→1 block | 1 | None | - |
 | Resume `claim` | +1 | 1 | owner, lease | 1 |
-| Reblock for gen 2 pause | +1 | 2 | None | — |
+| Reblock for gen 2 pause | +1 | 2 | None | - |
 | Resume gen 2 `claim` | +1 | 2 | owner, lease | 1 (reset) |
-| `mark_consumed` (final success) | +1 | final | None | — |
+| `mark_consumed` (final success) | +1 | final | None | - |
 
 CAS: every mutator requires `expected_materialization_revision` matching loaded snapshot.
 
@@ -444,7 +444,7 @@ CAS: every mutator requires `expected_materialization_revision` matching loaded 
 
 ### 27.1 Owner
 
-**Agent Runtime Governance** owns `AgentGovernanceGrantVerifier` (name normative; implementation R6-R5.2) — not policy providers individually, not Worker/UCA/CodeCraft, not Nexus generic code.
+**Agent Runtime Governance** owns `AgentGovernanceGrantVerifier` (name normative; implementation R6-R5.2) - not policy providers individually, not Worker/UCA/CodeCraft, not Nexus generic code.
 
 ### 27.2 Pipeline order (target)
 
@@ -491,7 +491,7 @@ Expired / already consumed / wrong scope / sibling step → fail closed, require
 
 Policy drift: fresh evaluation mandatory; digest mismatch on pending → grant invalid, new approval required (enterprise default).
 
-## 29. `approval_evidence_ref` — final rule (R1)
+## 29. `approval_evidence_ref` - final rule (R1)
 
 See §27.5. Implementers **must not** implement `if approval_evidence_ref: ALLOW` in Agent Governance policy providers after R6-R5.2.
 
@@ -541,34 +541,34 @@ one logical invocation · one active suspended operation · one current pause ge
 | Fail closed | PASS |
 | Restart / multi-host | PASS (specified) |
 | Cross-authority isolated | PASS |
-| Frozen core unchanged | PASS — **no** TaskId/RunId/AttemptId/ExecutionId/continuation port lifecycle change; **additive** store transition only |
+| Frozen core unchanged | PASS - **no** TaskId/RunId/AttemptId/ExecutionId/continuation port lifecycle change; **additive** store transition only |
 
-## 33. Worked example — Agent → Declarative → MSE → backend
+## 33. Worked example - Agent → Declarative → MSE → backend
 
 | Gen | Authority | Materialization | Rev | Owner | Fence | Continuation |
 |-----|-----------|-----------------|-----|-------|-------|--------------|
-| 1 | Agent Governance | BLOCKED | 1 | — | — | `cont-agr-1` |
+| 1 | Agent Governance | BLOCKED | 1 | - | - | `cont-agr-1` |
 | 1 | (resume) | CLAIMED | 2 | host-1 | 1 | `cont-agr-1` |
-| — | reblock | BLOCKED | 3 | — | — | `cont-dhr-2` |
-| 2 | Declarative | (same) | 3 | — | — | `cont-dhr-2` |
+| - | reblock | BLOCKED | 3 | - | - | `cont-dhr-2` |
+| 2 | Declarative | (same) | 3 | - | - | `cont-dhr-2` |
 | 2 | (resume) | CLAIMED | 4 | host-2 | 1 | `cont-dhr-2` |
-| — | reblock | BLOCKED | 5 | — | — | `cont-mse-3` |
-| 3 | MSE | (same) | 5 | — | — | `cont-mse-3` |
+| - | reblock | BLOCKED | 5 | - | - | `cont-mse-3` |
+| 3 | MSE | (same) | 5 | - | - | `cont-mse-3` |
 | 3 | (resume) | CLAIMED | 6 | host-2 | 1 | `cont-mse-3` |
-| — | backend OK | CONSUMED | 7 | — | — | `cont-mse-3` terminal |
+| - | backend OK | CONSUMED | 7 | - | - | `cont-mse-3` terminal |
 
 (Single `suspended_operation_id` throughout; `pause_generation` 1→2→3.)
 
 ---
 
 *End of Amendment R1.*
-## Amendment R2 (UCA-6C-ADR3-R2) — Grant recovery semantics & reblock fencing freeze
+## Amendment R2 (UCA-6C-ADR3-R2) - Grant recovery semantics & reblock fencing freeze
 
 | Field | Value |
 |-------|-------|
 | **Amendment** | R2 |
 | **Date** | 2026-09-23 |
-| **Scope** | Architecture freeze only — **no** R6-R5 production implementation in this amendment |
+| **Scope** | Architecture freeze only - **no** R6-R5 production implementation in this amendment |
 | **Supersedes (partial)** | R1 §27.2 integration fork; R1 §28 consumption wording; R1 §31 gate numbering |
 
 R2 closes the four remaining ADR3 gaps: (1) crash after Agent Governance ALLOW with grant already applied, (2) normative `authority_reblock_from_claimed` owner + fence + generation contract, (3) single verified-grant integration model, (4) exactly one canonical source-of-truth for Agent Governance pending/grant.
@@ -598,7 +598,7 @@ Names may map to repo enums in R6-R5; semantic partition above is frozen.
 - four-ID (`TaskId`, `RunId`, `AttemptId`, `ExecutionId` when bound)
 - `grant_id` + pending generation / policy provenance digest at approval time
 
-Reservation is **durable**, **multi-host exclusive**, **restart-visible** — not process-local. Reuse **`LeaseOwnership` field shape** (`owner_id`, `lease_expires_at`, `fence`) on the grant lifecycle sub-record for reservation/reclaim only; **do not** reuse suspended-operation `claim_ownership` state.
+Reservation is **durable**, **multi-host exclusive**, **restart-visible** - not process-local. Reuse **`LeaseOwnership` field shape** (`owner_id`, `lease_expires_at`, `fence`) on the grant lifecycle sub-record for reservation/reclaim only; **do not** reuse suspended-operation `claim_ownership` state.
 
 #### Application (APPLIED)
 
@@ -638,7 +638,7 @@ Host A: AVAILABLE → reserve(grant_id, expected_lifecycle_revision, linkage…)
 Host B: simultaneous reserve → CONFLICT / STALE (fail closed)
 ```
 
-**Host crash while RESERVED:** reservation carries `lease_expires_at`; after expiry, **reclaim** path (same pattern as suspended-operation `reclaim`, on **grant lifecycle** only) returns grant to **AVAILABLE** with monotonic reservation `fence` increment — never permanent lock. In-flight host with valid lease retains exclusive reserve.
+**Host crash while RESERVED:** reservation carries `lease_expires_at`; after expiry, **reclaim** path (same pattern as suspended-operation `reclaim`, on **grant lifecycle** only) returns grant to **AVAILABLE** with monotonic reservation `fence` increment - never permanent lock. In-flight host with valid lease retains exclusive reserve.
 
 #### Terminal grant
 
@@ -654,10 +654,10 @@ Grant becomes **TERMINAL** when any of:
 
 | Crash point | Grant state | Backend / effect | Same logical invocation may resume? | Sibling may use grant? | Human reapproval? | Effect idempotency role |
 |-------------|-------------|------------------|-------------------------------------|------------------------|-------------------|-------------------------|
-| Before verify | AVAILABLE | not started | Yes — verify/reserve | No | No | none |
-| After verify / reserve | RESERVED | not started | Yes — continue governance | No | No | none |
-| After fresh ALLOW (APPLIED), before idempotency claim | APPLIED | not started | **Yes** — recovery per §R2.1 | No | No if linkage+policy valid | none yet |
-| After idempotency claim, before backend start | APPLIED | claim held | Yes — same attempt path | No | No if linkage+policy valid | claim prevents duplicate effect |
+| Before verify | AVAILABLE | not started | Yes - verify/reserve | No | No | none |
+| After verify / reserve | RESERVED | not started | Yes - continue governance | No | No | none |
+| After fresh ALLOW (APPLIED), before idempotency claim | APPLIED | not started | **Yes** - recovery per §R2.1 | No | No if linkage+policy valid | none yet |
+| After idempotency claim, before backend start | APPLIED | claim held | Yes - same attempt path | No | No if linkage+policy valid | claim prevents duplicate effect |
 | After backend started | APPLIED or TERMINAL | uncertain | Resume only via fenced claim + idempotency rules | No | No if linkage+policy valid | dedupe / replay |
 | After backend success, before descriptor CONSUMED | APPLIED → terminalize | completed | Complete descriptor terminalization | No | No | replay returns prior effect |
 | After descriptor CONSUMED | TERMINAL | completed | N/A (invocation complete) | No | N/A | replay only |
@@ -672,12 +672,12 @@ Grant becomes **TERMINAL** when any of:
 | Crash after ALLOW before idempotency | APPLIED | CLAIMED (current gen) | current gen | none |
 | Crash after idempotency before effect | APPLIED | CLAIMED | current gen | none / claimed |
 | Crash after effect | TERMINAL path | toward CONSUMED | current gen | replay via idempotency |
-| Sibling invocation | reject | unchanged | — | none |
+| Sibling invocation | reject | unchanged | - | none |
 | Policy drift | re-evaluate; maybe TERMINAL + new pending | per R1 reblock rules | maybe new pause | none until allowed |
 
 ### R2.4 Canonical grant source-of-truth (frozen)
 
-**Decision: Option A — Task Governance persistence is the single canonical store** for Agent Governance pending and grant authority records.
+**Decision: Option A - Task Governance persistence is the single canonical store** for Agent Governance pending and grant authority records.
 
 Evidence (code at session HEAD): `TaskGovernanceState` already hosts authority-specific declarative pending/grant (`declarative_hitl_pending`, `declarative_hitl_grant`); durable task checkpoints expose **`checkpoint_revision` CAS** (`StaleCheckpointWriteError` in `SQLiteTaskCheckpointStore`). No separate parallel full-grant store may duplicate authority.
 
@@ -686,16 +686,16 @@ Evidence (code at session HEAD): `TaskGovernanceState` already hosts authority-s
 | `TaskGovernanceState.agent_governance_hitl_pending` (R6-R5) | **Canonical pending** |
 | `TaskGovernanceState.agent_governance_human_approval_grant` + embedded lifecycle revision (R6-R5) | **Canonical grant + AVAILABLE/RESERVED/APPLIED/TERMINAL** |
 | `TaskCheckpointPersistence` + `expected_checkpoint_revision` | **CAS / multi-host task write serialization** for reserve/apply/terminalize |
-| `HumanRequest` / runtime pause projections | **Projection only** — never proof of approval |
-| `ToolAuthorizationRequest.approval_evidence_ref` | **Audit/correlation only** — see R2.6 |
+| `HumanRequest` / runtime pause projections | **Projection only** - never proof of approval |
+| `ToolAuthorizationRequest.approval_evidence_ref` | **Audit/correlation only** - see R2.6 |
 
 **Forbidden:** full grant in Task governance **and** independent `AgentGrantStore` both acting as authority (`ONE_CANONICAL_AGENT_GRANT_STORE`).
 
-R6-R5.2 implements **`AgentGovernanceGrantLifecyclePort`** (pluginable API) whose **default adapter** mutates canonical Task governance fields through checkpoint CAS — not a second source-of-truth.
+R6-R5.2 implements **`AgentGovernanceGrantLifecyclePort`** (pluginable API) whose **default adapter** mutates canonical Task governance fields through checkpoint CAS - not a second source-of-truth.
 
 Pending canonical location mirrors grant: **`agent_governance_hitl_pending` on TaskGovernanceState**; HumanRequest is not authority.
 
-### R2.5 Verified-grant integration (single model — Option A closed)
+### R2.5 Verified-grant integration (single model - Option A closed)
 
 R1 §27.2 **Option B is rejected.** Pipeline pre-mark without typed context is forbidden.
 
@@ -713,7 +713,7 @@ AgentGovernanceHumanApprovalGrant (canonical on Task governance)
 Rules:
 
 - `VerifiedAgentGovernanceHumanApproval` **cannot** be constructed by Worker, UCA, CodeCraft, or generic Nexus code.
-- Providers **must** use `verified_agent_governance_human_approval` (or repo-equivalent typed field) — **not** `approval_evidence_ref`, generic dict, or metadata bags.
+- Providers **must** use `verified_agent_governance_human_approval` (or repo-equivalent typed field) - **not** `approval_evidence_ref`, generic dict, or metadata bags.
 - External plugin providers may inspect verified context **without** grant store or verifier imports.
 
 Post R6-R5, **forbidden:**
@@ -735,14 +735,14 @@ Migrate existing `HighRiskApprovalPolicyProvider` / `FinancialApprovalPolicyProv
 ### R2.6 `approval_evidence_ref` (final)
 
 ```text
-AUDIT / CORRELATION METADATA ONLY — NOT SECURITY EVIDENCE
+AUDIT / CORRELATION METADATA ONLY - NOT SECURITY EVIDENCE
 ```
 
 Remove declarative grant leakage into Agent `build_tool_authorization_request` during R6-R5.
 
 ### R2.7 `authority_reblock_from_claimed` fencing contract
 
-New store API (R6-R5.3) — name frozen: **`authority_reblock_from_claimed`**.
+New store API (R6-R5.3) - name frozen: **`authority_reblock_from_claimed`**.
 
 #### Forbidden
 
@@ -799,7 +799,7 @@ Within a generation, `fence` is monotonic for reclaim on **CLAIMED**. On reblock
 
 #### `reclaim()` remains distinct
 
-`reclaim()` — expired **CLAIMED** → **CLAIMED** with new owner/fence on **same** generation — **must not** implement authority pause or reblock.
+`reclaim()` - expired **CLAIMED** → **CLAIMED** with new owner/fence on **same** generation - **must not** implement authority pause or reblock.
 
 #### Stale host after reblock
 
@@ -818,7 +818,7 @@ Coordinator must hold valid **current-generation** `ClaimAuthority` before backe
 | Wrong fence | NO |
 | Stale revision | NO |
 | Stale generation | NO |
-| Expired claim reclaimed by new host | Only **new** owner on same generation via `reclaim` — not reblock |
+| Expired claim reclaimed by new host | Only **new** owner on same generation via `reclaim` - not reblock |
 | Terminal descriptor (CONSUMED / ABANDONED) | NO |
 
 ### R2.9 Sequential authority & cross-authority isolation
@@ -866,17 +866,17 @@ Continuation lifecycle mechanisms = 1
 | # | Check | R2 |
 |---|-------|-----|
 | 1 | One owner per concern | PASS |
-| 2 | One source-of-truth | PASS — Task governance + checkpoint CAS |
+| 2 | One source-of-truth | PASS - Task governance + checkpoint CAS |
 | 3 | Typed contract | PASS |
-| 4 | CAS/fencing | PASS — grant lifecycle + `ClaimAuthority` |
-| 5 | Restart-safe | PASS — crash matrices |
-| 6 | Multi-host-safe | PASS — reserve/reclaim + suspended claim |
+| 4 | CAS/fencing | PASS - grant lifecycle + `ClaimAuthority` |
+| 5 | Restart-safe | PASS - crash matrices |
+| 6 | Multi-host-safe | PASS - reserve/reclaim + suspended claim |
 | 7 | Same logical invocation recoverable | PASS |
 | 8 | Sibling blocked | PASS |
 | 9 | Cross-authority isolation | PASS |
-| 10 | No new lifecycle | PASS — additive fields/APIs only |
+| 10 | No new lifecycle | PASS - additive fields/APIs only |
 | 11 | No raw string authority | PASS |
-| 12 | No effect-idempotency abuse | PASS — separation frozen |
+| 12 | No effect-idempotency abuse | PASS - separation frozen |
 
 ---
 

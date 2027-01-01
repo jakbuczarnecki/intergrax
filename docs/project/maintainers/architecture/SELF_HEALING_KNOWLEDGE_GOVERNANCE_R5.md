@@ -1,6 +1,6 @@
 # Self-Healing Knowledge Governance and Audit Evolution (R5.6)
 
-**Status:** Foundation (R5.6) — audit and control metadata for derived strategy knowledge; **no execution authority**.
+**Status:** Foundation (R5.6) - audit and control metadata for derived strategy knowledge; **no execution authority**.
 
 ## Why governance is needed
 
@@ -68,11 +68,11 @@ StrategyKnowledgeGovernanceService
         └── StrategyKnowledgeIntegrityValidator (optional) → BasicStrategyKnowledgeIntegrityValidator
 ```
 
-Future policy examples (contracts only today): Strict, EnterpriseApproval, RiskBased — all via `StrategyKnowledgeGovernancePolicy` without domain vendor imports.
+Future policy examples (contracts only today): Strict, EnterpriseApproval, RiskBased - all via `StrategyKnowledgeGovernancePolicy` without domain vendor imports.
 
 ## Integration
 
-`StrategyKnowledgeEvolutionService` accepts optional `knowledge_governance`. When set, after `append_revision` the service records audit metadata only — it does **not** invoke orchestrator, lifecycle, or selectors.
+`StrategyKnowledgeEvolutionService` accepts optional `knowledge_governance`. When set, after `append_revision` the service records audit metadata only - it does **not** invoke orchestrator, lifecycle, or selectors.
 
 ## Related docs
 

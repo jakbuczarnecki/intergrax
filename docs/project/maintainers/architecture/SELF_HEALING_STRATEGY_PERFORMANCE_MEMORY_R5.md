@@ -1,6 +1,6 @@
 # Self-Healing Strategy Performance Memory (R5.1)
 
-**Status:** Foundation (R5.1) — append-only factual history.
+**Status:** Foundation (R5.1) - append-only factual history.
 
 ## Purpose
 
@@ -35,4 +35,4 @@ Callers compose the recorder **after** lifecycle completion; the lifecycle engin
 
 ## Future R5 extension
 
-Later steps may project aggregates, similarity features, or adaptive inputs from stored experiences — always via new consumers of `StrategyPerformanceMemoryRepository`, not by extending experience records with decision fields.
+Later steps may project aggregates, similarity features, or adaptive inputs from stored experiences - always via new consumers of `StrategyPerformanceMemoryRepository`, not by extending experience records with decision fields.

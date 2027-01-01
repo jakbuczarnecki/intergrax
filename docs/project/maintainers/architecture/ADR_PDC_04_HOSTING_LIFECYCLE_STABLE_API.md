@@ -1,4 +1,4 @@
-# ADR-PDC-04 — Hosting lifecycle qualification, metrics and stable public API
+# ADR-PDC-04 - Hosting lifecycle qualification, metrics and stable public API
 
 | Field | Value |
 | --- | --- |
@@ -6,7 +6,7 @@
 | **Status** | **Accepted** (OD-PDC-ADR-01, 2026-11-12) |
 | **Campaign** | PDC-X P3 (T-IGX-036-D) |
 | **Domain** | PDC-D4 Host Runtime |
-| **Requirements** | PDC-D4-R003..R007, PDC-D4-R009, PDC-D4-R010, PDC-D4-R014 (APP-HOST-3D, 5D, 5E, 9F) — see [`PDC_DOMAIN_REQUIREMENTS_MATRIX.md`](../qualification/platform_domain_completeness/PDC_DOMAIN_REQUIREMENTS_MATRIX.md) |
+| **Requirements** | PDC-D4-R003..R007, PDC-D4-R009, PDC-D4-R010, PDC-D4-R014 (APP-HOST-3D, 5D, 5E, 9F) - see [`PDC_DOMAIN_REQUIREMENTS_MATRIX.md`](../qualification/platform_domain_completeness/PDC_DOMAIN_REQUIREMENTS_MATRIX.md) |
 | **FRZ** | FRZ-REL-04, FRZ-REL-10, FRZ-OBS-01, FRZ-OBS-05, FRZ-REC-01, FRZ-REC-02, FRZ-CTR-04, FRZ-DOC-05 |
 
 ## Context

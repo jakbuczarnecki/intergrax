@@ -1,4 +1,4 @@
-# Central Diagnostic Engine — Predictive Statistical Forecasting (R3)
+# Central Diagnostic Engine - Predictive Statistical Forecasting (R3)
 
 **Task:** `DIAGNOSTIC-ENGINE-PREDICTIVE-INCIDENT-INTELLIGENCE-R3-STATISTICAL-FORECASTING`
 
@@ -10,7 +10,7 @@
 
 ## 1. Executive model
 
-R3 adds **deterministic statistical forecasting** on top of R1 bounded risk signals and R2 historical quality. The predictive layer remains a **consumer** of diagnostic evidence — never a second diagnostic engine.
+R3 adds **deterministic statistical forecasting** on top of R1 bounded risk signals and R2 historical quality. The predictive layer remains a **consumer** of diagnostic evidence - never a second diagnostic engine.
 
 ```text
 Evidence
@@ -38,8 +38,8 @@ Forbidden (R3): `PredictiveEngine` as diagnostic authority, `ForecastProblemStor
 | `intergrax.runtime.diagnostics` | Problem truth, diagnostic truth, failure interpretation |
 | Prediction Engine (R1) | Orchestration, audit envelope |
 | Statistical Forecast Engine (R3) | Trend / anomaly / bounded forward risk |
-| Prediction History (R2) | Outcomes, analyzer precision — **not** incidents |
-| ML (R4+) | Probability models — **out of R3 scope** |
+| Prediction History (R2) | Outcomes, analyzer precision - **not** incidents |
+| ML (R4+) | Probability models - **out of R3 scope** |
 
 ---
 
@@ -156,7 +156,7 @@ Engine-level time budget: `DEFAULT_FORECAST_TIME_BUDGET_MS` (500ms). Analyzers m
 
 ## 11. Known limitations
 
-- Rule-based / statistical only — no ML, embeddings, or LLM prediction in R3.
+- Rule-based / statistical only - no ML, embeddings, or LLM prediction in R3.
 - Feature extraction depends on metric names (`latency_ms`, `retry_per_execution`, `memory_utilization_pct`, `failure_count`).
 - Investigation context builder may supply sparse execution metrics until enriched upstream.
 - Relative latency growth requires ≥2 samples; flat series produce no signal (false-positive control).

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | **Accepted** — W5-A freezes local bounded transport contracts; distributed broker **not** implemented |
+| **Status** | **Accepted** - W5-A freezes local bounded transport contracts; distributed broker **not** implemented |
 | **Date** | 2026-09-11 |
 | **Baseline** | W5-A on `development` (`9a532d778538c212c8cf36d31c8eea49d9e2e5fa`) |
 | **Related** | [`ENTERPRISE_EXECUTION_SCALE_RESILIENCE_W5_A_OBSERVABILITY_BACKPRESSURE_INVENTORY.md`](../qualification/ENTERPRISE_EXECUTION_SCALE_RESILIENCE_W5_A_OBSERVABILITY_BACKPRESSURE_INVENTORY.md) · NPSC-5F evidence plane · W1–W4 execution isolation |
@@ -27,7 +27,7 @@ Durable truth remains in existing stores (checkpoint, lineage, finalization, man
 | Critical saturation | Fail-closed (`CriticalEventDeliveryError`) |
 | Important saturation | Bounded wait → `DEFERRED` |
 | Best effort saturation | `DROPPED` |
-| Shutdown | `close()` sends sentinel; worker joins — no orphan drain thread |
+| Shutdown | `close()` sends sentinel; worker joins - no orphan drain thread |
 
 **Non-goals (W5-A):** wiring every bus producer through `BoundedEventSink`; OpenTelemetry/Kafka adapters.
 

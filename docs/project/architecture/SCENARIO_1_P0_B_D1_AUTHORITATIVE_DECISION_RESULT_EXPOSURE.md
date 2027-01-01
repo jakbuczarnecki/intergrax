@@ -3,11 +3,11 @@
 Intergrax is source-available under the Intergrax Evaluation and Collaboration License 1.0.
 -->
 
-# SCENARIO-1-P0-B-D1 — Authoritative Decision Result Exposure
+# SCENARIO-1-P0-B-D1 - Authoritative Decision Result Exposure
 
 **Task:** SCENARIO-1-P0-B-D1  
-**Status:** Architecture design — D1-R2 effective-attempt semantics (implementation not in scope)  
-**Qualification driver:** Scenario #1 — AI incident investigation (`ai_incident_investigation`)  
+**Status:** Architecture design - D1-R2 effective-attempt semantics (implementation not in scope)  
+**Qualification driver:** Scenario #1 - AI incident investigation (`ai_incident_investigation`)  
 **Branch target:** `development`  
 **Blocks:** P0-B-R1 (Authoritative Result Boundary Cleanup)
 
@@ -33,7 +33,7 @@ Intergrax is source-available under the Intergrax Evaluation and Collaboration L
 
 **Gap:** After `DecisionFlowGate.evaluate`, the platform retains full `DecisionFlowResult[T]` only inside the graph validation phase. The only propagated signal is a boolean-ish `ValidationResult` derived via `decision_flow_result_to_validation_result`. Applications receive `TaskResult` / `ScenarioRuntimeExecutionResult` without any typed authoritative Decision outcome.
 
-**Recommendation:** Introduce a **minimal public contracts-layer envelope** — `AuthoritativeDecisionExposure[T]` — as a **discriminated union** over existing authoritative record types, plus an explicit **unevaluated** variant. Map once from `DecisionFlowResult` in the Decision runtime adapter layer. Propagate through **dual channels** on graph phase outcome and **optional composition** on `TaskResult`. `ScenarioRuntimeExecutionResult` remains a thin adapter over `TaskResult` (no second source of truth).
+**Recommendation:** Introduce a **minimal public contracts-layer envelope** - `AuthoritativeDecisionExposure[T]` - as a **discriminated union** over existing authoritative record types, plus an explicit **unevaluated** variant. Map once from `DecisionFlowResult` in the Decision runtime adapter layer. Propagate through **dual channels** on graph phase outcome and **optional composition** on `TaskResult`. `ScenarioRuntimeExecutionResult` remains a thin adapter over `TaskResult` (no second source of truth).
 
 **Rejected:** Exposing full `DecisionFlowResult` at the application boundary (Option A). Extending `ValidationResult` with acceptance fields.
 
@@ -41,7 +41,7 @@ Intergrax is source-available under the Intergrax Evaluation and Collaboration L
 
 ## 2. Scenario business driver
 
-Scenario #1 requires the platform to support an investigation that may conclude with **business UNRESOLVED** inside an **authoritatively accepted** decision — without the application inferring acceptance from `TaskState.COMPLETED`, trace replay, or agent payload heuristics alone.
+Scenario #1 requires the platform to support an investigation that may conclude with **business UNRESOLVED** inside an **authoritatively accepted** decision - without the application inferring acceptance from `TaskState.COMPLETED`, trace replay, or agent payload heuristics alone.
 
 Today, `platform_proofs/scenarios/ai_incident_investigation` still projects domain conclusions from `task_result.execution_result` (see `scenario.py`), which violates P0-B single-authority intent and blocks P0-B-R1 cleanup.
 
@@ -74,9 +74,9 @@ All acceptance semantics are **lost** for downstream consumers.
 
 ### 3.3 Application envelope
 
-`ScenarioRuntimeExecutionResult` (`scenario_runtime_baseline.py`) contains `task_result`, ids, and deferred trace finalize — **no** decision authority fields.
+`ScenarioRuntimeExecutionResult` (`scenario_runtime_baseline.py`) contains `task_result`, ids, and deferred trace finalize - **no** decision authority fields.
 
-`TaskResult` (`task.py`) exposes `state`, `execution_result`, `summary`, `metadata` — **no** authoritative decision slot.
+`TaskResult` (`task.py`) exposes `state`, `execution_result`, `summary`, `metadata` - **no** authoritative decision slot.
 
 ---
 
@@ -112,7 +112,7 @@ Application domain projection (today: execution_result payload inference)
 
 | Step | What survives | What is lost |
 | --- | --- | --- |
-| After `evaluate` | Full `DecisionFlowResult` | — |
+| After `evaluate` | Full `DecisionFlowResult` | - |
 | `decision_flow_result_to_validation_result` | `valid` + error string | `AuthoritativeAcceptedDecision`, `AuthoritativeResolutionRecord`, `decision_id`, version/lineage, artifact, scope, governance disposition |
 | `GraphPhaseOutcome` | `final_validation` only | Entire decision flow result |
 | `TaskResult` | Task execution state | Any decision authority |
@@ -171,7 +171,7 @@ Application domain projection (today: execution_result payload inference)
 
 ---
 
-## 9. Option A — Expose `DecisionFlowResult[T]`
+## 9. Option A - Expose `DecisionFlowResult[T]`
 
 **Shape:** `TaskResult.decision_flow_result: DecisionFlowResult[T]` or on `ScenarioRuntimeExecutionResult`.
 
@@ -188,7 +188,7 @@ Application domain projection (today: execution_result payload inference)
 
 ---
 
-## 10. Option B — Public authoritative outcome envelope
+## 10. Option B - Public authoritative outcome envelope
 
 **Shape:** New contracts type `AuthoritativeDecisionExposure[T]` as discriminated union:
 
@@ -207,13 +207,13 @@ AuthoritativeDecisionExposure[T]
 
 ---
 
-## 11. Option C — Execution result composition
+## 11. Option C - Execution result composition
 
 **Shape:** `TaskResult` gains optional `authoritative_decision: AuthoritativeDecisionExposure[…] | None` without making all of `TaskResult` generic.
 
 **Pros:** Execution aggregates subsystem outputs; hosts without Decision keep `None` or `ExposureUnevaluated`; aligns with `HostTaskExecution` as canonical host return.
 
-**Cons:** `TaskResult` gains optional Decision dependency (contracts only — acceptable).
+**Cons:** `TaskResult` gains optional Decision dependency (contracts only - acceptable).
 
 **Verdict:** **Recommended propagation carrier** combined with Option B envelope.
 
@@ -257,7 +257,7 @@ DecisionFlowResult[T]
                   ↓
            HostTaskExecution.execute → TaskResult
                   ↓
-           ScenarioRuntimeExecutionResult (adapter — reads TaskResult field)
+           ScenarioRuntimeExecutionResult (adapter - reads TaskResult field)
                   ↓
            Application typed projection (domain plugin / artifact kind)
 ```
@@ -309,11 +309,11 @@ AuthoritativeDecisionExposure = ExposureAccepted[T] | ExposureResolution | Expos
 | --- | --- |
 | `accepted_decision is not None` | `ExposureAccepted` |
 | `resolution_record is not None` (and no acceptance) | `ExposureResolution` |
-| `host_action is PENDING_HUMAN` | **No terminal exposure** — return `None` at graph phase; task non-terminal |
+| `host_action is PENDING_HUMAN` | **No terminal exposure** - return `None` at graph phase; task non-terminal |
 | Gate absent / scope skipped | `ExposureUnevaluated` |
-| Both accepted and resolution set | **Mapping error** — refuse; indicates DS bug |
+| Both accepted and resolution set | **Mapping error** - refuse; indicates DS bug |
 
-**Type validity:** Contracts validate structural invariants in `__post_init__` (mirror `AuthoritativeResolutionRecord` rules). **Authority authenticity** is separate — see §D1-R1 (trust boundary); Python does not prevent manual construction of syntactically valid exposure values.
+**Type validity:** Contracts validate structural invariants in `__post_init__` (mirror `AuthoritativeResolutionRecord` rules). **Authority authenticity** is separate - see §D1-R1 (trust boundary); Python does not prevent manual construction of syntactically valid exposure values.
 
 ---
 
@@ -369,7 +369,7 @@ authoritative_decision_exposure: AuthoritativeDecisionExposure[AgentExecutionRes
 authoritative_decision_exposure: AuthoritativeDecisionExposure[AgentExecutionResult] | None = None
 ```
 
-Semantics (post-migration invariant — see §D1-R1 terminality matrix):
+Semantics (post-migration invariant - see §D1-R1 terminality matrix):
 
 | Value | Meaning |
 | --- | --- |
@@ -379,7 +379,7 @@ Semantics (post-migration invariant — see §D1-R1 terminality matrix):
 
 **Post-migration:** `terminal TaskResult` + `authoritative_decision_exposure is None` is an **invariant violation** (configuration bug or incomplete host wiring), not a legacy default.
 
-`HostTaskExecution.execute` returns `TaskResult` unchanged — no reinterpretation.
+`HostTaskExecution.execute` returns `TaskResult` unchanged - no reinterpretation.
 
 **Do not** add generics to `TaskResult` model; use fixed `AgentExecutionResult` carrier at execution host boundary. Applications recover domain `T` via artifact kind + typed projection (P0-C).
 
@@ -427,13 +427,13 @@ ExposureUnevaluated → explicit NOT_EVALUATED (≠ rejection)
 
 Platform **acceptance** wraps domain payload. Scenario business `UNRESOLVED` lives in **application artifact content** inside `DecisionArtifact[T]`, not as `AuthoritativeResolutionRecord`.
 
-Technical `DecisionResolution.UNRESOLVED` remains for “no accepted version” terminal resolutions — distinct from business wording.
+Technical `DecisionResolution.UNRESOLVED` remains for “no accepted version” terminal resolutions - distinct from business wording.
 
 ---
 
 ## 22. Governance
 
-Governance runs inside `DecisionFlowGate.evaluate` before exposure is minted. Application receives exposure **after** authorization and finalization for terminal paths. `DecisionExecutionAuthorization` stays inside flow result / trace — not duplicated on exposure (audit via decision identity + observability).
+Governance runs inside `DecisionFlowGate.evaluate` before exposure is minted. Application receives exposure **after** authorization and finalization for terminal paths. `DecisionExecutionAuthorization` stays inside flow result / trace - not duplicated on exposure (audit via decision identity + observability).
 
 ---
 
@@ -449,7 +449,7 @@ Existing task HITL fields remain execution-owned. Public decision exposure does 
 
 - Each attempt may evaluate decision with distinct `DecisionExecutionLineage.attempt_id`.
 - Public final exposure reflects **final attempt’s** terminal authority for the published scope.
-- Historical attempts: observability + decision event stream — not embedded in `TaskResult`.
+- Historical attempts: observability + decision event stream - not embedded in `TaskResult`.
 - Retries must not duplicate exposure on partial returns; only terminal `TaskResult` carries final exposure.
 
 ---
@@ -472,13 +472,13 @@ Trace enriches audit; **not** authoritative for application logic.
 
 ## 26. Security / trust
 
-See **§D1-R1 — Trust model** for the authoritative statement. Summary: **type validity ≠ authority authenticity**; exposure is **trusted runtime-issued** only when produced by the platform execution path and selected for publication by the host. Application-constructed values are not accepted as platform authority **input** to any API.
+See **§D1-R1 - Trust model** for the authoritative statement. Summary: **type validity ≠ authority authenticity**; exposure is **trusted runtime-issued** only when produced by the platform execution path and selected for publication by the host. Application-constructed values are not accepted as platform authority **input** to any API.
 
 ---
 
 ## 27. Serialization / persistence
 
-- **v1:** In-process host boundary — Pydantic-friendly optional serialization on `TaskResult` if already serialized for checkpoints; use JSON round-trip for nested dataclasses only if task persistence requires it (verify during I1).
+- **v1:** In-process host boundary - Pydantic-friendly optional serialization on `TaskResult` if already serialized for checkpoints; use JSON round-trip for nested dataclasses only if task persistence requires it (verify during I1).
 - **Not required:** New DB tables for exposure; decision checkpoint store remains authoritative for replay.
 - **API:** If HTTP hosts surface `TaskResult`, exposure serializes as discriminated object with stable field names.
 
@@ -601,14 +601,14 @@ Decision System does not import applications. Execution does not import scenario
 
 ---
 
-## D1-R1 HARDENING — Multi-scope selection, trust, terminality
+## D1-R1 HARDENING - Multi-scope selection, trust, terminality
 
 **Task:** SCENARIO-1-P0-B-D1-R1  
 **Supersedes (partial):** informal `GRAPH_FINAL > UAEP_STEP` precedence in §13; weak trust wording in §26; migration-ambiguous `None` semantics in §18.
 
 ### D1-R1.1 Problem statement
 
-A single task/run may evaluate **multiple** `DecisionFlowGate.evaluate` calls at different `DecisionFlowScope` values and different `DecisionScope.subject` values (`DecisionFlowRequest.identity_seed.scope`). Each evaluation yields a correct `DecisionFlowResult[T]` for **that** scope/subject. The platform must still expose **exactly one** public `AuthoritativeDecisionExposure` on terminal `TaskResult` when the host declares a single public terminal authority — without assuming one task equals one decision.
+A single task/run may evaluate **multiple** `DecisionFlowGate.evaluate` calls at different `DecisionFlowScope` values and different `DecisionScope.subject` values (`DecisionFlowRequest.identity_seed.scope`). Each evaluation yields a correct `DecisionFlowResult[T]` for **that** scope/subject. The platform must still expose **exactly one** public `AuthoritativeDecisionExposure` on terminal `TaskResult` when the host declares a single public terminal authority - without assuming one task equals one decision.
 
 **Decision scope ≠ publication priority.** Enum ordering is not semantics. Required model:
 
@@ -638,7 +638,7 @@ Single field on `TaskResult` remains **`authoritative_decision_exposure`** (not 
 
 | Option | Owner | Verdict |
 | --- | --- | --- |
-| **S1** Decision System picks global publishable terminal | Decision runtime | **Reject** — conflates per-evaluation correctness with host-final semantics |
+| **S1** Decision System picks global publishable terminal | Decision runtime | **Reject** - conflates per-evaluation correctness with host-final semantics |
 | **S2** Execution host declares which scope is terminal for this host run | Execution host (Nexus, UAEP, future workflow) | **Accept (primary)** |
 | **S3** Explicit host configuration object | Host composition | **Accept (configuration surface for S2)** |
 
@@ -670,7 +670,7 @@ This matches existing code: `DecisionFlowGateCapabilities.scopes` is composed by
 | Auditability | Poor | **Strong (selection reason)** | Medium | Medium |
 | Future extensibility | Poor | **Strong** | Medium | Medium |
 
-**Recommendation: MS-B** — execution-host selection contract with pluggable `DecisionExposureSelectionStrategy`, default implementation `HostTerminalDecisionExposureSelector` (name illustrative only; not Scenario-specific).
+**Recommendation: MS-B** - execution-host selection contract with pluggable `DecisionExposureSelectionStrategy`, default implementation `HostTerminalDecisionExposureSelector` (name illustrative only; not Scenario-specific).
 
 MS-A rejected: smuggles host semantics into Decision mapper; non-pluginable `if graph elif uaep`.  
 MS-C rejected: Decision System should not own “this host’s final public outcome”.  
@@ -678,7 +678,7 @@ MS-D rejected: violates single public authority invariant for Scenario #1; pushe
 
 ### D1-R1.5 Selection contract (design-only pseudocode)
 
-**Package (future):** `intergrax/contracts/decision_authoritative_exposure.py` (types) + `intergrax/contracts/decision_exposure_selection.py` (strategy) — or co-located; **no implementation in D1-R1**.
+**Package (future):** `intergrax/contracts/decision_authoritative_exposure.py` (types) + `intergrax/contracts/decision_exposure_selection.py` (strategy) - or co-located; **no implementation in D1-R1**.
 
 ```python
 @dataclass(frozen=True, slots=True)
@@ -723,7 +723,7 @@ class DecisionExposureSelectionStrategy(Protocol[T]):
         ...
 ```
 
-**Collision:** two `HOST_TERMINAL_CANDIDATE` exposures with the same `(evaluation_scope, decision_scope.subject)` **within the same effective attempt** and both terminal-eligible → **`DecisionExposureSelectionFailure` (fail closed)** — not last-write-wins. (`attempt_id` appears only for identity correlation in lineage, not ordering — see **§D1-R2**.)
+**Collision:** two `HOST_TERMINAL_CANDIDATE` exposures with the same `(evaluation_scope, decision_scope.subject)` **within the same effective attempt** and both terminal-eligible → **`DecisionExposureSelectionFailure` (fail closed)** - not last-write-wins. (`attempt_id` appears only for identity correlation in lineage, not ordering - see **§D1-R2**.)
 
 **Attempt-aware (corrected in D1-R2):** the selection strategy **does not** choose execution attempts. **Execution Engine** resolves **`effective_attempt_id`** before selection; superseded attempts’ Decision outcomes are not public terminal candidates.
 
@@ -734,30 +734,30 @@ class DecisionExposureSelectionStrategy(Protocol[T]):
 | Host | Possible evaluation scopes | Public terminal selection |
 | --- | --- | --- |
 | **Graph host** (Nexus) | `UAEP_STEP` (intermediate) + `GRAPH_FINAL` (terminal candidate) | Policy `eligible={GRAPH_FINAL}`; intermediate UAEP never overrides finalized `GRAPH_FINAL`; if `GRAPH_FINAL` never evaluated → `ExposureUnevaluated(SCOPE_NOT_EVALUATED)` when gate configured |
-| **UAEP-only host** | `UAEP_STEP` only | Policy `eligible={UAEP_STEP}`; subject = step identity; **last terminal UAEP evaluation is not automatic** — strategy picks among UAEP candidates per policy (e.g. configured final step subject or max ordinal) |
+| **UAEP-only host** | `UAEP_STEP` only | Policy `eligible={UAEP_STEP}`; subject = step identity; **last terminal UAEP evaluation is not automatic** - strategy picks among UAEP candidates per policy (e.g. configured final step subject or max ordinal) |
 | **Direct agent / no Decision gate** | none | Terminal task → `ExposureUnevaluated(NO_DECISION_GATE)` |
 | **Future workflow host** | configured | `DecisionExposurePublicationPolicy` + strategy from host composition |
 
-**Scenario #1 rule:** when graph host completes with evaluated `GRAPH_FINAL`, **no** intermediate `UAEP_STEP` outcome may be selected as public terminal — host policy + `HostPublicationClass.INTERMEDIATE`, not global enum rank.
+**Scenario #1 rule:** when graph host completes with evaluated `GRAPH_FINAL`, **no** intermediate `UAEP_STEP` outcome may be selected as public terminal - host policy + `HostPublicationClass.INTERMEDIATE`, not global enum rank.
 
 ### D1-R1.7 Subject semantics
 
-Two evaluations at `UAEP_STEP` with subjects `planning-step-1` vs `planning-step-2` are **distinct candidates**. Selection uses `(evaluation_scope, decision_scope.namespace, decision_scope.subject, attempt_id)` — not “last UAEP_STEP wins”.
+Two evaluations at `UAEP_STEP` with subjects `planning-step-1` vs `planning-step-2` are **distinct candidates**. Selection uses `(evaluation_scope, decision_scope.namespace, decision_scope.subject, attempt_id)` - not “last UAEP_STEP wins”.
 
 Whether `UAEP_STEP` can ever be task-final public outcome: **yes, only on hosts whose `DecisionExposurePublicationPolicy.eligible_terminal_scopes` includes `UAEP_STEP`** (UAEP-only mode). On graph hosts, UAEP outcomes are **intermediate** for public terminal purposes.
 
 ### D1-R1.8 Collector / execution-local state
 
-- **Owner:** execution host runtime (e.g. NexusLoop run context, UAEP host context) — **run/task scoped**, not global singleton or thread-local magic.
+- **Owner:** execution host runtime (e.g. NexusLoop run context, UAEP host context) - **run/task scoped**, not global singleton or thread-local magic.
 - **Shape:** run-scoped collector keyed/partitioned by `AttemptId`; append within partition; **finalize reads only the Execution-resolved effective attempt partition** (§D1-R2).
 - **Population:** after each `evaluate`, mapper produces exposure fragment; host classifies publication class; append candidate.
 - **Not allowed:** trace as storage; `TaskResult.metadata` dict; hidden module state.
-- **v1 persistence:** in-process only; **resume/HITL after checkpoint** may require reconstructing candidates from decision checkpoint store — **out of scope for I1 v1** unless checkpoint replay already re-executes gates; document as **remaining gap** (§D1-R1.19).
+- **v1 persistence:** in-process only; **resume/HITL after checkpoint** may require reconstructing candidates from decision checkpoint store - **out of scope for I1 v1** unless checkpoint replay already re-executes gates; document as **remaining gap** (§D1-R1.19).
 
 ### D1-R1.9 Pluginability / external strategy
 
 - Host composition selects `DecisionExposureSelectionStrategy` (built-in default or **external plugin** implementing the protocol).
-- **Integration point:** same host composition layer that wires `DecisionFlowGate` today (`application_decision_composition` / execution profile) — **reuse platform plugin framework**, no Scenario-specific selector types in platform code.
+- **Integration point:** same host composition layer that wires `DecisionFlowGate` today (`application_decision_composition` / execution profile) - **reuse platform plugin framework**, no Scenario-specific selector types in platform code.
 - Selector **must not** inspect business payload, hypothesis, diagnosis, or application RESOLVED/UNRESOLVED.
 
 ### D1-R1.10 Trust model
@@ -772,9 +772,9 @@ Whether `UAEP_STEP` can ever be task-final public outcome: **yes, only on hosts 
 | 2 | Consumer? | Application / external caller (untrusted for minting) |
 | 3 | Manual construction possible? | **Yes** (Python) |
 | 4 | Why manual ≠ authority? | Authority from **provenance** (lineage inside accepted/resolution records), **trusted path**, not datatype |
-| 5 | Platform API intake of exposure? | **No** — not accepted proof of pre-approved Decision |
+| 5 | Platform API intake of exposure? | **No** - not accepted proof of pre-approved Decision |
 | 6 | Provenance verification? | `DecisionIdentity.execution` (`run_id`, `task_id`, `attempt_id`, `decision_id`, version) embedded in nested records; match to current `TaskResult` execution context |
-| 7 | Cryptography now? | **No** — in-process trusted boundary sufficient for v1 |
+| 7 | Cryptography now? | **No** - in-process trusted boundary sufficient for v1 |
 
 **Asymmetry:** public **output** may be `AuthoritativeDecisionExposure`; public **input** must not treat caller-built exposure as authority. Do **not** claim “unforgeable”; use **trusted runtime-issued**.
 
@@ -792,7 +792,7 @@ No fake security (private constructors, magic tokens) as authority mechanism.
 | `COMPLETED` | resolution (no acceptance) | `ExposureResolution` |
 | `COMPLETED` | gate configured, terminal scope not reached/evaluated | `ExposureUnevaluated` (`SCOPE_NOT_EVALUATED`) |
 | `COMPLETED` | no gate | `ExposureUnevaluated` (`NO_DECISION_GATE`) |
-| `FAILED` (before any Decision evaluation on terminal path) | no | `ExposureUnevaluated` (`EXECUTION_FAILED_BEFORE_DECISION`) — **≠** `ExposureResolution` |
+| `FAILED` (before any Decision evaluation on terminal path) | no | `ExposureUnevaluated` (`EXECUTION_FAILED_BEFORE_DECISION`) - **≠** `ExposureResolution` |
 | `CANCELLED` (before Decision evaluation) | no | `ExposureUnevaluated` (`EXECUTION_CANCELLED_BEFORE_DECISION`) |
 | `WAITING_FOR_HUMAN` / `NEEDS_INPUT` | pending | `None` |
 | `PARTIALLY_COMPLETED` | non-terminal for authority | `None` while lifecycle open; if host treats as terminal without Decision → `ExposureUnevaluated` per policy |
@@ -808,11 +808,11 @@ Superseded ordering column semantics: use **§D1-R2.23** (execution `generation`
 | 1 | random A | `UAEP_STEP` / step-1 | Accepted | no | no (intermediate on graph host) |
 | 2 | random Z | `GRAPH_FINAL` | Accepted | **yes** | **yes** |
 | 1 | random A | `UAEP_STEP` / step-2 | Accepted | no | **yes** on UAEP-only host only when attempt 1 is effective |
-| — | — | none | — | — | `ExposureUnevaluated(NO_DECISION_GATE)` |
+| - | - | none | - | - | `ExposureUnevaluated(NO_DECISION_GATE)` |
 
 ### D1-R1.13 Multiple decision identities
 
-`TaskResult` carries **one** public exposure field. Host policy + selection strategy must guarantee **at most one** eligible terminal authority per terminal task. If configuration yields two semantically co-equal terminal candidates **same attempt** → **fail closed** (selection failure → host surfaces task `FAILED` or explicit invariant error at finalize — exact host error mapping is I1 detail).
+`TaskResult` carries **one** public exposure field. Host policy + selection strategy must guarantee **at most one** eligible terminal authority per terminal task. If configuration yields two semantically co-equal terminal candidates **same attempt** → **fail closed** (selection failure → host surfaces task `FAILED` or explicit invariant error at finalize - exact host error mapping is I1 detail).
 
 Two independent final Decision identities on one task without a declared selection rule → **configuration error**, not silent multi-authority.
 
@@ -843,7 +843,7 @@ I1-B may start after I1-A contracts freeze; I1-C can follow B.
 ### D1-R1.17 Remaining gaps (v1)
 
 - Checkpoint/resume reconstruction of candidate list without re-evaluation.
-- Cross-process / API trust (serialization attestation) — deferred.
+- Cross-process / API trust (serialization attestation) - deferred.
 
 ### D1-R1.18 Layer boundaries (validation)
 
@@ -859,18 +859,18 @@ Application          ← consume single exposure; no minting as input
 
 ---
 
-## D1-R2 — Effective Attempt Selection Semantics
+## D1-R2 - Effective Attempt Selection Semantics
 
 **Task:** SCENARIO-1-P0-B-D1-R2  
 **Supersedes (partial):** D1-R1 §D1-R1.5 attempt ordering via `AttemptId`; any “highest attempt_id” or lexicographic attempt sort; implicit selector-owned retry lifecycle.
 
-### D1-R2.1 Hard rule — `AttemptId` identity-only
+### D1-R2.1 Hard rule - `AttemptId` identity-only
 
 `AttemptId` values are opaque identities (e.g. `attempt_<uuid>` from `mint_attempt_id()` / `mint_retry_attempt_id()` in `intergrax/contracts/execution_identity.py` and `intergrax/runtime/execution/identity_authority.py`). **Permitted:** equality, lineage correlation, lookup, deduplication. **Forbidden:** `max`/`min`, lexicographic sort, “newer than”, retry ordering, effective-attempt resolution.
 
-### D1-R2.2 Effective attempt — definition
+### D1-R2.2 Effective attempt - definition
 
-**Effective attempt** (for public Decision exposure at terminal `TaskResult` finalization): the execution attempt the **Execution Engine** treats as authoritative for the terminal task/run outcome after retry supersession, cancellation, and recovery — **not** the lexicographically largest UUID and **not** the last Decision callback arrival order.
+**Effective attempt** (for public Decision exposure at terminal `TaskResult` finalization): the execution attempt the **Execution Engine** treats as authoritative for the terminal task/run outcome after retry supersession, cancellation, and recovery - **not** the lexicographically largest UUID and **not** the last Decision callback arrival order.
 
 ### D1-R2.3 Canonical Execution Engine source of truth (HEAD audit)
 
@@ -883,7 +883,7 @@ Application          ← consume single exposure; no minting as input
 
 **Retry ordering signal:** `AttemptLifecycleState.generation` (and transition graph), **not** `AttemptId`.
 
-**Not authoritative for execution-attempt ordering:** Nexus `RetryRecord` / node-level `RetryEngine` (`intergrax/runtime/nexus/retry/`) — agent/step retries, not run-scoped effective attempt.
+**Not authoritative for execution-attempt ordering:** Nexus `RetryRecord` / node-level `RetryEngine` (`intergrax/runtime/nexus/retry/`) - agent/step retries, not run-scoped effective attempt.
 
 ### D1-R2.4 Target flow (required)
 
@@ -919,10 +919,10 @@ DecisionExposureSelectionStrategy chooses which retry won
 
 At host **`TaskResult` finalization** (I1 detail, design invariant now):
 
-1. Resolve **`effective_attempt_id`** from Execution lifecycle — **prefer durable** `AttemptLifecycleService.get_active_attempt_id(tenant_id, run_id)` when run lifecycle is durable; **in-process** finalize on the same worker must match `require_active_execution_identity()[1]` after canonical retry rebind.
+1. Resolve **`effective_attempt_id`** from Execution lifecycle - **prefer durable** `AttemptLifecycleService.get_active_attempt_id(tenant_id, run_id)` when run lifecycle is durable; **in-process** finalize on the same worker must match `require_active_execution_identity()[1]` after canonical retry rebind.
 2. If lifecycle cannot resolve an effective attempt for a terminal task → **fail closed** (`DecisionExposureSelectionFailure` / invariant error); do not pick arbitrary candidates.
 3. **`candidates = collector.for_attempt(effective_attempt_id)`** (run-scoped collector partitioned by `AttemptId`).
-4. **`strategy.select(policy, candidates)`** — inputs **only** effective-attempt candidates.
+4. **`strategy.select(policy, candidates)`** - inputs **only** effective-attempt candidates.
 
 Application-supplied `effective_attempt_id` is **never** trusted input.
 
@@ -952,18 +952,18 @@ Overlapping or late-finishing superseded attempts must not override exposure: on
 | A | older (1) | later | no |
 | B | newer (2) | earlier | **yes** |
 
-Design test: `attempt_old_id = "attempt_ffff…"`, `attempt_new_id = "attempt_0000…"` — effective is the **newer generation**, not lexicographic ID order.
+Design test: `attempt_old_id = "attempt_ffff…"`, `attempt_new_id = "attempt_0000…"` - effective is the **newer generation**, not lexicographic ID order.
 
 ### D1-R2.10 Recovery / resume
 
 After checkpoint/resume, durable `AttemptLifecycleState` restores `active_attempt_id` and `generation` (qualified in NPSC-5E recovery tests). Effective attempt for exposure finalize must be recovered from **the same lifecycle store**, not recomputed from `AttemptId`. **I1 v1** may still defer **rebuilding** the decision candidate collector from checkpoints without re-evaluation (D1-R1.17 gap remains); lifecycle effective attempt itself is **not** a platform gap at HEAD.
 
-### D1-R2.11 Collector options — EA-A … EA-D
+### D1-R2.11 Collector options - EA-A … EA-D
 
 | ID | Model | Verdict |
 | --- | --- | --- |
-| **EA-A** | Selector compares / sorts `AttemptId` | **Reject** — violates identity-only rule and Execution ownership |
-| **EA-B** | Selector receives all attempts + ordinal | **Reject** — selector still owns attempt winner |
+| **EA-A** | Selector compares / sorts `AttemptId` | **Reject** - violates identity-only rule and Execution ownership |
+| **EA-B** | Selector receives all attempts + ordinal | **Reject** - selector still owns attempt winner |
 | **EA-C** | Execution resolves effective attempt; selector receives **only** that attempt’s candidates | **Accept (preferred default)** |
 | **EA-D** | Attempt-scoped collector created/handoff per active attempt by Execution host | **Accept** when host lifecycle already isolates per-attempt context |
 
@@ -975,13 +975,13 @@ After checkpoint/resume, durable `AttemptLifecycleState` restores `active_attemp
 | Determinism | Wrong | Medium | **Strong** | **Strong** |
 | Retry correctness | Wrong | Medium | **Strong** | **Strong** |
 | Concurrency safety | Poor | Medium | **Strong** | **Strong** |
-| Simplicity | — | Low | **Strong** | Medium |
+| Simplicity | - | Low | **Strong** | Medium |
 | Reuse of lifecycle | No | Partial | **Strong** | **Strong** |
 | Pluginability (scope selection) | N/A | N/A | **Strong** | **Strong** |
 
 **Recommendation:** **EA-C** with run-scoped partitioned collector (matches D1-R1.8 shape); consider **EA-D** if I1 wiring already binds collectors to attempt-local execution scopes.
 
-Effective attempt resolution is **not** a plugin strategy — it is a **lifecycle invariant** implemented via existing `AttemptLifecycleService` / retry orchestration.
+Effective attempt resolution is **not** a plugin strategy - it is a **lifecycle invariant** implemented via existing `AttemptLifecycleService` / retry orchestration.
 
 ### D1-R2.12 Selector contract (revised)
 
@@ -1022,13 +1022,13 @@ Include: `effective_attempt_id`, lifecycle resolution method (`durable_active_at
 
 ## 36. Design verdict
 
-**PASS — READY FOR FINAL DESIGN AUDIT** after **D1-R2**; **blocked** on independent **D1-R2 design audit** before P0-B-D1-I1 (supersedes D1-R1 audit gate).
+**PASS - READY FOR FINAL DESIGN AUDIT** after **D1-R2**; **blocked** on independent **D1-R2 design audit** before P0-B-D1-I1 (supersedes D1-R1 audit gate).
 
 ---
 
 ## 37. Recommended implementation task name
 
-**`SCENARIO-1-P0-B-D1-I1 — AUTHORITATIVE DECISION EXPOSURE PROPAGATION`**
+**`SCENARIO-1-P0-B-D1-I1 - AUTHORITATIVE DECISION EXPOSURE PROPAGATION`**
 
 (Contracts + mapper + graph + `TaskResult` + tests; scenario consumption deferred to P0-B-R1 / P0-C where appropriate.)
 

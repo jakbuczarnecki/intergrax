@@ -1,12 +1,12 @@
-# OBS-DIAG-X5 — External Provider & Vendor Qualification
+# OBS-DIAG-X5 - External Provider & Vendor Qualification
 
-**Verdict:** `PASS — PROVIDER SUPPORT MATRIX RECONCILED`
+**Verdict:** `PASS - PROVIDER SUPPORT MATRIX RECONCILED`
 
 Reconciliation note: prior docs sometimes implied broader production qualification than live proofs supported. X5 downgrades catalog-only integrations to **ADAPTER ONLY** / **SUPPORTED + NOT QUALIFIED** unless normal operation, failure, and recovery were executed.
 
 ## A. Verdict
 
-`PASS — PROVIDER SUPPORT MATRIX RECONCILED` — OBS/DIAG spine providers (sqlite-file, Kafka, OTLP export semantics) qualified with live or executed contract proofs; remaining catalog integrations honestly labeled.
+`PASS - PROVIDER SUPPORT MATRIX RECONCILED` - OBS/DIAG spine providers (sqlite-file, Kafka, OTLP export semantics) qualified with live or executed contract proofs; remaining catalog integrations honestly labeled.
 
 ## B. Git baseline
 
@@ -41,11 +41,11 @@ Inventory source: `testing_support/obs_diag_provider_qualification/inventory.py`
 | kafka | AVAILABLE @ localhost:9092 | PASS (X4) | PASS | PASS | PASS (X4 fresh read) | SUPPORTED + QUALIFIED |
 | mongodb | UNAVAILABLE / env-gated | PASS when URI set (D1-R1) | NOT EXECUTED in X5 | NOT EXECUTED | PASS (D1-R1) | SUPPORTED + NOT QUALIFIED |
 | otel export | in-process | PASS | PASS | PASS (HARDEN-3C) | n/a | SUPPORTED + QUALIFIED |
-| opentelemetry_collector | NOT EXECUTED | — | — | — | — | ADAPTER ONLY |
-| catalog telemetry (22 others) | NOT EXECUTED | — | — | — | — | ADAPTER ONLY |
-| catalog message_bus (11 others) | NOT EXECUTED | — | — | — | — | ADAPTER ONLY |
+| opentelemetry_collector | NOT EXECUTED | - | - | - | - | ADAPTER ONLY |
+| catalog telemetry (22 others) | NOT EXECUTED | - | - | - | - | ADAPTER ONLY |
+| catalog message_bus (11 others) | NOT EXECUTED | - | - | - | - | ADAPTER ONLY |
 
-## E. Persistence — sqlite-file
+## E. Persistence - sqlite-file
 
 ```text
 provider: sqlite-file (SqliteFileDocumentStore / SQLiteRuntimeEventStore)
@@ -58,17 +58,17 @@ recovery: file-backed state survives adapter reopen
 final status: SUPPORTED + QUALIFIED
 ```
 
-## F. Persistence — mongodb
+## F. Persistence - mongodb
 
 ```text
 provider: mongodb document store
 contract: FunctionalEvidencePersistence / DocumentStore
 durability: D1-R1 process boundary when INTERGRAX_MONGODB_URI configured
 failure/recovery: not re-run in X5 session (env-gated)
-final status: SUPPORTED + NOT QUALIFIED (honest — spine default is sqlite-file)
+final status: SUPPORTED + NOT QUALIFIED (honest - spine default is sqlite-file)
 ```
 
-## G. Transport — kafka
+## G. Transport - kafka
 
 ```text
 provider: kafka (confluent-kafka / librdkafka)
@@ -80,12 +80,12 @@ platform spine: X4 cross-process OBS/DIAG (P4)
 final status: SUPPORTED + QUALIFIED
 ```
 
-## H. Telemetry — otel
+## H. Telemetry - otel
 
 ```text
 provider: otel exporter (runtime observability/exporters/otlp)
 export mode: derived export (best-effort)
-failure isolation: HARDEN-3C + export_policy — business/canonical event retained
+failure isolation: HARDEN-3C + export_policy - business/canonical event retained
 health visibility: ObservabilityExporterHealthRegistry + export metrics
 recovery: exporter retry bounded in adapter tests
 canonical evidence unaffected: PROVEN (unit gates)
@@ -121,7 +121,7 @@ Gate: `tests/unit/runtime/architecture/test_obs_diag_x5_provider_gates.py`
 
 ## L. Ownership/lifecycle
 
-Host diagnostic composition: custom persistence **borrowed**; forbidden in-memory Problem fallback (`diagnostic_composition.py`). Kafka/sqlite adapters opened via integration opens/factories — not core vendor branching.
+Host diagnostic composition: custom persistence **borrowed**; forbidden in-memory Problem fallback (`diagnostic_composition.py`). Kafka/sqlite adapters opened via integration opens/factories - not core vendor branching.
 
 ## M. Source-of-truth invariants
 
@@ -170,12 +170,12 @@ External HITL vendor service qualification remains **NOT_PROVEN** (out of persis
 | Field | SHA / note |
 | ----- | ---------- |
 | X5 original evidence commit | `2282a2aea9893325735a02e5dd773da4ff97632d` |
-| Erroneous final SHA recorded in initial X5 audit | `d2e58034a48db6bb6a5d2356ff07128b037dbfc3` (did not match X5 commit — corrected by OBS-DIAG-X5A) |
+| Erroneous final SHA recorded in initial X5 audit | `d2e58034a48db6bb6a5d2356ff07128b037dbfc3` (did not match X5 commit - corrected by OBS-DIAG-X5A) |
 | X5A integrity closure | see [`OBS_DIAG_PROVIDER_EVIDENCE_INTEGRITY_X5A.md`](OBS_DIAG_PROVIDER_EVIDENCE_INTEGRITY_X5A.md) |
 
 ## V. Ready for X6?
 
-`YES` after X5A — provider claims reconciled with lifecycle and anti-drift gates; exact-SHA backbone gate (X6) is the next closure step.
+`YES` after X5A - provider claims reconciled with lifecycle and anti-drift gates; exact-SHA backbone gate (X6) is the next closure step.
 
 ---
 

@@ -1,4 +1,4 @@
-# Harness Architecture Evolution — P0A As-Built Audit
+# Harness Architecture Evolution - P0A As-Built Audit
 
 ## Status
 
@@ -12,11 +12,11 @@ This document is the evidence companion for P0A in [`HARNESS_ARCHITECTURE_EVOLUT
 
 Its purpose is to prevent already-shipped runtime foundations from being rebuilt and to separate:
 
-- **DONE** — implemented and usable as a foundation,
-- **PARTIAL** — implemented materially, but convergence/hardening/proof remains,
-- **GAP** — materially missing from the canonical runtime path,
-- **DOC-DRIFT** — code is ahead of canonical CURRENT documentation,
-- **DO NOT DO** — explicitly avoid creating a competing subsystem.
+- **DONE** - implemented and usable as a foundation,
+- **PARTIAL** - implemented materially, but convergence/hardening/proof remains,
+- **GAP** - materially missing from the canonical runtime path,
+- **DOC-DRIFT** - code is ahead of canonical CURRENT documentation,
+- **DO NOT DO** - explicitly avoid creating a competing subsystem.
 
 Hard rule for implementation sessions:
 
@@ -51,8 +51,8 @@ Therefore the first implementation phase must **not** recreate these components.
 
 The two most important real P0 safety gaps confirmed by the audit are:
 
-1. **Tool Authority Intersection Integrity** — an explicit caller tool allow-list can currently replace, rather than intersect, a stricter `RuntimePolicyBundle.tool_access` allow-list.
-2. **Skill Authority Integrity** — `extend_tool_profile_for_skills()` can currently expand `ToolProfile.enabled` from Skill requirements instead of validating that Skill requirements are already within host availability.
+1. **Tool Authority Intersection Integrity** - an explicit caller tool allow-list can currently replace, rather than intersect, a stricter `RuntimePolicyBundle.tool_access` allow-list.
+2. **Skill Authority Integrity** - `extend_tool_profile_for_skills()` can currently expand `ToolProfile.enabled` from Skill requirements instead of validating that Skill requirements are already within host availability.
 
 The most important documentation drift is the UER CURRENT description, which still describes `ExecutionId`, neutral `ExecutionBoundary`, and `RuntimeEvent.execution_id` as future target elements although they exist in current Python runtime code.
 
@@ -173,9 +173,9 @@ The following implementation paths are primary P0A evidence:
 
 ---
 
-# 4. P0B — Safety and authority closure classification
+# 4. P0B - Safety and authority closure classification
 
-## P0-SAFETY-1 — Tool Authority Intersection Integrity
+## P0-SAFETY-1 - Tool Authority Intersection Integrity
 
 **Status: GAP / BLOCKER**
 
@@ -220,7 +220,7 @@ A regression test must prove that an explicit caller allow-list can only narrow,
 
 ---
 
-## P0-SAFETY-2 — Skill Authority Integrity
+## P0-SAFETY-2 - Skill Authority Integrity
 
 **Status: GAP / BLOCKER**
 
@@ -403,7 +403,7 @@ at-most-once authorization
 
 ---
 
-# 5. P0C — Execution and durability convergence classification
+# 5. P0C - Execution and durability convergence classification
 
 | P0C item | Status | As-built result | Remaining work |
 |---|---|---|---|
@@ -423,7 +423,7 @@ at-most-once authorization
 
 ---
 
-# 6. P1 — Composition, inspection, credentials, sandbox, health classification
+# 6. P1 - Composition, inspection, credentials, sandbox, health classification
 
 **P1 PROGRAM STATUS: CLOSED**
 
@@ -516,8 +516,8 @@ P1.3A correction:
 
 Deferred to P1.4+:
 
-- Runtime Inspection / explain API (P1.4 — CLOSED),
-- cross-domain operational readiness projection (P1.5 — CLOSED),
+- Runtime Inspection / explain API (P1.4 - CLOSED),
+- cross-domain operational readiness projection (P1.5 - CLOSED),
 - Integration → Provider / Credential chain adoption until domain contracts mature.
 
 ---
@@ -564,7 +564,7 @@ Delivered in P1.5:
 - canonical `CapabilityHealthStatus` (`READY` / `DEGRADED` / `UNAVAILABLE`) operational projection,
 - typed `CapabilityHealthFact` / `CapabilityHealthReason` / `EffectiveCapabilityHealth` contracts in `intergrax/applications/contracts/capability_health/`,
 - provider-neutral `CapabilityHealthProvider` seam and `EffectiveCapabilityHealthProjector` in `intergrax/applications/_shared/capability_health/`,
-- real P1.3 adoption via `DependencyValidationHealthProvider` (reuses `CapabilityDependencyValidationResult` — no second validator),
+- real P1.3 adoption via `DependencyValidationHealthProvider` (reuses `CapabilityDependencyValidationResult` - no second validator),
 - real Tool effective availability adoption via `ToolEffectiveAvailabilityHealthProvider` (reuses `available_tool_ids_for_profile`),
 - Runtime Inspection integration on `inspect_capability(...)` (`health` + `safe_health` on `CapabilityInspectionResult`),
 - deterministic fact merge/dominance, duplicate `provider_id` fail-fast (`CapabilityHealthProviderConflictError`),
@@ -583,7 +583,7 @@ Explicitly not adopted (honest boundary):
 - integration binding health facts,
 - background monitors / polling / automatic fallback.
 
-Operational read model only — does not grant capability, activate providers, or change governance.
+Operational read model only - does not grant capability, activate providers, or change governance.
 
 ---
 
@@ -605,20 +605,20 @@ EffectiveProfileExecutionPinningDependencies (future admission read seam)
 
 Delivered:
 
-- `ActiveEffectiveProfileRevisionBinding` — immutable scoped pointer/read contract
-- `ActiveEffectiveProfileRevisionStore.compare_and_set_active` — expected-current CAS, no hidden retry
-- `EffectiveProfileActivationService` — candidate existence/scope validation, P1.3 eligibility reuse hook
-- `InMemoryActiveEffectiveProfileRevisionStore` — thread-safe reference adapter
-- `KvActiveEffectiveProfileRevisionStore` — durable-capable KV adapter (production path when KV wired)
+- `ActiveEffectiveProfileRevisionBinding` - immutable scoped pointer/read contract
+- `ActiveEffectiveProfileRevisionStore.compare_and_set_active` - expected-current CAS, no hidden retry
+- `EffectiveProfileActivationService` - candidate existence/scope validation, P1.3 eligibility reuse hook
+- `InMemoryActiveEffectiveProfileRevisionStore` - thread-safe reference adapter
+- `KvActiveEffectiveProfileRevisionStore` - durable-capable KV adapter (production path when KV wired)
 - Host admission resolves active revision atomically; execution pinning unchanged (P1.2)
-- Runtime inspection `inspect_active_revision(scope)` — read-only active exposure
-- **P1.6A:** canonical `build_harness_host_runtime()` prepare-before-publish ordering — capture baseline → materialize → prepare/wire/validate → CAS activate (`expected=baseline`); materialized inactive candidates remain valid historical revisions; CAS is sole publication boundary
-- **P1.6B:** activation intent baseline captured before preparation and held immutable through final CAS — no late reread/rebase of expected active revision
+- Runtime inspection `inspect_active_revision(scope)` - read-only active exposure
+- **P1.6A:** canonical `build_harness_host_runtime()` prepare-before-publish ordering - capture baseline → materialize → prepare/wire/validate → CAS activate (`expected=baseline`); materialized inactive candidates remain valid historical revisions; CAS is sole publication boundary
+- **P1.6B:** activation intent baseline captured before preparation and held immutable through final CAS - no late reread/rebase of expected active revision
 
 Durability statement:
 
 ```text
-production durable activation store: PARTIAL — KvActiveEffectiveProfileRevisionStore when DistributedKVStore wired; in-memory default for lab/harness
+production durable activation store: PARTIAL - KvActiveEffectiveProfileRevisionStore when DistributedKVStore wired; in-memory default for lab/harness
 ```
 
 Preserves INV-25 (atomic activation), INV-26 (in-flight pinning), INV-33 (revision immutability).
@@ -641,10 +641,10 @@ Deferred non-blockers:
 
 Delivered:
 
-- `intergrax/integrations/contracts/credential.py` — `CredentialRef`, `CredentialResolutionContext`, `ResolvedCredential` (safe repr), `CredentialUseEvidence`, typed errors, `CredentialResolutionMode`
-- `intergrax/integrations/credentials/secrets_store_resolver.py` — `SecretsStoreCredentialResolver` delegating to `SecretsStore.get_secret(path, version=...)`
-- `intergrax/integrations/credentials/google_workspace.py` — Google Workspace operation-boundary adapter
-- `intergrax/runtime/vendor_knowledge/tenant_connection_factory_contract.py` — eager factory mixin + mode validation
+- `intergrax/integrations/contracts/credential.py` - `CredentialRef`, `CredentialResolutionContext`, `ResolvedCredential` (safe repr), `CredentialUseEvidence`, typed errors, `CredentialResolutionMode`
+- `intergrax/integrations/credentials/secrets_store_resolver.py` - `SecretsStoreCredentialResolver` delegating to `SecretsStore.get_secret(path, version=...)`
+- `intergrax/integrations/credentials/google_workspace.py` - Google Workspace operation-boundary adapter
+- `intergrax/runtime/vendor_knowledge/tenant_connection_factory_contract.py` - eager factory mixin + mode validation
 - Google Workspace tenant-connection factory declares `CredentialResolutionMode.LATE_BOUND` when `secrets_store` is wired; legacy providers declare `RESOLVED_MATERIAL`
 - `TenantConnectionIntegrationFactoryRegistry` + `TenantConnectionRehydrator` deterministic dispatch via `credential_resolution_mode_for` and explicit `create_late_bound_integration` / `create_integration_with_resolved_credential` paths
 - Focused P1.7 / P1.7A proof suite: `tests/unit/integrations/credentials/test_p1_7_credential_ref.py`
@@ -690,7 +690,7 @@ secret material authority: existing SecretsStore backends only
 
 ## P1.8 Sandbox / ExecutionEnvironment convergence
 
-**Status: CLOSED (P1.8A correction — fail-closed without profile authority)**
+**Status: CLOSED (P1.8A correction - fail-closed without profile authority)**
 
 Canonical immutable `EffectiveExecutionEnvironment` projection added under `intergrax/runtime/sandbox/` with pure `resolve_effective_execution_environment` narrowing semantics (profile authority ∩ requirement ∩ provider capabilities). `ApplicationEnvironmentProfile` / `IsolationBundle.sandbox` remains sole environment authority; `SandboxProfile` is configured isolation; `SandboxSessionManager` / `SandboxHostBackend` remain runtime substrates.
 
@@ -721,8 +721,8 @@ ContextProvider contracts remain canonical. P1.9 hardens registration/lifecycle,
 
 Delivered:
 
-- `intergrax/context/provider_lifecycle.py` — `BoundContextProvider` / `BoundContextProviderSet`, `bind_context_provider_set_from_registry`, `pin_context_provider_set_for_execution`, `resolve_bound_context_provider_set`, `InMemoryContextProviderExecutionPinningStore`
-- `intergrax/context/provider_descriptor.py` — deterministic provider descriptors and `compute_provider_set_fingerprint`
+- `intergrax/context/provider_lifecycle.py` - `BoundContextProvider` / `BoundContextProviderSet`, `bind_context_provider_set_from_registry`, `pin_context_provider_set_for_execution`, `resolve_bound_context_provider_set`, `InMemoryContextProviderExecutionPinningStore`
+- `intergrax/context/provider_descriptor.py` - deterministic provider descriptors and `compute_provider_set_fingerprint`
 - registry lifecycle: empty-version rejection, deterministic `list_providers`, provider spoof protection
 - fragment/assembly provenance via `ContextProviderProvenance` on assembled fragments
 - execution pinning: registry replace/remove does not rebind pinned execution E1; tenant isolation on pinning store
@@ -747,11 +747,11 @@ Skills remain mature. P1.10 closes bounded version/provenance gaps without redes
 
 Delivered:
 
-- `ResolvedSkillComposition` — single coherent resolution observation with `observed_manifests`
-- `SkillExecutionBinding` / `InMemorySkillExecutionPinningStore` — execution-scoped immutable pack pinning
+- `ResolvedSkillComposition` - single coherent resolution observation with `observed_manifests`
+- `SkillExecutionBinding` / `InMemorySkillExecutionPinningStore` - execution-scoped immutable pack pinning
 - `bind_resolved_skill_pack` / `resolve_bound_skill_pack` / `binding_from_composition`
-- `build_skill_contribution_provenance` — contribution lineage with exact qualified ids; no registry re-read after bind
-- `SkillPackSelectionStrategy` in `intergrax/runtime/nexus/tools/tool_selection.py` — canonical runtime consumer of bound pack
+- `build_skill_contribution_provenance` - contribution lineage with exact qualified ids; no registry re-read after bind
+- `SkillPackSelectionStrategy` in `intergrax/runtime/nexus/tools/tool_selection.py` - canonical runtime consumer of bound pack
 - exact version pinning with sentinel rejection (`latest` / `unknown` fail-closed)
 - root and transitive replacement safety (E1 stays pinned; E2 gets new composition)
 - missing manifest / version mismatch / duplicate manifest fail-closed at composition and provenance layers
@@ -782,8 +782,8 @@ Preset ≠ policy engine. Preset ≠ authority.
 
 Delivered:
 
-- `intergrax/applications/_shared/governance_permission_preset.py` — `expand_governance_permission_preset` monotonic expansion
-- `intergrax/applications/contracts/environment_profile/governance_permission_preset.py` — typed preset contract
+- `intergrax/applications/_shared/governance_permission_preset.py` - `expand_governance_permission_preset` monotonic expansion
+- `intergrax/applications/contracts/environment_profile/governance_permission_preset.py` - typed preset contract
 - unknown preset fail-closed; no-preset compatibility preserved
 - TRUSTED cannot liberalize critical HITL authority
 - focused proof suite: `tests/unit/applications/test_governance_permission_preset.py`
@@ -852,11 +852,11 @@ Ensure canonical execution-scoped event identity reflects required `execution_id
 
 ## P0B blockers entering implementation
 
-### BLOCKER 1 — Tool authority
+### BLOCKER 1 - Tool authority
 
 `resolve_allowed_tools_from_config()` must intersect caller narrowing with stricter upstream policy instead of allowing caller replacement.
 
-### BLOCKER 2 — Skill authority
+### BLOCKER 2 - Skill authority
 
 Skill requirements must not widen host ToolProfile availability.
 
@@ -900,7 +900,7 @@ Highest-value remaining areas:
 
 ## P0A verdict
 
-**AUDIT COMPLETE — DOCUMENTATION SYNC REQUIRED BEFORE P0B CODE CHANGES.**
+**AUDIT COMPLETE - DOCUMENTATION SYNC REQUIRED BEFORE P0B CODE CHANGES.**
 
 No feature code should be changed under this audit commit.
 
@@ -910,13 +910,13 @@ The next action is a bounded documentation synchronization of the canonical CURR
 
 # 11. HARNESS-REBASE-EE1 addendum (2026-09-14)
 
-**Task:** HARNESS-REBASE-EE1 — Harness Architecture Roadmap re-baseline against frozen Enterprise Execution Engine  
+**Task:** HARNESS-REBASE-EE1 - Harness Architecture Roadmap re-baseline against frozen Enterprise Execution Engine  
 **Audit HEAD:** `a189282b35e7a4ac549489f0d06b7acd271e9a5b` (`development`, matches `origin/development` at audit time)  
 **Production code changed:** NONE (documentation / classification only)
 
 ## Executive summary
 
-Enterprise qualification and post-freeze audits confirm the **Execution Engine is the sole canonical execution authority** with frozen contracts, bypass protection, and recovery-plane freeze. The harness roadmap must not schedule fundamental UER re-convergence. Remaining harness work is **composition, adoption, read models, and explicit gaps** — not rebuilding `ExecutionRuntime` / identity / strategy ownership.
+Enterprise qualification and post-freeze audits confirm the **Execution Engine is the sole canonical execution authority** with frozen contracts, bypass protection, and recovery-plane freeze. The harness roadmap must not schedule fundamental UER re-convergence. Remaining harness work is **composition, adoption, read models, and explicit gaps** - not rebuilding `ExecutionRuntime` / identity / strategy ownership.
 
 **Execution Engine verdict:** `ENTERPRISE_FROZEN_CANONICAL`
 
@@ -940,14 +940,14 @@ Enterprise qualification and post-freeze audits confirm the **Execution Engine i
 
 | Initiative | Prior (roadmap 2026-09-02) | EE1 re-baseline |
 | --- | --- | --- |
-| A | CURRENT / PARTIAL — finish convergence | **FROZEN / ENTERPRISE** — adoption/conformance only |
-| I | PARTIAL / TARGET — new seam | PARTIAL — P2.1-S1 closed; **P2.1-S2 adoption** |
+| A | CURRENT / PARTIAL - finish convergence | **FROZEN / ENTERPRISE** - adoption/conformance only |
+| I | PARTIAL / TARGET - new seam | PARTIAL - P2.1-S1 closed; **P2.1-S2 adoption** |
 | O | TARGET | **PARTIAL** (topology exec) + **TARGET** (governed proposal path) |
 | N | GAP / PARTIAL | **GAP** (no shared invariant runner) |
 | AF | CURRENT / PARTIAL | **FROZEN / PARTIAL** (plane frozen; consumer gaps remain) |
-| Y | PARTIAL | **URGENT / PARTIAL** *(EE1 snapshot — superseded: **CLOSED** Y1–Y5, 2026-09-14)* |
-| DS (cross-cutting) | (not in matrix) | CURRENT / QUALIFIED — hosted by Execution |
-| DIAG (cross-cutting) | (not in matrix) | CURRENT / ENTERPRISE — not invariant service |
+| Y | PARTIAL | **URGENT / PARTIAL** *(EE1 snapshot - superseded: **CLOSED** Y1–Y5, 2026-09-14)* |
+| DS (cross-cutting) | (not in matrix) | CURRENT / QUALIFIED - hosted by Execution |
+| DIAG (cross-cutting) | (not in matrix) | CURRENT / ENTERPRISE - not invariant service |
 
 ## Frozen foundations (do not rebuild in harness roadmap)
 
@@ -959,13 +959,13 @@ Enterprise qualification and post-freeze audits confirm the **Execution Engine i
 ## Real remaining gaps (non-blocking for EE freeze)
 
 - Runtime Invariant Service catalog/runner (Initiative N)
-- Governed dynamic topology **proposal** path (Initiative O — distinct from shipped fan-out execution)
+- Governed dynamic topology **proposal** path (Initiative O - distinct from shipped fan-out execution)
 - External/subagent provider **production adoption** (P2.1-S2)
 - Runtime Inspection read-model API (Initiative C)
-- *(Removed from active gaps — Initiative Y **CLOSED** Y1–Y5; historical pre-closeout inventory in Y1–Y4 addenda below.)*
-- Residual intake helper debt (`task_run_bridge.mint_intake_execution_identity`) — documented in enterprise verification §10
+- *(Removed from active gaps - Initiative Y **CLOSED** Y1–Y5; historical pre-closeout inventory in Y1–Y4 addenda below.)*
+- Residual intake helper debt (`task_run_bridge.mint_intake_execution_identity`) - documented in enterprise verification §10
 
-## ADOPTION_GAP samples (report only — not fixed in EE1)
+## ADOPTION_GAP samples (report only - not fixed in EE1)
 
 Cross-domain imports of Nexus implementation types where Execution-owned ports should be preferred:
 
@@ -979,8 +979,8 @@ Cross-domain imports of Nexus implementation types where Execution-owned ports s
 
 ## Decision / Diagnostics alignment (summary)
 
-- **Decision System:** implemented/active; authoritative decision authority; Council = strategy; qualification DS-E2E-15J with observations — see [`DECISION_SYSTEM.md`](../../architecture/DECISION_SYSTEM.md).
-- **Diagnostics:** canonical deterministic engine; `RuntimeEvent` = evidence; `Problem` = derived — see [`DIAGNOSTICS.md`](../../architecture/DIAGNOSTICS.md) and DIAGNOSTIC_* qualification matrix. **Not** Runtime Invariant Service.
+- **Decision System:** implemented/active; authoritative decision authority; Council = strategy; qualification DS-E2E-15J with observations - see [`DECISION_SYSTEM.md`](../../architecture/DECISION_SYSTEM.md).
+- **Diagnostics:** canonical deterministic engine; `RuntimeEvent` = evidence; `Problem` = derived - see [`DIAGNOSTICS.md`](../../architecture/DIAGNOSTICS.md) and DIAGNOSTIC_* qualification matrix. **Not** Runtime Invariant Service.
 
 ## Workspace note (EE1 session)
 
@@ -996,7 +996,7 @@ Unrelated dirty worktree (unit test files under `tests/unit/…`, `testing_suppo
 
 ## HARNESS-Y2 addendum (2026-09-14)
 
-**Audited / synchronized:** [`OBSERVABILITY.md`](../../architecture/OBSERVABILITY.md), [`DIAGNOSTICS.md`](../../architecture/DIAGNOSTICS.md) — frozen five-ID `RuntimeEvent` as **CURRENT** contract; emit-path **OBS-COVERAGE-1**; **ADOPTION / PROJECTION GAP** for journal/export/DIAG surfaces; `ObservabilityExporter` / `RuntimeEventPersistence` contract-first; Diagnostics ≠ Runtime Invariant Service; `ProblemId` ≠ `ExecutionId`; `ProblemGroupingStrategyRegistry` documented as proven strategy seam.
+**Audited / synchronized:** [`OBSERVABILITY.md`](../../architecture/OBSERVABILITY.md), [`DIAGNOSTICS.md`](../../architecture/DIAGNOSTICS.md) - frozen five-ID `RuntimeEvent` as **CURRENT** contract; emit-path **OBS-COVERAGE-1**; **ADOPTION / PROJECTION GAP** for journal/export/DIAG surfaces; `ObservabilityExporter` / `RuntimeEventPersistence` contract-first; Diagnostics ≠ Runtime Invariant Service; `ProblemId` ≠ `ExecutionId`; `ProblemGroupingStrategyRegistry` documented as proven strategy seam.
 
 **Stale claims removed:** `ExecutionId` as TARGET-only on `RuntimeEvent`; “migrated paths / PARTIAL contract” wording conflating projection lag with core identity; DIAG implying `ExecutionId` not yet on canonical events.
 
@@ -1022,19 +1022,19 @@ Unrelated dirty worktree (unit test files under `tests/unit/…`, `testing_suppo
 
 **Remaining active drift (post-Y4):** maintainer-plan CURRENT rows; README diagram alt text / full-size companion pages; deep `DECISION_SYSTEM.md` satellite cross-refs; non-authoritative historical ADR index phrases.
 
-**Historical-only drift preserved:** `CRITIC_VERIFICATION.md` remains linked as **HISTORICAL**; Nexus orchestration internals remain behind technical routes — not public execution API.
+**Historical-only drift preserved:** `CRITIC_VERIFICATION.md` remains linked as **HISTORICAL**; Nexus orchestration internals remain behind technical routes - not public execution API.
 
-**Y closeout readiness:** **NO** — active contradictory CURRENT docs may remain outside Y4 file budget (maintainer rows, assets).
+**Y closeout readiness:** **NO** - active contradictory CURRENT docs may remain outside Y4 file budget (maintainer rows, assets).
 
 **Production code changed:** **NO**
 
 ## HARNESS-Y5 addendum (2026-09-14)
 
-**Audited deep docs:** [`DECISION_SYSTEM.md`](../../architecture/DECISION_SYSTEM.md), [`DECISION_VERIFICATION.md`](../../architecture/DECISION_VERIFICATION.md), [`DECISION_DELIBERATION.md`](../../architecture/DECISION_DELIBERATION.md) — multi-axis maturity (architecture FROZEN · implementation ACTIVE · qualification DS-E2E-15J · adoption PARTIAL where unproven); external `DecisionStrategy` authority rule; canonical Execution hosting (not Nexus-owned lifecycle).
+**Audited deep docs:** [`DECISION_SYSTEM.md`](../../architecture/DECISION_SYSTEM.md), [`DECISION_VERIFICATION.md`](../../architecture/DECISION_VERIFICATION.md), [`DECISION_DELIBERATION.md`](../../architecture/DECISION_DELIBERATION.md) - multi-axis maturity (architecture FROZEN · implementation ACTIVE · qualification DS-E2E-15J · adoption PARTIAL where unproven); external `DecisionStrategy` authority rule; canonical Execution hosting (not Nexus-owned lifecycle).
 
-**Maintainer rows corrected:** [`DECISION_VERIFICATION.md`](DECISION_VERIFICATION.md) plan — production qualification **PLANNED** → **QUALIFIED WITH OBSERVATIONS** (DS-E2E-15J bundle).
+**Maintainer rows corrected:** [`DECISION_VERIFICATION.md`](DECISION_VERIFICATION.md) plan - production qualification **PLANNED** → **QUALIFIED WITH OBSERVATIONS** (DS-E2E-15J bundle).
 
-**Companion / asset text:** [`assets/fullsize/decision-system-flagship.md`](../../architecture/assets/fullsize/decision-system-flagship.md) alt text — removed Nexus-owned lifecycle claim.
+**Companion / asset text:** [`assets/fullsize/decision-system-flagship.md`](../../architecture/assets/fullsize/decision-system-flagship.md) alt text - removed Nexus-owned lifecycle claim.
 
 **Nexus cross-ref:** [`NEXUS_EXECUTION_FLOW.md`](../../architecture/NEXUS_EXECUTION_FLOW.md) Decision neighbor row aligned with Execution-hosted Decision capability.
 
@@ -1042,19 +1042,19 @@ Unrelated dirty worktree (unit test files under `tests/unit/…`, `testing_suppo
 
 **Y closeout matrix (Y5):** Y-CLOSE-1..7 **PASS** after Y5 sync (see Initiative Y section in roadmap).
 
-**Initiative Y final verdict:** **CLOSED** — Y1–Y5 documentation synchronization complete.
+**Initiative Y final verdict:** **CLOSED** - Y1–Y5 documentation synchronization complete.
 
 **Production code changed:** **NO**
 
 ## HARNESS-Y5-C1 addendum (2026-09-14)
 
-**Task:** HARNESS-Y5-C1 — Initiative Y closeout consistency correction (roadmap Priority block vs **CLOSED** status).
+**Task:** HARNESS-Y5-C1 - Initiative Y closeout consistency correction (roadmap Priority block vs **CLOSED** status).
 
 **Corrected claims:** Roadmap §29 **Priority (post EE1) / URGENT (remaining)** language relabeled as **historical P0A inventory** superseded by Y1–Y5; **closed semantics** and **remaining active authoritative drift = NONE** stated explicitly. P0A EE1 matrix Y row annotated as EE1 snapshot; Initiative Y removed from **Real remaining gaps** active list.
 
 **Y-C1 closeout matrix:** Y-C1-GATE-1..6 **PASS** (roadmap status row matches §29; no active URGENT-remaining contradiction; P0A latest verdict **CLOSED**; drift classified historical or none; layer boundaries unchanged; production code **NO**).
 
-**Initiative Y status (current):** **CLOSED** — Y1–Y5 reconciled authoritative documentation surfaces; legacy audit-trail wording is non-authoritative.
+**Initiative Y status (current):** **CLOSED** - Y1–Y5 reconciled authoritative documentation surfaces; legacy audit-trail wording is non-authoritative.
 
 **Y closeout readiness (current):** **YES** (Initiative Y scope).
 

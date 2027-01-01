@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | **Phase 1 implemented** — PLATFORM-SE-FAIL-CLOSED-1 (pending independent SHA audit) |
+| **Status** | **Phase 1 implemented** - PLATFORM-SE-FAIL-CLOSED-1 (pending independent SHA audit) |
 | **Date** | 2026-09-03 |
 | **Audit** | PLATFORM-ENTERPRISE-AUDIT-1 · FINDING-PLATFORM-SE-001 |
 | **Baseline ancestor** | `b4b79779e1bd25125d93bb6462456337e8cad94c` |
@@ -21,11 +21,11 @@
 
 Intergrax hosts multiple legitimate execution surfaces that can mutate externally relevant or authoritative business/system state:
 
-- **Generic tool execution** (`RuntimeToolInvoker`, currently implemented within Execution Engine/Nexus internals at `intergrax/runtime/nexus/tools/invoker.py`) — generic agent/tool operations governed by `ToolContract`, optional `ToolScopePolicy`, optional `DeclarativePolicyEnforcer`, optional declarative HITL, and optional idempotency coordination. **Nexus is an internal execution-engine mechanism; it is not the owner of platform governance, authorization strategy, or the public authorization domain.** Implementation location does not imply architectural ownership.
-- **Collaborative Work / External Work** — workspace/tenant/principal/resource-scoped mutations governed by `MeaningfulSideEffectAuthorizationBoundary` → `CollaborativeWorkEnforcementGate`.
-- **Control-plane mutations** — bundle-backed policy evaluation via `control_plane_mutation_authorization`.
-- **Provider-backed writes** — mechanics owned by Integrations; authorization must occur above the provider boundary.
-- **Autonomous Work** — lifecycle persistence emerging; real mutations must adopt a canonical strategy when introduced.
+- **Generic tool execution** (`RuntimeToolInvoker`, currently implemented within Execution Engine/Nexus internals at `intergrax/runtime/nexus/tools/invoker.py`) - generic agent/tool operations governed by `ToolContract`, optional `ToolScopePolicy`, optional `DeclarativePolicyEnforcer`, optional declarative HITL, and optional idempotency coordination. **Nexus is an internal execution-engine mechanism; it is not the owner of platform governance, authorization strategy, or the public authorization domain.** Implementation location does not imply architectural ownership.
+- **Collaborative Work / External Work** - workspace/tenant/principal/resource-scoped mutations governed by `MeaningfulSideEffectAuthorizationBoundary` → `CollaborativeWorkEnforcementGate`.
+- **Control-plane mutations** - bundle-backed policy evaluation via `control_plane_mutation_authorization`.
+- **Provider-backed writes** - mechanics owned by Integrations; authorization must occur above the provider boundary.
+- **Autonomous Work** - lifecycle persistence emerging; real mutations must adopt a canonical strategy when introduced.
 
 Both runtime declarative tool authorization (`DECLARATIVE_TOOL_AUTHORIZATION`, owned by platform/runtime authorization and governance) and Collaborative Work authorization (`COLLABORATIVE_WORK_AUTHORIZATION`) are mature, domain-appropriate mechanisms. The platform gap is not their coexistence but the absence of a **single invariant** guaranteeing that no meaningful side effect executes without an explicit, recognized authorization mechanism.
 
@@ -71,9 +71,9 @@ Enterprise hosts require: **no authorization path ⇒ no meaningful side effect*
 | Component | Role |
 |-----------|------|
 | `ToolContract.side_effects` | Declares whether tool may perform meaningful external mutation |
-| `ToolScopePolicy` | Capability allowlist — which tools an agent may invoke; **not** a substitute for side-effect authorization |
+| `ToolScopePolicy` | Capability allowlist - which tools an agent may invoke; **not** a substitute for side-effect authorization |
 | `DeclarativePolicyEnforcer` | Evaluates declarative rules; returns ALLOW / DENY / REQUIRE_HITL |
-| `PolicyEnforcementMode` | `ENFORCE` vs `AUDIT_ONLY` — see §20 |
+| `PolicyEnforcementMode` | `ENFORCE` vs `AUDIT_ONLY` - see §20 |
 | Declarative HITL bridge | `DeclarativeHitlApprovalGrant` scoped to invocation; canonical `runtime/human` owns pause/grant |
 | `IdempotencyPreEffectCoordinator` | Claim/replay before external effect when idempotency key supplied |
 
@@ -96,7 +96,7 @@ Rich semantics: tenant, workspace, principal, membership, delegation, resource s
 | Surface | Typical classification | Current authorization |
 |---------|------------------------|----------------------|
 | Generic tool (`side_effects=False`) | READ_ONLY or INTERNAL_STATE_MUTATION | Scope policy only; no side-effect authorization required |
-| Generic tool (`side_effects=True`) | MEANINGFUL_SIDE_EFFECT | Optional declarative enforcer — **generic tool execution authorization gap when absent** |
+| Generic tool (`side_effects=True`) | MEANINGFUL_SIDE_EFFECT | Optional declarative enforcer - **generic tool execution authorization gap when absent** |
 | External Work adapter | MEANINGFUL_SIDE_EFFECT | `MeaningfulSideEffectAuthorizationBoundary` when wired |
 | CW API / repository writes | MEANINGFUL_SIDE_EFFECT or INTERNAL_STATE_MUTATION | Caller authority + enforcement gate for governed operations |
 | Control-plane mutations | MEANINGFUL_SIDE_EFFECT | `control_plane_mutation_authorization` (bundle-backed) |
@@ -127,7 +127,7 @@ The platform adopts a **multi-strategy, fail-closed** meaningful side-effect aut
 
 1. **One canonical invariant** (SE-INV-1…SE-INV-9) applies to all meaningful side effects.
 2. **Two legitimate domain strategies** remain separate: Declarative Tool Authorization and Collaborative Work Authorization.
-3. A **minimal shared coordination contract** (`MeaningfulSideEffectAuthorization` — concept only) will coordinate strategy presence and outcomes without becoming a third policy engine.
+3. A **minimal shared coordination contract** (`MeaningfulSideEffectAuthorization` - concept only) will coordinate strategy presence and outcomes without becoming a third policy engine.
 4. **Host/composition** selects strategy via typed DI; platform refuses meaningful effects when no strategy is active.
 5. **Phase 1 implementation** closes the generic tool execution authorization gap (RuntimeToolInvoker fail-open path): `side_effects=True` without recognized strategy ⇒ DENY.
 
@@ -207,7 +207,7 @@ such that explicit governance is required before execution.
 
 ## 9. Domain authorization strategies
 
-### Strategy A — `DECLARATIVE_TOOL_AUTHORIZATION`
+### Strategy A - `DECLARATIVE_TOOL_AUTHORIZATION`
 
 **Owned by:** platform/runtime authorization and governance.
 
@@ -219,7 +219,7 @@ such that explicit governance is required before execution.
 
 **Does not use:** workspace membership, delegation, CW resource profiles.
 
-### Strategy B — `COLLABORATIVE_WORK_AUTHORIZATION`
+### Strategy B - `COLLABORATIVE_WORK_AUTHORIZATION`
 
 **Owned by:** platform/runtime authorization and governance.
 
@@ -233,7 +233,7 @@ Domain semantics **must not be merged**.
 
 ---
 
-## 10. Shared platform contract (concept only — not implemented)
+## 10. Shared platform contract (concept only - not implemented)
 
 **Name:** `MeaningfulSideEffectAuthorization` (or `SideEffectAuthorizationStrategy`).
 
@@ -256,7 +256,7 @@ Protocol MeaningfulSideEffectAuthorizer:
     authorize(request) -> SideEffectAuthorizationDecision
 ```
 
-**Minimal request fields (shared denominator):** `tenant_id` (optional), principal/agent identity, `task_id`, `run_id`, execution/invocation id, effect/action identity, resource/effect scope, idempotency key, proposal digest — composed via domain adapters, not a universal context bag.
+**Minimal request fields (shared denominator):** `tenant_id` (optional), principal/agent identity, `task_id`, `run_id`, execution/invocation id, effect/action identity, resource/effect scope, idempotency key, proposal digest - composed via domain adapters, not a universal context bag.
 
 **Domain adapters (future):**
 
@@ -279,7 +279,7 @@ Adapters **wrap** existing mechanisms; they do not duplicate `RuntimePolicyEngin
 |-------------------|----------|
 | Generic tool-executing host/runtime | `DECLARATIVE_TOOL_AUTHORIZATION` |
 | Workspace-aware External Work | `COLLABORATIVE_WORK_AUTHORIZATION` |
-| Future Autonomous Work mutations | One of the canonical strategies — no bespoke engine |
+| Future Autonomous Work mutations | One of the canonical strategies - no bespoke engine |
 | Control-plane API mutations | Bundle-backed runtime policy (existing path) |
 
 **Forbidden selectors:** `if provider_id`, `if application_name`, tool name prefixes, filesystem location, reflection, service locator, global singleton.
@@ -303,7 +303,7 @@ Host chooses **which** strategy; platform invariant decides **that** a strategy 
 | Meaningful side effect + strategy configured + DENY | **DENY** |
 | Meaningful side effect + strategy configured + REQUIRE_HUMAN | **REQUIRE_HUMAN** → canonical HITL |
 | Read-only tool (`side_effects=False`) | No side-effect authorization required; normal scope/policy rules apply |
-| Default when uncertain | **DENY** — never implicit ALLOW |
+| Default when uncertain | **DENY** - never implicit ALLOW |
 
 **Forbidden production APIs:** `allow_side_effects_without_policy`, `unsafe_mode`, `skip_authorization`, `trusted=True` escape hatches.
 
@@ -319,7 +319,7 @@ Both strategies may **request** canonical HITL. Domain strategy determines **why
 
 **Do not create:** `ToolHumanApprovalManager`, `CollaborativeHumanApprovalManager`.
 
-Outcome vocabulary: **`ALLOW`**, **`DENY`**, **`REQUIRE_HUMAN`** — map domain outcomes explicitly; no new synonyms unless required by existing contracts.
+Outcome vocabulary: **`ALLOW`**, **`DENY`**, **`REQUIRE_HUMAN`** - map domain outcomes explicitly; no new synonyms unless required by existing contracts.
 
 ---
 
@@ -376,11 +376,11 @@ authorize → acquire/validate idempotency claim → perform effect
 
 **Current RuntimeToolInvoker behavior** (`RuntimeToolInvoker.invoke`, currently within Execution Engine/Nexus internals):
 
-1. `_prepare_invocation` — scope + declarative policy (authorization layer)
-2. `IdempotencyPreEffectCoordinator.before_external_effect` — when `side_effects=True` AND `idempotency_key` present
+1. `_prepare_invocation` - scope + declarative policy (authorization layer)
+2. `IdempotencyPreEffectCoordinator.before_external_effect` - when `side_effects=True` AND `idempotency_key` present
 3. `_execute_external_effect` → `ToolExecutor`
 
-Idempotency coordination is **not** required for all side-effecting tools — only when idempotency key is supplied. Authorization must gate **all** meaningful side effects regardless of idempotency key presence.
+Idempotency coordination is **not** required for all side-effecting tools - only when idempotency key is supplied. Authorization must gate **all** meaningful side effects regardless of idempotency key presence.
 
 **Retry safety:** no retry may bypass reauthorization or idempotency constraints. Side-effect tools honor `side_effect_retry_safety`; `NOT_RETRY_SAFE` limits to one attempt.
 
@@ -418,11 +418,11 @@ External authorization strategies are extensible only if a real future need emer
 **Bad:** host may or may not wire safety.  
 **Target:** host chooses strategy; platform refuses meaningful effect when none present.
 
-### Application compatibility (audit — no host changes in this ADR)
+### Application compatibility (audit - no host changes in this ADR)
 
 | Host | Classification | Future implementation impact |
 |------|----------------|------------------------------|
-| **LKW** (`local_workspace_application`) | MIXED — declarative tool policy + deployment policy ports; CW durable adoption pending | Phase 1: ensure policy bundle wired for side-effecting tools; future CW durable path |
+| **LKW** (`local_workspace_application`) | MIXED - declarative tool policy + deployment policy ports; CW durable adoption pending | Phase 1: ensure policy bundle wired for side-effecting tools; future CW durable path |
 | **legal** | DECLARATIVE_TOOL_AUTH | Phase 1: verify `policy_rules` + ENFORCE mode for production profile |
 | **governed_contractor** | CW_AUTH (External Work) + DECLARATIVE_TOOL_AUTH (tools) | External Work keeps CW; tools need declarative enforcer or fail-closed |
 | **intergrax_assistant** | DECLARATIVE_TOOL_AUTH | Phase 1 fail-closed if policy unwired |
@@ -435,7 +435,7 @@ External authorization strategies are extensible only if a real future need emer
 | Class | Description | Migration |
 |-------|-------------|-----------|
 | **TEST_FIXTURE_DRIFT** | Unit tests invoking `side_effects=True` without policy to assert retry/idempotency behavior | Update fixtures to wire declarative enforcer or use `side_effects=False` where semantically correct |
-| **INTENTIONAL_TRUSTED_INTERNAL** | Rare internal mutations via tools that are not externally meaningful | Reclassify `side_effects=False` or define narrow explicit internal strategy — no `trusted=True` bypass |
+| **INTENTIONAL_TRUSTED_INTERNAL** | Rare internal mutations via tools that are not externally meaningful | Reclassify `side_effects=False` or define narrow explicit internal strategy - no `trusted=True` bypass |
 | **REAL_HOST_GAP** | Hosts with tool bundles but `policy_rules=None` / `declarative_policy_runtime=None` | Wire `PolicyRulesProfile` with ENFORCE mode; Phase 1 will fail closed until fixed |
 
 `build_declarative_invoker_from_tool_wiring` currently constructs `RuntimeToolInvoker` without scope policy; policy arrives via `state.context.config.policy_bundle` at invoke time. Phase 1 must fail closed when bundle lacks enforcer for side-effecting tools.
@@ -446,7 +446,7 @@ External authorization strategies are extensible only if a real future need emer
 
 | Mode | Meaningful side-effect authorization |
 |------|--------------------------------------|
-| **Production profile** (`ExecutionMode.STRICT` / enterprise) | Mandatory **ENFORCE** — `AUDIT_ONLY` does **not** satisfy SE-INV-1 |
+| **Production profile** (`ExecutionMode.STRICT` / enterprise) | Mandatory **ENFORCE** - `AUDIT_ONLY` does **not** satisfy SE-INV-1 |
 | **Lab / test profile** | `AUDIT_ONLY` permitted only via explicit environment/profile classification |
 
 **Decision:** `AUDIT_ONLY` means authorization mechanism is **present** but **not enforcing**. For enterprise production execution of meaningful side effects, `AUDIT_ONLY` **does not** satisfy the mandatory authorization invariant. Policy may be evaluated and logged; effect must not proceed on would-deny unless host is explicitly non-production/test profile.
@@ -502,7 +502,7 @@ Functional qualification and proof execution are **not** authorization mechanism
 
 ## 24. Migration plan
 
-### Phase 1 — SECURITY CLOSURE (PLATFORM-SE-FAIL-CLOSED-1) — **IMPLEMENTED**
+### Phase 1 - SECURITY CLOSURE (PLATFORM-SE-FAIL-CLOSED-1) - **IMPLEMENTED**
 
 - `RuntimeToolInvoker`: when `contract.side_effects=True` and no recognized authorization strategy active ⇒ **fail closed**. **Shipped.**
 - Initial recognized Declarative Tool Authorization path: `DeclarativePolicyEnforcer` with `ENFORCE` mode at `RuntimeToolInvoker`.
@@ -510,17 +510,17 @@ Functional qualification and proof execution are **not** authorization mechanism
 - No implicit allow.
 - **Independent SHA audit:** pending before P1 formal closure.
 
-### Phase 2 — EXPLICIT TYPED STRATEGY
+### Phase 2 - EXPLICIT TYPED STRATEGY
 
 - Introduce minimal `MeaningfulSideEffectAuthorization` coordination contract if needed for explicit strategy selection and reuse.
 
-### Phase 3 — ADOPTION
+### Phase 3 - ADOPTION
 
 - Autonomous Work real mutations
 - New application hosts
 - New external mutation domains
 
-### Phase 4 — OPTIONAL CONVERGENCE
+### Phase 4 - OPTIONAL CONVERGENCE
 
 - Common observability/evidence projection
 - Do **not** merge policy engines
@@ -530,7 +530,7 @@ Functional qualification and proof execution are **not** authorization mechanism
 ## 25. Compatibility impact
 
 - **Production code:** zero in this ADR task.
-- **Tests:** some unit tests assume side-effecting tools run without policy — classify as TEST_FIXTURE_DRIFT; fix during Phase 1, not by preserving insecure behavior.
+- **Tests:** some unit tests assume side-effecting tools run without policy - classify as TEST_FIXTURE_DRIFT; fix during Phase 1, not by preserving insecure behavior.
 - **Hosts:** any host with `side_effects=True` tools and `declarative_policy_runtime=None` will fail closed after Phase 1 until policy wired.
 - **P1 FINDING-PLATFORM-SE-001:** remains **OPEN** until Phase 1 ships.
 
@@ -553,19 +553,19 @@ Functional qualification and proof execution are **not** authorization mechanism
 
 ## 27. Rejected alternatives
 
-### A — All meaningful side effects through Collaborative Work
+### A - All meaningful side effects through Collaborative Work
 
 **Rejected.** CW workspace/principal/membership/delegation semantics are not applicable to every generic tool. Would create inappropriate domain coupling.
 
-### B — Declarative tool policy replaces CW boundary
+### B - Declarative tool policy replaces CW boundary
 
 **Rejected.** CW represents richer business authority/resource semantics. Tool rules cannot replace workspace/delegation authority.
 
-### C — Keep current optional policy behavior
+### C - Keep current optional policy behavior
 
 **Rejected.** Misconfigured host can execute meaningful side effects without authorization. Violates fail-closed enterprise invariant.
 
-### D — One giant universal policy engine
+### D - One giant universal policy engine
 
 **Rejected.** Duplicates mature domain semantics and creates god-object governance.
 
@@ -621,7 +621,7 @@ Functional qualification and proof execution are **not** authorization mechanism
 **Residual risks until Phase 1:**
 
 - FINDING-PLATFORM-SE-001 remains exploitable via host misconfiguration.
-- Tool authors marking `side_effects=False` for externally mutating tools bypasses gate — contract discipline required.
+- Tool authors marking `side_effects=False` for externally mutating tools bypasses gate - contract discipline required.
 
 **Failure types (conceptual, reuse existing where possible):**
 

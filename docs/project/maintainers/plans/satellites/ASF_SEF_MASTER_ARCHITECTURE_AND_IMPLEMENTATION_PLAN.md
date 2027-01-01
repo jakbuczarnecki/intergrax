@@ -1,12 +1,12 @@
-﻿# ASF/SEF — Master architecture & implementation plan (published narrative)
+﻿# ASF/SEF - Master architecture & implementation plan (published narrative)
 
-**Status:** Architecture narrative — **Proposed** (P1-B1 publication; not product implementation)  
-**Binding SSOT:** [`governance/tickets/plans/ASF-SEF-MASTER-PLAN.md`](../../../../../governance/tickets/plans/ASF-SEF-MASTER-PLAN.md) (38 REQ · 82 WBS · 30 GAP · 52 CAP · 30 contracts — no competing traceability)  
+**Status:** Architecture narrative - **Proposed** (P1-B1 publication; not product implementation)  
+**Binding SSOT:** [`governance/tickets/plans/ASF-SEF-MASTER-PLAN.md`](../../../../../governance/tickets/plans/ASF-SEF-MASTER-PLAN.md) (38 REQ · 82 WBS · 30 GAP · 52 CAP · 30 contracts - no competing traceability)  
 **Operator:** OD-SEF-01 **APPROVED** (Variant **C + D-lite**) · Ticket [`T-IGX-SEF-A`](../../../../../governance/tickets/T-IGX-SEF-A.md)
 
 ## Purpose
 
-End-to-end **agentic software/scenario engineering factory**: business intent → bounded engineering → evidence → PR/artifact — **distinct** from scenario production admission (`SCENARIO-GATE`, PROD-Q Dimension B).
+End-to-end **agentic software/scenario engineering factory**: business intent → bounded engineering → evidence → PR/artifact - **distinct** from scenario production admission (`SCENARIO-GATE`, PROD-Q Dimension B).
 
 ## Non-goals
 
@@ -27,7 +27,7 @@ EVOL/ENT formal B6 → **ARCH-FREEZE** → ADR-SEF-001 **Proposed** (P1) → eng
 
 ## DevOS ↔ engineering job FSM
 
-Ticket lifecycle (`governance/.../task_lifecycle.yaml`) ≠ engineering job FSM — sync spec **T-P3-001**. Engineering jobs start only after **`plan_approved`** + mechanical `verify_plan_approval.py`.
+Ticket lifecycle (`governance/.../task_lifecycle.yaml`) ≠ engineering job FSM - sync spec **T-P3-001**. Engineering jobs start only after **`plan_approved`** + mechanical `verify_plan_approval.py`.
 
 ## Boundaries (summary)
 

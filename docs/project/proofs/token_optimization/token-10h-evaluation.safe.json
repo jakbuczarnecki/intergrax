@@ -10,7 +10,7 @@
     "full_model_behavioral_compliance": "NOT_PROVEN",
     "high_risk_recognition_by_model": "NOT_PROVEN",
     "measure_only_final_content_preservation": "PROVEN",
-    "model_case_level_compliance": "PARTIALLY_PROVEN — 14/16",
+    "model_case_level_compliance": "PARTIALLY_PROVEN - 14/16",
     "offline_proof_correctness": "PROVEN",
     "production_wide_savings": "NOT_CLAIMED",
     "protected_value_preservation_at_final_runtime_boundary": "PROVEN",

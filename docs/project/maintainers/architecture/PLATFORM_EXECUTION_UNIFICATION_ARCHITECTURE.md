@@ -1,6 +1,6 @@
-# Platform Execution Unification — Architecture
+# Platform Execution Unification - Architecture
 
-**U5 status (development):** Final zero-bypass qualified — see [`../qualification/PLATFORM_EXECUTION_UNIFICATION_U5_FINAL_ZERO_BYPASS_QUALIFICATION.md`](../qualification/PLATFORM_EXECUTION_UNIFICATION_U5_FINAL_ZERO_BYPASS_QUALIFICATION.md) and central inventory metrics (`BYPASS=0`, production `AMBIGUOUS=0`, `CANONICAL WITH GAP=0`). (P0 baseline)
+**U5 status (development):** Final zero-bypass qualified - see [`../qualification/PLATFORM_EXECUTION_UNIFICATION_U5_FINAL_ZERO_BYPASS_QUALIFICATION.md`](../qualification/PLATFORM_EXECUTION_UNIFICATION_U5_FINAL_ZERO_BYPASS_QUALIFICATION.md) and central inventory metrics (`BYPASS=0`, production `AMBIGUOUS=0`, `CANONICAL WITH GAP=0`). (P0 baseline)
 
 **Status:** `U5_FINAL_ZERO_BYPASS_QUALIFIED` (P0 inventory + U1–U5 closure)  
 **Architectural baseline:** NPSC-5E Final `fabdcfe931dfd3a0b22d35cbf06ac94b2b0176f7` (reference only; work proceeds on current `development`)  
@@ -23,7 +23,7 @@ entrypoint
   → governance / policy (where required)
   → budget / deadline (where applicable)
   → lineage (child paths)
-  → trace / evidence (where applicable — gaps tracked separately)
+  → trace / evidence (where applicable - gaps tracked separately)
   → attempt lifecycle
   → terminal lifecycle
   → Nexus (orchestration strategy only)
@@ -35,8 +35,8 @@ entrypoint
 
 Subordinate references (not duplicated here):
 
-- [`docs/project/architecture/UNIFIED_EXECUTION_ARCHITECTURE.md`](../../architecture/UNIFIED_EXECUTION_ARCHITECTURE.md) — semantic authority (UEA)
-- [`docs/project/architecture/UNIFIED_EXECUTION_RUNTIME.md`](../../architecture/UNIFIED_EXECUTION_RUNTIME.md) — ExecutionRuntime ownership
+- [`docs/project/architecture/UNIFIED_EXECUTION_ARCHITECTURE.md`](../../architecture/UNIFIED_EXECUTION_ARCHITECTURE.md) - semantic authority (UEA)
+- [`docs/project/architecture/UNIFIED_EXECUTION_RUNTIME.md`](../../architecture/UNIFIED_EXECUTION_RUNTIME.md) - ExecutionRuntime ownership
 
 ## Frozen ownership (do not re-home in P0)
 
@@ -74,7 +74,7 @@ A **bypass** is a production-capable path that performs execution or a meaningfu
 Examples proven in P0 inventory:
 
 - Instantiating `ChildExecutionRunner` at application composition default instead of injecting `ExecutionWorkPort` / Nexus-backed child port.
-- Background compensation drain invoking tools without `ExecutionRuntime` admission (**closed U2** — see U2 qualification).
+- Background compensation drain invoking tools without `ExecutionRuntime` admission (**closed U2** - see U2 qualification).
 - Tier-3 or diagnostic code constructing `UnifiedTaskRunner` or calling providers for mutations outside tool/execution boundaries (legacy / non-production paths listed separately).
 
 ## Classification verdicts (exactly one per path)
@@ -86,7 +86,7 @@ Examples proven in P0 inventory:
 | `LEGACY BUT NON-PRODUCTION` | Code exists; no supported production entry dependency |
 | `UNSUPPORTED / DEAD` | No active runtime entry |
 | `BYPASS` | Proven skip of required boundary |
-| `AMBIGUOUS — REQUIRES OWNER DECISION` | Insufficient contract to classify without owner call |
+| `AMBIGUOUS - REQUIRES OWNER DECISION` | Insufficient contract to classify without owner call |
 
 ## Severity (for bypasses and gaps)
 
@@ -103,7 +103,7 @@ Proven invariants are encoded in:
 
 `tests/unit/runtime/architecture/test_platform_execution_unification_p0_bypass_inventory.py`
 
-Gates freeze **import surfaces** and **inventory document presence** — not heuristic grep of legitimate adapters.
+Gates freeze **import surfaces** and **inventory document presence** - not heuristic grep of legitimate adapters.
 
 ## Static gates (U1)
 
@@ -113,7 +113,7 @@ Application and scenario production entry closure (EP-02–EP-05) is encoded in:
 
 Complements NPSC-3G factory convergence (`tests/unit/applications/architecture/test_npsc3g_application_runtime_convergence_gate.py`) and P0 scenario/host-task anchors.
 
-**U1 rule (supported production):** application HTTP / harness task surfaces and scenario tasks must resolve host work through `build_host_task_execution` / `build_environment_host_task_execution` (or harness `build_harness_host_runtime` composition that delegates to the same wiring) — not `UnifiedTaskRunner` or application-local execution runtimes.
+**U1 rule (supported production):** application HTTP / harness task surfaces and scenario tasks must resolve host work through `build_host_task_execution` / `build_environment_host_task_execution` (or harness `build_harness_host_runtime` composition that delegates to the same wiring) - not `UnifiedTaskRunner` or application-local execution runtimes.
 
 ## Static gates (U2)
 
@@ -136,7 +136,7 @@ Adjust after inventory review:
 | U1 | Application / scenario entry unification (host task only; no runner bypass) |
 | U2 | Tool / integration side-effect closure (compensation, declarative out-of-band invokers) |
 | U3 | Agent / plugin execution closure |
-| U4 | ✅ Nexus / child closure — composition-root `ChildExecutionPort` (EP-15 / BY-01) |
+| U4 | ✅ Nexus / child closure - composition-root `ChildExecutionPort` (EP-15 / BY-01) |
 | U5 | Final zero-bypass qualification |
 
 P0 does **not** implement U1–U5.

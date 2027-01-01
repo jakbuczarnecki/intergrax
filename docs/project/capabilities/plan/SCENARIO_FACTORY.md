@@ -1,4 +1,4 @@
-# Scenario Factory — delivery plan (multi-layer feature)
+# Scenario Factory - delivery plan (multi-layer feature)
 
 **SFX source of truth (accepted roadmap set):** [`SCENARIO_FACTORY_ROADMAP.md`](../../maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md) is the single entry point to SFX product scope and its companion registers. **Authority switch rule:** The Operator accepted this SFX roadmap set ([acceptance record](../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md)). The acceptance takes effect once `development` contains the finalization change that adds the acceptance record (the follow-up to pull request #1057). Until `development` contains it, the set is a candidate for activation and the master plan is the normative plan, also on a feature branch that already carries this text. From then on the set is the single source of truth for SFX, on `development` and on every ref cut from it, and [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) is superseded as a plan, binding only in the annex ranges of the source register. At no time are two plans normative.
 
@@ -7,13 +7,13 @@
 **SSOT:** the [SFX roadmap set](../../maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md) (active once `development` contains the finalization change that adds the acceptance record)
 **Master plan:** [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) (R1, operator-approved 2026-11-12; approval scope W0–W2), superseded as a plan from then; "SSOT" citations below point to it and are historical.
 **Campaign dossier (historical WBS, gaps, SHA ladder, traceability snapshots):** [`SFX_INDEX.md`](../../maintainers/qualification/scenario_factory_x/SFX_INDEX.md)
-**Workstream documents (on demand):** `../../maintainers/qualification/scenario_factory_x/` — research, inventory, design drafts, UX, IDE walkthrough (created by T-IGX-037-B..E; kept in the dossier, outside the PDC closed-world doc scan, per operator amendment 2026-11-12)
+**Workstream documents (on demand):** `../../maintainers/qualification/scenario_factory_x/` - research, inventory, design drafts, UX, IDE walkthrough (created by T-IGX-037-B..E; kept in the dossier, outside the PDC closed-world doc scan, per operator amendment 2026-11-12)
 
-Do not duplicate the WBS here — edit the dossier files only.
+Do not duplicate the WBS here - edit the dossier files only.
 
 ## Current state
 
-- **Stage:** `SCENARIO-FACTORY-X` — `PLANNED / MANDATORY / POST-ARCH-FREEZE PRIORITY`; production delta = 0.
+- **Stage:** `SCENARIO-FACTORY-X` - `PLANNED / MANDATORY / POST-ARCH-FREEZE PRIORITY`; production delta = 0.
 - **Pre-freeze campaign SFX-P0..P4:** documentation closeout recorded as `SFX_PRE_FREEZE_DOCS_CLOSED` (PR #507, merge `7d1d89415eb234531b6f6592160c1bcbd236b859`); per-phase state and open items are owned by [`SFX_INDEX.md`](../../maintainers/qualification/scenario_factory_x/SFX_INDEX.md).
 - **W3+ (amended 2026-12-26, [OD-SFX-22](../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-22.md)):** implementation on an isolated branch is allowed once PF-4 (GEN custody) is settled; publication on `development`, activation and final acceptance need `ARCH-FREEZE` = CLOSED and the external gates. Execution order: [delivery specification](../../maintainers/delivery-specifications/SCENARIO_FACTORY_DELIVERY_SPECIFICATION.md). The "Blocked" states and the critical path below order acceptance, not implementation.
 - Tickets T-IGX-037-A..E are `plan_approved` (delegate, [`DELEGATION-SFX-PRE-FREEZE`](../../maintainers/qualification/scenario_factory_x/operator_decisions/DELEGATION-SFX-PRE-FREEZE.md)).
@@ -23,7 +23,7 @@ Do not duplicate the WBS here — edit the dossier files only.
 
 | Wave | Phases / units | Scope | Gate to start | Ticket | Status |
 |---|---|---|---|---|---|
-| W0 | SFX-P0-01..03 | Roadmap registration A1–A10, SSOT plan, capability pair, dossier skeleton, OD records | — | [T-IGX-037-A](../../../../governance/tickets/T-IGX-037-A.md) | Published (PR #482, `0140bc6b5`) |
+| W0 | SFX-P0-01..03 | Roadmap registration A1–A10, SSOT plan, capability pair, dossier skeleton, OD records | - | [T-IGX-037-A](../../../../governance/tickets/T-IGX-037-A.md) | Published (PR #482, `0140bc6b5`) |
 | W1 | SFX-P1-01..03 | Competitive evidence matrix, IDE/MCP facts, capability inventory re-pin | W0 | [T-IGX-037-B](../../../../governance/tickets/T-IGX-037-B.md) | Published (PR #486, `9a1dee280`) |
 | W1 | SFX-P2-01..02 | ADR-SFX-001..006 Proposed, contract schema drafts, canonicalization and metrics specs, gap analysis | P1 | [T-IGX-037-C](../../../../governance/tickets/T-IGX-037-C.md) | Published (PR #486, `9a1dee280`) |
 | W2 | SFX-P3-01..02 | UX design, prototype Artifact, usability protocol + round 0, GEN set seal | P2-01 / P2-02 | [T-IGX-037-D](../../../../governance/tickets/T-IGX-037-D.md) | Published (PR #487, `c323dbd41`) |

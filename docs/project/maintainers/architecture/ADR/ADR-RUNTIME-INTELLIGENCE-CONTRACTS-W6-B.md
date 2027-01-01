@@ -19,7 +19,7 @@ W6-A froze architecture without production contracts. W6-B must deliver a **stab
 1. Package `intergrax/contracts/runtime_intelligence/` owns immutable context, result, evidence, recommendation, typed errors, and `RuntimeIntelligenceAnalyzerPort`.
 2. **No** `RuntimeIntelligenceManager`, **no** global registry, **no** `if analyzer_type` dispatch in contracts.
 3. Fail-soft containment lives in `run_runtime_intelligence_analyzer_isolated` (per-analyzer boundary); orchestration engines compose tuples at wiring roots in later waves.
-4. `RuntimeIntelligencePort` (facade analyze API) remains a **future** W6-C+ runtime module — W6-B freezes analyzer SPI and data envelopes only.
+4. `RuntimeIntelligencePort` (facade analyze API) remains a **future** W6-C+ runtime module - W6-B freezes analyzer SPI and data envelopes only.
 
 ---
 

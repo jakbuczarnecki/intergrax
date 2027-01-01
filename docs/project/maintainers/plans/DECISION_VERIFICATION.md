@@ -18,7 +18,7 @@
 - **Architecture:** [`DECISION_VERIFICATION.md`](../../architecture/DECISION_VERIFICATION.md) read-scope block.
 - **Extended depth:** [`architecture/satellites/DECISION_VERIFICATION_extended_depth.md`](../../architecture/satellites/DECISION_VERIFICATION_extended_depth.md) on demand.
 - **Lifecycle context:** [`DECISION_SYSTEM.md`](../../architecture/DECISION_SYSTEM.md) - version binding on demand.
-- **CURRENT code:** Decision Verification runtime under `intergrax/runtime/decision_verification*` — one module per session.
+- **CURRENT code:** Decision Verification runtime under `intergrax/runtime/decision_verification*` - one module per session.
 
 ---
 
@@ -29,7 +29,7 @@
 | **Target architecture** | **FROZEN** |
 | **Verification Pipeline runtime** | **DONE** |
 | **Verification production composition** | **DONE / ENTERPRISE CLOSED** |
-| **Production qualification** | **QUALIFIED WITH OBSERVATIONS** — DS-E2E-15J integrated Decision System bundle ([`DS-E2E-15J-DECISION-SYSTEM-PRODUCTION-QUALIFICATION.md`](../qualification/DS-E2E-15J-DECISION-SYSTEM-PRODUCTION-QUALIFICATION.md)); producer-independence external matrix **QUALIFICATION OPEN** (DS-VER-PRODUCER-INDEPENDENCE row below) |
+| **Production qualification** | **QUALIFIED WITH OBSERVATIONS** - DS-E2E-15J integrated Decision System bundle ([`DS-E2E-15J-DECISION-SYSTEM-PRODUCTION-QUALIFICATION.md`](../qualification/DS-E2E-15J-DECISION-SYSTEM-PRODUCTION-QUALIFICATION.md)); producer-independence external matrix **QUALIFICATION OPEN** (DS-VER-PRODUCER-INDEPENDENCE row below) |
 
 ---
 
@@ -68,7 +68,7 @@
 | DS-VER-STAGE-GR | P2 | Guardrail merge from `guardrail_l0` | **Done** |
 | DS-VER-STAGE-DOM | P2 | Independent/domain verifier stage | **Done** |
 
-Enterprise hardening (typed validators, exact rubric-ref integrity, SHARED_PROFILE truthfulness) closed in probabilistic/domain contracts — no new stage IDs.
+Enterprise hardening (typed validators, exact rubric-ref integrity, SHARED_PROFILE truthfulness) closed in probabilistic/domain contracts - no new stage IDs.
 
 ---
 

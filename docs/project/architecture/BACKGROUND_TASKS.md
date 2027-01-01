@@ -1,10 +1,10 @@
 # Background Tasks - Platform Architecture
 
-**Status:** Target platform architecture; **frozen Execution Engine** is sole legal execution authority — Background Tasks is a **consumer** of execution identity and admission contracts (not a parallel runtime).  
+**Status:** Target platform architecture; **frozen Execution Engine** is sole legal execution authority - Background Tasks is a **consumer** of execution identity and admission contracts (not a parallel runtime).  
 **Plan (1:1):** [`plan/BACKGROUND_TASKS.md`](../maintainers/plans/BACKGROUND_TASKS.md)
 **Hub:** [`intergrax_runtime_architecture.md`](intergrax_runtime_architecture.md)
 **Generalizes:** LKW.4 background ingest proof ([`applications/local_workspace_application/docs/ARCHITECTURE.md`](../../../applications/local_workspace_application/docs/ARCHITECTURE.md) §8.7)
-**Last updated:** 2026-10-02 — **BG-01** current-HEAD recertification (`tests/qualification/bg_01/`, BG-Q1..Q15 green on session HEAD; READY FOR AUDIT — not CLOSED) *(historical, as of that date; the roadmap later records HARNESS-W8 as a CLOSED claim with a qualification record still READY FOR AUDIT, no independent acceptance stamp)*
+**Last updated:** 2026-10-02 - **BG-01** current-HEAD recertification (`tests/qualification/bg_01/`, BG-Q1..Q15 green on session HEAD; READY FOR AUDIT - not CLOSED) *(historical, as of that date; the roadmap later records HARNESS-W8 as a CLOSED claim with a qualification record still READY FOR AUDIT, no independent acceptance stamp)*
 
 | Axis | Status | Meaning |
 |------|--------|---------|
@@ -23,7 +23,7 @@ This document defines the **target platform architecture** for background task r
 | **Target architecture** | Direction for platform implementation; core components exist with convergence work remaining |
 | **Generalizes LKW.4** | LKW background ingest is the first proof workload, not a bespoke queue design |
 | **Not production yet** | No claim of universal production maturity; `TaskRegistry`, `WorkerRuntime`, and `TaskEvent` foundations **exist** in code |
-| **Execution authority** | **Execution Engine** (frozen) owns runtime identity, attempt semantics, and canonical lifecycle — see [ownership matrix](#b1-background-vs-execution-ownership) |
+| **Execution authority** | **Execution Engine** (frozen) owns runtime identity, attempt semantics, and canonical lifecycle - see [ownership matrix](#b1-background-vs-execution-ownership) |
 | **LKW.4E proof** | Must use **real platform components** and a **real local MessageBus provider** in the proof stack (for example RabbitMQ in Docker); mocks, fake queues, and in-memory-only bypasses are **not** platform proof |
 
 Future platform code should converge on **TaskRegistry + WorkerRuntime + TaskEvent lifecycle**. Applications and agents must not invent application-owned queue systems.
@@ -49,7 +49,7 @@ meaningful executable work under Execution Engine policy
 **Implications:**
 
 - Kafka, RabbitMQ, SQS, Temporal, and similar backends **store and deliver** `TaskRequest` messages. They do **not** invoke Python handlers or business logic directly.
-- **Queue / scheduler providers** implement [`TaskQueue`](../../../intergrax/queueing/contracts/task_queue.py) (alias [`MessageBus`](../../../intergrax/integrations/contracts/message_bus.py)) — not application code.
+- **Queue / scheduler providers** implement [`TaskQueue`](../../../intergrax/queueing/contracts/task_queue.py) (alias [`MessageBus`](../../../intergrax/integrations/contracts/message_bus.py)) - not application code.
 - **WorkerRuntime** (and broker worker bases) are **transport dispatch mechanics**: consume messages, resolve `task_name`, run **execution-owned** background intake (`admit_background_execution_reentry`, required causal evidence), then dispatch handlers. WorkerRuntime is **not** canonical execution authority.
 - Applications (Tier-3) and agents (Tier-2) **enqueue** through platform APIs/tools (`message_bus.enqueue`, future `background_tasks.enqueue`). They do **not** import vendor SDKs.
 - Handler code is **registered ahead of time**; the queue carries `task_name` + validated payload bytes, **never arbitrary serialized executable code**.
@@ -71,7 +71,7 @@ meaningful executable work under Execution Engine policy
 
 **Control plane ≠ execution plane:** background APIs may schedule, enqueue, request pause/cancel, and expose status; **Execution Engine** decides canonical lifecycle transitions per contracts and policy.
 
-**Transport identity** (`task_id` / broker message id, delivery id, lease id, provider operation id) may exist in parallel with runtime identity — **Transport Identity ≠ Runtime Identity** (no semantic aliasing).
+**Transport identity** (`task_id` / broker message id, delivery id, lease id, provider operation id) may exist in parallel with runtime identity - **Transport Identity ≠ Runtime Identity** (no semantic aliasing).
 
 ### B.2 Canonical background pipeline (contract-first)
 
@@ -95,7 +95,7 @@ Host-task / agent workloads dispatched through `NexusWorkerRuntime` re-enter **h
 
 ### B.2.1 Long-running delayed resume scheduling (SCHED-01)
 
-**Scope:** `LongRunningScheduler` + `ScheduledResume` / `ScheduledResumePersistence` — **when** to resume paused checkpoints and human-timeout ledger actions, not a second Execution Engine.
+**Scope:** `LongRunningScheduler` + `ScheduledResume` / `ScheduledResumePersistence` - **when** to resume paused checkpoints and human-timeout ledger actions, not a second Execution Engine.
 
 ```text
 ScheduledResume (platform schedule definition)
@@ -130,7 +130,7 @@ frozen Execution Engine
 - A scheduler tick processes every claim of its batch in isolation: one failing resume (or a lost lease at completion) does not strand the sibling claims. The first failure is still re-raised after the batch and after both tick phases (due schedules, human timeouts) ran. A failing resume leaves its own claim `RUNNING` until the lease expires, then `UNCERTAIN` (at-most-once, never auto-retried).
 - **Host composition (T-IGX-180-A, PR #983), opt-in:** `wire_harness_host_long_running_scheduler` (`intergrax/applications/_shared/harness_host_auxiliary_wiring.py`) resolves the rules through `intergrax/runtime/long_running/recurrence_source.py`: the host's `recurrence_rules` argument, else the JSON array file named by `INTERGRAX_SCHEDULER_RECURRENCE_RULES_FILE`, else none. `wire_long_running_scheduler_with_host_execution(recurrence_rules=...)` (`wiring.py`) then gives `LongRunningScheduler` a `RecurrenceMaterializer` and starts each chain with `start_checked` (idempotent on restart; results exposed as `LongRunningSchedulerWiring.recurrence_starts`). Unconfigured hosts keep one-shot behaviour. Fail-closed: an unreadable file, invalid JSON, a non-array document, an invalid rule, a duplicate `(tenant_id, rule_id)` or rules configured with the scheduler disabled raise `RecurrenceError` before any occurrence is persisted. Limits: rules are static host configuration (no API to add or remove rules at runtime); `RecurrenceMaterializer` is still not exported from the `intergrax.runtime.long_running` package root. Tests: `tests/unit/applications/test_harness_host_recurrence_wiring.py`. Rows written before the tenant-qualified id (`rec_<rule>_<stamp>`) would not be recognised as the same occurrence; none exist in a production host.
 
-**Multi-instance vs distributed:** one process may host multiple scheduler instances; SCHED-01 proves safe coordination when they share persistence with contract-grade claim/fence semantics. Universal multi-node correctness for every production store provider is **not** claimed here — custom `ScheduledResumePersistence` plugins (SCHED-Q10) prove replaceability, not distributed concurrency unless the implementation documents atomic claim + fence behavior.
+**Multi-instance vs distributed:** one process may host multiple scheduler instances; SCHED-01 proves safe coordination when they share persistence with contract-grade claim/fence semantics. Universal multi-node correctness for every production store provider is **not** claimed here - custom `ScheduledResumePersistence` plugins (SCHED-Q10) prove replaceability, not distributed concurrency unless the implementation documents atomic claim + fence behavior.
 
 Production harness wiring: `wire_harness_host_long_running_scheduler` → `wire_long_running_scheduler_with_host_execution` (see `intergrax/runtime/long_running/wiring.py`). Qualification: `tests/qualification/sched_01/`.
 
@@ -179,11 +179,11 @@ All supported background execution paths use the platform-owned canonical backgr
 
 #### CURRENT IMPLEMENTATION
 
-**CURRENT (as-built at worker intake):** identity persistence + re-entry admission — factual behavior, separate from frozen UEA whole-run retry semantics.
+**CURRENT (as-built at worker intake):** identity persistence + re-entry admission - factual behavior, separate from frozen UEA whole-run retry semantics.
 
 - `BackgroundExecutionIdentityPersistence` maps `BackgroundTransportExecutionRef` (tenant + provider + transport_task_id) → durable `TaskId`, `RunId`, `AttemptId`, `ExecutionId` (first `store_if_absent`; subsequent loads return the same quadruple for the same transport execution).
-- `admit_background_execution_reentry` reconciles the **active** `AttemptId` via `AttemptLifecycleService` and blocks handler execution when execution terminal authority already recorded the run — **without** minting a new attempt on transport redelivery alone.
-- `TaskRequest.run_id` and broker `run_id` remain **transport queue correlation** only (status/events indexing) — not canonical `RunId`.
+- `admit_background_execution_reentry` reconciles the **active** `AttemptId` via `AttemptLifecycleService` and blocks handler execution when execution terminal authority already recorded the run - **without** minting a new attempt on transport redelivery alone.
+- `TaskRequest.run_id` and broker `run_id` remain **transport queue correlation** only (status/events indexing) - not canonical `RunId`.
 
 ```text
 background transport (TaskRequest / broker message / Celery request)
@@ -202,8 +202,8 @@ execute_logical_task / NexusWorkerRuntime.execute_payload
 | Field | Owner at worker boundary (CURRENT) |
 |-------|-------------------------------------|
 | `TaskId` | Execution-owned identity persistence keyed by transport ref |
-| `RunId` | Same — **not** `TaskRequest.run_id` |
-| `AttemptId` | Persisted at first transport mapping; active attempt from `AttemptLifecycleService` — **not** queue delivery counter / Celery `request.retries` |
+| `RunId` | Same - **not** `TaskRequest.run_id` |
+| `AttemptId` | Persisted at first transport mapping; active attempt from `AttemptLifecycleService` - **not** queue delivery counter / Celery `request.retries` |
 | `ExecutionId` | Persisted with transport mapping (v2 identity records) |
 | `tenant_id` | Validated single scope; mismatch fails closed |
 
@@ -217,7 +217,7 @@ Stable `TaskId`/`RunId` across process restart and concurrent workers requires a
 |------------------------|-------|--------------------|-------|
 | `nexus.task.v2` (`NexusWorkerRuntime`) | **HOST TASK PIPELINE** | `HostTaskExecutionPort` via `QueuedHostTaskExecutionAdapter` / Celery dispatcher | Canonical agent harness execution |
 | `lkw.background_ingest.v1` | **HOST TASK PIPELINE** | `HostTaskExecution.execute` through ingest runner | LKW.4E proof; same execution stack as foreground host tasks |
-| `lkw.managed_workspace_sync.v1`, knowledge ingestion, vendor-knowledge sync tasks | **PROVIDER-SPECIFIC WORKLOAD** | `execute_logical_task` + intake admission only | Document/workspace sync and ingestion — not agent harness execution |
+| `lkw.managed_workspace_sync.v1`, knowledge ingestion, vendor-knowledge sync tasks | **PROVIDER-SPECIFIC WORKLOAD** | `execute_logical_task` + intake admission only | Document/workspace sync and ingestion - not agent harness execution |
 | Dispatcher / broker housekeeping, compensation maintenance | **INTERNAL PLATFORM JOB** | Intake + handler; no business model execution | Transport and reliability mechanics |
 | Test/eval Celery stacks | **TEST/EVAL ONLY** | Same as production wiring with eager backends | Gate and integration proofs |
 
@@ -225,7 +225,7 @@ Stable `TaskId`/`RunId` across process restart and concurrent workers requires a
 
 **ACTIVE EXECUTION BYPASSES:** none for production host-task / agent workloads. Remaining `TaskHandler` registrations are provider workloads or platform jobs by design.
 
-**Result decoding owner:** `intergrax/queueing/worker/result_codec.py` (`decode_host_task_result_payload`) — `QueuedHostTaskExecutionAdapter` injects an optional decoder callable; default is the codec (no duck typing on worker boundaries).
+**Result decoding owner:** `intergrax/queueing/worker/result_codec.py` (`decode_host_task_result_payload`) - `QueuedHostTaskExecutionAdapter` injects an optional decoder callable; default is the codec (no duck typing on worker boundaries).
 
 #### TARGET / ADOPTION GAPS
 
@@ -274,17 +274,17 @@ Entry points that invoke the bootstrap: `BrokerWorkerBase.process_message`, `Wor
 | Concept | Role |
 |---------|------|
 | **TaskDefinition / JobDefinition** | Declarative registration of a background task type: `task_name`, payload schema, handler reference, policy, required capabilities/tools/integrations |
-| **TaskRegistry** | Platform catalog (`intergrax.background_tasks.registry.TaskRegistry`) mapping `task_name` → `TaskDefinition`; composes into `TaskExecutionRegistry` with **`BackgroundTaskHandler` Protocol** handlers — **EXTENSIBILITY_GAP:** no separate `TaskRegistry` port ABC; replace via composition at host bootstrap |
+| **TaskRegistry** | Platform catalog (`intergrax.background_tasks.registry.TaskRegistry`) mapping `task_name` → `TaskDefinition`; composes into `TaskExecutionRegistry` with **`BackgroundTaskHandler` Protocol** handlers - **EXTENSIBILITY_GAP:** no separate `TaskRegistry` port ABC; replace via composition at host bootstrap |
 | **TaskRequest** | Immutable enqueue envelope: `tenant_id`, `run_id`, `task_name`, `payload` (bytes), optional `idempotency_key`, `priority` - see [`intergrax/queueing/contracts/task_queue.py`](../../../intergrax/queueing/contracts/task_queue.py) |
 | **TaskHandle** | Opaque handle returned after enqueue: `task_id`, `provider`, optional `tenant_id` |
 | **TaskResult** | Final outcome: `status`, optional `output` (bytes), `error_message`, `attempts` |
 | **TaskStatus** | Lifecycle enum: `PENDING`, `RUNNING`, `SUCCEEDED`, `FAILED` (current contract; extended states may map to events) |
-| **WorkerRuntime** | Platform worker **dispatch** component: consumes `TaskRequest`, runs execution-owned intake, invokes handlers or host-task worker paths, stores task status/result, acks/retry/DLQ at transport layer — **not** runtime identity or lifecycle authority |
+| **WorkerRuntime** | Platform worker **dispatch** component: consumes `TaskRequest`, runs execution-owned intake, invokes handlers or host-task worker paths, stores task status/result, acks/retry/DLQ at transport layer - **not** runtime identity or lifecycle authority |
 | **TaskHandler** | Developer-implemented function bound to a `TaskDefinition`; receives decoded payload + execution context; returns `TaskResult` through platform contracts |
 
 All supported background handlers implement one canonical platform handler contract (`BackgroundTaskHandler`) and receive `BackgroundExecutionIdentity` explicitly through `execute_logical_task`.
 | **TaskEvent** | Lifecycle/progress fact emitted on an event channel (separate from work transport) |
-| **MessageBus / TaskQueue** | Tier-0 **transport contract** (ABC) for enqueue, status, result, list, cancel, purge — [`TaskQueue`](../../../intergrax/queueing/contracts/task_queue.py); [`MessageBus`](../../../intergrax/integrations/contracts/message_bus.py) aliases `TaskQueue`; [`TaskQueueProviderRegistry`](../../../intergrax/queueing/registry.py) registers provider implementations |
+| **MessageBus / TaskQueue** | Tier-0 **transport contract** (ABC) for enqueue, status, result, list, cancel, purge - [`TaskQueue`](../../../intergrax/queueing/contracts/task_queue.py); [`MessageBus`](../../../intergrax/integrations/contracts/message_bus.py) aliases `TaskQueue`; [`TaskQueueProviderRegistry`](../../../intergrax/queueing/registry.py) registers provider implementations |
 | **Provider adapter** | `TaskQueue` / `MessageBus` implementation for a vendor (Redis, RabbitMQ, document-store queue, in-memory test doubles); serializes `TaskRequest`, does not execute handlers |
 | **TaskObserver / subscription** | Consumer of `TaskEvent` stream or pull APIs for status/result; may be app UI, agent loop, workflow, notification bridge, observability backend |
 | **TaskPolicy** | Retry, timeout, concurrency, rate limit, dead-letter, cancellation, idempotency, and tenant-scoping rules attached to a `TaskDefinition` |
@@ -384,7 +384,7 @@ A developer defines a custom background task through platform contracts - **not*
 |-------|-------------------------|----------------|
 | **Kafka / RabbitMQ / SQS / etc.** | **No** | Deliver messages; persistence; partitioning; lease/visibility |
 | **Provider adapter** | **No** | Serialize/deserialize `TaskRequest`; map to vendor APIs |
-| **WorkerRuntime** | **No** (dispatch only) | Consume message, execution-owned intake, dispatch handler — not execution authority |
+| **WorkerRuntime** | **No** (dispatch only) | Consume message, execution-owned intake, dispatch handler - not execution authority |
 | **TaskHandler** | **Yes** (domain code) | Developer logic inside platform contracts after intake admission |
 | **Execution Engine** | **Yes** (authority) | Identity, attempt, terminal, and canonical lifecycle on admitted paths |
 
@@ -593,7 +593,7 @@ Operators and developers should be able to answer:
 **Evolution:**
 
 - Existing `TaskQueue` is the **current base** for transport and pull.
-- **TaskRegistry**, **WorkerRuntime**, and **TaskEvent** **build on** this contract — they do not replace it with an application-specific design.
+- **TaskRegistry**, **WorkerRuntime**, and **TaskEvent** **build on** this contract - they do not replace it with an application-specific design.
 - **LKW.4E** must align with this architecture; it must **not** invent an LKW-only queue/worker stack.
 
 ---

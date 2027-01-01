@@ -1,7 +1,7 @@
-# EBH-1-R2 — Peer Authority Registry Count & Mechanical Integrity Closure
+# EBH-1-R2 - Peer Authority Registry Count & Mechanical Integrity Closure
 
 **Program:** Enterprise Boundary Hardening (EBH)  
-**Task:** EBH-1-R2 — Peer Authority Registry Count & Mechanical Integrity Closure  
+**Task:** EBH-1-R2 - Peer Authority Registry Count & Mechanical Integrity Closure  
 **Type:** Documentation / qualification integrity closure (no production remediation)  
 **Parent baselines:** [EBH-1](EBH-1_CANONICAL_BOUNDARY_BASELINE_RECONCILIATION.md), [EBH-1-R1](EBH-1-R1_CONTEXTVIEW_OWNERSHIP_BASELINE_CORRECTION.md), [EAC-1](ENTERPRISE_CROSS_LAYER_RESPONSIBILITY_OWNERSHIP_MATRIX_EAC1.md)
 
@@ -21,7 +21,7 @@ Synchronize declared peer authority count with the active §4.1 register after E
 | **EBH1_R2_EVIDENCE_HEAD** | `31a51b1dd8c53bf63719f0bc5a02f8d89d97ef2b` |
 | **Branch** | `development` |
 | **HEAD == origin/development @ session open** | **YES** |
-| **Parallel drift** | Uncommitted production edits in `intergrax/collaborative_work/` and `intergrax/contracts/` — **not staged** |
+| **Parallel drift** | Uncommitted production edits in `intergrax/collaborative_work/` and `intergrax/contracts/` - **not staged** |
 
 ---
 
@@ -123,13 +123,13 @@ uv run pytest \
 
 ## 15. Final verdict
 
-**EBH-1-R2 — CLOSED / CERTIFIED** (`EBH1_R2_EVIDENCE_HEAD` = `31a51b1dd8c53bf63719f0bc5a02f8d89d97ef2b`).
+**EBH-1-R2 - CLOSED / CERTIFIED** (`EBH1_R2_EVIDENCE_HEAD` = `31a51b1dd8c53bf63719f0bc5a02f8d89d97ef2b`).
 
 ---
 
 ## 16. EBH-2 readiness
 
-**YES** — declared peer count matches §4.1 register with mechanical enforcement; ownership baseline from R1 intact.
+**YES** - declared peer count matches §4.1 register with mechanical enforcement; ownership baseline from R1 intact.
 
 ---
 

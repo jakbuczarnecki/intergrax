@@ -130,7 +130,7 @@ Project-level mental model:
 Intergrax uses one execution model across the platform: the **Execution Engine** is
 the sole legal execution authority. Workloads may be direct inference, autonomous
 agent execution, or orchestration (with **Nexus** as the private orchestration
-implementation) for child Executions — without forcing every request through the
+implementation) for child Executions - without forcing every request through the
 same orchestration machinery. Execution is the common governed unit; identity,
 authority, budgets, observability, diagnostics, and recovery stay correlated across
 the execution tree.
@@ -146,7 +146,7 @@ specific consumer paths.
 Intergrax does not have to treat the first model output as the final decision.
 A governed run can treat model output as a **candidate**, run **verification**,
 surface **disagreement**, apply bounded **revision**, and reach an **authoritative
-outcome** — separate from **execution authorization** and **Execution-controlled**
+outcome** - separate from **execution authorization** and **Execution-controlled**
 work (including orchestration side effects when an orchestration strategy is selected).
 
 ## AI execution should not be a black box
@@ -198,9 +198,9 @@ or provider-wide qualification.
 
 Where Intergrax is heading, kept apart from what exists today. Nothing in this section is a shipped product.
 
-What if an AI platform could organize capabilities, responsibilities, and resources around a mission — instead of requiring the organization to be designed upfront?
+What if an AI platform could organize capabilities, responsibilities, and resources around a mission - instead of requiring the organization to be designed upfront?
 
-**Today**, Intergrax provides governed execution foundations. **Next**, real enterprise scenarios expose missing organizational capabilities. **Then**, those capabilities become reusable platform mechanisms. **North Star**: a governed self-organizing virtual organization — explored honestly as a long-term direction, not a shipped product.
+**Today**, Intergrax provides governed execution foundations. **Next**, real enterprise scenarios expose missing organizational capabilities. **Then**, those capabilities become reusable platform mechanisms. **North Star**: a governed self-organizing virtual organization - explored honestly as a long-term direction, not a shipped product.
 
 The program is designed to advance through a portfolio of 10 organizational scenarios (VO-S01–VO-S10); they are designs for future work, not implemented scenarios or accepted Scenario Proofs.
 

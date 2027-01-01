@@ -1,10 +1,10 @@
-# ME-18 — Capability Marketplace Final Enterprise Audit
+# ME-18 - Capability Marketplace Final Enterprise Audit
 
 **Task:** ME-18 Final Marketplace Enterprise Audit  
 **Branch:** `development`  
 **Audited code baseline (AUDITED_CODE_SHA):** `b10000a87f0d58dace8248c85acfc11a89bb9cc0`
 **ME-18 audit record (AUDIT_RECORD_SHA):** `29033e7297eae832281aff542089f66d152aa65f` (gates + this document at audit commit)
-**Scope:** Capability Marketplace — Agent / Tool / Skill verticals, mixed integration, production qualification revalidation  
+**Scope:** Capability Marketplace - Agent / Tool / Skill verticals, mixed integration, production qualification revalidation  
 **Out of scope:** Virtual Worker, Dynamic Organization, general Planner, Worker Engine redesign, Nexus public surface
 
 ---
@@ -44,9 +44,9 @@ Marketplace Service (MarketplaceCatalogService, listing projection, metadata joi
   ↓
 Discovery / Search / Ranking (CapabilitySearchStrategy, CapabilityRanker)
   ↓
-Governance (CapabilityGovernanceEvaluator — narrows only)
+Governance (CapabilityGovernanceEvaluator - narrows only)
   ↓
-Recommendation (CapabilityRecommendationStrategy — governed input only)
+Recommendation (CapabilityRecommendationStrategy - governed input only)
   ↓
 Selection (MarketplaceCapabilitySelection → CapabilityReleaseIdentity)
   ↓
@@ -102,7 +102,7 @@ Evidence: `test_me18_marketplace_has_no_*`, `test_me18_production_has_no_testing
 
 ## 8. Catalog federation audit
 
-Deterministic federation, source qualification, provenance on entries, partial/complete semantics, source failure behavior, identity conflicts — covered by `tests/unit/marketplace/test_marketplace_federation.py`, `test_marketplace_source.py`, ME-17 federation gates.
+Deterministic federation, source qualification, provenance on entries, partial/complete semantics, source failure behavior, identity conflicts - covered by `tests/unit/marketplace/test_marketplace_federation.py`, `test_marketplace_source.py`, ME-17 federation gates.
 
 ## 9. Identity/version/provenance audit
 
@@ -114,19 +114,19 @@ ME-17-C1 revalidated via `test_me18_metadata_source_query_boundary_is_green` →
 
 ## 11. Visibility/isolation audit
 
-GLOBAL / TENANT_PRIVATE / ORGANIZATION_PRIVATE — `test_me9_*`, ME-17 isolation tests, `test_me18_tenant_isolation_is_green`, `test_me18_organization_isolation_is_green`. Cross-tenant/org leakage: no failures observed.
+GLOBAL / TENANT_PRIVATE / ORGANIZATION_PRIVATE - `test_me9_*`, ME-17 isolation tests, `test_me18_tenant_isolation_is_green`, `test_me18_organization_isolation_is_green`. Cross-tenant/org leakage: no failures observed.
 
 ## 12. Search audit
 
-Strategy contract, deterministic default, no LLM requirement — ME-5, ME-19-equivalent coverage in unit suite.
+Strategy contract, deterministic default, no LLM requirement - ME-5, ME-19-equivalent coverage in unit suite.
 
 ## 13. Ranking audit
 
-Deterministic, pluginable rankers; programming defects propagate — ME-5 / ranking validation modules.
+Deterministic, pluginable rankers; programming defects propagate - ME-5 / ranking validation modules.
 
 ## 14. Governance audit
 
-**Governance before recommendation** — pipeline order in discovery orchestration (ME-5, ME-6). Governance narrows only; unavailable evaluator fail closed (ME-6).
+**Governance before recommendation** - pipeline order in discovery orchestration (ME-5, ME-6). Governance narrows only; unavailable evaluator fail closed (ME-6).
 
 ## 15. Recommendation audit
 
@@ -138,7 +138,7 @@ Selection references real `CapabilityReleaseIdentity`; machine API tests require
 
 ## 17. Lifecycle handoff audit
 
-`CapabilityHandoffEnvelope`, `MarketplaceLifecycleHandoffRequest`, typed payloads, delivery admission idempotency, identity conflict fail closed — ME-10, ME-RB4, vertical E2E.
+`CapabilityHandoffEnvelope`, `MarketplaceLifecycleHandoffRequest`, typed payloads, delivery admission idempotency, identity conflict fail closed - ME-10, ME-RB4, vertical E2E.
 
 ## 18. Agent vertical audit
 
@@ -154,11 +154,11 @@ Marketplace → skill handoff → skill acquisition/host binding → application
 
 ## 21. Mixed A+T+S audit
 
-Readiness gate + canonical host Execution — ME-16 / ME-16-C1 / ME-17 mixed flow; `test_me18_mixed_agent_tool_skill_flow_is_green`.
+Readiness gate + canonical host Execution - ME-16 / ME-16-C1 / ME-17 mixed flow; `test_me18_mixed_agent_tool_skill_flow_is_green`.
 
 ## 22. Machine API audit
 
-Single catalog snapshot per acquire — `test_me18_machine_api_single_snapshot_is_green` (delegates ME-12). Public contracts only; schema uniqueness in ME-18 gates.
+Single catalog snapshot per acquire - `test_me18_machine_api_single_snapshot_is_green` (delegates ME-12). Public contracts only; schema uniqueness in ME-18 gates.
 
 ## 23. Observability audit
 
@@ -166,7 +166,7 @@ Typed events, correlation IDs, BEST_EFFORT / STRICT; observer cannot change pipe
 
 ## 24. Cache/resilience audit
 
-Bounded in-memory cache, scope-safe keys, generation token semantics — ME-11; cache does not bypass visibility (ME-17 cache scope test).
+Bounded in-memory cache, scope-safe keys, generation token semantics - ME-11; cache does not bypass visibility (ME-17 cache scope test).
 
 ## 25. Concurrency audit
 
@@ -185,15 +185,15 @@ ME-17 concurrent acquisition tests; ME-17-C1 concurrent listing queries; federat
 | Handoff consumer | `CapabilityHandoffConsumerError` | wrapped to typed consumer error | not silent |
 | Tool/Skill provider | domain typed errors | propagate | exact release |
 
-Broad `except Exception`: only in handoff delivery (typed re-raise) and diagnostic BEST_EFFORT path — justified; trace evidence consumer swallows (non-authoritative).
+Broad `except Exception`: only in handoff delivery (typed re-raise) and diagnostic BEST_EFFORT path - justified; trace evidence consumer swallows (non-authoritative).
 
 ## 27. Usage/commercial/billing audit
 
-USAGE ≠ PRICE ≠ CHARGE; skill binding ≠ usage; no settlement in marketplace — ME-8, `test_me18_usage_commercial_billing_boundaries_hold`.
+USAGE ≠ PRICE ≠ CHARGE; skill binding ≠ usage; no settlement in marketplace - ME-8, `test_me18_usage_commercial_billing_boundaries_hold`.
 
 ## 28. Security/privacy boundary audit
 
-Visibility before output; no dynamic import from listing metadata; package references opaque to marketplace resolution — architecture gates + ME-72-equivalent tests in architecture gate suite.
+Visibility before output; no dynamic import from listing metadata; package references opaque to marketplace resolution - architecture gates + ME-72-equivalent tests in architecture gate suite.
 
 ## 29. Contract/schema stability
 
@@ -213,7 +213,7 @@ Canonical architecture: `docs/project/architecture/CAPABILITY_MARKETPLACE_ENGINE
 
 ## 33. Tool trust final classification
 
-**Decision B (P2):** Canonical Tool trust authority is not owned by Marketplace V1. Marketplace typed handoff + domain lifecycle remain valid; `test_me14_trust_denied_blocks_activation` stays **skipped** with explicit disposition — trust qualification belongs to Tool runtime/security track, not a Marketplace P0/P1 blocker.
+**Decision B (P2):** Canonical Tool trust authority is not owned by Marketplace V1. Marketplace typed handoff + domain lifecycle remain valid; `test_me14_trust_denied_blocks_activation` stays **skipped** with explicit disposition - trust qualification belongs to Tool runtime/security track, not a Marketplace P0/P1 blocker.
 
 ## 34. Skill trust final classification
 
@@ -225,7 +225,7 @@ Canonical architecture: `docs/project/architecture/CAPABILITY_MARKETPLACE_ENGINE
 uv run pytest tests/unit/marketplace/ tests/integration/marketplace/ tests/unit/contracts/marketplace/ \
   tests/unit/applications/test_me16_c1_application_skill_host_wiring.py \
   tests/integration/marketplace/test_me14_c2_tool_execution_wiring.py
-→ 451 passed, 1 skipped (ME-14 tool trust — documented P2)
+→ 451 passed, 1 skipped (ME-14 tool trust - documented P2)
 ```
 
 ME-18 gates: `16 passed`.
@@ -270,28 +270,28 @@ None.
 
 | Area | Verdict | Evidence | Debt |
 | --- | --- | --- | --- |
-| Architecture | PASS | Import gates, ME-RB1 | — |
-| Contracts | PASS | Contract tests, ME-18 SPI matrix | — |
-| Pluginability | PASS | ME-RB2, ME-17 custom providers | — |
-| Catalog federation | PASS | Federation unit tests | — |
-| Identity/provenance | PASS | ME-7, vertical E2E | — |
-| Visibility/isolation | PASS | ME-9, ME-18 isolation gates | — |
-| Search/ranking | PASS | ME-5 | — |
-| Governance | PASS | ME-5, ME-6 | — |
-| Recommendation | PASS | ME-5 | — |
-| Handoff | PASS | ME-10, ME-RB4 | — |
-| Agent vertical | PASS | ME-13, ME-18 | — |
+| Architecture | PASS | Import gates, ME-RB1 | - |
+| Contracts | PASS | Contract tests, ME-18 SPI matrix | - |
+| Pluginability | PASS | ME-RB2, ME-17 custom providers | - |
+| Catalog federation | PASS | Federation unit tests | - |
+| Identity/provenance | PASS | ME-7, vertical E2E | - |
+| Visibility/isolation | PASS | ME-9, ME-18 isolation gates | - |
+| Search/ranking | PASS | ME-5 | - |
+| Governance | PASS | ME-5, ME-6 | - |
+| Recommendation | PASS | ME-5 | - |
+| Handoff | PASS | ME-10, ME-RB4 | - |
+| Agent vertical | PASS | ME-13, ME-18 | - |
 | Tool vertical | PASS WITH NON-BLOCKING DEBT | ME-14 | P2 trust |
 | Skill vertical | PASS WITH NON-BLOCKING DEBT | ME-15 | P2 trust |
-| Mixed integration | PASS | ME-16-C1, ME-18 mixed gate | — |
-| Machine API | PASS | ME-12, ME-18 snapshot gate | — |
-| Observability | PASS | ME-10 | — |
-| Cache/resilience | PASS | ME-11 | — |
-| Concurrency | PASS | ME-17, ME-17-C1 | — |
-| Failure semantics | PASS | ME-6, delivery typing | — |
-| Usage/commercial boundary | PASS | ME-8 | — |
+| Mixed integration | PASS | ME-16-C1, ME-18 mixed gate | - |
+| Machine API | PASS | ME-12, ME-18 snapshot gate | - |
+| Observability | PASS | ME-10 | - |
+| Cache/resilience | PASS | ME-11 | - |
+| Concurrency | PASS | ME-17, ME-17-C1 | - |
+| Failure semantics | PASS | ME-6, delivery typing | - |
+| Usage/commercial boundary | PASS | ME-8 | - |
 | Performance | PASS WITH NON-BLOCKING DEBT | ME-17 baseline | P3 optional 10k |
-| Documentation | PASS | This audit + arch doc | — |
+| Documentation | PASS | This audit + arch doc | - |
 
 ## 43. Final program verdict
 
@@ -324,9 +324,9 @@ After ME-18-CLOSE documentation pin is on `origin/development`:
 CAPABILITY MARKETPLACE SESSION CLOSED
 ```
 
-## 47. ME-18-FINAL-RQ — independent enterprise requalification
+## 47. ME-18-FINAL-RQ - independent enterprise requalification
 
-**Task:** ME-18-FINAL-RQ — Capability Marketplace Final Independent Requalification  
+**Task:** ME-18-FINAL-RQ - Capability Marketplace Final Independent Requalification  
 **Requalification date:** 2026-09-17  
 **Baseline pin (DOC-Q1-C2):** `62fdceac2122738751a8a1caeffe16c986dfe47d`  
 **CURRENT_DEVELOPMENT_HEAD:** `046233b10d296950d0fe93bd16a6ada2ba3f26a3`  

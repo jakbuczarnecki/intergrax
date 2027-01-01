@@ -7,9 +7,9 @@
 <text x="600" y="66" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="29" font-weight="700" fill="#1a1a2e">Topology vs Runtime Execution Tree</text>
 <text x="600" y="96" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="15" fill="#526579">NodeId describes logical topology; ExecutionId identifies concrete runtime work.</text>
 <rect x="90" y="125" width="470" height="34" rx="9" fill="#f0f4f8" stroke="#d0d7de" stroke-width="1.5"/>
-<text x="325.0" y="148" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="14" font-weight="700" fill="#1a1a2e">ORCHESTRATION DEFINITION — logical/static</text>
+<text x="325.0" y="148" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="14" font-weight="700" fill="#1a1a2e">ORCHESTRATION DEFINITION - logical/static</text>
 <rect x="640" y="125" width="470" height="34" rx="9" fill="#f0f4f8" stroke="#d0d7de" stroke-width="1.5"/>
-<text x="875.0" y="148" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="14" font-weight="700" fill="#1a1a2e">RUNTIME EXECUTION TREE — concrete instances</text>
+<text x="875.0" y="148" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="14" font-weight="700" fill="#1a1a2e">RUNTIME EXECUTION TREE - concrete instances</text>
 <rect x="205" y="200" width="150" height="62" rx="12" fill="#fff8e1" stroke="#b88900" stroke-width="2"/>
 <text x="280.0" y="228.0" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="16" font-weight="700" fill="#1a1a2e">Node A</text>
 <text x="280.0" y="251.0" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="13" fill="#526579">NodeId</text>
@@ -64,5 +64,5 @@
 <rect x="180" y="665" width="840" height="90" rx="12" fill="#fdecea" stroke="#c62828" stroke-width="2"/>
 <text x="600.0" y="707.0" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="18" font-weight="700" fill="#1a1a2e">DO NOT CONFLATE</text>
 <text x="600.0" y="730.0" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="15" fill="#526579">NodeId = where work is defined · ExecutionId = one concrete schedulable/governable work instance</text>
-<text x="600" y="858" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="13" fill="#526579">Canonical conceptual architecture — see UNIFIED_EXECUTION_ARCHITECTURE.md for normative semantics.</text>
+<text x="600" y="858" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="13" fill="#526579">Canonical conceptual architecture - see UNIFIED_EXECUTION_ARCHITECTURE.md for normative semantics.</text>
 </svg>

@@ -1,6 +1,6 @@
 # Self-Healing Strategy Quality Evaluation (R5.2)
 
-**Status:** Foundation (R5.2) — read-only historical quality analysis.
+**Status:** Foundation (R5.2) - read-only historical quality analysis.
 
 ## Purpose
 
@@ -8,7 +8,7 @@
 
 ## Out of scope (later R5 stages)
 
-- Strategy recommendation (see R5.3 advisory engine — still no automatic selection)
+- Strategy recommendation (see R5.3 advisory engine - still no automatic selection)
 - Continuous learning or adaptive optimization (R5.4)
 - Changes to lifecycle, orchestrator, execution engine, or strategy selector
 - Machine-learning scoring pipelines

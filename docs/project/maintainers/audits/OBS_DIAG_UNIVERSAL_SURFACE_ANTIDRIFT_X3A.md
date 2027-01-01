@@ -1,19 +1,19 @@
-# OBS-DIAG-X3A — Universal Surface Discovery & Anti-Drift Closure
+# OBS-DIAG-X3A - Universal Surface Discovery & Anti-Drift Closure
 
-> **Maintainer audit / qualification evidence — not architecture SSOT.**
+> **Maintainer audit / qualification evidence - not architecture SSOT.**
 > **CURRENT AUTHORITY:** [`OBSERVABILITY.md`](../../architecture/OBSERVABILITY.md) · [`DIAGNOSTICS.md`](../../architecture/DIAGNOSTICS.md)
 
 | Field | Value |
 | ----- | ----- |
 | **Program** | OBS-DIAG-X3A |
 | **Predecessor** | [`OBS_DIAG_UNIVERSAL_SPINE_ADOPTION_X3.md`](OBS_DIAG_UNIVERSAL_SPINE_ADOPTION_X3.md) |
-| **Verdict** | `PASS — UNIVERSAL OBS/DIAG SURFACE ANTI-DRIFT CLOSED` (static gates) |
+| **Verdict** | `PASS - UNIVERSAL OBS/DIAG SURFACE ANTI-DRIFT CLOSED` (static gates) |
 
 ## Gaps closed (audit findings)
 
 | Finding | Closure |
 | ------- | ------- |
-| Worker discovery hard-coded to `local_workspace_application` / `background_worker_factory.py` | Generic `execution_surface_discovery.py` — `BootstrapSurfaceKind.WORKER_BACKGROUND` marker across all Tier-3 `host/` trees |
+| Worker discovery hard-coded to `local_workspace_application` / `background_worker_factory.py` | Generic `execution_surface_discovery.py` - `BootstrapSurfaceKind.WORKER_BACKGROUND` marker across all Tier-3 `host/` trees |
 | AST worker scan independent of qualification discovery | `obs_diag_x3_ast_gates._iter_worker_entry_python` delegates to `iter_worker_execution_surface_python_paths` |
 | PRODUCT/LAB reclassification not validated vs manifest | `assert_obs_diag_x3_surface_coverage_complete` runs registry integrity + manifest/profile classification parity |
 | Harness entry hard-coded path | Harness modules under `intergrax/harness/` discovered via `build_harness_host_runtime` composition marker |
@@ -43,7 +43,7 @@ AST zero-bypass gates (shared worker path set)
 
 ## Successor
 
-- OBS-DIAG-X4 — external Kafka async + cross-process HITL (pending)
+- OBS-DIAG-X4 - external Kafka async + cross-process HITL (pending)
 
 ## Explicit non-claims
 

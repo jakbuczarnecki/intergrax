@@ -29,8 +29,8 @@ There was **no formal taxonomy** of which surface is public authoring ABI, domai
 
 Canonical identity carriers already exist and must be reused:
 
-- `intergrax.contracts.execution_identity` — `RunId`, `AttemptId`, `ExecutionId`, `TaskId`, `ActiveExecutionIdentityState`, active identity `ContextVar` helpers (**mint / active propagation authority** lives with Execution Runtime / `ExecutionBoundary`, not with tool invokers).
-- `intergrax.runtime.execution.identity_binding.ExecutionIdentityBinding` — frozen four-ID binding used **inside** `ExecutionBoundary` (EE-internal propagation view).
+- `intergrax.contracts.execution_identity` - `RunId`, `AttemptId`, `ExecutionId`, `TaskId`, `ActiveExecutionIdentityState`, active identity `ContextVar` helpers (**mint / active propagation authority** lives with Execution Runtime / `ExecutionBoundary`, not with tool invokers).
+- `intergrax.runtime.execution.identity_binding.ExecutionIdentityBinding` - frozen four-ID binding used **inside** `ExecutionBoundary` (EE-internal propagation view).
 
 This ADR freezes **ownership**, **visibility**, a shared **Execution-Bound Capability Invocation (EBCI)** invariant, **identity model**, **RuntimeState projection** rules, incremental **migration**, and **qualification gates**. **No production implementation** is in scope for this ADR.
 
@@ -47,9 +47,9 @@ This ADR freezes **ownership**, **visibility**, a shared **Execution-Bound Capab
 
 | Level | Owner | Purpose | Nexus import |
 |-------|-------|---------|--------------|
-| **L1 — Public authoring ABI** | Tools domain | Extension authors implement `ToolInvocationPattern` strategies | **Forbidden** |
-| **L2 — Domain execution-bound capability contracts** | Owning domain (Tools catalog seam, Agents/ACP compensation, etc.) | Typed operations under **already-admitted** execution authority | **Forbidden** for external/domain implementers |
-| **L3 — EE / Nexus implementation adapters** | Execution Engine | Map L2 contracts to `RuntimeToolInvoker`, Nexus runtime projection | **Allowed only inside** `intergrax/runtime/execution/**` and `intergrax/runtime/nexus/**` composition |
+| **L1 - Public authoring ABI** | Tools domain | Extension authors implement `ToolInvocationPattern` strategies | **Forbidden** |
+| **L2 - Domain execution-bound capability contracts** | Owning domain (Tools catalog seam, Agents/ACP compensation, etc.) | Typed operations under **already-admitted** execution authority | **Forbidden** for external/domain implementers |
+| **L3 - EE / Nexus implementation adapters** | Execution Engine | Map L2 contracts to `RuntimeToolInvoker`, Nexus runtime projection | **Allowed only inside** `intergrax/runtime/execution/**` and `intergrax/runtime/nexus/**` composition |
 
 **Common invariant ≠ common megacontract.** Domains keep **separate** L2 contracts when input/output semantics or admission path differ.
 
@@ -57,10 +57,10 @@ This ADR freezes **ownership**, **visibility**, a shared **Execution-Bound Capab
 
 | Variant | Description | Verdict |
 |---------|-------------|---------|
-| **A** | Reuse only `ToolInvocationInvokerPort` everywhere | **Rejected** — wrong semantics for compensation admission, catalog governance evidence, declarative replay; would expand public ABI into a god-port |
+| **A** | Reuse only `ToolInvocationInvokerPort` everywhere | **Rejected** - wrong semantics for compensation admission, catalog governance evidence, declarative replay; would expand public ABI into a god-port |
 | **B** | Multiple domain execution-bound L2 contracts + shared EBCI invariant | **Accepted** |
-| **C** | One universal execution-bound invoker | **Rejected** — violates domain typing, pluginability, and duplication controls |
-| **D** | Single EE-only execution-bound port + domain adapters | **Rejected as sole model** — L2 must remain domain-owned and Nexus-free; L3 adapters stay EE-internal |
+| **C** | One universal execution-bound invoker | **Rejected** - violates domain typing, pluginability, and duplication controls |
+| **D** | Single EE-only execution-bound port + domain adapters | **Rejected as sole model** - L2 must remain domain-owned and Nexus-free; L3 adapters stay EE-internal |
 
 ### 3. Contract classification (frozen)
 
@@ -69,24 +69,24 @@ This ADR freezes **ownership**, **visibility**, a shared **Execution-Bound Capab
 | Contract | Owner | Consumer | Semantics | Public? | Identity source | Nexus allowed? |
 |----------|-------|----------|-----------|--------:|-----------------|---------------:|
 | `ToolInvocationInvokerPort` | Tools domain | `ToolInvocationPattern` plugins, reference enterprise plugin | Single prepared `ToolExecutionRequest` invoke inside a pattern loop | **Yes** (sole public Tools invocation ABI per ADR-HARNESS-001 D5) | Pattern context + request fields; **no** lifecycle ownership | Implementations: EE bridge only; **consumers: no** |
-| `ExecutionBoundCatalogToolInvoker` | Platform contracts (Tools/UCA catalog seam) | CodeCraft, UCA composition, qualified capability wiring | Catalog tool gateway under active run; governance evidence on request | **No** — **domain/platform L2** | **Per-invoke request** (target); today also mutable `bind_*` (**debt**) | Impl: L3 only; **contract: no** |
+| `ExecutionBoundCatalogToolInvoker` | Platform contracts (Tools/UCA catalog seam) | CodeCraft, UCA composition, qualified capability wiring | Catalog tool gateway under active run; governance evidence on request | **No** - **domain/platform L2** | **Per-invoke request** (target); today also mutable `bind_*` (**debt**) | Impl: L3 only; **contract: no** |
 | `CatalogToolInvocationPort` | Tools domain (alias) | Same as catalog invoker | Typedef alias to `ExecutionBoundCatalogToolInvoker` | **No** | Same as catalog invoker | Same |
-| `ExecutionBoundDeclarativeToolInvoker` | Agents / ACP persistence plane | Compensation sessions, declarative replay | Async declarative tool invoke under bound run | **No** — **domain L2** | **Per-invoke** (target); today `bind_*` (**debt**) | Impl: L3; **contract: no** |
-| `CompensationSideEffectExecutionPort` | Agents + Execution admission | `ExecutionRuntime` composition, queue worker | **Root-admitted** compensation side-effect execution | **No** — **domain L2 admission** | `CompensationSideEffectInput` (immutable work unit) | Runtime adapter: L3 |
+| `ExecutionBoundDeclarativeToolInvoker` | Agents / ACP persistence plane | Compensation sessions, declarative replay | Async declarative tool invoke under bound run | **No** - **domain L2** | **Per-invoke** (target); today `bind_*` (**debt**) | Impl: L3; **contract: no** |
+| `CompensationSideEffectExecutionPort` | Agents + Execution admission | `ExecutionRuntime` composition, queue worker | **Root-admitted** compensation side-effect execution | **No** - **domain L2 admission** | `CompensationSideEffectInput` (immutable work unit) | Runtime adapter: L3 |
 | `CompensationToolInvokeSession` | Agents persistence | Wrapped by `RuntimeCompensationSideEffectExecution` | Session-scoped tool invoke inside admitted work | **No** | Explicit per-invoke parameters | Impl may use declarative invoker |
-| `RuntimeToolInvoker` | EE / Nexus | Nexus loop, tool loop, attestation, internal patterns | Physical tool runtime invoke, scope policy, cancellation | **No** — **L3** | From `ToolExecutionRequest` + runtime state | **Yes** (internal) |
-| `CatalogDeclarativeToolInvoker` | EE / Nexus (ACP) | ACP session host context, acceptance harness | Nexus declarative catalog dispatch for sessions | **No** — **L3** | Internal Nexus binding | **Yes** (internal) |
+| `RuntimeToolInvoker` | EE / Nexus | Nexus loop, tool loop, attestation, internal patterns | Physical tool runtime invoke, scope policy, cancellation | **No** - **L3** | From `ToolExecutionRequest` + runtime state | **Yes** (internal) |
+| `CatalogDeclarativeToolInvoker` | EE / Nexus (ACP) | ACP session host context, acceptance harness | Nexus declarative catalog dispatch for sessions | **No** - **L3** | Internal Nexus binding | **Yes** (internal) |
 | `NexusExecutionBoundCatalogToolInvoker` | EE / Nexus | Host composition wiring to L2 catalog contract | L3 adapter: L2 → `RuntimeToolInvoker` + projection | **No** | Validates request vs binding (**transitional**) | **Yes** (internal) |
 
 #### 3.2 Per-contract rationale (summary)
 
 | Contract | Why it exists | Duplicate of another? |
 |----------|---------------|------------------------|
-| `ToolInvocationInvokerPort` | Stable plugin ABI for custom invocation **strategies** | **No** — strategy authoring, not domain admission |
-| `ExecutionBoundCatalogToolInvoker` | Neutral catalog seam for domains that must not import Nexus | **No** vs invoker port — catalog + governance + typed `BaseModel` input |
-| `ExecutionBoundDeclarativeToolInvoker` | Declarative JSON tool path for ACP/compensation | **No** vs catalog — async, `JsonObject`, replay semantics |
-| `CompensationSideEffectExecutionPort` | **ExecutionRuntime admission** boundary for compensation jobs | **No** vs declarative invoker — owns **admission orchestration**, not tool dispatch |
-| `RuntimeToolInvoker` | Single physical Nexus tool runtime | **No** — implementation engine, not a domain contract |
+| `ToolInvocationInvokerPort` | Stable plugin ABI for custom invocation **strategies** | **No** - strategy authoring, not domain admission |
+| `ExecutionBoundCatalogToolInvoker` | Neutral catalog seam for domains that must not import Nexus | **No** vs invoker port - catalog + governance + typed `BaseModel` input |
+| `ExecutionBoundDeclarativeToolInvoker` | Declarative JSON tool path for ACP/compensation | **No** vs catalog - async, `JsonObject`, replay semantics |
+| `CompensationSideEffectExecutionPort` | **ExecutionRuntime admission** boundary for compensation jobs | **No** vs declarative invoker - owns **admission orchestration**, not tool dispatch |
+| `RuntimeToolInvoker` | Single physical Nexus tool runtime | **No** - implementation engine, not a domain contract |
 
 #### 3.3 Duplication verdict (pairs)
 
@@ -94,11 +94,11 @@ This ADR freezes **ownership**, **visibility**, a shared **Execution-Bound Capab
 |------|---------|
 | `ToolInvocationInvokerPort` ↔ `ExecutionBoundCatalogToolInvoker` | **JUSTIFIED SEPARATION** (public strategy vs L2 catalog seam) |
 | `ExecutionBoundCatalogToolInvoker` ↔ `ExecutionBoundDeclarativeToolInvoker` | **JUSTIFIED SEPARATION** (sync typed catalog vs async declarative) |
-| `ExecutionBoundDeclarativeToolInvoker` ↔ `CompensationSideEffectExecutionPort` | **JUSTIFIED SEPARATION** — port is admission authority; invoker is tool session dependency |
-| `CompensationSideEffectExecutionPort` ↔ `CompensationToolInvokeSession` | **JUSTIFIED SEPARATION** — admission vs invoke session |
+| `ExecutionBoundDeclarativeToolInvoker` ↔ `CompensationSideEffectExecutionPort` | **JUSTIFIED SEPARATION** - port is admission authority; invoker is tool session dependency |
+| `CompensationSideEffectExecutionPort` ↔ `CompensationToolInvokeSession` | **JUSTIFIED SEPARATION** - admission vs invoke session |
 | `ExecutionBoundCatalogToolInvoker` ↔ `NexusExecutionBoundCatalogToolInvoker` | **INTERNAL ADAPTER** |
 | `CatalogToolInvocationPort` ↔ `ExecutionBoundCatalogToolInvoker` | **DEPRECATED ALIAS** (keep name only for compatibility; no second semantics) |
-| Any L2 ↔ `RuntimeToolInvoker` | **INTERNAL ADAPTER** — never a substitute for L2 |
+| Any L2 ↔ `RuntimeToolInvoker` | **INTERNAL ADAPTER** - never a substitute for L2 |
 
 ### 4. Authority and lifecycle (frozen)
 
@@ -117,8 +117,8 @@ This ADR freezes **ownership**, **visibility**, a shared **Execution-Bound Capab
 | Lifecycle concern | Owner |
 |-------------------|-------|
 | Root open / close | `ExecutionRuntime` |
-| Retry decision / execution | EE strategies / runtime — **not** L2 invokers |
-| Resume / recovery | EE continuation — **not** L2 invokers |
+| Retry decision / execution | EE strategies / runtime - **not** L2 invokers |
+| Resume / recovery | EE continuation - **not** L2 invokers |
 | Tool invocation (physical) | `RuntimeToolInvoker` (L3) |
 | Compensation side-effect admission | `CompensationSideEffectExecutionPort` + `ExecutionRuntime` |
 | Compensation tool dispatch | `CompensationToolInvokeSession` / declarative invoker (L2/L3) |
@@ -142,7 +142,7 @@ Rationale (selected after comparison):
 **Canonical projection (no new DTO class required for ADR3):**
 
 - **Catalog:** `ExecutionBoundCatalogToolInvokeRequest` fields `tenant_id`, `run_id`, `task_id`, `agent_id` are the **authoritative per-invoke execution scope** for the catalog plane (plus step/correlation payload).
-- **Declarative / compensation session:** per-invoke explicit identity parameters (as on `CompensationToolInvokeSession.invoke`) or a **frozen** scope parameter added in ADR3-IMP — reuse field names aligned with `CompensationSideEffectInput`, not a parallel identity mint type.
+- **Declarative / compensation session:** per-invoke explicit identity parameters (as on `CompensationToolInvokeSession.invoke`) or a **frozen** scope parameter added in ADR3-IMP - reuse field names aligned with `CompensationSideEffectInput`, not a parallel identity mint type.
 - **EE full four-ID binding:** `ExecutionIdentityBinding` remains **internal** to `ExecutionBoundary`; L2 tool contracts use the **admitted run/task/tenant/agent projection** appropriate to their domain, not mint `AttemptId`/`ExecutionId` unless already present in their work unit.
 
 **`bind_execution_identity` verdict: `DEPRECATE` → remove from final L2 plane (`INTERNAL-ONLY` transitional in L3 until migration M6).** It may today mean only “store IDs for later validation,” but the name and mutable behavior imply authority binding and shared mutable scope. Fail-closed comparison is not a substitute for a concurrency-safe contract.
@@ -182,7 +182,7 @@ Host composition may construct L3 adapters; the host **must not** become executi
 
 ### 8. CodeCraft, UCA, plugins
 
-- **CodeCraft** consumes L2 `ExecutionBoundCatalogToolInvoker` only — not `RuntimeToolInvoker`, `RuntimeState`, or Nexus types.
+- **CodeCraft** consumes L2 `ExecutionBoundCatalogToolInvoker` only - not `RuntimeToolInvoker`, `RuntimeState`, or Nexus types.
 - **UCA** retains UCA-specific capability semantics; this ADR only fixes the **invocation ownership seam**.
 - **External L2 implementations** must be substitutable **without** `import intergrax.runtime.nexus.*`.
 
@@ -207,9 +207,9 @@ Host composition may construct L3 adapters; the host **must not** become executi
 | **EBCI-09** | **Typed** domain request/result |
 | **EBCI-10** | **Replaceable** implementation (fake/in-memory/alternate provider) without core patch |
 | **EBCI-11** | **Fail-closed** identity mismatch when validation is required |
-| **EBCI-12** | **Thread/concurrency-safe contract semantics** — no shared mutable execution scope |
+| **EBCI-12** | **Thread/concurrency-safe contract semantics** - no shared mutable execution scope |
 
-### 11. Migration plan (documentation only — ADR3-IMP-01)
+### 11. Migration plan (documentation only - ADR3-IMP-01)
 
 | Step | Change | Owner | Breaking? | Gate |
 |------|--------|-------|----------:|------|
@@ -223,7 +223,7 @@ Host composition may construct L3 adapters; the host **must not** become executi
 
 Temporary compatibility: **internal-only**, **deprecated**, **time-bounded**, **not documented as canonical**, removed before HARNESS-01 final closure.
 
-### 12. Qualification plan (design only — not implemented in ADR3)
+### 12. Qualification plan (design only - not implemented in ADR3)
 
 | Gate | Requirement |
 |------|-------------|
@@ -260,7 +260,7 @@ Consider a **qualification metadata catalog** (not a runtime service locator) li
 ### Negative
 
 - ADR3-IMP-01 required to align protocols and adapters with EBCI-07/12 and remove `bind_*` from L2
-- Multiple L2 contracts remain (intentional — no universal invoker)
+- Multiple L2 contracts remain (intentional - no universal invoker)
 
 ## Compliance
 

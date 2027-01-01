@@ -1,4 +1,4 @@
-# AUTONOMOUS_WORK — extended architecture depth
+# AUTONOMOUS_WORK - extended architecture depth
 
 **Parent hub:** [`AUTONOMOUS_WORK.md`](../AUTONOMOUS_WORK.md)
 
@@ -25,7 +25,7 @@ This satellite holds **extended technical architecture** for Autonomous Work. It
 
 ## Detailed domain model
 
-Autonomous Work introduces durable worker semantics above the collaborative work plane and governed execution plane. The following entities are **conceptual contracts** — not final Python schemas.
+Autonomous Work introduces durable worker semantics above the collaborative work plane and governed execution plane. The following entities are **conceptual contracts** - not final Python schemas.
 
 ### Entity relationships
 
@@ -124,7 +124,7 @@ Examples:
 
 ### WorkerGoal
 
-Durable measurable outcome — **not** an LLM prompt.
+Durable measurable outcome - **not** an LLM prompt.
 
 ```text
 WorkerGoal
@@ -141,7 +141,7 @@ WorkerGoal
   evaluation_cadence_ref          # proactive check schedule
 ```
 
-A goal may generate multiple WorkItems and Executions. Goal evaluation is bounded — see §Reactive and proactive work.
+A goal may generate multiple WorkItems and Executions. Goal evaluation is bounded - see §Reactive and proactive work.
 
 ### WorkerPrincipalBinding
 
@@ -192,7 +192,7 @@ WorkerWorkBinding
 
 - `WorkerDefinition` changes produce a new **definition revision**; existing instances may remain on prior revision until migrated.
 - `WorkerInstance`, `Responsibility`, `WorkerGoal` use **optimistic revision** for concurrent updates.
-- Lifecycle transitions are **append-only facts** correlated to evidence — not silent overwrites.
+- Lifecycle transitions are **append-only facts** correlated to evidence - not silent overwrites.
 - Host restart rehydrates persisted state; it does not create a new worker identity.
 
 ---
@@ -221,7 +221,7 @@ STOPPED           # terminal; no further autonomous work
 
 | From | Trigger | To | Meaning |
 | --- | --- | --- | --- |
-| — | instantiate | `PROVISIONING` | Worker record created; bindings validated |
+| - | instantiate | `PROVISIONING` | Worker record created; bindings validated |
 | `PROVISIONING` | bindings valid | `ACTIVE` | Worker ready for wake-up |
 | `PROVISIONING` | binding/validation fail | `STOPPED` | Cannot operate; fail closed |
 | `ACTIVE` | no current work | `IDLE` | Normal healthy rest state |
@@ -249,8 +249,8 @@ Not every combination is valid. Invalid transitions fail deterministically (AW-2
 
 **Quarantine vs pause**
 
-- `PAUSED` is an operational suspension — often reversible by authorized operator.
-- `QUARANTINED` is a **security/policy containment** state — suspicious input, policy violation suspicion, or adversarial recovery attempt. Requires governed release.
+- `PAUSED` is an operational suspension - often reversible by authorized operator.
+- `QUARANTINED` is a **security/policy containment** state - suspicious input, policy violation suspicion, or adversarial recovery attempt. Requires governed release.
 
 **Host restart**
 
@@ -270,7 +270,7 @@ Not every combination is valid. Invalid transitions fail deterministically (AW-2
 
 **Recovery**
 
-- `RECOVERING` is explicit — obstacle classified, strategy selected, bounded attempts tracked.
+- `RECOVERING` is explicit - obstacle classified, strategy selected, bounded attempts tracked.
 - Recovery success returns to original WorkItem/goal context with evidence chain.
 
 **Stopped terminal state**
@@ -336,7 +336,7 @@ persist worker state
 IDLE or next bounded work
 ```
 
-Wake-up handling must be **idempotent** — duplicate events must not create duplicate side effects (AW-4).
+Wake-up handling must be **idempotent** - duplicate events must not create duplicate side effects (AW-4).
 
 ---
 
@@ -362,7 +362,7 @@ result / obstacle
 worker remains responsible
 ```
 
-The worker does not need to "discover" work — the work plane delivers it.
+The worker does not need to "discover" work - the work plane delivers it.
 
 ### Proactive work
 
@@ -384,7 +384,7 @@ result / obstacle
 worker remains responsible
 ```
 
-### Example — SLA 30 minutes
+### Example - SLA 30 minutes
 
 ```text
 Goal: 99% of orders completed within 30 minutes
@@ -489,10 +489,10 @@ Missing capability recovery is broader than CodeCraft. The worker searches exist
       ↓ success
 8. Governed durable promotion (separate gate)?
       ↓ unavailable
-9. Escalation — capability or authority unavailable
+9. Escalation - capability or authority unavailable
 ```
 
-CodeCraft is the **canonical generated-code path** — not the default first response. See [`CODE_CRAFT.md`](../CODE_CRAFT.md).
+CodeCraft is the **canonical generated-code path** - not the default first response. See [`CODE_CRAFT.md`](../CODE_CRAFT.md).
 
 ### Missing capability
 
@@ -507,7 +507,7 @@ The worker lacks a tool, parser, adapter or workflow to proceed. Recovery may:
 The worker lacks permission for the required action. Recovery may **only**:
 
 - escalate to human operator,
-- request governed authority change through Collaborative Work (A4 — never self-authorized).
+- request governed authority change through Collaborative Work (A4 - never self-authorized).
 
 The worker **must not** solve missing authority by synthesizing credentials, broadening database scope, disabling policy or expanding egress.
 
@@ -521,13 +521,13 @@ Risk-aware capability growth. Each tier defines autonomous posture, isolation, g
 
 | Tier | Example | Autonomous? | Isolation | Governance | HITL | Durable? |
 | --- | --- | --- | --- | --- | --- | --- |
-| **A0 — Known Capability** | existing approved tool | Yes | Per tool profile | Standard execution | Per policy | Already durable |
-| **A1 — Ephemeral Safe** | parser / transform / local helper | Conditional | Hardened sandbox required | Static gate + policy | If profile requires | **No** — ephemeral only |
-| **A2 — Scoped Adaptive** | temporary API adapter, restricted egress + scoped secret | Conditional | Hardened + egress enforced | Narrow scope policy | Often required | Ephemeral; promotion separate |
-| **A3 — Production Change** | durable connector / workflow update | No (governed) | Strong isolation for test | Promotion pipeline | Commonly required | **Yes** — via governed promotion |
-| **A4 — Authority Change** | new credential, broader DB scope, disable policy | **Never** | N/A | Control-plane mutation | **Always** | Per authority domain |
+| **A0 - Known Capability** | existing approved tool | Yes | Per tool profile | Standard execution | Per policy | Already durable |
+| **A1 - Ephemeral Safe** | parser / transform / local helper | Conditional | Hardened sandbox required | Static gate + policy | If profile requires | **No** - ephemeral only |
+| **A2 - Scoped Adaptive** | temporary API adapter, restricted egress + scoped secret | Conditional | Hardened + egress enforced | Narrow scope policy | Often required | Ephemeral; promotion separate |
+| **A3 - Production Change** | durable connector / workflow update | No (governed) | Strong isolation for test | Promotion pipeline | Commonly required | **Yes** - via governed promotion |
+| **A4 - Authority Change** | new credential, broader DB scope, disable policy | **Never** | N/A | Control-plane mutation | **Always** | Per authority domain |
 
-### A0 — Known Capability
+### A0 - Known Capability
 
 - **Example:** invoke `orders.parse_pdf` tool already in capability profile.
 - **Autonomous:** yes, within normal governed execution.
@@ -536,38 +536,38 @@ Risk-aware capability growth. Each tier defines autonomous posture, isolation, g
 - **HITL:** per existing policy rules.
 - **Persistence:** capability already exists in platform inventory.
 
-### A1 — Ephemeral Safe
+### A1 - Ephemeral Safe
 
 - **Example:** generate a one-off parser for unknown attachment format.
 - **Autonomous:** yes only if CodeCraft profile permits and hardened sandbox available.
 - **Isolation:** hardened sandbox mandatory; anti-downgrade enforced.
 - **Governance:** static gate + policy; no production side effects.
 - **HITL:** per risk profile; injection/malicious input → quarantine.
-- **Persistence:** **ephemeral only** — discarded after use on original work item.
+- **Persistence:** **ephemeral only** - discarded after use on original work item.
 
-### A2 — Scoped Adaptive
+### A2 - Scoped Adaptive
 
 - **Example:** temporary HTTP adapter for drifted vendor API with restricted egress and scoped secret.
-- **Autonomous:** conditional — narrow scope, enforceable egress, purpose-scoped secrets.
+- **Autonomous:** conditional - narrow scope, enforceable egress, purpose-scoped secrets.
 - **Isolation:** hardened sandbox + network policy.
 - **Governance:** scoped secret brokering; contract tests required.
 - **HITL:** often required before external calls.
 - **Persistence:** ephemeral by default; may feed A3 promotion evidence.
 
-### A3 — Production Change
+### A3 - Production Change
 
 - **Example:** durable vendor connector after confirmed API drift.
-- **Autonomous:** **no** — governed promotion pipeline.
+- **Autonomous:** **no** - governed promotion pipeline.
 - **Isolation:** strong isolation for test/shadow/canary phases.
 - **Governance:** proof package, contract/regression tests, promotion decision.
 - **HITL:** commonly required.
-- **Persistence:** **yes** — versioned durable publication with rollback.
+- **Persistence:** **yes** - versioned durable publication with rollback.
 
-### A4 — Authority Change
+### A4 - Authority Change
 
 - **Example:** new CRM write permission, production database scope expansion.
 - **Autonomous:** **never self-authorized**.
-- **Isolation:** N/A — this is an authority domain concern.
+- **Isolation:** N/A - this is an authority domain concern.
 - **Governance:** Collaborative Work / Governed Execution control-plane mutation.
 - **HITL:** **always** required.
 - **Persistence:** per authority domain; worker cannot trigger silently.
@@ -663,7 +663,7 @@ CraftResult
 | Secret requirements | Scoped secret declarations |
 | Provenance | `craft_id`, worker context, obstacle classification |
 
-A3 promotion is a **control-plane mutation** — explicit authorization and evidence required. No silent global ToolRegistry persistence.
+A3 promotion is a **control-plane mutation** - explicit authorization and evidence required. No silent global ToolRegistry persistence.
 
 ---
 
@@ -756,7 +756,7 @@ Worker
 
 ### Dashboard semantics
 
-A worker fleet dashboard is a **projection** from persisted worker state + correlated execution evidence — not a second history system.
+A worker fleet dashboard is a **projection** from persisted worker state + correlated execution evidence - not a second history system.
 
 Minimum operator questions the projection must answer:
 
@@ -807,7 +807,7 @@ Any control-plane mutation that changes worker configuration, authority binding,
 2. produces evidence (audit trail),
 3. fails closed on ambiguity.
 
-Promotion (A3) and authority change (A4) are control-plane mutations — never autonomous.
+Promotion (A3) and authority change (A4) are control-plane mutations - never autonomous.
 
 ---
 
@@ -815,7 +815,7 @@ Promotion (A3) and authority change (A4) are control-plane mutations — never a
 
 Three reference scenarios illustrating Worker semantics, recovery and proactive work. See hub §Reference enterprise scenario for the flagship worker overview.
 
-### Example 1 — unknown attachment
+### Example 1 - unknown attachment
 
 ```text
 order arrives (email event)
@@ -838,7 +838,7 @@ order arrives (email event)
 
 **Prompt injection / malicious file boundary:** if attachment content is suspicious (injection patterns, executable payload), obstacle class shifts to **suspicious/malicious input** → quarantine path, not blind CodeCraft execution.
 
-### Example 2 — vendor API drift
+### Example 2 - vendor API drift
 
 ```text
 order sync Execution
@@ -860,7 +860,7 @@ order sync Execution
 
 Ephemeral adapter success does not auto-promote. Promotion follows §Durable capability promotion.
 
-### Example 3 — proactive SLA
+### Example 3 - proactive SLA
 
 ```text
 Goal: 99% of orders completed within 30 minutes
@@ -880,7 +880,7 @@ This scenario shows **Worker vs Agent** clearly:
 
 ---
 
-## Invariants — extended explanation
+## Invariants - extended explanation
 
 Identifiers match hub §Normative invariants. This section elaborates meaning; it does not change identifiers.
 
@@ -894,9 +894,9 @@ Identifiers match hub §Normative invariants. This section elaborates meaning; i
 | **AW-INV-06** | `IDLE` is healthy. Wake-up is event/schedule/goal driven. No default infinite reasoning loop. |
 | **AW-INV-07** | Recovery may synthesize parsers, adapters or workflows. It may not acquire credentials, expand DB scope or disable policy. |
 | **AW-INV-08** | All generated executable code routes through CodeCraft + approved sandbox. No agent-private subprocess loop. |
-| **AW-INV-09** | If hardened isolation is required and unavailable, execution fails closed — no silent downgrade to local sandbox. |
+| **AW-INV-09** | If hardened isolation is required and unavailable, execution fails closed - no silent downgrade to local sandbox. |
 | **AW-INV-10** | Policy evaluation, HITL and authority decisions use canonical Governed Execution mechanisms. |
-| **AW-INV-11** | Policy DENY is terminal for recovery — not a trigger for capability synthesis or authority expansion. |
+| **AW-INV-11** | Policy DENY is terminal for recovery - not a trigger for capability synthesis or authority expansion. |
 | **AW-INV-12** | Execution facts live in HOS/RuntimeEvent. Worker dashboard projects from persisted state + correlation. |
 | **AW-INV-13** | `worker_instance_id` survives host restart. Process death does not destroy worker identity. |
 | **AW-INV-14** | Acquisition ladder steps 1–6 precede CodeCraft. Existing inventory is always searched first. |
@@ -921,7 +921,7 @@ AW-INV-21 through AW-INV-26 added for Long-Horizon Work Continuity at AW-0 (pend
 
 # Long-Horizon Work Continuity
 
-Fundamental Virtual Worker property — not an optional Memory feature.
+Fundamental Virtual Worker property - not an optional Memory feature.
 
 > A Virtual Worker must preserve effective work continuity across an effectively unbounded work horizon while keeping each active model context bounded, relevant, attributable and reconstructable.
 
@@ -937,21 +937,21 @@ What is currently open? What has already been done? What failed?
 What did I learn? What information do I need now? What should happen next?
 ```
 
-Autonomous Work coordinates Memory, Context Engineering, UCL, RAG and Token Optimization — without WorkerMemoryEngine, WorkerContextEngine, worker-private RAG, or alternate UCL.
+Autonomous Work coordinates Memory, Context Engineering, UCL, RAG and Token Optimization - without WorkerMemoryEngine, WorkerContextEngine, worker-private RAG, or alternate UCL.
 
 ## Five-level information model
 
 | Level | Name | Owner | Purpose |
 | --- | --- | --- | --- |
 | 1 | Active Working Context | Context Engineering | Small model-facing context for the current call |
-| 2 | Work Continuity State | Autonomous Work | Durable orientation — open work, blockers, learned refs, next action |
+| 2 | Work Continuity State | Autonomous Work | Durable orientation - open work, blockers, learned refs, next action |
 | 3 | Durable Memory | Memory | Facts, experiences, profiles, important events |
 | 4 | Knowledge / External Information Space | RAG, Tools, Integrations, files, APIs, repos | Retrieved on demand |
 | 5 | Durable Context Lifecycle / Optimization | UCL, CE, Token Optimization | Reuse, compaction, budgeting, degradation |
 
 ## Work Continuity State
 
-See [§WorkContinuityState](#workcontinuitystate) conceptual contract. Orientation state — not a competing memory store.
+See [§WorkContinuityState](#workcontinuitystate) conceptual contract. Orientation state - not a competing memory store.
 
 ## Restore-orientation flow
 
@@ -989,11 +989,11 @@ CE owns assembly, global input budget, ranking, degradation and provenance. Auto
 
 ## Memory integration
 
-Memory owns stores, lifecycle, consolidation and recall. Workers persist valuable outcomes through canonical Memory write paths — not a worker-private store.
+Memory owns stores, lifecycle, consolidation and recall. Workers persist valuable outcomes through canonical Memory write paths - not a worker-private store.
 
 ## RAG / external-space traversal
 
-RAG and integrations answer external knowledge needs. Workers retain how to find information again (source refs, scopes, retrieval keys) — not entire corpora in active context.
+RAG and integrations answer external knowledge needs. Workers retain how to find information again (source refs, scopes, retrieval keys) - not entire corpora in active context.
 
 ## UCL / Token Optimization reuse
 
@@ -1005,7 +1005,7 @@ Continuity state and recalls may become stale. Checkpoints, revision semantics, 
 
 ## Checkpoint and restart continuity
 
-Every bounded work episode leaves a durable checkpoint: progress, open items, blockers, next-action hint, anchor refs. Restart loads checkpoint + authoritative worker state — never process-local prompt history.
+Every bounded work episode leaves a durable checkpoint: progress, open items, blockers, next-action hint, anchor refs. Restart loads checkpoint + authoritative worker state - never process-local prompt history.
 
 ## Cross-WorkItem learning
 
@@ -1013,7 +1013,7 @@ Lessons may promote to Memory or update continuity anchors. Cross-item recall is
 
 ## Forgetting / retention
 
-Retention applies via Memory and worker profiles. Forgetting unresolved work is a failure mode — open/blocker refs must survive until resolved or escalated.
+Retention applies via Memory and worker profiles. Forgetting unresolved work is a failure mode - open/blocker refs must survive until resolved or escalated.
 
 ## Provenance
 
@@ -1027,7 +1027,7 @@ Restored context must preserve source identity (AW-INV-25): durable fact vs RAG 
 
 **Recall quality:** relevant recall precision; missed-critical-context rate; stale-context usage rate; incorrect-memory usage rate.
 
-**Long-horizon scaling:** logical stress at 100 / 1,000 / 10,000 / 100,000 historical events — active context must remain bounded and continuation correct.
+**Long-horizon scaling:** logical stress at 100 / 1,000 / 10,000 / 100,000 historical events - active context must remain bounded and continuation correct.
 
 Key question: *With 1000× history growth, does active context stay bounded and can the Worker still continue correctly?*
 
@@ -1051,7 +1051,7 @@ Key question: *With 1000× history growth, does active context stay bounded and 
 
 ## Proof requirements
 
-AW-11 must include long-horizon stress scenarios and metrics above. Future proof gates — no runtime tests at AW-0.
+AW-11 must include long-horizon stress scenarios and metrics above. Future proof gates - no runtime tests at AW-0.
 
 ## Cross-references
 

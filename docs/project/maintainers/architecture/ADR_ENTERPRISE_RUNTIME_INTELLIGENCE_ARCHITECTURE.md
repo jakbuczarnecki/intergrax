@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | **Accepted — independently audited and implemented** @ `846af28cd8fb6889cece1e8807196014dc89cdfd` |
+| **Status** | **Accepted - independently audited and implemented** @ `846af28cd8fb6889cece1e8807196014dc89cdfd` |
 | **Date** | 2026-09-12 |
 | **Baseline** | W6-A inventory on `development` @ `6b51617752c3fda544e1b4d2a29da5ba21c9ded7` |
 | **Related** | W1–W5 execution scale & resilience qualification · [`ENTERPRISE_RUNTIME_INTELLIGENCE_W6_A_QUALIFICATION.md`](../qualification/ENTERPRISE_RUNTIME_INTELLIGENCE_W6_A_QUALIFICATION.md) · [`ENTERPRISE_RUNTIME_INTELLIGENCE.md`](../../architecture/ENTERPRISE_RUNTIME_INTELLIGENCE.md) · [`DIAGNOSTICS.md`](../../architecture/DIAGNOSTICS.md) · [`ADR-PREDICTIVE-LAYER-AS-DIAGNOSTIC-CONSUMER.md`](ADR/ADR-PREDICTIVE-LAYER-AS-DIAGNOSTIC-CONSUMER.md) |
@@ -36,7 +36,7 @@ Today, facts exist in fragmented owners: `RuntimeEvent` spine, checkpoint stores
 | Cancellation | `cancellation/coordinator.py`, `RuntimeEventType` cancel family | Cooperative cancel; no intelligence scoring |
 | External operations | `external_operations/` + ERL | UNKNOWN/reconcile; diagnostic evidence contributors |
 | Events & export | `events/`, `observability/event_delivery/` | Canonical evidence + W5 OTLP pipeline |
-| Central diagnostics | `runtime/diagnostics/` | **Single Problem authority** — W6 must not duplicate |
+| Central diagnostics | `runtime/diagnostics/` | **Single Problem authority** - W6 must not duplicate |
 | Predictive layer | `runtime/prediction/` | Advisory risk signals; consumer of diagnostic evidence (ADR-PREDICTIVE) |
 | Preventive / self-healing | `prevention/`, `self_healing/` | Action orchestration with governance; not unified execution analytics |
 | Adaptive harness | `runtime/adaptive/` | Profile/skill learning (L4 harness); separate product surface from execution-plane intelligence |
@@ -48,7 +48,7 @@ Today, facts exist in fragmented owners: `RuntimeEvent` spine, checkpoint stores
 checkpoint ≠ lineage ≠ evidence ≠ terminal ≠ decision finalization ≠ Problem
 diagnostic authority = 1 (Central Diagnostics)
 observability export = derived projection (W5)
-runtime intelligence = advisory read/analyze plane (W6) — not execution truth
+runtime intelligence = advisory read/analyze plane (W6) - not execution truth
 ```
 
 **Gaps (W6 motivation):**
@@ -61,7 +61,7 @@ runtime intelligence = advisory read/analyze plane (W6) — not execution truth
 
 ---
 
-## 3. Decision — target architecture
+## 3. Decision - target architecture
 
 ### 3.1 Position in the platform
 
@@ -104,7 +104,7 @@ RuntimeIntelligencePort (contract)
         └── RuntimeIntelligenceResultEnvelope (versioned, auditable)
 ```
 
-Orchestration of analyzer **ordering** and **failure containment** uses a **small engine** (e.g. `RuntimeIntelligenceAnalysisEngine`) composed at the **application wiring root** — same pattern as `PredictiveAnalyzerRegistry` + `PredictionEngine`, not a platform-wide manager.
+Orchestration of analyzer **ordering** and **failure containment** uses a **small engine** (e.g. `RuntimeIntelligenceAnalysisEngine`) composed at the **application wiring root** - same pattern as `PredictiveAnalyzerRegistry` + `PredictionEngine`, not a platform-wide manager.
 
 ### 3.3 Intelligence categories (semantic, not separate engines)
 
@@ -115,7 +115,7 @@ Orchestration of analyzer **ordering** and **failure containment** uses a **smal
 | **Decision Intelligence** | How was a runtime decision made/scored? | `RuntimeDecisionAuditView`, outcome score | **Audit**; reads decision/recovery/cancel records |
 | **Adaptive Policy Foundation** | Safe to change policy? | `AdaptivePolicyRecommendation` | **Recommend-only** until governance approves via existing adaptive/ policy ports |
 
-### 3.4 Contract-first (W6-B scope — design only in W6-A)
+### 3.4 Contract-first (W6-B scope - design only in W6-A)
 
 Planned package: `intergrax/contracts/runtime_intelligence/`
 
@@ -158,7 +158,7 @@ Selection via **composed registry** at wiring time (tuple ordering), **not** `if
 
 ## 4. Alternatives
 
-### Alternative A — Central Intelligence Manager
+### Alternative A - Central Intelligence Manager
 
 Single class owns collection, analysis, ML, and policy changes.
 
@@ -169,7 +169,7 @@ Single class owns collection, analysis, ML, and policy changes.
 
 **Rejected.**
 
-### Alternative B — Event-driven intelligence plane (async bus consumer)
+### Alternative B - Event-driven intelligence plane (async bus consumer)
 
 Dedicated consumer subscribes to all `RuntimeEvent`s and maintains intelligence state asynchronously.
 
@@ -180,7 +180,7 @@ Dedicated consumer subscribes to all `RuntimeEvent`s and maintains intelligence 
 
 **Partially accepted** only as **optional adapter** behind `RuntimeIntelligencePort` (near-line mode), not as canonical store. Default W6: **request-scoped analyze** from existing durable facts.
 
-### Alternative C — Embedded runtime intelligence (inline in Nexus loop)
+### Alternative C - Embedded runtime intelligence (inline in Nexus loop)
 
 Every step invokes analyzers inside `GraphExecutor`.
 
@@ -191,7 +191,7 @@ Every step invokes analyzers inside `GraphExecutor`.
 
 **Rejected** for default path; optional **explicit hook** (admission-style) may call port with strict timeout in a later ADR.
 
-### Alternative D — Extend Central Diagnostics to own all intelligence (chosen baseline comparison)
+### Alternative D - Extend Central Diagnostics to own all intelligence (chosen baseline comparison)
 
 Fold execution explanations and adaptive signals into `intergrax.runtime.diagnostics`.
 
@@ -215,7 +215,7 @@ Fold execution explanations and adaptive signals into `intergrax.runtime.diagnos
 ### Negative
 
 - Additional **read-model projection** work to avoid N+1 store queries.
-- Operators must learn **three advisory layers**: Diagnostics (Problems), Prediction (risk), Runtime Intelligence (execution narrative) — mitigated via unified investigation UI projections (future).
+- Operators must learn **three advisory layers**: Diagnostics (Problems), Prediction (risk), Runtime Intelligence (execution narrative) - mitigated via unified investigation UI projections (future).
 
 ### Neutral
 
@@ -248,7 +248,7 @@ No production code until:
 
 ---
 
-## 8. Implementation reconciliation (current HEAD — not independent ADR closure)
+## 8. Implementation reconciliation (current HEAD - not independent ADR closure)
 
 | Wave | State on `development` |
 |------|-------------------------|

@@ -68,7 +68,7 @@ Read this hub in four layers - do not merge them into a single “shipped” hea
 
 There is **exactly one** canonical agent lifecycle in Intergrax.
 
-All Intergrax agents — regardless of origin, visibility, ownership, or reuse scope — **MUST** enter production runtime through the canonical Agent Distribution lifecycle. Registration, installation, binding, configuration, trust validation, enablement, activation, runtime projection, and routing semantics **MUST NOT** fork by application or scenario.
+All Intergrax agents - regardless of origin, visibility, ownership, or reuse scope - **MUST** enter production runtime through the canonical Agent Distribution lifecycle. Registration, installation, binding, configuration, trust validation, enablement, activation, runtime projection, and routing semantics **MUST NOT** fork by application or scenario.
 
 **Ownership is not lifecycle authority.** These dimensions are orthogonal and MUST NOT be conflated:
 
@@ -164,7 +164,7 @@ Evidence: `tests/integration/agent_distribution/test_canonical_agent_lifecycle_e
 
 ### Agent ownership classes (conceptual)
 
-The platform supports multiple ownership and visibility patterns. All four classes below share the **same** lifecycle authority — only ownership, visibility, and reuse scope differ. This is a documentation model only; it does not prescribe concrete schema fields such as `visibility`, `scope`, or `owner` until contracts define them.
+The platform supports multiple ownership and visibility patterns. All four classes below share the **same** lifecycle authority - only ownership, visibility, and reuse scope differ. This is a documentation model only; it does not prescribe concrete schema fields such as `visibility`, `scope`, or `owner` until contracts define them.
 
 | Class | Ownership / visibility | Reuse | Lifecycle |
 |-------|------------------------|-------|-----------|
@@ -202,9 +202,9 @@ register(MyAgent)
 runtime
 ```
 
-Manifest-only bootstrap compatibility paths (e.g. lab `AgentRegistry.from_agents(dict)`) are not production lifecycle authority — see §21 and [Current reality](#current-reality--maturity-boundary).
+Manifest-only bootstrap compatibility paths (e.g. lab `AgentRegistry.from_agents(dict)`) are not production lifecycle authority - see §21 and [Current reality](#current-reality--maturity-boundary).
 
-**Allowed** — private agent with canonical lifecycle:
+**Allowed** - private agent with canonical lifecycle:
 
 ```text
 Application/Scenario
@@ -228,7 +228,7 @@ private Nexus orchestration when strategy requires
 
 **Agent Manager** is an **implemented** derived read/control facade over `AgentPlatformAdminService` and canonical lifecycle stores. Operators use it to inspect install/bind/enable/serving state and issue governed mutations; it does **not** own lifecycle authority.
 
-[Agent Marketplace](../overview/AGENT_MARKETPLACE.md) remains a **future** product/discovery surface — convenient listing for discovering packages. Architecturally it is **not** runtime, **not** `AgentRegistry`, **not** Execution Engine public admission, **not** Nexus (private orchestration only), and **not** lifecycle authority.
+[Agent Marketplace](../overview/AGENT_MARKETPLACE.md) remains a **future** product/discovery surface - convenient listing for discovering packages. Architecturally it is **not** runtime, **not** `AgentRegistry`, **not** Execution Engine public admission, **not** Nexus (private orchestration only), and **not** lifecycle authority.
 
 Agent Manager / Marketplace **MAY** call Tier-0 Agent Distribution services. They **MUST NOT** replace Agent Distribution, fork activation semantics, or become a second path into production runtime.
 
@@ -317,7 +317,7 @@ AVAILABLE ≠ INSTALLED ≠ BOUND_TO_APPLICATION ≠ CONFIGURED ≠ ENABLED
 
 ## 1. Purpose and scope
 
-This document is the **canonical architecture** for the Intergrax **Agent Distribution and Management** platform - the Tier-0 plane that separates **catalog availability**, **installation**, **application binding**, **deterministic runtime dependency closure**, **immutable materialization**, and **activation** from Tier-1 **execution** (`AgentRegistry` serving projection and **Execution Engine** public admission — Nexus is private orchestration only).
+This document is the **canonical architecture** for the Intergrax **Agent Distribution and Management** platform - the Tier-0 plane that separates **catalog availability**, **installation**, **application binding**, **deterministic runtime dependency closure**, **immutable materialization**, and **activation** from Tier-1 **execution** (`AgentRegistry` serving projection and **Execution Engine** public admission - Nexus is private orchestration only).
 
 **In scope (architecture only):**
 
@@ -392,8 +392,8 @@ AVAILABLE
 | Tier-1 `AgentRegistry` projection | Population from materialization only; no install state |
 | Tier-2 reusable agent packages | `contract.py` authoring + `pyproject.toml` declarative rows |
 | Tier-2 → distribution production metadata | `PackageAgentContractAuthorityRecord` (digest-pinned full `AgentContract`, parity-checked at install) |
-| Tier-1 `AgentRegistry` | Derived serving projection only — not contract lifecycle authority |
-| Dynamic `resolve_agent_contract_from_binding` | Lab/authoring compatibility only — forbidden on STRICT production governance paths |
+| Tier-1 `AgentRegistry` | Derived serving projection only - not contract lifecycle authority |
+| Dynamic `resolve_agent_contract_from_binding` | Lab/authoring compatibility only - forbidden on STRICT production governance paths |
 | Tier-3 application defaults / admin hosting | Manifest defaults; harness admin API surface |
 | Capability-based routing at Execution Engine public boundary | Unchanged semantics - [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](AGENT_CONTRACTS_AND_ASSEMBLY.md) §16; Nexus private when orchestration strategy applies |
 | Immutable production runtime | Model B materialization + activation swap |
@@ -453,7 +453,7 @@ ApplicationManifest (`app_id`, enabled roster bindings)
 
 Capability Map is a **derived architecture/discovery projection**. It MUST NOT become lifecycle or runtime authority (installation, binding, activation, `RuntimeRevision`, serving state, registry materialization, or Execution Engine admission/routing).
 
-`AgentCapabilityMetadataProvider` and `ApplicationCapabilityMetadataProvider` MUST NOT become activation, routing, or runtime authority. `build_catalog_capability_graph()` has no default agent or application inventory and no default discovery root — callers pass metadata providers, otherwise inventory nodes for that plane are omitted.
+`AgentCapabilityMetadataProvider` and `ApplicationCapabilityMetadataProvider` MUST NOT become activation, routing, or runtime authority. `build_catalog_capability_graph()` has no default agent or application inventory and no default discovery root - callers pass metadata providers, otherwise inventory nodes for that plane are omitted.
 
 Runtime execution remains a separate chain:
 
@@ -758,7 +758,7 @@ artifact digest
 - **Verifier scope:** proves signature validity over a canonical `AgentPackageAttestationStatement` binding `schema_id`, `distribution_package_id`, `package_version`, `package_digest`, `publisher_id`, and `key_id`. Digest mismatch or publisher mismatch fails verification before trust evaluation.
 - **Trust scope:** policy, revocation, required evidence kinds, qualification status. A cryptographically valid signature may still be **DENY** (revoked digest, denied publisher, missing other evidence).
 - **Evidence authority:** production `SIGNATURE_VERIFICATION` evidence MUST originate from `AgentPackageAttestationVerifier.verify_qualification_evidence()`, which performs cryptographic verification before emission. `AgentPackageAttestationVerificationResult` from diagnostic `verify()` alone is not qualification authority. `AgentPackageTrustCoordinator` requires injected attestation verifier re-validation plus platform-issued `AgentPackageAttestationQualificationEvidence`; caller-formatted `QualificationEvidence` or fabricated attestation metadata is rejected even when code/ref match. Evidence `ref` is audit metadata, not a cryptographic credential.
-- **Algorithm (V1):** `ED25519` only. Keys resolved via injected `AgentPublisherVerificationKeyProvider` or explicit pinned public key bytes — no network fetch in core verification.
+- **Algorithm (V1):** `ED25519` only. Keys resolved via injected `AgentPublisherVerificationKeyProvider` or explicit pinned public key bytes - no network fetch in core verification.
 - **Non-claims (Phase 2):** Sigstore/cosign, X.509 chains, transparency logs, and key-trust registries are out of scope. Key/publisher trust remains policy/config responsibility upstream of verification.
 
 ### 10.5 Qualification freshness (AC-6 Phase 3)
@@ -773,11 +773,11 @@ AgentPackageQualificationResult.qualified_at   # immutable snapshot timestamp (U
 ```
 
 - **Snapshot semantics:** `AgentPackageQualificationResult` is one immutable qualification snapshot; all nested evidence corresponds to `qualified_at`.
-- **Policy:** `max_qualification_age: timedelta | None` — `None` disables age limits; positive durations enforce `age = evaluated_at - qualified_at` with exact-boundary freshness (`age <= max` is FRESH).
+- **Policy:** `max_qualification_age: timedelta | None` - `None` disables age limits; positive durations enforce `age = evaluated_at - qualified_at` with exact-boundary freshness (`age <= max` is FRESH).
 - **Fail closed:** future `qualified_at`, expired qualification, and missing `qualification_qualified_at` under an age-limited policy → **DENY** with stable reason codes (`qualification_expired`, `qualification_timestamp_invalid`).
 - **Requalification:** produce a new immutable `AgentPackageQualificationResult` with a new `qualified_at`; never mutate historical snapshots or trust records.
 - **Admission:** install admission and candidate runtime revision build re-check current policy + `qualification_qualified_at` on installation trust records; historical `policy_fingerprint` explains prior ALLOW only.
-- **Non-claims (Phase 3):** no background scheduler, no automatic uninstall, no async active-runtime kill — stale qualification blocks future admission/revision only. Phase 4 owns active emergency response.
+- **Non-claims (Phase 3):** no background scheduler, no automatic uninstall, no async active-runtime kill - stale qualification blocks future admission/revision only. Phase 4 owns active emergency response.
 
 ### 10.6 Active runtime revocation response (AC-6 Phase 4)
 
@@ -805,7 +805,7 @@ traffic_serving_revision_id
 - **Revision indivisibility:** runtime revision is immutable; emergency response transitions revision (rollback), never hot-removes an agent from an active roster/registry projection.
 - **Safe rollback target:** canonical `prior_traffic_revision_id` must pass current `AgentPackageTrustCoordinator.assert_install_admission()` under the same immutable revocation snapshot; revoked or stale prior revisions are rejected (`BLOCKED_NO_SAFE_TARGET`).
 - **Canonical lifecycle:** traffic commit precedes physical drain; no direct serving-pointer mutation outside `ActivationService`; no background watcher/thread in core.
-- **No safe target:** when no prior revision exists or prior revision fails current trust, expose explicit unresolved security state — do not null the serving pointer (Reference Production V1).
+- **No safe target:** when no prior revision exists or prior revision fails current trust, expose explicit unresolved security state - do not null the serving pointer (Reference Production V1).
 - **Process-local V1:** single revocation snapshot per invocation; concurrent activation races fail closed via expected serving pointer CAS.
 
 ### 10.7 AC-6 Trust, Certification and Runtime Revocation - Frozen Architecture
@@ -847,7 +847,7 @@ Catalog/Source
 | **ACTIVE != SAFE FOREVER** | Serving revision may become unsafe under explicit security revocation; response is revision transition, not in-place mutation. |
 | **RUNTIME REVISION INDIVISIBLE** | No hot agent removal from an active immutable revision; registry remains derived projection. |
 | **ROLLBACK TARGET REVALIDATED** | Prior historical validity does not imply current safety; emergency rollback targets must satisfy current revocation, policy, freshness, and artifact revalidation. |
-| **REVOCATION VS EXPIRY** | Qualification expiry blocks future admission; explicit security revocation may trigger active emergency response — semantics are not merged. |
+| **REVOCATION VS EXPIRY** | Qualification expiry blocks future admission; explicit security revocation may trigger active emergency response - semantics are not merged. |
 | **SOURCE ADMIN ACTION != MALWARE** | Source disabled/revoked restricts future admission; it does not automatically trigger active emergency rollback in Reference V1. |
 | **ONE REVOCATION SNAPSHOT PER RESPONSE** | One emergency invocation evaluates one immutable revocation snapshot. |
 | **NO SAFE TARGET** | When no trusted rollback target exists, expose explicit unresolved security state; do not null serving pointer, promote arbitrary revisions, or claim recovery. |
@@ -1553,7 +1553,7 @@ AgentRegistry != Marketplace
 AgentRegistry != Lifecycle Manager
 ```
 
-`AgentRegistry` is the runtime projection of the active revision — the view of agent instances that were correctly materialized and activated. Install, uninstall, enable, disable, activate, and deactivate are **not** registry responsibilities.
+`AgentRegistry` is the runtime projection of the active revision - the view of agent instances that were correctly materialized and activated. Install, uninstall, enable, disable, activate, and deactivate are **not** registry responsibilities.
 
 | Rule | Detail |
 |------|--------|
@@ -1606,7 +1606,7 @@ Execution
 | **Projection descriptor** | Durable immutable typed reconstruction authority keyed by `runtime_revision_id` (embeds `ApplicationManifest`, `BuildContextDescriptorSnapshot` with `SkillProfile` / `ToolProfile` / `EnvironmentIdentitySnapshot`; not a generic JSON blob) |
 | **MaterializedRegistryProjection** | Process-local runtime object in `RuntimeRegistryProjectionStore` |
 | **Rehydration** | Deterministic construction of process-local projection from durable revision-bound authority |
-| **Reprojection** | Recomputation from potentially current/mutable lifecycle inputs — **forbidden at startup** |
+| **Reprojection** | Recomputation from potentially current/mutable lifecycle inputs - **forbidden at startup** |
 
 **Invariant:** `SERVING(revision N) ⇒ durable rehydration descriptor for N exists and validates` before activation commit completes. Startup-time projection from mutable desired state is forbidden; startup-time deterministic rehydration of the already traffic-serving revision from durable canonical authority is allowed.
 
@@ -1670,10 +1670,10 @@ Remediation tracked as **AGSYS-IDENTITY-PROJECTION** in [plan](../maintainers/pl
 
 Normative invariant from §16 and Execution Engine canon ([`EXECUTION_ENGINE.md`](../maintainers/architecture/EXECUTION_ENGINE.md)):
 
-- **Execution Engine** owns execution admission and capability routing at the **public execution boundary** — consumers use platform contracts, not private orchestration implementations.
+- **Execution Engine** owns execution admission and capability routing at the **public execution boundary** - consumers use platform contracts, not private orchestration implementations.
 - Capability match is registry-backed: `AgentRegistry.find_by_capability` under Execution-owned admission semantics.
 - **ROUTABLE** ⊆ **REGISTERED** agents passing `evaluate_agent_routing` (lifecycle, certification, production mode).
-- **Nexus** schedules orchestration topology **inside** Execution Engine when orchestration strategy applies — not a public Agent Distribution or marketplace API.
+- **Nexus** schedules orchestration topology **inside** Execution Engine when orchestration strategy applies - not a public Agent Distribution or marketplace API.
 
 Distribution plane MUST NOT add marketplace-specific routing branches or a second public execution surface.
 
@@ -1937,7 +1937,7 @@ ProductionProcessComposition                    ← canonical owner (process lif
             └── delegated subtask plan factories
 ```
 
-`ProductionAgentCapabilityRuntime` is built **from the same** `ProductionAgentPlatformRuntime` — no second lifecycle universe (§35.9).
+`ProductionAgentCapabilityRuntime` is built **from the same** `ProductionAgentPlatformRuntime` - no second lifecycle universe (§35.9).
 
 **Forbidden owners:** application `main.py`, product factories, per-request bootstrap, per-factory construction.
 
@@ -1999,15 +1999,15 @@ Manifest → development registry → host. No production lifecycle requirement.
 ## 35. AC-4 Dynamic Capability Discovery & Acquisition (architecture freeze)
 
 **Program:** AGENT-CONSOLIDATION-4
-**Status:** Phases 1–10 **CLOSED** (final audit 2026-09-06) · **AC-4 closure:** **CLOSED** — verified in [`AGENT_PLATFORM_AC1_AC6_FINAL_ARCHITECTURE_AUDIT.md`](../maintainers/audits/AGENT_PLATFORM_AC1_AC6_FINAL_ARCHITECTURE_AUDIT.md) (audited SHA `67f57331835c247716ff028c0029157ab3f53207`), consistent with the [plan](../maintainers/plans/AGENT_DISTRIBUTION.md) *(PDC-X reconciliation PDC-D1-R009, 2026-11-12; this line previously read "Phase 10 READY_FOR_INDEPENDENT_AUDIT")*
+**Status:** Phases 1–10 **CLOSED** (final audit 2026-09-06) · **AC-4 closure:** **CLOSED** - verified in [`AGENT_PLATFORM_AC1_AC6_FINAL_ARCHITECTURE_AUDIT.md`](../maintainers/audits/AGENT_PLATFORM_AC1_AC6_FINAL_ARCHITECTURE_AUDIT.md) (audited SHA `67f57331835c247716ff028c0029157ab3f53207`), consistent with the [plan](../maintainers/plans/AGENT_DISTRIBUTION.md) *(PDC-X reconciliation PDC-D1-R009, 2026-11-12; this line previously read "Phase 10 READY_FOR_INDEPENDENT_AUDIT")*
 **AC-3 authority:** [`§20 Activation`](#20-activation-and-rollback-model) · canonical lifecycle E2E · [`§34 Reference production`](#34-reference-production-topology-agent-consolidation-3-arch)
-**Plan chronology:** [maintainers plan § AGENT-CONSOLIDATION-4](../maintainers/plans/AGENT_DISTRIBUTION.md#agent-consolidation-4--dynamic-capability-discovery--acquisition)
+**Plan chronology:** [maintainers plan § AGENT-CONSOLIDATION-4](../maintainers/plans/AGENT_DISTRIBUTION.md#agent-consolidation-4---dynamic-capability-discovery--acquisition)
 
 ### 35.1 Executive summary
 
-**Before AC-4:** Applications and operators had to know **which agent package** to install and bind — e.g. “install `vendor-x/ocr-agent`”.
+**Before AC-4:** Applications and operators had to know **which agent package** to install and bind - e.g. “install `vendor-x/ocr-agent`”.
 
-**After AC-4:** The platform can receive a **functional need** — e.g. “need OCR” — then **discover** eligible specialists, **match** capability requirements, **select** one source-qualified candidate, **acquire** it through the canonical AC-3 lifecycle, **use** it under task-scoped ownership, and **release** the lease when work completes.
+**After AC-4:** The platform can receive a **functional need** - e.g. “need OCR” - then **discover** eligible specialists, **match** capability requirements, **select** one source-qualified candidate, **acquire** it through the canonical AC-3 lifecycle, **use** it under task-scoped ownership, and **release** the lease when work completes.
 
 AC-4 resolves **what specialist/capability is needed** and **how it becomes available dynamically**. AC-3 remains sole authority for **INSTALL · BIND · BUILD · VALIDATE · PROJECT · ACTIVATE · SERVE · ROLLBACK**. Cross-link AC-3 sections; do not duplicate full lifecycle specification here.
 
@@ -2057,7 +2057,7 @@ AC-4 resolves **what specialist/capability is needed** and **how it becomes avai
 | **Task-scoped ownership** | How long should temporary specialist ownership remain? | `TaskScopedAgentService` |
 | **Delegation** | How does an active execution request specialist work? | `DelegatedSubtaskService` |
 | **Execution lineage** | How is the specialist child execution created? | `ChildExecutionRunner` via `ChildExecutionPort` |
-| **Specialist invocation** | How is the typed application-specific payload delivered to the specialist? | `SpecialistInvocationPort` implementation — **not** lifecycle authority |
+| **Specialist invocation** | How is the typed application-specific payload delivered to the specialist? | `SpecialistInvocationPort` implementation - **not** lifecycle authority |
 
 **Hard rule:** **DISCOVERY ≠ MATCHING ≠ SELECTION ≠ ACQUISITION ≠ EXECUTION**. Each stage has a single authority; no stage may substitute for another.
 
@@ -2130,7 +2130,7 @@ TASK_CREATED: final lease release → binding ceases to be routable (disable pat
 ```text
 Parent Execution A
         ↓
-DelegatedSubtaskRequest (functional need — agent does NOT install/browse)
+DelegatedSubtaskRequest (functional need - agent does NOT install/browse)
         ↓
 Task scope validation (ActiveExecutionTaskScopePort)
         ↓
@@ -2166,7 +2166,7 @@ CapabilityMatcher
 AgentSelectionStrategy (must preserve exact source-qualified identity into acquisition)
 ```
 
-**Invariant:** Same `package_id` + `version` from different sources **does not** collapse identity. Selection must pass the exact `AgentDiscoveryCandidateIdentity` into `DynamicAgentAcquisitionService` — no fuzzy rediscovery or package switching after selection.
+**Invariant:** Same `package_id` + `version` from different sources **does not** collapse identity. Selection must pass the exact `AgentDiscoveryCandidateIdentity` into `DynamicAgentAcquisitionService` - no fuzzy rediscovery or package switching after selection.
 
 ### 35.9 Responsibility boundary (Diagram 6)
 
@@ -2246,7 +2246,7 @@ DelegatedSubtaskServiceFactory uses:
 | Conflict | Conflicting representation for same identity → **fail closed** |
 | Selection | **None** inside federation |
 
-Does **not** claim remote federation protocols — composition of in-process strategy plugins only.
+Does **not** claim remote federation protocols - composition of in-process strategy plugins only.
 
 ### 35.13 Task capability resolution
 
@@ -2285,7 +2285,7 @@ selected AgentDiscoveryCandidateIdentity
   → ACTIVE serving authority
 ```
 
-Discovery and selection **cannot** bypass trust. AC-3 remains sole lifecycle authority — cross-link [§20](#20-activation-and-rollback-model); do not restate full lifecycle here.
+Discovery and selection **cannot** bypass trust. AC-3 remains sole lifecycle authority - cross-link [§20](#20-activation-and-rollback-model); do not restate full lifecycle here.
 
 ### 35.14b N / N+1 safety (dynamic acquisition)
 
@@ -2298,7 +2298,7 @@ Dynamic specialist acquisition respects existing AC-3 activation semantics (§20
 
 ### 35.15 Task-scoped ownership (Phase 7)
 
-Task-scoped / ephemeral means **temporary ownership / routability intent** — not an untracked Python object outside canonical runtime.
+Task-scoped / ephemeral means **temporary ownership / routability intent** - not an untracked Python object outside canonical runtime.
 
 | Origin | On final lease release |
 |--------|------------------------|
@@ -2311,7 +2311,7 @@ Task-scoped / ephemeral means **temporary ownership / routability intent** — n
 
 Reference Production V1 `ActiveTaskRegistry` (`intergrax/runtime/task/active_task_registry.py`) enforces **TaskId ↔ RunId** bidirectional uniqueness for active task ownership. `ActiveTaskRegistryTaskScopeResolver` implements `ActiveExecutionTaskScopePort`.
 
-Delegated subtask caller **cannot** assert authority by passing `task_scope_id` alone — canonical active execution resolves owning `TaskId`. Mismatch → `DelegatedSubtaskTaskScopeMismatch` **before** discovery.
+Delegated subtask caller **cannot** assert authority by passing `task_scope_id` alone - canonical active execution resolves owning `TaskId`. Mismatch → `DelegatedSubtaskTaskScopeMismatch` **before** discovery.
 
 ### 35.17 Delegated subtask authority (Phase 8)
 
@@ -2319,7 +2319,7 @@ A running agent **MUST NOT:** browse marketplace; install agents; mutate `AgentR
 
 It **emits** `DelegatedSubtaskRequest` (functional need). Platform performs resolve → discover → match → select → acquire → child execute → release.
 
-Child execution uses canonical `ChildExecutionRunner` — preserves `TaskId`, `RunId`, `AttemptId`; mints new `ExecutionId` with `parent_execution_id`. Authority and budget attenuated through existing execution policies. No separate “delegation execution tree.”
+Child execution uses canonical `ChildExecutionRunner` - preserves `TaskId`, `RunId`, `AttemptId`; mints new `ExecutionId` with `parent_execution_id`. Authority and budget attenuated through existing execution policies. No separate “delegation execution tree.”
 
 ### 35.18 SpecialistInvocationPort (deliberate boundary)
 
@@ -2439,7 +2439,7 @@ Shared `ProductionProcessComposition` remains application-neutral.
 1. Discovery ≠ Matching ≠ Selection ≠ Acquisition ≠ Execution.
 2. Candidate identity is source-qualified (`AgentDiscoveryCandidateIdentity`).
 3. Selected identity cannot be fuzzily rediscovered.
-4. Platform owns acquisition — not the running agent.
+4. Platform owns acquisition - not the running agent.
 5. Agent/application cannot install specialist directly.
 6. AC-3 remains sole lifecycle authority.
 7. Temporary ownership uses task-scoped leases.
@@ -2450,7 +2450,7 @@ Shared `ProductionProcessComposition` remains application-neutral.
 12. Specialist invocation is typed plugin boundary.
 13. Registry is derived projection (§21).
 14. Execution Engine owns admission/routing at public boundary; Nexus is private orchestration, not lifecycle (§22).
-15. Marketplace is discovery/product surface only — not lifecycle owner.
+15. Marketplace is discovery/product surface only - not lifecycle owner.
 
 ### 35.27 Frozen extension rule
 
@@ -2482,7 +2482,7 @@ Marketplace may become a `CatalogSourceProvider` / discovery source. AC-4 does *
 
 ## 36. AC-1–AC-6 Final Agent Architecture Freeze
 
-**Status:** **FROZEN — Reference Production V1** (2026-09-06 final audit)
+**Status:** **FROZEN - Reference Production V1** (2026-09-06 final audit)
 
 Independent audit evidence: [`maintainers/audits/AGENT_PLATFORM_AC1_AC6_FINAL_ARCHITECTURE_AUDIT.md`](../maintainers/audits/AGENT_PLATFORM_AC1_AC6_FINAL_ARCHITECTURE_AUDIT.md).
 
@@ -2494,7 +2494,7 @@ DISCOVER → RESOLVE → VERIFY → TRUST → INSTALL → BIND → ENABLE
   → PREPARE → READY → COMMIT → ACTIVE → ROUTE → DRAIN/SUPERSEDE
 ```
 
-Dynamic acquisition enters at **DISCOVER/RESOLVE** only — never via alternate execution.
+Dynamic acquisition enters at **DISCOVER/RESOLVE** only - never via alternate execution.
 
 ### Authority uniqueness (summary)
 
@@ -2529,7 +2529,7 @@ Dynamic acquisition enters at **DISCOVER/RESOLVE** only — never via alternate 
 
 Single process; process-local stores where documented; no distributed consensus; no commercial marketplace product; no background revocation watcher; no Sigstore transparency; manifest-only assembly remains **lab/dev explicit** only (`build_manifest_development_registry`, scenario lab baseline).
 
-**Next program stage:** APPLICATION-INTEGRATION-AND-PROOF-VALIDATION — scenarios stress the frozen platform; platform gaps get bounded tasks, not a new AC lifecycle phase.
+**Next program stage:** APPLICATION-INTEGRATION-AND-PROOF-VALIDATION - scenarios stress the frozen platform; platform gaps get bounded tasks, not a new AC lifecycle phase.
 
 ---
 
@@ -2608,7 +2608,7 @@ flowchart LR
 
 ```text
 LAB bootstrap (manifest assembly) != production lifecycle (revision-bound registry)
-STRICT hosts require activated serving revision — no manifest-only authority.
+STRICT hosts require activated serving revision - no manifest-only authority.
 ```
 
 ### Agent Manager

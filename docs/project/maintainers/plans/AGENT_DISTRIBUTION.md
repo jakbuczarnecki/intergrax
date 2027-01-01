@@ -80,10 +80,10 @@ Implement the Tier-0 Agent Distribution domain so operators can discover, instal
 
 > **Historical (2026-08):** Original verification intent listed digest-pinned install → activate → registry as future LKW proof. AC-3 canonical lifecycle E2E and AC-4 production-composition E2E now provide **platform proof** under reference production V1 (§35 architecture). LKW consumer wiring (AP-12) remains separate.
 
-- Digest-pinned install → lock → graph → activate → registry → routable capability — **proven** (AC-3 E2E + AC-4 E2E)
-- Rollback restores prior `RuntimeRevision` and lock digest — AP-9 tests
-- Catalog outage does not affect active revision reproducibility — architecture invariant
-- Concurrent install/upgrade serialization on installation slot — AP-4 concurrency tests
+- Digest-pinned install → lock → graph → activate → registry → routable capability - **proven** (AC-3 E2E + AC-4 E2E)
+- Rollback restores prior `RuntimeRevision` and lock digest - AP-9 tests
+- Catalog outage does not affect active revision reproducibility - architecture invariant
+- Concurrent install/upgrade serialization on installation slot - AP-4 concurrency tests
 
 ## AGENT-PLATFORM-3 gate
 
@@ -305,11 +305,11 @@ read models, and enable/disable that never mutate the serving RuntimeRevision.
 
 ---
 
-## AGENT-CONSOLIDATION-4 — Dynamic Capability Discovery & Acquisition
+## AGENT-CONSOLIDATION-4 - Dynamic Capability Discovery & Acquisition
 
 **Architecture (1:1):** [`architecture/AGENT_DISTRIBUTION.md` §35](../../architecture/AGENT_DISTRIBUTION.md#35-ac-4-dynamic-capability-discovery--acquisition-architecture-freeze)
 **Status:** Phases 1–10 **CLOSED** (final audit 2026-09-06)
-**AC-4 closure:** **CLOSED** — verified in [`audits/AGENT_PLATFORM_AC1_AC6_FINAL_ARCHITECTURE_AUDIT.md`](../audits/AGENT_PLATFORM_AC1_AC6_FINAL_ARCHITECTURE_AUDIT.md)
+**AC-4 closure:** **CLOSED** - verified in [`audits/AGENT_PLATFORM_AC1_AC6_FINAL_ARCHITECTURE_AUDIT.md`](../audits/AGENT_PLATFORM_AC1_AC6_FINAL_ARCHITECTURE_AUDIT.md)
 
 ### Phase delivery record
 
@@ -324,7 +324,7 @@ read models, and enable/disable that never mutate the serving RuntimeRevision.
 | **7** | Task-scoped lease ownership | `task_scoped_agents.py` | **CLOSED** |
 | **8** | Delegated subtask orchestration + child execution | `delegated_subtasks.py`, `active_execution_task_scope.py`, `active_task_registry.py`, `delegated_subtask_child_port.py` | **CLOSED** |
 | **9** | Production composition wiring | `production_agent_capability_runtime.py`, `production_process_composition.py`, `production_delegated_subtask_plans.py`, `catalog_discovery.py` | **CLOSED** |
-| **10** | Architecture documentation freeze | `architecture/AGENT_DISTRIBUTION.md` §35, this section | **RECONCILED (historical label: READY_FOR_INDEPENDENT_AUDIT)** — architecture §35 synced; `PDC-D1-R009` / `F-D1-15` dispositioned as documented debt in `PDC_DEBT_REGISTER.md` §13 per signed `OD-PDC-X-CLOSE.md` (2026-11-16; no new PASS claimed) |
+| **10** | Architecture documentation freeze | `architecture/AGENT_DISTRIBUTION.md` §35, this section | **RECONCILED (historical label: READY_FOR_INDEPENDENT_AUDIT)** - architecture §35 synced; `PDC-D1-R009` / `F-D1-15` dispositioned as documented debt in `PDC_DEBT_REGISTER.md` §13 per signed `OD-PDC-X-CLOSE.md` (2026-11-16; no new PASS claimed) |
 
 ### AC-4 gate summary
 
@@ -345,7 +345,7 @@ read models, and enable/disable that never mutate the serving RuntimeRevision.
 
 **Evidence (by phase):** `tests/unit/agent_distribution/test_capability_matching.py`, `test_agent_discovery.py`, `test_agent_selection.py`, `test_federated_discovery.py`, `test_task_capability_resolution.py`, `test_dynamic_acquisition.py`, `test_task_scoped_agents.py`, `test_delegated_subtasks.py`, `tests/unit/applications/test_ac4_phase9_production_composition_e2e.py`, `tests/integration/agent_distribution/test_canonical_agent_lifecycle_e2e.py`, `tests/unit/runtime/task/test_active_task_registry.py`
 
-### Explicit non-goals (AC-4 — unchanged)
+### Explicit non-goals (AC-4 - unchanged)
 
 - Public commercial marketplace product
 - Remote publisher onboarding backend
@@ -357,6 +357,6 @@ read models, and enable/disable that never mutate the serving RuntimeRevision.
 
 ### Historical implementation waves (AP-3..AP-12)
 
-The AP-3+ table above remains the **historical delivery chronology** for AC-3 lifecycle infrastructure. AC-4 (AGENT-CONSOLIDATION-4) is a **separate consolidation program** layered on AC-3 — do not merge gate records.
+The AP-3+ table above remains the **historical delivery chronology** for AC-3 lifecycle infrastructure. AC-4 (AGENT-CONSOLIDATION-4) is a **separate consolidation program** layered on AC-3 - do not merge gate records.
 
 **Stale "Next" notes (historical):** Prior gate sections retain their original **Next:** lines as delivery chronology. Current follow-on for marketplace productization and LKW consumer proof (AP-12) remains open; AC-4 platform proof does not replace AP-12 LKW wiring.

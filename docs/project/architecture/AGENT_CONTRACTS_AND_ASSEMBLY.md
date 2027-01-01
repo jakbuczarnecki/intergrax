@@ -71,7 +71,7 @@ ACP solves this through:
 
 **Author owns domain behavior. Platform owns safe execution.**
 
-**Agent ownership is not runtime ownership.** An agent author, application, or scenario may own domain behavior and ship a private agent package. The platform owns lifecycle authority and safe execution. Every production agent — public, organization-shared, application-private, or scenario-private — enters runtime through the canonical Agent Distribution lifecycle ([`AGENT_DISTRIBUTION.md`](AGENT_DISTRIBUTION.md) [Core mental model](AGENT_DISTRIBUTION.md#core-mental-model)); `AgentRegistry` remains a derived projection of the active revision, not an install or activation API.
+**Agent ownership is not runtime ownership.** An agent author, application, or scenario may own domain behavior and ship a private agent package. The platform owns lifecycle authority and safe execution. Every production agent - public, organization-shared, application-private, or scenario-private - enters runtime through the canonical Agent Distribution lifecycle ([`AGENT_DISTRIBUTION.md`](AGENT_DISTRIBUTION.md) [Core mental model](AGENT_DISTRIBUTION.md#core-mental-model)); `AgentRegistry` remains a derived projection of the active revision, not an install or activation API.
 
 ## How agents reach safe execution
 
@@ -1101,4 +1101,4 @@ CI: `scripts/check_no_upward_application_imports.py` (canonical) plus maintenanc
 
 ---
 
-**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) - horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
