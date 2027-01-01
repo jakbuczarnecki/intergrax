@@ -1,0 +1,487 @@
+{
+  "schema_version": "sfx.existing_scenario_list.v1",
+  "operator_signature": {
+    "signed_by": null,
+    "signed_on": null
+  },
+  "rows": [
+    {
+      "path": "platform_proofs/scenarios/enterprise_payment_uncertainty_recovery",
+      "kind": "BUSINESS_SCENARIO",
+      "disposition": "GENERATE",
+      "reason": "Mandatory regeneration (OD-SFX-30, OD-SFX-31; specification section 1.10)",
+      "order": 1,
+      "state": "HOLDS_CODE",
+      "description_sources": [
+        "platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/README.md",
+        "platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/SCENARIO_SPEC.md"
+      ],
+      "missing": [
+        "Factory takeover record (SFP-S15-02)",
+        "Frozen acceptance criteria and synthetic data (SFP-S15-03)",
+        "Generation by the factory (SFP-S15-04, SFP-S15-05)"
+      ],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "platform_proofs/scenarios/verified_product_identification",
+      "kind": "BUSINESS_SCENARIO",
+      "disposition": "GENERATE",
+      "reason": "Mandatory regeneration (OD-SFX-30, OD-SFX-31; specification section 1.10)",
+      "order": 2,
+      "state": "HOLDS_CODE",
+      "description_sources": [
+        "platform_proofs/scenarios/verified_product_identification/README.md",
+        "platform_proofs/scenarios/verified_product_identification/SCENARIO_SPEC.md"
+      ],
+      "missing": [
+        "Factory takeover record (SFP-S15-02)",
+        "Frozen acceptance criteria and synthetic data (SFP-S15-03)",
+        "Generation by the factory (SFP-S15-04, SFP-S15-05)"
+      ],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "platform_proofs/scenarios/ai_incident_investigation",
+      "kind": "BUSINESS_SCENARIO",
+      "disposition": "GENERATE",
+      "reason": "Mandatory regeneration (OD-SFX-30, OD-SFX-31; specification section 1.10)",
+      "order": 3,
+      "state": "HOLDS_CODE",
+      "description_sources": [
+        "platform_proofs/scenarios/ai_incident_investigation/README.md",
+        "platform_proofs/scenarios/ai_incident_investigation/SCENARIO_SPEC.md"
+      ],
+      "missing": [
+        "Factory takeover record (SFP-S15-02)",
+        "Frozen acceptance criteria and synthetic data (SFP-S15-03)",
+        "Generation by the factory (SFP-S15-04, SFP-S15-05)"
+      ],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "platform_proofs/scenarios/indirect_prompt_injection",
+      "kind": "PLATFORM_PROOF",
+      "disposition": "GENERATE",
+      "reason": "Mandatory regeneration (OD-SFX-30, OD-SFX-31; specification section 1.10); a security proof more than a business scenario",
+      "order": 4,
+      "state": "HOLDS_CODE",
+      "description_sources": [
+        "platform_proofs/scenarios/indirect_prompt_injection/README.md",
+        "platform_proofs/scenarios/indirect_prompt_injection/SCENARIO_SPEC.md"
+      ],
+      "missing": [
+        "Factory takeover record (SFP-S15-02)",
+        "Frozen acceptance criteria and synthetic data (SFP-S15-03)",
+        "Generation by the factory (SFP-S15-04, SFP-S15-05)"
+      ],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "applications/dispute_sim_application",
+      "kind": "BUSINESS_SCENARIO",
+      "disposition": "GENERATE",
+      "reason": "Mandatory regeneration (OD-SFX-30, OD-SFX-31; specification section 1.10)",
+      "order": 5,
+      "state": "HOLDS_CODE",
+      "description_sources": [
+        "applications/dispute_sim_application/README.md"
+      ],
+      "missing": [
+        "Factory takeover record (SFP-S15-02)",
+        "Frozen acceptance criteria and synthetic data (SFP-S15-03)",
+        "Generation by the factory (SFP-S15-04, SFP-S15-05)"
+      ],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "applications/governed_contractor_application",
+      "kind": "BUSINESS_SCENARIO",
+      "disposition": "GENERATE",
+      "reason": "Mandatory regeneration (OD-SFX-30, OD-SFX-31; specification section 1.10)",
+      "order": 6,
+      "state": "HOLDS_CODE",
+      "description_sources": [
+        "applications/governed_contractor_application/README.md"
+      ],
+      "missing": [
+        "Factory takeover record (SFP-S15-02)",
+        "Frozen acceptance criteria and synthetic data (SFP-S15-03)",
+        "Generation by the factory (SFP-S15-04, SFP-S15-05)"
+      ],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "applications/legal_application",
+      "kind": "BUSINESS_SCENARIO",
+      "disposition": "GENERATE",
+      "reason": "Mandatory regeneration (OD-SFX-30, OD-SFX-31; specification section 1.10)",
+      "order": 7,
+      "state": "HOLDS_CODE",
+      "description_sources": [
+        "applications/legal_application/README.md"
+      ],
+      "missing": [
+        "Factory takeover record (SFP-S15-02)",
+        "Frozen acceptance criteria and synthetic data (SFP-S15-03)",
+        "Generation by the factory (SFP-S15-04, SFP-S15-05)"
+      ],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "applications/research_application",
+      "kind": "BUSINESS_SCENARIO",
+      "disposition": "GENERATE",
+      "reason": "Mandatory regeneration (OD-SFX-30, OD-SFX-31; specification section 1.10)",
+      "order": 8,
+      "state": "HOLDS_CODE",
+      "description_sources": [
+        "applications/research_application/README.md"
+      ],
+      "missing": [
+        "Factory takeover record (SFP-S15-02)",
+        "Frozen acceptance criteria and synthetic data (SFP-S15-03)",
+        "Generation by the factory (SFP-S15-04, SFP-S15-05)"
+      ],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "platform_proofs/scenarios/vendor_payment_fraud",
+      "kind": "BUSINESS_SCENARIO",
+      "disposition": "TAKE_OVER",
+      "reason": "Description taken over; full implementation does not hold back closure (OD-SFX-31)",
+      "order": 9,
+      "state": "DESCRIPTION_ONLY",
+      "description_sources": [
+        "platform_proofs/scenarios/vendor_payment_fraud/README.md",
+        "platform_proofs/scenarios/vendor_payment_fraud/SCENARIO_SPEC.md"
+      ],
+      "missing": [
+        "Factory takeover record (SFP-S15-02)",
+        "Answers to the open questions of the description"
+      ],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "platform_proofs/scenarios/payment_exception_recovery",
+      "kind": "BUSINESS_SCENARIO",
+      "disposition": "TAKE_OVER",
+      "reason": "Description taken over; full implementation does not hold back closure (OD-SFX-31)",
+      "order": 10,
+      "state": "DESCRIPTION_ONLY",
+      "description_sources": [
+        "platform_proofs/scenarios/payment_exception_recovery/README.md",
+        "platform_proofs/scenarios/payment_exception_recovery/SCENARIO_SPEC.md"
+      ],
+      "missing": [
+        "Factory takeover record (SFP-S15-02)",
+        "Answers to the open questions of the description"
+      ],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "platform_proofs/scenarios/mission_driven_strategic_market_entry",
+      "kind": "BUSINESS_SCENARIO",
+      "disposition": "TAKE_OVER",
+      "reason": "Description taken over; full implementation does not hold back closure (OD-SFX-31)",
+      "order": 11,
+      "state": "DESCRIPTION_ONLY",
+      "description_sources": [
+        "platform_proofs/scenarios/mission_driven_strategic_market_entry/README.md",
+        "platform_proofs/scenarios/mission_driven_strategic_market_entry/SCENARIO_SPEC.md"
+      ],
+      "missing": [
+        "Factory takeover record (SFP-S15-02)",
+        "Answers to the open questions of the description"
+      ],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "platform_proofs/scenarios/agentic_cost_runaway",
+      "kind": "BUSINESS_SCENARIO",
+      "disposition": "TAKE_OVER",
+      "reason": "Description taken over; full implementation does not hold back closure (OD-SFX-31)",
+      "order": 12,
+      "state": "DESCRIPTION_ONLY",
+      "description_sources": [
+        "platform_proofs/scenarios/agentic_cost_runaway/README.md",
+        "platform_proofs/scenarios/agentic_cost_runaway/SCENARIO_SPEC.md"
+      ],
+      "missing": [
+        "Factory takeover record (SFP-S15-02)",
+        "Answers to the open questions of the description"
+      ],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "platform_proofs/scenarios/autonomous_production_remediation",
+      "kind": "BUSINESS_SCENARIO",
+      "disposition": "TAKE_OVER",
+      "reason": "Description taken over; full implementation does not hold back closure (OD-SFX-31)",
+      "order": 13,
+      "state": "DESCRIPTION_ONLY",
+      "description_sources": [
+        "platform_proofs/scenarios/autonomous_production_remediation/README.md",
+        "platform_proofs/scenarios/autonomous_production_remediation/SCENARIO_SPEC.md"
+      ],
+      "missing": [
+        "Factory takeover record (SFP-S15-02)",
+        "Answers to the open questions of the description"
+      ],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "platform_proofs/scenarios/delegated_authority_confused_deputy",
+      "kind": "BUSINESS_SCENARIO",
+      "disposition": "TAKE_OVER",
+      "reason": "Description taken over; full implementation does not hold back closure (OD-SFX-31)",
+      "order": 14,
+      "state": "DESCRIPTION_ONLY",
+      "description_sources": [
+        "platform_proofs/scenarios/delegated_authority_confused_deputy/README.md",
+        "platform_proofs/scenarios/delegated_authority_confused_deputy/SCENARIO_SPEC.md"
+      ],
+      "missing": [
+        "Factory takeover record (SFP-S15-02)",
+        "Answers to the open questions of the description"
+      ],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "platform_proofs/scenarios/external_api_schema_drift",
+      "kind": "BUSINESS_SCENARIO",
+      "disposition": "TAKE_OVER",
+      "reason": "Description taken over; full implementation does not hold back closure (OD-SFX-31)",
+      "order": 15,
+      "state": "DESCRIPTION_ONLY",
+      "description_sources": [
+        "platform_proofs/scenarios/external_api_schema_drift/README.md",
+        "platform_proofs/scenarios/external_api_schema_drift/SCENARIO_SPEC.md"
+      ],
+      "missing": [
+        "Factory takeover record (SFP-S15-02)",
+        "Answers to the open questions of the description"
+      ],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "platform_proofs/scenarios/governed_data_erasure",
+      "kind": "BUSINESS_SCENARIO",
+      "disposition": "TAKE_OVER",
+      "reason": "Description taken over; full implementation does not hold back closure (OD-SFX-31)",
+      "order": 16,
+      "state": "DESCRIPTION_ONLY",
+      "description_sources": [
+        "platform_proofs/scenarios/governed_data_erasure/README.md",
+        "platform_proofs/scenarios/governed_data_erasure/SCENARIO_SPEC.md"
+      ],
+      "missing": [
+        "Factory takeover record (SFP-S15-02)",
+        "Answers to the open questions of the description"
+      ],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "platform_proofs/scenarios/multi_agent_cascade_containment",
+      "kind": "BUSINESS_SCENARIO",
+      "disposition": "TAKE_OVER",
+      "reason": "Description taken over; full implementation does not hold back closure (OD-SFX-31)",
+      "order": 17,
+      "state": "DESCRIPTION_ONLY",
+      "description_sources": [
+        "platform_proofs/scenarios/multi_agent_cascade_containment/README.md",
+        "platform_proofs/scenarios/multi_agent_cascade_containment/SCENARIO_SPEC.md"
+      ],
+      "missing": [
+        "Factory takeover record (SFP-S15-02)",
+        "Answers to the open questions of the description"
+      ],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "platform_proofs/scenarios/persistent_memory_poisoning",
+      "kind": "BUSINESS_SCENARIO",
+      "disposition": "TAKE_OVER",
+      "reason": "Description taken over; full implementation does not hold back closure (OD-SFX-31)",
+      "order": 18,
+      "state": "DESCRIPTION_ONLY",
+      "description_sources": [
+        "platform_proofs/scenarios/persistent_memory_poisoning/README.md",
+        "platform_proofs/scenarios/persistent_memory_poisoning/SCENARIO_SPEC.md"
+      ],
+      "missing": [
+        "Factory takeover record (SFP-S15-02)",
+        "Answers to the open questions of the description"
+      ],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "platform_proofs/scenarios/privileged_infrastructure_change",
+      "kind": "BUSINESS_SCENARIO",
+      "disposition": "TAKE_OVER",
+      "reason": "Description taken over; full implementation does not hold back closure (OD-SFX-31)",
+      "order": 19,
+      "state": "DESCRIPTION_ONLY",
+      "description_sources": [
+        "platform_proofs/scenarios/privileged_infrastructure_change/README.md",
+        "platform_proofs/scenarios/privileged_infrastructure_change/SCENARIO_SPEC.md"
+      ],
+      "missing": [
+        "Factory takeover record (SFP-S15-02)",
+        "Answers to the open questions of the description"
+      ],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "platform_proofs/scenarios/software_supply_chain_compromise",
+      "kind": "BUSINESS_SCENARIO",
+      "disposition": "TAKE_OVER",
+      "reason": "Description taken over; full implementation does not hold back closure (OD-SFX-31)",
+      "order": 20,
+      "state": "DESCRIPTION_ONLY",
+      "description_sources": [
+        "platform_proofs/scenarios/software_supply_chain_compromise/README.md",
+        "platform_proofs/scenarios/software_supply_chain_compromise/SCENARIO_SPEC.md"
+      ],
+      "missing": [
+        "Factory takeover record (SFP-S15-02)",
+        "Answers to the open questions of the description"
+      ],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "platform_proofs/scenarios/strategic_decision_council",
+      "kind": "BUSINESS_SCENARIO",
+      "disposition": "TAKE_OVER",
+      "reason": "Description taken over; full implementation does not hold back closure (OD-SFX-31)",
+      "order": 21,
+      "state": "DESCRIPTION_ONLY",
+      "description_sources": [
+        "platform_proofs/scenarios/strategic_decision_council/README.md",
+        "platform_proofs/scenarios/strategic_decision_council/SCENARIO_SPEC.md"
+      ],
+      "missing": [
+        "Factory takeover record (SFP-S15-02)",
+        "Answers to the open questions of the description"
+      ],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "applications/attestation_demo",
+      "kind": "TOOL",
+      "disposition": "LEFT_OUT",
+      "reason": "Product or tool, not a business scenario (specification section 1.10)",
+      "order": null,
+      "state": "HOLDS_CODE",
+      "description_sources": [
+        "applications/attestation_demo/README.md"
+      ],
+      "missing": [],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "applications/intergrax_assistant_application",
+      "kind": "TOOL",
+      "disposition": "LEFT_OUT",
+      "reason": "Product or tool, not a business scenario (specification section 1.10)",
+      "order": null,
+      "state": "HOLDS_CODE",
+      "description_sources": [
+        "applications/intergrax_assistant_application/README.md"
+      ],
+      "missing": [],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "applications/lab_application",
+      "kind": "TOOL",
+      "disposition": "LEFT_OUT",
+      "reason": "Product or tool, not a business scenario (specification section 1.10)",
+      "order": null,
+      "state": "HOLDS_CODE",
+      "description_sources": [
+        "applications/lab_application/README.md"
+      ],
+      "missing": [],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "applications/local_workspace_application",
+      "kind": "TOOL",
+      "disposition": "LEFT_OUT",
+      "reason": "Product or tool, not a business scenario (specification section 1.10)",
+      "order": null,
+      "state": "HOLDS_CODE",
+      "description_sources": [
+        "applications/local_workspace_application/README.md"
+      ],
+      "missing": [],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "applications/poc_template_application",
+      "kind": "TOOL",
+      "disposition": "LEFT_OUT",
+      "reason": "Product or tool, not a business scenario (specification section 1.10)",
+      "order": null,
+      "state": "HOLDS_CODE",
+      "description_sources": [
+        "applications/poc_template_application/README.md"
+      ],
+      "missing": [],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "applications/scenario_studio_application",
+      "kind": "TOOL",
+      "disposition": "LEFT_OUT",
+      "reason": "Host of Scenario Factory itself, not a business scenario",
+      "order": null,
+      "state": "HOLDS_CODE",
+      "description_sources": [
+        "applications/scenario_studio_application/README.md"
+      ],
+      "missing": [],
+      "factory_record": null,
+      "decision_ref": null
+    },
+    {
+      "path": "applications/legal_agent",
+      "kind": "TOOL",
+      "disposition": "LEFT_OUT",
+      "reason": "Folder with a plan document only, not a host application",
+      "order": null,
+      "state": "NOT_A_HOST",
+      "description_sources": [],
+      "missing": [],
+      "factory_record": null,
+      "decision_ref": null
+    }
+  ]
+}
