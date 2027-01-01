@@ -166,6 +166,10 @@ _LOGGER = logging.getLogger(__name__)
 class UAEPBlockedError(RuntimeError):
     """Raised when middleware/hooks block UAEP execution."""
 
+    def __init__(self, message: str, *, hook_action: HookAction | None = None) -> None:
+        super().__init__(message)
+        self.hook_action = hook_action
+
 
 def _tenant_id_from_ctx(ctx: RuntimeExecutionContext) -> str:
     request = ctx.request
@@ -1459,4 +1463,4 @@ class UAEPExecutor:
     @staticmethod
     async def _guard_hook(result: Any) -> None:
         if result.action != HookAction.ALLOW:
-            raise UAEPBlockedError(result.reason or f"hook blocked: {result.action.value}")
+            raise UAEPBlockedError(result.reason or f"hook blocked: {result.action.value}", hook_action=result.action)

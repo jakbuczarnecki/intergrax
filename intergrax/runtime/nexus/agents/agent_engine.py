@@ -10,8 +10,11 @@ from intergrax.agents.authoring.acp_run import run_acp_session
 from intergrax.agents.authoring.base import IntergraxAgent
 from intergrax.agents.persistence.checkpoint_store import AgentCheckpointStore
 from intergrax.agents.uaep_protocol import supports_uaep
+from intergrax.contracts.agent_decision import AgentDecision, AgentDecisionType
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.contracts.agent_run import AgentRunResult
+from intergrax.contracts.middleware_hook_action import HookAction
+from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.contracts.tier2_agent import Tier2Agent
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.events.event_bus import RuntimeEventBus
@@ -34,6 +37,31 @@ from intergrax.runtime.task_memory.persistence_contract import TaskMemoryPersist
 from intergrax.runtime.workspace.manager import ShadowWorkspaceManager
 
 _DEFAULT_UAEP = UAEPExecutor()
+_HOOK_BLOCK_RULE_ID = "runtime.middleware_hook_block"
+
+
+def _blocked_execution_result(agent_id: str, run_id: str, blocked: UAEPBlockedError) -> AgentExecutionResult:
+    """A hook ``BLOCK`` is a denial and is recorded as one, so no retry, role exchange or replan repeats it."""
+    execution = AgentExecutionResult(
+        agent_id=agent_id,
+        run_id=run_id,
+        status=AgentExecutionStatus.FAILED,
+        summary="",
+        errors=[str(blocked)],
+    )
+    if blocked.hook_action is HookAction.BLOCK:
+        decision = AgentDecision(type=AgentDecisionType.FAIL, reason=str(blocked))
+        denial = GovernanceResolution(
+            policy_decision=PolicyDecision(
+                action=PolicyAction.DENY,
+                reason=str(blocked),
+                policy_rule_id=_HOOK_BLOCK_RULE_ID,
+            ),
+            agent_decision=decision,
+        )
+        execution.agent_decision = decision
+        execution.structured_data = {"governance": denial.model_dump()}
+    return execution
 
 
 class AgentEngine:
@@ -125,13 +153,7 @@ class AgentEngine:
                 agent_checkpoint_store=self._agent_checkpoint_store,
             )
         except UAEPBlockedError as exc:
-            return AgentExecutionResult(
-                agent_id=contract.id,
-                run_id=run_id,
-                status=AgentExecutionStatus.FAILED,
-                summary="",
-                errors=[str(exc)],
-            )
+            return _blocked_execution_result(contract.id, run_id, exc)
         execution = runtime_answer_to_agent_result(
             answer,
             agent_id=contract.id,
@@ -216,13 +238,7 @@ class AgentEngine:
                 registry=registry,
             )
         except UAEPBlockedError as exc:
-            return AgentExecutionResult(
-                agent_id=contract.id,
-                run_id=run_id,
-                status=AgentExecutionStatus.FAILED,
-                summary="",
-                errors=[str(exc)],
-            )
+            return _blocked_execution_result(contract.id, run_id, exc)
         execution = runtime_answer_to_agent_result(
             answer,
             agent_id=contract.id,
