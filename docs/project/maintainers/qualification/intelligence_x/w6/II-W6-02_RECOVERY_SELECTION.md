@@ -84,7 +84,7 @@ type check and the TYP ratchet.
 
 IMPLEMENTED: the whole-run retry refuses when a failed node has an effect that may already have happened (`GraphExecutor.has_unsettled_effect`: unknown effect, tool without a side-effect-free declaration, uncertain compensation job) and records `awaiting_reconciliation`.
 
-IMPLEMENTED: a retried root execution gets a new root `ExecutionId` for its new attempt (`runtime/execution/retry/root_attempt.py`): identity, a shared participant of the same run budget under the previous root, failure-evidence attempt and the lineage segment of the new attempt.
+IMPLEMENTED: a retried root execution gets a new root `ExecutionId` for its new attempt (`open_retry_attempt_root_execution` in `runtime/execution/runtime.py`): identity, a shared participant of the same run budget under the previous root, failure-evidence attempt and the lineage segment of the new attempt.
 
 What the new root carries, each through its owner: the effective profile revision pin (the same revision and fingerprint, `ChildExecutionContextInheritancePort.inherit_child_context` from the previous root, never a fresh resolution); the budget (shared participant of the run ledger); the failure-evidence context; the lineage segment; and the identity a later safe pause is recorded under (`runtime/execution/boundary.py`). Skill pins are taken at first use, not at admission.
 
