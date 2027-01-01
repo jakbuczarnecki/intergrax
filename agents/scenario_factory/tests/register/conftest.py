@@ -1,0 +1,17 @@
+# © Artur Czarnecki. All rights reserved.
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+
+from agents.scenario_factory.tests.register.support import World
+
+
+@pytest.fixture
+def world(tmp_path: Path) -> Iterator[World]:
+    built = World(tmp_path)
+    yield built
+    built.close()

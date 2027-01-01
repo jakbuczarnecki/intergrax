@@ -50,6 +50,10 @@ DATA_HOLDING_KIND = "data-holding"
 DELETION_PROOF_KIND = "data-deletion-proof"
 #: One composed version of a scenario in one environment (SFP-S11-02).
 DEPLOYMENT_RECORD_KIND = "deployment-record"
+#: What the customer scenario register is built from besides catalog, lifecycle and deployment (SFP-S16-01).
+SCENARIO_OWNER_KIND = "scenario-owner"
+INTEGRATION_USE_KIND = "integration-use"
+INTEGRATION_USE_APPROVAL_KIND = "integration-use-approval"
 RESERVED_KINDS = frozenset(
     {
         LIFECYCLE_KIND,
@@ -85,6 +89,9 @@ RESERVED_KINDS = frozenset(
         DELETION_PROOF_KIND,
         MODEL_CONFIGURATION_KIND,
         DEPLOYMENT_RECORD_KIND,
+        SCENARIO_OWNER_KIND,
+        INTEGRATION_USE_KIND,
+        INTEGRATION_USE_APPROVAL_KIND,
     }
 )
 

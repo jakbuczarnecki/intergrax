@@ -60,6 +60,12 @@ from ..mission.step_job import MissionStepView
 from ..model_configuration.contracts import ModelConfigurationRecord
 from ..persistence.contracts import CandidateIteration, MissionRecord
 from ..regeneration.records import RegenerationComparisonRecord
+from ..register.contracts import (
+    CustomerScenarioRegister,
+    IntegrationUse,
+    IntegrationUseApproval,
+    ScenarioOwnerDeclaration,
+)
 from ..resolution.inventory import SystemInventory
 from ..resolution.strategy import SolutionStrategyComparison, StrategyCriteria
 from ..resolution.strategy_decision import StrategyDecision
@@ -138,6 +144,10 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     SyntheticReplicaRecord,
     SystemInventory,
     ConnectionQualification,
+    CustomerScenarioRegister,
+    IntegrationUse,
+    IntegrationUseApproval,
+    ScenarioOwnerDeclaration,
     ValueRequest,
 )
 SCHEMA_CONTRACTS: Final = CONTRACTS + OWNER_CONTRACTS

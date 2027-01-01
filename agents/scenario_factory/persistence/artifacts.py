@@ -331,6 +331,18 @@ class SfxArtifactStore:
             )
         )
 
+    def workspace_artifact_ids(self, scope: SfxScope) -> tuple[str, ...]:
+        """Every artifact of the caller's tenant and workspace."""
+        items = self._work_items.list_for_workspace(tenant_id=scope.tenant_id, workspace_id=scope.workspace_id)
+        return tuple(sorted(key for item in items for key in self.artifact_ids(scope, item.work_item_id)))
+
+    def current_schema_id(self, scope: SfxScope, artifact_id: str) -> str:
+        """The contract of the current version, read from its media type; the content is not opened."""
+        stored = self._version(scope, artifact_id, self.current_version_number(scope, artifact_id))
+        if stored is None:
+            raise SfxIntegrityError("the current version of the artifact is missing")
+        return stored.content_ref.media_type.removeprefix("application/vnd.intergrax.").removesuffix("+json")
+
     def require_reference(self, scope: SfxScope, scenario_id: str, ref: ArtifactVersionRef) -> WorkArtifactVersion:
         """Resolve a reference inside the scope and scenario, with the exact digest."""
         require_scenario_artifact(scenario_id, ref.artifact_id)
