@@ -1,0 +1,2555 @@
+{
+  "draft": true,
+  "g2_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999",
+  "head_sha": "c410fc49e24dc8bb1d31e8384d80171322b1c426",
+  "development_sha": "fb1c4a0d09b9fb1df0ab5ce72383dc5e877b3503",
+  "merge_base_sha": "5044a6c8357cd506480b07e4c32b59802b393c61",
+  "freeze_phase_at_head": "FREEZE_HOLD",
+  "held_paths_different_on_development": [],
+  "counts": {
+    "total": 181,
+    "by_class": {
+      "A": 33,
+      "B": 17,
+      "C": 131
+    },
+    "by_group": {
+      "GOVERNANCE_BOUNDARY": 8,
+      "HARDENING": 9,
+      "IDENTITY": 12,
+      "LEGAL_HOST": 9,
+      "LKW_HOST": 48,
+      "LONG_RUNNING": 9,
+      "MESSAGING": 27,
+      "PACKAGING": 22,
+      "PERSISTENCE_PROVIDERS": 8,
+      "SKILL_REGISTRY": 1,
+      "TOOLING": 11,
+      "TOOL_AUTHORIZATION": 16,
+      "TOOL_EFFECT": 1
+    },
+    "by_status": {
+      "added": 18,
+      "modified": 163
+    },
+    "mode_changes": 0
+  },
+  "entries": [
+    {
+      "path": "applications/attestation_demo/docker/Dockerfile",
+      "status": "modified",
+      "result": "75367f195cd36f9f289bcdf0e4cf4c35c9a6c853",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Installs system libraries for the declared extra.",
+      "ec_commits": [
+        "f6ab7100b2f625ac3052b7a12f379469868d6293"
+      ]
+    },
+    {
+      "path": "applications/attestation_demo/pyproject.toml",
+      "status": "modified",
+      "result": "1d2c5709668979edf710807a598583e865521149",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Declares the runtime extras the application uses.",
+      "ec_commits": [
+        "7ce2f8f84ca1f7f34a9feaff3cb0abea832173ef",
+        "c0974cee9580ca492a00534da2f9f546859cd30c"
+      ]
+    },
+    {
+      "path": "applications/dispute_sim_application/docker/Dockerfile",
+      "status": "modified",
+      "result": "916dee8ed8767d0f316d11bf7a1f5c587c954db6",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Installs system libraries for the declared extra.",
+      "ec_commits": [
+        "f6ab7100b2f625ac3052b7a12f379469868d6293"
+      ]
+    },
+    {
+      "path": "applications/dispute_sim_application/pyproject.toml",
+      "status": "modified",
+      "result": "84f729dbf8f3e1283eb5876e58e43a9c93311add",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Declares the runtime extras the application uses.",
+      "ec_commits": [
+        "7ce2f8f84ca1f7f34a9feaff3cb0abea832173ef",
+        "c0974cee9580ca492a00534da2f9f546859cd30c",
+        "00a005f8990da328ec7aaa817e7944a0e121dc92"
+      ]
+    },
+    {
+      "path": "applications/governed_contractor_application/pyproject.toml",
+      "status": "modified",
+      "result": "fd2193249e78eb22ba32cb53a3e34b172ea5b08b",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Declares the runtime extras the application uses.",
+      "ec_commits": [
+        "c0974cee9580ca492a00534da2f9f546859cd30c"
+      ]
+    },
+    {
+      "path": "applications/intergrax_assistant_application/docker/Dockerfile",
+      "status": "modified",
+      "result": "f2961917131168a4c1fc2e88ed93a12d1cb98c97",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Installs system libraries for the declared extra.",
+      "ec_commits": [
+        "f6ab7100b2f625ac3052b7a12f379469868d6293"
+      ]
+    },
+    {
+      "path": "applications/intergrax_assistant_application/pyproject.toml",
+      "status": "modified",
+      "result": "c62e537b5353333f0af08a74f404e502e75102ec",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Declares the runtime extras the application uses.",
+      "ec_commits": [
+        "7ce2f8f84ca1f7f34a9feaff3cb0abea832173ef",
+        "c0974cee9580ca492a00534da2f9f546859cd30c"
+      ]
+    },
+    {
+      "path": "applications/lab_application/docker/Dockerfile",
+      "status": "modified",
+      "result": "4911eeb1447e80ab1982bc8fd65866e3b8055e44",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Installs system libraries for the declared extra.",
+      "ec_commits": [
+        "f6ab7100b2f625ac3052b7a12f379469868d6293"
+      ]
+    },
+    {
+      "path": "applications/lab_application/host/factory.py",
+      "status": "modified",
+      "result": "6c7191597518ab795f347ce835a42f49592a7116",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LONG_RUNNING",
+      "class": "C",
+      "reason": "Passes the host tenant to the scheduler.",
+      "ec_commits": [
+        "807539b774b4b6c79c31c241aae1d77048059183"
+      ]
+    },
+    {
+      "path": "applications/lab_application/pyproject.toml",
+      "status": "modified",
+      "result": "0ed63cae7e9d6c23abb6b238207a5b30cd6b5fb0",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Declares the runtime extras the application uses.",
+      "ec_commits": [
+        "7ce2f8f84ca1f7f34a9feaff3cb0abea832173ef",
+        "c0974cee9580ca492a00534da2f9f546859cd30c"
+      ]
+    },
+    {
+      "path": "applications/legal_application/.env.example",
+      "status": "modified",
+      "result": "240d9d4f972e1fcc2ef7124926050035d38fbfb6",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LEGAL_HOST",
+      "class": "C",
+      "reason": "Documents the model selection settings.",
+      "ec_commits": [
+        "00a005f8990da328ec7aaa817e7944a0e121dc92"
+      ]
+    },
+    {
+      "path": "applications/legal_application/docker/Dockerfile",
+      "status": "modified",
+      "result": "67658ae972cf58c69b02a38005c4a20ee3492aa6",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Installs system libraries for the declared extra.",
+      "ec_commits": [
+        "f6ab7100b2f625ac3052b7a12f379469868d6293"
+      ]
+    },
+    {
+      "path": "applications/legal_application/docs/BUILD_AND_DEPLOY.md",
+      "status": "modified",
+      "result": "071e3f7fafed60e35cf14a419ebcbc72e7481aa7",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LEGAL_HOST",
+      "class": "C",
+      "reason": "Documents the changed settings.",
+      "ec_commits": [
+        "00a005f8990da328ec7aaa817e7944a0e121dc92",
+        "aa0cb9d9d6c50b7fafbd85d9d282163b05f5600a",
+        "203db66b3fa55e9a227d6b8ad414e4ea7eed3b8d"
+      ]
+    },
+    {
+      "path": "applications/legal_application/host/settings.py",
+      "status": "modified",
+      "result": "b9608766721fedcb28a0dbf9612d3519aeb06c10",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LEGAL_HOST",
+      "class": "C",
+      "reason": "The model provider setting no longer defaults to a vendor.",
+      "ec_commits": [
+        "00a005f8990da328ec7aaa817e7944a0e121dc92"
+      ]
+    },
+    {
+      "path": "applications/legal_application/host/wiring.py",
+      "status": "modified",
+      "result": "3e3f6224d5379ed49699314f652b9a8a7063c899",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LEGAL_HOST",
+      "class": "C",
+      "reason": "Resolves the model profile from settings.",
+      "ec_commits": [
+        "00a005f8990da328ec7aaa817e7944a0e121dc92"
+      ]
+    },
+    {
+      "path": "applications/legal_application/pyproject.toml",
+      "status": "modified",
+      "result": "a5c7d11e2239d212b20cac5f31d083fa4c453e2c",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Declares the runtime extras the application uses.",
+      "ec_commits": [
+        "7ce2f8f84ca1f7f34a9feaff3cb0abea832173ef",
+        "c0974cee9580ca492a00534da2f9f546859cd30c",
+        "aa0cb9d9d6c50b7fafbd85d9d282163b05f5600a",
+        "203db66b3fa55e9a227d6b8ad414e4ea7eed3b8d"
+      ]
+    },
+    {
+      "path": "applications/legal_application/serving/fastapi_router.py",
+      "status": "modified",
+      "result": "260a0e6675e0a8704ed6625a070bb78af856ecec",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LEGAL_HOST",
+      "class": "C",
+      "reason": "The authenticated identity overrides the request body and conflicts are refused.",
+      "ec_commits": [
+        "7a842b01db769a8dc3bbdbb6932a17d426b51bda",
+        "af3f1ae0d08dc9d59880bc7f724b561c1c697886",
+        "4ce53fc64b01ad1cc05a0db0f2002e3d058ee256"
+      ]
+    },
+    {
+      "path": "applications/legal_application/serving/runtime_bridge.py",
+      "status": "modified",
+      "result": "56121d0191ce59f1cf02db71976a5577c59b4554",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LEGAL_HOST",
+      "class": "C",
+      "reason": "Carries the canonical identity into the run.",
+      "ec_commits": [
+        "4ce53fc64b01ad1cc05a0db0f2002e3d058ee256"
+      ]
+    },
+    {
+      "path": "applications/legal_application/tests/host/test_legal_llm_selection.py",
+      "status": "added",
+      "result": "d36458548c52f31063632781e5fadd660eaa5e45",
+      "mode": "100644",
+      "base_mode": "absent",
+      "group": "LEGAL_HOST",
+      "class": "C",
+      "reason": "Test of the model selection.",
+      "ec_commits": [
+        "00a005f8990da328ec7aaa817e7944a0e121dc92"
+      ]
+    },
+    {
+      "path": "applications/legal_application/tests/host/test_legal_runs_tenant_binding.py",
+      "status": "modified",
+      "result": "85975379fef9f73992127dcdca89dd500cdfe62d",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LEGAL_HOST",
+      "class": "C",
+      "reason": "Test of the tenant binding of legal runs.",
+      "ec_commits": [
+        "af3f1ae0d08dc9d59880bc7f724b561c1c697886"
+      ]
+    },
+    {
+      "path": "applications/legal_application/tests/serving/test_legal_serving_identity.py",
+      "status": "modified",
+      "result": "d47438f8304a24540f13ba0b570c067d3d60ca04",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LEGAL_HOST",
+      "class": "C",
+      "reason": "Test of the serving identity rules.",
+      "ec_commits": [
+        "7a842b01db769a8dc3bbdbb6932a17d426b51bda",
+        "af3f1ae0d08dc9d59880bc7f724b561c1c697886",
+        "4ce53fc64b01ad1cc05a0db0f2002e3d058ee256"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/.env.example",
+      "status": "modified",
+      "result": "d7993be8891496232811da578fc169915e37b2ac",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Documents the changed host settings.",
+      "ec_commits": [
+        "fcb2f4adbdc41ef43a1da5c2db55c1ba7c9429ca",
+        "fa1087beec4d9fc53c3cf33bf36ee1c9720795cf",
+        "0ba068ebe0de1992df233e1575f820695c2d2395"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/README.md",
+      "status": "modified",
+      "result": "30a2133d57a9b64103670992a67120aee36e348f",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Documents the changed host behaviour.",
+      "ec_commits": [
+        "02d9f31373223750bfc5146850d5d17c9b6c1370",
+        "4ec66186618c8420eb7755c914bfa581354ba179",
+        "fcb2f4adbdc41ef43a1da5c2db55c1ba7c9429ca",
+        "fa1087beec4d9fc53c3cf33bf36ee1c9720795cf",
+        "0ba068ebe0de1992df233e1575f820695c2d2395"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/background_ingest/handler.py",
+      "status": "modified",
+      "result": "ac7a7848b8cfa2a8739ae34384df70716f4f9987",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Uses the host identity for background work.",
+      "ec_commits": [
+        "7ef26c3072889f451f265037e30be9e0e720f1a9"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/docker/Dockerfile",
+      "status": "modified",
+      "result": "54c136b863ee013dc5f97787d63c2b24ebc1eaf3",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Installs system libraries for the declared extra.",
+      "ec_commits": [
+        "f6ab7100b2f625ac3052b7a12f379469868d6293"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/docker/Dockerfile.linux-certification",
+      "status": "modified",
+      "result": "578809426262ef3c8a8b9d08cf34198dca78be0f",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "The certification image copies all agents the application depends on.",
+      "ec_commits": [
+        "af2952782b308222b5a9986695c5335666c2b981",
+        "f6ab7100b2f625ac3052b7a12f379469868d6293"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/docker/docker-compose.kafka.yml",
+      "status": "modified",
+      "result": "7ee489ab8321d4261b2e60c078f082f45325ec38",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Proof compose file follows the tenant-suffixed topic.",
+      "ec_commits": [
+        "02d9f31373223750bfc5146850d5d17c9b6c1370",
+        "4ec66186618c8420eb7755c914bfa581354ba179"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/docker/file-watcher-e2e.compose.yml",
+      "status": "modified",
+      "result": "aba61558dee6ec10c03e9976f22c78d93feb43c2",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Proof compose file follows the tenant-suffixed topic.",
+      "ec_commits": [
+        "4ec66186618c8420eb7755c914bfa581354ba179",
+        "fcb2f4adbdc41ef43a1da5c2db55c1ba7c9429ca",
+        "f9c5ff33cf61a20f8095060cdb5e6def1c85281e"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/docs/LKW_7_FILE_WATCHER_VERIFICATION.md",
+      "status": "modified",
+      "result": "c71dca70070ad2d9a3e2f173f035f34aaaf10fb7",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Documents the changed watcher topic.",
+      "ec_commits": [
+        "4ec66186618c8420eb7755c914bfa581354ba179"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/docs/proof/LKW_PLATFORM_PROOF.md",
+      "status": "modified",
+      "result": "88dbb6d29f39d46c89af33985a93c16ff6d149b2",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Documents the changed host behaviour.",
+      "ec_commits": [
+        "4ec66186618c8420eb7755c914bfa581354ba179"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/file_watcher/sidecar.py",
+      "status": "modified",
+      "result": "29f41771419ab65cb11285fd631eecc3b751e803",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "The watcher uses the tenant-suffixed topic.",
+      "ec_commits": [
+        "02d9f31373223750bfc5146850d5d17c9b6c1370",
+        "4ec66186618c8420eb7755c914bfa581354ba179",
+        "fcb2f4adbdc41ef43a1da5c2db55c1ba7c9429ca"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/host/artifact_retention.py",
+      "status": "modified",
+      "result": "a8711482b4cb6a2d052675037bbaba058a392e8b",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Refuses startup when retention does not cover the tenants.",
+      "ec_commits": [
+        "02d9f31373223750bfc5146850d5d17c9b6c1370"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/host/background_worker_constructor.py",
+      "status": "modified",
+      "result": "e832b0a699f398330f2c18a0df5f512a01786e7e",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Builds the worker with a tenant coverage.",
+      "ec_commits": [
+        "3650c5d35ce947b21997607ee804235c709f5c79",
+        "947b70e615e41447210949bf89fb77aae7c4287b",
+        "02d9f31373223750bfc5146850d5d17c9b6c1370",
+        "4ec66186618c8420eb7755c914bfa581354ba179",
+        "fcb2f4adbdc41ef43a1da5c2db55c1ba7c9429ca"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/host/background_worker_factory.py",
+      "status": "modified",
+      "result": "f7daa2e848403c7deb60b3a3f23abebd17e522db",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Passes the tenant coverage to the worker.",
+      "ec_commits": [
+        "947b70e615e41447210949bf89fb77aae7c4287b",
+        "02d9f31373223750bfc5146850d5d17c9b6c1370",
+        "4ec66186618c8420eb7755c914bfa581354ba179",
+        "fcb2f4adbdc41ef43a1da5c2db55c1ba7c9429ca"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/host/factory.py",
+      "status": "modified",
+      "result": "bc85359f9d5c073365677a1dd403bfcd70d0fad9",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Composes a publish-capable bus for the HTTP host.",
+      "ec_commits": [
+        "ed25e05f5ac1862fc344cf311d7b72682d702b86",
+        "acfa19f27d9166dbe380e25507d53bfb160a69c1"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/host/kafka_topic_setup.py",
+      "status": "added",
+      "result": "27095400c619f1e0de983d29e5d49133b67f3400",
+      "mode": "100644",
+      "base_mode": "absent",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "New setup of the tenant-suffixed topic.",
+      "ec_commits": [
+        "4ec66186618c8420eb7755c914bfa581354ba179"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/host/message_bus_wiring.py",
+      "status": "modified",
+      "result": "0177926a68f068d0c442299eb98eeab3ec59a71e",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Topic and consumer group are suffixed per tenant, which strands unsuffixed messages.",
+      "ec_commits": [
+        "4ec66186618c8420eb7755c914bfa581354ba179",
+        "ed25e05f5ac1862fc344cf311d7b72682d702b86",
+        "fcb2f4adbdc41ef43a1da5c2db55c1ba7c9429ca"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/host/recovery_tenants.py",
+      "status": "added",
+      "result": "c3f0c05ed4a165f00b1dddb1e1ee8b04d508395d",
+      "mode": "100644",
+      "base_mode": "absent",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "New rule for the tenants a host recovers.",
+      "ec_commits": [
+        "4ec66186618c8420eb7755c914bfa581354ba179"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/model_runtime_proof/stages.py",
+      "status": "modified",
+      "result": "1b18aaf24267323ab63e6ac3d77b4134d8e0df30",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Mints the task id through the canonical function.",
+      "ec_commits": [
+        "17359de7f8092e1a7e2781cc160381d7e75343eb",
+        "7ef26c3072889f451f265037e30be9e0e720f1a9"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/pyproject.toml",
+      "status": "modified",
+      "result": "0cf360266d5c392f528a6a687c19a6e01f2602d6",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Declares the runtime extras the application uses.",
+      "ec_commits": [
+        "7ce2f8f84ca1f7f34a9feaff3cb0abea832173ef",
+        "c0974cee9580ca492a00534da2f9f546859cd30c"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/scripts/run-lkw-background-task-proof.bat",
+      "status": "modified",
+      "result": "2188277568eccc17f59733d7b3899f577fddc6ee",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Proof launcher follows the tenant-suffixed topic.",
+      "ec_commits": [
+        "02d9f31373223750bfc5146850d5d17c9b6c1370"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/scripts/run-lkw-background-task-proof.py",
+      "status": "modified",
+      "result": "2aa591d6a11f15e09035e98bb0018a0099bb1c3a",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Proof script follows the tenant-suffixed topic.",
+      "ec_commits": [
+        "4ec66186618c8420eb7755c914bfa581354ba179",
+        "fcb2f4adbdc41ef43a1da5c2db55c1ba7c9429ca"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/scripts/run-lkw-file-watcher-e2e-proof.py",
+      "status": "modified",
+      "result": "8fc52fbc3410641151cbb1bd919a66453dce11fd",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Proof script follows the tenant-suffixed topic.",
+      "ec_commits": [
+        "4ec66186618c8420eb7755c914bfa581354ba179",
+        "fcb2f4adbdc41ef43a1da5c2db55c1ba7c9429ca"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/serving/tenant_authority.py",
+      "status": "modified",
+      "result": "9088548f86d6146a5433aae3923d66fbf173f80c",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "The host identity is declared a service principal.",
+      "ec_commits": [
+        "cf36761df2c65d0f15cb383d009deebd69e78cdb",
+        "7ef26c3072889f451f265037e30be9e0e720f1a9",
+        "957008431cc3bd59a6c4e371d9f63e6c0808b6f8"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/serving/workspace_routes.py",
+      "status": "modified",
+      "result": "04c2f00cce9045ff9c6171132acf84a0cecfac46",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Routes act only for the host tenant and check recovery tenants.",
+      "ec_commits": [
+        "4ec66186618c8420eb7755c914bfa581354ba179",
+        "fa1087beec4d9fc53c3cf33bf36ee1c9720795cf",
+        "0ba068ebe0de1992df233e1575f820695c2d2395",
+        "acfa19f27d9166dbe380e25507d53bfb160a69c1",
+        "7ef26c3072889f451f265037e30be9e0e720f1a9"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/tests/_vendor_knowledge_e2e_plugin.py",
+      "status": "modified",
+      "result": "7ccbe0e8f654cbaaccc14b66098b3b6cb818f814",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour.",
+      "ec_commits": [
+        "daa0ea37e8a909b4bfaad88b9fbaf2fe71d5b618"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/tests/file_watcher/test_sidecar.py",
+      "status": "modified",
+      "result": "825de3981c5a2d3c34d5409a5bcfeeb1e440c942",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour.",
+      "ec_commits": [
+        "02d9f31373223750bfc5146850d5d17c9b6c1370",
+        "fcb2f4adbdc41ef43a1da5c2db55c1ba7c9429ca"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/tests/host/test_connected_source_host_wiring.py",
+      "status": "modified",
+      "result": "355f6439da579b59a11300a4bd774f964b9c98c4",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour.",
+      "ec_commits": [
+        "0ba068ebe0de1992df233e1575f820695c2d2395"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/tests/host/test_lkw_background_foreign_tenant.py",
+      "status": "added",
+      "result": "dadfb5c7d71e9f899506c92c1985e5ffd05939ec",
+      "mode": "100644",
+      "base_mode": "absent",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour.",
+      "ec_commits": [
+        "3650c5d35ce947b21997607ee804235c709f5c79",
+        "02d9f31373223750bfc5146850d5d17c9b6c1370",
+        "fa1087beec4d9fc53c3cf33bf36ee1c9720795cf"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/tests/host/test_lkw_background_injected_constructor.py",
+      "status": "added",
+      "result": "0ba90a22d76a179528d2bff409e3f09719e35b35",
+      "mode": "100644",
+      "base_mode": "absent",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour.",
+      "ec_commits": [
+        "947b70e615e41447210949bf89fb77aae7c4287b"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/tests/host/test_lkw_host_ingestion_recovery_tenant.py",
+      "status": "added",
+      "result": "32d97bd36156c767b20acda5d9a5dc4bc7c761dc",
+      "mode": "100644",
+      "base_mode": "absent",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour.",
+      "ec_commits": [
+        "0ba068ebe0de1992df233e1575f820695c2d2395"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/tests/host/test_lkw_http_host_message_bus.py",
+      "status": "added",
+      "result": "fac697f7b26dcf3206c6e5aec1f8fe6c79065571",
+      "mode": "100644",
+      "base_mode": "absent",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour.",
+      "ec_commits": [
+        "ed25e05f5ac1862fc344cf311d7b72682d702b86"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/tests/host/test_lkw_kafka_tenant_isolation.py",
+      "status": "added",
+      "result": "8264ca56b8320a12396a895e3ddf3d1027e9d084",
+      "mode": "100644",
+      "base_mode": "absent",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour.",
+      "ec_commits": [
+        "3650c5d35ce947b21997607ee804235c709f5c79",
+        "02d9f31373223750bfc5146850d5d17c9b6c1370",
+        "4ec66186618c8420eb7755c914bfa581354ba179",
+        "fcb2f4adbdc41ef43a1da5c2db55c1ba7c9429ca"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/tests/host/test_lkw_kafka_topic_setup.py",
+      "status": "added",
+      "result": "172b7b334711bb84e3c2e0e5f21c65b102c0ecfa",
+      "mode": "100644",
+      "base_mode": "absent",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour.",
+      "ec_commits": [
+        "02d9f31373223750bfc5146850d5d17c9b6c1370",
+        "4ec66186618c8420eb7755c914bfa581354ba179"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/tests/host/test_lkw_publish_only_bus.py",
+      "status": "added",
+      "result": "0ea8fae6225c9cf7823035b89239d6cd7d79ae21",
+      "mode": "100644",
+      "base_mode": "absent",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour.",
+      "ec_commits": [
+        "4ec66186618c8420eb7755c914bfa581354ba179"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/tests/host/test_lkw_retention_schedule_close.py",
+      "status": "added",
+      "result": "2447dd3b57c5987ba20bb9efa356c3504ac3ad9f",
+      "mode": "100644",
+      "base_mode": "absent",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour.",
+      "ec_commits": [
+        "0fc32793eff17bd406e27915cc989766e22d1e87"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/tests/host/test_lkw_sync_worker_host_binding.py",
+      "status": "added",
+      "result": "0109e38f340dce0609ffd487560b02c5b8c26d72",
+      "mode": "100644",
+      "base_mode": "absent",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour.",
+      "ec_commits": [
+        "fa1087beec4d9fc53c3cf33bf36ee1c9720795cf",
+        "0ba068ebe0de1992df233e1575f820695c2d2395",
+        "acfa19f27d9166dbe380e25507d53bfb160a69c1"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/tests/host/test_slack_companion_lifecycle.py",
+      "status": "modified",
+      "result": "06f134207dd59abcbaeb6252b184d7c6f38d763c",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour.",
+      "ec_commits": [
+        "0ba068ebe0de1992df233e1575f820695c2d2395"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/tests/model_runtime/test_model_runtime_proof.py",
+      "status": "modified",
+      "result": "c905cafb00f2b046aeba8ae99b7076a4c67e6f4d",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour.",
+      "ec_commits": [
+        "4beca3651cc60d1514323b1a057a40c6d74f75a2",
+        "b6e8c0931ca81d6b3720e01240f9d4bcc2617b43"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/tests/serving/test_lkw_technical_account_identity.py",
+      "status": "added",
+      "result": "09cf795d0da77910e06a8c669f42f8988982ce83",
+      "mode": "100644",
+      "base_mode": "absent",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour.",
+      "ec_commits": [
+        "daa0ea37e8a909b4bfaad88b9fbaf2fe71d5b618",
+        "7ef26c3072889f451f265037e30be9e0e720f1a9",
+        "957008431cc3bd59a6c4e371d9f63e6c0808b6f8"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/tests/workspaces/test_ask_workspace_contract.py",
+      "status": "modified",
+      "result": "7d3edee2a3c2425be363e790e4bf3247848f08d6",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour.",
+      "ec_commits": [
+        "b6e8c0931ca81d6b3720e01240f9d4bcc2617b43"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/tests/workspaces/test_connected_source_materializer.py",
+      "status": "modified",
+      "result": "21cf4fe53a7b66a1289368c89a0452dd38a37a73",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour.",
+      "ec_commits": [
+        "b6e8c0931ca81d6b3720e01240f9d4bcc2617b43"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/tests/workspaces/test_hybrid_ask_execution.py",
+      "status": "modified",
+      "result": "4f7564dfb06085285befd420d21b85a746048689",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour.",
+      "ec_commits": [
+        "b6e8c0931ca81d6b3720e01240f9d4bcc2617b43"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/tests/workspaces/test_managed_workspace_api.py",
+      "status": "modified",
+      "result": "15735ae507a17d933e431c8fd1ee00d794a728d2",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour.",
+      "ec_commits": [
+        "acfa19f27d9166dbe380e25507d53bfb160a69c1",
+        "00a005f8990da328ec7aaa817e7944a0e121dc92",
+        "ad74bba74d8195e8e97d77e691e9d86a0634110e",
+        "b6e8c0931ca81d6b3720e01240f9d4bcc2617b43"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/tests/workspaces/test_sync_worker_tenant_binding.py",
+      "status": "added",
+      "result": "5245d68ab14767b84bc3baf5f013b2fc0cee7102",
+      "mode": "100644",
+      "base_mode": "absent",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour.",
+      "ec_commits": [
+        "c0974cee9580ca492a00534da2f9f546859cd30c"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/tests/workspaces/test_vendor_knowledge_cross_provider_e2e.py",
+      "status": "modified",
+      "result": "d00ae75236e0de946fe3299133abaa5bba678100",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour.",
+      "ec_commits": [
+        "af3f1ae0d08dc9d59880bc7f724b561c1c697886",
+        "4ce53fc64b01ad1cc05a0db0f2002e3d058ee256"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/workspaces/ask_service.py",
+      "status": "modified",
+      "result": "00e807e8c2a4a95bd59081b974928c47c2e1b1dd",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Uses the host identity for execution.",
+      "ec_commits": [
+        "7ef26c3072889f451f265037e30be9e0e720f1a9"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/workspaces/document_indexing.py",
+      "status": "modified",
+      "result": "366cb6ea59f963ec66fcd34a2975c45ebef52674",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Uses the host identity for execution.",
+      "ec_commits": [
+        "7ef26c3072889f451f265037e30be9e0e720f1a9"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/workspaces/hybrid_ask_execution.py",
+      "status": "modified",
+      "result": "612dbf3b16089da17093a80554550094fa66c5da",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Uses the host identity for execution.",
+      "ec_commits": [
+        "7ef26c3072889f451f265037e30be9e0e720f1a9"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/workspaces/ingestion_recovery.py",
+      "status": "modified",
+      "result": "5b3038326a31024e7cd1839bfc2ea9225a1b513d",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Startup recovery is limited to the host tenant.",
+      "ec_commits": [
+        "0ba068ebe0de1992df233e1575f820695c2d2395"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/workspaces/repository.py",
+      "status": "modified",
+      "result": "0c1b8150f225cf8a4767fb319a280d6c25dd4bac",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Recovery scans are tenant filtered and paginated.",
+      "ec_commits": [
+        "0ba068ebe0de1992df233e1575f820695c2d2395"
+      ]
+    },
+    {
+      "path": "applications/local_workspace_application/workspaces/sync_runtime.py",
+      "status": "modified",
+      "result": "e79041622667d57e26afc1e66ca6dc2a3896b6a6",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "The sync worker is bound to the host tenant.",
+      "ec_commits": [
+        "c0974cee9580ca492a00534da2f9f546859cd30c"
+      ]
+    },
+    {
+      "path": "applications/poc_template_application/docker/Dockerfile",
+      "status": "modified",
+      "result": "a22a4d7177cd922831e6c34432f39fcec74b859c",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Installs system libraries for the declared extra.",
+      "ec_commits": [
+        "f6ab7100b2f625ac3052b7a12f379469868d6293"
+      ]
+    },
+    {
+      "path": "applications/poc_template_application/pyproject.toml",
+      "status": "modified",
+      "result": "1fc3a3f514992acc5f8e14259ad8da34a0cd1d2c",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Declares the runtime extras the application uses.",
+      "ec_commits": [
+        "7ce2f8f84ca1f7f34a9feaff3cb0abea832173ef",
+        "c0974cee9580ca492a00534da2f9f546859cd30c"
+      ]
+    },
+    {
+      "path": "applications/research_application/docker/Dockerfile",
+      "status": "modified",
+      "result": "8f0c7b75b5b25ed28ee776dec2fbc6ad05ae6819",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Installs system libraries for the declared extra.",
+      "ec_commits": [
+        "f6ab7100b2f625ac3052b7a12f379469868d6293"
+      ]
+    },
+    {
+      "path": "applications/research_application/pyproject.toml",
+      "status": "modified",
+      "result": "dd3b6befd91156c41e40001b9a8110c5a84c0f89",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Declares the runtime extras the application uses.",
+      "ec_commits": [
+        "7ce2f8f84ca1f7f34a9feaff3cb0abea832173ef",
+        "00a005f8990da328ec7aaa817e7944a0e121dc92"
+      ]
+    },
+    {
+      "path": "intergrax/agents/authoring/acp_run.py",
+      "status": "modified",
+      "result": "657b91c5061a2452a96900fb54153e30090e2e65",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "IDENTITY",
+      "class": "C",
+      "reason": "Carries the canonical identity on the authored agent run path.",
+      "ec_commits": [
+        "957008431cc3bd59a6c4e371d9f63e6c0808b6f8"
+      ]
+    },
+    {
+      "path": "intergrax/agents/persistence/declarative_run_binding.py",
+      "status": "modified",
+      "result": "f71bf727b2c892557aecdc13beb23ee78f158df7",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "IDENTITY",
+      "class": "C",
+      "reason": "The public bind_run protocol gains a canonical identity parameter.",
+      "ec_commits": [
+        "957008431cc3bd59a6c4e371d9f63e6c0808b6f8"
+      ]
+    },
+    {
+      "path": "intergrax/applications/_shared/agent_runtime_governance_wiring.py",
+      "status": "modified",
+      "result": "b2367ef9a69ed691485c9e256830912fae70e265",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "HARDENING",
+      "class": "B",
+      "reason": "Adds an optional audit sink parameter.",
+      "ec_commits": [
+        "1ceb19322dfa02e8f6b1b6ac22ee324d51de39a4"
+      ]
+    },
+    {
+      "path": "intergrax/applications/_shared/application_security_wiring.py",
+      "status": "modified",
+      "result": "e6911073be9794f00ec52a7c3ea4238779b51201",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "GOVERNANCE_BOUNDARY",
+      "class": "C",
+      "reason": "Applies the stricter tenant scope denial in application wiring.",
+      "ec_commits": [
+        "4a1bc1da47ae128f0bec918d10bf487809fb901e",
+        "ff56e98fb30dbc7209654c7a1704db28ca4c6138"
+      ]
+    },
+    {
+      "path": "intergrax/applications/_shared/harness_host_auxiliary_wiring.py",
+      "status": "modified",
+      "result": "a7a1e55de8f95bd0c598094d2db198ba63ecbc38",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LONG_RUNNING",
+      "class": "C",
+      "reason": "Passes the host tenant to scheduler and recovery.",
+      "ec_commits": [
+        "f284dc39c40fd3647c1ab663adb9cd9eaa72c877",
+        "807539b774b4b6c79c31c241aae1d77048059183",
+        "4f4247d8df26b6cb68982b713fc57b36a3e589e4"
+      ]
+    },
+    {
+      "path": "intergrax/applications/_shared/queue_worker_wiring.py",
+      "status": "modified",
+      "result": "b0c1909c178187a1e58feb223f3bab28a57afae2",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Passes the swept tenant list to the worker.",
+      "ec_commits": [
+        "947b70e615e41447210949bf89fb77aae7c4287b"
+      ]
+    },
+    {
+      "path": "intergrax/contracts/agent_run.py",
+      "status": "modified",
+      "result": "e71332ba6b2495f9911eb7fa47cd0d86fb1e74fe",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "IDENTITY",
+      "class": "C",
+      "reason": "The public run request gains a runtime-only canonical identity carrier.",
+      "ec_commits": [
+        "957008431cc3bd59a6c4e371d9f63e6c0808b6f8"
+      ]
+    },
+    {
+      "path": "intergrax/contracts/middleware_hook_semantics.py",
+      "status": "modified",
+      "result": "81070492db29eeb999cfb03ee8510580ca903850",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "GOVERNANCE_BOUNDARY",
+      "class": "C",
+      "reason": "The public hook subject gains a global-resource flag read by authorization.",
+      "ec_commits": [
+        "ff56e98fb30dbc7209654c7a1704db28ca4c6138"
+      ]
+    },
+    {
+      "path": "intergrax/contracts/request_identity_spine.py",
+      "status": "modified",
+      "result": "3476069deaaa9499dbb6ae3e118b0fb59d848b43",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "IDENTITY",
+      "class": "C",
+      "reason": "Adds a public identity rule that refuses a tenant or user conflict.",
+      "ec_commits": [
+        "957008431cc3bd59a6c4e371d9f63e6c0808b6f8"
+      ]
+    },
+    {
+      "path": "intergrax/debug/models.py",
+      "status": "modified",
+      "result": "d7fbe17955e129311cc2b9fa7a41533d5e4b638d",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "HARDENING",
+      "class": "B",
+      "reason": "Adds optional snapshot validity fields to a debug response.",
+      "ec_commits": [
+        "ea7018d1f7a586ab8e1c1a7a848442e850ad737d"
+      ]
+    },
+    {
+      "path": "intergrax/debug/progress_service.py",
+      "status": "modified",
+      "result": "ed634054b16b84dee6f919c2bc20de4b026af444",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "HARDENING",
+      "class": "B",
+      "reason": "Fills the snapshot validity fields.",
+      "ec_commits": [
+        "c24f140c160a91f2c3a0035ac7a8667f5c5818eb",
+        "4a1bc1da47ae128f0bec918d10bf487809fb901e",
+        "ea7018d1f7a586ab8e1c1a7a848442e850ad737d"
+      ]
+    },
+    {
+      "path": "intergrax/debug/router.py",
+      "status": "modified",
+      "result": "5b6c92d884442f20919b86ae956c31ec0750759c",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "HARDENING",
+      "class": "B",
+      "reason": "Maps a snapshot conflict to HTTP 409 on the debug surface.",
+      "ec_commits": [
+        "4a1bc1da47ae128f0bec918d10bf487809fb901e",
+        "d534ea06014c7fe5957a8d4ceeda61e497ae3687"
+      ]
+    },
+    {
+      "path": "intergrax/integrations/_shared/document_store_query_support.py",
+      "status": "modified",
+      "result": "bc3c789844ec095fc7a2658697630ae4be4764e2",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PERSISTENCE_PROVIDERS",
+      "class": "B",
+      "reason": "Keyset paging helpers behind the existing query contract.",
+      "ec_commits": [
+        "0486a92e06665fb0d412fd66ad8cdf7e1f06dcc4"
+      ]
+    },
+    {
+      "path": "intergrax/integrations/_shared/p2/clients.py",
+      "status": "modified",
+      "result": "75196e53fbdf8a95b54b177eaa3fe6c94678f254",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PERSISTENCE_PROVIDERS",
+      "class": "B",
+      "reason": "DynamoDB provider: paging, float encoding, TTL and existing conditional writes.",
+      "ec_commits": [
+        "0486a92e06665fb0d412fd66ad8cdf7e1f06dcc4",
+        "dacb889b345d2a654818b17cf26d2711f6b58876",
+        "4ec66186618c8420eb7755c914bfa581354ba179",
+        "fcb2f4adbdc41ef43a1da5c2db55c1ba7c9429ca",
+        "be2022a332138d68574ad9734f28a06f1e9799f5",
+        "59c9700b833ed6edf11c8748c7838237873f5765"
+      ]
+    },
+    {
+      "path": "intergrax/integrations/_shared/p2/factories.py",
+      "status": "modified",
+      "result": "40fd419c3cce91a16a713a0148f89fe2d5474b19",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PERSISTENCE_PROVIDERS",
+      "class": "B",
+      "reason": "Builds the changed DynamoDB provider.",
+      "ec_commits": [
+        "dacb889b345d2a654818b17cf26d2711f6b58876",
+        "4ec66186618c8420eb7755c914bfa581354ba179",
+        "fcb2f4adbdc41ef43a1da5c2db55c1ba7c9429ca",
+        "be2022a332138d68574ad9734f28a06f1e9799f5",
+        "59c9700b833ed6edf11c8748c7838237873f5765"
+      ]
+    },
+    {
+      "path": "intergrax/integrations/providers/document_store/postgresql/bundle.py",
+      "status": "modified",
+      "result": "b66fa518ce699654f7483adadf5c474b1f45a450",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PERSISTENCE_PROVIDERS",
+      "class": "B",
+      "reason": "Builds the changed PostgreSQL document store.",
+      "ec_commits": [
+        "0027b77839fcf051aee4531b32bbd00f995716d7"
+      ]
+    },
+    {
+      "path": "intergrax/integrations/providers/document_store/postgresql/client.py",
+      "status": "modified",
+      "result": "7114c7a811c6673db4d26c80cea194806c203aca",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PERSISTENCE_PROVIDERS",
+      "class": "B",
+      "reason": "PostgreSQL document store: SQL pushdown, index and connection reuse.",
+      "ec_commits": [
+        "0486a92e06665fb0d412fd66ad8cdf7e1f06dcc4",
+        "0027b77839fcf051aee4531b32bbd00f995716d7"
+      ]
+    },
+    {
+      "path": "intergrax/integrations/providers/message_bus/kafka/bundle.py",
+      "status": "modified",
+      "result": "f025ac583ff4bcafdb69ee73b4628cd9af2c8b78",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "The transport builder requires tenant coverage and the bus creates no consumer.",
+      "ec_commits": [
+        "dacb889b345d2a654818b17cf26d2711f6b58876",
+        "02d9f31373223750bfc5146850d5d17c9b6c1370",
+        "4ec66186618c8420eb7755c914bfa581354ba179",
+        "fcb2f4adbdc41ef43a1da5c2db55c1ba7c9429ca"
+      ]
+    },
+    {
+      "path": "intergrax/integrations/providers/message_bus/kafka/config.example.yaml",
+      "status": "modified",
+      "result": "e23ee605247e2cf23a4000a97e461ef4a7e290e0",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Documents the topic replication factor.",
+      "ec_commits": [
+        "02d9f31373223750bfc5146850d5d17c9b6c1370"
+      ]
+    },
+    {
+      "path": "intergrax/integrations/providers/message_bus/kafka/config.py",
+      "status": "modified",
+      "result": "358c6f5a7b35ca5d682f5f2c4848150f8937208c",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Adds the topic replication factor.",
+      "ec_commits": [
+        "02d9f31373223750bfc5146850d5d17c9b6c1370"
+      ]
+    },
+    {
+      "path": "intergrax/integrations/providers/message_bus/kafka/opens.py",
+      "status": "modified",
+      "result": "67bbeeb5bea6b10de35d93b9b55fead7afbd75bd",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Opens the changed Kafka transport.",
+      "ec_commits": [
+        "02d9f31373223750bfc5146850d5d17c9b6c1370",
+        "4ec66186618c8420eb7755c914bfa581354ba179",
+        "fcb2f4adbdc41ef43a1da5c2db55c1ba7c9429ca"
+      ]
+    },
+    {
+      "path": "intergrax/integrations/providers/message_bus/kafka/tenant_routing.py",
+      "status": "added",
+      "result": "98c7054c3000570aa597c9fb6ba2eb30a0c09890",
+      "mode": "100644",
+      "base_mode": "absent",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "New tenant-suffixed topic and consumer group naming.",
+      "ec_commits": [
+        "fcb2f4adbdc41ef43a1da5c2db55c1ba7c9429ca"
+      ]
+    },
+    {
+      "path": "intergrax/integrations/providers/message_bus/rabbitmq/bundle.py",
+      "status": "modified",
+      "result": "a3cae42094ced9cadef94d42003ca8b8b3bf439e",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "The transport builder requires tenant coverage.",
+      "ec_commits": [
+        "dacb889b345d2a654818b17cf26d2711f6b58876",
+        "947b70e615e41447210949bf89fb77aae7c4287b",
+        "4cfecd0d04286335df5b224433c0e62676bba5eb"
+      ]
+    },
+    {
+      "path": "intergrax/integrations/providers/message_bus/rabbitmq/opens.py",
+      "status": "modified",
+      "result": "89fd08326e3b8e7321b9a7b4a48e07fd7cb1f05c",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Opens the changed RabbitMQ transport.",
+      "ec_commits": [
+        "947b70e615e41447210949bf89fb77aae7c4287b",
+        "4cfecd0d04286335df5b224433c0e62676bba5eb"
+      ]
+    },
+    {
+      "path": "intergrax/integrations/providers/relational_store/postgresql/config.py",
+      "status": "modified",
+      "result": "924bd74a97100490323dfc96669e1572ae792cfa",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PERSISTENCE_PROVIDERS",
+      "class": "B",
+      "reason": "Adds an optional statement timeout.",
+      "ec_commits": [
+        "947b70e615e41447210949bf89fb77aae7c4287b"
+      ]
+    },
+    {
+      "path": "intergrax/integrations/providers/relational_store/postgresql/session.py",
+      "status": "modified",
+      "result": "e973cbc07786e3ee7c94d4ee6697417e68e14214",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PERSISTENCE_PROVIDERS",
+      "class": "B",
+      "reason": "Optional connection pool, keepalives, timeout and locked schema creation.",
+      "ec_commits": [
+        "947b70e615e41447210949bf89fb77aae7c4287b",
+        "678965f6b97cac41d0b2748b5db15e380ae60a1b",
+        "e07946b0d10634aa785bca687ca3641b5d3371c7",
+        "0027b77839fcf051aee4531b32bbd00f995716d7"
+      ]
+    },
+    {
+      "path": "intergrax/queueing/contracts/message_consumer.py",
+      "status": "modified",
+      "result": "1be16fdd458141967496670e4128010f58dee1d8",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Adds a settling consumer contract to the public queueing contracts.",
+      "ec_commits": [
+        "dacb889b345d2a654818b17cf26d2711f6b58876"
+      ]
+    },
+    {
+      "path": "intergrax/queueing/providers/broker_task_queue_base.py",
+      "status": "modified",
+      "result": "09bae68dcad927b50426c176099758cd3b77403f",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Adds close to the broker queue base.",
+      "ec_commits": [
+        "0fc32793eff17bd406e27915cc989766e22d1e87"
+      ]
+    },
+    {
+      "path": "intergrax/queueing/providers/broker_worker_base.py",
+      "status": "modified",
+      "result": "fbba7a9584c1647186340e6912cf892346d0ef30",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Shares the rule that separates handler faults from message faults.",
+      "ec_commits": [
+        "dacb889b345d2a654818b17cf26d2711f6b58876"
+      ]
+    },
+    {
+      "path": "intergrax/queueing/providers/document_store/colocated_worker.py",
+      "status": "modified",
+      "result": "25b37374c129c315e899fda3c61cf55069381e4f",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Passes the tenant to the colocated worker.",
+      "ec_commits": [
+        "59c9700b833ed6edf11c8748c7838237873f5765",
+        "c0974cee9580ca492a00534da2f9f546859cd30c"
+      ]
+    },
+    {
+      "path": "intergrax/queueing/providers/document_store/document_store_task_queue.py",
+      "status": "modified",
+      "result": "6a846b79e440d45eda84a0311ec147fbc7c91318",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Binds claim and recovery to the tenant and splits the delayed index layout.",
+      "ec_commits": [
+        "fcb2f4adbdc41ef43a1da5c2db55c1ba7c9429ca",
+        "fa1087beec4d9fc53c3cf33bf36ee1c9720795cf",
+        "be2022a332138d68574ad9734f28a06f1e9799f5",
+        "59c9700b833ed6edf11c8748c7838237873f5765",
+        "c0974cee9580ca492a00534da2f9f546859cd30c"
+      ]
+    },
+    {
+      "path": "intergrax/queueing/providers/kafka/confluent_kafka_message_producer.py",
+      "status": "modified",
+      "result": "14c21a825b7e2f50db80dcfcf24e8225956a706b",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Flushes pending messages.",
+      "ec_commits": [
+        "0fc32793eff17bd406e27915cc989766e22d1e87"
+      ]
+    },
+    {
+      "path": "intergrax/queueing/providers/kafka/confluent_kafka_topic.py",
+      "status": "added",
+      "result": "b5b43020e79f231b6437b32b82a1b9a458453eab",
+      "mode": "100644",
+      "base_mode": "absent",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "New topic creation used by tenant-suffixed topics.",
+      "ec_commits": [
+        "02d9f31373223750bfc5146850d5d17c9b6c1370",
+        "4ec66186618c8420eb7755c914bfa581354ba179"
+      ]
+    },
+    {
+      "path": "intergrax/queueing/providers/kafka/kafka_delivery.py",
+      "status": "modified",
+      "result": "25e0ae5c179d6ec9a2ddd50f4a2c1820d85e12c9",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Refuses a padded tenant id.",
+      "ec_commits": [
+        "947b70e615e41447210949bf89fb77aae7c4287b",
+        "02d9f31373223750bfc5146850d5d17c9b6c1370"
+      ]
+    },
+    {
+      "path": "intergrax/queueing/providers/kafka/kafka_task_queue.py",
+      "status": "modified",
+      "result": "9e8eb3a401e73b43d59085922876fe65e8a6d777",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Adds close and flush.",
+      "ec_commits": [
+        "0fc32793eff17bd406e27915cc989766e22d1e87"
+      ]
+    },
+    {
+      "path": "intergrax/queueing/providers/kafka/kafka_worker.py",
+      "status": "modified",
+      "result": "1ffaa103d13e4111212828c6f46d98c04ca21967",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Refuses records of tenants outside the worker coverage.",
+      "ec_commits": [
+        "dacb889b345d2a654818b17cf26d2711f6b58876",
+        "3650c5d35ce947b21997607ee804235c709f5c79",
+        "947b70e615e41447210949bf89fb77aae7c4287b",
+        "02d9f31373223750bfc5146850d5d17c9b6c1370",
+        "4ec66186618c8420eb7755c914bfa581354ba179",
+        "fcb2f4adbdc41ef43a1da5c2db55c1ba7c9429ca"
+      ]
+    },
+    {
+      "path": "intergrax/queueing/providers/rabbitmq/rabbitmq_channel.py",
+      "status": "added",
+      "result": "4bfcaf5d8894f5c69c0ea9ce52aaa4d0797e53a0",
+      "mode": "100644",
+      "base_mode": "absent",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "New channel implementation used by the changed settlement.",
+      "ec_commits": [
+        "4cfecd0d04286335df5b224433c0e62676bba5eb"
+      ]
+    },
+    {
+      "path": "intergrax/queueing/providers/rabbitmq/rabbitmq_message_consumer.py",
+      "status": "modified",
+      "result": "5a7b1e89a2f031fd858df30465a0dd63c60a9b69",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Implements settlement, poll timeout and reconnect.",
+      "ec_commits": [
+        "dacb889b345d2a654818b17cf26d2711f6b58876",
+        "3650c5d35ce947b21997607ee804235c709f5c79",
+        "4cfecd0d04286335df5b224433c0e62676bba5eb"
+      ]
+    },
+    {
+      "path": "intergrax/queueing/providers/rabbitmq/rabbitmq_message_producer.py",
+      "status": "modified",
+      "result": "5d73ab678167625f161198787c5d53bb2680b711",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Reconnects the producer.",
+      "ec_commits": [
+        "4cfecd0d04286335df5b224433c0e62676bba5eb"
+      ]
+    },
+    {
+      "path": "intergrax/queueing/providers/rabbitmq/rabbitmq_task_queue.py",
+      "status": "modified",
+      "result": "5738c1ba58c75b264d25045ce1920d5f74be2314",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Closes the producer it owns.",
+      "ec_commits": [
+        "4cfecd0d04286335df5b224433c0e62676bba5eb"
+      ]
+    },
+    {
+      "path": "intergrax/queueing/providers/rabbitmq/rabbitmq_worker.py",
+      "status": "modified",
+      "result": "117ecb1b232f32e301d9141bbdfcf22d2f5de945",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Acknowledges after settlement and bounds redelivery, which changes retry and recovery.",
+      "ec_commits": [
+        "dacb889b345d2a654818b17cf26d2711f6b58876",
+        "3650c5d35ce947b21997607ee804235c709f5c79",
+        "947b70e615e41447210949bf89fb77aae7c4287b"
+      ]
+    },
+    {
+      "path": "intergrax/queueing/providers/tenant_coverage.py",
+      "status": "added",
+      "result": "322e8252747cd0ca3e47b64f506b022a3a22c237",
+      "mode": "100644",
+      "base_mode": "absent",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "New type that states which tenants a worker may serve.",
+      "ec_commits": [
+        "3650c5d35ce947b21997607ee804235c709f5c79",
+        "947b70e615e41447210949bf89fb77aae7c4287b"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/agent_governance/audit.py",
+      "status": "modified",
+      "result": "62a3aeb8eee68a0d0c57b6422c9c27893f5efc7d",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "GOVERNANCE_BOUNDARY",
+      "class": "C",
+      "reason": "The in-memory governance audit sink is bounded and drops the oldest entries.",
+      "ec_commits": [
+        "1ceb19322dfa02e8f6b1b6ac22ee324d51de39a4"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/architecture/cost_quota.py",
+      "status": "modified",
+      "result": "1ce31dcaed12e5eb890b4ed352068ec1ec271811",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "The public quota model gains an optional scope kind used for tenant filtering.",
+      "ec_commits": [
+        "af3f1ae0d08dc9d59880bc7f724b561c1c697886",
+        "4ce53fc64b01ad1cc05a0db0f2002e3d058ee256"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/architecture/tenant_fairness_quota.py",
+      "status": "modified",
+      "result": "a67888ac5e2f6936765c0c8d74e99e3de1319a1a",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "Sets the quota scope kind that the tenant filter reads.",
+      "ec_commits": [
+        "4ce53fc64b01ad1cc05a0db0f2002e3d058ee256"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/long_running/checkpoint_resume_validation.py",
+      "status": "modified",
+      "result": "a1865bfa14d64186bee230c7c269f8455e28ea4f",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "HARDENING",
+      "class": "B",
+      "reason": "Redacts the snapshot error summary and handles a type error.",
+      "ec_commits": [
+        "4ce53fc64b01ad1cc05a0db0f2002e3d058ee256",
+        "47c7841f5dc50630ffdec4fc572177406e20cc69",
+        "c24f140c160a91f2c3a0035ac7a8667f5c5818eb",
+        "4a1bc1da47ae128f0bec918d10bf487809fb901e",
+        "d534ea06014c7fe5957a8d4ceeda61e497ae3687",
+        "1c8ad58d037db11b1c99a76f56a1275c7fce4b54"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/long_running/paused_row_isolation.py",
+      "status": "modified",
+      "result": "b727ac0469992fae29cb1847b7bc8f662a79cb40",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "HARDENING",
+      "class": "B",
+      "reason": "Removes the tenant id from a log line.",
+      "ec_commits": [
+        "0d44a9b34bd5b5686b982b1c6587e17ae6fcb3a9"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/long_running/persistence_contract.py",
+      "status": "modified",
+      "result": "f33bc344f74a9398d8b0e66486f910accb1553dc",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LONG_RUNNING",
+      "class": "C",
+      "reason": "The persistence reader contract gains a tenant filter.",
+      "ec_commits": [
+        "807539b774b4b6c79c31c241aae1d77048059183"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/long_running/postgresql_task_checkpoint_store.py",
+      "status": "modified",
+      "result": "fc08040ee0f78ebbc9a40512d24969a8825e71a7",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LONG_RUNNING",
+      "class": "C",
+      "reason": "Implements the tenant filters and creates the schema before use.",
+      "ec_commits": [
+        "e07946b0d10634aa785bca687ca3641b5d3371c7",
+        "4ce53fc64b01ad1cc05a0db0f2002e3d058ee256",
+        "807539b774b4b6c79c31c241aae1d77048059183",
+        "4f4247d8df26b6cb68982b713fc57b36a3e589e4"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/long_running/scheduled_resume.py",
+      "status": "modified",
+      "result": "339e26c4eab823d9d3b805c9eeb8271350106bae",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LONG_RUNNING",
+      "class": "C",
+      "reason": "The schedule contract gains a tenant parameter on list, claim and cancel.",
+      "ec_commits": [
+        "4ce53fc64b01ad1cc05a0db0f2002e3d058ee256",
+        "4f4247d8df26b6cb68982b713fc57b36a3e589e4"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/long_running/scheduler.py",
+      "status": "modified",
+      "result": "36e51f51df962804cae4c97405cc49e31d1a56ec",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LONG_RUNNING",
+      "class": "C",
+      "reason": "The scheduler refuses rows of a foreign host tenant.",
+      "ec_commits": [
+        "00349f4ae3edc0b8f4e5dc045f86f374e779814f",
+        "807539b774b4b6c79c31c241aae1d77048059183",
+        "4f4247d8df26b6cb68982b713fc57b36a3e589e4"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/long_running/store.py",
+      "status": "modified",
+      "result": "51f1486bd88a852336a8bf5c1e5542dfe91cc558",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LONG_RUNNING",
+      "class": "C",
+      "reason": "Implements the tenant filters and limits claim ledger expiry to its own key.",
+      "ec_commits": [
+        "4ce53fc64b01ad1cc05a0db0f2002e3d058ee256",
+        "807539b774b4b6c79c31c241aae1d77048059183",
+        "4f4247d8df26b6cb68982b713fc57b36a3e589e4"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/long_running/uncertain_reconciler.py",
+      "status": "modified",
+      "result": "eebf77a038c6110daebb8423c75abe23b994a865",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LONG_RUNNING",
+      "class": "C",
+      "reason": "The reconciliation source protocol gains a tenant and recovery is tenant bound.",
+      "ec_commits": [
+        "00349f4ae3edc0b8f4e5dc045f86f374e779814f",
+        "807539b774b4b6c79c31c241aae1d77048059183",
+        "4f4247d8df26b6cb68982b713fc57b36a3e589e4"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/long_running/wiring.py",
+      "status": "modified",
+      "result": "cd0f2fdfa443415fb12afa7bb6cdf2a299cb036f",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "LONG_RUNNING",
+      "class": "C",
+      "reason": "Recurrence and scheduler wiring refuse foreign-tenant rules.",
+      "ec_commits": [
+        "4ce53fc64b01ad1cc05a0db0f2002e3d058ee256",
+        "4f4247d8df26b6cb68982b713fc57b36a3e589e4"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/nexus/agents/acp_uaep_shim.py",
+      "status": "modified",
+      "result": "bd0bd3d89caeac58c515dbbf139177fd72212a99",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "IDENTITY",
+      "class": "C",
+      "reason": "Passes the canonical identity across the agent execution path.",
+      "ec_commits": [
+        "957008431cc3bd59a6c4e371d9f63e6c0808b6f8"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/nexus/agents/catalog_declarative_invoker.py",
+      "status": "modified",
+      "result": "e8de2d8791b973e474e6d01323bef6d57f24dbde",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "IDENTITY",
+      "class": "C",
+      "reason": "Binds the canonical identity into the declarative run binding.",
+      "ec_commits": [
+        "957008431cc3bd59a6c4e371d9f63e6c0808b6f8"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/nexus/agents/runtime_request_bridge.py",
+      "status": "modified",
+      "result": "ee5dc4522fe6ad4edb87599d00e9a9e69180cee0",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "IDENTITY",
+      "class": "C",
+      "reason": "Carries the canonical identity from the runtime request into the run request.",
+      "ec_commits": [
+        "957008431cc3bd59a6c4e371d9f63e6c0808b6f8"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/nexus/context/context_manager.py",
+      "status": "modified",
+      "result": "b57e934b024f6a06faabaec3b3965f16fc66f71e",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "GOVERNANCE_BOUNDARY",
+      "class": "C",
+      "reason": "A blocking context-build hook now stops graph context assembly.",
+      "ec_commits": [
+        "2b9088e2b6101a5723d1564778888bedaa722c4c",
+        "1eee6571bd051952372b316a5bd84d3f93f7a0c1",
+        "ff56e98fb30dbc7209654c7a1704db28ca4c6138"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/nexus/execution/graph_executor.py",
+      "status": "modified",
+      "result": "2c1e19c1bc753e5eaf74433df9ed9b4c7b4e6aed",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "GOVERNANCE_BOUNDARY",
+      "class": "C",
+      "reason": "A blocked hook now fails the graph node.",
+      "ec_commits": [
+        "1eee6571bd051952372b316a5bd84d3f93f7a0c1"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/nexus/tools/invoker.py",
+      "status": "modified",
+      "result": "71e2fa4db4f8504d040992bea13b4792fcf35157",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOL_EFFECT",
+      "class": "C",
+      "reason": "Changes when an idempotency claim is released and what effect certainty is reported.",
+      "ec_commits": [
+        "4ce53fc64b01ad1cc05a0db0f2002e3d058ee256",
+        "f284dc39c40fd3647c1ab663adb9cd9eaa72c877",
+        "4f4247d8df26b6cb68982b713fc57b36a3e589e4",
+        "cf36761df2c65d0f15cb383d009deebd69e78cdb",
+        "3d1ab6d167ac30824cdd92b074beeaedfa1717b4",
+        "a19fbfdce38c9353923eee6413c3adf60652bded",
+        "dde2caca0c9c6cd1c6ceaa142d4f9e5cfe93eb95",
+        "87e81e48a8b89baff0bfef76aa388dd72007585d",
+        "5c928aa23f90ae7fdb5649df16a9b84210777715",
+        "4a1bc1da47ae128f0bec918d10bf487809fb901e"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/nexus/tools/nexus_execution_bound_catalog_tool_invoker.py",
+      "status": "modified",
+      "result": "c6f6ad49cf085a51e31bf740274a79d0c1dc3646",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "IDENTITY",
+      "class": "C",
+      "reason": "Supplies the run identity to tool execution requests.",
+      "ec_commits": [
+        "6b3aeb71029b5fc7dfb4ff2bd7266267e6637ce5"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/nexus/uaep/uaep_executor.py",
+      "status": "modified",
+      "result": "ce6fac7fea4019c9cf6a1ba78dd0a56fcc5ae82d",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "GOVERNANCE_BOUNDARY",
+      "class": "C",
+      "reason": "The production executor refuses construction without context engine and model adapter.",
+      "ec_commits": [
+        "eca4b67c5b1d844a13fad857ae4cb4bcee364bfe",
+        "1eee6571bd051952372b316a5bd84d3f93f7a0c1",
+        "ff56e98fb30dbc7209654c7a1704db28ca4c6138"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/persistence/postgresql_opens.py",
+      "status": "modified",
+      "result": "f76fc54e7ccc29c52d6a2498407adc5219f03f98",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PERSISTENCE_PROVIDERS",
+      "class": "B",
+      "reason": "Ensures the schema before the decision checkpoint store is used.",
+      "ec_commits": [
+        "e07946b0d10634aa785bca687ca3641b5d3371c7"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/resilience/dependency_attempt_execution_boundary.py",
+      "status": "modified",
+      "result": "bb8b492e82699add152020f16e35966579bc74c8",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "HARDENING",
+      "class": "B",
+      "reason": "Fixes a leak of finished acquire futures.",
+      "ec_commits": [
+        "1ceb19322dfa02e8f6b1b6ac22ee324d51de39a4"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/security/defense_plugin.py",
+      "status": "modified",
+      "result": "60d80d039a3c5a7c5d799e1f10f40a590af4a82e",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "GOVERNANCE_BOUNDARY",
+      "class": "C",
+      "reason": "Applies the stricter tenant scope denial.",
+      "ec_commits": [
+        "ff56e98fb30dbc7209654c7a1704db28ca4c6138"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/security/tenant_scope.py",
+      "status": "modified",
+      "result": "1d38cf75d7513e208cedb8bd4a22a16f76ed8416",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "GOVERNANCE_BOUNDARY",
+      "class": "C",
+      "reason": "A tenant request on a tenant-less resource is now denied unless marked global.",
+      "ec_commits": [
+        "ff56e98fb30dbc7209654c7a1704db28ca4c6138"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/task/host_tenant_gate.py",
+      "status": "modified",
+      "result": "2ae4982c1801fa5eb8f96dca422f901c8a963619",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "HARDENING",
+      "class": "B",
+      "reason": "Adds a read-only host tenant property.",
+      "ec_commits": [
+        "f284dc39c40fd3647c1ab663adb9cd9eaa72c877"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/task/worker_bootstrap.py",
+      "status": "modified",
+      "result": "be446b64bf1f979c73e168056c0280a78c5b9bd3",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Production mode refuses an artifact store without a swept tenant list.",
+      "ec_commits": [
+        "dacb889b345d2a654818b17cf26d2711f6b58876",
+        "947b70e615e41447210949bf89fb77aae7c4287b",
+        "fa1087beec4d9fc53c3cf33bf36ee1c9720795cf"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/transport/bootstrap.py",
+      "status": "modified",
+      "result": "a746c528efe26f704b389495696d7d9c9783714e",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "The transport builder requires tenant coverage with no default, which is breaking.",
+      "ec_commits": [
+        "dacb889b345d2a654818b17cf26d2711f6b58876"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/vendor_knowledge/sync_runtime.py",
+      "status": "modified",
+      "result": "fa3e0d122ba09ceebac0a8b122dd55e7ddf6afd2",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Passes the tenant to the sync worker.",
+      "ec_commits": [
+        "c0974cee9580ca492a00534da2f9f546859cd30c"
+      ]
+    },
+    {
+      "path": "intergrax/runtime/wiring/agent_runtime_governance_factory.py",
+      "status": "modified",
+      "result": "4106ee73ee30b9cc1ee6e8d302889eee657f97f0",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "HARDENING",
+      "class": "B",
+      "reason": "Adds an optional audit sink parameter.",
+      "ec_commits": [
+        "1ceb19322dfa02e8f6b1b6ac22ee324d51de39a4"
+      ]
+    },
+    {
+      "path": "intergrax/scaffold/application_pyproject.py",
+      "status": "modified",
+      "result": "d887f3c7e0605912cc500aae4a25bd99e2f5d400",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Scaffold profiles declare the parsing extra.",
+      "ec_commits": [
+        "f6ab7100b2f625ac3052b7a12f379469868d6293"
+      ]
+    },
+    {
+      "path": "intergrax/scaffold/docker_templates.py",
+      "status": "modified",
+      "result": "277762b5af5bc7fba1485f3de710ecb61f1dd3a5",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Scaffold images install the system libraries the extra needs.",
+      "ec_commits": [
+        "f6ab7100b2f625ac3052b7a12f379469868d6293"
+      ]
+    },
+    {
+      "path": "intergrax/skills/providers/platform/manifests.py",
+      "status": "modified",
+      "result": "6e62b5c13e6f02101ad3eb2d594fad27a47c29b2",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "Platform skill version moves with the changed platform tool behaviour.",
+      "ec_commits": [
+        "4ce53fc64b01ad1cc05a0db0f2002e3d058ee256"
+      ]
+    },
+    {
+      "path": "intergrax/skills/providers/platform/platform.secret_admin/USAGE.md",
+      "status": "modified",
+      "result": "59424ebe30a1921c18aa1392dae59e8078fee396",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "Usage text of the changed platform skill.",
+      "ec_commits": [
+        "4ce53fc64b01ad1cc05a0db0f2002e3d058ee256"
+      ]
+    },
+    {
+      "path": "intergrax/skills/providers/platform/platform.secrets_flags/USAGE.md",
+      "status": "modified",
+      "result": "dca899f80b7954c6b0077cc713ac64058beb9c39",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "Usage text of the changed platform skill.",
+      "ec_commits": [
+        "4ce53fc64b01ad1cc05a0db0f2002e3d058ee256"
+      ]
+    },
+    {
+      "path": "intergrax/skills/registry/factory.py",
+      "status": "modified",
+      "result": "257ea2ecb755215150dca5399c3c8d823e6593d2",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "SKILL_REGISTRY",
+      "class": "C",
+      "reason": "A bundle that removes skills is refused and the registry restored, which changes the plugin framework.",
+      "ec_commits": [
+        "af3f1ae0d08dc9d59880bc7f724b561c1c697886",
+        "4ce53fc64b01ad1cc05a0db0f2002e3d058ee256"
+      ]
+    },
+    {
+      "path": "intergrax/tools/core/run_tenant_handler.py",
+      "status": "modified",
+      "result": "1457e54f0be5793ea7c251e4dd1b45a9c01983b4",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "IDENTITY",
+      "class": "C",
+      "reason": "Refuses a tool call whose run identity conflicts with the run tenant.",
+      "ec_commits": [
+        "3d1ab6d167ac30824cdd92b074beeaedfa1717b4"
+      ]
+    },
+    {
+      "path": "intergrax/tools/execution_models.py",
+      "status": "modified",
+      "result": "c523ca7d755dd3388a6b4612b3f32fd755f9c487",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "IDENTITY",
+      "class": "C",
+      "reason": "The public tool execution request gains a run identity field.",
+      "ec_commits": [
+        "3d1ab6d167ac30824cdd92b074beeaedfa1717b4"
+      ]
+    },
+    {
+      "path": "intergrax/tools/providers/cost/handlers.py",
+      "status": "modified",
+      "result": "22409aac062a0d75803bf7961a09c780e89cb5f2",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "Cost tools are bound to the run tenant.",
+      "ec_commits": [
+        "3d1ab6d167ac30824cdd92b074beeaedfa1717b4",
+        "76c5b8fffaf45fc43aecda4d9f0278a32f424fa8"
+      ]
+    },
+    {
+      "path": "intergrax/tools/providers/cost/service.py",
+      "status": "modified",
+      "result": "243a9961ffe883e28eb0821f8320f5b77d5a0601",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "Quota reads are filtered by scope kind, so a tenant no longer sees other scopes.",
+      "ec_commits": [
+        "4ce53fc64b01ad1cc05a0db0f2002e3d058ee256",
+        "3946f35c8668651ddd3001c0856ddcd81f89085c",
+        "3d1ab6d167ac30824cdd92b074beeaedfa1717b4"
+      ]
+    },
+    {
+      "path": "intergrax/tools/providers/hitl/contracts.py",
+      "status": "modified",
+      "result": "84e06b48542d57ef54a7f48a6ad9baecaceea177",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "The public approval output gains the approver authentication mode.",
+      "ec_commits": [
+        "76c5b8fffaf45fc43aecda4d9f0278a32f424fa8"
+      ]
+    },
+    {
+      "path": "intergrax/tools/providers/hitl/handlers.py",
+      "status": "modified",
+      "result": "0b3a2968cd56290a29c98543ceb0974e915d9f29",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "Approval requires a trusted human identity bound to the run tenant.",
+      "ec_commits": [
+        "76c5b8fffaf45fc43aecda4d9f0278a32f424fa8"
+      ]
+    },
+    {
+      "path": "intergrax/tools/providers/hitl/service.py",
+      "status": "modified",
+      "result": "0a1971da63fe9ef15dcc612d9682118f70e4aa3c",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "Approval records the identity origin and refuses calls accepted before.",
+      "ec_commits": [
+        "3d1ab6d167ac30824cdd92b074beeaedfa1717b4",
+        "76c5b8fffaf45fc43aecda4d9f0278a32f424fa8"
+      ]
+    },
+    {
+      "path": "intergrax/tools/providers/memory/handlers.py",
+      "status": "modified",
+      "result": "6099ee461f3443338bb3cfec742f5745e40a6015",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "Semantic search is bound to the run tenant and identity.",
+      "ec_commits": [
+        "3d1ab6d167ac30824cdd92b074beeaedfa1717b4"
+      ]
+    },
+    {
+      "path": "intergrax/tools/providers/memory/service.py",
+      "status": "modified",
+      "result": "fb7368f6b63c8c6ab10342f889c62b93d2db69dd",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "Semantic search is bound to the run tenant and identity.",
+      "ec_commits": [
+        "3d1ab6d167ac30824cdd92b074beeaedfa1717b4",
+        "76c5b8fffaf45fc43aecda4d9f0278a32f424fa8"
+      ]
+    },
+    {
+      "path": "intergrax/tools/providers/platform/handlers.py",
+      "status": "modified",
+      "result": "18af6250949f0ae367e5f0a02d5905176886fd84",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "Feature flag tools are bound to the run tenant.",
+      "ec_commits": [
+        "76c5b8fffaf45fc43aecda4d9f0278a32f424fa8"
+      ]
+    },
+    {
+      "path": "intergrax/tools/providers/platform/service.py",
+      "status": "modified",
+      "result": "4ebfb59b4bd798d2d7e8a804a1d53c5bef7a2705",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "A user id that differs from the run identity is now refused.",
+      "ec_commits": [
+        "957008431cc3bd59a6c4e371d9f63e6c0808b6f8",
+        "3d1ab6d167ac30824cdd92b074beeaedfa1717b4"
+      ]
+    },
+    {
+      "path": "intergrax/tools/providers/records/handlers.py",
+      "status": "modified",
+      "result": "7d76c3f398f94aeb6795e3b863174ac91b9218c4",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "Record tools without a run tenant are now refused.",
+      "ec_commits": [
+        "f284dc39c40fd3647c1ab663adb9cd9eaa72c877",
+        "cf36761df2c65d0f15cb383d009deebd69e78cdb",
+        "76c5b8fffaf45fc43aecda4d9f0278a32f424fa8"
+      ]
+    },
+    {
+      "path": "intergrax/tools/providers/records/service.py",
+      "status": "modified",
+      "result": "c57e14f2d384220ed9267b7cb15f99db4c9b5034",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "The unscoped legacy partition is removed, which is a breaking behaviour change.",
+      "ec_commits": [
+        "76c5b8fffaf45fc43aecda4d9f0278a32f424fa8"
+      ]
+    },
+    {
+      "path": "intergrax/tools/registry/tenant_binding.py",
+      "status": "modified",
+      "result": "9d1e2c253dc91691bb2637d93ffef7d9f119a6bd",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "IDENTITY",
+      "class": "C",
+      "reason": "Adds the run-bound tenant and trusted request identity rules used by tools.",
+      "ec_commits": [
+        "3d1ab6d167ac30824cdd92b074beeaedfa1717b4",
+        "76c5b8fffaf45fc43aecda4d9f0278a32f424fa8"
+      ]
+    },
+    {
+      "path": "intergrax/tools/registry/wiring.py",
+      "status": "modified",
+      "result": "1500518da7955eaf82e71457ae851c3f8167cf55",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "IDENTITY",
+      "class": "C",
+      "reason": "The public tool wiring context gains a run identity field.",
+      "ec_commits": [
+        "3d1ab6d167ac30824cdd92b074beeaedfa1717b4"
+      ]
+    },
+    {
+      "path": "pyproject.toml",
+      "status": "modified",
+      "result": "709d007fd05ef68b84c3d88e06266534afd3219c",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Adds two optional extras.",
+      "ec_commits": [
+        "7ce2f8f84ca1f7f34a9feaff3cb0abea832173ef"
+      ]
+    },
+    {
+      "path": "scripts/docs/generate_sk_exp2_usage.py",
+      "status": "modified",
+      "result": "37202195371fad1ec31c18bffd1448f2bcc50a57",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOLING",
+      "class": "A",
+      "reason": "Documentation generator follows the changed usage text.",
+      "ec_commits": [
+        "c6282fa34065cfa980673ac2313b163e8a4c2064"
+      ]
+    },
+    {
+      "path": "scripts/docs/generate_sk_exp4_usage.py",
+      "status": "modified",
+      "result": "b2feef3080e8113c76ba1f6177b580e76754b4f5",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOLING",
+      "class": "A",
+      "reason": "Documentation generator follows the changed usage text.",
+      "ec_commits": [
+        "c6282fa34065cfa980673ac2313b163e8a4c2064"
+      ]
+    },
+    {
+      "path": "scripts/proof/dg001b_r5_bootstrap_failure_qualification.py",
+      "status": "modified",
+      "result": "fe8f90093a43ed123055be745d41d50f2b65ac99",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOLING",
+      "class": "A",
+      "reason": "Proof script no longer writes secrets to disk.",
+      "ec_commits": [
+        "4a1bc1da47ae128f0bec918d10bf487809fb901e",
+        "23cd91addca85fc45ac05dbe2a2ee557ca1d7449"
+      ]
+    },
+    {
+      "path": "scripts/proof/dg001b_r5_qualification_contracts.py",
+      "status": "modified",
+      "result": "41573ab229c46fe8ab43924eb5ca0dc7949c282b",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOLING",
+      "class": "A",
+      "reason": "Proof script contract for the redacted output.",
+      "ec_commits": [
+        "947b70e615e41447210949bf89fb77aae7c4287b"
+      ]
+    },
+    {
+      "path": "scripts/proof/dg001b_r5_qualification_support.py",
+      "status": "modified",
+      "result": "9589c60595f3fc2a9feb14cfdf5949ad08fea2ce",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOLING",
+      "class": "A",
+      "reason": "Proof script redacts secrets.",
+      "ec_commits": [
+        "4a1bc1da47ae128f0bec918d10bf487809fb901e",
+        "d534ea06014c7fe5957a8d4ceeda61e497ae3687",
+        "23cd91addca85fc45ac05dbe2a2ee557ca1d7449",
+        "ea7018d1f7a586ab8e1c1a7a848442e850ad737d"
+      ]
+    },
+    {
+      "path": "scripts/proof/dg001d_r4_qualification_support.py",
+      "status": "modified",
+      "result": "c5935926b695c61c26a3996a30c2f279287bdeb4",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOLING",
+      "class": "A",
+      "reason": "Proof script redacts secrets.",
+      "ec_commits": [
+        "d534ea06014c7fe5957a8d4ceeda61e497ae3687",
+        "23cd91addca85fc45ac05dbe2a2ee557ca1d7449",
+        "ea7018d1f7a586ab8e1c1a7a848442e850ad737d"
+      ]
+    },
+    {
+      "path": "scripts/proof/dg001d_r4_supervisor_failure_qualification.py",
+      "status": "modified",
+      "result": "0e5586ece9ec181b78ca2eeda5202730b66ce094",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOLING",
+      "class": "A",
+      "reason": "Proof script redacts secrets.",
+      "ec_commits": [
+        "4a1bc1da47ae128f0bec918d10bf487809fb901e",
+        "23cd91addca85fc45ac05dbe2a2ee557ca1d7449"
+      ]
+    },
+    {
+      "path": "scripts/proof/intergrax_proof_reachability.py",
+      "status": "modified",
+      "result": "ce86f935edce25fd2c1b7a18d2d3b126cb486d33",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOLING",
+      "class": "A",
+      "reason": "Proof script redacts secrets.",
+      "ec_commits": [
+        "b6a3f7f34683da68b65d19293b1b3e3b65d87bb6",
+        "d534ea06014c7fe5957a8d4ceeda61e497ae3687",
+        "1c8ad58d037db11b1c99a76f56a1275c7fce4b54"
+      ]
+    },
+    {
+      "path": "scripts/qualification/ent_audit_x_formal_closure_preflight.py",
+      "status": "modified",
+      "result": "031e0fddb884d524cf9f7c7dc278c0a2c95fc39e",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOLING",
+      "class": "A",
+      "reason": "Qualification tooling change, no runtime surface.",
+      "ec_commits": [
+        "4a1bc1da47ae128f0bec918d10bf487809fb901e"
+      ]
+    },
+    {
+      "path": "scripts/qualification/generate_roadmap_replay_x_matrices.py",
+      "status": "modified",
+      "result": "eef122ef453314ddbdef0decd53e360b49fa173a",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOLING",
+      "class": "A",
+      "reason": "Qualification tooling change, no runtime surface.",
+      "ec_commits": [
+        "4a1bc1da47ae128f0bec918d10bf487809fb901e"
+      ]
+    },
+    {
+      "path": "scripts/qualification/pdc_x_requirements.py",
+      "status": "modified",
+      "result": "05cb1a7a60ffa74d98ea48ff3ea8103199f09d66",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "TOOLING",
+      "class": "A",
+      "reason": "Qualification tooling change, no runtime surface.",
+      "ec_commits": [
+        "8c9cbd383e8114c00d6def3bd4ee22a735cd3c55"
+      ]
+    },
+    {
+      "path": "uv.lock",
+      "status": "modified",
+      "result": "498ef89acab22de1be5691d4ceaa037ab80b71e4",
+      "mode": "100644",
+      "base_mode": "100644",
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Records the two added extras and the application extras.",
+      "ec_commits": [
+        "7ce2f8f84ca1f7f34a9feaff3cb0abea832173ef",
+        "c0974cee9580ca492a00534da2f9f546859cd30c",
+        "00a005f8990da328ec7aaa817e7944a0e121dc92",
+        "aa0cb9d9d6c50b7fafbd85d9d282163b05f5600a",
+        "203db66b3fa55e9a227d6b8ad414e4ea7eed3b8d"
+      ]
+    }
+  ]
+}
