@@ -1,0 +1,260 @@
+{
+  "$defs": {
+    "CurrencyTotal": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Amount",
+          "type": "string"
+        },
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        },
+        "lines": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Lines",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "currency",
+        "amount",
+        "lines"
+      ],
+      "title": "CurrencyTotal",
+      "type": "object"
+    },
+    "ReportedFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence": {
+          "enum": [
+            "LOW",
+            "MEDIUM",
+            "HIGH"
+          ],
+          "title": "Confidence",
+          "type": "string"
+        },
+        "finding_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Finding Digest",
+          "type": "string"
+        },
+        "finding_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Finding Id",
+          "type": "string"
+        },
+        "owner": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Owner",
+          "type": "string"
+        },
+        "standing": {
+          "enum": [
+            "FACT",
+            "HYPOTHESIS"
+          ],
+          "title": "Standing",
+          "type": "string"
+        },
+        "statement": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Statement",
+          "type": "string"
+        }
+      },
+      "required": [
+        "finding_id",
+        "finding_digest",
+        "standing",
+        "statement",
+        "confidence",
+        "owner"
+      ],
+      "title": "ReportedFinding",
+      "type": "object"
+    },
+    "ReportedLine": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "pattern": "^(0|[1-9][0-9]{0,29})(\\.[0-9]{1,20})?$",
+          "title": "Amount",
+          "type": "string"
+        },
+        "counted": {
+          "title": "Counted",
+          "type": "boolean"
+        },
+        "counted_in": {
+          "maxLength": 520,
+          "minLength": 1,
+          "title": "Counted In",
+          "type": "string"
+        },
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        },
+        "finding_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Finding Id",
+          "type": "string"
+        },
+        "line_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Line Id",
+          "type": "string"
+        },
+        "records": {
+          "items": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Records",
+          "type": "array"
+        }
+      },
+      "required": [
+        "finding_id",
+        "line_id",
+        "currency",
+        "amount",
+        "records",
+        "counted",
+        "counted_in"
+      ],
+      "title": "ReportedLine",
+      "type": "object"
+    }
+  },
+  "$id": "sfx.diagnostic_findings_report.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The findings of one diagnostic run with the totals that may be shown.",
+  "properties": {
+    "canonical_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Canonical Digest",
+      "type": "string"
+    },
+    "environment_class": {
+      "enum": [
+        "LAB",
+        "CUSTOMER_SANDBOX",
+        "SHADOW"
+      ],
+      "title": "Environment Class",
+      "type": "string"
+    },
+    "evidence_refs": {
+      "items": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Evidence Refs",
+      "type": "array"
+    },
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/ReportedFinding"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "lines": {
+      "items": {
+        "$ref": "#/$defs/ReportedLine"
+      },
+      "title": "Lines",
+      "type": "array"
+    },
+    "proof_level": {
+      "const": "TECHNICAL",
+      "title": "Proof Level",
+      "type": "string"
+    },
+    "run_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "scenario_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Scenario Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "sfx.diagnostic_findings_report.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "statement": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Statement",
+      "type": "string"
+    },
+    "tenant_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "totals": {
+      "items": {
+        "$ref": "#/$defs/CurrencyTotal"
+      },
+      "title": "Totals",
+      "type": "array"
+    },
+    "workspace_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Workspace Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "canonical_digest",
+    "schema_version",
+    "tenant_id",
+    "workspace_id",
+    "scenario_id",
+    "run_id",
+    "environment_class",
+    "proof_level",
+    "evidence_refs",
+    "findings",
+    "lines",
+    "totals",
+    "statement"
+  ],
+  "title": "DiagnosticFindingsReport",
+  "type": "object"
+}
