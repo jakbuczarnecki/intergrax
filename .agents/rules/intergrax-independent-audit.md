@@ -1,6 +1,6 @@
 ---
 trigger: model_decision
-description: Independent G6 audit and IIAC certification boundary — implementer, tester, and reviewer sessions must never declare G6/IIAC PASS; separate conversation required.
+description: Independent G6 audit and IIAC certification boundary - implementer, tester, and reviewer sessions must never declare G6/IIAC PASS; separate conversation required.
 ---
 
 # Independent Audit (G6) and IIAC (Antigravity adapter)

@@ -1,8 +1,8 @@
-# MCP-SERVER-X P6 — Master closeout plan (recovery, ACT-N11 activation, formal scoped closure)
+# MCP-SERVER-X P6 - Master closeout plan (recovery, ACT-N11 activation, formal scoped closure)
 
 **Ticket:** `T-IGX-035-G` · **Stage:** MCP-SERVER-X / P6 · **Policy:** `IIAC-2026-11-05.1`
 **Plan date:** 2026-11-11 · **Mode:** PLAN (nothing executed, signed, merged or activated)
-**Target:** `P6 PARTIAL_EXACT_BLOCKERS → P6 CLOSED — INDEPENDENTLY ACCEPTED (SCOPED) — PUBLISHED → P7 READY`
+**Target:** `P6 PARTIAL_EXACT_BLOCKERS → P6 CLOSED - INDEPENDENTLY ACCEPTED (SCOPED) - PUBLISHED → P7 READY`
 
 ## Context
 
@@ -40,18 +40,18 @@ make the record valid, get CI green without bypassing anything, close P6 (scoped
 | `verify_iiac_role_separation.py <P6 manifest> --strict-product-diff` | PASS | run @ `4015878a2` |
 | `verify_iiac_policy_activation --require-in-force` | FAIL (3 × ACT-N11 product path) | run @ `4015878a2` |
 | Active record | `IN_FORCE`, `audit_execution_sha=evidence_publication_sha=8fff85e3b`, `effective_from_sha=ce4b9f5ce`, OD `IIAC-OD-MCP-ACT-N11-2026-11-11` | `IIAC_POLICY_ACTIVATION_RECORD.json` |
-| `development` ruleset | rules: `deletion`, `non_fast_forward` only — **no required status checks**, no bypass actors | `gh api …/rulesets/26771061` |
+| `development` ruleset | rules: `deletion`, `non_fast_forward` only - **no required status checks**, no bypass actors | `gh api …/rulesets/26771061` |
 | Ticket lifecycle | `quality_gate`; checkpoint says closed BLOCKED | `T-IGX-035-G.md` |
 | Working tree | clean except untracked `agent-env/plans/pasted-content-id-6543-…md` (must NOT be committed) | `git status` |
 
 ### A.2 Authority precedence (as documented; nothing new invented)
 
-1. **Mechanical gate code** — `scripts/governance/iiac_activation_gate.py` (+ `verify_iiac_*`) is the fail-closed authority for IN_FORCE.
-2. **IIAC protocol** — `INTEGRAX_INTERNAL_INDEPENDENT_AGENT_CERTIFICATION_PROTOCOL.md` §Policy activation (items 1–5: PASS manifest, OD file `IIAC_OD_ACTIVATION_*.md` with exact fields/line, two-phase SHA publication, `--require-in-force` exit 0) and `IIAC_CERTIFICATION_AGENT_PUBLICATION_CONTRACT.md` (certifier activates only with exit 0 + PASS manifest + authorized OD; EBH-7 closure-commit rule).
-3. **IIAC Amendment 01** — the operator may sign personally **or** commission a new dedicated non-implementing signing session (R-1..R-6; S-2 plain form only if the commission names it).
-4. **Enterprise authorities** — roadmap §MCP-SERVER-X rows (494, 2071), freeze checklist (no FRZ change in P6), ECAP.
-5. **MCP SSOT** — `PLAN_T-IGX-035-A.md` (digest `5dd3c72e…`), ticket, INDEX/WBS/SHA ladder/matrix/gap register, ODs.
-6. **Precedent** — P4 recovery PR #455 (evidence `8fff85e3b` → pin `816ad8613` → certifier `6b15e4398` → phase-1 `ce4b9f5ce` → phase-2 `f2ad8ea0b` → OD literal fix `485d0b06f` → merge commit `48181df7f`, green) and P5 closeout (#457 G6 closeout, #458 ODs, all four ODs signed together).
+1. **Mechanical gate code** - `scripts/governance/iiac_activation_gate.py` (+ `verify_iiac_*`) is the fail-closed authority for IN_FORCE.
+2. **IIAC protocol** - `INTEGRAX_INTERNAL_INDEPENDENT_AGENT_CERTIFICATION_PROTOCOL.md` §Policy activation (items 1–5: PASS manifest, OD file `IIAC_OD_ACTIVATION_*.md` with exact fields/line, two-phase SHA publication, `--require-in-force` exit 0) and `IIAC_CERTIFICATION_AGENT_PUBLICATION_CONTRACT.md` (certifier activates only with exit 0 + PASS manifest + authorized OD; EBH-7 closure-commit rule).
+3. **IIAC Amendment 01** - the operator may sign personally **or** commission a new dedicated non-implementing signing session (R-1..R-6; S-2 plain form only if the commission names it).
+4. **Enterprise authorities** - roadmap §MCP-SERVER-X rows (494, 2071), freeze checklist (no FRZ change in P6), ECAP.
+5. **MCP SSOT** - `PLAN_T-IGX-035-A.md` (digest `5dd3c72e…`), ticket, INDEX/WBS/SHA ladder/matrix/gap register, ODs.
+6. **Precedent** - P4 recovery PR #455 (evidence `8fff85e3b` → pin `816ad8613` → certifier `6b15e4398` → phase-1 `ce4b9f5ce` → phase-2 `f2ad8ea0b` → OD literal fix `485d0b06f` → merge commit `48181df7f`, green) and P5 closeout (#457 G6 closeout, #458 ODs, all four ODs signed together).
 
 Naming: the only policy record is **`IIAC_POLICY_ACTIVATION_RECORD.json`** (owner: IIAC policy / certification-governance agent). "IIIC" in P6 file names is a stage label for the independent MCP audit; any `IIIC_POLICY_ACTIVATION_RECORD.json` reference is a naming error (no such file exists).
 
@@ -72,7 +72,7 @@ Naming: the only policy record is **`IIAC_POLICY_ACTIVATION_RECORD.json`** (owne
 | PF-11 | MINOR | Roadmap row 2071 still shows the P5 state; row 494 says "Engine not started until OD-MCP-01..07" (stale). | 2071 updated in W6; 494 → residual for P8 roadmap close. |
 | PF-12 | RISK | Squash/rebase merge of #460 would orphan `2d3eceb6c`/phase-1 SHAs from `development` ancestry. | Merge-commit method is mandatory (P4 #455 precedent). |
 
-Historical findings preserved verbatim, never waived or back-dated: **F-MCP-P6-GOV-001** (CRITICAL — #459 merged before G6 publication, ACT-N11 rebind and green `governance-fast`), **F-MCP-P6-GOV-002** (HIGH — ticket stale at merge), **F-MCP-P5-MEM-001 / LIM-RESEARCH-STRICT-FACTORY-MEMORY** (LOW, cross-stage PROD-Q, OPEN non-blocking).
+Historical findings preserved verbatim, never waived or back-dated: **F-MCP-P6-GOV-001** (CRITICAL - #459 merged before G6 publication, ACT-N11 rebind and green `governance-fast`), **F-MCP-P6-GOV-002** (HIGH - ticket stale at merge), **F-MCP-P5-MEM-001 / LIM-RESEARCH-STRICT-FACTORY-MEMORY** (LOW, cross-stage PROD-Q, OPEN non-blocking).
 
 ---
 
@@ -83,13 +83,13 @@ Class keys: **MB** mandatory blocker · **OD** operator decision · **NR** non-b
 
 | ID | Source | Current status | Required action | Owner | Dep. | Evidence | Acceptance gate | Class |
 |---|---|---|---|---|---|---|---|---|
-| OBL-01 | A.1 | baseline verified at plan time | re-verify at execution start | ORCH | — | W0 log | all W0 checks hold | MB |
+| OBL-01 | A.1 | baseline verified at plan time | re-verify at execution start | ORCH | - | W0 log | all W0 checks hold | MB |
 | OBL-02 | PF-01 | OD non-compliant | publish gate-compliant unsigned `IIAC_OD_ACTIVATION_MCP_ACT_N11_P6_<date>.md`; mark IIIC_ draft SUPERSEDED | ORCH | 01 | file @ C_W1 | W2 dry-run: only operator-pending errors | MB |
 | OBL-03 | Protocol §PA-3 | unsigned | sign activation OD (exact line + `Decision status: AUTHORIZED`) | OP | 02, 07 | signed OD | regex + text checks pass | OD |
 | OBL-04 | PF-03 | missing | activation-binding manifest P6 | CERT | 03 | manifest @ C_P1 | `verify_iiac_audit_manifest` PASS | MB |
 | OBL-05 | PF-02 | missing | IIAC activation handoff P6 (policy version, impl/auditor/certifier ids, 17-path erratum) | CERT | 03 | handoff @ C_P1 | gate ACT-N14/N16/N17 clean | MB |
 | OBL-06 | Protocol §PA-4 | record @ P4 pin | phase-1 record (`effective_from_sha=""`) | CERT | 04, 05 | C_P1 | local gate: only the 4 expected phase-1 errors | MB |
-| OBL-07 | Protocol §PA-4/5 | — | phase-2 (`effective_from_sha=policy_activation_sha=C_P1`) | CERT | 06 | C_P2 | `--require-in-force` exit 0 | MB |
+| OBL-07 | Protocol §PA-4/5 | - | phase-2 (`effective_from_sha=policy_activation_sha=C_P1`) | CERT | 06 | C_P2 | `--require-in-force` exit 0 | MB |
 | OBL-08 | PF-05 | attestation-only | certifier re-validation at final bytes (logs with command + SHA header) | CERT | 03 | `certifier_activation_*.log` @ C_P1 | all validators exit 0 | MB |
 | OBL-09 | §8 | governance-fast red | full required-check matrix green on #460 head C_P2 | CERT/ORCH | 07 | gh checks | C.4 matrix | MB |
 | OBL-10 | PF-12 | open PR | merge #460 with **merge commit** | OP | 09 | M_460 | first-parent on development | MB |
@@ -106,15 +106,15 @@ Class keys: **MB** mandatory blocker · **OD** operator decision · **NR** non-b
 | OBL-21 | roadmap 2071 | P5 state | P6 CLOSED (scoped) + findings; stage IN PROGRESS; Next P7 | ORCH | 15 | roadmap diff | no FRZ / stage-close change | MB |
 | OBL-22 | terminal dossier | "NOT CLOSED" | final P6 terminal dossier (SHA table, gates, findings, ODs, residuals) | ORCH | 15 | dossier | matches ladder | MB |
 | OBL-23 | P7 handoff | draft | complete (§G); READY effective after W7 | ORCH | 15 | handoff | §G checklist | MB |
-| OBL-24 | §9.11 | — | independent terminal verification of remote `development` @ M_CL | TV | closure merge | report | §F all PASS | MB |
-| OBL-25 | — | — | publish terminal report + `P6_TERMINAL_CLOSURE_SHA`/`FINAL_REMOTE_HEAD` | TV + ORCH | 24 | M_TV | CI green, merged | MB |
-| OBL-26 | F-MCP-P6-GOV-001 | recorded | keep in G6 dossier, IIIC manifest, terminal dossier, roadmap, closure record | ORCH | — | grep | present at M_TV | HF |
-| OBL-27 | F-MCP-P6-GOV-002 | recorded | same | ORCH | — | grep | present | HF |
-| OBL-28 | PF-07 | open | cross-ref OPEN-BP-01 in GOV-01 + terminal dossier; branch protection is an operator choice outside P6 (`scripts/dev/apply_github_branch_protection.ps1`) | ORCH | — | text | visible | NR |
-| OBL-29 | PF-04/06 | doc discrepancies | erratum in IIAC OD + activation handoff + terminal dossier; auditor files untouched | ORCH/CERT | — | text | visible | NR |
-| OBL-30 | LIM-RESEARCH-STRICT-FACTORY-MEMORY | OPEN | carry unchanged into P7 handoff (MemoryProvider residual = PROD-Q dependency) | ORCH | — | handoff | unchanged | NR |
-| OBL-31 | PF-11 row 494 | stale | log as residual for P8 roadmap close | ORCH | — | gap/terminal dossier | listed | NR |
-| OBL-32 | plan §P7 | — | MCP-ACC-01..20 exact-SHA package, L1/L2/L3, EVOL/ENT delta, clean checkout, independent P8 audit | — | P6 closed | — | not in P6 | P7/P8 |
+| OBL-24 | §9.11 | - | independent terminal verification of remote `development` @ M_CL | TV | closure merge | report | §F all PASS | MB |
+| OBL-25 | - | - | publish terminal report + `P6_TERMINAL_CLOSURE_SHA`/`FINAL_REMOTE_HEAD` | TV + ORCH | 24 | M_TV | CI green, merged | MB |
+| OBL-26 | F-MCP-P6-GOV-001 | recorded | keep in G6 dossier, IIIC manifest, terminal dossier, roadmap, closure record | ORCH | - | grep | present at M_TV | HF |
+| OBL-27 | F-MCP-P6-GOV-002 | recorded | same | ORCH | - | grep | present | HF |
+| OBL-28 | PF-07 | open | cross-ref OPEN-BP-01 in GOV-01 + terminal dossier; branch protection is an operator choice outside P6 (`scripts/dev/apply_github_branch_protection.ps1`) | ORCH | - | text | visible | NR |
+| OBL-29 | PF-04/06 | doc discrepancies | erratum in IIAC OD + activation handoff + terminal dossier; auditor files untouched | ORCH/CERT | - | text | visible | NR |
+| OBL-30 | LIM-RESEARCH-STRICT-FACTORY-MEMORY | OPEN | carry unchanged into P7 handoff (MemoryProvider residual = PROD-Q dependency) | ORCH | - | handoff | unchanged | NR |
+| OBL-31 | PF-11 row 494 | stale | log as residual for P8 roadmap close | ORCH | - | gap/terminal dossier | listed | NR |
+| OBL-32 | plan §P7 | - | MCP-ACC-01..20 exact-SHA package, L1/L2/L3, EVOL/ENT delta, clean checkout, independent P8 audit | - | P6 closed | - | not in P6 | P7/P8 |
 
 Zero unclassified mandatory obligations: every MB/OD row has an owner, action and gate.
 
@@ -122,7 +122,7 @@ Zero unclassified mandatory obligations: every MB/OD row has an owner, action an
 
 ## C. RECOMMENDED GOVERNANCE RECOVERY PATH
 
-**Chosen mechanism:** the canonical **two-phase activation inside the same evidence PR (#460)** — exactly the P4 PR #455 pattern. The evidence PR is *not* merged red. It becomes green only once the signed OD, the activation-binding manifest, the IIAC handoff and the two-phase record are on its head. No waiver, no override, no `--evidence-root` on the canonical record, no change to gate code.
+**Chosen mechanism:** the canonical **two-phase activation inside the same evidence PR (#460)** - exactly the P4 PR #455 pattern. The evidence PR is *not* merged red. It becomes green only once the signed OD, the activation-binding manifest, the IIAC handoff and the two-phase record are on its head. No waiver, no override, no `--evidence-root` on the canonical record, no change to gate code.
 
 ### C.1 Why this is the only compliant path
 - The gate checks `product_paths_changed_between(audit_execution_sha, HEAD)`. The only way to clear it without touching product code is to rebind `audit_execution_sha` to a commit that already contains all P6 product paths and has independent evidence → `2d3eceb6c` (evidence publication; product Δ after it = `[]`).
@@ -171,7 +171,7 @@ OD text must not contain `EVOL-X|ENT-AUDIT-X|ARCH-FREEZE` within 80 characters o
 | ent-audit-fast | ENT-AUDIT-X | yes | SUCCESS | |
 | ent-audit-pr-gate | ENT-AUDIT-X | yes (PR) | SUCCESS | |
 | governance-policy-pin | Regression gate | advisory (`continue-on-error: true`) | SUCCESS expected; a failure is recorded, not ignored silently | |
-| ci-enterprise, platform-plugin-windows-e2e, gate-*, diag-*, durable-diagnostics-*, diagnostics-full-qualification, ebh7-p03-l3-qualification, evol-x-p3-l3-qualification | Regression gate | conditional (dispatch / path) | SKIPPED by design — recorded as SKIPPED | not runnable under C10/C15 freeze without operator authorization |
+| ci-enterprise, platform-plugin-windows-e2e, gate-*, diag-*, durable-diagnostics-*, diagnostics-full-qualification, ebh7-p03-l3-qualification, evol-x-p3-l3-qualification | Regression gate | conditional (dispatch / path) | SKIPPED by design - recorded as SKIPPED | not runnable under C10/C15 freeze without operator authorization |
 | development push run | Regression gate + ENT-AUDIT | yes | SUCCESS @ M_460, M_CL, M_TV | proves the published state |
 
 Mandatory status is policy-enforced (PF-07). A red mandatory check = STOP, never "understood and ignored".
@@ -184,7 +184,7 @@ Mandatory status is policy-enforced (PF-07). A red mandatory check = STOP, never
 - OD line does not fullmatch `_SIGNATURE` or status not plain `Decision status: AUTHORIZED` → STOP, back to OP.
 - Any mandatory check red on C_P2 → STOP, diagnose; no merge.
 - Merge method other than merge commit → do not merge.
-- Rollback before merge: revert the CERT commits on the branch (record returns to the `8fff85e3b` pin); after merge: no rewrite of history — a new corrective PR only.
+- Rollback before merge: revert the CERT commits on the branch (record returns to the `8fff85e3b` pin); after merge: no rewrite of history - a new corrective PR only.
 
 ---
 
@@ -192,13 +192,13 @@ Mandatory status is policy-enforced (PF-07). A red mandatory check = STOP, never
 
 Serial spine: **W0 → W1 → W2 → W3 → W4 → W5 → W6 → W7**. Safe parallelism: GOV-01 signing (W3) may run in parallel with W2; W6 SSOT drafting may start after M_460 while waiting for the TICKET-01 signature. Everything that touches the activation record, SSOT hubs or a PR head is serial. Sessions: ORCH (may be the existing recovery/publisher session, never the P6 implementer), CERT (new), TV (new). The P6 implementer `T-IGX-035-G-MCP-P6-IMPLEMENTER` and auditors `77e4a696…` / `b8d2e7f4…` take no part in W4/W7.
 
-### W0 — Current-state verification and authority resolution · ORCH · read-only
+### W0 - Current-state verification and authority resolution · ORCH · read-only
 - Input SHA: `4015878a2` (#460 head), `a695c9c83` (dev).
 - Tasks: `git fetch origin`; confirm branch `mcp-p6-gov-closeout`; `origin/development` == `a695c9c83` (or only non-product descendants); `product_paths_changed_between(2d3eceb6c, origin/development)` == []; no `MATERIAL_GOVERNANCE_PATHS` diff; PR #460 head == local HEAD; record unchanged; re-run the three verifiers (expect PASS/PASS/FAIL-3); `gh pr checks 460`.
 - Output: `.tmp/session/mcp-p6-closeout/w0_baseline.log`. No commit.
 - STOP: any deviation from A.1.
 
-### W1 — Evidence/manifest integrity and publication preparation · ORCH · PR #460 branch
+### W1 - Evidence/manifest integrity and publication preparation · ORCH · PR #460 branch
 - Read: P4 OD `IIAC_OD_ACTIVATION_MCP_ACT_N11_2026-11-11.md`, P5 OD files, this plan §E.
 - Change (docs only, under `docs/project/maintainers/qualification/`):
   1. New `IIAC_OD_ACTIVATION_MCP_ACT_N11_P6_<date>.md`: the exact §E.1 text with `Decision status: PENDING` and the `________________` placeholder (unsigned).
@@ -210,42 +210,42 @@ Serial spine: **W0 → W1 → W2 → W3 → W4 → W5 → W6 → W7**. Safe para
 - Output SHA: C_W1. Acceptance: verifiers still PASS/PASS/FAIL-3 only; CI unchanged except governance-fast still red with the same 3 errors.
 - STOP: any new failing check.
 
-### W2 — CI/ACT-N11 bootstrap dry-run · CERT · scratch worktree, never pushed
+### W2 - CI/ACT-N11 bootstrap dry-run · CERT · scratch worktree, never pushed
 - Worktree: `git -C "$MAIN" worktree add --detach "$WT_BASE/p6-act-dryrun" C_W1` (CLAUDE.md worktree rule, outside the repo).
 - Tasks: draft binding manifest, IIAC handoff, phase-1 record exactly per C.2 against the **unsigned** OD; commit locally; run `verify_iiac_policy_activation --require-in-force`.
 - Acceptance: the error set equals the operator-pending set + phase-1 empty-SHA errors (C.3 row 2). This proves every non-operator binding before the operator is asked to sign.
 - Output: `.tmp/session/mcp-p6-closeout/w2_dryrun.log`; then `git worktree remove` + `prune`. Nothing published. No fake signature or timestamp is ever written, even locally.
 - STOP: any other error → fix the CERT drafts (or W1 OD text) and repeat.
 
-### W3 — Operator governance authorization · OP (personally or an R-6 designated signing session)
+### W3 - Operator governance authorization · OP (personally or an R-6 designated signing session)
 - Preconditions: C_W1 published; W2 PASS reported.
 - Sign `IIAC_OD_ACTIVATION_MCP_ACT_N11_P6_<date>.md`: set `Decision status: AUTHORIZED` (plain), replace the placeholder with the exact line, and confirm the session-provenance statement (PF-05). Sign GOV-01 (option per §E.2). The line and timestamp are written or dictated verbatim by the operator; an agent only transcribes with a provenance note (Amendment 01 §1.2). It never composes the timestamp.
 - Output SHA: C_OD (signature commit on #460, `Ref:` trailer).
 - STOP: line not matching the regex; a status other than `AUTHORIZED`; changed scope.
 
-### W4 — Independent certifier and two-phase activation · CERT (new dedicated session, ≠ implementer/auditors)
+### W4 - Independent certifier and two-phase activation · CERT (new dedicated session, ≠ implementer/auditors)
 - Input SHA: C_OD.
 - Tasks: (a) re-run `verify_iiac_audit_manifest.py <P6 product manifest> --repo . --require-handoff-template`, `verify_iiac_role_separation.py <manifest> --strict-product-diff --repo .`, recompute product deltas and the four digests; save `certifier_activation_*.log` with a command + SHA header under `act_n11_mcp_p6/`. (b) Create the binding manifest + IIAC handoff (C.2), and run `verify_iiac_audit_manifest` on the binding manifest. (c) Phase-1 edit of `IIAC_POLICY_ACTIVATION_RECORD.json`; commit C_P1 `gov(mcp): phase-1 IIAC activation record for ACT-N11 MCP P6 rebind.`; local gate → expected 4 errors only. (d) Phase-2: set both SHAs to C_P1; commit C_P2; `verify_iiac_policy_activation --require-in-force` → **exit 0**. (e) One pytest run: `uv run pytest tests/unit/governance/test_iiac_activation_gate.py tests/unit/governance/test_iiac_negative_guards.py tests/unit/governance/test_evol_x_real_repo_fresh_clone.py -q` → exit 0. (f) `igx_gov ticket`; push.
 - Output SHAs: C_P1 = **P6_ACTIVATION_SHA**, C_P2.
 - STOP: any C.5 condition.
 
-### W5 — Mandatory CI replay and compliant publication · ORCH + OP
+### W5 - Mandatory CI replay and compliant publication · ORCH + OP
 - Verify the C.4 matrix on head C_P2 (`gh pr checks 460`, head OID == pushed C_P2 per memory rule "verify PR head before asking to merge").
 - OP merges #460 with **merge commit** → M_460 = **P6_PUBLICATION_SHA**.
 - Post-merge: development push run green @ M_460; in a fresh detached worktree at `origin/development`: `verify_iiac_policy_activation --require-in-force` exit 0; `merge-base --is-ancestor` for `2d3eceb6c`, `276c64305`, C_P1, C_P2 → M_460. Log: `.tmp/session/mcp-p6-closeout/w5_post_merge.log`.
 - STOP: any red check; head mismatch; ancestry failure.
 
-### W6 — P6 formal scoped closure and SSOT reconciliation · ORCH + OP · new closure PR
-- Branch: a new branch from M_460 (e.g. `mcp-p6-closure`) — **requires explicit operator approval** (branch-safety rule); set upstream to `origin/development` before the first push (memory rule).
+### W6 - P6 formal scoped closure and SSOT reconciliation · ORCH + OP · new closure PR
+- Branch: a new branch from M_460 (e.g. `mcp-p6-closure`) - **requires explicit operator approval** (branch-safety rule); set upstream to `origin/development` before the first push (memory rule).
 - OP signs `OD-MCP-P6-TICKET-01` (and `OD-MCP-P6-P7-01`, conditional wording, §E.4) after W5 is verified.
 - Commit A (records only): signed ODs + `MCP_SERVER_X_P6_OPERATOR_CLOSURE_RECORD.md`. Commit B (closure, EBH-7 rule: CLOSED claim not in the commit that first creates a pass record) = C_CL = **P6_FORMAL_CLOSURE_SHA**:
   - Ticket → `closed` (scoped); checkpoint lists every SHA role below.
   - SHA ladder: add `P6_MERGE_SHA=a695c9c83` (relabel; note the former `P6_PUBLICATION_SHA` value), `P6_PUBLICATION_SHA=M_460`, `P6_G6_AUDIT_SHA=9b8c19d75`, `P6_IIIC_AUDIT_SHA=2d3eceb6c` (ACT-N11 `audit_execution_sha`; replay tree `9b8c19d75`), `P6_EVIDENCE_PUBLICATION_SHA=2d3eceb6c`, `P6_IIIC_CERTIFICATION_PUBLICATION_SHA=276c64305`, `P6_ACTIVATION_SHA=C_P1`, `P6_ACTIVATION_PHASE2_SHA=C_P2`, `P6_FORMAL_CLOSURE_SHA=C_CL`, `P6_TERMINAL_CLOSURE_SHA=_pending W7_`, `FINAL_REMOTE_HEAD=_pending W7_`.
-  - WBS (P6 Closed (scoped); P7 Ready — entry OD), INDEX, QUALIFICATION_MATRIX (MCP-ACC-01 row), GAP_REGISTER (REQ-MCP-DX-01 + residuals), P6 terminal dossier, P7 handoff (§G), roadmap row 2071 only.
+  - WBS (P6 Closed (scoped); P7 Ready - entry OD), INDEX, QUALIFICATION_MATRIX (MCP-ACC-01 row), GAP_REGISTER (REQ-MCP-DX-01 + residuals), P6 terminal dossier, P7 handoff (§G), roadmap row 2071 only.
 - Commands: `igx_gov ticket`; the three verifiers (record unchanged → exit 0); push; C.4 matrix green; OP merges with merge commit → M_CL = **P6_TERMINAL_CLOSURE_SHA**.
 - STOP: any product or activation-record change in this PR; any red check; any stage-CLOSED or FRZ text.
 
-### W7 — Independent terminal verification and P7 handoff · TV (new) + ORCH
+### W7 - Independent terminal verification and P7 handoff · TV (new) + ORCH
 - TV, read-only, fresh worktree @ `origin/development` == M_CL: run every §F check; write `MCP_SERVER_X_P6_TERMINAL_VERIFICATION_REPORT.md` (verdict `P6_TERMINAL_VERIFIED` or exact failures).
 - ORCH (separate commit, same PR): pin `P6_TERMINAL_CLOSURE_SHA=M_CL`, `FINAL_REMOTE_HEAD`, and flip the P7 handoff header to READY (effective per OD-MCP-P6-P7-01). Branch per operator approval (new or the W6 branch re-synced). CI green; OP merges → M_TV.
 - STOP: any §F failure → P6 stays not closed in practice; open a corrective on the failing row only.
@@ -258,7 +258,7 @@ Touchpoints: **T1 = W3** (E.1 + E.2) · **T2 = W6** after M_460 is verified (E.3
 
 ### E.1 `IIAC_OD_ACTIVATION_MCP_ACT_N11_P6_<signing-date>.md` (location: `docs/project/maintainers/qualification/`)
 ```text
-# IIAC operator decision — MCP ACT-N11 product re-bind (P6 cumulative)
+# IIAC operator decision - MCP ACT-N11 product re-bind (P6 cumulative)
 
 Decision ID: IIAC-OD-MCP-ACT-N11-P6-<signing-date>
 Policy version: IIAC-2026-11-05.1
@@ -286,16 +286,16 @@ At signature the operator replaces `Decision status: PENDING` → `Decision stat
 Question: accept post-publication independent scoped acceptance (G6 `ACCEPT_SCOPED` @ `9b8c19d75`, IIIC `PASS_SCOPED`) while preserving F-MCP-P6-GOV-001/002 on record?
 - **A (recommended):** `ACCEPT_SCOPED_WITH_GOVERNANCE_FINDING`. No retroactive pre-merge approval. F-MCP-P6-GOV-001 is recorded as a **recurrence** of F-MCP-P5-GOV-001: the prospective gate of OD-MCP-P5-GOV-01 was in force and did not prevent it, and the mechanical gap (no required status checks on the `development` ruleset) is cross-referenced to OPEN-BP-01. Compliant with the protocol: findings stay visible, nothing is waived, and the P5 post-publication precedent applies.
 - **B:** revert the #459 product merge. Not recommended: a product-path change needs a new ACT-N11 delta and new audits, and it does not remove the finding.
-Operator record: `Authorized: operator @ <ts>` / `Selected option: <A|B> — …`. Explicit non-actions as in P5. Predecessor: G6 + IIIC published (true now).
+Operator record: `Authorized: operator @ <ts>` / `Selected option: <A|B> - …`. Explicit non-actions as in P5. Predecessor: G6 + IIIC published (true now).
 
 ### E.3 `OD-MCP-P6-TICKET-01`
 Question: authorize `T-IGX-035-G → closed (scoped)` with AC-P6-01..08 satisfied @ documented SHAs and F-MCP-P6-GOV-001/002 on record?
 Conditions (must be true at signing): G6 `ACCEPT_SCOPED` published; IIAC record bound to `2d3eceb6c` with `--require-in-force` exit 0 on `origin/development` @ M_460; C.4 matrix green on M_460; E.1 + E.2 signed.
-Operator record: `Authorized: operator @ <ts>` / `Ticket closed: T-IGX-035-G — scoped P6; F-MCP-P6-GOV-001/002 preserved; post-publication independent G6 + IIIC records retained`.
+Operator record: `Authorized: operator @ <ts>` / `Ticket closed: T-IGX-035-G - scoped P6; F-MCP-P6-GOV-001/002 preserved; post-publication independent G6 + IIIC records retained`.
 
 ### E.4 `OD-MCP-P6-P7-01` (P7 entry; precedent OD-MCP-P5-P6-01)
 Question: authorize planning/entry for MCP-P7-01..09 on `development` without implying stage CLOSED?
-Operator record: `Authorized: operator @ <ts>` / `P7 entry: authorized — effective at the origin/development SHA where the P6 terminal verification PASS is published`. It may be signed at T2 (conditional) or deferred to after W7.
+Operator record: `Authorized: operator @ <ts>` / `P7 entry: authorized - effective at the origin/development SHA where the P6 terminal verification PASS is published`. It may be signed at T2 (conditional) or deferred to after W7.
 
 No other OD is required by the protocol. Branch protection (PF-07) is an operator settings choice, not a P6 decision.
 
@@ -323,14 +323,14 @@ No other OD is required by the protocol. Branch protection (PF-07) is an operato
 | F-16 | P7 handoff complete per §G | checklist | complete |
 | F-17 | branch state at session end | `git branch --show-current`, `git symbolic-ref HEAD` | branch, not detached |
 
-`P6 CLOSED — INDEPENDENTLY ACCEPTED (SCOPED) — PUBLISHED` holds only when F-01..F-17 all PASS and the report is merged (M_TV). Then, and only then, `P7 READY`.
+`P6 CLOSED - INDEPENDENTLY ACCEPTED (SCOPED) - PUBLISHED` holds only when F-01..F-17 all PASS and the report is merged (M_TV). Then, and only then, `P7 READY`.
 
 ### Closure matrix
 
 | OBLIGATION | CURRENT EVIDENCE | GAP | OWNER | ACTION | VALIDATOR | FINAL REQUIRED STATUS |
 |---|---|---|---|---|---|---|
-| G6 technical acceptance | dossier + `p6_g6_closeout/` @ `2d3eceb6c` | none (PF-06 minor) | — | preserve | F-09 | ACCEPT_SCOPED published |
-| IIIC ACT-N11 audit | `act_n11_mcp_p6/` PASS_SCOPED | none | — | preserve | F-03/F-04/F-06 | PASS_SCOPED published |
+| G6 technical acceptance | dossier + `p6_g6_closeout/` @ `2d3eceb6c` | none (PF-06 minor) | - | preserve | F-09 | ACCEPT_SCOPED published |
+| IIIC ACT-N11 audit | `act_n11_mcp_p6/` PASS_SCOPED | none | - | preserve | F-03/F-04/F-06 | PASS_SCOPED published |
 | Certifier | preflight PASS @ `276c64305` | independence attestation-only (PF-05) | CERT | re-validate @ final bytes | W4 logs | PASS @ final bytes |
 | Activation OD | non-compliant IIIC draft | PF-01 | ORCH→OP | E.1 | gate ACT-N06/N07 | AUTHORIZED, exact line |
 | Binding manifest | missing | PF-03 | CERT | create | verify_iiac_audit_manifest | PASS |
@@ -344,8 +344,8 @@ No other OD is required by the protocol. Branch protection (PF-07) is an operato
 | Ticket | quality_gate | closure | ORCH | W6 | igx_gov, F-11 | closed (scoped) |
 | SHA ladder | conflated/missing rows | PF-09 | ORCH | W6 | F-14 | all roles distinct |
 | WBS / INDEX / matrix / gaps / roadmap 2071 / terminal dossier | stale | SSOT | ORCH | W6 | F-15/F-16 | reconciled |
-| Historical findings | recorded | — | ORCH | keep | F-13 | visible |
-| Terminal verification | none | — | TV | W7 | §F | P6_TERMINAL_VERIFIED, merged |
+| Historical findings | recorded | - | ORCH | keep | F-13 | visible |
+| Terminal verification | none | - | TV | W7 | §F | P6_TERMINAL_VERIFIED, merged |
 | P7 handoff | draft | §G | ORCH | W6/W7 | F-16 | READY (after W7) |
 
 ---

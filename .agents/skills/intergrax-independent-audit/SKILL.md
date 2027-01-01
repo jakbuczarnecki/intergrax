@@ -1,6 +1,6 @@
 ---
 name: intergrax-independent-audit
-description: Independent G6 audit and IIAC certification protocol — strict organizational separation; implementer/tester/reviewer sessions never declare PASS.
+description: Independent G6 audit and IIAC certification protocol - strict organizational separation; implementer/tester/reviewer sessions never declare PASS.
 ---
 
 # intergrax-independent-audit (Antigravity skill adapter)

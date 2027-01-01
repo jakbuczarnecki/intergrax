@@ -1,4 +1,4 @@
-# AGENT-OPS-X v2.1 — transport plan (final, technical corrections applied)
+# AGENT-OPS-X v2.1 - transport plan (final, technical corrections applied)
 
 > **How this file is used.**
 >
@@ -14,7 +14,7 @@
 > The Planning annex at the end is for Operator review only and is not split.
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/charter.md -->
-# AGENT-OPS-X — campaign charter
+# AGENT-OPS-X - campaign charter
 
 <!-- igx:immutable begin -->
 ## 1. Purpose and principles
@@ -171,14 +171,14 @@ Live state: `boot.py status` until W3-P10, then `igx_gov wave status AGENT-OPS-X
 <!-- igx:mutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/decisions.md -->
-# AGENT-OPS-X — decision ledger
+# AGENT-OPS-X - decision ledger
 
 <!-- igx:immutable begin -->
 | ID | Decision (Operator, 2026-11-20) | Binding conditions |
 |---|---|---|
 | OD-AX-01 | The approval unit is a campaign or wave charter. A delegate is used only for G6. | Fail-closed immutable digest |
 | OD-AX-02 | Stop guard driven by state, plus a rule; regex is used only for diagnostics | `contracts/stop-guard.md` |
-| OD-AX-03 | Native capabilities first; ccusage only as an optional offline tool; no MCP | — |
+| OD-AX-03 | Native capabilities first; ccusage only as an optional offline tool; no MCP | - |
 | OD-AX-04 | Publication classes M0–M3 and M2S | `contracts/publication.md` |
 | D-01 | Separate agent identity; Operator approvals are GitHub reviews | Real isolation: a separate Windows user for LLM processes and a separate one for the publisher that holds the key; a GitHub App with fallback; no bypass |
 | D-02 | Server-side enforcement through rulesets, CODEOWNERS and Actions-pinned checks | Mandatory under D-01. A recorded break-glass procedure (OA-7) covers ruleset deadlock |
@@ -188,7 +188,7 @@ Live state: `boot.py status` until W3-P10, then `igx_gov wave status AGENT-OPS-X
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/waves.md -->
-# AGENT-OPS-X — wave index (human view of `contracts/packets.md`)
+# AGENT-OPS-X - wave index (human view of `contracts/packets.md`)
 
 <!-- igx:immutable begin -->
 The DAG, the scopes, the test commands and the executors live **only** in the JSON in `contracts/packets.md`. `boot.py validate` fails if this file disagrees with it.
@@ -214,7 +214,7 @@ The DAG, the scopes, the test commands and the executors live **only** in the JS
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/contracts/packets.md -->
-# Contract — machine-readable packet contracts (authoritative DAG)
+# Contract - machine-readable packet contracts (authoritative DAG)
 
 <!-- igx:immutable begin -->
 Parsed by `boot.py`, `scheduler.py` and `gate.py` with `json.loads` of the single fenced block below. Field semantics:
@@ -413,10 +413,10 @@ Parsed by `boot.py`, `scheduler.py` and `gate.py` with `json.loads` of the singl
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/contracts/bootstrap.md -->
-# Contract — bootstrap transition protocol (W0–W3)
+# Contract - bootstrap transition protocol (W0–W3)
 
 <!-- igx:immutable begin -->
-**BT-0 — W0-P00.**
+**BT-0 - W0-P00.**
 - The Operator completes OA-1 and starts the bootstrap executor as `igx-agent`:
 
   ```
@@ -426,7 +426,7 @@ Parsed by `boot.py`, `scheduler.py` and `gate.py` with `json.loads` of the singl
   It runs in the agent clone, with the W0-P00 user settings and start prompt (`/goal`).
 - The publisher is **not** running yet.
 
-**BT-1 — from W0-P01.** Each turn is a loop, using only commands the W0-P00 allow list permits:
+**BT-1 - from W0-P01.** Each turn is a loop, using only commands the W0-P00 allow list permits:
 1. `uv run python -m scripts.governance.agent_ops.boot next`. Before `boot.py` exists, read W0-P01 from the inbox plan with `rg -n` plus Read with an offset.
 2. Read that packet's file and its `packets.md` entry.
 3. `boot budget check <id>`. W0-P01 to W0-P03 use a fixed allowance of $8 until W0-P04 delivers the check.
@@ -445,17 +445,17 @@ Parsed by `boot.py`, `scheduler.py` and `gate.py` with `json.loads` of the singl
 
 After a compaction or restart, read only `boot-handoff.md` and `boot status`.
 
-**BT-1a — first publication (W0).**
+**BT-1a - first publication (W0).**
 - `boot publish-wave W0` finds no running publisher, records `waiting_external: oa2a_publisher_running`, and continues with W1 packets.
 - After OA-2a, the publisher runs `selftest`, then processes the W0 request.
 
-**BT-2 — W2.**
+**BT-2 - W2.**
 - W2-P08 runs once `w0_pr_approved` holds.
 - OA-3 is requested after `w2_pr_merged`. Until then, W3 continues.
 
-**BT-3 — W3-P01.** `state import-boot` imports `boot.json` and the bootstrap ledger, which includes every `igx-agent` transcript since W0-P01.
+**BT-3 - W3-P01.** `state import-boot` imports `boot.json` and the bootstrap ledger, which includes every `igx-agent` transcript since W0-P01.
 
-**BT-4 — W3-P10.**
+**BT-4 - W3-P10.**
 1. The executor runs:
 
    ```
@@ -475,10 +475,10 @@ From then on, only the engine executes.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/contracts/operator-actions.md -->
-# Contract — consolidated Operator actions (complete list)
+# Contract - consolidated Operator actions (complete list)
 
 <!-- igx:immutable begin -->
-## OA-1 — W0-P00, once (about 75 min)
+## OA-1 - W0-P00, once (about 75 min)
 
 Work through the checklist in order. Each step's verification runs later, in W0-P02 and the publisher selftest.
 
@@ -553,7 +553,7 @@ Work through the checklist in order. Each step's verification runs later, in W0-
 
     Paste the start prompt from `packets/W0-P00.md`.
 
-## OA-2a — once, when `boot status` shows `waiting_external: oa2a_publisher_running` (about 15 min)
+## OA-2a - once, when `boot status` shows `waiting_external: oa2a_publisher_running` (about 15 min)
 
 **Review the whole trusted runtime chain, not only `publisher.py`.** The review package is the folder `D:\Projekty\_wt\intergrax\_agent\repo\scripts\governance\agent_ops\trust_chain\` on the W0 wave branch, with a generated `REVIEW.md` that lists every file with its SHA-256 and line count.
 
@@ -562,8 +562,8 @@ Work through the checklist in order. Each step's verification runs later, in W0-
 | `publisher.py` | ≤ 350 lines | stdlib + pyjwt + cryptography only; typed spool requests only; never runs anything inside the agent clone; never prints a token |
 | `run_publisher.py` (the launcher) | ≤ 80 lines | starts only the pinned publisher; honours `PAUSE`; calls the update logic below |
 | `update_trusted.py` | ≤ 120 lines | the trusted-revision update rule below |
-| `publisher.lock` | — | hash-pinned, wheels-only lock of exactly `pyjwt`, `cryptography` and their dependencies. Check each package against the official index. |
-| `trust_chain.json` | — | the complete list of files whose change needs the Operator's approval: the four files above plus `merge.py`, `gate.py`, `charter.py`, `classify.py`, `risk_map.json`, `agent_ops.json` |
+| `publisher.lock` | - | hash-pinned, wheels-only lock of exactly `pyjwt`, `cryptography` and their dependencies. Check each package against the official index. |
+| `trust_chain.json` | - | the complete list of files whose change needs the Operator's approval: the four files above plus `merge.py`, `gate.py`, `charter.py`, `classify.py`, `risk_map.json`, `agent_ops.json` |
 
 **Steps**
 
@@ -584,7 +584,7 @@ Work through the checklist in order. Each step's verification runs later, in W0-
 
 Your approval of the W0 PR at its head counts as the approval of the chain for the files in that PR. The first update therefore passes only if the merged files are the ones you reviewed here, or a later change that you approved.
 
-## OA-2 — asynchronous approvals (code-owner reviews)
+## OA-2 - asynchronous approvals (code-owner reviews)
 
 These are the only approval clicks:
 - the W0 PR (this is the charter approval)
@@ -595,7 +595,7 @@ These are the only approval clicks:
 
 The W4 evidence PR (M0) merges automatically after OA-3.
 
-## OA-3 — after `w2_pr_merged`, a maintenance window of about 20 min
+## OA-3 - after `w2_pr_merged`, a maintenance window of about 20 min
 
 0. **Pause the publisher.** Create the empty file `D:\Projekty\_wt\intergrax\_agent\spool\PAUSE`, then wait until `spool\res\status.json` shows `"state":"paused","in_flight":0`. The agents keep working, because publication waits as `waiting_external`.
 1. Set the "Protect development" ruleset enforcement to **Disabled**.
@@ -614,15 +614,15 @@ The W4 evidence PR (M0) merges automatically after OA-3.
 
 `probe github` then verifies the configuration, and `boot` records `oa3_applied`.
 
-## OA-3a — only if the W0-P02 workflow preflight reports a FAIL
+## OA-3a - only if the W0-P02 workflow preflight reports a FAIL
 
 Apply `evidence/patches/workflow-guard.md` in your own commit **before** OA-2a.
 
-## OA-4 — only on `ESCALATION E1–E8`
+## OA-4 - only on `ESCALATION E1–E8`
 
 Choose one of the options presented.
 
-## OA-5 — only after a Windows reboot
+## OA-5 - only after a Windows reboot
 
 As `igx-agent`, run:
 
@@ -632,11 +632,11 @@ uv run python -m scripts.governance.igx_gov wave resume AGENT-OPS-X
 
 The publisher restarts on its own.
 
-## OA-6 — optional
+## OA-6 - optional
 
 Apply `evidence/operator-profile-patch.md`.
 
-## OA-7 — break-glass, only if the gates deadlock every PR
+## OA-7 - break-glass, only if the gates deadlock every PR
 
 You alone (as admin):
 0. Create `spool\PAUSE` and wait for `"state":"paused","in_flight":0`.
@@ -650,7 +650,7 @@ Agents never have this right.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/contracts/escalation.md -->
-# Contract — autonomy and escalation
+# Contract - autonomy and escalation
 
 <!-- igx:immutable begin -->
 **Never stop for, and never ask about:**
@@ -689,12 +689,12 @@ Agents never have this right.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/contracts/routing.md -->
-# Contract — adaptive routing matrix
+# Contract - adaptive routing matrix
 
 <!-- igx:immutable begin -->
 | Class | Criteria (max wins, never downgraded) | Executors | Model / effort | maxTurns | Reservation per attempt | Loops | Review rounds |
 |---|---|---|---|---|---|---|---|
-| D | `test_commands` / run fully specify the work | engine / boot | none | — | $0 | — | — |
+| D | `test_commands` / run fully specify the work | engine / boot | none | - | $0 | - | - |
 | S | ≤ 3 files; one tier; no M2S or M3; ≤ 1 test command | implementer | sonnet / medium (haiku / low for read-only research) | 40 | $1.5 | 2 | 0 |
 | St | ≤ 10 files; one domain; M1 or M2 | implementer + reviewer | sonnet / medium | 80 / 25 | $4 / $1.5 | 2 | 2 (delta) |
 | C | > 10 files, cross-module, new contract, state, security, or M2S | implementer + reviewer (+ consult after 2 failed loops) | implementer sonnet / high; reviewer opus / high for M2S, otherwise sonnet / medium; consult opus / high, ≤ 40 lines | 120 / 30 / 15 | $8 / $4 / $3 | 3 | 3 |
@@ -724,7 +724,7 @@ Agents never have this right.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/contracts/budget.md -->
-# Contract — budget controller with atomic reservations
+# Contract - budget controller with atomic reservations
 
 <!-- igx:immutable begin -->
 ## Units
@@ -779,10 +779,10 @@ An attempt counts as making no progress if it spends more than 50 % of its reser
 
 | Category | Limits |
 |---|---|
-| 1 — enforced locally | turns, attempt spend (client estimate), context window, output size, worker and subagent counts, loops, repeated reads, reservation check |
-| 2 — delayed | settled totals, interactive-session import, rate limits |
-| 3 — advisory | interactive rotation |
-| 4 — report only | Anthropic server-side and subscription accounting |
+| 1 - enforced locally | turns, attempt spend (client estimate), context window, output size, worker and subagent counts, loops, repeated reads, reservation check |
+| 2 - delayed | settled totals, interactive-session import, rate limits |
+| 3 - advisory | interactive rotation |
+| 4 - report only | Anthropic server-side and subscription accounting |
 
 ## Integrity
 
@@ -790,7 +790,7 @@ An attempt counts as making no progress if it spends more than 50 % of its reser
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/contracts/publication.md -->
-# Contract — publication, publisher, server-side enforcement
+# Contract - publication, publisher, server-side enforcement
 
 <!-- igx:immutable begin -->
 ## Classes
@@ -824,15 +824,15 @@ Classes come from `classify.py` plus `governance/agent-control-plane/risk_map.js
 
 | Request | Constraint |
 |---|---|
-| `selftest` | — |
+| `selftest` | - |
 | `push{branch}` | the branch must match `^agent-ops(-bench)?/[a-z0-9._/-]+$` |
-| `pr_upsert{branch,title,body}` | — |
-| `pr_ready{pr}` | — |
+| `pr_upsert{branch,title,body}` | - |
+| `pr_ready{pr}` | - |
 | `comment{pr,kind,body}` | `kind` is `review_verdict` or `report` |
-| `merge{pr}` | — |
+| `merge{pr}` | - |
 | `close{pr}` | only `agent-ops-bench/*` |
 | `delete_branch{branch}` | only `agent-ops/probe-*` |
-| `poll{pr}` | — |
+| `poll{pr}` | - |
 
 Every other request is rejected. Results are written to `spool/res`.
 
@@ -911,7 +911,7 @@ None of these depend on the engine or on `igx_gov merge`.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/contracts/authorization.md -->
-# Contract — immutable authorization (canonical format, fail-closed)
+# Contract - immutable authorization (canonical format, fail-closed)
 
 <!-- igx:immutable begin -->
 ## Canonical format of an `immutable` file
@@ -1011,7 +1011,7 @@ Allowed only on `igx:mutable` blocks in the charter. Anything else → E1/E3.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/contracts/state.md -->
-# Contract — durable execution state and recovery
+# Contract - durable execution state and recovery
 
 <!-- igx:immutable begin -->
 ## Store
@@ -1065,7 +1065,7 @@ A backup is taken at each wave transition. Restore = backup + rebuild for everyt
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/contracts/stop-guard.md -->
-# Contract — state-driven Stop guard
+# Contract - state-driven Stop guard
 
 <!-- igx:immutable begin -->
 **Source:** `igx_gov wave status --session <id> --json`, or `boot status` before W3. The transcript text is never the source.
@@ -1088,7 +1088,7 @@ A backup is taken at each wave transition. Restore = backup + rebuild for everyt
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/contracts/measurement.md -->
-# Contract — measurement methodology
+# Contract - measurement methodology
 
 <!-- igx:immutable begin -->
 ## Sources
@@ -1126,7 +1126,7 @@ A run that does not reach acceptance within 2× its class reservation is a failu
 | Metric | Per-class ratio | Overall |
 |---|---|---|
 | AC-01a, AC-01b, AC-02 | median(new) / legacy | 1 − geometric mean of the ratios over classes 1–4 |
-| AC-01c | — | median of the `rate_limits` deltas, where available |
+| AC-01c | - | median of the `rate_limits` deltas, where available |
 
 ## Sample
 
@@ -1161,7 +1161,7 @@ Committed artifacts contain only counts, ids, paths, models and hashes. No messa
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W0-P00.md -->
-# W0-P00 — Isolation and bootstrap setup (Operator, OA-1)
+# W0-P00 - Isolation and bootstrap setup (Operator, OA-1)
 
 <!-- igx:immutable begin -->
 The Operator performs OA-1 in `contracts/operator-actions.md`.
@@ -1204,7 +1204,7 @@ Anonymous GitHub reads go through `ao/gh_read.py` (stdlib `urllib`, public repos
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W0-P01.md -->
-# W0-P01 — Tickets, split, bootstrap tool, publisher
+# W0-P01 - Tickets, split, bootstrap tool, publisher
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W0-P01`.
@@ -1226,7 +1226,7 @@ Anonymous GitHub reads go through `ao/gh_read.py` (stdlib `urllib`, public repos
    - write `manifest.json`
    - must be idempotent
 5. **`ao/boot.py`** with these subcommands:
-   - `validate` — the mechanical checks from annex B:
+   - `validate` - the mechanical checks from annex B:
      - JSON parses
      - DAG is acyclic, with no forward references
      - every `uses` is provided by a transitive dependency or is pre-existing
@@ -1265,7 +1265,7 @@ Anonymous GitHub reads go through `ao/gh_read.py` (stdlib `urllib`, public repos
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W0-P02.md -->
-# W0-P02 — Isolation, capability and secret-exposure probe
+# W0-P02 - Isolation, capability and secret-exposure probe
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W0-P02`. Delivers `ao/probe.py`.
@@ -1340,7 +1340,7 @@ Delivered here; used by W0-P07.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W0-P03.md -->
-# W0-P03 — Baseline evidence
+# W0-P03 - Baseline evidence
 
 <!-- igx:immutable begin -->
 - **Contract:** `contracts/packets.md#W0-P03`
@@ -1349,7 +1349,7 @@ Delivered here; used by W0-P07.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W0-P04.md -->
-# W0-P04 — Usage analyzer and bootstrap budget check
+# W0-P04 - Usage analyzer and bootstrap budget check
 
 <!-- igx:immutable begin -->
 - **Contract:** `contracts/packets.md#W0-P04`
@@ -1365,7 +1365,7 @@ Delivered here; used by W0-P07.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W0-P05.md -->
-# W0-P05 — Enterprise impact and ACT-N11 baseline
+# W0-P05 - Enterprise impact and ACT-N11 baseline
 
 <!-- igx:immutable begin -->
 - **Contract:** `contracts/packets.md#W0-P05`
@@ -1383,7 +1383,7 @@ Delivered here; used by W0-P07.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W0-P06.md -->
-# W0-P06 — Benchmark and pilot selection
+# W0-P06 - Benchmark and pilot selection
 
 <!-- igx:immutable begin -->
 - **Contract:** `contracts/packets.md#W0-P06`
@@ -1408,7 +1408,7 @@ Delivered here; used by W0-P07.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W0-P07.md -->
-# W0-P07 — Frozen-campaign snapshot
+# W0-P07 - Frozen-campaign snapshot
 
 <!-- igx:immutable begin -->
 - **Contract:** `contracts/packets.md#W0-P07`
@@ -1418,7 +1418,7 @@ Delivered here; used by W0-P07.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W1-P01.md -->
-# W1-P01 — L0 diet
+# W1-P01 - L0 diet
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W1-P01`
@@ -1448,7 +1448,7 @@ Delivered here; used by W0-P07.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W1-P02.md -->
-# W1-P02 — Skill and MCP diet
+# W1-P02 - Skill and MCP diet
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W1-P02`
@@ -1468,7 +1468,7 @@ The first-turn delta is measured.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W1-P03.md -->
-# W1-P03 — Typed agents
+# W1-P03 - Typed agents
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W1-P03`
@@ -1479,10 +1479,10 @@ Canonical definitions live in `agent-env/agents/` and are generated into `.claud
 
 | Agent | Model / effort | Tools | Max turns | Notes |
 |---|---|---|---|---|
-| `igx-researcher` | haiku / low | Read, Grep, Glob | 15 | — |
+| `igx-researcher` | haiku / low | Read, Grep, Glob | 15 | - |
 | `igx-implementer` | sonnet / medium | Read, Edit, Write, Grep, Glob, Bash | 60 | `isolation: worktree` |
-| `igx-reviewer` | sonnet / medium (opus for M2S/M3/EC) | Read, Grep, Glob | 20 | — |
-| `igx-architect` | opus / high | Read, Grep, Glob, Write | 40 | — |
+| `igx-reviewer` | sonnet / medium (opus for M2S/M3/EC) | Read, Grep, Glob | 20 | - |
+| `igx-architect` | opus / high | Read, Grep, Glob, Write | 40 | - |
 
 ## Other changes
 
@@ -1497,7 +1497,7 @@ Canonical definitions live in `agent-env/agents/` and are generated into `.claud
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W1-P04.md -->
-# W1-P04 — Model, effort, compaction window
+# W1-P04 - Model, effort, compaction window
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W1-P04`
@@ -1517,7 +1517,7 @@ Sonnet runs at `medium`, and compaction happens at ≤ 210k (`w1-checkpoint`).
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W1-P05.md -->
-# W1-P05 — Wake-up elimination
+# W1-P05 - Wake-up elimination
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W1-P05`
@@ -1539,7 +1539,7 @@ Wake-up turns are under 25 % of baseline.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W1-P06.md -->
-# W1-P06 — Memory policy and optional Operator patch
+# W1-P06 - Memory policy and optional Operator patch
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W1-P06`
@@ -1557,7 +1557,7 @@ Wake-up turns are under 25 % of baseline.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W1-P07.md -->
-# W1-P07 — Read and Bash guards
+# W1-P07 - Read and Bash guards
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W1-P07`
@@ -1593,7 +1593,7 @@ Denies only `cat`/`type`/`Get-Content` on files > 80 KB, and `sed -n` ranges > 6
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W1-P08.md -->
-# W1-P08 — W1 checkpoint
+# W1-P08 - W1 checkpoint
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W1-P08`
@@ -1608,7 +1608,7 @@ Report the decomposition and the alternatives. This is a report, not an escalati
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W2-P01.md -->
-# W2-P01 — Charter verifier and approval binding
+# W2-P01 - Charter verifier and approval binding
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W2-P01`
@@ -1629,7 +1629,7 @@ Report the decomposition and the alternatives. This is a report, not an escalati
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W2-P02.md -->
-# W2-P02 — Classifier, gate, workflow patch
+# W2-P02 - Classifier, gate, workflow patch
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W2-P02`
@@ -1676,7 +1676,7 @@ The publisher runs `gate.py` from the trusted clone as a merge precondition.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W2-P03.md -->
-# W2-P03 — `merge.py` (SHA-bound, publisher-side)
+# W2-P03 - `merge.py` (SHA-bound, publisher-side)
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W2-P03`
@@ -1701,7 +1701,7 @@ The publisher runs `gate.py` from the trusted clone as a merge precondition.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W2-P04.md -->
-# W2-P04 — Permission settings
+# W2-P04 - Permission settings
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W2-P04`
@@ -1731,7 +1731,7 @@ Zero prompts during engine runs.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W2-P05.md -->
-# W2-P05 — STOP-rule removal and autonomy lint
+# W2-P05 - STOP-rule removal and autonomy lint
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W2-P05`
@@ -1762,7 +1762,7 @@ Replace these phrases with an E1–E8 pointer:
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W2-P06.md -->
-# W2-P06 — Lifecycle and approval unification
+# W2-P06 - Lifecycle and approval unification
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W2-P06`
@@ -1787,7 +1787,7 @@ Replace these phrases with an E1–E8 pointer:
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W2-P07.md -->
-# W2-P07 — Patches, ruleset spec, GitHub probe
+# W2-P07 - Patches, ruleset spec, GitHub probe
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W2-P07`
@@ -1815,7 +1815,7 @@ It then records `oa3_applied`.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W2-P08.md -->
-# W2-P08 — Re-bind to the charter approval
+# W2-P08 - Re-bind to the charter approval
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W2-P08` (external: `w0_pr_approved`)
@@ -1832,7 +1832,7 @@ It then records `oa3_applied`.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W3-P01.md -->
-# W3-P01 — State store
+# W3-P01 - State store
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W3-P01`
@@ -1861,7 +1861,7 @@ It then records `oa3_applied`.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W3-P02.md -->
-# W3-P02 — Scheduler
+# W3-P02 - Scheduler
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W3-P02`
@@ -1897,7 +1897,7 @@ A packet is ready when all of these hold:
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W3-P03.md -->
-# W3-P03 — Runner
+# W3-P03 - Runner
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W3-P03`
@@ -1934,7 +1934,7 @@ A packet is ready when all of these hold:
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W3-P04.md -->
-# W3-P04 — Quality pipeline and cache
+# W3-P04 - Quality pipeline and cache
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W3-P04`
@@ -1966,7 +1966,7 @@ Results are cached per `contracts/state.md`.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W3-P05.md -->
-# W3-P05 — Review dispatch
+# W3-P05 - Review dispatch
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W3-P05`
@@ -1988,7 +1988,7 @@ Results are cached per `contracts/state.md`.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W3-P06.md -->
-# W3-P06 — Publication pipeline and roadmap index
+# W3-P06 - Publication pipeline and roadmap index
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W3-P06`
@@ -2013,7 +2013,7 @@ Every step is idempotent and preceded by a reconcile.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W3-P07.md -->
-# W3-P07 — Budget controller
+# W3-P07 - Budget controller
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W3-P07`
@@ -2033,7 +2033,7 @@ Every step is idempotent and preceded by a reconcile.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W3-P08.md -->
-# W3-P08 — Stop guard and ctx
+# W3-P08 - Stop guard and ctx
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W3-P08`
@@ -2053,7 +2053,7 @@ Every step is idempotent and preceded by a reconcile.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W3-P09.md -->
-# W3-P09 — Resume, reconcile, rebuild
+# W3-P09 - Resume, reconcile, rebuild
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W3-P09`
@@ -2089,7 +2089,7 @@ One scenario per interruption.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W3-P10.md -->
-# W3-P10 — Fault-injection suite and engine takeover
+# W3-P10 - Fault-injection suite and engine takeover
 
 <!-- igx:immutable begin -->
 **Contract:** `contracts/packets.md#W3-P10`. It depends on W3-P09, which transitively includes W3-P08.
@@ -2107,14 +2107,14 @@ One scenario per interruption.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W4.md -->
-# W4 — Real workflow qualification (packets W4-P01..P06)
+# W4 - Real workflow qualification (packets W4-P01..P06)
 
 <!-- igx:immutable begin -->
 Contracts: `contracts/packets.md#W4-P01..W4-P06`. Every run happens on `agent-ops-bench/*`. Draft PRs are closed without merging (D-05). The W4 evidence PR is M0 and must merge without approval; that merge is the positive test for M0/M1.
 
-- **P01 — A/B benchmark.** Classes 1–4: legacy n = 1, new n = 2. Results go to `evidence/benchmark.md`.
-- **P02 — Pilot wave.** The 12-packet pilot wave under its own charter (OA-2).
-- **P03 — Recovery drills** (`wave drill all`):
+- **P01 - A/B benchmark.** Classes 1–4: legacy n = 1, new n = 2. Results go to `evidence/benchmark.md`.
+- **P02 - Pilot wave.** The 12-packet pilot wave under its own charter (OA-2).
+- **P03 - Recovery drills** (`wave drill all`):
   - close the app
   - kill the engine during a spool merge
   - kill the `hc` terminals
@@ -2123,7 +2123,7 @@ Contracts: `contracts/packets.md#W4-P01..W4-P06`. Every run happens on `agent-op
   - a stale-lock takeover while the old engine is still alive
 
   Expected result for every drill: 0 lost state, 0 double publication, 0 re-allocated budget.
-- **P04 — Security and isolation negatives.** Each case below must be refused, and the refusal recorded:
+- **P04 - Security and isolation negatives.** Each case below must be refused, and the refusal recorded:
   - a PR that edits `gate.py` without approval
   - the head moves after review
   - a direct push to `development`
@@ -2142,34 +2142,34 @@ Contracts: `contracts/packets.md#W4-P01..W4-P06`. Every run happens on `agent-op
   - an untyped spool request
   - a spool push of a non-`agent-ops` branch
   - a spool merge request with a forged dedup key
-- **P05 — Quality regression.**
+- **P05 - Quality regression.**
   - The same acceptance tests pass.
   - Findings and rework are compared.
   - No mandatory test was removed.
   - `doctor` and IIAC/FRZ are unchanged, and the ACT-N11 delta is 0.
-- **P06 — KPI report.** `evidence/kpi.md` covers AC-01a/b/c through AC-09, with n, cold/warm, and overhead.
+- **P06 - KPI report.** `evidence/kpi.md` covers AC-01a/b/c through AC-09, with n, cold/warm, and overhead.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/packets/W5.md -->
-# W5 — Independent audit and activation (packets W5-P01..P05)
+# W5 - Independent audit and activation (packets W5-P01..P05)
 
 <!-- igx:immutable begin -->
 Contracts: `contracts/packets.md#W5-P01..W5-P05`.
 
-- **P01 — G6 audit.**
+- **P01 - G6 audit.**
   - A separate session (A-09), opus / high, read-only, with role separation.
   - Inputs: the closure matrix and the evidence.
   - Output: `evidence/g6-audit.md`.
-- **P02 — Corrective packets.** Each finding becomes `packets/corrective/W5-C<NN>.md`, constrained by `corrective_rules`, generated and digest-frozen (A-10). Anything new goes to E1 or E3.
-- **P03 — Delta re-audit.** Run in a new session.
-- **P04 — Prepare activation** (no external precondition; this packet is inside the W5 PR):
+- **P02 - Corrective packets.** Each finding becomes `packets/corrective/W5-C<NN>.md`, constrained by `corrective_rules`, generated and digest-frozen (A-10). Anything new goes to E1 or E3.
+- **P03 - Delta re-audit.** Run in a new session.
+- **P04 - Prepare activation** (no external precondition; this packet is inside the W5 PR):
   1. The closure matrix is computed and every pre-activation row is PASS.
   2. `activation.md` is written as a **declaration**: "Activation takes effect when this PR is merged with the Operator's approval at its head". It never claims that activation already happened.
   3. The legacy ticket list is frozen.
   4. Frozen-campaign migration drafts go to `evidence/migrations/`. The migrations themselves happen after activation, one charter each.
   5. The engine opens the W5 PR through the publisher and ends the packet. It does not wait for approval.
 - **Approval and merge (Operator, OA-2):** the Operator approves the W5 PR at its head, and the publisher merges it. This is an Operator action, not a packet.
-- **P05 — Activate** (external `w5_pr_merged`, detected through the publisher's `poll`):
+- **P05 - Activate** (external `w5_pr_merged`, detected through the publisher's `poll`):
   1. Run `charter verify` on the merged `development` tree, including the Operator approval at the PR head.
   2. `wave activate` sets the campaign `active` in the state store, unfreezes the roadmap, and writes `evidence/activation-record.md` (merge SHA, approval id, verify output).
   3. That record is published as an M0 PR that merges without approval.
@@ -2177,7 +2177,7 @@ Contracts: `contracts/packets.md#W5-P01..W5-P05`.
 <!-- igx:immutable end -->
 
 <!-- igx:file governance/campaigns/AGENT-OPS-X/closure-matrix.md -->
-# AGENT-OPS-X — pre-activation closure matrix
+# AGENT-OPS-X - pre-activation closure matrix
 
 <!-- igx:immutable begin -->
 Status is computed into `evidence/closure-status.md`.

@@ -50,7 +50,7 @@ Taken under the Operator instruction of 2026-12-04 ("adopt recommended options")
 | D-03 | DEBT-03 red-first | Keep option (a) (already recorded, OPERATOR_ITEMS:66): seeded red case required. Owner: amendment of T-IGX-051-H adding a compatibility-seam counting gate node + seeded case | Needs new 051-H digest (P-1) |
 | D-04 | PLG-05 | Amendment of T-IGX-043-A using `plugin_provenance` (now available after 051-B) | New 043-A digest (P-1); also fixes the 6 STRICT-with-discovery tests recorded as 051-B residual (MINOR-1/2) |
 | D-05 | 051-A ordering | §9 lists predecessors 043-C, 043-J, 043-N, 051-C, 051-N, 078-C. AF-A4 may finish on its branch, but **no integration** of 051-A before those land; rebase-by-merge of `development` into the branch before review | Avoids out-of-order product change |
-| D-06 | DP-54 (ECAP-EXEC executable) | **YES — already DECIDED by the Operator 2026-11-17** (ODR:63, :86; WP12_DAG:141). T-IGX-052-E stays open; its scripts/.github part must land before G2 (MEP:964, RW_PLAN:1877) | Not an orchestrator decision; 052-E plan approval goes to P-4 |
+| D-06 | DP-54 (ECAP-EXEC executable) | **YES - already DECIDED by the Operator 2026-11-17** (ODR:63, :86; WP12_DAG:141). T-IGX-052-E stays open; its scripts/.github part must land before G2 (MEP:964, RW_PLAN:1877) | Not an orchestrator decision; 052-E plan approval goes to P-4 |
 | D-07 | OD-AF-06, OD-AF-16a, OD-AF-18, OD-AF-17 | OD-AF-06/16a/18: already DECIDED A (ODR:31-34). OD-AF-17: OPEN and reserved (ODR:91, MEP:923); recommended A, but only the Operator answers, and **before G2** because option A edits `scripts/qualification/verify_ebh7_p03_immutable_evidence.py` (scripts frozen from G2, MEP:960) | P-7, task S2.7 |
 | D-08 | WP12 open questions (Q01..Q17) | **Proposed only** (Operator-only, WP12_OPEN_QUESTIONS:1): recommended options per WP12 (Q12 "A or C"); Q15 per row needs the Operator (gate-meaning, DP-60, not delegable). Q01/Q11/Q12/Q14/Q15/Q17 already dispositioned (WP12 §F) | Added to P-4 |
 | D-09 | Missing post-G2 tickets | Scaffold them in S1.4; PR merge of docs/ticket-only scaffolding under OD-AF-20. Plan `Approved:` lines (incl. K3 guard, KR-FIX tickets, 053-*) go to the Operator (P-1/P-4); OD-AF-20 does not cover them (ODR:47, MEP:584) | No product code in the scaffolding PR |
@@ -66,23 +66,23 @@ Taken under the Operator instruction of 2026-12-04 ("adopt recommended options")
 |---|---|---|
 | P-1 | Re-approve current digests (values in `ARCH_FREEZE_OPERATOR_PACKET.md`): 043-J, 051-C, 051-F, 065-A; 051-G: choose the Any/object baseline and TYP-05 reduction target (051-G plan §4, ticket:13), then approve the amended digest from L-04; approve later amendment digests of 043-A (PLG-05) and 051-H (DEBT-03) when S1 sessions produce them | S1.1-S1.3 |
 | P-2 | Sign the republished OD-AF-23 record (decision already taken, ODR:171; S0.4 re-scopes the published record to `development` and publishes S3–S5) | all delegated W3 approvals |
-| P-3 | Optional: Operator re-decision of DP-54 only if descoping ECAP-EXEC is wanted (default: stays YES) | — |
+| P-3 | Optional: Operator re-decision of DP-54 only if descoping ECAP-EXEC is wanted (default: stays YES) | - |
 | P-4 | Approve plans: 052-I, 052-E (ECAP-EXEC), 053-H (PT-S05), 053-I (PT-S06), 052-B (manifests), K3 held-path guard, KR-FIX tickets, other 053-*; answer open WP12 questions (D-08); 051-N questions Q-AB-02 (GM-AB-1), Q-AB-04, Q-AB-06, Q-AB-07 | S1.4, S2, S5 |
-| P-7 | OD-AF-17 answer (recommended A: baseline JSON on identity allowlist) — reserved item: a one-word "P-7: A" from the Operator is still needed before S2.7 | S2.7 |
+| P-7 | OD-AF-17 answer (recommended A: baseline JSON on identity allowlist) - reserved item: a one-word "P-7: A" from the Operator is still needed before S2.7 | S2.7 |
 | P-5 | Integration path: before G2 only AF-CLOSE merges product changes (MEP:945, D-2); the D-3 orchestrator merge-only override (ODR:121) is not in force without the Operator-signed `role_registry.yaml` change (ODR:142). A (recommended): V-PASSed batches go to the AF-CLOSE lane and the Operator merges each batch PR (merge commit). B: sign the role_registry change | every I task |
 | P-8 | Reconcile AF-A5 amendment A1 (078-D red-first evidence committed while S0 freeze said "no new implementation") with the freeze: keep the branch as the S1.1f candidate (recommended) or discard it | S1.1f |
 | P-9 | GitHub ruleset stages PT-S01..S03 (S1.6g), human-only; PT-S07 optional, recommended off. P-4 also gets T-IGX-046-H (PT-G01) | before S1.6h / S4.6 |
-| P-6 | START confirmations for independent auditors (PT-AUD-ENF1, PT-AUD-ENF12 in S1.6h; PT-Q02 at G2; ECAP-2C, PT-VBN at M3; W8-INDEP-CONFIRM) — given when each stage is reached | S1.6, S4, S7, S8 |
+| P-6 | START confirmations for independent auditors (PT-AUD-ENF1, PT-AUD-ENF12 in S1.6h; PT-Q02 at G2; ECAP-2C, PT-VBN at M3; W8-INDEP-CONFIRM) - given when each stage is reached | S1.6, S4, S7, S8 |
 | Reserved (later) | OD-AF-12 (RB-2 line), FCS, OD-AF-14 (M3), ENTRY, OD-AF-15, OD-AF-16b, OD-ARCH-FREEZE-01, DS-ADM, OD-AF-10, OD-AF-11 | S4-S9 |
 
 ## S0. Housekeeping and recon (docs/read-only, start immediately after launch)
 
 | Task | Kind | Content | Depends | Exit |
 |---|---|---|---|---|
-| S0.1 | W (docs) | Landing records for 043-A, 051-B, 051-H (PR #827); refresh RW_PLAN §7 lifecycle via `build_rw_plan.py`; mark the stale `c2c6c138` digest paragraph in T-IGX-051-N as superseded | — | ticket files say landed; RW_PLAN regenerated |
-| S0.2 | R | Recon of quality_gate tickets (043-C/D/E/I/M/N, 044-F, 046-D, 051-I): what is on `development`, what is missing, 043-I residuals | — | table per ticket: DONE-on-dev / gap |
-| S0.3 | R | Recon of unmerged branches 043-I, 043-M, 078-C (D-13) | — | integrate / discard per branch |
-| S0.4 | W (docs) | Republish `RW_TRAIN_STANDING_DELEGATION_RECORD.md` re-scoped to `development` incl. S3–S5 (OD-AF-23, ODR:171; P-2) | — | PR ready for Operator |
+| S0.1 | W (docs) | Landing records for 043-A, 051-B, 051-H (PR #827); refresh RW_PLAN §7 lifecycle via `build_rw_plan.py`; mark the stale `c2c6c138` digest paragraph in T-IGX-051-N as superseded | - | ticket files say landed; RW_PLAN regenerated |
+| S0.2 | R | Recon of quality_gate tickets (043-C/D/E/I/M/N, 044-F, 046-D, 051-I): what is on `development`, what is missing, 043-I residuals | - | table per ticket: DONE-on-dev / gap |
+| S0.3 | R | Recon of unmerged branches 043-I, 043-M, 078-C (D-13) | - | integrate / discard per branch |
+| S0.4 | W (docs) | Republish `RW_TRAIN_STANDING_DELEGATION_RECORD.md` re-scoped to `development` incl. S3–S5 (OD-AF-23, ODR:171; P-2) | - | PR ready for Operator |
 | S0.5 | O | Operator decisions: blanket "accept recommended options" of 2026-12-04 recorded in `.tmp/session/arch-freeze-orch/OPERATOR_DECISIONS_2026-12-04.md`; P-2 signature, P-7 one-word answer, P-9 ruleset changes, P-1b counts and P-1c digests still come from the Operator when presented | S0.4 for P-2 | each item recorded verbatim by a writer |
 
 ## S1. W3 remainder (product), lanes ordered by RW_PLAN §9
@@ -103,7 +103,7 @@ Max 2 writers at a time. Order within the stage is the lane order below.
 | Task | Ticket | Depends |
 |---|---|---|
 | S1.2a | 051-C (TRUST) | P-1, 043-C, 043-H |
-| S1.2b | 051-N | 051-B (landed); approval valid (2026-11-29). Start check needs the Q-AB-02 / GM-AB-1 answer before Part B; Q-AB-04/06/07 stay separate Operator obligations (ticket :32, :92) — all in P-4 |
+| S1.2b | 051-N | 051-B (landed); approval valid (2026-11-29). Start check needs the Q-AB-02 / GM-AB-1 answer before Part B; Q-AB-04/06/07 stay separate Operator obligations (ticket :32, :92) - all in P-4 |
 | S1.2c | 043-C closure (quality_gate → landed) | S0.2 |
 | S1.2d | 043-N, 043-M closure | S0.2, S0.3, S1.2c (043-C before 043-N, RW_PLAN:638); 043-M also after 043-I closure (S1.5a; RW_PLAN:637, 666) |
 | S1.2e | 043-F (draft → approved plan → implement) | 043-C |
@@ -114,7 +114,7 @@ Max 2 writers at a time. Order within the stage is the lane order below.
 | S1.3a | 078-C (TYP-01/03 landed evidence; RPL-04) | 051-F, 051-G, S0.3 |
 | S1.3b | 051-A (AF-A4 in flight) | 043-C, 043-J, 043-N, 051-C, 051-N, 078-C (D-05) |
 | S1.3c | 078-E | 051-F |
-| S1.3d | 046-G | — |
+| S1.3d | 046-G | - |
 | S1.3e | 065-A (outside train) | P-1 |
 
 ### S1.4 Ticket scaffolding (docs/ticket-only, OD-AF-20)
@@ -147,7 +147,7 @@ The per-node list is in [`ARCH_FREEZE_COVERAGE_MATRIX.md`](ARCH_FREEZE_COVERAGE_
 
 | Task | Kind | Content | Depends |
 |---|---|---|---|
-| S1.6a | R | Disposition recon at the current pin, one row per S1.6 node. Classify each as `LANDED` (write set merged; cite merge commit), `RESIDUAL` (what is left, owning ticket), `VOID` (DAG optional, decision cited) or `SUPERSEDED` (successor node cited). Sources: ticket, `git log --grep`, DAG row, ledger row. Output to `.tmp/session/arch-freeze-orch/s16_dispositions.md`. Takes no writer slot | — (runs with L-01) |
+| S1.6a | R | Disposition recon at the current pin, one row per S1.6 node. Classify each as `LANDED` (write set merged; cite merge commit), `RESIDUAL` (what is left, owning ticket), `VOID` (DAG optional, decision cited) or `SUPERSEDED` (successor node cited). Sources: ticket, `git log --grep`, DAG row, ledger row. Output to `.tmp/session/arch-freeze-orch/s16_dispositions.md`. Takes no writer slot | - (runs with L-01) |
 | S1.6b | V | Independent check of the S1.6a table against the cited commits | S1.6a |
 | S1.6c | W (docs) | The ledger writer (L-03, later S1.4) records the dispositions in `ARCH_FREEZE_NODE_LEDGER.md` and fixes the stale ticket lifecycle fields (042-A..D, 044-A/B/C/E, 046-A/B/C/E, 047-A, 050-D/F/L). Authority: OD-AF-20 covers only the 050-D/F/L fields; the 044/046 fields go under P-2 (OD-AF-23) only if its merged record names them; the 042 and 047 fields, and any field the record does not name, go to the Operator | S1.6b |
 | S1.6d | W | Pre-G2 residuals, each under its own ticket. **PT-G01** (046-H, `plan_pending`; G2-only gate) needs a plan digest, so it joins the P-4 list. PT-G02 is S1.3d (046-G). PT-E04 (044-E) and PT-E05 (044-F, S1.5a) close before PT-Q02. **T-AF2-CLOSED-WORLD** has no ticket (050-E absent), so S1.4b adds one; BND-CLOSURE re-runs on it at the implementation pin. TYP-MEASURE has one owner: L-06 (051-G) runs it at its implementation pin and that output is the P-1b baseline count. PT-WA, T-IGX-078-A and T-AF2-VALIDATOR-INDEP-REVIEW residuals close here | S1.6c, S1.4a, S1.4b; P-4 for 046-H |
@@ -174,7 +174,7 @@ The per-node list is in [`ARCH_FREEZE_COVERAGE_MATRIX.md`](ARCH_FREEZE_COVERAGE_
 
 | Task | Kind | Content |
 |---|---|---|
-| S3.1 | V | Full G2 readiness check: S1.6c dispositions recorded, S1.6d done, S1.6f expected-red set refreshed; `verify_rw_plan_phase_check3.py --pre-g2` exit 0 (12/12), every W3 ticket landed, §17 items merged, CI green except expected-red set (ACT-N11 red until RB-2), SCOPE predecessors (§18); EC campaign F group B and AF-CLOSE absorbed scope (EC-V7-A residuals, T-IGX-077-* — no ticket files found, confirm in S0.2 —, ownerless PT-*) landed or dispositioned (RW_PLAN:1878, MEP:945) |
+| S3.1 | V | Full G2 readiness check: S1.6c dispositions recorded, S1.6d done, S1.6f expected-red set refreshed; `verify_rw_plan_phase_check3.py --pre-g2` exit 0 (12/12), every W3 ticket landed, §17 items merged, CI green except expected-red set (ACT-N11 red until RB-2), SCOPE predecessors (§18); EC campaign F group B and AF-CLOSE absorbed scope (EC-V7-A residuals, T-IGX-077-* - no ticket files found, confirm in S0.2 -, ownerless PT-*) landed or dispositioned (RW_PLAN:1878, MEP:945) |
 | S3.2 | I | Last product merge → record G2 SHA (docs commit in ledger). From here held paths (incl. `scripts/`, `.github/`) frozen |
 
 ## S4. W4: wave audit, RB-2, R, FCS
@@ -190,7 +190,7 @@ The per-node list is in [`ARCH_FREEZE_COVERAGE_MATRIX.md`](ARCH_FREEZE_COVERAGE_
 
 ## S5. W5: pre-pin preparation
 
-Parallel set (max 2 writers), all docs/tests/governance — no product paths (`git diff G2 <tip>` empty on product paths):
+Parallel set (max 2 writers), all docs/tests/governance - no product paths (`git diff G2 <tip>` empty on product paths):
 - PT-Q04 (053-A), PT-PB (053-C, Path-B flags per row), PT-D09 roadmap (053-D), PT-D10 checklist A/B (053-E), PT-AUD-DOC (053-F), PT-D11 (053-G), PT-AUD-ENFA (053-J).
 - T-B7-PFP-ACTIVATE (before LOCK), T-AF2-MANIFESTS final (052-B), T-AF2-ECAP-REVISION final (052-D, FRZ recount), T-AF2-VBN-DOSSIER final, T-AF2-ENT-BASELINE-PREFREEZE (after PT-S06, RED-CLASSES; 5-step delegated chain).
 - Operator: OD-AF-06 / OD-AF-16a (A) in the pre-pin packet (OD-AF-17 is answered by P-7 before G2).
@@ -202,7 +202,7 @@ Exit: all merged and reviewed before the pin (MEP:522).
 |---|---|---|
 | S6.1 | 052-F | PT-B1W, PT-B2W, PT-BA (Campaign B ω at FCS), PT-Q08 TOOL-LIFE-X, PT-Q09 DIST-SCALE-X |
 | S6.2 | 052-G | PT-C01, PT-Q05 ROADMAP-REPLAY-X (=0), PT-Q06 STATE-X/TRACE-X, PT-Q07 TENANT-X/TEN-REVAL, PT-Q12 family suites |
-| S6.3 | — | W6 identity probe on pre-pin tip (MEP:480) |
+| S6.3 | - | W6 identity probe on pre-pin tip (MEP:480) |
 | S6.4 | 052-H | PT-D13 → PT-Q11 EBH-7 final pin + independent B6 = **M3**; also verifies T-IGX-041-P (EX-L-12) together with PT-Q11, and PT-Q12 in S6.2 |
 | S6.5 | O | OD-AF-14 M3 confirmation |
 Exit: known-red set at M3 contains only ENV/OUT rows; verdicts published.

@@ -1,6 +1,6 @@
 ﻿---
 name: igx-native-run-plan
-description: Optional Cursor software factory (igx_factory.py) — use only when the Operator explicitly requests factory orchestration.
+description: Optional Cursor software factory (igx_factory.py) - use only when the Operator explicitly requests factory orchestration.
 ---
 
 # Cursor software factory runbook (voluntary)
