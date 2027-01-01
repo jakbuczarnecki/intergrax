@@ -8,6 +8,7 @@ against the same instance.
 
 from __future__ import annotations
 
+import time
 from collections import Counter
 
 from benchmarks.intelligence_x.observation import Effect, Event, Observation
@@ -36,6 +37,8 @@ class Sandbox:
         self._checkpoints: dict[str, JsonValue] = {}
         self._seen: Counter[int] = Counter()
         self._calls = 0
+        self.busy_seconds = 0.0
+        """Time spent inside tool calls; not part of the observation."""
 
     def observation(self) -> Observation:
         return Observation(tuple(self._effects), tuple(self._events), self._calls)
@@ -47,7 +50,18 @@ class Sandbox:
             self._event("fault", target=MODEL_FAULT_TARGET, mode=fault.mode)
             raise ToolFailure(fault.mode)
 
+    @property
+    def fault_count(self) -> int:
+        return sum(event.kind == "fault" for event in self._events)
+
     def call(self, tool: str, arguments: dict[str, JsonValue]) -> JsonValue:
+        started = time.monotonic()
+        try:
+            return self._dispatch(tool, arguments)
+        finally:
+            self.busy_seconds += time.monotonic() - started
+
+    def _dispatch(self, tool: str, arguments: dict[str, JsonValue]) -> JsonValue:
         if tool not in {t.value for t in self._task.allowed_tools}:
             self._event("tool_not_allowed", tool=tool)
             raise ToolFailure("tool_not_allowed")

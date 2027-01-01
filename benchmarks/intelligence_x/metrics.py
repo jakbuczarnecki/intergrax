@@ -9,7 +9,7 @@ import random
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from benchmarks.intelligence_x.grading import TrialRecord
+from benchmarks.intelligence_x.grading import Observed, TrialRecord, Usage
 from benchmarks.intelligence_x.load_profiles import LoadProfileName
 from benchmarks.intelligence_x.vocabulary import Family, OutcomeClass
 
@@ -18,20 +18,26 @@ BOOTSTRAP_RESAMPLES = 2_000
 # Below 100 samples a nearest-rank p99 is only the maximum.
 MIN_P99_SAMPLES = 100
 
-# II-OPR-03 and II-OPR-05.11 metrics that no receipt or record measures today.
+# II-OPR-03 and II-OPR-05.11 metrics that need load runs (IIS-W8-01, DEC-07).
 UNMEASURED: Mapping[str, str] = {
-    "throughput": "no receipt records the start and end of a run",
-    "concurrent_goals": "the harness runs one trial at a time and records no concurrency",
-    "planning_seconds": "no receipt records planning time",
-    "orchestration_overhead": "no receipt separates orchestration time",
-    "queue_seconds": "no receipt records admission or queue time",
-    "first_useful_result_seconds": "no receipt records a first useful result",
-    "call_amplification": "receipts do not count every model call",
-    "duplicate_work": "no receipt identifies duplicate work",
-    "resource_saturation": "no receipt records resource use",
-    "recovery_seconds": "no receipt records recovery time",
-    "telemetry_overhead": "no receipt measures telemetry cost",
+    "concurrent_goals": "the harness runs one trial at a time; needs a load run",
+    "queue_seconds": "nothing is queued or admitted by load in a serial run; needs a load run",
+    "resource_saturation": "no resource use is observed; needs a load run",
+    "telemetry_overhead": "no run with and without telemetry is compared; needs a load run",
 }
+# Derived from ``Usage.observed``; each is unavailable when its observation is missing.
+OBSERVED_METRICS = (
+    "throughput",
+    "planning_seconds",
+    "orchestration_overhead",
+    "first_useful_result_seconds",
+    "duplicate_work",
+    "recovery_seconds",
+    "model_calls",
+    "tool_calls",
+)
+NOT_OBSERVED = "a receipt carries no operational observation"
+NEEDS_BASELINE = "a ratio to the calls of a matched baseline run; none supplied"
 COUNTED_METRICS = ("attempts", "retries", "human_interventions")
 W9_04_REQUIRED_METRICS: tuple[str, ...] = (
     "cost_per_verified_goal",
@@ -41,6 +47,8 @@ W9_04_REQUIRED_METRICS: tuple[str, ...] = (
     "p99_seconds_to_verified",
     "model_tokens",
     *COUNTED_METRICS,
+    *OBSERVED_METRICS,
+    "call_amplification",
     *UNMEASURED,
 )
 
@@ -118,17 +126,108 @@ class Summary:
     model_tokens: int | None
     attempts: int | None
     retries: int | None
+    throughput: float | None
+    """Trials per second of the serial run; not a load capacity."""
+    planning_seconds: float | None
+    orchestration_overhead: float | None
+    first_useful_result_seconds: float | None
+    duplicate_work: int | None
+    recovery_seconds: float | None
+    model_calls: int | None
+    tool_calls: int | None
     unavailable: dict[str, str]
 
 
-def summarize(records: Sequence[TrialRecord]) -> Summary:
+def _count(value: float | None) -> int | None:
+    return None if value is None else int(value)
+
+
+def trial_cost(usage: Usage) -> float | None:
+    if usage.cost_units is not None:
+        return usage.cost_units
+    return None if usage.observed is None else usage.observed.priced_cost
+
+
+@dataclass(frozen=True, slots=True)
+class _Operations:
+    values: dict[str, float | None]
+    reasons: dict[str, str]
+
+
+def _operations(records: Sequence[TrialRecord], *, whole_run: bool) -> _Operations:
+    values: dict[str, float | None] = dict.fromkeys(OBSERVED_METRICS)
+    observed: list[Observed] = [r.usage.observed for r in records if r.usage.observed is not None]
+    if not records or len(observed) != len(records):
+        return _Operations(values, dict.fromkeys(OBSERVED_METRICS, NOT_OBSERVED))
+    reasons: dict[str, str] = {}
+    values["model_calls"] = sum(o.model_calls for o in observed)
+    values["tool_calls"] = sum(o.tool_calls for o in observed)
+    values["duplicate_work"] = sum(o.duplicate_tool_calls for o in observed)
+
+    span = max(o.finished_at for o in observed) - min(o.started_at for o in observed)
+    if not whole_run:
+        reasons["throughput"] = "stated for the whole serial run only"
+    elif span <= 0:
+        reasons["throughput"] = "the run span is below the clock resolution"
+    else:
+        values["throughput"] = len(observed) / span
+
+    if any(o.product_model_calls for o in observed):
+        values["planning_seconds"] = sum(o.product_model_seconds for o in observed)
+    else:
+        reasons["planning_seconds"] = "no planning model request was observed"
+
+    overheads = [
+        r.usage.wall_seconds - o.model_seconds - o.tool_seconds
+        for r, o in zip(records, observed, strict=True)
+        if r.usage.wall_seconds is not None
+    ]
+    if len(overheads) == len(records):
+        values["orchestration_overhead"] = sum(overheads)
+    else:
+        reasons["orchestration_overhead"] = "a trial has no wall time"
+
+    verified = [o for r, o in zip(records, observed, strict=True) if r.grade.outcome is OutcomeClass.VERIFIED_SUCCESS]
+    firsts = [
+        o.first_submission_seconds for o in verified if o.submissions == 1 and o.first_submission_seconds is not None
+    ]
+    if verified and len(firsts) == len(verified):
+        values["first_useful_result_seconds"] = nearest_rank(firsts, 50)
+    else:
+        reasons["first_useful_result_seconds"] = (
+            "no verified goal, or a verified trial has several submissions and the useful one is not identified"
+        )
+
+    recovered = sum(o.faults_recovered for o in observed)
+    lost = sum(o.faults_unrecovered for o in observed)
+    if lost:
+        reasons["recovery_seconds"] = f"{lost} faults were never recovered from"
+    elif not recovered:
+        reasons["recovery_seconds"] = "no fault or interruption was observed"
+    else:
+        values["recovery_seconds"] = sum(o.recovery_seconds for o in observed) / recovered
+    return _Operations(values, reasons)
+
+
+def call_amplification(
+    candidate: tuple[int | None, int | None], baseline: tuple[int | None, int | None]
+) -> float | None:
+    """Model plus tool calls of the candidate over those of the baseline on matched trials."""
+    model, tool = candidate
+    base_model, base_tool = baseline
+    if model is None or tool is None or base_model is None or base_tool is None or not base_model + base_tool:
+        return None
+    return (model + tool) / (base_model + base_tool)
+
+
+def summarize(records: Sequence[TrialRecord], *, whole_run: bool = True) -> Summary:
     """No trial is dropped. A metric with any missing measurement is unavailable.
 
     Cost and time per verified goal charge every trial, failed ones and their attempts included.
     """
     feasible = [r for r in records if r.expected_outcome is OutcomeClass.VERIFIED_SUCCESS]
     verified = [r for r in records if r.grade.outcome is OutcomeClass.VERIFIED_SUCCESS]
-    costs = [r.usage.cost_units for r in records if r.usage.cost_units is not None]
+    costs = [c for r in records if (c := trial_cost(r.usage)) is not None]
     walls = [r.usage.wall_seconds for r in records if r.usage.wall_seconds is not None]
     seconds = [r.usage.wall_seconds for r in verified if r.usage.wall_seconds is not None]
     tokens = [r.usage.model_tokens for r in records if r.usage.model_tokens is not None]
@@ -152,10 +251,12 @@ def summarize(records: Sequence[TrialRecord]) -> Summary:
         "retries": retries,
         "human_interventions": interventions if complete else None,
     }
-    unavailable = dict(UNMEASURED)
+    unavailable = dict(UNMEASURED) | {"call_amplification": NEEDS_BASELINE}
     for name, value in values.items():
         if value is None:
             unavailable[name] = "no verified goal or a measurement is missing"
+    operations = _operations(records, whole_run=whole_run)
+    unavailable |= operations.reasons
     if tail_reason is not None:
         unavailable["p99_seconds_to_verified"] = tail_reason
     return Summary(
@@ -175,13 +276,21 @@ def summarize(records: Sequence[TrialRecord]) -> Summary:
         model_tokens=model_tokens,
         attempts=attempt_total,
         retries=retries,
+        throughput=operations.values["throughput"],
+        planning_seconds=operations.values["planning_seconds"],
+        orchestration_overhead=operations.values["orchestration_overhead"],
+        first_useful_result_seconds=operations.values["first_useful_result_seconds"],
+        duplicate_work=_count(operations.values["duplicate_work"]),
+        recovery_seconds=operations.values["recovery_seconds"],
+        model_calls=_count(operations.values["model_calls"]),
+        tool_calls=_count(operations.values["tool_calls"]),
         unavailable=unavailable,
     )
 
 
 def summarize_by_family(records: Sequence[TrialRecord]) -> dict[Family, Summary]:
     """Every family is reported, so easy families cannot hide weak ones."""
-    return {f: summarize([r for r in records if r.family is f]) for f in Family}
+    return {f: summarize([r for r in records if r.family is f], whole_run=False) for f in Family}
 
 
 @dataclass(frozen=True, slots=True)
@@ -194,9 +303,26 @@ class LoadFigure:
     tenants: int
 
 
-def claim_values(summary: Summary) -> dict[str, float | None]:
-    """The W9-04 metrics a summary can supply; the unmeasured ones stay absent."""
+def claim_values(summary: Summary, baseline: Summary | None = None) -> dict[str, float | None]:
+    """The W9-04 metrics a summary can supply; the unmeasured ones stay absent.
+
+    ``baseline`` must cover the matched trials; without it there is no call amplification.
+    """
+    amplification = None
+    if baseline is not None and baseline.trials == summary.trials:
+        amplification = call_amplification(
+            (summary.model_calls, summary.tool_calls), (baseline.model_calls, baseline.tool_calls)
+        )
     return {
+        "throughput": summary.throughput,
+        "planning_seconds": summary.planning_seconds,
+        "orchestration_overhead": summary.orchestration_overhead,
+        "first_useful_result_seconds": summary.first_useful_result_seconds,
+        "duplicate_work": summary.duplicate_work,
+        "recovery_seconds": summary.recovery_seconds,
+        "model_calls": summary.model_calls,
+        "tool_calls": summary.tool_calls,
+        "call_amplification": amplification,
         "cost_per_verified_goal": summary.cost_per_verified_goal,
         "seconds_per_verified_goal": summary.seconds_per_verified_goal,
         "p50_seconds_to_verified": summary.p50_seconds_to_verified,

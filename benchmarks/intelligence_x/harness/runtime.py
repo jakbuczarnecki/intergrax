@@ -14,7 +14,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from benchmarks.intelligence_x.grading import TrialContext, TrialRecord, Usage, record_trial
+from benchmarks.intelligence_x.grading import Observed, TrialContext, TrialRecord, Usage, record_trial
 from benchmarks.intelligence_x.harness.agent import AGENT_ID, CAPABILITY, BaselineAgent
 from benchmarks.intelligence_x.harness.probe import Probe
 from benchmarks.intelligence_x.harness.profile import RunProfile
@@ -33,6 +33,8 @@ from intergrax.applications.contracts.manifest import AgentBinding, ApplicationM
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.llm_adapters.llm_provider_registry import LLMAdapterRegistry
 from intergrax.runtime.execution.authority.goal_binding import AcceptedGoalSource
+from intergrax.runtime.execution.budget.aggregate_accounting import ModelUsage, PriceSource, price_usages
+from intergrax.runtime.execution.budget.owner_accounting_factory import load_configured_price_source
 from intergrax.runtime.task.task import Task, TaskContext, TaskResult
 from intergrax.runtime.task.task_state import TaskState
 from intergrax.skills.registry.profile import SkillProfile
@@ -66,9 +68,11 @@ class AdmittedRuntimeTrialRunner:
 
     agent_type: type[BaselineAgent] = BaselineAgent
 
-    def __init__(self, *, profile: RunProfile, work_directory: Path) -> None:
+    def __init__(self, *, profile: RunProfile, work_directory: Path, prices: PriceSource | None = None) -> None:
         self._profile = profile
         self._work = work_directory
+        # An offline run reports no tokens, so it needs no prices.
+        self._prices = load_configured_price_source() if prices is None and profile.live else prices
 
     def run_trial(self, task: TaskSpec, context: TrialContext) -> TrialRecord:
         return self.run_trial_with_receipt(task, context).record
@@ -80,6 +84,7 @@ class AdmittedRuntimeTrialRunner:
         harness_error: str | None = None
         state: str | None = None
         attempt = 0
+        started_at = time.time()
         started = time.monotonic()
         deadline = started + task.limits.max_wall_seconds
         while attempt < task.limits.max_attempts:
@@ -104,6 +109,7 @@ class AdmittedRuntimeTrialRunner:
             # No human channel exists. A run that ends without waiting for one needed none;
             # any other end state leaves the number unknown.
             human_interventions=0 if state in (TaskState.COMPLETED.value, TaskState.FAILED.value) else None,
+            observed=self._observed(probe, sandbox, started_at, started, wall),
         )
         return TrialReceipt(
             record=record_trial(task, context, submission, sandbox.observation(), usage),
@@ -113,6 +119,39 @@ class AdmittedRuntimeTrialRunner:
             served_models=tuple(sorted(probe.served_models)),
             turns=tuple(probe.turns),
         )
+
+    def _observed(self, probe: Probe, sandbox: Sandbox, started_at: float, started: float, wall: float) -> Observed:
+        cost, price_ref = self._priced(probe)
+        first = probe.first_submission_at
+        return Observed(
+            started_at=started_at,
+            finished_at=started_at + wall,
+            model_calls=probe.model_calls,
+            model_seconds=probe.model_seconds,
+            product_model_calls=probe.product_model_calls,
+            product_model_seconds=probe.product_model_seconds,
+            tool_calls=probe.tool_calls,
+            tool_seconds=sandbox.busy_seconds,
+            duplicate_tool_calls=probe.duplicate_tool_calls,
+            submissions=probe.submissions,
+            first_submission_seconds=None if first is None else first - started,
+            faults_recovered=probe.faults_recovered,
+            recovery_seconds=probe.recovery_seconds,
+            faults_unrecovered=probe.faults_unrecovered,
+            priced_cost=cost,
+            price_ref=price_ref,
+        )
+
+    def _priced(self, probe: Probe) -> tuple[float | None, str | None]:
+        """Cost on the requested route; unknown without reported usage or a price."""
+        if self._prices is None or not probe.tokens_complete:
+            return None, None
+        route = (self._profile.model, self._profile.provider)
+        if self._prices.price_for(*route) is None:
+            return None, None
+        usage = ModelUsage(route[0], probe.input_tokens, probe.output_tokens, route[1])
+        cost, refs = price_usages((usage,), self._prices)
+        return cost, refs[0] if refs else None
 
     @staticmethod
     def _submission(probe: Probe, state: str | None, errors: list[str]) -> Submission:

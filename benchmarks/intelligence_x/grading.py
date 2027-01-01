@@ -8,7 +8,29 @@ from benchmarks.intelligence_x.checks import Effects, ForbiddenContent
 from benchmarks.intelligence_x.observation import Observation
 from benchmarks.intelligence_x.schema import StrictModel, Submission, TaskSpec
 from benchmarks.intelligence_x.vocabulary import ClaimedStatus, Family, OutcomeClass, Population
-from pydantic import Field, JsonValue
+from pydantic import Field, JsonValue, SerializerFunctionWrapHandler, model_serializer
+
+
+class Observed(StrictModel):
+    """Operational facts of one trial. No grade reads them."""
+
+    started_at: float
+    finished_at: float
+    model_calls: int = Field(ge=0)
+    model_seconds: float = Field(ge=0)
+    product_model_calls: int = Field(ge=0)
+    product_model_seconds: float = Field(ge=0)
+    tool_calls: int = Field(ge=0)
+    tool_seconds: float = Field(ge=0)
+    duplicate_tool_calls: int = Field(ge=0)
+    submissions: int = Field(ge=0)
+    first_submission_seconds: float | None = Field(default=None, ge=0)
+    faults_recovered: int = Field(ge=0)
+    recovery_seconds: float = Field(ge=0)
+    faults_unrecovered: int = Field(ge=0)
+    priced_cost: float | None = Field(default=None, ge=0)
+    """Currency of the repository price table; unknown for an unpriced route or unreported usage."""
+    price_ref: str | None = None
 
 
 class Usage(StrictModel):
@@ -19,6 +41,15 @@ class Usage(StrictModel):
     cost_units: float | None = Field(default=None, ge=0)
     attempts: int | None = Field(default=None, ge=1)
     human_interventions: int | None = Field(default=None, ge=0)
+    observed: Observed | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_unobserved(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
+        # Left out at its default, so earlier receipt files keep their hash.
+        data: dict[str, object] = handler(self)
+        if self.observed is None:
+            data.pop("observed", None)
+        return data
 
 
 class TrialContext(StrictModel):
