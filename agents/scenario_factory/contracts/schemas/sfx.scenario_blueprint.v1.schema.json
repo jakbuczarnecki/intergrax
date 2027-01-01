@@ -267,6 +267,19 @@
       "title": "Scenario Slug",
       "type": "string"
     },
+    "scenario_type": {
+      "anyOf": [
+        {
+          "const": "diagnostic",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Scenario Type"
+    },
     "schema_version": {
       "const": "sfx.scenario_blueprint.v1",
       "title": "Schema Version",

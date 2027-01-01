@@ -443,6 +443,19 @@
       "title": "Scenario Slug",
       "type": "string"
     },
+    "scenario_type": {
+      "anyOf": [
+        {
+          "const": "diagnostic",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Scenario Type"
+    },
     "schema_version": {
       "const": "sfx.business_scenario_specification.v1",
       "title": "Schema Version",

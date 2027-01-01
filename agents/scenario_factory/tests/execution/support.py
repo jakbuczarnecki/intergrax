@@ -47,7 +47,8 @@ from agents.scenario_factory.persistence import SfxArtifactStore, SfxScope
 from agents.scenario_factory.testplan import CaseInput, parse_planning_request, plan_scenario_tests
 from agents.scenario_factory.tests.persistence.support import Platform
 from agents.scenario_factory.tests.ref1_fixtures import HUMAN, SHA, payloads
-from agents.scenario_factory.tests.testplan.support import case_input, payload
+from agents.scenario_factory.tests.testplan.support import blueprint as planned_blueprint
+from agents.scenario_factory.tests.testplan.support import case_input, payload, specification
 
 SCOPE = SfxScope(tenant_id="tenant-lab", workspace_id="ws-1")
 BUDGETS = SandboxBudgets(
@@ -274,9 +275,25 @@ class World:
         return await self.runner().run(scope, self.order, binding)
 
 
-def build_world(workspace: Path) -> World:
+def diagnostic_payload() -> dict[str, Any]:
+    """The REF-1 planning inputs restated as a diagnostic scenario: INBOUND integrations, no WRITE tool."""
+    integrations = payloads()[c.BusinessScenarioSpecification]["integrations_required"]
+    spec = specification(
+        scenario_type="diagnostic",
+        integrations_required=[{**dict(item), "direction": "INBOUND"} for item in integrations],
+    )
+    tools = payloads()[c.ScenarioBlueprint]["tool_allowlist"]
+    blueprint = planned_blueprint(
+        spec, scenario_type="diagnostic", tool_allowlist=[t for t in tools if t["side_effect"] != "WRITE"]
+    )
+    fields = payload(specification=spec, blueprint=blueprint)
+    fields["acceptance_truth"] = {**fields["acceptance_truth"], "specification_ref": spec.artifact_ref()}
+    return fields
+
+
+def build_world(workspace: Path, *, diagnostic: bool = False) -> World:
     """REF-1 planned at L2, scaffolded into ``workspace``."""
-    fields = payload()
+    fields = diagnostic_payload() if diagnostic else payload()
     blueprint = c.ScenarioBlueprint.sealed(**{**dict(fields["blueprint"]), "authority_level": "L2"})
     plan = plan_scenario_tests(SCOPE, parse_planning_request({**fields, "blueprint": blueprint}))
     handoff = c.EngineeringHandoffRequest.sealed(

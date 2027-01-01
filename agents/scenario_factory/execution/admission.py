@@ -36,7 +36,8 @@ from .errors import (
     SandboxProfileRefused,
     TenantScopeRefused,
 )
-from .ports import BlueprintApprovalCheck, SafetyGateSource, SandboxRuntime
+from .ports import BlueprintApprovalCheck, ReadOnlySandboxRuntime, SafetyGateSource, SandboxRuntime
+from .read_only import ReadOnlyScenarioPolicy
 
 _LAB_MODE = "lab"  # ``ScenarioRuntimeMode.LAB``
 _INTERPRETER_CACHE = "__pycache__"
@@ -108,6 +109,8 @@ def _require_records(scope: SfxScope, order: ApprovedPackageRun) -> None:
         raise DigestRefused("sfx.execution.record_digest", str(exc)) from exc
     if plan.blueprint_ref != blueprint.artifact_ref():
         raise DigestRefused("sfx.execution.plan_stale", "the plan was made for another blueprint version")
+    if plan.scenario_type != blueprint.scenario_type:
+        raise DigestRefused("sfx.execution.plan_scenario_type", "the plan states another scenario type")
     if blueprint.test_plan_ref is not None and blueprint.test_plan_ref != plan.artifact_ref():
         raise DigestRefused("sfx.execution.plan_not_bound", "the blueprint names another test plan")
 
@@ -186,6 +189,18 @@ def _require_safety(gates: SafetyGateSource, order: ApprovedPackageRun) -> None:
         raise SafetyGateRefused("sfx.execution.gates_failed", "the safety gates did not pass")
 
 
+def _require_read_only(order: ApprovedPackageRun, runtime: SandboxRuntime) -> None:
+    if order.blueprint.scenario_type != "diagnostic":
+        return
+    if not isinstance(runtime, ReadOnlySandboxRuntime) or not isinstance(
+        runtime.write_authorization, ReadOnlyScenarioPolicy
+    ):
+        raise SandboxProfileRefused(
+            "sfx.execution.read_only",
+            "a diagnostic scenario runs only on a runtime composed with the read-only policy",
+        )
+
+
 def admit(
     scope: SfxScope,
     order: ApprovedPackageRun,
@@ -200,6 +215,7 @@ def admit(
     _require_records(scope, order)
     _require_approval(approvals, order)
     _require_l2(order, runtime)
+    _require_read_only(order, runtime)
     _require_budget(order.sandbox_profile, runtime)
     require_unchanged_tree(order)
     _require_label(order)

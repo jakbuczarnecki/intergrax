@@ -20,6 +20,7 @@ from .base import (
     NonNegativeInt,
     PositiveInt,
     PrincipalRef,
+    ScenarioType,
     SfxArtifactRecord,
     SfxContractModel,
     Slug,
@@ -227,3 +228,20 @@ class BusinessScenarioSpecification(SfxArtifactRecord):
         ),
     ]
     authority_level_requested: AuthorityLevel
+    scenario_type: ScenarioType | None = None
+
+    @model_validator(mode="after")
+    def _diagnostic_only_reads(self) -> BusinessScenarioSpecification:
+        if self.scenario_type == "diagnostic" and any(
+            item.direction != "INBOUND" for item in self.integrations_required
+        ):
+            raise ValueError("sfx.spec.diagnostic_writes: a diagnostic scenario declares INBOUND integrations only")
+        return self
+
+    @model_serializer(mode="wrap")
+    def _omit_no_scenario_type(self, handler: SerializerFunctionWrapHandler):
+        # A record of the process type keeps the canonical bytes it had before the type existed.
+        data = handler(self)
+        if self.scenario_type is None:
+            data.pop("scenario_type", None)
+        return data

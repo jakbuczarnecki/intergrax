@@ -82,6 +82,8 @@ ActorKind = Literal["HUMAN", "AGENT", "SYSTEM"]
 DataClassification = Literal["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]
 Door = Literal["STUDIO", "CLI", "MCP", "IDE"]
 AuthorityLevel = Literal["L0", "L1", "L2"]
+#: A stated scenario type; a record without one is of the ordinary process type (SFP-S8-01).
+ScenarioType = Literal["diagnostic"]
 EngineeringMode = Literal["DETERMINISTIC_SCAFFOLD", "AGENTIC_ENGINEERING"]
 LifecycleState = Literal[
     "DRAFT",

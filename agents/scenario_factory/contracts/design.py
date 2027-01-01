@@ -24,6 +24,7 @@ from .base import (
     Identifier,
     NonEmptyArrayOf,
     NonNegativeInt,
+    ScenarioType,
     SecretRef,
     SfxArtifactRecord,
     SfxContractModel,
@@ -109,6 +110,21 @@ class ScenarioBlueprint(SfxArtifactRecord):
     test_plan_ref: ArtifactVersionRef | None
     authority_level: AuthorityLevel
     environment_profile: Literal["LAB"]
+    scenario_type: ScenarioType | None = None
+
+    @model_validator(mode="after")
+    def _diagnostic_has_no_write_tool(self) -> ScenarioBlueprint:
+        if self.scenario_type == "diagnostic" and any(tool.side_effect == "WRITE" for tool in self.tool_allowlist):
+            raise ValueError("sfx.blueprint.diagnostic_write_tool: a diagnostic scenario allows no WRITE tool")
+        return self
+
+    @model_serializer(mode="wrap")
+    def _omit_no_scenario_type(self, handler: SerializerFunctionWrapHandler):
+        # A record of the process type keeps the canonical bytes it had before the type existed.
+        data = handler(self)
+        if self.scenario_type is None:
+            data.pop("scenario_type", None)
+        return data
 
 
 _SETTING_KEY_PATTERN = r"^[a-z][a-z0-9_]*$"
@@ -228,3 +244,12 @@ class ScenarioTestPlan(SfxArtifactRecord):
     test_cases: Annotated[NonEmptyArrayOf[TestCase], sorted_set("test_id")]
     eval_suites: Annotated[ArrayOf[EvalSuite], sorted_set("suite_id")]
     authority_level: Literal["L1", "L2"]
+    scenario_type: ScenarioType | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_no_scenario_type(self, handler: SerializerFunctionWrapHandler):
+        # A record of the process type keeps the canonical bytes it had before the type existed.
+        data = handler(self)
+        if self.scenario_type is None:
+            data.pop("scenario_type", None)
+        return data

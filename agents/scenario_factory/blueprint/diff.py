@@ -77,6 +77,7 @@ def _view(state: BlueprintState) -> dict[tuple[DiffSection, str], str]:
         ("goal", "objective"): _text(spec.objective),
         ("goal", "authority_level_requested"): _text(spec.authority_level_requested),
         ("goal", "non_functional"): _text(spec.non_functional),
+        ("goal", "scenario_type"): _text(spec.scenario_type),
         ("blueprint", "scenario_slug"): _text(blueprint.scenario_slug),
         ("blueprint", "workspace_path"): _text(blueprint.workspace_path),
         ("blueprint", "authority_level"): _text(blueprint.authority_level),

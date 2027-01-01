@@ -25,11 +25,13 @@ from .ports import (
     IsolatedSandboxRuntime,
     PreparedCase,
     PreparingSandboxRuntime,
+    ReadOnlySandboxRuntime,
     RuntimeExecution,
     SafetyGateSource,
     SafetyVerdict,
     SandboxRuntime,
 )
+from .read_only import READ_ONLY_RULE_ID, ReadOnlyScenarioPolicy, scenario_authorization
 from .recorded import (
     MeasurementShaSource,
     RecordedSandboxRuns,
@@ -58,6 +60,9 @@ __all__ = [
     "PackageRefused",
     "PreparedCase",
     "PreparingSandboxRuntime",
+    "READ_ONLY_RULE_ID",
+    "ReadOnlySandboxRuntime",
+    "ReadOnlyScenarioPolicy",
     "RecordedSandboxRuns",
     "RunApprovalRefused",
     "RunIsolation",
@@ -75,4 +80,5 @@ __all__ = [
     "SandboxRunResult",
     "SandboxScenarioRunner",
     "TenantScopeRefused",
+    "scenario_authorization",
 ]
