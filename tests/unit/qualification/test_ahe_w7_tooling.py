@@ -203,6 +203,11 @@ def test_cli_dry_run_check_and_refusal(tmp_path, capsys: pytest.CaptureFixture[s
 
     assert main(["check", *inputs]) == 0
     assert json.loads(capsys.readouterr().out)["approved"] is False
+    released = tmp_path / "released.json"
+    (tmp_path / f"{Partition.HOLDOUT}.json").rename(released)
+    assert main(["check", *inputs, "--holdout", str(released)]) == 0
+    capsys.readouterr()
+    released.rename(tmp_path / f"{Partition.HOLDOUT}.json")
     assert main(["dossier", *inputs, "--evidence", str(tmp_path / "evidence.json"), "--out", str(tmp_path / "o")]) == 0
     assert (tmp_path / "o" / "dossier.md").is_file()
 

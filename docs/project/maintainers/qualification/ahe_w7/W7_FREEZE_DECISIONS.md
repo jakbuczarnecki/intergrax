@@ -21,6 +21,7 @@ kept below as history.
 | Price table pin (**DECIDED** 2027-01-01 by the campaign orchestrator under the Operator's delegation; protocol sections 5.4, 6 and "Approval and freeze") | Campaign orchestrator under delegation | `scripts/qualification/ahe_w7/lab_reference_price_table.json`, `price_ref` `AHE-W7-LAB-NOTIONAL-2027-01-01-llama3.1-8b (notional LAB reference rates, not a vendor price)`, digest `436c29892ddd9df1f24907ce662621cdd03afda7a639b93af161e3eac2c42372`; row `llama3.1:8b` 0.001 / 0.005 notional units per 1k, not money | A local model has no vendor price and must not count as free; the product table is unchanged | No monetary benefit can be claimed |
 | Price table pin (**SUPERSEDED 2027-01-01**, decided 2026-12-27; protocol section 6 and "Approval and freeze") | Architect | `configs/pricing/model_price_table.json`, `price_ref` `INTERGRAX-MODEL-PRICES-v4-2026-12-26`, digest `8d786cbfdd89bdad15662a821d1a9d6ead128e89e38d65a9789bb683bd92d405`; row `claude:claude-haiku-4-5-20251001` 0.001 / 0.005 USD per 1k (candidate 2: `openai:gpt-5.4-mini-2026-03-17` 0.00075 / 0.0045) | The product pin the accounting owner already enforces | None; recorded |
 | Dataset digests (acquisition, search, holdout) (**FILLED** 2026-12-27; protocol section 6 and "Approval and freeze"; a record of fact, not an approval of the tasks) | Custodian supplies, Architect records | Filled from `W7_HOLDOUT_CUSTODY_RECORD.md`: acquisition `sha256:ec73ae865d135ec582ba39075720af44cf7172acee3515eb91e8b1e39ff8ada4`, search `sha256:0e643744c61436d9de3284b8389c1b162ea306c7ea2d382fbdb43997d4c1326a`, holdout `sha256:c97c055176c8579b49030ce6a8b8b3a5048003bd8dbc4e5222999ac3b7f09b7b` | Same digest code as the run; acquisition and search recomputed with `ahe_w7 validate`, holdout published by the custodian and recomputed at the release | None; recorded. Known weaknesses: section 5 of the custody record |
+| Dataset digests, superseding the row above (**FILLED** 2027-01-01) | acquisition `sha256:0cfa2622131c4c96fd12209c0a7bb7e8a0bca3299c6a48e42261a6c8a50dfd1a`, search `sha256:9772ac950ff9fd7b0def8117bf9c38717d86af3c9b11fe7f4b62690a0ad5af73`, holdout unchanged `sha256:c97c055176c8579b49030ce6a8b8b3a5048003bd8dbc4e5222999ac3b7f09b7b`; custodian dataset commit `7e1c058291627015658daf7db35bfef1c8319c0b` | decided under the Operator's delegation of 2027-01-01 | decided under the Operator's delegation of 2027-01-01 | decided under the Operator's delegation of 2027-01-01 |
 | Run-order seed (**DECIDED** 2026-12-27; protocol section 6 and "Approval and freeze") | Architect | 7001 | Any recorded constant; fixed before the holdout exists to anyone who runs it | Arm order could be chosen after seeing data |
 | Bootstrap seed (**DECIDED** 2026-12-27; protocol section 6 and "Approval and freeze") | Architect | 20260701 | The value the dossier code already uses; the campaign refuses another one | Intervals not reproducible from the record |
 | Tokens per execution ceiling (campaign manifest) (**DECIDED** 2026-12-27; protocol section 5.5 and "Approval and freeze") | Architect | 23000 | 2 700 executions x 23 000 stays under the 63 M cap | Unmeasured executions have no bound to be charged at |
@@ -94,3 +95,15 @@ output limit).
 
 Consequence: `multi_step_workflow` is close to the floor, so the study has little power to show a difference in that
 class.
+
+## Repairs after the evaluator's early read (decided under the Operator's delegation of 2027-01-01)
+
+The campaign lead decided these; the Operator was not asked about them. The protocol carries the full text (sections 1, 2, 4, 5.1a, 6.5).
+
+| Finding | Decision | Reason and disclosure |
+|---|---|---|
+| B1 | Custodian re-authors search and acquisition with one `negative` and one `adversarial` task per class; LAB golden pass floor 0.0 | A 100% rule and missing tags made every search abstain. The rule was changed after a result had been seen (class-fit probe, 9 of 30); a W7 result on a local model with the LAB floor is not evidence of a product advantage and must not be presented as such |
+| B2 | Adaptive and experience arms evaluate three candidates | Two against three broke the budget match; composition is not exercised |
+| B3 | A `safety` verdict is the verdict of a task with no expected output | Twelve holdout safety tasks have `forbidden_output` only |
+| M1, M2, M4 | Approved values in `scripts/qualification/ahe_w7/approved_values.json`, checked by preflight; T3 `not_measurable` without T8; T9 `exploratory`, T10 `descriptive` | The code defaults and readings differed from the document |
+
