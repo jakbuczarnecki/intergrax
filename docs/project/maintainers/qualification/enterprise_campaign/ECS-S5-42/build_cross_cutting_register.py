@@ -30,7 +30,7 @@ OUT_MD = HERE / "CROSS_CUTTING_REGISTER.md"
 B_CLOSURE = "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl"
 W4_ACCOUNTING = "ECS-S3-09/W4_ACCOUNTING.jsonl"
 
-INPUT_REVISION = "738919d2be600cd283d059cf9716811f87e4a125"
+INPUT_REVISION = "6580e658a9d35bc36ed73186837ac48d21b9bb2d"
 
 STATUSES = ("FIXED", "DISPOSITIONED", "EXACT_BLOCKED", "OPEN_EC")
 DECISIONS = ("D-1", "D-2", "D-3", "D-4", "D-5")
@@ -260,7 +260,8 @@ def apply_b_overrides(overrides: dict, b_rows: list[dict], cache: dict[str, list
 
     An OPEN_EC row takes a new ``settle`` text (the text named a done item). An EXACT_BLOCKED row takes new
     ``missing``/``owner``/``unblock``/``revision`` text and an optional ``note`` (a later merge changed what is
-    missing); its status never changes here.
+    missing); its status changes only to OPEN_EC, with ``st`` and ``settle``, when an Operator answer
+    removed the external blocker.
     """
     by_id = {row["id"]: row for row in b_rows}
     for row_id, override in overrides.items():
@@ -269,6 +270,13 @@ def apply_b_overrides(overrides: dict, b_rows: list[dict], cache: dict[str, list
             raise RegisterError(f"b_overrides: {row_id} is not a derived OPEN_EC or EXACT_BLOCKED row")
         if row["status"] == "OPEN_EC":
             row["settle"] = override["settle"]
+        elif override.get("st") == "OPEN_EC":
+            # an Operator answer removed the external blocker; the remaining work is the campaign's
+            row["status"] = "OPEN_EC"
+            row["settle"] = override["settle"]
+            row["work"] = "waits"
+            for key in (*B_EXACT_BLOCKED_FIELDS, "decision"):
+                row.pop(key, None)
         else:
             unknown = sorted(set(override) - set(B_EXACT_BLOCKED_FIELDS) - {"refs"})
             if unknown:
