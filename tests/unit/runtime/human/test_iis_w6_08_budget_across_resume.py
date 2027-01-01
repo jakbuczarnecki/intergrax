@@ -4,14 +4,19 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 from intergrax.contracts.agent_step import AgentStep, StepOutput
-from intergrax.contracts.execution_identity import mint_run_id
+from intergrax.contracts.execution_identity import AttemptId, RunId, mint_attempt_id, mint_run_id
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.runtime.execution.active_execution_budget import peek_active_execution_budget
-from intergrax.runtime.execution.budget.ledger import ExecutionBudgetLedger
+from intergrax.runtime.execution.budget.ledger import (
+    ExecutionBudgetLedger,
+    ExecutionBudgetLedgerFactory,
+    RunBudgetExecutionBudgetLedgerFactory,
+)
 from intergrax.runtime.execution.budget.models import BudgetUsageTotals
 from intergrax.runtime.execution.budget.run_budget_ledger_selection import (
     ENV_RUN_BUDGET_LEDGER_DB,
@@ -56,12 +61,15 @@ class _SpendingHitlAgent(NexusBasicHitlTestAgent):
         return await super().run_step(step, ctx)
 
 
-@pytest.mark.asyncio
-async def test_answer_and_resume_keep_the_consumed_budget(tmp_path: Path) -> None:
-    factory = compose_configured_run_budget_ledger_factory(
-        _LIMIT, environ={ENV_RUN_BUDGET_LEDGER_DB: str(tmp_path / "budget.db")}
-    )
-    assert factory is not None
+async def _pause_and_resume(
+    tmp_path: Path,
+    *,
+    run_budget: RunBudget | None,
+    factory: ExecutionBudgetLedgerFactory | None,
+    run_id: RunId,
+    paused_check: Callable[[AttemptId], None],
+) -> AttemptId:
+    """Pause for a human answer and resume it; returns the attempt of the run."""
     NexusBasicHitlTestAgent.step_run_count = 0
     registry = AgentRegistry()
     registry.register(_SpendingHitlAgent(track_step_runs=True, extended_human_approval=True))
@@ -71,14 +79,13 @@ async def test_answer_and_resume_keep_the_consumed_budget(tmp_path: Path) -> Non
         checkpoint_store=store,
         notification_adapter=LoggingNotificationAdapter(),
         production_mode=False,
-        run_budget=_LIMIT,
+        run_budget=run_budget,
         execution_budget_ledger_factory=factory,
     )
     runner = UnifiedTaskRunner(
         build_harness_root_task_execution_port(loop),
         admitted_governance_identity_for_task=lab_admitted_root_governance_identity_for_task,
     )
-    run_id = mint_run_id()
     context = TaskContext(capability="hitl.basic")
 
     paused = await runner.run_task(
@@ -95,10 +102,7 @@ async def test_answer_and_resume_keep_the_consumed_budget(tmp_path: Path) -> Non
     checkpoint = store.get_latest(paused.task_id, "t1")
     assert checkpoint is not None and checkpoint.runtime is not None
 
-    def reopen() -> ExecutionBudgetLedger:
-        return factory.create_ledger(tenant_id="t1", run_id=run_id, attempt_id=checkpoint.runtime.attempt_id)
-
-    assert reopen().snapshot_root_available().max_tool_calls == 8
+    paused_check(checkpoint.runtime.attempt_id)
 
     resume = Task(
         tenant_id="t1",
@@ -121,4 +125,83 @@ async def test_answer_and_resume_keep_the_consumed_budget(tmp_path: Path) -> Non
     )
 
     assert completed.state is TaskState.COMPLETED
-    assert reopen().snapshot_root_available().max_tool_calls == 8
+    return checkpoint.runtime.attempt_id
+
+
+@pytest.mark.asyncio
+async def test_answer_and_resume_keep_the_consumed_budget(tmp_path: Path) -> None:
+    factory = compose_configured_run_budget_ledger_factory(
+        _LIMIT, environ={ENV_RUN_BUDGET_LEDGER_DB: str(tmp_path / "budget.db")}
+    )
+    assert factory is not None
+    run_id = mint_run_id()
+
+    def reopen(attempt_id: AttemptId) -> ExecutionBudgetLedger:
+        return factory.create_ledger(tenant_id="t1", run_id=run_id, attempt_id=attempt_id)
+
+    def paused(attempt_id: AttemptId) -> None:
+        assert reopen(attempt_id).snapshot_root_available().max_tool_calls == 8
+
+    attempt_id = await _pause_and_resume(
+        tmp_path, run_budget=_LIMIT, factory=factory, run_id=run_id, paused_check=paused
+    )
+
+    assert reopen(attempt_id).snapshot_root_available().max_tool_calls == 8
+
+
+@pytest.mark.asyncio
+async def test_default_factory_keeps_the_consumed_budget_until_the_run_ends(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Without the durable ledger the account lives as long as the process."""
+    served: list[ExecutionBudgetLedger] = []
+    factories: list[RunBudgetExecutionBudgetLedgerFactory] = []
+    create = RunBudgetExecutionBudgetLedgerFactory.create_ledger
+
+    def recording(
+        self: RunBudgetExecutionBudgetLedgerFactory,
+        run_budget: RunBudget | None = None,
+        *,
+        tenant_id: str | None = None,
+        run_id: RunId | None = None,
+        attempt_id: AttemptId | None = None,
+    ) -> ExecutionBudgetLedger:
+        ledger = create(self, run_budget, tenant_id=tenant_id, run_id=run_id, attempt_id=attempt_id)
+        factories.append(self)
+        served.append(ledger)
+        return ledger
+
+    monkeypatch.setattr(RunBudgetExecutionBudgetLedgerFactory, "create_ledger", recording)
+    run_id = mint_run_id()
+
+    attempt_id = await _pause_and_resume(
+        tmp_path, run_budget=_LIMIT, factory=None, run_id=run_id, paused_check=lambda _: None
+    )
+
+    assert len(served) == 2
+    assert served[1] is served[0]
+    assert served[1].snapshot_root_available().max_tool_calls == 8
+    # The run ended, so the account is released.
+    released = create(factories[0], tenant_id="t1", run_id=run_id, attempt_id=attempt_id)
+    assert released is not served[0]
+
+
+@pytest.mark.asyncio
+async def test_unlimited_run_resumes(tmp_path: Path) -> None:
+    await _pause_and_resume(tmp_path, run_budget=None, factory=None, run_id=mint_run_id(), paused_check=lambda _: None)
+
+
+def test_kept_account_serves_only_the_same_tenant_run_and_attempt() -> None:
+    factory = RunBudgetExecutionBudgetLedgerFactory(default_run_budget=_LIMIT)
+    run_id, attempt_id = mint_run_id(), mint_attempt_id()
+    kept = factory.create_ledger(tenant_id="t1", run_id=run_id, attempt_id=attempt_id)
+    factory.keep_paused_run(kept, tenant_id="t1", run_id=run_id, attempt_id=attempt_id)
+
+    assert factory.create_ledger(tenant_id="t1", run_id=run_id, attempt_id=attempt_id) is kept
+    for tenant_id, other_run, other_attempt in (
+        ("t2", run_id, attempt_id),
+        ("t1", mint_run_id(), attempt_id),
+        ("t1", run_id, mint_attempt_id()),
+    ):
+        other = factory.create_ledger(tenant_id=tenant_id, run_id=other_run, attempt_id=other_attempt)
+        assert other is not kept
