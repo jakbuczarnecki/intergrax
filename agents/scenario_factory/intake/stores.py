@@ -54,6 +54,8 @@ DATA_STORES: tuple[DataStore, ...] = (
             "mission/engineering_adapter.py",
             "model_configuration/service.py",
             "model_configuration/store.py",
+            "monitoring/plan.py",
+            "monitoring/service.py",
             "persistence/artifacts.py",
             "persistence/lifecycle.py",
             "persistence/missions.py",

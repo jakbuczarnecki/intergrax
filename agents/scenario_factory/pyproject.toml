@@ -51,6 +51,7 @@ packages = [
   "scenario_factory.model_configuration",
   "scenario_factory.deployment",
   "scenario_factory.register",
+  "scenario_factory.monitoring",
 ]
 
 [tool.setuptools.package-dir]

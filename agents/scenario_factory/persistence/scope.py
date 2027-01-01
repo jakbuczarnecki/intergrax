@@ -54,6 +54,10 @@ DEPLOYMENT_RECORD_KIND = "deployment-record"
 SCENARIO_OWNER_KIND = "scenario-owner"
 INTEGRATION_USE_KIND = "integration-use"
 INTEGRATION_USE_APPROVAL_KIND = "integration-use-approval"
+#: Production monitoring (SFP-S11-04).
+INDICATOR_PLAN_KIND = "indicator-plan"
+PRODUCTION_EVALUATION_KIND = "production-evaluation"
+PRODUCTION_ALERT_KIND = "production-alert"
 RESERVED_KINDS = frozenset(
     {
         LIFECYCLE_KIND,
@@ -92,6 +96,9 @@ RESERVED_KINDS = frozenset(
         SCENARIO_OWNER_KIND,
         INTEGRATION_USE_KIND,
         INTEGRATION_USE_APPROVAL_KIND,
+        INDICATOR_PLAN_KIND,
+        PRODUCTION_EVALUATION_KIND,
+        PRODUCTION_ALERT_KIND,
     }
 )
 
