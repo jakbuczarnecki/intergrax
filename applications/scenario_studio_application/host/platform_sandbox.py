@@ -9,14 +9,16 @@ refusal. The sandbox receives the verified package copy, the two files of the ch
 the request, and nothing else. Its template holds Python with the platform installed.
 
 The case runs the same ``sandbox_child.py`` as a scaffold, and its answer passes the same checks:
-it is untrusted. Every case has its own session, which is cancelled on every way out. The host
-contract has no teardown and no output limit; the provider's session timeout and the limits the
-bootstrap sets inside the sandbox are all that bound them.
+it is untrusted. Every case has its own session, which is ended at its provider on every way out; a
+provider that offers no teardown, or fails at it, leaves the session to its own timeout, and the host
+log says so. The host contract has no output limit: the limits the bootstrap sets inside the sandbox
+and the check of the answer bound it.
 """
 
 from __future__ import annotations
 
 import asyncio
+import logging
 import tempfile
 import uuid
 from collections.abc import AsyncIterator, Callable
@@ -52,6 +54,8 @@ from scenario_studio_application.host.sandbox import (
     SandboxEvidence,
     ScaffoldSandboxRuntime,
 )
+
+_LOGGER = logging.getLogger(__name__)
 
 #: A provider that can run package code, or an exception when there is none.
 SandboxHostSource = Callable[[], SandboxHostBackend]
@@ -165,7 +169,7 @@ def _refused(reason: str, message: str) -> IsolationRefused:
 async def sandbox_session(
     host: SandboxHostSource, *, tenant_id: str, task_id: str
 ) -> AsyncIterator[tuple[SandboxHostBackend, HostedSandboxSession]]:
-    """One platform session with egress denial required, cancelled on every way out. Not yet attested."""
+    """One platform session with egress denial required, ended on every way out. Not yet attested."""
     try:
         backend = await asyncio.to_thread(host)
     except Exception as error:
@@ -183,7 +187,7 @@ async def sandbox_session(
     try:
         session = await asyncio.shield(opening)
     except asyncio.CancelledError:
-        opening.add_done_callback(_cancel_late_session)
+        opening.add_done_callback(_end_late_session)
         raise
     except Exception as error:
         raise _refused("no_session", f"the sandbox session was not opened ({type(error).__name__})") from None
@@ -193,13 +197,26 @@ async def sandbox_session(
         yield backend, session
     finally:
         session.cancel()
+        await asyncio.to_thread(_end, session)
 
 
-def _cancel_late_session(opening: asyncio.Future[HostedSandboxSession | None]) -> None:
+def _end(session: HostedSandboxSession) -> None:
+    """End the session at its provider. A failure changes no result: it is logged, by its type only."""
+    try:
+        ended = session.close()
+    except Exception as error:  # noqa: BLE001 - the provider's own timeout still ends the session
+        _LOGGER.warning("sandbox session %s was not ended (%s)", session.session_id, type(error).__name__)
+        return
+    if not ended:
+        _LOGGER.warning("sandbox session %s is left to its timeout: no teardown", session.session_id)
+
+
+def _end_late_session(opening: asyncio.Future[HostedSandboxSession | None]) -> None:
     if not opening.cancelled() and opening.exception() is None:
         session = opening.result()
         if session is not None:
             session.cancel()
+            opening.get_loop().run_in_executor(None, _end, session)
 
 
 @dataclass(frozen=True)

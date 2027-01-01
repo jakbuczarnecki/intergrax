@@ -123,17 +123,14 @@ def _run(
         world.close()
 
 
-def test_every_operation_has_a_world_or_a_reason() -> None:
-    listed = [*worlds.WORLDS, *worlds.NO_WORLD, *worlds.READ_ONLY]
+def test_every_operation_has_a_world() -> None:
+    listed = [*worlds.WORLDS, *worlds.READ_ONLY]
 
     assert sorted(listed) == sorted(_OPERATIONS)
 
 
 @pytest.mark.parametrize("operation_id", [item for item in _OPERATIONS if item not in worlds.READ_ONLY])
 def test_an_operation_has_the_same_effects_through_both_doors(operation_id: str, tmp_path: Path) -> None:
-    if operation_id in worlds.NO_WORLD:
-        pytest.skip(f"NOT RUN: stored-effect parity of {operation_id}: {worlds.NO_WORLD[operation_id]}")
-
     studio = _run("STUDIO", operation_id, tmp_path / "studio")
     as_studio = _run("MCP", operation_id, tmp_path / "as-studio", door="STUDIO")
     mcp = _run("MCP", operation_id, tmp_path / "mcp")
@@ -172,13 +169,14 @@ def test_a_replayed_model_reply_has_the_same_effects_through_both_doors(
     reply: str | None, outcome: str, tmp_path: Path
 ) -> None:
     """PC-5 for the model stage: each door asks the model the same and makes the same record of one recorded reply."""
-    asked: dict[str, list[list[tuple[str, str]]]] = {}
+    asked: dict[str, Any] = {}
 
     def run(name: str, transport: str, door: str | None = None) -> Any:
         model = worlds.ReplayedModel(reply)
         result = _run(transport, "sfx.discovery_turn", tmp_path / name, door=door, build=worlds.model_world(model))
         # A message carries its own creation time; the model reads the role and the text.
-        asked[name] = [[(item.role, item.content) for item in call] for call in model.calls]
+        messages = [[(item.role, item.content) for item in call] for call in model.calls]
+        asked[name] = list(zip(messages, model.settings, strict=True))
         return result
 
     studio = run("studio", "STUDIO")

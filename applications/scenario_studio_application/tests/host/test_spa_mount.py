@@ -84,7 +84,6 @@ def test_a_configured_mcp_path_is_reserved(dist: Path) -> None:
 
 
 def test_the_mcp_door_answers_beside_the_client(dist: Path) -> None:
-    pytest.importorskip("fastmcp")
     with _client(dist, include_mcp=True) as client:
         assert client.get("/scenarios/REF-1").text == PAGE
         assert PAGE not in client.get("/mcp/").text

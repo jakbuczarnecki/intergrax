@@ -399,10 +399,54 @@ def test_a_failed_upload_executes_nothing_and_cancels_the_session(world: _World)
     assert backend.commands == [] and world.cancelled == _opened(backend)
 
 
+class _Ending(_FakeSandboxHost):
+    """A FAKE provider that can end a session before its timeout."""
+
+    def __init__(self, root: Path, error: Exception | None = None) -> None:
+        super().__init__(root)
+        self.ended: list[str] = []
+        self.error = error
+        self.end_seen = threading.Event()
+
+    def destroy_session(self, session_id: str) -> None:
+        self.ended.append(session_id)
+        self.end_seen.set()
+        if self.error is not None:
+            raise self.error
+
+
+def test_every_session_is_ended_at_its_provider(world: _World) -> None:
+    backend = _Ending(world.root)
+    runtime = world.runtime(backend)
+
+    asyncio.run(runtime.require_isolation())
+    _execute(runtime)
+    backend.answer = _raising
+    with pytest.raises(OSError):
+        _execute(runtime)
+
+    assert backend.ended == _opened(backend) == ["session-1", "session-2", "session-3"]
+
+
+def test_a_failed_teardown_keeps_the_result_and_is_logged(world: _World, caplog: pytest.LogCaptureFixture) -> None:
+    backend = _Ending(world.root, RuntimeError("provider detail"))
+
+    assert _execute(world.runtime(backend)) is not None
+
+    assert "session-1 was not ended (RuntimeError)" in caplog.text
+    assert "provider detail" not in caplog.text
+
+
+def test_a_provider_without_teardown_is_named_in_the_log(world: _World, caplog: pytest.LogCaptureFixture) -> None:
+    _execute(world.runtime(_FakeSandboxHost(world.root)))
+
+    assert "session-1 is left to its timeout: no teardown" in caplog.text
+
+
 def test_a_session_that_opens_after_cancellation_is_cancelled(world: _World) -> None:
     release = threading.Event()
 
-    class _Slow(_FakeSandboxHost):
+    class _Slow(_Ending):
         def create_session(self) -> SandboxSession:
             release.wait(30)
             return super().create_session()
@@ -417,7 +461,8 @@ def test_a_session_that_opens_after_cancellation_is_cancelled(world: _World) -> 
             await work
         release.set()
         assert await asyncio.to_thread(world.cancel_seen.wait, 30)
+        assert await asyncio.to_thread(backend.end_seen.wait, 30)
 
     asyncio.run(_cancelled())
 
-    assert world.cancelled == ["session-1"]
+    assert world.cancelled == backend.ended == ["session-1"]

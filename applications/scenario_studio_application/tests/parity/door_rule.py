@@ -11,6 +11,7 @@ where they follow from it, and everything else is equal.
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import re
 from typing import Any
@@ -20,6 +21,7 @@ from agents.scenario_factory.services import SfxRequestContext, SfxResult, SfxSe
 DOOR_MEMBERS = ("door", "source_door")
 #: The bytes of an exported file; they are compared as the record or text they hold.
 _FILE_MEMBER = "content_base64"
+_MANIFEST = "manifest.json"
 #: The members whose digest or identifier covers, directly or through a reference, a record that names its door.
 #: A digest anywhere else, for example over an uploaded source or the capability inventory, must be the same for
 #: every door; a new member belongs here only when what it covers names a door.
@@ -129,7 +131,9 @@ def _shape(value: Any, door: str, member: str = "") -> tuple[Any, list[tuple[str
             item = value[name]
             if name == _FILE_MEMBER:
                 item = base64.b64decode(item, validate=True).decode("utf-8")
-            members[name], found = _shape(item, door, name)
+            # The digest of an uploaded source covers the upload, and an upload names no door.
+            uploaded = name == "content_digest" and "source_id" in value and "source_kind" in value
+            members[name], found = _shape(item, door, "content_digest of a source" if uploaded else name)
             digests += found
         return members, digests
     if isinstance(value, (list, tuple)):
@@ -141,13 +145,46 @@ def _shape(value: Any, door: str, member: str = "") -> tuple[Any, list[tuple[str
     return value, []
 
 
+def assert_exported_digests_hold(value: Any) -> int:
+    """Every digest an exported package states is the one of the bytes beside it; the number of packages seen."""
+    if isinstance(value, (list, tuple)):
+        return sum(assert_exported_digests_hold(item) for item in value)
+    if not isinstance(value, dict):
+        return 0
+    found = sum(assert_exported_digests_hold(item) for item in value.values())
+    files = value.get("files")
+    if not isinstance(files, list) or not files or not all(isinstance(i, dict) and _FILE_MEMBER in i for i in files):
+        return found
+    content = {item["path"]: base64.b64decode(item[_FILE_MEMBER], validate=True) for item in files}
+    if _MANIFEST not in content:
+        return found
+    assert len(content) == len(files), "two files have one path"
+    manifest = content.pop(_MANIFEST)
+    assert value["digest"] == _sha256(manifest)
+    stated = json.loads(manifest)
+    assert stated["files"] == [
+        {"path": path, "sha256": _sha256(content[path]), "size": len(content[path])} for path in sorted(content)
+    ]
+    for name, digest in stated["records"].items():
+        # A record file is the canonical form of its record, which leaves the digest itself out.
+        assert _sha256(content[f"records/{name}.json"]) == digest
+    return found + 1
+
+
+def _sha256(content: bytes) -> str:
+    return "sha256:" + hashlib.sha256(content).hexdigest()
+
+
 def assert_only_the_door_differs(one: Any, door: str, other: Any, other_door: str) -> None:
     """Two door values: only the door members and the digests that follow from them differ.
 
     The digests must match one to one, so a reference that names another record is a difference, and they may
-    differ only in ``DOOR_DIGEST_MEMBERS``. What a digest covers is not computed again here: that the door value is
-    the only cause of a difference is what ``assert_same`` shows for two transports with one door value.
+    differ only in ``DOOR_DIGEST_MEMBERS``. Only the digests of an exported package are computed again, from its
+    bytes. For any other digest this shows that it differs where it may, not why: that two transports with one door
+    value give equal digests is what ``assert_same`` shows.
     """
+    for exported in (one, other):
+        assert_exported_digests_hold(exported)
     shape, digests = _shape(one, door)
     other_shape, other_digests = _shape(other, other_door)
     assert shape == other_shape

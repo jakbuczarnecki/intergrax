@@ -85,7 +85,6 @@ HOSTILE = {
 
 @pytest.fixture(scope="module")
 def client() -> Iterator[TestClient]:
-    pytest.importorskip("fastmcp")
     settings = ScenarioStudioApplicationSettings(include_mcp=True, host_tenant_id="tenant-a")
     app = create_scenario_studio_application(settings=settings, identity_provider=SignedTokenProvider())
     with TestClient(app) as started:

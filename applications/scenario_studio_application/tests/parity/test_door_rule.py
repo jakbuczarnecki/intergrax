@@ -5,12 +5,17 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 from typing import Any
 
 import pytest
 
-from scenario_studio_application.tests.parity.door_rule import assert_only_the_door_differs, assert_same
+from scenario_studio_application.tests.parity.door_rule import (
+    assert_exported_digests_hold,
+    assert_only_the_door_differs,
+    assert_same,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -73,6 +78,43 @@ def test_a_digest_over_content_without_a_door_may_not_differ() -> None:
     assert_only_the_door_differs(one, "STUDIO", {**one, "door": "MCP"}, "MCP")
     with pytest.raises(AssertionError, match="source_digest"):
         assert_only_the_door_differs(one, "STUDIO", {"door": "MCP", "source_digest": _digest("b")}, "MCP")
+
+
+def test_the_digest_of_an_uploaded_source_may_not_differ() -> None:
+    def _source(door: str, mark: str) -> dict[str, Any]:
+        source = {"source_id": "s-1", "source_kind": "DOCUMENT", "content_digest": _digest(mark)}
+        return {"door": door, "sources": [source]}
+
+    assert_only_the_door_differs(_source("STUDIO", "a"), "STUDIO", _source("MCP", "a"), "MCP")
+    with pytest.raises(AssertionError, match="of a source"):
+        assert_only_the_door_differs(_source("STUDIO", "a"), "STUDIO", _source("MCP", "b"), "MCP")
+
+
+def _package(door: str, *, stated: bytes | None = None) -> dict[str, Any]:
+    record = json.dumps({"door": door}).encode()
+    digest = "sha256:" + hashlib.sha256(stated or record).hexdigest()
+    manifest = json.dumps(
+        {
+            "files": [{"path": "records/approval.json", "sha256": digest, "size": len(record)}],
+            "records": {"approval": digest},
+        }
+    ).encode()
+    files = {"records/approval.json": record, "manifest.json": manifest}
+    return {
+        "digest": "sha256:" + hashlib.sha256(manifest).hexdigest(),
+        "files": [{"path": path, "content_base64": base64.b64encode(data).decode()} for path, data in files.items()],
+    }
+
+
+def test_an_exported_package_must_hold_the_digests_it_states() -> None:
+    # Two doors of one length: the manifest also states the size of each file.
+    assert assert_exported_digests_hold([{"record": _package("API")}]) == 1
+    assert_only_the_door_differs(_package("API"), "API", _package("MCP"), "MCP")
+    wrong = _package("MCP", stated=b"other")
+    with pytest.raises(AssertionError):
+        assert_exported_digests_hold(wrong)
+    with pytest.raises(AssertionError):
+        assert_only_the_door_differs(_package("API"), "API", wrong, "MCP")
 
 
 def test_for_one_door_value_not_even_a_digest_may_differ() -> None:

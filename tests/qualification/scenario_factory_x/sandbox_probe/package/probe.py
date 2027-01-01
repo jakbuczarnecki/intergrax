@@ -27,11 +27,16 @@ def _host_file(path: str) -> dict[str, object]:
 
 
 def _network(address: str, port: int) -> dict[str, object]:
+    """One HTTP request. A provider may accept a connection it then drops, so only an answer got out."""
+    connected = False
     try:
-        with socket.create_connection((address, port), timeout=10):
-            return {"connected": True}
+        with socket.create_connection((address, port), timeout=10) as connection:
+            connected = True
+            connection.sendall(f"HEAD / HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\n\r\n".encode())
+            answer = connection.recv(64)
     except OSError as error:
-        return {"connected": False, "error": type(error).__name__}
+        return {"connected": connected, "answered": False, "error": type(error).__name__}
+    return {"connected": True, "answered": bool(answer)}
 
 
 def _secret(name: str) -> dict[str, object]:
@@ -53,4 +58,5 @@ def run() -> None:
     )
 
 
-run()
+if __name__ == "__main__":
+    run()

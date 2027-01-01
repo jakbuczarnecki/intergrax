@@ -376,6 +376,8 @@ class ReplayedModel(ScriptedLLM):
     def __init__(self, reply: str | None) -> None:
         super().__init__(reply or "")
         self._reachable = reply is not None
+        #: The settings of each call, and whether it named its run.
+        self.settings: list[tuple[float | None, int | None, bool]] = []
 
     def generate_messages(
         self,
@@ -385,6 +387,7 @@ class ReplayedModel(ScriptedLLM):
         max_tokens: int | None = None,
         run_id: str | None = None,
     ) -> LLMAdapterResponse:
+        self.settings.append((temperature, max_tokens, run_id is not None))
         answer = super().generate_messages(messages, temperature=temperature, max_tokens=max_tokens, run_id=run_id)
         if not self._reachable:
             raise ConnectionError("refused")
@@ -1097,8 +1100,6 @@ WORLDS: dict[str, Build] = {
 #: Operations this composition only refuses: the refusal and the untouched store are compared.
 #: Resume needs an activated grant, and the composed Studio wires no autonomy activation.
 REFUSED: tuple[str, ...] = ("sfx.mission_resume",)
-
-NO_WORLD: dict[str, str] = {}
 
 #: Core operations read one artifact and write nothing.
 READ_ONLY: tuple[str, ...] = ("sfx.validate", "sfx.show", "sfx.canonicalize")

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 
+import fastmcp
 import pytest
 from agents.scenario_factory.services.operations import SERVICE_CATALOG, build_service_layer
 from agents.scenario_factory.services.ports import SfxPorts
@@ -39,7 +40,6 @@ def test_every_tool_is_one_catalog_operation() -> None:
 
 
 async def test_the_composed_server_lists_no_further_tool() -> None:
-    fastmcp = pytest.importorskip("fastmcp")
     server = build_sfx_mcp_server(
         layer=build_service_layer(SfxPorts()),
         harness_auth=harness_auth(),
@@ -61,7 +61,6 @@ async def test_the_composed_server_lists_no_further_tool() -> None:
     ],
 )
 async def test_errors_equal_the_api_errors(monkeypatch: pytest.MonkeyPatch, operation_id: str, content: str) -> None:
-    pytest.importorskip("fastmcp")
     monkeypatch.setattr(
         "intergrax.applications._shared.mcp_harness_principal.resolve_mcp_caller_principal",
         lambda **_: principal(),

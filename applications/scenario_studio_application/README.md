@@ -174,8 +174,9 @@ anything is uploaded. The template of the provider holds Python 3.12 with the pl
 installed; the host uploads only the verified package copy, the two child protocol files and the
 request. The run record names the provider and the tier.
 
-**No shipped provider attests an enforced denial of egress today**, so such a run is refused. The
-probe of a real sandbox is
+The e2b provider can attest an enforced denial of egress, read back from the sandbox after its
+creation; every other shipped provider is refused. **No run in a real e2b sandbox has confirmed this
+yet.** The probe of a real sandbox is
 `python -m tests.qualification.scenario_factory_x.sandbox_probe --output <file>`.
 
 - The child gets a new minimal environment (temporary directories; on Windows also `SYSTEMROOT` and

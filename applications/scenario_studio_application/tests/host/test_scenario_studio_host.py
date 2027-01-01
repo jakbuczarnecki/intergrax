@@ -46,14 +46,12 @@ def test_host_boots_in_lab() -> None:
 
 
 def test_host_boots_with_mcp_mounted() -> None:
-    pytest.importorskip("fastmcp")
     with TestClient(_app(include_mcp=True)) as client:
         assert client.get("/health").status_code == 200
 
 
 @pytest.mark.parametrize("path", ["/mcp", "/mcp/"])
 def test_the_mcp_endpoint_answers_with_and_without_the_trailing_slash(path: str) -> None:
-    pytest.importorskip("fastmcp")
     initialize = {
         "jsonrpc": "2.0",
         "id": 1,
@@ -154,8 +152,6 @@ def _count_closes(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 @pytest.mark.parametrize("include_mcp", [False, True])
 def test_the_host_closes_its_own_resources_once(monkeypatch: pytest.MonkeyPatch, include_mcp: bool) -> None:
-    if include_mcp:
-        pytest.importorskip("fastmcp")
     closes = _count_closes(monkeypatch)
     with TestClient(_app(include_mcp=include_mcp)) as client:
         assert client.get("/health").status_code == 200
