@@ -28,6 +28,28 @@ The pytest logs carry no commit SHA; only the gates log prints the tested `HEAD`
 
 The results below tested at `13ff5c588e`, `61c701c2c0` or `2ccd753c18` therefore carry: the only product difference is this non-executable text. The suites rerun on the new code are listed under "Runs on the final product code".
 
+## Runs on the final product code
+
+Run at `76fed0a3a0f7e6441b0157328de35c971f79dcdd`, the commit before the one that records these results. The later commit changes this document only. The commit contains `development` up to `8bc5728e1c`.
+
+| Group | Paths | Result | Log SHA-256 |
+| -- | -- | -- | -- |
+| Other adaptive unit | `tests/unit/runtime/adaptive`, without `agent_design_search` | 262 passed | `bd7380c78c9d67343dccfd5c623eeeeb62ce73e2fbf70ee9697291b6c5184123` |
+| Compatibility, the three re-pinned files | `test_compat_x_pdc_x_p7_repin_delta.py`, `test_compat_x_persisted_schema_reconciliation.py`, `test_compat_x_rp4_pin_negatives.py` | 57 passed | `ae9a3de29209a78ff7bff4d51e7e894d909a54f6683b2e7a38fbd1f55fe154bb` |
+| State, part 1 | As above | 223 passed, 1 warning | `f2d7542988278312e3809f1ad588a9a9a30e81ae2de6c8cf7ecba8ddc14ce6b6` |
+| State, part 2 | As above | 524 passed, 6 skipped | `4af233a517fad95209b342df2b8479129e099eaddefdca3535ebf9e761945d1b` |
+| Frozen gates | As above | 180 passed, **1 failed** | `8c1314d4356a08863b9397d26ec1f55a295f6dbd4d644c11bb05220f9af471aa` |
+| Em dash ratchet | `tests/unit/governance/test_no_em_dash_ratchet.py` | 3 passed | `91c8d301ce08862d29fd2171a751daf5c34fb83f2a3ea3dd9965897098d62648` |
+| Policy gate | `tests/unit/governance/test_pfp_post_freeze_policy_gate.py` | 63 passed, **1 failed** | `ca13959a2cc18c0c5b303e2c5d34f48b054dfb1a90edad1a77b9b40f454f46a8` |
+| Held-path guard | `--head 76fed0a3a0` | Exit 1, 119 paths denied, exactly the 119 of `HPX-0001` | `cba2a3611c30836f5d008e4d2538ca4722651eafd6de59a1b178f2f673f1942b` |
+
+The two failures are expected and stay failures:
+
+- Frozen gates: `test_npsc5f_final_head_matches_origin_development` (`HEAD` `76fed0a3a0` against `origin/development` `8bc5728e1c`), as described below.
+- Policy gate: `HPX-0001: missing reference file` for `AHE_POST_FREEZE_INDEPENDENT_REVIEW.md`. The same missing file is the sole reason of the guard: applying its coverage rule in memory covers 0 of the 119 paths, and all 119 once that reference is present.
+
+Changed inputs from `2ccd753c18` up to this commit, besides the five comments and the record files: agent instruction files (`.agents/`, `.claude/`, `.codex/`, `.cursor/`, `agent-env/`), the ratchet test with its baseline, and `tests/unit/conftest.py`. The `conftest.py` change only adds the ratchet file to the `ci_smoke` marker set; these runs select by path, not by marker, so it does not change what the carried unit suites ran. The state suites name `.cursor/rules/` paths and read the Git delta, so both parts were rerun; no other carried suite names the changed agent files.
+
 ## Results
 
 | Group | Paths | Tested at | Result | Log SHA-256 |
@@ -132,12 +154,12 @@ The pyright result is covered by the static-quality exception in [`ARCHITECTURE_
 
 ## Not covered
 
-- The four carried groups were not rerun at `2ccd753c18`.
+- Suites not listed under "Runs on the final product code" were not run on the final product code; their results carry as described above.
 - Full CI was not run.
 - No Linux run; all results are from Windows.
 - The two EBH-7 identity tests (`test_b5_executable_identity_test_vs_replay_head`, `test_b5_cli_all_pre_pytest_exit_zero`) compare the code with M3 and stay red until the next freeze. They failed at `84eb97fd6f` and were not rerun.
-- `development` moved to `8bc5728e1c` after the merge into `2ccd753c18`; that state is not in any tested SHA.
-- `tests/unit/governance/test_pfp_post_freeze_policy_gate.py` and the held-path guard run on the commit that holds this record, so their results are not in it. The one changed policy gate test (`test_committed_record_is_active_and_structurally_valid`, now requiring `POST_FREEZE` and a non-empty exception list) must be checked by the auditor for weakening.
+- `development` after `8bc5728e1c` is not in any tested SHA.
+- The one changed policy gate test (`test_committed_record_is_active_and_structurally_valid`, now requiring `POST_FREEZE` and a non-empty exception list) must be checked by the auditor for weakening.
 - The result ids of the held-path exception `HPX-0001` were recomputed for the same 119 paths; its review file does not exist, so the guard stays red until the independent review is recorded.
 - The repair tests for the Memory rollback repeat the old code's SQL; the old code itself is not run.
 - Rollback of adaptive signals written by the new code is not tested.
