@@ -246,7 +246,7 @@ def wire_harness_product_observability_dashboard(
         runtime,
         diagnostic_read_side_ready=read_side_ready,
     )
-    bound = getattr(runtime, "execution", None)
+    bound = runtime.execution
     if not health_wiring.enabled or health_wiring.contract is None:
         wiring = ProductObservabilityDashboardWiring(enabled=False, router=None, dashboard=None)
     else:
