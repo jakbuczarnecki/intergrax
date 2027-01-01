@@ -28,10 +28,11 @@ const MODEL_OUTCOME: Record<ModelUse["outcome"], string> = {
 
 /** Whether a model takes part in the interview on this host, and which one. */
 export function ModelAssistance({ assistance }: { assistance: Stored["view"]["model_assistance"] }) {
+  const version = assistance.configuration_version;
   return (
     <p>
       {assistance.configured
-        ? `The language model ${assistance.model} (${assistance.provider}) reads your answers and proposes assumptions. Nothing it proposes counts until a person confirms it.`
+        ? `The language model ${assistance.model} (${assistance.provider}) reads your answers and proposes assumptions. Nothing it proposes counts until a person confirms it.${version ? ` It was chosen in model configuration version ${version}.` : ""}`
         : "No language model is set up for this Studio. The interview asks its fixed questions and proposes no assumptions."}
     </p>
   );

@@ -20,6 +20,7 @@ export function GlobalBar() {
         </NavLink>
         <NavLink to="/approvals">Approval inbox</NavLink>
         <NavLink to="/catalog">Catalog</NavLink>
+        <NavLink to="/models">Language models</NavLink>
         <NavLink to="/help">Help</NavLink>
       </nav>
       {signedIn ? (

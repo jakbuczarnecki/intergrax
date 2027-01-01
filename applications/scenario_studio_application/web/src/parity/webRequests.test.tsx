@@ -354,6 +354,55 @@ describe("the requests of the web", () => {
     await sent("certify_sandbox");
   });
 
+  it("chooses the language models", async () => {
+    const connection = {
+      connection_id: "local",
+      provider: "ollama",
+      endpoint: null,
+      key_reference: null,
+      data_classes: ["INTERNAL"],
+      timeout_seconds: 120,
+      max_retries: 2,
+      max_output_tokens: 1024,
+    };
+    const view = {
+      workspace_id: WORKSPACE,
+      version: 1,
+      connections: [connection],
+      assignments: [],
+      effective: [{ purpose: "DISCOVERY", source: "NONE", models: [] }],
+      history: [],
+      providers: [{ provider: "ollama", local: true, default_key_reference: null, known_models: [] }],
+      purposes: ["DISCOVERY"],
+      data_classes: ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"],
+      can_change: true,
+      cost: "NOT_MEASURED",
+    };
+    visit("/models", {
+      model_configuration: () => view,
+      model_configure: () => ({}),
+      model_test: () => ({ connection_id: "local", model: "llama3.1:8b", passed: true, cause: null }),
+    });
+    await sent("model_configuration");
+    await screen.findByRole("heading", { name: "Models in use" });
+    const put = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    put("Name", "second");
+    put("Provider", "ollama");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Internal" }));
+    await press("Store provider");
+    await screen.findByText("The provider second is stored.");
+    put("Model to test at local", "llama3.1:8b");
+    await press("Test connection");
+    await screen.findByText("The model llama3.1:8b answered.");
+    put("Model: provider", "local");
+    put("Model: model name", "llama3.1:8b");
+    await press("Test and assign");
+    await screen.findByText(/is assigned/);
+    await press("Remove local");
+    await screen.findByText("The provider local is removed.");
+  });
+
   it("approves and rejects a design", async () => {
     const version = { ...ref("blueprint", 1, "e") };
     const pack = {

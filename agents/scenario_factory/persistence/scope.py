@@ -10,6 +10,9 @@ from .errors import SfxScopeViolation
 
 #: The one work item of a workspace that holds catalog entries and nothing else (ADR-SFX-005).
 CATALOG_WORK_ITEM = "sfx-catalog"
+#: The one work item of a workspace that holds its model choices and nothing else.
+MODEL_CONFIGURATION_WORK_ITEM = "sfx-model-configuration"
+MODEL_CONFIGURATION_KIND = "model-configuration"
 LIFECYCLE_KIND = "lifecycle"
 SESSION_STATE_KIND = "session-state"
 MISSION_KIND = "mission"
@@ -53,6 +56,7 @@ RESERVED_KINDS = frozenset(
         VALUE_REPORT_KIND,
         ACTION_OUTCOME_KIND,
         SPECIFICATION_VALIDATION_KIND,
+        MODEL_CONFIGURATION_KIND,
     }
 )
 

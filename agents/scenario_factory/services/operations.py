@@ -42,6 +42,7 @@ from ..execution import ApprovedPackageRun, DeliveredPackage, ExecutionRefused, 
 from ..intake import IntakeRefused
 from ..jobs import SfxJobConfigurationError
 from ..mission.step_job import MISSION_STEP_PREFIX, MissionStepView
+from ..model_configuration.errors import ModelConfigurationError
 from ..persistence import (
     MissionStore,
     SfxArtifactStore,
@@ -67,6 +68,7 @@ from .interview_reads import INTERVIEW_READ_OPERATIONS
 from .layer import CORE_HANDLERS, OperationHandler, SfxResult, SfxServiceLayer
 from .lifecycle import ScenarioProgress
 from .mission_run import MISSION_RUN_OPERATIONS, pending_evaluation_build
+from .model_operations import MODEL_OPERATIONS
 from .policy import SfxRequestContext
 from .ports import SfxPorts, bound
 from .product import PRODUCT_OPERATIONS
@@ -99,6 +101,7 @@ _OWNER_REFUSALS = (
     EvaluationError,
     ExecutionRefused,
     IntakeRefused,
+    ModelConfigurationError,
     ReportingError,
     ResolutionError,
     ScenarioPlanError,
@@ -540,6 +543,7 @@ _OPERATIONS: tuple[Operation, ...] = (
     *INTERVIEW_READ_OPERATIONS,
     *STEP_OPERATIONS,
     *APPROVAL_READ_OPERATIONS,
+    *MODEL_OPERATIONS,
 )
 
 #: Input model of every operation added here, for door schemas.

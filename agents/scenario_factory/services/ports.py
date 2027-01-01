@@ -4,7 +4,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import os
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -16,6 +17,7 @@ from intergrax.collaborative_work.repository import (
     WorkItemRepository,
     WorkspaceMembershipRepository,
 )
+from intergrax.integrations.contracts.secrets_store import SecretsStore
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 
 from ..blueprint import SandboxBudgets, ScenarioApprovalService
@@ -27,6 +29,7 @@ from ..execution import DeliveredPackage, SandboxRuntime, SandboxScenarioRunner
 from ..intake import MalwareScanner
 from ..jobs import EngineeringJobService, SandboxRunClaims
 from ..mission.step_job import MissionStepService
+from ..model_configuration.platform import AdapterFactory, platform_adapter
 from ..persistence import ScenarioSessionStore, SfxArtifactStore
 from ..persistence.lifecycle import DecisionApprovalReader
 from ..reporting import EvidenceResolver
@@ -65,6 +68,10 @@ class SfxPorts:
     discovery_records: StoredDiscoveryRecords | None = None
     #: The model that proposes assumptions from an answer; ``None``: discovery asks its fixed questions only.
     discovery_model: LLMAdapter | None = None
+    #: Where an assigned model is built and where the key behind its reference is read.
+    model_factory: AdapterFactory = platform_adapter
+    model_environment: Mapping[str, str] = field(default_factory=lambda: os.environ)
+    secrets_store: SecretsStore | None = None
     #: Delegated submission in the name of one caller; off unless the host enables it.
     delegated: Callable[[PrincipalRef], DelegatedEngineeringAdapter] | None = None
     #: Resolves the platform evidence a run report names.

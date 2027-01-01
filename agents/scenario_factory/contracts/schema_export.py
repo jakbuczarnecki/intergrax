@@ -50,6 +50,7 @@ from ..intake.quality_contracts import DataQualityProfile
 from ..mission.operations import MissionCommand, MissionStatusView
 from ..mission.receipts import MissionRunReceipt
 from ..mission.step_job import MissionStepView
+from ..model_configuration.contracts import ModelConfigurationRecord
 from ..persistence.contracts import CandidateIteration, MissionRecord
 from ..resolution.inventory import SystemInventory
 from ..safety.recorded import SafetyReportRecord
@@ -97,6 +98,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     MissionRunReceipt,
     MissionStatusView,
     MissionStepView,
+    ModelConfigurationRecord,
     SafetyReportRecord,
     SpecificationValidationRecord,
     SandboxRunRecord,
@@ -119,6 +121,12 @@ DESIGN_DIFFERENCES: Final[Mapping[tuple[str, str], str]] = {
     ("sfx.scenario_approval_ref.v1", "/properties/approval_kind/enum"): (
         "Release 2 SFP-S7-05: a semantic mapping is approved through the same reference (SEMANTIC_MAPPING_APPROVAL)"
     ),
+    **{
+        ("sfx.discovery_record.v1", f"/properties/turns/items/properties/model_use/anyOf/0/properties/{name}"): (
+            "Release 2 SFP-S13-09: a run record names the model configuration version and the cause of a failure"
+        )
+        for name in ("configuration_version", "failure")
+    },
 }
 
 

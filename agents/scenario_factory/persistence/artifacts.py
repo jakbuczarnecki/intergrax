@@ -44,7 +44,15 @@ from agents.scenario_factory.contracts.base import ArtifactVersionRef, SfxArtifa
 
 from .contracts import MissionRecord
 from .errors import SfxConflict, SfxIntegrityError, SfxNotFound, SfxScopeViolation
-from .scope import CATALOG_WORK_ITEM, RESERVED_KINDS, SfxScope, require_scenario_artifact, sfx_artifact_id
+from .scope import (
+    CATALOG_WORK_ITEM,
+    MODEL_CONFIGURATION_KIND,
+    MODEL_CONFIGURATION_WORK_ITEM,
+    RESERVED_KINDS,
+    SfxScope,
+    require_scenario_artifact,
+    sfx_artifact_id,
+)
 
 PersistedRecord = SfxRecord
 RecordT = TypeVar("RecordT", bound=PersistedRecord)
@@ -186,6 +194,8 @@ class SfxArtifactStore:
         record.verify_digest()
         if (work_item_id == CATALOG_WORK_ITEM) != isinstance(record, ScenarioCatalogEntry):
             raise SfxScopeViolation("the catalog work item holds catalog entries and nothing else")
+        if (work_item_id == MODEL_CONFIGURATION_WORK_ITEM) != artifact_id.endswith(f":{MODEL_CONFIGURATION_KIND}"):
+            raise SfxScopeViolation("the model configuration work item holds the model configuration only")
         self.require_work_item(scope, work_item_id)
         media_type = media_type_for(type(record))
         current = self._artifacts.get(

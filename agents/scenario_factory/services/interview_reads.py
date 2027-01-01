@@ -36,6 +36,7 @@ from ..specification.statement_sources import (
 )
 from ..specification.validator import ValidationIssue, validate_specification
 from . import commands as c
+from .discovery_models import assigned_model
 from .errors import SfxError
 from .layer import SfxResult
 from .policy import SfxRequestContext
@@ -66,6 +67,8 @@ class ModelAssistanceView(SfxContractModel):
     configured: bool
     #: ``None``: no model is configured; discovery asks its fixed questions only.
     provider: str | None = None
+    #: ``None``: the model is the host's own setting or there is none.
+    configuration_version: PositiveInt | None = None
     model: str | None = None
 
 
@@ -82,7 +85,11 @@ class InterviewView(SfxContractModel):
     model_assistance: ModelAssistanceView
 
 
-def model_assistance(ports: SfxPorts) -> ModelAssistanceView:
+def model_assistance(ports: SfxPorts, scope: SfxScope) -> ModelAssistanceView:
+    assigned = assigned_model(ports, scope)
+    if assigned is not None:
+        provider, model, version = assigned
+        return ModelAssistanceView(configured=True, provider=provider, model=model, configuration_version=version)
     llm = ports.discovery_model
     if llm is None:
         return ModelAssistanceView(configured=False)
@@ -173,7 +180,7 @@ def _read_interview(ports: SfxPorts, command: c.ScenarioCommand, context: SfxReq
         if record is None
         else tuple(fact for fact in record.inferred_facts if fact.source == "INFERRED"),
         open_questions=() if record is None else record.open_questions,
-        model_assistance=model_assistance(ports),
+        model_assistance=model_assistance(ports, scope),
     )
     return view_result("sfx.read_interview", "sfx.interview_view.v1", view)
 

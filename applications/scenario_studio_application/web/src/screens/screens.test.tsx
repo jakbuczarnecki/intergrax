@@ -213,6 +213,18 @@ describe("SCR-03 interview", () => {
     );
     open("/scenarios/inv/discover");
     expect(await screen.findByText(/^The language model llama3\.1:8b \(ollama\) reads your answers/)).toBeTruthy();
+    expect(screen.queryByText(/model configuration version/)).toBeNull();
+    cleanup();
+
+    const configured = { ...model_assistance, configuration_version: 2 };
+    serve(
+      scenarioHost(["problem-statement", "discovery"], {
+        ...draftState,
+        read_interview: () => ({ ...interview([]), model_assistance: configured }),
+      }),
+    );
+    open("/scenarios/inv/discover");
+    expect(await screen.findByText(/It was chosen in model configuration version 2\.$/)).toBeTruthy();
   });
 
   it.each([

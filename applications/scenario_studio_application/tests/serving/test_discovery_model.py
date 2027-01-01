@@ -66,7 +66,12 @@ def test_a_model_turn_names_the_model_and_its_assumption_waits_for_a_person(stud
     }
     interview = studio.on("sfx.read_interview")
     assert [item["statement"] for item in interview["open_assumptions"]] == ["Invoices are PDF files."]
-    assert interview["model_assistance"] == {"configured": True, "provider": "scripted", "model": "scripted"}
+    assert interview["model_assistance"] == {
+        "configured": True,
+        "provider": "scripted",
+        "model": "scripted",
+        "configuration_version": None,
+    }
     assert len(llm.calls) == 1
 
 
@@ -116,6 +121,7 @@ def test_a_host_without_a_model_says_so_and_records_none(studio: support.Studio)
         "configured": False,
         "provider": None,
         "model": None,
+        "configuration_version": None,
     }
 
 

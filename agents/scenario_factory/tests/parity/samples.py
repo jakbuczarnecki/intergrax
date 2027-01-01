@@ -244,6 +244,14 @@ _RUN: Final = {"run_id": "run-1", "mission_id": "mission-1", "candidate_id": "ca
 
 SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
     "sfx.validate": _artifact,
+    "sfx.model_configuration": lambda _: {"workspace_id": WORKSPACE},
+    "sfx.model_configure": lambda _: {
+        "workspace_id": WORKSPACE,
+        "action": "SET_CONNECTION",
+        "expected_version": 0,
+        "connection": {"connection_id": "local", "provider": "ollama", "data_classes": ["INTERNAL"]},
+    },
+    "sfx.model_test": lambda _: {"workspace_id": WORKSPACE, "connection_id": "local", "model": "llama3.1:8b"},
     "sfx.show": _artifact,
     "sfx.canonicalize": _artifact,
     "sfx.open_session": lambda _: _scenario(session_id="chat-1", work_item_id="work-item-ref1"),

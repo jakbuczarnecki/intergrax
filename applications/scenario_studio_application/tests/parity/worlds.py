@@ -999,8 +999,47 @@ def _seed_delivery(studio: studio_support.Studio) -> dict[str, Any]:
     return agentic.verify_body()
 
 
+# Model configuration (SFP-S13-09): the caller holds the admin role; no provider is called.
+
+_MODEL_ADMIN = "user-admin"
+_CONNECTION = {"connection_id": "local", "provider": "ollama", "data_classes": ["INTERNAL"]}
+
+
+def _configured(operation_id: str, body: dict[str, Any]) -> Seed:
+    """A connection stored by an admin, then the command of ``operation_id``."""
+
+    def seed(studio: studio_support.Studio) -> dict[str, Any]:
+        studio.ports = replace(studio.ports, model_factory=lambda _profile, _secrets: ScriptedLLM())
+        assert studio.ports.memberships is not None
+        studio.ports.memberships.create(
+            CreateWorkspaceMembershipCommand(
+                tenant_id=studio_support.TENANT,
+                workspace_id=studio_support.WORKSPACE,
+                membership_id="membership-admin",
+                principal_id=_MODEL_ADMIN,
+                role=WorkspaceMembershipRole.ADMIN,
+                status=MembershipStatus.ACTIVE,
+            )
+        )
+        if operation_id != "sfx.model_configure":
+            change = {"action": "SET_CONNECTION", "expected_version": 0, "connection": _CONNECTION}
+            studio.ok("sfx.model_configure", _MODEL_ADMIN, **change)
+        return dict(body)
+
+    return seed
+
+
+def _model_world(operation_id: str, body: dict[str, Any]) -> Build:
+    return _studio_world(_configured(operation_id, body), user_id=_MODEL_ADMIN)
+
+
 #: operation -> world seeded on fresh stores.
 WORLDS: dict[str, Build] = {
+    "sfx.model_configuration": _model_world("sfx.model_configuration", {}),
+    "sfx.model_configure": _model_world(
+        "sfx.model_configure", {"action": "SET_CONNECTION", "expected_version": 0, "connection": _CONNECTION}
+    ),
+    "sfx.model_test": _model_world("sfx.model_test", {"connection_id": "local", "model": "llama3.1:8b"}),
     "sfx.open_session": _session_world(lambda _, door: sample("sfx.open_session", door)),  # type: ignore[arg-type]
     "sfx.save_session": _session_world(_opened),
     "sfx.resume_session": _session_world(_saved),
