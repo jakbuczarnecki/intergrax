@@ -45,6 +45,7 @@ from ..evaluation.contracts import ScenarioEvaluationReport, ScenarioEvaluationV
 from ..execution.models import SandboxRunResult
 from ..execution.recorded import SandboxRunRecord
 from ..intake.manifest import SourceIntakeManifest
+from ..intake.quality_contracts import DataQualityProfile
 from ..mission.operations import MissionCommand, MissionStatusView
 from ..mission.receipts import MissionRunReceipt
 from ..mission.step_job import MissionStepView
@@ -74,6 +75,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     CatalogSetStateRequest,
     CommercialHandoff,
     DossierExportRequest,
+    DataQualityProfile,
     DossierRequest,
     FamilyDomainModel,
     GrantQuery,
