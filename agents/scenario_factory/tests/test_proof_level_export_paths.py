@@ -29,6 +29,7 @@ GUARDED = {
     "value/service.py::render_handoff",
     "discovery/root_cause.py::render_root_cause",
     "value/opportunity.py::render_opportunity_assessment",
+    "resolution/strategy.py::render_strategy_comparison",
 }
 #: Paths that only pass on what a guarded type holds.
 COVERED = {
@@ -41,6 +42,7 @@ COVERED = {
 }
 #: Not a way out for a statement: types of records (checked by schema) and workspace files.
 NOT_AN_EXPORT = {
+    "resolution/strategy.py::SolutionStrategyComparison",
     "value/opportunity.py::OpportunityAssessment",
     "candidates/contracts.py::CandidateComparison",
     "candidates/contracts.py::CandidateComparisonReport",

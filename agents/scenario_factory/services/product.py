@@ -41,6 +41,7 @@ from ..persistence import (
 )
 from ..persistence.scope import CATALOG_WORK_ITEM
 from ..resolution.resolver import resolve_capabilities
+from ..resolution.strategy_decision import require_strategy_decision
 from ..specification.author import compose_specification
 from ..specification.validation_record import (
     SpecificationFinding,
@@ -487,6 +488,7 @@ def _store_specification(
 def _store_blueprint(ports: SfxPorts, command: c.StoreBlueprintCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
     records = bound(ports.records, "records")
+    require_strategy_decision(records, ports.approvals, scope, command.scenario_id)
     specification = _current_specification(ports, scope, command.scenario_id)
     if command.specification_version not in (None, specification.version):
         raise SfxError(

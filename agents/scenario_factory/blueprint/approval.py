@@ -10,6 +10,7 @@ The binding is the record and Collaborative Work authorizes its creation; SFX st
 
 from __future__ import annotations
 
+from dataclasses import dataclass, replace
 from typing import Protocol
 
 from intergrax.collaborative_work.decision_binding_service import (
@@ -112,6 +113,17 @@ def _approval_key(*, kind: str, tenant_id: str, work_item_id: str, digest: str, 
     return "|".join(("sfx-approval", kind, tenant_id, work_item_id, digest, decision_id, approver))
 
 
+def _choice_key(subject: ApprovalSubject, decision_id: str, approver: str) -> str:
+    return _approval_key(
+        kind=subject.approval_kind,
+        tenant_id=subject.tenant_id,
+        work_item_id=subject.work_item_id,
+        digest=subject.digest,
+        decision_id=decision_id,
+        approver=approver,
+    )
+
+
 def _require_kind(kind: str, artifact: SfxArtifactRecord) -> None:
     expected = _APPROVABLE.get(kind)
     if expected is None or type(artifact) is not expected:
@@ -157,6 +169,14 @@ def _require_not_author(
     authors = {artifact.created_by.principal_id, *(item.principal_id for item in contributors)}
     if identities & authors:
         raise ApprovalError("self-approval is forbidden", code="sfx.approval.self_approval")
+
+
+@dataclass(frozen=True, slots=True)
+class ChoiceBinding:
+    """The platform decision and binding behind one human choice."""
+
+    binding_id: str
+    decision_id: str
 
 
 class ScenarioApprovalService:
@@ -323,6 +343,78 @@ class ScenarioApprovalService:
                 code="sfx.approval.decision_mismatch",
             )
         return self._decisions, subject, expected
+
+    # A choice between alternatives about one exact version (SFP-S8-06). The same platform decision
+    # and binding as an approval; the subject digest covers the version and what was chosen, so
+    # neither can be exchanged afterwards. The owner of the record states what the digest covers.
+
+    def choose(
+        self,
+        *,
+        choice_kind: str,
+        artifact: SfxArtifactRecord,
+        choice_digest: str,
+        version_ref: WorkArtifactVersionRef,
+        approver: HumanApproverEvidence,
+        principal: CollaborativePrincipal,
+        contributors: tuple[PrincipalRef, ...],
+        reason: str,
+    ) -> ChoiceBinding:
+        """Record the choice of a person who wrote none of what is decided on."""
+        artifact.verify_digest()
+        require_human_approver(approver, principal, artifact.tenant_id)
+        _require_not_author({principal.principal_id, approver.user_id, approver.auth_subject}, artifact, contributors)
+        self._require_version(artifact, version_ref)
+        if self._authority is None or self._decisions is None:
+            raise ApprovalError("no decision can be recorded here", code="sfx.approval.decision_unavailable")
+        self._require_right(artifact, principal)
+        subject = replace(approval_subject(choice_kind, artifact), digest=choice_digest)
+        decision_id = str(approval_proposal(subject).identity.decision_id)
+        key = _choice_key(subject, decision_id, principal.principal_id)
+        self._require_own_decision(artifact, decision_id, key)
+        binding = self._bindings.create_binding(
+            CreateCollaborativeDecisionBindingRequest(
+                tenant_id=artifact.tenant_id,
+                workspace_id=artifact.workspace_id,
+                work_item_id=artifact.work_item_id,
+                work_artifact_version=version_ref,
+                decision_proposal=self._decisions.record(subject, approver, reason),
+                acting_principal_id=principal.principal_id,
+                idempotency_key=key,
+                membership_resolution_mode=MembershipResolutionMode.CANONICAL_PRINCIPAL,
+            )
+        )
+        if binding.binding_id != mint_collaborative_decision_binding_id(idempotency_key=key):
+            raise ApprovalError("this decision already backs another approval", code="sfx.approval.decision_reused")
+        return ChoiceBinding(binding.binding_id, decision_id)
+
+    def require_choice(
+        self,
+        *,
+        choice_kind: str,
+        artifact: SfxArtifactRecord,
+        choice_digest: str,
+        binding_id: str,
+        approver_principal_id: str,
+        contributors: tuple[PrincipalRef, ...],
+    ) -> None:
+        """Refuse unless a binding of that person backs exactly this choice about this version."""
+        artifact.verify_digest()
+        _require_not_author({approver_principal_id}, artifact, contributors)
+        subject = replace(approval_subject(choice_kind, artifact), digest=choice_digest)
+        decision_id = str(approval_proposal(subject).identity.decision_id)
+        key = _choice_key(subject, decision_id, approver_principal_id)
+        binding = self._bindings.get_binding(
+            tenant_id=artifact.tenant_id, workspace_id=artifact.workspace_id, binding_id=binding_id
+        )
+        if (
+            binding is None
+            or binding_id != mint_collaborative_decision_binding_id(idempotency_key=key)
+            or binding.binding_id != binding_id
+            or binding.created_by_principal_id != approver_principal_id
+            or binding.work_item_id != artifact.work_item_id
+        ):
+            raise ApprovalError("no decision binding backs this", code="sfx.approval.no_binding")
 
     def require_valid(
         self,
