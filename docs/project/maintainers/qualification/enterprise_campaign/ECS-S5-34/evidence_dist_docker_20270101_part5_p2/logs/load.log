@@ -1,0 +1,2 @@
+2027-01-01T10:04:02Z run=p2g-p2 before cpu=41% free_ram_mb=12714 pg_sessions=225073 time_wait_5434=0
+2027-01-01T10:22:10Z run=p2g-p2 after cpu=13% free_ram_mb=12074 pg_sessions=225317 time_wait_5434=6

@@ -463,6 +463,8 @@ def test_p2_dim_c_backpressure_bounded_overload_step() -> None:
                 "sustainable_completed_per_sec": sustainable,
                 "target_offered_per_sec": overload.target_offered_per_sec,
                 "actual_offered_per_sec": overload.actual_offered_per_sec,
+                "offering_elapsed_seconds": overload.offering_elapsed_seconds,
+                "max_tick_batch": float(overload.max_tick_batch),
                 "submitted_overload": float(overload.submitted),
                 "completed_terminal_overload": float(overload.completed_terminal),
                 "outstanding_after_overload": float(overload.outstanding_after_step),
