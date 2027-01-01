@@ -1,6 +1,35 @@
 # SFX capability inventory re-pin record (SFS-W0-02)
 
-Evidence note for review. It is not a PASS, a certification or a gate opening.
+Evidence note for review. It is not a PASS, a certification or a gate opening. The current pin is r3; the r2 record below is kept as history.
+
+## Re-pin r3, 2027-01-01
+
+- `FREEZE_CERTIFICATION_SHA` = `af686cd497310f2133eae49caac86428a2a77546`, the LOCKED row of [`ARCH_FREEZE_SHA_LADDER.md`](../ARCH_FREEZE_SHA_LADDER.md), equal to `FCS` and `M3`. The ladder rows say "pinned by the delegate, not ratified by the Operator". The Operator's later answer upholding CLOSED is bound to this M3 ([OD-AF-124](../arch_freeze_program/operator_decisions/OD-AF-124-TWO-RESIDUALS-AND-CLOSED-UPHELD-AF686CD4-2027-01-01.md)). The content of the inventory is not signed by the Operator.
+- Previous base: `ef79ae447d20f71099aea0a045c25c93f777cbe8` (r2).
+
+**Method.** All 110 `code_path` citations and 57 other file citations of the 37 rows were resolved by script at the pin. The files cited by the rows were compared between both bases: 3 of 97 changed. Those three were read, and so were the changed files of the tool and queue packages the affected rows name. A row whose cited files did not change keeps the classification verified in r2. The `owner` column was not compared with a separate ownership register (the same limit as in r2).
+
+```text
+base_sha=af686cd497310f2133eae49caac86428a2a77546
+inventory_version=sfx-capability-inventory.v1+r3
+rows=37 unique_ids=37
+code_path citations=110 other path citations=57
+unresolved=0
+schema_errors=0
+cited_certification_shas=19 not_ancestor=0
+```
+
+| Row | What changed since r2 | Class before / after | Effect on tasks |
+|---|---|---|---|
+| CAP-03 | `ToolRegistry` moved from line 28 to 30; the tool invoker now refuses a run of a tenant other than the one its wiring is bound to | REUSE_AS_IS / REUSE_AS_IS (unchanged) | SFS-W2-06: none, stricter tenant isolation |
+| CAP-33 | The Celery queue serves status, result and cancel by id only for tasks listed in the tenant's index | REUSE_WITH_CONFIGURATION / REUSE_WITH_CONFIGURATION (unchanged) | SFS-W2-04: none, the row does not rest on the Celery queue |
+| CAP-37 | The cited record `OD-SFX-14.md` gained its options table; scanner code and release workflow unchanged | REUSE_WITH_CONFIGURATION / REUSE_WITH_CONFIGURATION (unchanged) | SFS-W2-05: none |
+
+The other 34 rows cite no changed file. No classification changed, so no task gains or loses a reuse basis.
+
+**Limits.** No test was run for this note. No row has a replay at the pin verified here, and no class was upgraded.
+
+# Record of r2 (history)
 
 ## Pin
 

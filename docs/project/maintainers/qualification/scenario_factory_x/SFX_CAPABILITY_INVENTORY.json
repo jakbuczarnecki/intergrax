@@ -1,7 +1,7 @@
 {
   "schema_version": "sfx-capability-inventory.v1",
-  "inventory_version": "sfx-capability-inventory.v1+r2",
-  "base_sha": "ef79ae447d20f71099aea0a045c25c93f777cbe8",
+  "inventory_version": "sfx-capability-inventory.v1+r3",
+  "base_sha": "af686cd497310f2133eae49caac86428a2a77546",
   "rows": [
     {
       "capability_id": "SFX-CAP-01",
@@ -13,7 +13,7 @@
       "qualification": "GOV-X2 @ e2d7a40b291c658677cc6d981183e20957c7cf0e (governance + execution end-to-end); TRACE-X @ a3203d7994bdfd3c1dde2f741aaefcc3896a5cc2",
       "reuse_class": "REUSE_AS_IS",
       "limitations": "Historical certifications only; no replay of them at the freeze SHA is cited here (ARCH-FREEZE is not CLOSED). The former GR-10 red-gate finding (PDC-D6-R028) is outdated: PDC-X domain audit (docs/project/maintainers/qualification/platform_domain_completeness/PDC_P7_D6_AUDIT_REPORT.md, audit SHA c08efe46a, not replayed at the freeze SHA) records R028 PASS (tests/qualification/governance 403 passed).",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8; cert=e2d7a40b291c658677cc6d981183e20957c7cf0e"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546; cert=e2d7a40b291c658677cc6d981183e20957c7cf0e"
     },
     {
       "capability_id": "SFX-CAP-02",
@@ -25,19 +25,19 @@
       "qualification": "NOT_CERTIFIED. Seed claim 'U1 PASS' is MISSING_EVIDENCE: not found in the roadmap or PDC evidence read.",
       "reuse_class": "REUSE_AS_IS",
       "limitations": "SFX-GAP-15: PRODUCTION_ATTACHED does not require STRICT + PRODUCT (platform-owned seam). U1 PASS evidence to be located or re-run. Still true at the freeze SHA: build_scenario_production_runtime (intergrax/applications/_shared/scenario_runtime_profiles.py:117-172) requires manifest, tenant and events path but checks neither STRICT nor PRODUCT.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546"
     },
     {
       "capability_id": "SFX-CAP-03",
       "owner": "Tools / Nexus tool runtime",
       "contract": "ToolRuntime; ToolRegistry (two classes)",
-      "code_path": "intergrax/runtime/nexus/tools/tool_runtime.py:124 class ToolRuntime; intergrax/tools/registry/runtime.py:28 class ToolRegistry; intergrax/tools/tools_base.py:110 class ToolRegistry",
+      "code_path": "intergrax/runtime/nexus/tools/tool_runtime.py:124 class ToolRuntime; intergrax/tools/registry/runtime.py:30 class ToolRegistry; intergrax/tools/tools_base.py:110 class ToolRegistry",
       "configuration": "ApplicationEnvironmentProfile.capabilities.tools: ToolProfile (intergrax/applications/contracts/environment_profile/bundles.py:217; intergrax/tools/contracts/tool_profile.py:13)",
       "maturity": "PRESENT (no PDC domain for tool lifecycle; PDC-D7-R009 retry budget PRESENT cites TOOL-LIFE-X)",
       "qualification": "TOOL-LIFE-X @ 1548640708c850b3fbfca3f2db0e5ecfee4274dd CLOSED - INDEPENDENTLY ACCEPTED, annotated: AUD-TOOLLIFE returned CONDITIONAL / chain gate STOP at the same SHA; the roadmap says the label must not be cited as current-HEAD proof and records later re-audits AUD-TOOLLIFE2 and ECS-S5-42 DS-3, both CONDITIONAL",
       "reuse_class": "REUSE_AS_IS",
-      "limitations": "Dual ToolRegistry (SFX-GAP-09, ownership MISSING_EVIDENCE). TOOL-LIFE-X acceptance is conditional (C-1 four red tests, C-2 F3 parent-cancel test; re-audit authorised by OD-ROUTE-DS3-2026-11-07).",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8; cert=1548640708c850b3fbfca3f2db0e5ecfee4274dd"
+      "limitations": "Dual ToolRegistry (SFX-GAP-09, ownership MISSING_EVIDENCE). TOOL-LIFE-X acceptance is conditional (C-1 four red tests, C-2 F3 parent-cancel test; re-audit authorised by OD-ROUTE-DS3-2026-11-07). Since r2 the tool invoker refuses a run whose tenant differs from the tenant the tool wiring is bound to (intergrax/runtime/nexus/tools/invoker.py, ToolHostTenantViolationError); RegisteredTool carries an optional wiring_tenant_id for application-owned tools.",
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546; cert=1548640708c850b3fbfca3f2db0e5ecfee4274dd"
     },
     {
       "capability_id": "SFX-CAP-04",
@@ -49,7 +49,7 @@
       "qualification": "NOT_CERTIFIED (no closure record read names the federated catalog; CTRL-X recertified a 'Capability Graph' control plane, scope match not verified)",
       "reuse_class": "REUSE_WITH_CONFIGURATION",
       "limitations": "Catalog is resolution only; acquisition goes through CAP-05.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546"
     },
     {
       "capability_id": "SFX-CAP-05",
@@ -61,7 +61,7 @@
       "qualification": "UCA-6C-R6-CERT-RERUN-3 @ a38f70bc878a4e61807ce93cb0bfa600fdaca168 (CERTIFIED_UCA_CODE_BASELINE; evidence commit 09f37f2c6b21a65803410c67847545ad50523c4a)",
       "reuse_class": "REUSE_AS_IS",
       "limitations": "The named UCA symbols cover worker obstacle recovery only; they are not an SFX-facing entry point. The SFX entry point for design-time capability-gap classes stays MISSING_EVIDENCE (SFX-GAP-21, to be named in SFX-P2/P8). Not in the roadmap section 5 rows read.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8; cert=a38f70bc878a4e61807ce93cb0bfa600fdaca168"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546; cert=a38f70bc878a4e61807ce93cb0bfa600fdaca168"
     },
     {
       "capability_id": "SFX-CAP-06",
@@ -73,7 +73,7 @@
       "qualification": "AC1-AC6-FINAL-AUDIT @ 67f57331835c247716ff028c0029157ab3f53207 (PDC GAP_CLASS ADVERSARIAL_COVERAGE_REQUIRED; ARCH_FREEZE_BLOCKER YES)",
       "reuse_class": "REUSE_AS_IS",
       "limitations": "SFX-GAP-15: AgentContract.lifecycle_state defaults to PRODUCTION (intergrax/contracts/agent_contract_meta.py:76, verified at the freeze SHA). PDC-D1-R014 RETIRE PARTIAL. PDC-D1-R011 UPGRADE (matrix: ABSENT) is recorded PASS: PDC-X domain audit (docs/project/maintainers/qualification/platform_domain_completeness/PDC_P7_D1_AUDIT_REPORT.md, audit SHA c08efe46a, not replayed at the freeze SHA) records it.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8; cert=67f57331835c247716ff028c0029157ab3f53207"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546; cert=67f57331835c247716ff028c0029157ab3f53207"
     },
     {
       "capability_id": "SFX-CAP-07",
@@ -85,7 +85,7 @@
       "qualification": "GOV-X2 @ e2d7a40b291c658677cc6d981183e20957c7cf0e",
       "reuse_class": "REUSE_AS_IS",
       "limitations": "The former GR-10 red-gate finding (PDC-D6-R028) is outdated: PDC-X domain audit (docs/project/maintainers/qualification/platform_domain_completeness/PDC_P7_D6_AUDIT_REPORT.md, audit SHA c08efe46a, not replayed at the freeze SHA) records R028 PASS; not replayed here. SFX-GAP-14: no conformance rule stops generated code mutating policy mode or governance records.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8; cert=e2d7a40b291c658677cc6d981183e20957c7cf0e"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546; cert=e2d7a40b291c658677cc6d981183e20957c7cf0e"
     },
     {
       "capability_id": "SFX-CAP-08",
@@ -97,7 +97,7 @@
       "qualification": "NOT_CERTIFIED for binding semantics: MP-4 FORMALLY CLOSED per docs/project/capabilities/plan/MULTIPLAYER_AI.md:213, SHA MISSING_EVIDENCE; MP-6G @ 5ff90667569bf23c88a4db98d489966e309f4ab7 covers decisions only as an activity source (run_mp6g_decision_source_coverage)",
       "reuse_class": "REQUALIFICATION_REQUIRED",
       "limitations": "Collaborative Work qualification state is REQUALIFICATION_REQUIRED (SFX master plan section 7.5, provenance only): the decision-binding semantics have no SHA-pinned qualification (MP-4 closure SHA MISSING_EVIDENCE). Target class after requalification: REUSE_WITH_CONFIGURATION. ApprovalStorePort (intergrax/contracts/agent_runtime_governance.py:364) / InMemoryApprovalStore (intergrax/runtime/agent_governance/approval_boundary.py:18) are not used: in-memory only, no tenant (SFX-GAP-08).",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8; cert=5ff90667569bf23c88a4db98d489966e309f4ab7 (activity scope only)"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546; cert=5ff90667569bf23c88a4db98d489966e309f4ab7 (activity scope only)"
     },
     {
       "capability_id": "SFX-CAP-09",
@@ -109,7 +109,7 @@
       "qualification": "TENANT-X @ 5ccb72fccd4e3820ebdc9c18008afe6f7d59f558 (PDC-D6-R009); PDC-D6-R006 has none",
       "reuse_class": "REUSE_AS_IS",
       "limitations": "PDC-D6-R007 (PARTIAL): a static raw-secret source scan now exists (intergrax/core/security/raw_secret_gate.py:1) but PDC-X domain audit (docs/project/maintainers/qualification/platform_domain_completeness/PDC_P7_D6_AUDIT_REPORT.md, audit SHA c08efe46a, not replayed at the freeze SHA) records R007 PARTIAL. The PDC-D6-R008 literal dev signing key finding is outdated: the same audit records R008 PASS and the literal remains only as a forbidden-pattern note in the gate.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8; cert=5ccb72fccd4e3820ebdc9c18008afe6f7d59f558"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546; cert=5ccb72fccd4e3820ebdc9c18008afe6f7d59f558"
     },
     {
       "capability_id": "SFX-CAP-10",
@@ -121,7 +121,7 @@
       "qualification": "CONFIG-X @ fac9a43f3b128fde63541d2b56ebd8f4a751e8fb (FRZ-CFG-01..08 PASS); INT-CONFIG-REAL-X @ a59744517b92847f55def1db22826d17d89ee155",
       "reuse_class": "REUSE_WITH_CONFIGURATION",
       "limitations": "Live vendor use requires PROD-Q per-integration live qualification (live slice NOT QUALIFIED). C10/C15 freeze: no new vendor integrations.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8; cert=fac9a43f3b128fde63541d2b56ebd8f4a751e8fb"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546; cert=fac9a43f3b128fde63541d2b56ebd8f4a751e8fb"
     },
     {
       "capability_id": "SFX-CAP-11",
@@ -133,7 +133,7 @@
       "qualification": "HARNESS-W7/HOST-01 @ 5d5442dae7769671a7532a973428c8203b492ec6 (PDC-D4-R001); TENANT-X @ 5ccb72fccd4e3820ebdc9c18008afe6f7d59f558 (PDC-D4-R018)",
       "reuse_class": "REUSE_WITH_CONFIGURATION",
       "limitations": "SFX-GAP-15: profile is not frozen (model_config validate_assignment=True at intergrax/applications/contracts/environment_profile/root.py:117). PDC-D4-R015 HostDeploymentProfile carries LKW-specific fields (PARTIAL).",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8; cert=5d5442dae7769671a7532a973428c8203b492ec6"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546; cert=5d5442dae7769671a7532a973428c8203b492ec6"
     },
     {
       "capability_id": "SFX-CAP-12",
@@ -145,7 +145,7 @@
       "qualification": "NOT_CERTIFIED",
       "reuse_class": "REUSE_AS_IS",
       "limitations": "No metadata slot; the scenario catalog is a Tier-2 sidecar (CAP-35, SFX-GAP-02).",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546"
     },
     {
       "capability_id": "SFX-CAP-13",
@@ -157,7 +157,7 @@
       "qualification": "NOT_CERTIFIED (PDC-D5-R009 none; CTRL-X @ 318a4d835534ef5c48575f4649551c957dacd8ea covers only the human review queue, PDC-D5-R008)",
       "reuse_class": "REUSE_WITH_CONFIGURATION",
       "limitations": "PDC-D5-R004 run references PARTIAL and PDC-D5-R014 promotion gates PARTIAL. PDC-X domain audit (docs/project/maintainers/qualification/platform_domain_completeness/PDC_P7_D5_AUDIT_REPORT.md, audit SHA c08efe46a, not replayed at the freeze SHA) records R001 (typed eval contracts), R009, R010 and R011 PASS, which the matrix statuses in maturity predate; maturity stays PARTIAL (conservative).",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546"
     },
     {
       "capability_id": "SFX-CAP-14",
@@ -169,7 +169,7 @@
       "qualification": "TRACE-X @ a3203d7994bdfd3c1dde2f741aaefcc3896a5cc2 (FRZ-TRC-01..12 PASS); CTRL-X @ 318a4d835534ef5c48575f4649551c957dacd8ea (Observability/Diagnostics control plane)",
       "reuse_class": "REUSE_AS_IS",
       "limitations": "Historical certifications; PDC-D4-R009 lifecycle metrics (matrix: ABSENT) is recorded PASS: PDC-X domain audit (docs/project/maintainers/qualification/platform_domain_completeness/PDC_P7_D4_AUDIT_REPORT.md, audit SHA c08efe46a, not replayed at the freeze SHA) records it.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8; cert=a3203d7994bdfd3c1dde2f741aaefcc3896a5cc2"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546; cert=a3203d7994bdfd3c1dde2f741aaefcc3896a5cc2"
     },
     {
       "capability_id": "SFX-CAP-15",
@@ -181,7 +181,7 @@
       "qualification": "REQUALIFICATION_REQUIRED (NOT_CERTIFIED; PDC inventory PDC-D8 qualification_suites = [], prior_certifications = {})",
       "reuse_class": "REQUALIFICATION_REQUIRED",
       "limitations": "Target class after requalification: REUSE_AS_IS for provenance refs. A SQLite store now exists (intergrax/runtime/nexus/artifacts/sqlite_artifact_store.py:70) and is composed in some hosts, so the former 'only in-memory' finding is outdated. PDC-X domain audit (docs/project/maintainers/qualification/platform_domain_completeness/PDC_P7_D8_AUDIT_REPORT.md, audit SHA c08efe46a, not replayed at the freeze SHA) records R001 and R014 PASS, R005, R006 and R007 PARTIAL; the Operator exception EX-D8-02 (PASS_SCOPED) records the D8 runtime as dormant in shipped hosts at audit time. No qualification pinned at the freeze SHA exists, so the class is not upgraded.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546"
     },
     {
       "capability_id": "SFX-CAP-16",
@@ -193,7 +193,7 @@
       "qualification": "EBH-2E @ 6fa75172468461dc084a2221a5fdff6f23c1fa1c (PDC-D3-R010)",
       "reuse_class": "REUSE_AS_IS",
       "limitations": "ROI needs SFX-side aggregation (SFX-GAP-03/04). PDC-D5-R012 cost and latency comparison (matrix: PARTIAL) is recorded PASS: PDC-X domain audit (docs/project/maintainers/qualification/platform_domain_completeness/PDC_P7_D5_AUDIT_REPORT.md, audit SHA c08efe46a, not replayed at the freeze SHA) records it.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8; cert=6fa75172468461dc084a2221a5fdff6f23c1fa1c"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546; cert=6fa75172468461dc084a2221a5fdff6f23c1fa1c"
     },
     {
       "capability_id": "SFX-CAP-17",
@@ -205,7 +205,7 @@
       "qualification": "TENANT-X @ 5ccb72fccd4e3820ebdc9c18008afe6f7d59f558 (FRZ-TEN PASS = 12; PDC-D6-R005 ALREADY_CERTIFIED_REUSABLE)",
       "reuse_class": "REUSE_AS_IS",
       "limitations": "PDC-D6-R019 cross-tenant negatives (matrix: ABSENT) is recorded PASS: PDC-X domain audit (docs/project/maintainers/qualification/platform_domain_completeness/PDC_P7_D6_AUDIT_REPORT.md, audit SHA c08efe46a, not replayed at the freeze SHA) records it. Qualification suite directory: tests/qualification/tenant_x/.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8; cert=5ccb72fccd4e3820ebdc9c18008afe6f7d59f558"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546; cert=5ccb72fccd4e3820ebdc9c18008afe6f7d59f558"
     },
     {
       "capability_id": "SFX-CAP-18",
@@ -217,7 +217,7 @@
       "qualification": "NOT_CERTIFIED",
       "reuse_class": "REUSE_WITH_CONFIGURATION",
       "limitations": "No SPA serving or browser auth (SFX-GAP-01).",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546"
     },
     {
       "capability_id": "SFX-CAP-19",
@@ -229,7 +229,7 @@
       "qualification": "MCP-SERVER-X CLOSED - INDEPENDENTLY AUDITED (INTERNAL AGENT CERTIFICATION) - PUBLISHED (SCOPED, P0-P8), per the roadmap section 5 ledger and docs/project/maintainers/qualification/mcp_server_x/MCP_SERVER_X_INDEX.md: P7 package TEST_EXECUTION_SHA abbe1525450da77da6801b080619a600c20cd497; P8 audit PASS_SCOPED @ eadb1c211; IIAC CERTIFIED_PASS_SCOPED (919e34b8f); P8_TERMINAL_VERIFIED; decision OD-MCP-P8-CLOSE-01; baseline pin c228799785db8f35826f47ba0790d6a21d97fbe3. PDC-D6-R017 remains BLOCKED_EXACT_REASON",
       "reuse_class": "REUSE_WITH_CONFIGURATION",
       "limitations": "The scoped closure keeps its limitations in force (R-P7-01..06, R-P8-01, OPEN-BP-01, LIM-RESEARCH-STRICT-FACTORY-MEMORY; F-P8-01 HIGH recorded, not waived). The closure records no requalification at the freeze SHA, so the former REQUALIFICATION_REQUIRED class no longer applies. SFX-GAP-17: extra bindings widen allowed_binding_ids (intergrax/applications/_shared/mcp_application_server.py:97-105, verified at the freeze SHA). Client compatibility MISSING_EVIDENCE (SFX-GAP-07).",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546"
     },
     {
       "capability_id": "SFX-CAP-20",
@@ -241,7 +241,7 @@
       "qualification": "NOT_CERTIFIED",
       "reuse_class": "REUSE_AS_IS",
       "limitations": "Deterministic templates only; no scenario-level scaffold.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546"
     },
     {
       "capability_id": "SFX-CAP-21",
@@ -253,7 +253,7 @@
       "qualification": "NOT_CERTIFIED",
       "reuse_class": "EXTEND_CONTRACT",
       "limitations": "Seed class 'REUSE_AS_IS / EXTEND_CONTRACT': create/init/conformance are reused as is; ScenarioLifecycle needs an SFX lifecycle mapping (R1 section 7.9), hence EXTEND_CONTRACT.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546"
     },
     {
       "capability_id": "SFX-CAP-22",
@@ -265,7 +265,7 @@
       "qualification": "NOT_CERTIFIED",
       "reuse_class": "REUSE_WITH_CONFIGURATION",
       "limitations": "Demo/proof rendering only; not a product UI.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546"
     },
     {
       "capability_id": "SFX-CAP-23",
@@ -277,7 +277,7 @@
       "qualification": "EBH-2G @ ba41ef7592c07df04d75a15cd2efc36fe86bd041 (PDC-D2-R004); TENANT-X @ 5ccb72fccd4e3820ebdc9c18008afe6f7d59f558 (PDC-D2-R002 ALREADY_CERTIFIED_REUSABLE)",
       "reuse_class": "REUSE_WITH_CONFIGURATION",
       "limitations": "The PDC-D6-R014 finding (poisoning defense not failing closed without a profile) is outdated: PDC-X domain audit (docs/project/maintainers/qualification/platform_domain_completeness/PDC_P7_D6_AUDIT_REPORT.md, audit SHA c08efe46a, not replayed at the freeze SHA) records R014 PASS (counted under PDC-D2-R008, PASS_SCOPED; RAG fragments still reach the model as role=system, exception EX-D2-01). PDC-D2-R005 freshness PARTIAL.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8; cert=ba41ef7592c07df04d75a15cd2efc36fe86bd041"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546; cert=ba41ef7592c07df04d75a15cd2efc36fe86bd041"
     },
     {
       "capability_id": "SFX-CAP-24",
@@ -289,7 +289,7 @@
       "qualification": "HARNESS-RESIDUAL/SCHED-01 @ 433ff5fb97262c4bad84ea2a4173dc3711d7aa08 (PDC-D7-R004); HARNESS-W8/BG-01 @ 3a9b58e6fa1e14ddc9786bd9a447a1d76552d196 (PDC-D7-R001)",
       "reuse_class": "REUSE_AS_IS",
       "limitations": "Only one-shot scheduling exists; recurring scenarios wait on PDC-X D7 (ADR-PDC-07). Changed since the old base: recurrence code now exists (PDC-D7-R006, R007), so 'only one-shot' is outdated. PDC-X domain audit (docs/project/maintainers/qualification/platform_domain_completeness/PDC_P7_D7_AUDIT_REPORT.md, audit SHA c08efe46a, not replayed at the freeze SHA) records R007 PASS and R006, R008, R009, R013 PARTIAL; exception EX-D7-02 records that recurrence, retry budget and dead-letter were not reachable from production composition at audit time. SFX recurrence stays out of reuse claims until requalified.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8; cert=433ff5fb97262c4bad84ea2a4173dc3711d7aa08"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546; cert=433ff5fb97262c4bad84ea2a4173dc3711d7aa08"
     },
     {
       "capability_id": "SFX-CAP-25",
@@ -301,7 +301,7 @@
       "qualification": "NOT_CERTIFIED",
       "reuse_class": "EXTEND_CONTRACT",
       "limitations": "SFX-GAP-06: agents are not generated today (SFX-P4-B01, post-freeze by default). The generator now emits agent adapters (igx-* only); SFX-GAP-06 stays open for the sfx-* agents.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546"
     },
     {
       "capability_id": "SFX-CAP-26",
@@ -313,7 +313,7 @@
       "qualification": "NOT_CERTIFIED",
       "reuse_class": "BLOCKED",
       "limitations": "Blocks the AGENTIC_ENGINEERING mode until GATE-SEF-CONSUME (R1 section 3.3); ADR-SEF-001 Proposed. SEF-X is PLANNED / MANDATORY in the roadmap at the freeze SHA; the only citations are plan text.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546"
     },
     {
       "capability_id": "SFX-CAP-27",
@@ -325,7 +325,7 @@
       "qualification": "NOT_CERTIFIED",
       "reuse_class": "DEFERRED_WITH_RATIONALE",
       "limitations": "Not built; SFX consumes it only once SCENARIO-READINESS-X is CLOSED. Not built at the freeze SHA; the citation is the roadmap stage row (PLANNED / MANDATORY), not code.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546"
     },
     {
       "capability_id": "SFX-CAP-28",
@@ -337,7 +337,7 @@
       "qualification": "NOT_CERTIFIED",
       "reuse_class": "BLOCKED",
       "limitations": "GATE-owned; requires SCENARIO-READINESS-X = CLOSED and the PROD-Q live slice for production rollout. BLOCKED in the roadmap at the freeze SHA; the citation is the roadmap stage row, not code.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546"
     },
     {
       "capability_id": "SFX-CAP-29",
@@ -349,7 +349,7 @@
       "qualification": "NOT_CERTIFIED",
       "reuse_class": "NEW_SCENARIO_FACTORY_COMPONENT",
       "limitations": "SFX-GAP-01; toolchain choice OD-SFX-02/05; dependency audit absent (SFX-GAP-13). Absence verified at the freeze SHA: no tsconfig.json, vite config or .tsx file; the three package.json files are ApplicationPackage or data-package JSON. The citation is the planned-stage roadmap row, not code. OD-SFX-02 and OD-SFX-05 are recorded as decided (docs/project/maintainers/qualification/scenario_factory_x/operator_decisions/).",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546"
     },
     {
       "capability_id": "SFX-CAP-30",
@@ -361,7 +361,7 @@
       "qualification": "REQUALIFICATION_REQUIRED. Domain closure MP-3H 'ENTERPRISE CERTIFIED / CLOSED' (docs/project/maintainers/plans/COLLABORATIVE_WORK.md:378, :530) records no SHA (MISSING_EVIDENCE). No tests/qualification file references the four ports; MP-6G @ 5ff90667569bf23c88a4db98d489966e309f4ab7 covers artifacts only as an activity source. PDC-D8 qualification_suites = [] and prior_certifications = {}; no roadmap ledger row. EBH-5 @ 33ecf19cc020b112d9e586c87b49e819202f5d6d covers content-store portability only (PDC-D8-R015).",
       "reuse_class": "REQUALIFICATION_REQUIRED",
       "limitations": "Target class after requalification: REUSE_WITH_CONFIGURATION. Product-code suite intergrax/collaborative_work/repository_qualification_suite.py exists (provider qualification) but has no SHA-pinned result in scope. PDC-X domain audit (docs/project/maintainers/qualification/platform_domain_completeness/PDC_P7_D8_AUDIT_REPORT.md, audit SHA c08efe46a, not replayed at the freeze SHA) records R003 versioning PASS and R015 PASS_SCOPED, which is not a qualification of these four ports at the freeze SHA.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8; cert=MISSING_EVIDENCE"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546; cert=MISSING_EVIDENCE"
     },
     {
       "capability_id": "SFX-CAP-31",
@@ -373,7 +373,7 @@
       "qualification": "MP-2 CLOSED (COLLAB-WORK-2F/2G; repository suite 3.0.0, SQLite QUALIFIED, PostgreSQL PRODUCTION_QUALIFIED; docs/project/maintainers/plans/COLLABORATIVE_WORK.md:355-372), SHA MISSING_EVIDENCE; MP-6G @ 5ff90667569bf23c88a4db98d489966e309f4ab7 exercises work-item create/replay/transition and cross-tenant/workspace isolation (tests/qualification/mp6/mp6g_e2e_contract.py:160-295); not in PDC or the roadmap ledger",
       "reuse_class": "REQUALIFICATION_REQUIRED",
       "limitations": "Collaborative Work qualification state is REQUALIFICATION_REQUIRED (SFX master plan section 7.5, provenance only): MP-2 has no recorded SHA and MP-6G covers the repositories at activity scope only. Target class after requalification: REUSE_WITH_CONFIGURATION. Covered only by historical domain closures; a replay of the repository qualification suite pinned at the freeze SHA is still missing (the ARCH-FREEZE records hold collaborative_work unit runs at the earlier candidate 9d91c812 only, which is not this pin). MP-2 PostgreSQL live rerun was unavailable at 2G.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8; cert=5ff90667569bf23c88a4db98d489966e309f4ab7 (activity scope)"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546; cert=5ff90667569bf23c88a4db98d489966e309f4ab7 (activity scope)"
     },
     {
       "capability_id": "SFX-CAP-32",
@@ -385,7 +385,7 @@
       "qualification": "STATE-X @ bd54941d933069b8bfb2819bb819c1cbdbe71576 (PDC-D2-R013)",
       "reuse_class": "REUSE_AS_IS",
       "limitations": "PDC-D2-R015 memory retention is decision-only, no TTL (PARTIAL). PDC-X domain audit (docs/project/maintainers/qualification/platform_domain_completeness/PDC_P7_D2_AUDIT_REPORT.md, audit SHA c08efe46a, not replayed at the freeze SHA) records R015 PARTIAL and R013 PASS.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8; cert=bd54941d933069b8bfb2819bb819c1cbdbe71576"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546; cert=bd54941d933069b8bfb2819bb819c1cbdbe71576"
     },
     {
       "capability_id": "SFX-CAP-33",
@@ -396,8 +396,8 @@
       "maturity": "PARTIAL (PDC-D7-R015 crash recovery PRESENT; PDC-D7-R013 dead-letter ABSENT, 'no DLQ anywhere')",
       "qualification": "STATE-X @ bd54941d933069b8bfb2819bb819c1cbdbe71576 (PDC-D7-R015)",
       "reuse_class": "REUSE_WITH_CONFIGURATION",
-      "limitations": "Checkpoints, retries and the scheduler ledger are reusable. Changed since the old base: DEAD_LETTERED now exists as a terminal state of the queue contract (intergrax/queueing/contracts/task_queue.py:33, implemented by DocumentStoreTaskQueue, composed at intergrax/applications/_shared/queue_worker_wiring.py:217), not of the checkpoint store. PDC-X domain audit (docs/project/maintainers/qualification/platform_domain_completeness/PDC_P7_D7_AUDIT_REPORT.md, audit SHA c08efe46a, not replayed at the freeze SHA) records R013 PARTIAL, and exception EX-D7-02 records dead-letter as not reachable from production composition at audit time. No SFX job path has been verified against it, so SFX-GAP-20 stays open and the class is unchanged; the interim SFX behaviour remains failure.code = sfx.job.retry_budget_exhausted (ADR-SFX-002 OQ-002-5).",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8; cert=bd54941d933069b8bfb2819bb819c1cbdbe71576"
+      "limitations": "Checkpoints, retries and the scheduler ledger are reusable. Changed since the old base: DEAD_LETTERED now exists as a terminal state of the queue contract (intergrax/queueing/contracts/task_queue.py:33, implemented by DocumentStoreTaskQueue, composed at intergrax/applications/_shared/queue_worker_wiring.py:217), not of the checkpoint store. PDC-X domain audit (docs/project/maintainers/qualification/platform_domain_completeness/PDC_P7_D7_AUDIT_REPORT.md, audit SHA c08efe46a, not replayed at the freeze SHA) records R013 PARTIAL, and exception EX-D7-02 records dead-letter as not reachable from production composition at audit time. No SFX job path has been verified against it, so SFX-GAP-20 stays open and the class is unchanged; since r2 the Celery queue serves status, result and cancel by id only for a task listed in the index of the tenant and refuses them without a key-value store; the interim SFX behaviour remains failure.code = sfx.job.retry_budget_exhausted (ADR-SFX-002 OQ-002-5).",
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546; cert=bd54941d933069b8bfb2819bb819c1cbdbe71576"
     },
     {
       "capability_id": "SFX-CAP-34",
@@ -409,7 +409,7 @@
       "qualification": "NOT_CERTIFIED at port level (TRACE-X @ a3203d7994bdfd3c1dde2f741aaefcc3896a5cc2 is the adjacent stage; port coverage not verified)",
       "reuse_class": "REUSE_AS_IS",
       "limitations": "Read-only consumption for reports.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546"
     },
     {
       "capability_id": "SFX-CAP-35",
@@ -421,7 +421,7 @@
       "qualification": "NOT_CERTIFIED",
       "reuse_class": "NEW_SCENARIO_FACTORY_COMPONENT",
       "limitations": "Seed says 'pattern reuse': the scenario catalog sidecar is new Tier-2 code; no import of agent semantics.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546"
     },
     {
       "capability_id": "SFX-CAP-36",
@@ -433,7 +433,7 @@
       "qualification": "NOT_CERTIFIED (PDC-D6-R010 and -R012 cite no certification; CURRENT_HEAD_REQUALIFICATION)",
       "reuse_class": "REUSE_WITH_CONFIGURATION",
       "limitations": "The isolation gate is a fail-closed presence check; enforcement strength depends on the provider (MISSING_EVIDENCE). PDC-X domain audit (docs/project/maintainers/qualification/platform_domain_completeness/PDC_P7_D6_AUDIT_REPORT.md, audit SHA c08efe46a, not replayed at the freeze SHA) records R010 PARTIAL and R012 PASS_SCOPED; physical sandbox egress was not covered by that audit.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546"
     },
     {
       "capability_id": "SFX-CAP-37",
@@ -445,7 +445,7 @@
       "qualification": "NOT_CERTIFIED",
       "reuse_class": "REUSE_WITH_CONFIGURATION",
       "limitations": "Seed class 'EXTEND usage' mapped to REUSE_WITH_CONFIGURATION (the scanner contract is unchanged; only where it runs changes). No PR-level SAST, ruff S rules, pip-audit or npm audit (SFX-GAP-13). OD-SFX-14 pending. No PR-level scanner exists at the freeze SHA (only .github/workflows/harness-release.yml; ruff selects E, F, I, UP, not S). OD-SFX-14 is recorded as decided on 2026-12-13 (docs/project/maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-14.md), so the former 'pending' is outdated.",
-      "evidence_sha": "code=ef79ae447d20f71099aea0a045c25c93f777cbe8"
+      "evidence_sha": "code=af686cd497310f2133eae49caac86428a2a77546"
     }
   ]
 }
