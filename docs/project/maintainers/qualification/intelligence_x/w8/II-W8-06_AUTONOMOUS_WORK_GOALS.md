@@ -88,6 +88,10 @@ from the application. No shipped application passes the settings (open product c
      Closed since (not verified): see `II-W2-04_COMPLETION_PROJECTION.md` section 8.
    - `intergrax/runtime/execution/host_task.py:231`: on the direct agent path `NEEDS_INPUT` ends the task as
      `FAILED`, so recovery would count a waiting run as a failed attempt. Not a false success. Owner Execution.
+     Re-checked, not changed: the direct path writes no task checkpoint or pause record, so the run cannot be
+     resumed (`resume_admission.py` needs a checkpoint in a waiting state) and a waiting task state would never
+     end. Run status stays `PAUSED` (asserted by `test_host_task_run_summary.py`). A fix needs direct-run
+     pause and resume in `runtime/execution`.
 
 ## 4a. How a recovery attempt is judged (retry and replan)
 
