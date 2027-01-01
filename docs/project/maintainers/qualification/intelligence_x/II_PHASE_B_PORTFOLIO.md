@@ -13,14 +13,14 @@ names what a judged run of the clause requires. Rows were judged by reading test
 | Wave | TEST_EXISTS | PARTIAL | MISSING | NOT_A_TEST |
 |---|---|---|---|---|
 | W1 | 1 | 7 | 0 | 29 |
-| W2 | 11 | 15 | 0 | 9 |
-| W3 | 11 | 6 | 0 | 11 |
-| W4 | 17 | 9 | 0 | 10 |
-| W5 | 12 | 10 | 0 | 11 |
+| W2 | 13 | 13 | 0 | 9 |
+| W3 | 12 | 5 | 0 | 11 |
+| W4 | 18 | 8 | 0 | 10 |
+| W5 | 13 | 9 | 0 | 11 |
 | W6 | 15 | 12 | 0 | 11 |
 | W7 | 7 | 10 | 0 | 12 |
 | W8 | 8 | 17 | 0 | 14 |
-| All | 82 | 86 | 0 | 107 |
+| All | 87 | 81 | 0 | 107 |
 
 No test-shaped clause is wholly without a test. The weight sits in `PARTIAL`: test doubles, component
 seams without a canonical run record, or an assertion that is not made. `NOT_A_TEST` covers records,
@@ -40,7 +40,7 @@ first, then the runtime owners, then hosts, then integration.
 | 5 | `tests/unit/autonomous_work` | 2 | W8 |
 | 6 | `tests/unit/benchmarks` | 3 | W1 W3 |
 | 7 | `tests/unit/runtime` | 78 | W2..W6 W8 |
-| 8 | `tests/unit/applications` | 20 | W2 W4 W6..W8 |
+| 8 | `tests/unit/applications` | 26 | W2 W4 W6..W8 |
 | 9 | `tests/integration/runtime` | 1 | W2 W6 |
 
 Files of one area, from the CSV (replace the prefix):
@@ -109,8 +109,8 @@ here; they are broad runs (Operator mode or CI) and must not be mixed into group
 
 ## Closable without a model, a gate or a reviewer
 
-The rows that only lack a run through the shipped composition (W2-02 A, W2-03 A, W2-04 N1, W3-05 A,
-W4-02 A, W4-03, W5-03 P1, W5-04 A, W5-07 N1) are being written. Three other rows wait for a choice, because the stricter behaviour
+The rows that lacked a run through the shipped composition now have one; W2-03 A, W5-03 P1 and W5-04 A
+wait for a repair that those runs showed to be needed. Three other rows wait for a choice, because the stricter behaviour
 contradicts existing tests. Paths are under `intergrax/`.
 
 | # | Clause | Code path | Present behaviour and the choice |
