@@ -902,3 +902,39 @@ for the independent reviewer (whether they settle the blocker was not judged her
 | DSX-WL7-SOAK | PHYSICAL_DOCKER_RUN_20270101_WL7.md (1 h only; its settle needs the Operator or a 4 h run) |
 
 Counts: total 480 to 491; FIXED 181 to 186; DISPOSITIONED 155 to 158; OPEN_EC 33 to 36; EXACT_BLOCKED 111 unchanged.
+
+## ECS-S5-42-REG8 (2027-01-01)
+
+Implementer levelling: not an independent verification and not an acceptance. `INPUT_REVISION` moved from
+`64b4f5b1ecbf58854de4b8a97eebb026d22bad4e` to `738919d2be600cd283d059cf9716811f87e4a125`. No builder rule changed.
+Fixes were checked by reading the commit diff and the named tests; the tests of the repairs were not run here.
+
+Counts: total 491 to 540; FIXED 186 to 203; DISPOSITIONED 158 to 187; EXACT_BLOCKED 111 to 108; OPEN_EC 36 to 42.
+
+| Rows | Old state | New state | Basis |
+| --- | --- | --- | --- |
+| S34V4-3, S34V4-4, S34V4-5, S34V4-6, S34V4-7, S34V4-8, S34V4-11, AUDA-A1, AUDA-A2, AUDA-A4, AUDA-A5, AUDA-A7, AUDA-A8, AUDC-F1, AUDC-F2, AUDC-F3, AUDC-OBS-SKILL-REGISTRY | - | FIXED (new) | V4 review and V4H, audits A to C, decision request, FIXW and FIXX records. |
+| S34V4-9, S34V4-12, S34V4-13, AUDA-A3, AUDA-A6, AUDA-LIMITS, AUDB-F1, AUDB-F2, AUDB-F3, AUDB-F4, AUDC-F4 | - | DISPOSITIONED (new) | V4 review and V4H, audits A to C, decision request, FIXW and FIXX records. |
+| S34V4-2, S34V4-CELERY, S34V4-PHYSICAL, AUDB-F5, PUBDEC-1-PHASE, PUBDEC-2-REOPENS, PUBDEC-3-EXCEPTIONS, PUBDEC-4-EBH7, PUBDEC-5-REFREEZE, FIXW-LIMIT-LEGACY-MSG, FIXW-LIMIT-PUBLIC, FIXW-LIMIT-SCHEDULER, FIXX-LIMIT-CLAIM, FIXX-LIMIT-BIND-RUN, FIXX-LIMIT-AUDIT-SINK | - | EXACT_BLOCKED (new) | V4 review and V4H, audits A to C, decision request, FIXW and FIXX records. |
+| S34V4-10, AUDC-OBS-CONTEXT-HOOK, AUDC-OBS-PROOF-TYPEERROR, PUB-DRAFTS-REGENERATE, FIXW-LIMIT-NOT-RUN, FIXX-FLAKY-WALLCLOCK | - | OPEN_EC (new) | V4 review and V4H, audits A to C, decision request, FIXW and FIXX records. |
+| TSEL-RAG-DELETE, TSEL-OPENAI, TSEL-COLLAB, TSEL-DATABASE, TSEL-DBSCHEMA, TSEL-GRAPH, TSEL-DOCUMENT, TSEL-WORKFLOW, TSEL-BILLING, TSEL-CRM, TSEL-BRAINTRUST, TSEL-A, TSEL-B | EXACT_BLOCKED | DISPOSITIONED | OPD-142. |
+| DSX-N3-RES, DSX-F2, DSX-F5, DSX-F7 | EXACT_BLOCKED | DISPOSITIONED | Review V4 section 6. |
+| CUR-B4 | EXACT_BLOCKED | DISPOSITIONED | OPD-117 and review V4 (scoped acceptance; residuals have own rows). |
+| V4D-2 | EXACT_BLOCKED | OPEN_EC | OPD-141 accepts it, valid only with a green final CI (ECS-S6-01). |
+| DSTQ-NO-ADMISSION-LIMIT | OPEN_EC | EXACT_BLOCKED | Review V4 finding V4-1 (Operator question OQ-1). |
+| DSX-E2-RES, DSX-F3, DSX-F8, DSX-F10, DSX-WL7-SOAK, A3-012-L1, A3-012-L2, KR-06, KR-08, KR-09, KR-12, A0-007, A3-021, A7-005, A7-029, A3-004, A6-004, C-SKILL-X, C-PDC-X, C-CONFIG-X, C-GOV-X, C-CTRL-X, C-COMPAT-X, C-EBH-567, C-REPLAY-X, C-VERIF-READING, TLXV3-F2, R-REG5-WB08-MODULE-FATE, S2-RT-1, S2-RT-2, REC-E3, R-REG6-LOW-ITEM1, R-REG6-KR31, R-REG6-REG07-NODE, R-REG6-EBH7-F10, R-REG6-PR2361-OPEN, R-REG6-HOSTS-NO-TENANT | unchanged | unchanged | Blocker texts refreshed: ARCH-FREEZE closed (1d6173e62b), held paths still FREEZE_HOLD; DSX rows from review V4. No status changed only because ARCH-FREEZE closed. |
+
+`OPERATOR_QUESTIONS.md` groups the rows that wait for the Operator.
+
+Left as they were: DSQ-SORT-TIES and DSQ-CASSANDRA-PREFIX (ECS-S5-42-FIXY, another worktree). CUR-B4 rests on a
+review of candidate `64b4f5b1ec`; later product changes need a delta review. Audit C text M6 is outdated after FIXX.
+Not changed in `MIGRATION_AND_ROLLBACK.md` because the sentences carry no package mark, and stale: section 5 says
+the LLM hook subject of audit C F3 is not assigned (FIXX repaired it) and that the A-6.7 acknowledgement has no name
+(it is `acknowledge_unread_public_rows`); the LKW section says the README is not changed (FIXW changed it).
+
+Files read: `ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md` (findings, sections 6 to 8, questions), `V4H_RECORD.md`,
+the three audit reports (finding tables and observations), `MIGRATION_AND_ROLLBACK.md` (marked sentences, section 5),
+`OPERATOR_DECISION_REQUEST.md`, `FIXW_RECORD.md`, `FIXX_RECORD.md`, `ARCH_FREEZE_CLOSURE_IMPACT.md`,
+`CAMPAIGN_C_DOSSIER.md`, `BINDING_INPUT.json` (surface blockers), `OPERATOR_DECISIONS_2026-12-26.md` (the cited rows).
+Not read in full: the physical run reports of 2027-01-01 (cited through the review), the ten reopen drafts,
+`PUBLICATION_CLASSIFICATION.md`, `ECS-S7-04/EVIDENCE.md` beyond its blocker statement.
