@@ -4,9 +4,9 @@ Intergrax framework – proprietary and confidential.
 Use, modification, or distribution without written permission is prohibited.
 -->
 
-# Platform sandbox with no outgoing traffic (no decision ID assigned yet)
+# Platform sandbox with no outgoing traffic
 
-**DRAFT - NOT SIGNED.** Prepared for the Operator. It decides nothing and is not a signature or evidence.
+**DECIDED on 2027-01-01: option A**, recorded in [OD-SFX-32](../operator_decisions/OD-SFX-32.md). This file is the basis of that decision; it is not itself a signature or evidence. The text below is the state before the decision.
 
 **Question:** who adds the missing "no outgoing traffic" attestation to the platform sandbox, and with which provider?
 
