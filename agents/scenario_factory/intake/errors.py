@@ -17,6 +17,12 @@ class IntakeRefusalCode(StrEnum):
     STORAGE_INTEGRITY = "sfx.intake.storage_integrity"
     NOT_FIXTURE_USE = "sfx.intake.use_not_fixture"
     SOURCE_CHANGED = "sfx.intake.source_changed"
+    EXPORT_SCREENING = "sfx.intake.export_screening"
+    EXPORT_MALFORMED = "sfx.intake.export_malformed"
+    EXPORT_UNSUPPORTED = "sfx.intake.export_unsupported"
+    EXPORT_LIMIT = "sfx.intake.export_limit"
+    EXPORT_TOTALS = "sfx.intake.export_totals"
+    PARSER_UNAVAILABLE = "sfx.intake.parser_unavailable"
 
 
 class IntakeRefused(Exception):
@@ -25,3 +31,11 @@ class IntakeRefused(Exception):
     def __init__(self, code: IntakeRefusalCode, message: str) -> None:
         super().__init__(f"{code.value}: {message}")
         self.code = code
+
+
+class ExportRefused(IntakeRefused):
+    """An export cannot be read: what is wrong, where, and what to do. Nothing is imported."""
+
+    def __init__(self, code: IntakeRefusalCode, *, what: str, place: str, action: str) -> None:
+        super().__init__(code, f"{what} at {place}; {action}")
+        self.place = place
