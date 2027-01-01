@@ -225,7 +225,11 @@ def run_load(
     arrivals_per_second: float,
     scale: float = 1.0,
 ) -> LoadOutcome:
-    """Offer goals for the scaled duration, then drain what was admitted."""
+    """Offer goals for the scaled duration, then drain what was admitted.
+
+    One warm-up goal runs alone first and is not counted: the product's first catalog
+    registration is not thread-safe, and a cold start is not load.
+    """
     if not tasks:
         raise ValueError("a load run needs at least one task")
     if not 0 < scale <= 1:
@@ -239,6 +243,11 @@ def run_load(
     for phase in phases:
         ends.append((ends[-1] if ends else 0.0) + window * phase.share)
     sample_every = max(window / MAX_SAMPLES, 0.01)
+    first = pending[0]
+    warmup = first.task
+    if first.injected is not None:
+        warmup = warmup.model_copy(update={"faults": warmup.faults[1:]})
+    runner.run_trial(warmup, context.model_copy(update={"trial_id": f"{context.trial_id}-warmup"}))
 
     queue: deque[_Arrival] = deque()
     running: dict[Future[TrialRecord], _Arrival] = {}
@@ -386,6 +395,8 @@ class LoadResult(StrictModel):
     scale: float
     scaled: bool
     capability_measurement: bool
+    warmup_goals: Literal[1] = 1
+    """Run alone before the clock starts; in no figure."""
     offered: int
     shed: int
     finished: int

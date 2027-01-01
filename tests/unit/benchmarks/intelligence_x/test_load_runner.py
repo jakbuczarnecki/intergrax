@@ -74,11 +74,13 @@ class _StubRunner:
 
 def test_full_queue_sheds_and_admitted_goals_are_not_lost() -> None:
     profile = _profile()
-    outcome = run_load(profile, _tasks(), _StubRunner(seconds=0.4), CONTEXT, arrivals_per_second=50, scale=0.2)
+    runner = _StubRunner(seconds=0.4)
+    outcome = run_load(profile, _tasks(), runner, CONTEXT, arrivals_per_second=50, scale=0.2)
 
     result = build_result(profile, outcome, arrivals_per_second=50, scale=0.2, live=True)
 
     assert (result.offered, result.finished, result.shed, result.lost) == (10, 2, 8, 0)
+    assert len(runner.tasks) == result.finished + result.warmup_goals
     assert result.max_concurrent == 1 and result.max_queued == 1
     assert result.values["queue_seconds"] is not None and result.values["queue_seconds"] > 0.1
     assert result.values["concurrent_goals"] == 1
