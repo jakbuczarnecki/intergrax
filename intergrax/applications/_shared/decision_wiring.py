@@ -17,6 +17,9 @@ from intergrax.applications._shared.application_decision_composition import (
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.environment_profile.sub_profiles import DecisionProfile
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
+from intergrax.contracts.child_execution_context_inheritance import (
+    ChildExecutionContextInheritancePort,
+)
 from intergrax.contracts.concurrent_execution_work import ConcurrentExecutionWorkPolicy
 from intergrax.contracts.council_strategy import (
     CouncilDeliberationResult,
@@ -33,18 +36,36 @@ from intergrax.contracts.decision_flow_gate import (
     DecisionFlowScope,
 )
 from intergrax.contracts.decision_verification_stage import VerificationStageRegistration
+from intergrax.contracts.governed_execution_governance_evidence import (
+    GovernanceEvidencePersistencePort,
+)
 from intergrax.contracts.host_orchestration_application_wiring_target import (
     HostOrchestrationApplicationWiringTarget,
 )
+from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
 from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.llm.messages import ChatMessage
+from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.runtime.decision_flow_host import evaluate_agent_execution_flow
 from intergrax.runtime.decision_verification_composition import ToolWiringEvalVerificationBridge
-from intergrax.runtime.execution.agent_result_council import bind_agent_result_council
+from intergrax.runtime.execution.agent_result_council import (
+    bind_agent_result_council,
+    inference_participant_work_port,
+)
 from intergrax.runtime.execution.council_deliberation import (
     EvidenceAdmission,
 )
-from intergrax.runtime.execution.execution_work_port import ExecutionWorkPort
+from intergrax.runtime.execution.execution_work_port import (
+    ExecutionWorkPort,
+    child_execution_work_port,
+)
+from intergrax.runtime.execution.inference_composition import build_governed_inference_executor
+from intergrax.runtime.execution.inference_profile import (
+    InferenceProfileCatalog,
+    InferenceProfileResolver,
+)
+from intergrax.runtime.policy.policy_engine import PolicyEngine
+from intergrax.runtime.policy.runtime_policy_engine import RuntimePolicyEngine
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 
 
@@ -98,15 +119,16 @@ def compose_application_council(
     strategy: CouncilStrategy,
     work_port: ExecutionWorkPort[tuple[ChatMessage, ...], AgentExecutionResult, AgentExecutionResult],
     concurrent_work_policy: ConcurrentExecutionWorkPolicy,
-    disagreement_analyzer: CouncilDisagreementAnalyzer[AgentExecutionResult],
-    synthesizer: CouncilSynthesizer[AgentExecutionResult],
+    disagreement_analyzer: CouncilDisagreementAnalyzer[AgentExecutionResult] | None = None,
+    synthesizer: CouncilSynthesizer[AgentExecutionResult] | None = None,
     admit_evidence: EvidenceAdmission | None = None,
     escalation_authority: str | None = None,
     position_key: Callable[[AgentExecutionResult], object] | None = None,
 ) -> ApplicationCouncil:
     """Bind the existing Council to host ports; without ``admit_evidence`` a conflict only escalates.
 
-    Failed participants are recorded as absent instead of failing the whole deliberation.
+    Failed participants are recorded as absent instead of failing the whole deliberation. Without an
+    analyzer or synthesizer the deterministic agent-answer ones are used.
     """
     return bind_agent_result_council(
         strategy=strategy,
@@ -117,6 +139,54 @@ def compose_application_council(
         admit_evidence=admit_evidence,
         escalation_authority=escalation_authority,
         position_key=position_key,
+    )
+
+
+def compose_application_council_from_strategy(
+    *,
+    strategy: CouncilStrategy,
+    llm_adapter: LLMAdapter,
+    governance_evidence_persistence: GovernanceEvidencePersistencePort,
+    inference_profiles: InferenceProfileResolver | None = None,
+    policy_bundle: ImmutableRuntimePolicyBundle | None = None,
+    child_context_inheritance: ChildExecutionContextInheritancePort | None = None,
+    admit_evidence: EvidenceAdmission | None = None,
+    escalation_authority: str | None = None,
+) -> ApplicationCouncil:
+    """Council whose participants answer on the host's governed structured inference path.
+
+    Each participant is a child Execution of the requesting one, so authority, budget, cost, deadline,
+    tenant and identity are inherited, and no tool is available. Without ``inference_profiles`` every
+    profile the strategy declares is served by ``llm_adapter``.
+    """
+    if inference_profiles is None and not llm_adapter.supports_structured_output():
+        raise ValueError("Council participants need an adapter with structured output")
+    profiles = inference_profiles or InferenceProfileCatalog(
+        tuple(
+            (profile_id, llm_adapter)
+            for profile_id in dict.fromkeys(
+                binding.inference_profile_id for binding in strategy.participants.participants
+            )
+        ),
+    )
+    executor = build_governed_inference_executor(
+        llm_adapter,
+        governance_evidence_persistence=governance_evidence_persistence,
+        policy_engine=(
+            None
+            if policy_bundle is None
+            else PolicyEngine(runtime=RuntimePolicyEngine(admitted_policy_bundle=policy_bundle))
+        ),
+        profile_resolver=profiles,
+    )
+    return compose_application_council(
+        strategy=strategy,
+        work_port=inference_participant_work_port(
+            child_execution_work_port(executor, child_context_inheritance=child_context_inheritance),
+        ),
+        concurrent_work_policy=ConcurrentExecutionWorkPolicy(max_concurrency=len(strategy.participants.participants)),
+        admit_evidence=admit_evidence,
+        escalation_authority=escalation_authority,
     )
 
 
