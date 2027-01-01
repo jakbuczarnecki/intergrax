@@ -140,9 +140,11 @@ function CandidateChoice({
   turn: number;
   onChange: (ids: RunIds) => void;
 }) {
-  const missions = useLoad(`missions ${scope.workspace} ${scope.scenarioId} ${turn}`, () => listMissions(scope));
-  const candidates = useLoad(`candidates ${scope.workspace} ${scope.scenarioId} ${ids.missionId} ${turn}`, async () =>
-    ids.missionId ? listCandidates(scope, ids.missionId) : [],
+  const missions = useLoad(`missions ${scope.workspace} ${scope.scenarioId}`, () => listMissions(scope), turn);
+  const candidates = useLoad(
+    `candidates ${scope.workspace} ${scope.scenarioId} ${ids.missionId}`,
+    async () => (ids.missionId ? listCandidates(scope, ids.missionId) : []),
+    turn,
   );
   return (
     <Load state={missions} label="the missions">
@@ -213,7 +215,7 @@ export function RunChooser({
   turn?: number;
 }) {
   const scope = useScope(scenarioId);
-  const runs = useLoad(`runs ${scope.workspace} ${scenarioId} ${turn}`, () => listRuns(scope));
+  const runs = useLoad(`runs ${scope.workspace} ${scenarioId}`, () => listRuns(scope), turn);
 
   function choose(found: RunSummary[], runId: string) {
     const run = found.find((item) => item.run_id === runId);

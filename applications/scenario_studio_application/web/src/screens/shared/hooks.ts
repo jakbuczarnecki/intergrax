@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SfxError } from "../../api/errors";
 import { useSession } from "../../auth/session";
 import type { Scope } from "./api";
@@ -43,20 +43,26 @@ export interface Loaded<T> {
   reload: () => void;
 }
 
-/** Runs `load` again when `key` changes or on `reload`; an older answer never replaces a newer one. */
-export function useLoad<T>(key: string, load: () => Promise<T>): Loaded<T> {
+/**
+ * `key` names what is read: content is kept only under the same key. `again` only asks for it to be read again, when its
+ * value changes, as `reload` does; a counter therefore belongs in `again`, never in `key`. An older answer never
+ * replaces a newer one.
+ */
+export function useLoad<T>(key: string, load: () => Promise<T>, again?: unknown): Loaded<T> {
   const loader = useRef(load);
   // Declared before the loading effect, so that effect sees the current loader.
   useEffect(() => {
     loader.current = load;
   });
   const [turn, setTurn] = useState(0);
-  const request = `${turn} ${key}`;
-  type Answer = { request: string; key?: string; data?: T | undefined; error?: SfxError };
-  const [answer, setAnswer] = useState<Answer>({ request: "" });
+  // One object for each read that is asked for: an answer is current only when it carries the latest one.
+  const request = useMemo(() => ({ key, turn, again }), [key, turn, again]);
+  type Answer = { request?: object; key?: string; data?: T | undefined; error?: SfxError };
+  const [answer, setAnswer] = useState<Answer>({});
 
   useEffect(() => {
     let current = true;
+    const { key } = request;
     loader.current().then(
       (data) => current && setAnswer({ request, key, data }),
       (thrown: unknown) => {
@@ -70,7 +76,7 @@ export function useLoad<T>(key: string, load: () => Promise<T>): Loaded<T> {
     return () => {
       current = false;
     };
-  }, [request, key]);
+  }, [request]);
 
   const reload = useCallback(() => setTurn((value) => value + 1), []);
   const fresh = answer.request === request;

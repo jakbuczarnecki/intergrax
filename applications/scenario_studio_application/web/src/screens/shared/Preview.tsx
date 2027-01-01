@@ -7,7 +7,7 @@ import { Button } from "../../components/Button";
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { Fields } from "./record";
 import { Notices } from "./Notices";
-import { ActionFeedback, Tech } from "./parts";
+import { ActionFeedback, Tech, OldContent } from "./parts";
 import { useAction, useLatest } from "./hooks";
 import type { Door } from "./reads";
 import { PreviousRun, RuleGaps } from "./rules";
@@ -137,13 +137,21 @@ export function KnownFailures({ door, scenarioId, slug, edits }: Input) {
     [client, workspace, scenarioId, slug, stored],
   );
   const view = useLatest(load);
-  if (view.error) {
-    return (
-      <>
-        <p>The failures of the last run could not be read.</p>
-        <ErrorPanel error={view.error} />
-      </>
-    );
-  }
-  return view.data ? <PreviousRun run={view.data.previous_run} /> : null;
+  return (
+    <>
+      {view.error ? (
+        <>
+          <p>The failures of the last run could not be read.</p>
+          <ErrorPanel error={view.error} />
+          <Button onClick={view.reload}>Try again</Button>
+        </>
+      ) : null}
+      {view.data ? (
+        <>
+          {view.stale ? <OldContent label="the failures of the last run" error={view.error} /> : null}
+          <PreviousRun run={view.data.previous_run} />
+        </>
+      ) : null}
+    </>
+  );
 }

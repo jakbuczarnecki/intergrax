@@ -153,12 +153,15 @@ export function Comparison({
   scope,
   address,
   readKey,
+  turn,
   ruledOut,
   onChanged,
 }: {
   scope: Scope;
   address: MissionAddress;
   readKey: string;
+  /** Changes after an action on this mission, so its records are read again. */
+  turn: number;
   /** The champion, when the newest comparison ruled it out. */
   ruledOut: string | null;
   onChanged: () => void;
@@ -172,9 +175,10 @@ export function Comparison({
   );
   const [freshId, setFreshId] = useState(newId);
   const [opened, setOpened] = useState("");
-  const declarations = useLoad(readKey, () => listDeclarations(scope, address.missionId));
-  const earlier = useLoad(readKey, () => listComparisons(scope, address.missionId));
-  const usable = (declarations.data ?? []).filter((item) => item.confirmed);
+  const declarations = useLoad(readKey, () => listDeclarations(scope, address.missionId), turn);
+  const earlier = useLoad(readKey, () => listComparisons(scope, address.missionId), turn);
+  const declared = declarations.data ?? declarations.kept;
+  const usable = declared?.filter((item) => item.confirmed) ?? [];
   const declaration =
     chosen || sent?.declaration || (usable.length === 1 ? (usable[0]?.declaration_digest ?? "") : "");
   return (
@@ -185,7 +189,13 @@ export function Comparison({
         does="The server checks every evaluated candidate against the measures declared before the first run and records the result. It may name a new champion."
         undo="No. The comparison stays recorded; a later one may name another champion."
         confirm="Yes, compare and record"
-        disabledReason={declaration ? undefined : "Choose the declared measures first."}
+        disabledReason={
+          declaration
+            ? undefined
+            : declared === undefined
+              ? "The declared measures are not read yet."
+              : "Choose the declared measures first."
+        }
         send={async () => {
           const id = sent?.declaration === declaration ? sent.id : freshId;
           setSent({ id, declaration });

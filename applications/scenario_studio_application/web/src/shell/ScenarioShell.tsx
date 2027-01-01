@@ -8,6 +8,7 @@ import { ScenarioName, ScenarioState } from "../screens/shared/ScenarioState";
 import { Stepper } from "./Stepper";
 import { findStep } from "../screens/shared/steps";
 import { StepsProvider, useSteps } from "./useSteps";
+import { OldContent } from "../screens/shared/parts";
 
 /** The stepper with the statuses the service gave. */
 function Steps() {
@@ -19,8 +20,15 @@ function Steps() {
       scenarioId={scenarioId}
       {...(data ? { statuses: Object.fromEntries(data.steps.map((step) => [step.step_id, step.status])) } : {})}
       failed={Boolean(error) || missing}
+      error={error}
     />
   );
+}
+
+/** The title and state in the head stay after a failed read; this says that they are old. */
+function OldScenario() {
+  const { data, error, stale } = useScenario();
+  return data && stale ? <OldContent label="the scenario" error={error} /> : null;
 }
 
 export function ScenarioShell() {
@@ -39,6 +47,7 @@ export function ScenarioShell() {
             <p>
               Scenario <ScenarioName /> <ScenarioState />
             </p>
+            <OldScenario />
             <Steps />
           </div>
           <div>

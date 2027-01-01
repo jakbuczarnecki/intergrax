@@ -10,12 +10,13 @@ import { StepStatusChip } from "../screens/shared/ScenarioState";
 import type { StepSlug } from "../screens/shared/steps";
 import { useSteps, type StepView } from "./useSteps";
 import { serverText } from "../screens/shared/serverCodes";
+import { OldContent } from "../screens/shared/parts";
 
 const ISSUES_IN_VIEW = 5;
 
 export function RightRail({ slug, version }: { slug: StepSlug; version: string | undefined }) {
   const { data: scenario } = useScenario();
-  const { data, error, reload } = useSteps();
+  const { data, error, stale, reload } = useSteps();
   const step = data?.steps.find((item) => item.step_id === slug);
   return (
     <aside className="right-rail" aria-label="Context">
@@ -25,6 +26,7 @@ export function RightRail({ slug, version }: { slug: StepSlug; version: string |
           <Button onClick={reload}>Read the steps again</Button>
         </>
       ) : null}
+      {step && stale ? <OldContent label="the explanation of this step" error={error} /> : null}
       {step ? (
         <Context step={step} />
       ) : (
