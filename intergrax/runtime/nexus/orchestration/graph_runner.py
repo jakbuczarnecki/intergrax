@@ -406,7 +406,7 @@ def _recorded_alternative_outcome(
     return None
 
 
-def _evidence_refs_of(result: AgentExecutionResult) -> tuple[EvidenceReferenceId, ...]:
+def agent_result_evidence_refs(result: AgentExecutionResult) -> tuple[EvidenceReferenceId, ...]:
     refs = {
         value
         for item in result.evidence
@@ -436,7 +436,7 @@ def _disagreement_with_results(
                 f"Result of plan step {step_id} (an existing run result, not a Council proposal): "
                 f"{result.summary.strip() or '<no summary>'}"
             ),
-            evidence_refs=_evidence_refs_of(result),
+            evidence_refs=agent_result_evidence_refs(result),
         )
         for step_id, result in results.items()
     )
@@ -1248,7 +1248,7 @@ class NexusGraphRunner:
                     role="user",
                     content=untrusted_proposal_message_content(
                         f"Existing result of plan step {step_id}: {result.summary}\n"
-                        f"Evidence references: {', '.join(_evidence_refs_of(result)) or 'none'}",
+                        f"Evidence references: {', '.join(agent_result_evidence_refs(result)) or 'none'}",
                     ),
                 )
                 for step_id, result in results.items()

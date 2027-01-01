@@ -1,7 +1,7 @@
 # IIS-W4-05 - Conflict and disagreement resolution
 
 Specification: `docs/project/maintainers/delivery-specifications/INTERGRAX_INTELLIGENCE_DELIVERY_SPECIFICATION.md`
-Base: `118780211bcaafce808df6d1b25cf3cabba46014`. Status: code and tests written; no test was run.
+Base: `118780211bcaafce808df6d1b25cf3cabba46014`. Status: IMPLEMENTED; targeted unit tests with fake model adapters run; not qualified.
 
 `C` = `intergrax/contracts`, `R` = `intergrax/runtime`, `A` = `intergrax/applications/_shared`.
 
@@ -19,16 +19,19 @@ Base: `118780211bcaafce808df6d1b25cf3cabba46014`. Status: code and tests written
 | An analyzer that omits a participant position is refused | `_round_stances` |
 | Excluded evidence (proposal, reference, reason) and absent participants stay on the record | `C/decision_disagreement.py` `DecisionDisagreementArtifact.excluded_evidence`, `.absent_participants` |
 | No new public type, owner, verifier or store | optional fields on the existing artifact |
+| Built-in analyzer (used unless the caller passes one): one position per proposal with the references as cited; no model call, no judgement. The artifact requires a conflict entry, so unanimity carries "no difference between the positions" | `R/execution/agent_result_council.py` |
+| Built-in synthesizer: the one position everybody holds, or the only position with a reference the same `admit_evidence` admits; otherwise `UNRESOLVED_CONFLICT` | same |
+| Built-in participant: a child Execution on the governed structured inference path (authority, budget, cost, deadline, identity), no tools. It keeps only cited references present in its messages; no usable structured answer is a failed participant | same, `inference_participant_work_port` |
 
 ## 2. State
 
 | Fact | State |
 | --- | --- |
 | Code exists | yes |
-| Wired into a run | yes, section 7: `build_harness_host_runtime(council=...)` reaches the graph-final phase; default `None` |
+| Wired into a run | yes, section 7: `build_harness_host_runtime(council=...)` reaches the graph-final phase; default `None`. Or `council_strategy=...` with an explicit `llm_adapter`, optionally `council_inference_profiles`, `council_evidence_admission`, `council_escalation_authority`; refused without structured output or governance evidence persistence |
 | Composed by a shipped application | no: none passes `council`; which one turns it on by default is an open product choice |
 | Evidence admission over run records | `artifact_evidence_admission(store)`: the evidence id is the content digest of a tool-produced artifact of the tenant, task, run and attempt; everything else is excluded |
-| Behaviour proven | no |
+| Behaviour proven | unit level only, fake adapters; no live model, no qualification |
 
 ## 3. Host call (IIS-W2-06)
 
@@ -51,6 +54,9 @@ Base: `118780211bcaafce808df6d1b25cf3cabba46014`. Status: code and tests written
 | `tests/unit/runtime/execution/test_council_deliberation.py` | four `SYNTHESIZED` cases now cite admitted evidence for the chosen position; a no-evidence `DEADLOCK` counterpart is added |
 | `testing_support/decision_e2e/council.py` | fixture evidence supports the recommendation `monitor`; key is the lower-cased recommendation. Without any `monitor` proposal and without unanimity the result is `DEADLOCK` |
 | Affected callers | `tests/integration/decision_system/test_real_council.py` (expects `SYNTHESIZED`; depends on the live models answering `monitor`), `test_budget_exhaustion.py` (assertion admits the new result) |
+| Built-in position identity | the answer text must be equal after stripping; paraphrases stay a conflict and escalate |
+| Built-in citation check | a reference counts as given when it appears as a token in the messages; admission still decides whether it supports anything |
+| Without `council_evidence_admission` | only a unanimous answer is synthesized; the host owns no artifact store to bind by itself |
 | Verifier disagreement | owned by IIS-W6-07; not duplicated |
 
 ## 5. Cost limit carry-through
@@ -110,6 +116,6 @@ The ACP cases run real ACP agents. A real UAEP agent run covers the same answer
 | Human reply to the conflict | a human verdict carries only approve, reject or escalate, so it cannot name a position; the run ends `FAILED` with `alternative_group_unresolved` |
 | Result restored from a checkpoint without a record | it keeps no payload, so it counts as a conflict (fail closed) |
 | Evidence admission | the host passes `admit_evidence=artifact_evidence_admission(store)`; without it every reference stays excluded. Only artifact evidence has a run-bound record check |
-| Council ports | no production `work_port`, `CouncilDisagreementAnalyzer`, `CouncilSynthesizer` or participant strategy exists (owner: Decision Deliberation); the model route is the one of the host's `work_port` |
+| Council ports | the built-in ones of section 1; the `CouncilStrategy` (participants, roles, visibility, rounds) stays the host's declaration |
 | Controlled stop reason (HW-J) | the pause reports `waiting_for_human` and a cancelled run `cancelled`, both from the task state. A run ended `FAILED` with `alternative_group_unresolved` after an approved answer reports no reason: none of the existing ones fits and none is added |
 | Record durability | it reaches a checkpoint only when one is written (plan revision or human pause) |

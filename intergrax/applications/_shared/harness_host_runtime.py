@@ -49,6 +49,7 @@ from intergrax.applications._shared.decision_wiring import (
     ApplicationCouncil,
     ApplicationDecisionWiring,
     application_decision_wiring_spec_from_environment,
+    compose_application_council_from_strategy,
     resolve_application_decision_agent_id,
     wire_application_decision,
 )
@@ -210,6 +211,7 @@ from intergrax.collaborative_work.persistence import (
     CollaborativeWorkMaterializedRepositories,
 )
 from intergrax.contracts.active_execution_task_scope import ActiveExecutionTaskScopePort
+from intergrax.contracts.council_strategy import CouncilStrategy
 from intergrax.contracts.decision_requirement_policy import DecisionRequirementPolicy
 from intergrax.contracts.execution_evidence.persistence_port import EvidencePersistencePort
 from intergrax.contracts.goal_consumption import (
@@ -244,6 +246,7 @@ from intergrax.runtime.execution.authority.goal_source_composition import with_a
 from intergrax.runtime.execution.budget.run_budget_ledger_selection import (
     compose_configured_run_budget_ledger_factory,
 )
+from intergrax.runtime.execution.council_deliberation import EvidenceAdmission
 from intergrax.runtime.execution.decision_finalization_composition import (
     default_decision_finalization_persistence,
     require_strict_decision_finalization_persistence,
@@ -265,6 +268,7 @@ from intergrax.runtime.execution.harness_host_orchestration_wiring import (
 )
 from intergrax.runtime.execution.host_goal_runtime import GoalRuntimeHost
 from intergrax.runtime.execution.host_task import HostTaskExecution
+from intergrax.runtime.execution.inference_profile import InferenceProfileResolver
 from intergrax.runtime.execution.local_execution_capacity_admission import (
     LocalExecutionCapacityAdmission,
 )
@@ -280,6 +284,7 @@ from intergrax.runtime.governance.governance_evidence_persistence import Runtime
 from intergrax.runtime.governance.orchestration_governance_evidence_composition import (
     build_orchestration_governance_evidence_recorder,
     require_strict_orchestration_governance_evidence_persistence,
+    resolve_runtime_event_governance_evidence_persistence,
 )
 from intergrax.runtime.governance.post_run_governance_binding import (
     PostRunGovernanceBinding,
@@ -474,6 +479,10 @@ def build_harness_host_runtime(
     recovery_settings: HostRecoverySettings | None = None,
     council: ApplicationCouncil | None = None,
     artifact_store: ArtifactStore | None = None,
+    council_strategy: CouncilStrategy | None = None,
+    council_inference_profiles: InferenceProfileResolver | None = None,
+    council_evidence_admission: EvidenceAdmission | None = None,
+    council_escalation_authority: str | None = None,
     autonomous_work: HostAutonomousWorkSettings | None = None,
     max_waiting_root_executions: int | None = None,
     max_waiting_per_tenant: int | None = None,
@@ -498,6 +507,11 @@ def build_harness_host_runtime(
         and strict_production_serving_execution_tenant_binding is None
     ):
         raise ValueError("strict host admits goal-bound tasks only under the strict serving tenant binding")
+    council_options = (council_inference_profiles, council_evidence_admission, council_escalation_authority)
+    if council_strategy is None and any(option is not None for option in council_options):
+        raise ValueError("Council options require council_strategy")
+    if council_strategy is not None and (council is not None or llm_adapter is None):
+        raise ValueError("council_strategy requires llm_adapter and excludes a composed council")
     assert_product_host_security_configuration(
         effective_environment,
         audit_evidence_persistence=None,
@@ -809,6 +823,25 @@ def build_harness_host_runtime(
             run_tenant_id=run_tenant_id or None,
             pinning_store=profile_persistence.pinning_store,
         )
+        if council_strategy is not None:
+            evidence = strict_governance_evidence_persistence or resolve_runtime_event_governance_evidence_persistence(
+                observability.runtime_event_store
+            )
+            if llm_adapter is None or evidence is None:
+                raise ValueError("council_strategy requires governance evidence persistence")
+            decision_wiring = replace(
+                decision_wiring,
+                council=compose_application_council_from_strategy(
+                    strategy=council_strategy,
+                    llm_adapter=llm_adapter,
+                    governance_evidence_persistence=evidence,
+                    inference_profiles=council_inference_profiles,
+                    policy_bundle=runtime_policy_bundle,
+                    child_context_inheritance=profile_child_context_inheritance,
+                    admit_evidence=council_evidence_admission,
+                    escalation_authority=council_escalation_authority,
+                ),
+            )
         orchestration_spec = build_host_orchestration_loop_init_spec_from_environment(
             resolved_registry,
             env=effective_environment,
