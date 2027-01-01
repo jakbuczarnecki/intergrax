@@ -5,7 +5,7 @@ import { Table } from "../../components/Table";
 import type { Schemas } from "../shared/api";
 import { useLoad } from "../shared/hooks";
 import { Code, Load } from "../shared/parts";
-import { words } from "../shared/words";
+import { levelWords } from "../shared/words";
 import { useSession } from "../../auth/session";
 
 export function Catalog() {
@@ -45,7 +45,7 @@ export function Catalog() {
                     </>
                   ),
                 },
-                { header: "Highest authority", cell: (row) => words(row.max_authority_level) },
+                { header: "Highest authority", cell: (row) => levelWords(row.max_authority_level) },
                 { header: "Package", cell: (row) => `${row.package_id} ${row.package_version}` },
                 { header: "Package checksum", cell: (row) => <Digest value={row.package_checksum} /> },
                 { header: "Entry digest", cell: (row) => <Digest value={row.canonical_digest} /> },

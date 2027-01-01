@@ -1,7 +1,7 @@
 // SCR-07: the approval package of the scenario's design and how it reaches an approver. Nothing is requested.
 import { useCallback } from "react";
 import { Link, useParams } from "react-router";
-import { stepPath } from "../../shell/steps";
+import { stepPath } from "../shared/steps";
 import { NeedsWorkspace, Load } from "../shared/parts";
 import type { Door } from "../shared/reads";
 import { useScenario } from "../shared/scenario";

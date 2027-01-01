@@ -20,6 +20,55 @@ from agents.scenario_factory.services import SfxRequestContext, SfxResult, SfxSe
 DOOR_MEMBERS = ("door", "source_door")
 #: The bytes of an exported file; they are compared as the record or text they hold.
 _FILE_MEMBER = "content_base64"
+#: The members whose digest or identifier covers, directly or through a reference, a record that names its door.
+#: A digest anywhere else, for example over an uploaded source or the capability inventory, must be the same for
+#: every door; a new member belongs here only when what it covers names a door.
+DOOR_DIGEST_MEMBERS = frozenset(
+    {
+        "acceptance_suite_digest",
+        "acceptance_truth_digest",
+        "approval",
+        "approval_binding_refs",
+        "approval_digest",
+        "approval_ref",
+        "approved_artifact_digest",
+        "artifact_id",
+        "assignment_id",
+        "binding_id",
+        "blueprint",
+        "blueprint_digest",
+        "blueprint_digest_pin",
+        "canonical_digest",
+        "content_base64",
+        "content_digest",
+        "decision_binding_ref",
+        "decision_id",
+        "digest",
+        "engineering_job_id",
+        "evaluation_report",
+        "evaluation_suite_digest",
+        "evidence_ref",
+        "evidence_refs",
+        "from_blueprint_digest",
+        "generated_tree_digest",
+        "goal_digest",
+        "intent_id",
+        "package_checksum",
+        "package_tree_digest",
+        "previous_record_digest",
+        "rejection_id",
+        "run_report",
+        "run_result",
+        "sandbox_profile_digest",
+        "sha256",
+        "specification_digest",
+        "task_id",
+        "test_plan",
+        "test_plan_digest",
+        "to_blueprint_digest",
+        "tree_digest",
+    }
+)
 #: A digest, whole or inside an identifier computed from one (``job-<hex>``), and the three identifiers that keep
 #: the first half of a digest: a decision, a rejection and a decision binding.
 _DIGEST = re.compile(
@@ -61,18 +110,18 @@ def _is_record_text(value: Any) -> bool:
     return isinstance(value, str) and value.startswith("{")
 
 
-def _shape(value: Any, door: str) -> tuple[Any, list[str]]:
-    """``value`` with its own door and every digest replaced by a mark, and the digests in order.
+def _shape(value: Any, door: str, member: str = "") -> tuple[Any, list[tuple[str, str]]]:
+    """``value`` with its own door and every digest replaced by a mark, and the digests in order with their member.
 
     A door member that names another door stays as it is, so it shows as a difference.
     """
     if _is_record_text(value):
-        return _shape(json.loads(value), door)
+        return _shape(json.loads(value), door, member)
     if isinstance(value, str):
-        return _DIGEST.sub("<digest>", value), _DIGEST.findall(value)
+        return _DIGEST.sub("<digest>", value), [(member, digest) for digest in _DIGEST.findall(value)]
     if isinstance(value, dict):
         members: dict[str, Any] = {}
-        digests: list[str] = []
+        digests: list[tuple[str, str]] = []
         for name in sorted(value):
             if name in DOOR_MEMBERS and value[name] == door:
                 members[name] = "<door>"
@@ -80,11 +129,11 @@ def _shape(value: Any, door: str) -> tuple[Any, list[str]]:
             item = value[name]
             if name == _FILE_MEMBER:
                 item = base64.b64decode(item, validate=True).decode("utf-8")
-            members[name], found = _shape(item, door)
+            members[name], found = _shape(item, door, name)
             digests += found
         return members, digests
     if isinstance(value, (list, tuple)):
-        items = [_shape(item, door) for item in value]
+        items = [_shape(item, door, member) for item in value]
         if all(_is_record_text(item) for item in value):
             # Stored records come sorted by their text, which starts with the door or a digest.
             items.sort(key=lambda item: _text(item[0]))
@@ -95,15 +144,22 @@ def _shape(value: Any, door: str) -> tuple[Any, list[str]]:
 def assert_only_the_door_differs(one: Any, door: str, other: Any, other_door: str) -> None:
     """Two door values: only the door members and the digests that follow from them differ.
 
-    The digests must match one to one, so a reference that names another record is a difference.
-    That a digest differs because of the door and of nothing else is what ``assert_same`` shows.
+    The digests must match one to one, so a reference that names another record is a difference, and they may
+    differ only in ``DOOR_DIGEST_MEMBERS``. What a digest covers is not computed again here: that the door value is
+    the only cause of a difference is what ``assert_same`` shows for two transports with one door value.
     """
     shape, digests = _shape(one, door)
     other_shape, other_digests = _shape(other, other_door)
     assert shape == other_shape
     assert _text(shape) == _text(other_shape)
-    pairs = set(zip(digests, other_digests, strict=True))
-    assert len(pairs) == len(set(digests)) == len(set(other_digests)), "a digest names another record"
+    members = {
+        name for (name, one_digest), (_, other) in zip(digests, other_digests, strict=True) if one_digest != other
+    }
+    assert members <= DOOR_DIGEST_MEMBERS, f"a digest over content without a door: {members - DOOR_DIGEST_MEMBERS}"
+    pairs = {(one_digest, other) for (_, one_digest), (_, other) in zip(digests, other_digests, strict=True)}
+    assert len(pairs) == len({one for one, _ in pairs}) == len({other for _, other in pairs}), (
+        "a digest names another record"
+    )
     if door == other_door or "<door>" not in _text(shape):
         # No record names a door, so nothing can follow from it.
         assert digests == other_digests

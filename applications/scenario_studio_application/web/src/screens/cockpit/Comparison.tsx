@@ -4,6 +4,7 @@ import { Banner } from "../../components/Banner";
 import { Button } from "../../components/Button";
 import { Digest } from "../../components/Digest";
 import { StatusChip, type Tone } from "../../components/StatusChip";
+import { RuledOut } from "./RuledOut";
 import { Table } from "../../components/Table";
 import { when, who } from "../shared/words";
 import type { Scope } from "../shared/api";
@@ -32,8 +33,6 @@ const TONE: Record<Report["findings"][number]["status"], Tone> = {
 };
 
 const newId = () => `comparison-${Date.now()}`;
-
-const RuledOut = () => <StatusChip tone="danger" label="Champion - ruled out" />;
 
 export function ComparisonReport({ scenarioId, report }: { scenarioId: string; report: Report }) {
   const ruledOut = report.findings.some(

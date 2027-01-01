@@ -5,7 +5,7 @@ import { RadioGroup } from "../../components/RadioGroup";
 import { Tech } from "../shared/parts";
 import { Banner } from "../../components/Banner";
 import { StatusChip } from "../../components/StatusChip";
-import { stepPath } from "../../shell/steps";
+import { stepPath } from "../shared/steps";
 import { useDraft } from "../shared/drafts";
 import { NeedsWorkspace, Load, VersionLine } from "../shared/parts";
 import { readLatest, readVersion } from "../shared/reads";

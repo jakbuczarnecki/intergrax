@@ -90,11 +90,17 @@ def test_an_artifact_operation_answers_alike_on_three_doors(operation_id: str, t
 
 
 def _run(
-    transport: str, operation_id: str, root: Path, *, door: str | None = None, **changed: Any
+    transport: str,
+    operation_id: str,
+    root: Path,
+    *,
+    door: str | None = None,
+    build: worlds.Build | None = None,
+    **changed: Any,
 ) -> tuple[dict[str, Any], Any, list[worlds.Transition]]:
     """One operation over ``transport``; ``door`` is the door value of its calls, by default its own."""
     root.mkdir()
-    world = worlds.WORLDS[operation_id](root, door or transport)
+    world = (build or worlds.WORLDS[operation_id])(root, door or transport)
     layer = world.layer if door is None else with_door(world.layer, door)
     caller = principal(tenant_id=world.tenant_id, user_id=world.user_id)
 
@@ -150,3 +156,39 @@ def test_another_difference_than_the_door_is_found(tmp_path: Path) -> None:
         assert_same(studio, as_studio)
     with pytest.raises(AssertionError):
         assert_only_the_door_differs(studio[:2], "STUDIO", mcp[:2], "MCP")
+
+
+@pytest.mark.parametrize(
+    ("reply", "outcome"),
+    [
+        pytest.param(
+            '{"assumptions":[{"statement":"Invoices are PDF files.","confidence_bp":6000}]}', "PROPOSED", id="proposal"
+        ),
+        pytest.param("no JSON", "INVALID_REPLY", id="unusable reply"),
+        pytest.param(None, "FAILED", id="unreachable model"),
+    ],
+)
+def test_a_replayed_model_reply_has_the_same_effects_through_both_doors(
+    reply: str | None, outcome: str, tmp_path: Path
+) -> None:
+    """PC-5 for the model stage: each door asks the model the same and makes the same record of one recorded reply."""
+    asked: dict[str, list[list[tuple[str, str]]]] = {}
+
+    def run(name: str, transport: str, door: str | None = None) -> Any:
+        model = worlds.ReplayedModel(reply)
+        result = _run(transport, "sfx.discovery_turn", tmp_path / name, door=door, build=worlds.model_world(model))
+        # A message carries its own creation time; the model reads the role and the text.
+        asked[name] = [[(item.role, item.content) for item in call] for call in model.calls]
+        return result
+
+    studio = run("studio", "STUDIO")
+    as_studio = run("as-studio", "MCP", "STUDIO")
+    mcp = run("mcp", "MCP")
+
+    turn = studio[0]["record"]["discovery"]["turns"][-1]
+    assert turn["model_use"]["outcome"] == outcome
+    assert len(asked["studio"]) == 1
+    assert asked["studio"] == asked["as-studio"] == asked["mcp"]
+    assert_same(studio, as_studio)
+    assert_only_the_door_differs(studio[:2], "STUDIO", mcp[:2], "MCP")
+    assert studio[2] == mcp[2]

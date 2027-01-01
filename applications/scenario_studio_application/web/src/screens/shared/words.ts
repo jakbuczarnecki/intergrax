@@ -1,18 +1,66 @@
 import type { Schemas } from "./api";
 import type { Principal, ScenarioSummary } from "./types";
 
-// Business words for server codes. The code stays visible in a technical detail; no status is derived here.
-const WORDS: Record<string, string> = {
+// Business words for server codes. The code stays visible in a technical detail; no status is derived here. Every code has
+// one wording: the named groups below are part of the whole list.
+const STATE: Record<ScenarioSummary["state"], string> = {
   DRAFT: "Draft",
-  DISCOVERED: "Problem understood",
-  SPECIFIED: "Specification written",
-  BLUEPRINTED: "Blueprint ready",
-  APPROVED: "Approved",
-  BUILDING: "Building",
+  DISCOVERED: "Interview finished",
+  SPECIFIED: "Summary recorded",
+  BLUEPRINTED: "Design recorded",
+  APPROVED: "Design approved",
+  BUILDING: "Being built",
   BUILT: "Built",
   SANDBOX_TESTED: "Tested in the sandbox",
-  SANDBOX_CERTIFIED: "Certified for the sandbox",
+  SANDBOX_CERTIFIED: "Certified in the sandbox",
   ADMISSION_DOSSIER_READY: "Admission dossier ready",
+};
+
+const PROVENANCE: Record<string, string> = {
+  ANSWERED: "You said",
+  INFERRED: "Inferred - please check",
+  DEFAULT: "Default - nobody chose it",
+  MANUAL_EDIT: "Edited by a person",
+  DOCUMENT: "From a document",
+};
+
+const LEVEL: Record<string, string> = {
+  L0: "Level 0: read only",
+  L1: "Level 1: preparing and drafting",
+  L2: "Level 2: running in the sandbox",
+};
+
+export type CheckId = Schemas["QualificationCheck"]["check_id"];
+
+const CHECK: Record<CheckId, string> = {
+  "HO-1": "The delivered files match the approved design",
+  "HO-2": "A person submitted the engineering request",
+  "HO-3": "The build job is linked, not copied",
+  "HO-4": "The package passes the architecture and security gates",
+  "HO-5": "Failed and paused builds are shown as they are",
+  "HO-6": "Merging the generated code stays a person's act",
+  "HO-7": "The evidence names exact versions",
+  ARCHITECTURE_CONFORMANCE: "Architecture rules",
+  TEST_PLAN: "Test plan",
+  SAST: "Code scan",
+  DEPENDENCY_AUDIT: "Dependency audit",
+  WORKSPACE_ISOLATION: "Workspace isolation",
+  NETWORK_RESTRICTION: "Network restriction",
+  SAFE_TOOLS: "Only safe tools",
+  NO_SELF_ESCALATION: "Cannot give itself more rights",
+};
+
+/** Every check of a sandbox qualification, in the order a person goes through them. */
+export const CHECK_IDS = Object.keys(CHECK) as CheckId[];
+
+const ACTOR: Record<Principal["actor_kind"], string> = { HUMAN: "person", SYSTEM: "system", AGENT: "software agent" };
+
+const WORDS: Record<string, string> = {
+  ...STATE,
+  ...PROVENANCE,
+  ...LEVEL,
+  ...CHECK,
+  APPROVED: "Approved",
   DISCOVERING: "Understanding the problem",
   GOAL_LOCKED: "Goal fixed",
   ENVELOPE_APPROVED: "Limits approved",
@@ -57,11 +105,10 @@ const WORDS: Record<string, string> = {
   ARTIFACT_REVISION: "New version of a document",
   DESIGNED_ANSWER: "Answer to a question",
   DESIGNED_APPROVAL: "Approval",
-  MANUAL_EDIT: "Manual edit",
   AUTOMATED: "Automatic",
-  HUMAN: "Person",
-  SYSTEM: "System",
-  AGENT: "Agent",
+  HUMAN: label(ACTOR.HUMAN),
+  SYSTEM: label(ACTOR.SYSTEM),
+  AGENT: label(ACTOR.AGENT),
   ADDED: "Added",
   CHANGED: "Changed",
   REMOVED: "Removed",
@@ -69,10 +116,6 @@ const WORDS: Record<string, string> = {
   MEASURED: "Measured",
   OPERATOR_PROVIDED: "Stated by a person",
   ESTIMATED: "Estimated",
-  ANSWERED: "You said",
-  INFERRED: "The system inferred this",
-  DEFAULT: "Default value",
-  DOCUMENT: "From a document",
   CURRENT: "Covers the current version",
   SUPERSEDED: "Covers an older version only",
   UNVERIFIED: "Not confirmed by the decision record",
@@ -94,17 +137,6 @@ const WORDS: Record<string, string> = {
   sast_semgrep: "Code scan (Semgrep)",
   dependencies: "Dependency check",
   egress_deny: "No outbound network access",
-  ARCHITECTURE_CONFORMANCE: "Architecture rules",
-  TEST_PLAN: "Test plan",
-  SAST: "Code scan",
-  DEPENDENCY_AUDIT: "Dependency audit",
-  WORKSPACE_ISOLATION: "Workspace isolation",
-  NETWORK_RESTRICTION: "Network restriction",
-  SAFE_TOOLS: "Only safe tools",
-  NO_SELF_ESCALATION: "Cannot give itself more rights",
-  L0: "read only",
-  L1: "drafts",
-  L2: "sandbox changes",
 };
 
 export function words(code: string): string {
@@ -124,27 +156,6 @@ export function label(field: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-const STATE: Record<ScenarioSummary["state"], string> = {
-  DRAFT: "Draft",
-  DISCOVERED: "Interview finished",
-  SPECIFIED: "Summary recorded",
-  BLUEPRINTED: "Design recorded",
-  APPROVED: "Design approved",
-  BUILDING: "Being built",
-  BUILT: "Built",
-  SANDBOX_TESTED: "Tested in the sandbox",
-  SANDBOX_CERTIFIED: "Certified in the sandbox",
-  ADMISSION_DOSSIER_READY: "Admission dossier ready",
-};
-
-const PROVENANCE: Record<string, string> = {
-  ANSWERED: "You said",
-  INFERRED: "Inferred - please check",
-  DEFAULT: "Default - nobody chose it",
-  MANUAL_EDIT: "Edited by a person",
-  DOCUMENT: "From a document",
-};
-
 const KIND: Record<string, string> = {
   lifecycle: "history",
   "problem-statement": "problem description",
@@ -157,31 +168,27 @@ const KIND: Record<string, string> = {
   "session-state": "saved session",
 };
 
-const LEVEL: Record<string, string> = {
-  L0: "Level 0: read only",
-  L1: "Level 1: preparing and drafting",
-  L2: "Level 2: running in the sandbox",
-};
-
 const CHOICE: Record<string, string> = {
   INBOUND: "only reads from it",
   OUTBOUND: "only writes to it",
   BIDIRECTIONAL: "reads from it and writes to it",
-  HUMAN: "a person",
-  SYSTEM: "a system",
-  AGENT: "a software agent",
+  HUMAN: `a ${ACTOR.HUMAN}`,
+  SYSTEM: `a ${ACTOR.SYSTEM}`,
+  AGENT: `a ${ACTOR.AGENT}`,
 };
 
 export const stateWords = (state: ScenarioSummary["state"]) => STATE[state] ?? state;
 export const provenanceWords = (source: string) => PROVENANCE[source] ?? source;
+/** The result of one check of a qualification: what blocks it is the check, not the scenario. */
+export const checkStatusWords = (status: Schemas["QualificationCheck"]["status"]) =>
+  status === "BLOCKED" ? "Could not be checked" : words(status);
 export const kindWords = (kind: string) => KIND[kind] ?? kind;
 /** The direction of a connected system or the kind of an actor, in the words the service uses in a statement. */
 export const choiceWords = (choice: string) => CHOICE[choice] ?? choice;
 export const levelWords = (level: string) => LEVEL[level] ?? level;
 
 export function who(principal: Principal): string {
-  const kind = { HUMAN: "person", AGENT: "agent", SYSTEM: "system" }[principal.actor_kind];
-  return `${principal.principal_id} (${kind})`;
+  return `${principal.principal_id} (${ACTOR[principal.actor_kind]})`;
 }
 
 /** A server timestamp in UTC, without the reader's locale changing it. */

@@ -1,18 +1,18 @@
 // The lifecycle steps and views of package D (Build to Improve, dossier, timeline) and the mission cockpit.
 import type { ComponentType } from "react";
 import { useParams } from "react-router";
-import { ScenarioName, ScenarioState } from "../shell/ScenarioState";
-import type { StepSlug } from "../shell/steps";
-import { ScenarioProvider } from "./shared/scenario";
-import { Approve } from "./approvals/Approve";
-import { Build } from "./build-job/Build";
-import { Cockpit } from "./cockpit/Cockpit";
-import { Dossier } from "./dossier/Dossier";
-import { Improve } from "./improve/Improve";
-import { Present } from "./present/Present";
-import { Run } from "./run/Run";
-import { Test } from "./test/Test";
-import { Timeline } from "./timeline/Timeline";
+import { ScenarioName, ScenarioState } from "../screens/shared/ScenarioState";
+import type { StepSlug } from "../screens/shared/steps";
+import { ScenarioProvider } from "../screens/shared/scenario";
+import { Approve } from "../screens/approvals/Approve";
+import { Build } from "../screens/build-job/Build";
+import { Cockpit } from "../screens/cockpit/Cockpit";
+import { Dossier } from "../screens/dossier/Dossier";
+import { Improve } from "../screens/improve/Improve";
+import { Present } from "../screens/present/Present";
+import { Run } from "../screens/run/Run";
+import { Test } from "../screens/test/Test";
+import { Timeline } from "../screens/timeline/Timeline";
 
 export const STEP_SCREENS_D: Partial<Record<StepSlug, ComponentType<{ scenarioId: string }>>> = {
   approve: Approve,

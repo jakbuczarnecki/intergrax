@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { Digest } from "../../components/Digest";
 import { StatusChip } from "../../components/StatusChip";
+import { RuledOut } from "./RuledOut";
 import { Table } from "../../components/Table";
 import { when, who, missionPhase } from "../shared/words";
 import { NotAvailable, Tech } from "../shared/parts";
@@ -215,7 +216,7 @@ export function AcceptanceChecklist({
       {report ? (
         <p>
           Results of the champion, from the run that finished {when(report.finishedAt)}.{" "}
-          {ruledOut ? <StatusChip tone="danger" label="Champion - ruled out" /> : null}
+          {ruledOut ? <RuledOut /> : null}
         </p>
       ) : null}
       <Table

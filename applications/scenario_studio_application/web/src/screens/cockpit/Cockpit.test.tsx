@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
+import { Button } from "../../components/Button";
 import type { Schemas } from "../shared/api";
 import {
   button,
@@ -558,9 +559,9 @@ describe("comparison", () => {
       const [shown, setShown] = useState(true);
       return (
         <>
-          <button type="button" onClick={() => setShown(!shown)}>
+          <Button onClick={() => setShown(!shown)}>
             Leave or come back
-          </button>
+          </Button>
           {shown ? <Cockpit scenarioId="REF-1" /> : null}
         </>
       );

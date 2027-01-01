@@ -6,7 +6,8 @@ import { Banner } from "../../components/Banner";
 import { Button } from "../../components/Button";
 import { Digest } from "../../components/Digest";
 import { type Schemas, type Scope } from "../shared/api";
-import { CarriedOver, carryOver } from "../shared/CarriedOver";
+import { carryOver } from "../shared/CarriedOver";
+import { StaleInput } from "../shared/StaleInput";
 import { useDraft, useDraftStored } from "../shared/drafts";
 import { KnownFailures, Preview } from "../shared/Preview";
 import { orReload } from "../shared/reads";
@@ -19,6 +20,7 @@ import {
   type InterviewState,
   type Sources,
 } from "../shared/statements";
+import { PART } from "../shared/summaryParts";
 import { words } from "../shared/words";
 import { useAction } from "../shared/hooks";
 import { ActionFeedback } from "../shared/parts";
@@ -118,7 +120,7 @@ export function Editor({
         <OpenRecord scenarioId={scope.scenarioId} target={spec.discovery_record_ref} name="Open the interview it came from" />
       </p>
       <NewerInterview from={spec.discovery_record_ref} written={sources.discovery} current={interview} />
-      <h3>Business rules</h3>
+      <h3>{PART.business_rules}</h3>
       {spec.business_rules.map((rule) => (
         <div key={rule.rule_id}>
           <TextArea
@@ -129,7 +131,7 @@ export function Editor({
           <Origin statement={sourceOf(sources, "business_rules", rule.rule_id)} discovery={sources.discovery} />
         </div>
       ))}
-      <h3>Decisions</h3>
+      <h3>{PART.decision_points}</h3>
       {spec.decision_points.map((item) => (
         <p key={item.decision_id}>
           <Checkbox
@@ -166,17 +168,15 @@ export function Editor({
       </p>
       <KnownFailures door={scope} scenarioId={scope.scenarioId} slug={spec.scenario_slug} edits={editsOf(spec, draftOf(spec, interview))} />
       {dirty ? <p className="muted">Not saved. Kept while you are signed in; reloading the page loses it.</p> : null}
-      {stale ? (
-        <>
-          <Banner tone="danger">
-            The specification has a newer version than the one you started from. Saving is blocked.
-          </Banner>
-          <Button onClick={keep}>Keep my input and use the newer version</Button>
-          <Button onClick={discard}>Discard my input and show the current version</Button>
-        </>
-      ) : (
-        <CarriedOver carried={draft.carried} />
-      )}
+      <StaleInput
+        stale={stale}
+        onKeep={keep}
+        discard="Discard my input and show the current version"
+        onDiscard={discard}
+        carried={draft.carried}
+      >
+        The specification has a newer version than the one you started from. Saving is blocked.
+      </StaleInput>
       {moved ? (
         <>
           <Banner tone="danger">

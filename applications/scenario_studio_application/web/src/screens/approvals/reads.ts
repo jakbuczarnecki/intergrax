@@ -1,4 +1,5 @@
 // Reads of the approval operations. No rule of the domain is applied here.
+import { designApproval, designBindings, listApprovals, readPackage } from "../shared/approvals";
 import { readVersion, type Door } from "../shared/reads";
 import { readSources, type Sources } from "../shared/statements";
 import type {
@@ -10,15 +11,6 @@ import type {
   Rejection,
   Specification,
 } from "../shared/types";
-
-export async function readPackage(door: Door, scenarioId: string, version: number): Promise<ApprovalPackage> {
-  const { record } = await door.client.call(
-    "read_approval_package",
-    { workspace_id: door.workspace, scenario_id: scenarioId, version },
-    { workspace: door.workspace },
-  );
-  return record;
-}
 
 export interface Reviewed {
   pack: ApprovalPackage;
@@ -70,21 +62,8 @@ export async function listPending(door: Door): Promise<PendingApproval[]> {
   return found;
 }
 
-export async function listDesignApprovals(door: Door): Promise<Decision[]> {
-  const found: Decision[] = [];
-  let after: string | null = null;
-  do {
-    const { record }: { record: { approvals: Decision[]; next_after_binding_id: string | null } } =
-      await door.client.call(
-        "list_approvals",
-        { workspace_id: door.workspace, scenario_id: null, after_binding_id: after, limit: PAGE },
-        { workspace: door.workspace },
-      );
-    found.push(...record.approvals);
-    after = record.next_after_binding_id;
-  } while (after);
-  return found.filter((item) => item.approval_kind === "BLUEPRINT_APPROVAL");
-}
+export const listDesignApprovals = async (door: Door): Promise<Decision[]> =>
+  (await listApprovals(door, null)).filter((item) => item.approval_kind === "BLUEPRINT_APPROVAL");
 
 export async function listRejections(door: Door): Promise<Rejection[]> {
   const found: Rejection[] = [];
@@ -101,13 +80,6 @@ export async function listRejections(door: Door): Promise<Rejection[]> {
   } while (after);
   return found;
 }
-
-const designBindings = (pack: ApprovalPackage) =>
-  pack.approvals.filter((item) => item.approval_kind === "BLUEPRINT_APPROVAL");
-
-/** Only a binding the decision records confirm is an approval. */
-export const designApproval = (pack: ApprovalPackage) =>
-  designBindings(pack).find((item) => item.verdict === "APPROVED");
 
 export const unverifiedApproval = (pack: ApprovalPackage) =>
   designApproval(pack) ? undefined : designBindings(pack)[0];

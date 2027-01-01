@@ -1,5 +1,6 @@
 import { StatusChip } from "../../components/StatusChip";
 import { type InterviewState } from "../shared/statements";
+import { UNCONFIRMED } from "../shared/summaryParts";
 import type { Specification } from "../shared/types";
 import { choiceWords, levelWords, provenanceWords } from "../shared/words";
 import { type Entry, type FieldShape, type Member } from "./fields";
@@ -15,17 +16,6 @@ export interface FieldDraft {
 }
 
 export const draftKey = (specification: Specification, field: FieldShape) => `edit:${specification.scenario_id}:${field.name}`;
-
-export const UNCONFIRMED = new Set(["INFERRED", "DEFAULT"]);
-
-/** The lists whose source the service records statement by statement. */
-export const ENTRY_ID: Record<string, string> = {
-  business_rules: "rule_id",
-  decision_points: "decision_id",
-  acceptance_criteria: "criterion_id",
-  integrations_required: "integration_id",
-  actors: "actor_id",
-};
 
 export function Source({ source }: { source: string | undefined }) {
   const value = source ?? "not recorded";

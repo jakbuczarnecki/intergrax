@@ -9,38 +9,18 @@ import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import type { Schemas, Scope } from "../shared/api";
 import { versionRef } from "../shared/authoring";
+import { useDraft, useDraftStored } from "../shared/drafts";
 import { useAction } from "../shared/hooks";
 import { ActionFeedback, Tech } from "../shared/parts";
+import { CHECK_IDS, checkStatusWords, words, type CheckId } from "../shared/words";
 import { listRuns, type RunIds } from "../shared/runIds";
 
-type CheckId = Schemas["QualificationCheck"]["check_id"];
 type Status = Schemas["QualificationCheck"]["status"];
 type Qualification = Schemas["ScenarioQualificationRecord"];
 
-const CHECKS: readonly (readonly [CheckId, string])[] = [
-  ["HO-1", "The delivered files match the approved design"],
-  ["HO-2", "A person submitted the engineering request"],
-  ["HO-3", "The build job is linked, not copied"],
-  ["HO-4", "The package passes the architecture and security gates"],
-  ["HO-5", "Failed and paused builds are shown as they are"],
-  ["HO-6", "Merging the generated code stays a person's act"],
-  ["HO-7", "The evidence names exact versions"],
-  ["ARCHITECTURE_CONFORMANCE", "Architecture conformance"],
-  ["TEST_PLAN", "Test plan"],
-  ["SAST", "Code security scan"],
-  ["DEPENDENCY_AUDIT", "Dependency audit"],
-  ["WORKSPACE_ISOLATION", "Workspace isolation"],
-  ["NETWORK_RESTRICTION", "Network restriction"],
-  ["SAFE_TOOLS", "Safe tools"],
-  ["NO_SELF_ESCALATION", "No self-escalation"],
-];
-
 const STATUSES = [
   ["", "Not stated"],
-  ["PASS", "Passed"],
-  ["FAIL", "Failed"],
-  ["NOT_APPLICABLE", "Not applicable"],
-  ["BLOCKED", "Could not be checked"],
+  ...(["PASS", "FAIL", "NOT_APPLICABLE", "BLOCKED"] as const).map((status) => [status, checkStatusWords(status)] as const),
 ] as const;
 
 const VERDICTS = [
@@ -54,45 +34,26 @@ interface Stated {
   evidence: string;
 }
 
-export function RecordQualification({
-  scope,
-  ids,
-  missing,
-  state,
-  onRecorded,
-}: {
-  scope: Scope;
-  ids: RunIds;
-  missing: string | undefined;
-  /** The lifecycle state the server gave. */
-  state: string | undefined;
-  onRecorded: () => void;
-}) {
-  const [checks, setChecks] = useState<Partial<Record<CheckId, Stated>>>({});
-  const [verdict, setVerdict] = useState<"PASS" | "FAIL" | "">("");
-  const [limitations, setLimitations] = useState("");
-  const action = useAction();
-  const stated = CHECKS.flatMap(([id]) => {
-    const entry = checks[id];
-    return entry?.status ? [{ check_id: id, status: entry.status, evidence_ref: entry.evidence.trim() || null }] : [];
-  });
-  const failed = stated.some((item) => item.status === "FAIL" || item.status === "BLOCKED");
+interface Draft {
+  checks: Partial<Record<CheckId, Stated>>;
+  verdict: "PASS" | "FAIL" | "";
+  limitations: string;
+}
 
+const EMPTY: Draft = { checks: {}, verdict: "", limitations: "" };
+
+/** What the person states about one run. */
+function Statement({ draft, onChange }: { draft: Draft; onChange: (draft: Draft) => void }) {
+  const { checks, verdict, limitations } = draft;
   return (
-    <section aria-label="Record a qualification">
-      <h2>Record a qualification</h2>
-      <p>
-        A person states what was checked on an evaluated run and the verdict. It is recorded in your name. A pass needs a
-        passing evaluation and no failed or blocked check. Checks left as "Not stated" are listed in the record as a
-        known limitation. Sandbox only.
-      </p>
-      {CHECKS.map(([id, text]) => {
+    <>
+      {CHECK_IDS.map((id) => {
         const entry = checks[id] ?? { status: "", evidence: "" };
-        const set = (next: Stated) => setChecks({ ...checks, [id]: next });
+        const set = (next: Stated) => onChange({ ...draft, checks: { ...checks, [id]: next } });
         return (
           <div key={id}>
             <SelectField
-              label={`${text} (${id})`}
+              label={`${words(id)} (${id})`}
               value={entry.status}
               options={STATUSES}
               onChange={(status) => set({ ...entry, status: status as Status | "" })}
@@ -112,9 +73,49 @@ export function RecordQualification({
         label="Verdict"
         value={verdict}
         options={VERDICTS}
-        onChange={(chosen) => setVerdict(chosen as "PASS" | "FAIL" | "")}
+        onChange={(chosen) => onChange({ ...draft, verdict: chosen as Draft["verdict"] })}
       />
-      <TextArea label="Known limitations, one per line (optional)" value={limitations} onChange={setLimitations} />
+      <TextArea label="Known limitations, one per line (optional)" value={limitations} onChange={(text) => onChange({ ...draft, limitations: text })} />
+    </>
+  );
+}
+
+export function RecordQualification({
+  scope,
+  ids,
+  missing,
+  state,
+  onRecorded,
+}: {
+  scope: Scope;
+  ids: RunIds;
+  missing: string | undefined;
+  /** The lifecycle state the server gave. */
+  state: string | undefined;
+  onRecorded: () => void;
+}) {
+  const runId = ids.runId.trim();
+  // Of one run: what was stated about another run is never recorded for this one.
+  const key = `qualification ${scope.scenarioId} ${runId}`;
+  const [draft, setDraft] = useDraft<Draft>(key, EMPTY);
+  const stored = useDraftStored<Draft>(key);
+  const { checks, verdict, limitations } = draft;
+  const action = useAction();
+  const stated = CHECK_IDS.flatMap((id) => {
+    const entry = checks[id];
+    return entry?.status ? [{ check_id: id, status: entry.status, evidence_ref: entry.evidence.trim() || null }] : [];
+  });
+  const failed = stated.some((item) => item.status === "FAIL" || item.status === "BLOCKED");
+
+  return (
+    <section aria-label="Record a qualification">
+      <h2>Record a qualification</h2>
+      <p>
+        A person states what was checked on an evaluated run and the verdict. It is recorded in your name. A pass needs a
+        passing evaluation and no failed or blocked check. Checks left as "Not stated" are listed in the record as a
+        known limitation. Sandbox only.
+      </p>
+      {runId ? <Statement draft={draft} onChange={setDraft} /> : null}
       <Button
         authority="L2"
         disabledReason={
@@ -131,7 +132,7 @@ export function RecordQualification({
         }
         onClick={() =>
           action.run(async () => {
-            const run = (await listRuns(scope)).find((item) => item.run_id === ids.runId.trim());
+            const run = (await listRuns(scope)).find((item) => item.run_id === runId);
             if (!run?.job_id) {
               return { blocked: "The server names no build job for this run." };
             }
@@ -141,7 +142,7 @@ export function RecordQualification({
                 workspace_id: scope.workspace,
                 scenario_id: scope.scenarioId,
                 job_id: run.job_id,
-                run_id: ids.runId.trim(),
+                run_id: runId,
                 mission_id: ids.missionId.trim(),
                 candidate_id: ids.candidateId.trim(),
                 checks: stated as Schemas["QualificationCheck"][],
@@ -150,6 +151,7 @@ export function RecordQualification({
               },
               { workspace: scope.workspace },
             );
+            stored(draft);
             onRecorded();
             return "The qualification is recorded.";
           })

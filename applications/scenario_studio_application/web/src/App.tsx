@@ -1,6 +1,7 @@
 import { Route, Routes } from "react-router";
 import { useSession } from "./auth/session";
 import { SignIn } from "./auth/SignIn";
+import { SignInAgain } from "./auth/SignInAgain";
 import { Catalog } from "./screens/catalog/Catalog";
 import { ApprovalDetail, Inbox } from "./screens/approvals/Inbox";
 import { DraftProvider } from "./screens/shared/drafts";
@@ -8,7 +9,7 @@ import { NewScenario } from "./screens/describe/Describe";
 import { Help } from "./screens/help/Help";
 import { Home } from "./screens/home/Home";
 import { Resume } from "./screens/resume/Resume";
-import { CockpitRoute, DossierRoute, TimelineRoute } from "./screens/routesD";
+import { CockpitRoute, DossierRoute, TimelineRoute } from "./shell/screensD";
 import { NotFound } from "./screens/NotBuilt";
 import { GlobalBar } from "./shell/GlobalBar";
 import { ScenarioShell } from "./shell/ScenarioShell";
@@ -22,6 +23,7 @@ export function App() {
         Skip to main content
       </a>
       <GlobalBar />
+      <SignInAgain />
       <main id="main" tabIndex={-1}>
         {/* Signing in replaces the content and keeps the address, so a deep link survives it. */}
         {signedIn ? (

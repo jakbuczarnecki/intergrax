@@ -1,5 +1,6 @@
 // The recorded candidates of the mission in the order the server lists them.
 import { StatusChip } from "../../components/StatusChip";
+import { RuledOut } from "./RuledOut";
 import { Table } from "../../components/Table";
 import { when } from "../shared/words";
 import { OpenRecord } from "../shared/record";
@@ -56,7 +57,7 @@ export function Iterations({
               <>
                 {when(row.created_at)}, revision {row.candidate_revision}{" "}
                 {row.candidate_id !== champion ? null : progress.championRuledOut ? (
-                  <StatusChip tone="danger" label="Champion - ruled out" />
+                  <RuledOut />
                 ) : (
                   <StatusChip tone="ok" label="Champion" />
                 )}

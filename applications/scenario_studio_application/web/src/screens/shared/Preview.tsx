@@ -12,17 +12,10 @@ import { useAction, useLatest } from "./hooks";
 import type { Door } from "./reads";
 import { PreviousRun, RuleGaps } from "./rules";
 import { NOT_CONFIRMED_MEANS, Origin, readDiscovery } from "./statements";
+import { ENTRY_ID, partName } from "./summaryParts";
 import type { Discovery } from "./types";
 
 type View = components["schemas"]["SpecificationPreviewView"];
-
-const LISTS = {
-  business_rules: "Rules",
-  decision_points: "Decisions",
-  acceptance_criteria: "How success is measured",
-  integrations_required: "Connected systems",
-  actors: "Who takes part",
-} as const;
 
 interface Input {
   door: Door;
@@ -77,9 +70,9 @@ function Shown({ view, discovery }: { view: View; discovery: Discovery | null })
       {statements ? (
         <>
           <p className="muted">{NOT_CONFIRMED_MEANS}</p>
-          {Object.entries(LISTS).map(([list, name]) => (
+          {Object.keys(ENTRY_ID).map((list) => (
             <div key={list}>
-              <h4>{name}</h4>
+              <h4>{partName(list)}</h4>
               <ul>
                 {statements
                   .filter((item) => item.list_name === list)

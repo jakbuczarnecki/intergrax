@@ -1,26 +1,8 @@
 import { bindingWords, testWords } from "../shared/rules";
 import { NOT_CONFIRMED_MEANS, Origin, sourceOf } from "../shared/statements";
+import { PART } from "../shared/summaryParts";
+import { choiceWords } from "../shared/words";
 import { type Reviewed } from "./reads";
-
-export const UNCONFIRMED = new Set(["INFERRED", "DEFAULT"]);
-
-export const FIELD_NAMES: Record<string, string> = {
-  title: "Title",
-  objective: "Objective",
-  actors: "People and systems",
-  inputs: "Inputs",
-  outputs: "Outputs",
-  business_rules: "Business rules",
-  decision_points: "Decisions",
-  integrations_required: "Connections needed",
-  non_functional: "Volume and speed",
-  acceptance_criteria: "Success checks",
-  authority_level_requested: "Requested level",
-};
-
-export const fieldName = (name: string) => FIELD_NAMES[name] ?? name;
-
-export const LISTS = ["business_rules", "decision_points", "acceptance_criteria", "integrations_required", "actors"];
 
 /** One rule or decision: its words, who said it, what carries it out and which test checks it. */
 function Requirement({ reviewed, list, id, text }: { reviewed: Reviewed; list: string; id: string; text: string }) {
@@ -85,8 +67,6 @@ export function Headline({ reviewed }: { reviewed: Reviewed }) {
   );
 }
 
-const ACTOR_KINDS = { HUMAN: "a person", SYSTEM: "a system", AGENT: "an agent" } as const;
-
 export function Frame({ reviewed }: { reviewed: Reviewed }) {
   const { actors, inputs, outputs, non_functional: targets } = reviewed.specification;
   const target = (value: number | null | undefined, unit: string) =>
@@ -94,15 +74,15 @@ export function Frame({ reviewed }: { reviewed: Reviewed }) {
   return (
     <section aria-label="Who and what is involved" className="statement-group">
       <h2>Who and what is involved</h2>
-      <h3>People and systems</h3>
+      <h3>{PART.actors}</h3>
       <ul>
         {actors.map((item) => (
           <li key={item.actor_id} className="user-text">
-            {item.role} ({ACTOR_KINDS[item.kind]})
+            {item.role} ({choiceWords(item.kind)})
           </li>
         ))}
       </ul>
-      <h3>Inputs</h3>
+      <h3>{PART.inputs}</h3>
       <ul>
         {inputs.map((item) => (
           <li key={item.input_id} className="user-text">
@@ -110,7 +90,7 @@ export function Frame({ reviewed }: { reviewed: Reviewed }) {
           </li>
         ))}
       </ul>
-      <h3>Outputs</h3>
+      <h3>{PART.outputs}</h3>
       <ul>
         {outputs.map((item) => (
           <li key={item.output_id} className="user-text">
@@ -118,7 +98,7 @@ export function Frame({ reviewed }: { reviewed: Reviewed }) {
           </li>
         ))}
       </ul>
-      <h3>Volume and speed</h3>
+      <h3>{PART.non_functional}</h3>
       <p>
         Time to answer: {target(targets.latency_p95_target_ms, "ms for 95 of 100 cases")}. Cases per day:{" "}
         {target(targets.volume_per_day, "")}
@@ -130,8 +110,8 @@ export function Frame({ reviewed }: { reviewed: Reviewed }) {
 export function SuccessChecks({ reviewed }: { reviewed: Reviewed }) {
   const { specification, sources } = reviewed;
   return (
-    <section aria-label="Success checks" className="statement-group">
-      <h2>Success checks</h2>
+    <section aria-label={PART.acceptance_criteria} className="statement-group">
+      <h2>{PART.acceptance_criteria}</h2>
       <p>The scenario counts as working when all of these are met.</p>
       {specification.acceptance_criteria.length === 0 ? (
         <p>No success check is recorded.</p>

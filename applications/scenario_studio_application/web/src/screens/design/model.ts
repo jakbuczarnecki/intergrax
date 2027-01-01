@@ -1,5 +1,7 @@
 // One model of the design, drawn as a canvas and as a list, so both always hold the same content.
 // The design record has no connections, so none is invented: entries are grouped by what they are.
+import { REUSE, statementsOf } from "../shared/designWords";
+import { PART } from "../shared/summaryParts";
 import type { Blueprint, Resolution, Specification } from "../shared/types";
 
 export interface Node {
@@ -16,29 +18,6 @@ export interface Group {
   empty: string;
 }
 
-export const REUSE: Record<string, string> = {
-  REUSE_AS_IS: "reused as it is",
-  REUSE_WITH_CONFIGURATION: "reused with settings",
-  EXTEND: "needs an extension",
-  NEW_REQUIRED: "must be built",
-  UNRESOLVED: "not resolved",
-};
-
-/** The words of every need of the summary, by its code. */
-export function statementsOf(specification: Specification): Map<string, string> {
-  const { latency_p95_target_ms: latency, volume_per_day: volume } = specification.non_functional;
-  return new Map<string, string>([
-    ...specification.business_rules.map((item) => [item.rule_id, item.statement] as const),
-    ...specification.decision_points.map((item) => [item.decision_id, item.description] as const),
-    ...specification.integrations_required.map((item) => [item.integration_id, item.purpose] as const),
-    ...specification.inputs.map((item) => [item.input_id, item.description] as const),
-    ...specification.outputs.map((item) => [item.output_id, item.description] as const),
-    ...specification.acceptance_criteria.map((item) => [item.criterion_id, item.statement] as const),
-    ...(latency === null || latency === undefined ? [] : [["nfr:latency", `Answer within ${latency} ms`] as const]),
-    ...(volume === null || volume === undefined ? [] : [["nfr:volume", `Handle ${volume} cases per day`] as const]),
-  ]);
-}
-
 export function buildModel(blueprint: Blueprint, specification: Specification, report: Resolution | null): Group[] {
   const statements = statementsOf(specification);
   const meaning = (requirement: string) => statements.get(requirement) ?? requirement;
@@ -50,14 +29,14 @@ export function buildModel(blueprint: Blueprint, specification: Specification, r
   return [
     {
       key: "inputs",
-      title: "What comes in",
+      title: PART.inputs,
       lane: "in",
       empty: "No input is named.",
       nodes: specification.inputs.map((item) => ({ id: item.input_id, text: item.description })),
     },
     {
       key: "systems",
-      title: "Connected systems",
+      title: PART.integrations_required,
       lane: "in",
       empty: "No system is connected.",
       nodes: specification.integrations_required.map((item) => ({ id: item.integration_id, text: item.purpose })),
@@ -120,7 +99,7 @@ export function buildModel(blueprint: Blueprint, specification: Specification, r
     },
     {
       key: "outputs",
-      title: "What comes out",
+      title: PART.outputs,
       lane: "out",
       empty: "No output is named.",
       nodes: specification.outputs.map((item) => ({ id: item.output_id, text: item.description })),

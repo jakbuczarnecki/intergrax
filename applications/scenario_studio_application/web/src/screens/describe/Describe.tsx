@@ -8,16 +8,16 @@ import { TextArea } from "../../components/TextArea";
 import { TextField } from "../../components/TextField";
 import { useSession } from "../../auth/session";
 import { Button } from "../../components/Button";
-import { stepPath } from "../../shell/steps";
+import { stepPath } from "../shared/steps";
 import { useDraft } from "../shared/drafts";
 import { ActionFeedback, NeedsWorkspace, Load, VersionLine } from "../shared/parts";
 import { useAction, useLatest } from "../shared/hooks";
 import { readLatest } from "../shared/reads";
 import { useScenario } from "../shared/scenario";
+import { CLASSIFICATIONS, PART } from "../shared/summaryParts";
 import type { Problem } from "../shared/types";
 import { Uploads } from "./Uploads";
 
-const CLASSIFICATIONS = ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"] as const;
 
 const EXAMPLES = [
   "Supplier invoices arrive by e-mail. Each must be matched with its order and delivery note; differences go to a person.",
@@ -200,7 +200,7 @@ export function Describe() {
                       <>
                         <h2>The problem as recorded</h2>
                         <p className="user-text">{record.problem_text_untrusted}</p>
-                        <h2>Objective</h2>
+                        <h2>{PART.objective}</h2>
                         <p className="user-text">{record.business_objective}</p>
                         <VersionLine name="Description" record={record} />
                       </>

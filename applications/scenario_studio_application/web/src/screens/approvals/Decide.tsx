@@ -7,7 +7,8 @@ import { useDraft } from "../shared/drafts";
 import type { Action } from "../shared/hooks";
 import type { Door } from "../shared/reads";
 import type { ApprovalPackage } from "../shared/types";
-import { isOpen, readPackage } from "./reads";
+import { readPackage } from "../shared/approvals";
+import { isOpen } from "./reads";
 
 const LIMIT = 2000;
 type Verdict = "approve" | "reject";

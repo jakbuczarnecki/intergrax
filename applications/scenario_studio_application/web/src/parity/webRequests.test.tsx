@@ -325,7 +325,7 @@ describe("the requests of the web", () => {
     await sent("evaluate_run");
 
     visit("/scenarios/REF-1/dossier", tested({ record_qualification: () => ({}) }));
-    await screen.findByLabelText("Verdict");
+    await screen.findByRole("group", { name: "Which run" });
     typeRunIds();
     await fill("Test plan (TEST_PLAN)", "PASS");
     await fill("Verdict", "PASS");

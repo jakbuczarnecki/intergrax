@@ -1,10 +1,11 @@
 // Where the summary says less or something else than the interview answers. It informs; it blocks nothing.
 import { Banner } from "../../components/Banner";
+import { PART } from "./summaryParts";
 import type { Notice } from "./types";
 
 const FIELDS: Record<string, string> = {
-  "sfx.spec.targets_not_set": "Volume and speed",
-  "sfx.spec.targets_set_by_hand": "Volume and speed",
+  "sfx.spec.targets_not_set": PART.non_functional,
+  "sfx.spec.targets_set_by_hand": PART.non_functional,
   "sfx.spec.goal_reworded": "Success check",
   "sfx.spec.measure_reworded": "How a success check is measured",
   "sfx.spec.answer_left_out": "An interview answer that this summary does not hold in these words",

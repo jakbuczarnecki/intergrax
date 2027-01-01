@@ -9,6 +9,7 @@ principal injected where each door resolves it. The CLI runs ``main`` on a local
 from __future__ import annotations
 
 import asyncio
+import importlib
 import io
 import json
 from collections.abc import Awaitable
@@ -36,7 +37,11 @@ _MCP_PRINCIPAL = "intergrax.applications._shared.mcp_harness_principal.resolve_m
 
 
 def require_fastmcp() -> Any:
-    return pytest.importorskip("fastmcp", reason=MCP_NOT_RUN)
+    """A missing package fails the comparison: a skipped door would leave parity unproven behind a green run."""
+    try:
+        return importlib.import_module("fastmcp")
+    except ImportError:
+        pytest.fail(MCP_NOT_RUN)
 
 
 async def _awaited(call: Awaitable[dict[str, object]]) -> dict[str, object]:

@@ -1,5 +1,6 @@
 // `sfx.run_report` returns the report of one evaluated run and the reference other requests need.
 import { SfxError } from "../../api/errors";
+import { versionRef } from "./authoring";
 import { listArtifacts, ofKind, readVersion, type Schemas, type Scope, type VersionRef } from "./api";
 import { listRuns, type RunIds } from "./runIds";
 
@@ -32,12 +33,7 @@ export async function makeRunReport(scope: Scope, ids: RunIds): Promise<RunRepor
       mission_id: ids.missionId.trim(),
       candidate_id: ids.candidateId.trim(),
       run_id: ids.runId.trim(),
-      blueprint_ref: {
-        schema_id: blueprint.schema_version,
-        artifact_id: blueprint.artifact_id,
-        version: blueprint.version,
-        canonical_digest: blueprint.canonical_digest,
-      },
+      blueprint_ref: versionRef(blueprint),
     },
     { workspace: scope.workspace },
   );

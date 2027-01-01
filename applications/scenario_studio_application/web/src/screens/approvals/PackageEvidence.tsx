@@ -1,8 +1,8 @@
 import { handlingWords } from "../shared/rules";
 import { Origin, sourceOf } from "../shared/statements";
+import { ENTRY, partName } from "../shared/summaryParts";
 import { choiceWords } from "../shared/words";
 import { type Reviewed } from "./reads";
-import { FIELD_NAMES } from "./PackageIntent";
 
 export function Tests({ reviewed }: { reviewed: Reviewed }) {
   const { pack, specification } = reviewed;
@@ -113,20 +113,10 @@ export function Connections({ reviewed }: { reviewed: Reviewed }) {
   );
 }
 
-const CHANGED_PARTS: Record<string, string> = {
-  actor: "People and systems",
-  input: "Input",
-  output: "Output",
-  integration: "Connection needed",
-  criterion: "Success check",
-  rule: "Business rule",
-  decision: "Decision",
-};
-
 /** The part of the design a change belongs to, in the words of the summary; a key without words stays as stored. */
 function changedPart(section: string, key: string): string {
   const [kind = "", ...id] = key.split(":");
-  const words = section === "goal" ? (id.length > 0 ? CHANGED_PARTS[kind] : FIELD_NAMES[key]) : undefined;
+  const words = section === "goal" ? (id.length > 0 ? ENTRY[kind] : partName(key)) : undefined;
   return words ? [words, id.join(":")].join(" ").trim() : `${section} ${key}`;
 }
 

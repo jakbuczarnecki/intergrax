@@ -12,6 +12,20 @@ function asSfxError(error: unknown): SfxError {
   return error instanceof SfxError ? error : new SfxError("client.failure", "The screen could not do that.", 0);
 }
 
+/** A read the old token was refused for runs again once the person signed in again. */
+function useReadAfterRenewal(error: SfxError | undefined, reload: () => void) {
+  const { renewals } = useSession();
+  const seen = useRef(renewals);
+  useEffect(() => {
+    if (seen.current !== renewals) {
+      seen.current = renewals;
+      if (error?.status === 401) {
+        reload();
+      }
+    }
+  }, [renewals, error, reload]);
+}
+
 export interface Loaded<T> {
   data: T | undefined;
   error: SfxError | undefined;
@@ -45,6 +59,7 @@ export function useLoad<T>(key: string, load: () => Promise<T>): Loaded<T> {
 
   const reload = useCallback(() => setTurn((value) => value + 1), []);
   const fresh = answer.request === request;
+  useReadAfterRenewal(fresh ? answer.error : undefined, reload);
   return {
     data: fresh ? answer.data : undefined,
     error: fresh ? answer.error : undefined,
@@ -79,6 +94,7 @@ export function useLatest<T>(load: (() => Promise<T>) | undefined): Loaded<T> {
   }, [load, turn]);
 
   const read = Boolean(load) && state.key === load;
+  useReadAfterRenewal(read ? state.error : undefined, reload);
   return {
     data: state.data,
     error: state.key === load ? state.error : undefined,

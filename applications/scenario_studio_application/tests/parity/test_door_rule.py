@@ -22,7 +22,7 @@ def _digest(mark: str) -> str:
 def _world(door: str, statement: str, lifecycle: str, /, **changed: Any) -> tuple[dict[str, Any], list[str]]:
     """An answer and two stored records: a statement with its door and a lifecycle record that names it."""
     first = {"source_door": door, "title": "Invoices", "canonical_digest": _digest(statement)}
-    second = {"door": door, "subject": _digest(statement), "count": 1, "canonical_digest": _digest(lifecycle)}
+    second = {"door": door, "blueprint_digest": _digest(statement), "count": 1, "canonical_digest": _digest(lifecycle)}
     second = {**second, **changed}
     return {"record": second}, sorted([json.dumps(first), json.dumps(second)])
 
@@ -41,7 +41,7 @@ def test_the_door_and_the_digests_over_it_may_differ() -> None:
         pytest.param(_world("MCP", "c", "d", count=True), id="another type"),
         pytest.param(_world("MCP", "c", "d", extra=None), id="one member more"),
         pytest.param(_world("MCP", "c", "d", door="STUDIO"), id="a record naming the other door"),
-        pytest.param(_world("MCP", "c", "d", subject=_digest("e")), id="a reference to another record"),
+        pytest.param(_world("MCP", "c", "d", blueprint_digest=_digest("e")), id="a reference to another record"),
         pytest.param(_world("MCP", "c", "c"), id="two records with one digest"),
         pytest.param(_world("MCP", "c", "d", job_id="job-1"), id="an identifier that holds no digest"),
     ],
@@ -66,6 +66,13 @@ def test_an_exported_file_is_compared_by_what_it_holds() -> None:
 def test_a_digest_may_not_differ_where_no_record_names_a_door() -> None:
     with pytest.raises(AssertionError):
         assert_only_the_door_differs({"digest": _digest("a")}, "STUDIO", {"digest": _digest("b")}, "MCP")
+
+
+def test_a_digest_over_content_without_a_door_may_not_differ() -> None:
+    one = {"door": "STUDIO", "source_digest": _digest("a")}
+    assert_only_the_door_differs(one, "STUDIO", {**one, "door": "MCP"}, "MCP")
+    with pytest.raises(AssertionError, match="source_digest"):
+        assert_only_the_door_differs(one, "STUDIO", {"door": "MCP", "source_digest": _digest("b")}, "MCP")
 
 
 def test_for_one_door_value_not_even_a_digest_may_differ() -> None:

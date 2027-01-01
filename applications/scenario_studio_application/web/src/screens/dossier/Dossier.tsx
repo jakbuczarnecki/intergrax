@@ -13,9 +13,10 @@ import { EvidenceLinks, OpenRecord } from "../shared/record";
 import { RunChooser, useRunIds, type RunIds } from "../shared/runIds";
 import { makeRunReport } from "../shared/runReport";
 import { Certify, RecordQualification } from "./Qualify";
-import { label, words } from "../shared/words";
+import { checkStatusWords, label, words } from "../shared/words";
 import { Export } from "./ExportDossier";
-import { refOf, type Admission, type Qualification } from "./records";
+import { versionRef } from "../shared/authoring";
+import { type Admission, type Qualification } from "./records";
 
 
 
@@ -53,8 +54,8 @@ async function assemble(scope: Scope, ids: RunIds, complete: boolean): Promise<M
     candidate_id: complete ? ids.candidateId.trim() : null,
     run_id: complete ? ids.runId.trim() : null,
     engineering_job_ref: head.engineering_job_ref,
-    integration_plan_ref: plan ? refOf(plan) : null,
-    qualification_record_refs: qualifications.map(refOf),
+    integration_plan_ref: plan ? versionRef(plan) : null,
+    qualification_record_refs: qualifications.map(versionRef),
     report_refs: reports,
     adversarial_result_refs: [],
   };
@@ -178,7 +179,7 @@ export function Dossier({ scenarioId }: { scenarioId: string }) {
                     emptyText="No check recorded."
                     columns={[
                       { header: "Check", cell: (row) => <Code value={row.check_id} /> },
-                      { header: "Result", cell: (row) => <Code value={row.status} /> },
+                      { header: "Result", cell: (row) => <Code value={row.status} text={checkStatusWords(row.status)} /> },
                       {
                         header: "Evidence",
                         cell: (row) => (

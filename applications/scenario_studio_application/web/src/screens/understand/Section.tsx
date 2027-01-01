@@ -5,9 +5,10 @@ import { ActionFeedback } from "../shared/parts";
 import { type Action } from "../shared/hooks";
 import { type Door } from "../shared/reads";
 import { Origin, PartAnswer, sourceOf, type InterviewState, type Sources } from "../shared/statements";
+import { ENTRY_ID, UNCONFIRMED } from "../shared/summaryParts";
 import type { Specification } from "../shared/types";
 import { toEntries, type Entry, type FieldShape } from "./fields";
-import { draftKey, UNCONFIRMED, ENTRY_ID, Source, type Save, type FieldDraft } from "./entries";
+import { draftKey, Source, type Save, type FieldDraft } from "./entries";
 import { Statement, Editor } from "./Editor";
 
 export type Statement_ = Sources["statements"][number];

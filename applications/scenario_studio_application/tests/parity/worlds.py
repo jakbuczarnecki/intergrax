@@ -10,8 +10,9 @@ and lifecycle transitions are compared between the doors.
 
 from __future__ import annotations
 
+import asyncio
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, tzinfo
 from itertools import count
@@ -58,6 +59,7 @@ from agents.scenario_factory.tests.candidates import support as candidates
 from agents.scenario_factory.tests.catalog import support as catalog
 from agents.scenario_factory.tests.catalog.test_catalog import list_ref1
 from agents.scenario_factory.tests.catalog.test_reuse import list_ref1_entry
+from agents.scenario_factory.tests.discovery.conftest import ScriptedLLM
 from agents.scenario_factory.tests.engineering.agentic import support as delegated_parts
 from agents.scenario_factory.tests.engineering.agentic.support import Gates, Ledger, SefClient
 from agents.scenario_factory.tests.engineering.delegated import support as delegated
@@ -86,6 +88,8 @@ from intergrax.collaborative_work.repository import CreateWorkspaceMembershipCom
 from intergrax.contracts import execution_identity
 from intergrax.contracts.collaborative_work import MembershipStatus, WorkspaceMembershipRole
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+from intergrax.llm.messages import ChatMessage
+from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.queueing.providers.document_store.document_store_task_queue import DocumentStoreTaskQueue
 from intergrax.queueing.worker.retry_policy import RetryPolicy
 from intergrax.runtime.long_running import models as checkpoint_models
@@ -238,11 +242,18 @@ def _session_world(prepare: Prepare) -> Build:
         backend = platform.open()
         open_scenario(backend.records)
         ports = {"sessions": ScenarioSessionStore(backend.sessions, backend.records)}
+        session_id = sample("sfx.open_session", "STUDIO")["session_id"]
+
+        def chat_session() -> Any:
+            # The session the operation opens is a platform record of its own; its times are the platform clock's.
+            found = asyncio.run(backend.sessions.get_session(tenant_id=SCOPE.tenant_id, session_id=session_id))
+            return found and (found.id, found.tenant_id, found.user_id, found.workspace_id, found.metadata)
+
         return _world(
             SCOPE,
             ports,
             prepare,
-            lambda: _bodies(backend.content.objects),
+            lambda: (_bodies(backend.content.objects), chat_session()),
             objects=lambda: backend.content.objects,
             close=platform.close,
         )
@@ -332,7 +343,7 @@ def _submitted(invoke: Invoke, _: str) -> dict[str, Any]:
 # Product flow: problem, discovery, specification, mission, intake.
 
 
-def _product_world(prepare: Prepare) -> Build:
+def _product_world(prepare: Prepare, **more: Any) -> Build:
     def build(root: Path, _door: str) -> World:
         platform = Platform("memory", root)
         records = platform.open().records
@@ -343,6 +354,7 @@ def _product_world(prepare: Prepare) -> Build:
             "content_store": content,
             "malware_scanner": intake.MarkerScannerDouble(),
             "clock": lambda: at(5),
+            **more,
         }
 
         def stored() -> Any:
@@ -356,6 +368,38 @@ def _product_world(prepare: Prepare) -> Build:
 def _problem(invoke: Invoke, door: str, then: str) -> dict[str, Any]:
     invoke("sfx.open_scenario", sample("sfx.open_scenario", door))  # type: ignore[arg-type]
     return sample(then, door)  # type: ignore[arg-type]
+
+
+class ReplayedModel(ScriptedLLM):
+    """Gives one recorded reply again and keeps what it was asked; ``None`` stands for an unreachable model."""
+
+    def __init__(self, reply: str | None) -> None:
+        super().__init__(reply or "")
+        self._reachable = reply is not None
+
+    def generate_messages(
+        self,
+        messages: Sequence[ChatMessage],
+        *,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+        run_id: str | None = None,
+    ) -> LLMAdapterResponse:
+        answer = super().generate_messages(messages, temperature=temperature, max_tokens=max_tokens, run_id=run_id)
+        if not self._reachable:
+            raise ConnectionError("refused")
+        return answer
+
+
+def model_world(model: ReplayedModel) -> Build:
+    """An interview that waits for the answer a language model then reads (``sfx.discovery_turn``)."""
+
+    def prepare(invoke: Invoke, door: str) -> dict[str, Any]:
+        view = invoke("sfx.discovery_turn", _problem(invoke, door, "sfx.discovery_turn"))["record"]
+        question = view["next_question_id"]
+        return {**_SCENARIO_COMMAND, "action": "ANSWER", "question_id": question, "answer": "All are matched."}
+
+    return _product_world(prepare, discovery_model=model)
 
 
 def _interviewed(invoke: Invoke, door: str) -> int:

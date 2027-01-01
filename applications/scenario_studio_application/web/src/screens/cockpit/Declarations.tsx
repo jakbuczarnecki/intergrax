@@ -1,11 +1,11 @@
 // The measures of a mission: what is declared, and the form that declares them once. No value is preset or suggested.
-import { useState } from "react";
 import { TextField } from "../../components/TextField";
 import { Button } from "../../components/Button";
 import { Digest } from "../../components/Digest";
 import { Table } from "../../components/Table";
 import { when, who } from "../shared/words";
 import type { Scope } from "../shared/api";
+import { useDraft, useDraftStored } from "../shared/drafts";
 import type { Loaded } from "../shared/hooks";
 import { Load } from "../shared/parts";
 import { Choice } from "../shared/runIds";
@@ -46,11 +46,20 @@ function threshold(text: string): number | null {
   return Number.isSafeInteger(value) ? value : null;
 }
 
+interface Draft {
+  rules: MetricRule[];
+  metric: string;
+  direction: string;
+  text: string;
+}
+
+const EMPTY: Draft = { rules: [], metric: "", direction: "", text: "" };
+
 function Form({ scope, address, onChanged }: { scope: Scope; address: MissionAddress; onChanged: () => void }) {
-  const [rules, setRules] = useState<MetricRule[]>([]);
-  const [metric, setMetric] = useState("");
-  const [direction, setDirection] = useState("");
-  const [text, setText] = useState("");
+  const key = `measures ${address.missionId}`;
+  const [draft, setDraft, clear] = useDraft<Draft>(key, EMPTY);
+  const stored = useDraftStored<Draft>(key);
+  const { rules, metric, direction, text } = draft;
   const value = threshold(text.trim());
   const open = Object.entries(METRICS).filter(([key]) => !rules.some((rule) => rule.metric === key));
   return (
@@ -62,40 +71,41 @@ function Form({ scope, address, onChanged }: { scope: Scope; address: MissionAdd
       disabledReason={rules.length > 0 ? undefined : "Add at least one measure first."}
       send={async () => {
         await declareMetrics(scope, address, rules);
+        stored(draft);
         onChanged();
         return "The measures are declared.";
       }}
     >
-      <Choice label="Measure" value={metric} options={open} onChange={setMetric} />
-      <Choice label="Direction" value={direction} options={Object.entries(DIRECTIONS)} onChange={setDirection} />
+      <Choice label="Measure" value={metric} options={open} onChange={(next) => setDraft({ ...draft, metric: next })} />
+      <Choice label="Direction" value={direction} options={Object.entries(DIRECTIONS)} onChange={(next) => setDraft({ ...draft, direction: next })} />
       <TextField
         label="Threshold"
         hint="A whole number, zero or more."
         type="text"
         inputMode="numeric"
         value={text}
-        onChange={setText}
+        onChange={(next) => setDraft({ ...draft, text: next })}
       />
       <Button
         disabledReason={metric && direction && value !== null ? undefined : "Choose a measure, a direction and a threshold."}
-        onClick={() => {
-          setRules([
-            ...rules,
-            {
-              metric: metric as MetricRule["metric"],
-              direction: direction as MetricRule["direction"],
-              threshold: value as number,
-            },
-          ]);
-          setMetric("");
-          setDirection("");
-          setText("");
-        }}
+        onClick={() =>
+          setDraft({
+            ...EMPTY,
+            rules: [
+              ...rules,
+              {
+                metric: metric as MetricRule["metric"],
+                direction: direction as MetricRule["direction"],
+                threshold: value as number,
+              },
+            ],
+          })
+        }
       >
         Add the measure
       </Button>
       <Rules rules={rules} caption="Measures to be declared" />
-      {rules.length > 0 ? <Button onClick={() => setRules([])}>Start over</Button> : null}
+      {rules.length > 0 ? <Button onClick={clear}>Start over</Button> : null}
     </Confirmed>
   );
 }

@@ -7,6 +7,7 @@ import { Banner, GeneratedNotCertifiedBanner } from "../../components/Banner";
 import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/states";
 import { Table } from "../../components/Table";
+import { versionRef } from "../shared/authoring";
 import { idPart, latestOfKind, listArtifacts, ofKind, type Scope } from "../shared/api";
 import { useDraft } from "../shared/drafts";
 import { SfxError } from "../../api/errors";
@@ -42,12 +43,7 @@ const runBody = (scope: Scope, plan: Plan, jobId: string, runId: string) => ({
   scenario_id: scope.scenarioId,
   job_id: jobId,
   run_id: runId.trim(),
-  test_plan_ref: {
-    schema_id: plan.schema_version,
-    artifact_id: plan.artifact_id,
-    version: plan.version,
-    canonical_digest: plan.canonical_digest,
-  },
+  test_plan_ref: versionRef(plan),
 });
 
 const freshRunId = () => `run-${new Date().toISOString().slice(0, 19).replace(/[^0-9]/g, "")}`;

@@ -34,6 +34,8 @@ export interface SfxClient {
 export interface ClientConfig {
   /** Read on every call; the client keeps no copy. */
   getToken: () => string | null;
+  /** The server no longer accepts this token (401). */
+  onRejected?: (token: string) => void;
   fetch?: typeof fetch;
 }
 
@@ -80,6 +82,9 @@ export function createClient(config: ClientConfig): SfxClient {
         payload = await response.json();
       } catch {
         payload = undefined;
+      }
+      if (response.status === 401) {
+        config.onRejected?.(token);
       }
       if (!response.ok || payload === undefined) {
         throw refusal(response.status, payload);

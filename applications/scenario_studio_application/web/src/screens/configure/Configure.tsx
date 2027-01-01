@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { Link } from "react-router";
 import { Banner } from "../../components/Banner";
 import { StatusChip } from "../../components/StatusChip";
-import { stepPath } from "../../shell/steps";
+import { stepPath } from "../shared/steps";
 import { NeedsWorkspace, Load, VersionLine } from "../shared/parts";
 import { useLatest } from "../shared/hooks";
 import { readLatest, readVersion } from "../shared/reads";

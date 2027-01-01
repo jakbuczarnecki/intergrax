@@ -4,18 +4,18 @@
 import { SelectField } from "../../components/SelectField";
 import { TextField } from "../../components/TextField";
 import { Button } from "../../components/Button";
-import { CarriedOver, carryOver } from "../shared/CarriedOver";
+import { carryOver } from "../shared/CarriedOver";
+import { StaleInput } from "../shared/StaleInput";
 import { useDraft, useDraftStored } from "../shared/drafts";
 import { orReload, requireCurrent } from "../shared/reads";
 import type { Blueprint, Resolution, Specification } from "../shared/types";
 import { useAction, useScope } from "../shared/hooks";
 import { ActionFeedback, Tech } from "../shared/parts";
-import { statementsOf } from "./model";
+import { EFFECT, statementsOf } from "../shared/designWords";
 import {
   NONE,
   HOW,
   KIND,
-  EFFECT,
   told,
   start,
   reuses,
@@ -169,18 +169,16 @@ export function Compose({
         A tool is named by the full ID of a part the design uses, as the Design view lists it under Platform parts used.
       </p>
 
-      {stale ? (
-        <>
-          <p role="alert">
-            The summary or the design changed after you started. Your input is kept, but it cannot be published over the
-            newer version.
-          </p>
-          <Button onClick={keep}>Keep my input and use the newer version</Button>
-          <Button onClick={forget}>Discard my input and start from the current version</Button>
-        </>
-      ) : (
-        <CarriedOver carried={form.carried} />
-      )}
+      <StaleInput
+        stale={stale}
+        onKeep={keep}
+        discard="Discard my input and start from the current version"
+        onDiscard={forget}
+        carried={form.carried}
+      >
+        The summary or the design changed after you started. Your input is kept, but it cannot be published over the newer
+        version.
+      </StaleInput>
       <Button
         authority="L1"
         disabledReason={

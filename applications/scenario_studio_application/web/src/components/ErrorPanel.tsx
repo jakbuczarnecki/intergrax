@@ -4,7 +4,7 @@ import { Banner } from "./Banner";
 /** What the user can do, by UX section 6.11; the server message says what happened. */
 function advice(error: SfxError): string {
   if (error.status === 401 || error.code === "client.not_signed_in") {
-    return "Sign in again. What you typed stays on this page.";
+    return "Sign in again at the top of this page, then repeat what you did. What you typed stays.";
   }
   if (error.status === 403) {
     return "Your account may not do this. Ask a person who has the authority.";
@@ -28,6 +28,7 @@ export function ErrorPanel({ error }: { error: SfxError }) {
         <strong>{error.message}</strong>
       </p>
       <p>{advice(error)}</p>
+      {error.status === 401 ? <a href="#sign-in-again">Go to the sign-in</a> : null}
       <details>
         <summary>Details</summary>
         <p>

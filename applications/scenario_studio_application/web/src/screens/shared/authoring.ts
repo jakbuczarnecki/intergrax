@@ -1,5 +1,5 @@
 // What the forms of the build path read before they send. Every value is the server's; none is derived here.
-import { designApproval, readPackage } from "../approvals/reads";
+import { designApproval, readPackage } from "./approvals";
 import { latestOfKind, listArtifacts, ofKind, readVersion, type Schemas, type Scope } from "./api";
 
 export type Caller = Schemas["PrincipalRef"];

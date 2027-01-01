@@ -259,7 +259,7 @@ Both modes show the SFX-INV-01 banner and the workspace isolation fact ("writes 
 
 - `SfxSessionState` (SFX-CON-12) is saved by the service at each step boundary and after each answered question, as an append-only version with a CAS current pointer.
 - On opening a scenario with an unfinished step, SCR-14 shows: last step, pending question or draft, last door used, time, and a "Resume" action. The IDE equivalent is printed (`/sfx-session` resume for that scenario).
-- **Token expiry:** with JWT bearer and no cookies, a session can expire mid-step. The UI keeps the unsent input visible, asks the user to sign in again, and then retries the save. It does not use browser storage as the source of truth.
+- **Token expiry:** with JWT bearer and no cookies, a session can expire mid-step. The UI keeps the unsent input visible, and asks the user to sign in again on the same screen. The user then repeats the save: the UI never sends a write on its own after a new sign-in, because it would be recorded in the name of the person who signed in. It does not use browser storage as the source of truth.
 - **Cross-door conflict:** if another door advanced the state (CAS mismatch), the UI shows "Updated elsewhere (IDE / Studio) at <time>" with a diff and the choice to reload. It never merges silently.
 - **Offline IDE work:** offline CLI output is local L1 files. Bringing them into the shared store goes through an authenticated door and validation (UX-Q-04).
 

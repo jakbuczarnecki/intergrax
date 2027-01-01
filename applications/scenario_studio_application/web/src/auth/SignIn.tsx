@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "../components/Button";
-import { Field } from "../components/Field";
+import { TextField } from "../components/TextField";
 import { useSession } from "./session";
+import { TokenField } from "./TokenField";
 
 export function SignIn() {
   const { signIn } = useSession();
@@ -21,23 +22,8 @@ export function SignIn() {
         out.
       </p>
       <form onSubmit={submit} noValidate>
-        <Field label="Access token">
-          {(control) => (
-            <input
-              {...control}
-              type="password"
-              autoComplete="off"
-              spellCheck={false}
-              value={token}
-              onChange={(event) => setToken(event.target.value)}
-            />
-          )}
-        </Field>
-        <Field label="Workspace ID" hint="Sent with every call.">
-          {(control) => (
-            <input {...control} type="text" value={workspace} onChange={(event) => setWorkspace(event.target.value)} />
-          )}
-        </Field>
+        <TokenField value={token} onChange={setToken} />
+        <TextField label="Workspace ID" hint="Sent with every call." type="text" value={workspace} onChange={setWorkspace} />
         <Button type="submit" disabledReason={token.trim() ? undefined : "Enter an access token."}>
           Sign in
         </Button>

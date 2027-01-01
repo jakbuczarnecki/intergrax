@@ -5,7 +5,8 @@ import { Tech } from "../shared/parts";
 import { SfxError } from "../../api/errors";
 import { Button } from "../../components/Button";
 import { StatusChip } from "../../components/StatusChip";
-import { CarriedOver, carryOver } from "../shared/CarriedOver";
+import { carryOver } from "../shared/CarriedOver";
+import { StaleInput } from "../shared/StaleInput";
 import { useDraft, useDraftStored } from "../shared/drafts";
 import { ActionFeedback } from "../shared/parts";
 import { useAction } from "../shared/hooks";
@@ -190,18 +191,16 @@ export function Settings({
         A real system cannot be connected in Studio: the sandbox accepts test connections only, and a real one is set up
         outside Studio after admission.
       </p>
-      {stale ? (
-        <>
-          <p role="alert">
-            The design or the connection settings changed after you started. Your input is kept, but it cannot be saved
-            over the newer version.
-          </p>
-          <Button onClick={keep}>Keep my input and use the newer version</Button>
-          <Button onClick={clear}>Discard my input and show the current settings</Button>
-        </>
-      ) : (
-        <CarriedOver carried={draft.carried} />
-      )}
+      <StaleInput
+        stale={stale}
+        onKeep={keep}
+        discard="Discard my input and show the current settings"
+        onDiscard={clear}
+        carried={draft.carried}
+      >
+        The design or the connection settings changed after you started. Your input is kept, but it cannot be saved over the
+        newer version.
+      </StaleInput>
       {required.map((item) => {
         const value = row(item.integration_id);
         const kept = storedText(storedWith({ ...value, secretName: "", secretRef: "" }, current.input.rows[item.integration_id]));

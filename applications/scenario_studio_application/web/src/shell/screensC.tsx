@@ -5,7 +5,7 @@ import { Describe } from "../screens/describe/Describe";
 import { Design } from "../screens/design/Design";
 import { Interview } from "../screens/discover/Interview";
 import { Understand } from "../screens/understand/Understand";
-import type { StepSlug } from "./steps";
+import type { StepSlug } from "../screens/shared/steps";
 
 export const SCREENS_C: Partial<Record<StepSlug, ComponentType>> = {
   describe: Describe,

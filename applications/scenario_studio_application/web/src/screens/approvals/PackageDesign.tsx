@@ -1,15 +1,9 @@
 import { Banner } from "../../components/Banner";
 import { NOT_CONFIRMED_MEANS } from "../shared/statements";
-import { REUSE, statementsOf } from "../design/model";
+import { EFFECT, REUSE, statementsOf } from "../shared/designWords";
+import { ENTRY_ID, PART_NAMES, partName, UNCONFIRMED } from "../shared/summaryParts";
 import { provenanceWords } from "../shared/words";
 import { type Reviewed } from "./reads";
-import { UNCONFIRMED, FIELD_NAMES, fieldName, LISTS } from "./PackageIntent";
-
-const EFFECTS = [
-  ["WRITE", "writes: it can change data"],
-  ["READ", "reads"],
-  ["NONE", "changes nothing and reads nothing outside"],
-] as const;
 
 /** What the approval lets the design use; the tools that can change data come first. */
 export function Parts({ reviewed }: { reviewed: Reviewed }) {
@@ -34,7 +28,7 @@ export function Parts({ reviewed }: { reviewed: Reviewed }) {
         <p>The design may use no tool.</p>
       ) : (
         <ul>
-          {EFFECTS.flatMap(([effect, text]) =>
+          {[...EFFECT].reverse().flatMap(([effect, text]) =>
             tools
               .filter((item) => item.side_effect === effect)
               .map((item) => (
@@ -82,8 +76,7 @@ export function PlatformParts({ reviewed }: { reviewed: Reviewed }) {
 export function Unconfirmed({ reviewed }: { reviewed: Reviewed }) {
   const { pack, specification } = reviewed;
   // These lists are named statement by statement, the other parts only as a whole.
-  const fields = Object.keys(FIELD_NAMES)
-    .filter((name) => !LISTS.includes(name))
+  const fields = PART_NAMES.filter((name) => !ENTRY_ID[name])
     .map((name) => [name, specification.field_provenance[name] ?? "not recorded"] as const)
     .filter(([, source]) => UNCONFIRMED.has(source) || source === "not recorded");
   const statements = pack.unconfirmed_statements;
@@ -112,13 +105,13 @@ export function Unconfirmed({ reviewed }: { reviewed: Reviewed }) {
           <ul>
             {statements.map((item) => (
               <li key={`${item.list_name} ${item.entry_id}`} className="user-text">
-                {fieldName(item.list_name)}: {item.text}
+                {partName(item.list_name)}: {item.text}
                 {item.source === "NOT_RECORDED" ? " (source not recorded)" : ""}
               </li>
             ))}
             {fields.map(([name, source]) => (
               <li key={name}>
-                {fieldName(name)}, as a whole ({source === "not recorded" ? "source not recorded" : provenanceWords(source)})
+                {partName(name)}, as a whole ({source === "not recorded" ? "source not recorded" : provenanceWords(source)})
               </li>
             ))}
             {facts?.map((fact) => (

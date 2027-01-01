@@ -1,6 +1,7 @@
 // What carries out a rule or a decision, and which test checks it, as the service recorded both.
 import type { components } from "../../api/schema.gen";
 import { Banner } from "../../components/Banner";
+import { REUSE } from "./designWords";
 import { words, when } from "./words";
 
 type Schemas = components["schemas"];
@@ -31,13 +32,6 @@ export function handlingWords(value: Schemas["TestCase"]["expected_handling"]): 
   }[value];
 }
 
-/** How an existing part is used; an extension is new code too, so it is never named as ready. */
-const REUSED: Record<string, string> = {
-  REUSE_AS_IS: "as it is",
-  REUSE_WITH_CONFIGURATION: "with settings",
-  EXTEND: "to be extended with new code",
-};
-
 /** In words, what carries out one rule or decision. */
 export function bindingWords(rule: RuleCheck): string {
   if (rule.binding_status === "NOT_RECORDED_BY_DESIGN") {
@@ -50,7 +44,7 @@ export function bindingWords(rule: RuleCheck): string {
   if (rule.binding_status !== "REUSE") {
     return `planned as new code (${part}), to be written`;
   }
-  return `existing part ${part}, ${REUSED[rule.reuse_class ?? ""] ?? "how it is used is not recorded"}`;
+  return `existing part ${part}, ${REUSE[rule.reuse_class ?? ""] ?? "how it is used is not recorded"}`;
 }
 
 export function testWords(rule: RuleCheck): string {

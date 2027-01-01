@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { Button } from "../../components/Button";
-import { stepPath } from "../../shell/steps";
+import { stepPath } from "../shared/steps";
 import { useDraft } from "../shared/drafts";
 import { when } from "../shared/words";
 import { readApprovedDesign, readCaller, versionRef, type ApprovedDesign } from "../shared/authoring";

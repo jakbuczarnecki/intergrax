@@ -6,8 +6,8 @@ import { useScenario } from "../screens/shared/scenario";
 import { when } from "../screens/shared/words";
 import { Tech } from "../screens/shared/parts";
 import { OpenRecord } from "../screens/shared/record";
-import { StepStatusChip } from "./Stepper";
-import type { StepSlug } from "./steps";
+import { StepStatusChip } from "../screens/shared/ScenarioState";
+import type { StepSlug } from "../screens/shared/steps";
 import { useSteps, type StepView } from "./useSteps";
 
 const ISSUES_IN_VIEW = 5;

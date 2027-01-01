@@ -69,10 +69,10 @@ export function Tech({ children }: { children: ReactNode }) {
   return <Disclosure summary="Technical details">{children}</Disclosure>;
 }
 
-export function Code({ value }: { value: string }) {
+export function Code({ value, text = words(value) }: { value: string; text?: string }) {
   return (
     <>
-      {words(value)} <code className="muted">({value})</code>
+      {text} <code className="muted">({value})</code>
     </>
   );
 }

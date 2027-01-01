@@ -38,7 +38,7 @@ describe("Timeline", () => {
       list_approvals: () => ({ approvals: [], next_after_binding_id: null }),
     });
 
-    expect(await screen.findByText("Specification written to Blueprint ready")).toBeTruthy();
+    expect(await screen.findByText("Summary recorded to Design recorded")).toBeTruthy();
     expect(screen.getByText(/^2026-01-02 03:04 UTC, by person/)).toBeTruthy();
     screen.getByRole("button", { name: "Evidence 1 of 1 for step 4" }).click();
 

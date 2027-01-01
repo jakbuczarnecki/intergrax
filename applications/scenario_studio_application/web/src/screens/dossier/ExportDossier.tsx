@@ -6,7 +6,8 @@ import { Dialog } from "../../components/Dialog";
 import { latestOfKind, listArtifacts, type Scope } from "../shared/api";
 import { useAction } from "../shared/hooks";
 import { ActionFeedback, Tech } from "../shared/parts";
-import { refOf, type Admission } from "./records";
+import { versionRef } from "../shared/authoring";
+import { type Admission } from "./records";
 
 export function Export({ scope, dossier }: { scope: Scope; dossier: Admission }) {
   const [asking, setAsking] = useState(false);
@@ -26,7 +27,7 @@ export function Export({ scope, dossier }: { scope: Scope; dossier: Admission })
         };
       }
       const options = { workspace: scope.workspace };
-      const ref = refOf(dossier);
+      const ref = versionRef(dossier);
       const { record: approval } = await scope.client.call(
         "approve_dossier_export",
         {

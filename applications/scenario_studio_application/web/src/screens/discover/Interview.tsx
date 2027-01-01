@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import { TextArea } from "../../components/TextArea";
 import { Tech } from "../shared/parts";
 import { Button } from "../../components/Button";
-import { stepPath } from "../../shell/steps";
+import { stepPath } from "../shared/steps";
 import { useDraft, useDraftChange } from "../shared/drafts";
 import { ActionFeedback, NeedsWorkspace, Load, VersionLine } from "../shared/parts";
 import { useAction, useLatest } from "../shared/hooks";

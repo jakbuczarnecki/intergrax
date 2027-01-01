@@ -165,7 +165,7 @@ describe("approval inbox (SCR-08)", () => {
     expect(within(headline).getByText("A duplicate invoice is rejected")).toBeTruthy();
     const unconfirmed = screen.getByRole("region", { name: "Not confirmed by anybody" });
     expect(within(unconfirmed).getByText("Assumption: VAT is 23 percent")).toBeTruthy();
-    expect(within(unconfirmed).getByText(/^Inputs, as a whole \(source not recorded\)/)).toBeTruthy();
+    expect(within(unconfirmed).getByText(/^What comes in, as a whole \(source not recorded\)/)).toBeTruthy();
     expect(screen.getByText(/No test plan is recorded/)).toBeTruthy();
     expect(screen.getByText("No test result is recorded for this version.")).toBeTruthy();
   });
@@ -338,7 +338,7 @@ describe("approval inbox (SCR-08)", () => {
     });
     open(detail);
     const unconfirmed = await screen.findByRole("region", { name: "Not confirmed by anybody" });
-    expect(within(unconfirmed).getByText("Business rules: Supplier VAT number must agree")).toBeTruthy();
+    expect(within(unconfirmed).getByText("Rules: Supplier VAT number must agree")).toBeTruthy();
     expect(within(unconfirmed).queryByText(/is recorded\. The record does not/)).toBeNull();
   });
 
@@ -377,7 +377,7 @@ describe("approval inbox (SCR-08)", () => {
     });
     open(detail);
     const changes = await screen.findByRole("region", { name: "Changes since the last approval" });
-    for (const name of ["People and systems clerk", "Output report", "Volume and speed", "tool tool:lookup"]) {
+    for (const name of ["Participant clerk", "Output report", "Volume and speed", "tool tool:lookup"]) {
       expect(changes.textContent).toContain(`CHANGED ${name}: old -> new`);
     }
   });
@@ -429,16 +429,16 @@ describe("approval inbox (SCR-08)", () => {
     });
     open(detail);
 
-    const success = await screen.findByRole("region", { name: "Success checks" });
+    const success = await screen.findByRole("region", { name: "How success is measured" });
     expect(within(success).getByText("Matched")).toBeTruthy();
     expect(within(success).getByText("95 of 100")).toBeTruthy();
     expect(screen.getByText(/No test plan is recorded/)).toBeTruthy();
     const parts = screen.getByRole("region", { name: "Agents and tools" });
     expect(within(parts).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "Matches invoices (invoice_agent, stage: experimental)",
-      "tool.book: writes: it can change data",
-      "tool.look: reads",
-      "tool.none: changes nothing and reads nothing outside",
+      "tool.book: Writes: it can change data",
+      "tool.look: Reads",
+      "tool.none: Changes nothing and reads nothing outside",
     ]);
   });
 
@@ -475,7 +475,7 @@ describe("approval inbox (SCR-08)", () => {
 
     const parts = await screen.findByRole("region", { name: "Platform parts used" });
     const [extended, configured, unknown] = within(parts).getAllByRole("listitem").map((item) => item.textContent);
-    expect(extended).toBe("Unknown supplier is rejected: rules.engine, needs an extension");
+    expect(extended).toBe("Unknown supplier is rejected: rules.engine, to be extended with new code");
     expect(configured).toBe("Booked invoice: rules.engine, reused with settings, settings settings/invoices.json");
     expect(unknown).toContain("which settings is not recorded");
     expect(screen.getAllByText(/existing part vat\.check, to be extended with new code/).length).toBeGreaterThan(0);

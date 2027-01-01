@@ -15,7 +15,7 @@ export interface Scope {
   scenarioId: string;
 }
 
-// The reads themselves live in `common-c/reads`; these bind them to one scenario.
+// The reads themselves live in `./reads`; these bind them to one scenario.
 export const listArtifacts = (scope: Scope): Promise<Artifact[]> => reads.listArtifacts(scope, scope.scenarioId);
 export const listVersions = (scope: Scope, artifactId: string): Promise<Schemas["VersionSummary"][]> =>
   reads.listVersions(scope, scope.scenarioId, artifactId);

@@ -1,7 +1,7 @@
 import { type Carried, type Names } from "../shared/CarriedOver";
 import type { Blueprint, Resolution, Specification } from "../shared/types";
 import type { Schemas } from "../shared/api";
-import { statementsOf } from "./model";
+import { EFFECT, statementsOf } from "../shared/designWords";
 
 export type How = "" | Schemas["CapabilityClaim"]["resolution"];
 
@@ -59,12 +59,6 @@ export const KIND = [
   ["agent", "Agent"],
   ["skill", "Skill"],
   ["tool", "Tool"],
-] as const;
-
-export const EFFECT = [
-  ["NONE", "Changes nothing and reads nothing outside"],
-  ["READ", "Reads"],
-  ["WRITE", "Writes"],
 ] as const;
 
 const labelOf = (options: readonly (readonly [string, string])[], key: string) =>

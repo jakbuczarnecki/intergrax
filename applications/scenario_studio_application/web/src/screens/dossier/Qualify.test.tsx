@@ -44,9 +44,12 @@ const host = (extra: Handlers, records: Record<string, unknown> = {}): Handlers 
 describe("Qualification", () => {
   it("records only the checks and the verdict a person states, never a preselected one", async () => {
     const calls = renderSignedIn(<Dossier scenarioId="REF-1" />, host({ record_qualification: () => ({}) }));
+    await screen.findByRole("heading", { name: "Record a qualification" });
+    // Without a run there is nothing a statement could be about.
+    expect(screen.queryByLabelText("Verdict")).toBeNull();
+    typeRunIds();
     const verdict = (await screen.findByLabelText("Verdict")) as HTMLSelectElement;
     expect(verdict.value).toBe("");
-    typeRunIds();
     type("Test plan (TEST_PLAN)", "PASS");
     expect(button("Record the qualification").getAttribute("aria-disabled")).toBe("true");
     type("Verdict", "PASS");

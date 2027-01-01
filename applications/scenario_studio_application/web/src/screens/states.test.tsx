@@ -3,7 +3,7 @@ import { screen } from "@testing-library/react";
 import type { ComponentType } from "react";
 import { describe, expect, it } from "vitest";
 import { Catalog } from "./catalog/Catalog";
-import { STEP_SCREENS_D } from "./routesD";
+import { STEP_SCREENS_D } from "../shell/screensD";
 import { Dossier } from "./dossier/Dossier";
 import { Timeline } from "./timeline/Timeline";
 import { installDom, NEVER, notPermitted, refuse, renderSignedIn, type Handlers } from "./testHarness";

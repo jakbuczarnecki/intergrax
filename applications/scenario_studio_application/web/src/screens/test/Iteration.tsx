@@ -1,11 +1,11 @@
 // The person who leads a mission names the candidate a delivered job is an attempt of. Every ID that exists is chosen
 // from the lists of the server; only a new attempt gets a name.
-import { useState } from "react";
 import { SelectField } from "../../components/SelectField";
 import { TextArea } from "../../components/TextArea";
 import { TextField } from "../../components/TextField";
 import { Button } from "../../components/Button";
 import type { Scope } from "../shared/api";
+import { useDraft, useDraftStored } from "../shared/drafts";
 import { useAction, useLoad } from "../shared/hooks";
 import { ActionFeedback, Load } from "../shared/parts";
 import { Choice, listCandidates, listMissions } from "../shared/runIds";
@@ -13,6 +13,8 @@ import { missionPhase, words, when } from "../shared/words";
 import { humanLed } from "./PlanTests";
 
 const NEW = "new";
+
+const EMPTY = { mission: "", job: "", candidate: NEW, name: "candidate-1", hypothesis: "" };
 
 export function Iteration({
   scope,
@@ -25,11 +27,11 @@ export function Iteration({
   turn: number;
   onRecorded: (missionId: string, candidateId: string) => void;
 }) {
-  const [mission, setMission] = useState("");
-  const [job, setJob] = useState("");
-  const [candidate, setCandidate] = useState(NEW);
-  const [name, setName] = useState("candidate-1");
-  const [hypothesis, setHypothesis] = useState("");
+  const key = `iteration ${scope.scenarioId}`;
+  const [draft, setDraft] = useDraft(key, EMPTY);
+  const stored = useDraftStored<typeof EMPTY>(key);
+  const { mission, job, candidate, name, hypothesis } = draft;
+  const change = (next: Partial<typeof EMPTY>) => setDraft({ ...draft, ...next });
   const action = useAction();
   const missions = useLoad(`iteration missions ${scope.workspace} ${scope.scenarioId} ${turn}`, async () =>
     (await listMissions(scope)).filter(humanLed),
@@ -58,16 +60,13 @@ export function Iteration({
                   item.mission_id,
                   `Started ${when(item.created_at)}, ${missionPhase(item).toLowerCase()}`,
                 ])}
-                onChange={(value) => {
-                  setMission(value);
-                  setCandidate(NEW);
-                }}
+                onChange={(value) => change({ mission: value, candidate: NEW })}
               />
               <SelectField
                 label="Delivered build job"
                 value={chosenJob}
                 options={jobs.map((id) => [id, id] as const)}
-                onChange={setJob}
+                onChange={(value) => change({ job: value })}
               />
               <SelectField
                 label="Attempt"
@@ -78,16 +77,16 @@ export function Iteration({
                     (item) => [item.candidate_id, `${item.candidate_id}, ${words(item.phase).toLowerCase()}`] as const,
                   ),
                 ]}
-                onChange={setCandidate}
+                onChange={(value) => change({ candidate: value })}
               />
               {candidate === NEW ? (
-                <TextField label="Name of the new attempt" hint="Letters, digits and . _ : / - only." type="text" value={name} onChange={setName} />
+                <TextField label="Name of the new attempt" hint="Letters, digits and . _ : / - only." type="text" value={name} onChange={(value) => change({ name: value })} />
               ) : null}
               <TextArea
                 label="What should be better this time (optional)"
                 maxLength={2000}
                 value={hypothesis}
-                onChange={setHypothesis}
+                onChange={(value) => change({ hypothesis: value })}
               />
             </>
           )
@@ -118,6 +117,7 @@ export function Iteration({
               },
               { workspace: scope.workspace },
             );
+            stored(draft);
             onRecorded(chosenMission, candidateId);
             return "The iteration is recorded.";
           })

@@ -1,18 +1,7 @@
 import { NavLink } from "react-router";
-import { StatusChip, type Tone } from "../components/StatusChip";
-import { STEPS, stepPath, type StepSlug, type StepStatus } from "./steps";
-
-const STATUS: Record<StepStatus, { tone: Tone; label: string }> = {
-  not_started: { tone: "neutral", label: "Not started" },
-  in_progress: { tone: "info", label: "In progress" },
-  done: { tone: "ok", label: "Done" },
-  blocked: { tone: "danger", label: "Blocked" },
-  invalidated: { tone: "warning", label: "Invalidated" },
-};
-
-export function StepStatusChip({ status }: { status: StepStatus }) {
-  return <StatusChip {...STATUS[status]} />;
-}
+import { StatusChip } from "../components/StatusChip";
+import { StepStatusChip } from "../screens/shared/ScenarioState";
+import { STEPS, stepPath, type StepSlug, type StepStatus } from "../screens/shared/steps";
 
 interface StepperProps {
   scenarioId: string;
@@ -43,9 +32,4 @@ export function Stepper({ scenarioId, statuses, failed = false }: StepperProps) 
       {statuses ? null : <p className="muted">{failed ? "Step statuses could not be read." : "Step statuses are not loaded yet."}</p>}
     </nav>
   );
-}
-
-/** The lifecycle state of the scenario, separate from the steps: they are not one to one. */
-export function StateChip({ state }: { state?: string }) {
-  return <StatusChip tone={state ? "info" : "neutral"} label={`State: ${state ?? "not loaded"}`} />;
 }

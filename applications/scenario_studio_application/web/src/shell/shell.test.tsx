@@ -8,7 +8,7 @@ import { Help } from "../screens/help/Help";
 import { artifacts, digest, installDom, refuse, renderSignedIn, type Handlers } from "../screens/testHarness";
 import { RightRail } from "./RightRail";
 import { ScenarioShell } from "./ScenarioShell";
-import { STEPS } from "./steps";
+import { STEPS } from "../screens/shared/steps";
 import { StepsProvider } from "./useSteps";
 
 installDom();

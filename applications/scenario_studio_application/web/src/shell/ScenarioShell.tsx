@@ -1,12 +1,12 @@
 import { useParams } from "react-router";
 import { NotBuilt, NotFound } from "../screens/NotBuilt";
 import { ScenarioProvider, useScenario } from "../screens/shared/scenario";
-import { STEP_SCREENS_D } from "../screens/routesD";
+import { STEP_SCREENS_D } from "./screensD";
 import { SCREENS_C } from "./screensC";
 import { RightRail } from "./RightRail";
-import { ScenarioName, ScenarioState } from "./ScenarioState";
+import { ScenarioName, ScenarioState } from "../screens/shared/ScenarioState";
 import { Stepper } from "./Stepper";
-import { findStep } from "./steps";
+import { findStep } from "../screens/shared/steps";
 import { StepsProvider, useSteps } from "./useSteps";
 
 /** The stepper with the statuses the service gave. */

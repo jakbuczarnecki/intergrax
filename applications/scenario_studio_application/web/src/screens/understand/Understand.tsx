@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { OperationBody } from "../../api/client";
-import { stepPath } from "../../shell/steps";
+import { stepPath } from "../shared/steps";
 import { useDraft } from "../shared/drafts";
 import { ActionFeedback, NeedsWorkspace, Load, VersionLine } from "../shared/parts";
 import { useAction, type Action, useLatest } from "../shared/hooks";

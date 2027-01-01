@@ -2,12 +2,12 @@
 import { Digest } from "../../components/Digest";
 import { EmptyState } from "../../components/states";
 import { Table } from "../../components/Table";
-import { when, words } from "../shared/words";
+import { listApprovals } from "../shared/approvals";
+import { stateWords, when, words } from "../shared/words";
 import { listArtifacts, ofKind, type Scope } from "../shared/api";
 import { useLoad, useScope } from "../shared/hooks";
 import { Code, Load, ScreenFrame, Tech } from "../shared/parts";
 import { EvidenceLinks, OpenRecord } from "../shared/record";
-import { listApprovals } from "../improve/reads";
 
 async function readTimeline(scope: Scope) {
   if (ofKind(await listArtifacts(scope), "lifecycle").length === 0) {
@@ -21,7 +21,7 @@ async function readTimeline(scope: Scope) {
   return {
     events: record.events,
     validations: record.specification_validations,
-    approvals: await listApprovals(scope),
+    approvals: await listApprovals(scope, scope.scenarioId),
   };
 }
 
@@ -41,7 +41,7 @@ export function Timeline({ scenarioId }: { scenarioId: string }) {
                   <li key={event.sequence}>
                     <p>
                       <strong>
-                        {event.from && event.from !== event.to ? `${words(event.from)} to ${words(event.to)}` : words(event.to)}
+                        {event.from && event.from !== event.to ? `${stateWords(event.from)} to ${stateWords(event.to)}` : stateWords(event.to)}
                       </strong>{" "}
                       ({words(event.event_kind).toLowerCase()}, {words(event.intervention_class).toLowerCase()})
                     </p>

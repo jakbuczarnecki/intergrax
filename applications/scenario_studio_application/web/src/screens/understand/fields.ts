@@ -1,19 +1,7 @@
 // How each editable field of the summary is shown and edited. The shapes are those of the generated
 // types; the values are checked by the service only.
+import { CLASSIFICATIONS, PART, type PartName } from "../shared/summaryParts";
 import type { Specification } from "../shared/types";
-
-export type FieldName =
-  | "title"
-  | "objective"
-  | "actors"
-  | "inputs"
-  | "outputs"
-  | "business_rules"
-  | "decision_points"
-  | "integrations_required"
-  | "non_functional"
-  | "acceptance_criteria"
-  | "authority_level_requested";
 
 export type Member =
   | { key: string; label: string; type: "text" }
@@ -22,7 +10,7 @@ export type Member =
   | { key: string; label: string; type: "choice"; options: readonly string[] };
 
 export interface FieldShape {
-  name: FieldName;
+  name: PartName;
   label: string;
   /** `value`: one plain value; `record`: one object; `list`: entries with their own statements. */
   shape: "value" | "record" | "list";
@@ -36,14 +24,13 @@ export const newEntry = (field: FieldShape): Entry =>
   Object.fromEntries(field.members.filter((item) => item.type === "flag").map((item) => [item.key, false]));
 
 const text = (key: string, label: string): Member => ({ key, label, type: "text" });
-const CLASSIFICATIONS = ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"] as const;
 
 export const FIELDS: readonly FieldShape[] = [
-  { name: "title", label: "Title", shape: "value", members: [text("value", "Title")] },
-  { name: "objective", label: "Goal", shape: "value", members: [text("value", "Goal")] },
+  { name: "title", label: PART.title, shape: "value", members: [text("value", PART.title)] },
+  { name: "objective", label: PART.objective, shape: "value", members: [text("value", PART.objective)] },
   {
     name: "actors",
-    label: "Who takes part",
+    label: PART.actors,
     shape: "list",
     main: "role",
     members: [
@@ -54,7 +41,7 @@ export const FIELDS: readonly FieldShape[] = [
   },
   {
     name: "inputs",
-    label: "What comes in",
+    label: PART.inputs,
     shape: "list",
     main: "description",
     members: [
@@ -65,14 +52,14 @@ export const FIELDS: readonly FieldShape[] = [
   },
   {
     name: "outputs",
-    label: "What comes out",
+    label: PART.outputs,
     shape: "list",
     main: "description",
     members: [text("output_id", "ID"), text("description", "Description")],
   },
   {
     name: "business_rules",
-    label: "Rules",
+    label: PART.business_rules,
     shape: "list",
     main: "statement",
     members: [
@@ -83,7 +70,7 @@ export const FIELDS: readonly FieldShape[] = [
   },
   {
     name: "decision_points",
-    label: "Decisions",
+    label: PART.decision_points,
     shape: "list",
     main: "description",
     members: [
@@ -94,7 +81,7 @@ export const FIELDS: readonly FieldShape[] = [
   },
   {
     name: "integrations_required",
-    label: "Connected systems",
+    label: PART.integrations_required,
     shape: "list",
     main: "purpose",
     members: [
@@ -105,7 +92,7 @@ export const FIELDS: readonly FieldShape[] = [
   },
   {
     name: "non_functional",
-    label: "Volume and speed",
+    label: PART.non_functional,
     shape: "record",
     members: [
       { key: "volume_per_day", label: "Cases per day", type: "number" },
@@ -114,14 +101,14 @@ export const FIELDS: readonly FieldShape[] = [
   },
   {
     name: "acceptance_criteria",
-    label: "How success is measured",
+    label: PART.acceptance_criteria,
     shape: "list",
     main: "statement",
     members: [text("criterion_id", "ID"), text("statement", "Goal"), text("measured_by", "Measure")],
   },
   {
     name: "authority_level_requested",
-    label: "Level of action requested",
+    label: PART.authority_level_requested,
     shape: "value",
     members: [{ key: "value", label: "Level", type: "choice", options: ["L0", "L1", "L2"] }],
   },
@@ -149,7 +136,7 @@ export function fromEntries(field: FieldShape, entries: Entry[]): unknown {
  * The service composes every version from the interview again and applies only the edits sent with it,
  * so earlier hand edits travel with the new one.
  */
-export function editsFor(specification: Specification, name: FieldName, value: unknown): Record<string, unknown> {
+export function editsFor(specification: Specification, name: PartName, value: unknown): Record<string, unknown> {
   const earlier = FIELDS.filter((field) => specification.field_provenance[field.name] === "MANUAL_EDIT").map(
     (field) => [field.name, specification[field.name]] as const,
   );

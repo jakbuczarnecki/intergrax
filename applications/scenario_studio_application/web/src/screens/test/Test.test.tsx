@@ -1,6 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { Button } from "../../components/Button";
 import type { Schemas } from "../shared/api";
 import {
   click,
@@ -388,7 +389,7 @@ describe("Making the test plan of an approved design", () => {
       const [away, setAway] = useState(false);
       return (
         <>
-          <button onClick={() => setAway(!away)}>Leave or return</button>
+          <Button onClick={() => setAway(!away)}>Leave or return</Button>
           {away ? null : <Test scenarioId="REF-1" />}
         </>
       );
@@ -424,7 +425,7 @@ describe("Making the test plan of an approved design", () => {
       const [away, setAway] = useState(false);
       return (
         <>
-          <button onClick={() => setAway(!away)}>Leave or return</button>
+          <Button onClick={() => setAway(!away)}>Leave or return</Button>
           {away ? null : <Test scenarioId="REF-1" />}
         </>
       );

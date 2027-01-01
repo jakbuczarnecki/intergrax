@@ -1,10 +1,10 @@
 import { Link } from "react-router";
-import { stepPath } from "../../shell/steps";
+import { stepPath } from "../shared/steps";
 import { NOT_CONFIRMED_MEANS, type Sources } from "../shared/statements";
+import { ENTRY_ID, UNCONFIRMED } from "../shared/summaryParts";
 import type { Discovery, Specification } from "../shared/types";
 import { provenanceWords } from "../shared/words";
 import { FIELDS, type FieldShape } from "./fields";
-import { UNCONFIRMED, ENTRY_ID } from "./entries";
 
 export function Automatic({ specification }: { specification: Specification }) {
   const rules = specification.business_rules.filter((rule) => rule.deterministic);

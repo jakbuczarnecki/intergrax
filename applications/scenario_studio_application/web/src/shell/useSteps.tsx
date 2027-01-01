@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, type ReactNo
 import { useScenario } from "../screens/shared/scenario";
 import { useLatest, type Loaded } from "../screens/shared/hooks";
 import type { Schemas } from "../screens/shared/api";
-import type { StepSlug } from "./steps";
+import type { StepSlug } from "../screens/shared/steps";
 
 export type StepList = Schemas["StepListView"];
 export type StepView = Schemas["StepView"];

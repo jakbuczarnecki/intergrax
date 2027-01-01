@@ -2,7 +2,7 @@
 // value. The service gives the locked cases to nobody, so the person saves them as a file.
 
 import { Link } from "react-router";
-import { stepPath } from "../../shell/steps";
+import { stepPath } from "../shared/steps";
 import { listMissions } from "../shared/runIds";
 import { readApprovedDesign } from "../shared/authoring";
 import type { Schemas, Scope } from "../shared/api";
