@@ -1541,10 +1541,17 @@ class GraphExecutor:
         active_run_id = self._require_run_id()
         substituted = bool(holder)
         try:
+            # A planned assignment must declare the capability its own step names; an inherited
+            # task capability and a role holder chosen by capability are not checked again.
+            own_capability = node.capability or ""
+            assigned = bool(node.agent_id) and node_task.agent_id == node.agent_id
             agent = self._router.route(
                 node_task,
                 run_id=active_run_id,
                 node_id=node.node_id,
+                required_capability=own_capability
+                if assigned and own_capability != (task.context.capability or "")
+                else "",
             )
         except AgentRoutingError as refusal:
             unavailable = node_task.agent_id

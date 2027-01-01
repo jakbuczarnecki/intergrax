@@ -120,9 +120,11 @@ class AgentRouter:
         *,
         run_id: str | None = None,
         node_id: str | None = None,
+        required_capability: str = "",
     ) -> Tier2Agent:
+        """``required_capability`` is one the work itself declares; an assigned agent must declare it."""
         try:
-            agent, selection = self.route_with_selection(task)
+            agent, selection = self.route_with_selection(task, required_capability=required_capability)
         except AgentRoutingError as refusal:
             self._emit_selection_refused(task, refusal, run_id=run_id, node_id=node_id)
             raise
@@ -134,14 +136,19 @@ class AgentRouter:
         )
         return agent
 
-    def route_with_selection(self, task: Task) -> tuple[Tier2Agent, AgentRouteSelection]:
+    def route_with_selection(
+        self,
+        task: Task,
+        *,
+        required_capability: str = "",
+    ) -> tuple[Tier2Agent, AgentRouteSelection]:
         """Select one agent and return the decision record. Emits no event, admits nothing."""
         validate_task_for_capability_routing(task)
         requested = task.agent_id or ""
         capability = task.context.capability or ""
 
         if requested:
-            return self._route_requested(requested, capability)
+            return self._route_requested(requested, capability, required_capability)
         if capability:
             return self._route_by_capability(task, capability)
         return self._route_best_or_fallback(task, requested, capability)
@@ -271,6 +278,7 @@ class AgentRouter:
         self,
         requested: str,
         capability: str,
+        required_capability: str,
     ) -> tuple[Tier2Agent, AgentRouteSelection]:
         if not self._registry.has(requested):
             raise AgentRoutingError(
@@ -283,6 +291,12 @@ class AgentRouter:
                 f"Requested agent is not routable: {requested}",
                 reason_code="requested_agent_not_routable",
                 capability=capability,
+            )
+        if required_capability and required_capability not in self._registry.get_contract(requested).capabilities:
+            raise AgentRoutingError(
+                f"Requested agent {requested} does not declare the required capability: {required_capability}",
+                reason_code="requested_agent_not_qualified",
+                capability=required_capability,
             )
         agent = self._registry.get(requested)
         return agent, AgentRouteSelection(

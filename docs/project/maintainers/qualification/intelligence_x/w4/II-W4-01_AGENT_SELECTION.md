@@ -55,7 +55,7 @@ Reason codes: `no_capability_match`, `no_qualified_candidate`, `no_admitted_cand
 | UE-11E/11F stubs | Fixed to match on `routing_capability_from_envelope` (not run) |
 | Contract census | Stale baseline pair `AgentSelectionPayloadV1` / `AgentRouteSelection` removed (field sets differ since W4-01); census function reports no new and no stale group |
 
-Open gap: an explicit `task.agent_id` is treated as an assignment. It is checked for registration and routability, not for declared capability or `can_handle`, because pipeline nodes inherit the task capability. Whether that satisfies "unqualified agent refused" for planner assignments needs a decision in phase B.
+Decided: when a plan step or graph node names its own capability (other than the task's), the assigned agent must declare it, else `AgentRoutingError` `requested_agent_not_qualified` before the node runs (role substitution still applies). An inherited task capability and a caller's `task.agent_id` outside a graph are checked for registration and routability only. `can_handle` is not consulted for assignments.
 
 ## 5. Existing callers (found by grep)
 
