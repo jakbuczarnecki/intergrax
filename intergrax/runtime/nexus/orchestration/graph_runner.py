@@ -89,6 +89,7 @@ from intergrax.runtime.execution.attempt_lifecycle.durability_policy import (
 from intergrax.runtime.execution.attempt_lifecycle.service import (
     AttemptLifecycleService,
 )
+from intergrax.runtime.execution.budget.models import ExecutionBudgetExhaustedError
 from intergrax.runtime.execution.council_deliberation import untrusted_proposal_message_content
 from intergrax.runtime.execution.execution_terminal.service import (
     ExecutionTerminalService,
@@ -110,6 +111,7 @@ from intergrax.runtime.interrupts.handler import (
     is_safe_stop,
     recorded_stop_reason,
 )
+from intergrax.runtime.nexus.budget.budget_enforcer import BudgetExceededError
 from intergrax.runtime.nexus.errors.error_codes import RuntimeErrorCode
 from intergrax.runtime.nexus.execution.execution_graph import (
     ExecutionGraph,
@@ -805,22 +807,34 @@ class NexusGraphRunner:
         retry_records: list[RetryRecord] = []
         graph_cancelled = False
         while True:
-            (
-                executions,
-                attempt_retries,
-                graph,
-                graph_cancelled,
-            ) = await self.graph_executor.execute(
-                graph,
-                task,
-                plan_criteria=plan.validation_criteria,
-                on_retry=on_retry,
-                on_node_start=callbacks.on_node_start,
-                on_node_complete=callbacks.on_node_complete,
-                on_plan_revised=on_plan_revised,
-                runtime_diagnostic_trace_port=runtime_diagnostic_port,
-                current_goal_ref=None if goal_binding is None else goal_binding.current_goal_ref,
-            )
+            try:
+                (
+                    executions,
+                    attempt_retries,
+                    graph,
+                    graph_cancelled,
+                ) = await self.graph_executor.execute(
+                    graph,
+                    task,
+                    plan_criteria=plan.validation_criteria,
+                    on_retry=on_retry,
+                    on_node_start=callbacks.on_node_start,
+                    on_node_complete=callbacks.on_node_complete,
+                    on_plan_revised=on_plan_revised,
+                    runtime_diagnostic_trace_port=runtime_diagnostic_port,
+                    current_goal_ref=None if goal_binding is None else goal_binding.current_goal_ref,
+                )
+            except (ExecutionBudgetExhaustedError, BudgetExceededError) as exhausted:
+                return await self._stop_on_exhausted_budget(
+                    task,
+                    exhausted,
+                    plan=_accepted_plan(task, plan),
+                    graph=graph,
+                    retry_records=retry_records,
+                    lifecycle=lifecycle,
+                    trace_emitter=trace_emitter,
+                    runtime_event_metric_scope=runtime_event_metric_scope,
+                )
             retry_records.extend(attempt_retries)
             failed_nodes = [n.node_id for n in graph.nodes if n.status == ExecutionNodeStatus.FAILED]
             if graph_cancelled:
@@ -1630,6 +1644,44 @@ class NexusGraphRunner:
             runtime_event_metric_scope=runtime_event_metric_scope,
         )
         return GraphPhaseOutcome(early_result=early)
+
+    async def _stop_on_exhausted_budget(
+        self,
+        task: Task,
+        exhausted: RuntimeError,
+        *,
+        plan: NexusPlan,
+        graph: ExecutionGraph,
+        retry_records: list[RetryRecord],
+        lifecycle: TaskLifecycle,
+        trace_emitter: TaskTraceEmitter,
+        runtime_event_metric_scope: RuntimeEventMetricScope,
+    ) -> GraphPhaseOutcome:
+        """A spent budget settles the run: the interrupted work fails and nothing further starts."""
+        self.graph_executor.sync_execution_tree_into_task(task)
+        interrupted = [node for node in graph.nodes if node.status is ExecutionNodeStatus.RUNNING]
+        for node in interrupted:
+            node.status = ExecutionNodeStatus.FAILED
+            node.metadata[NODE_VALIDATION_ERRORS_METADATA_KEY] = [f"budget exhausted: {exhausted}"]
+        failed_nodes = [node.node_id for node in graph.nodes if node.status is ExecutionNodeStatus.FAILED]
+        unsettled = any(
+            self.graph_executor.has_unsettled_effect(task, node) for node in graph.nodes if node.node_id in failed_nodes
+        )
+        _record_controlled_stop(
+            task,
+            ControlledStopReason.AWAITING_RECONCILIATION if unsettled else ControlledStopReason.BUDGET_EXHAUSTED,
+        )
+        return await self._handle_graph_failure(
+            task,
+            plan=plan,
+            graph=graph,
+            executions=[node.execution_result for node in graph.nodes if node.execution_result is not None],
+            retry_records=retry_records,
+            failed_nodes=failed_nodes,
+            lifecycle=lifecycle,
+            trace_emitter=trace_emitter,
+            runtime_event_metric_scope=runtime_event_metric_scope,
+        )
 
     async def _handle_graph_failure(
         self,

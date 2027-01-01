@@ -28,6 +28,7 @@ from intergrax.runtime.execution.budget.models import (
     ChildBudgetAllocationDecision,
     ExecutionBudgetAllocationMode,
     ExecutionBudgetError,
+    ExecutionBudgetExhaustedError,
     ExecutionBudgetReservationError,
     ExecutionBudgetReservationGrant,
     parse_reservation_request,
@@ -470,7 +471,9 @@ class InMemoryExecutionBudgetLedger:
                 ancestor_debits,
                 root_shared,
             ):
-                raise ExecutionBudgetError(f"consumption exceeds effective grant for execution {execution_id!r}")
+                raise ExecutionBudgetExhaustedError(
+                    f"consumption exceeds effective grant for execution {execution_id!r}"
+                )
             if record.mode is ExecutionBudgetAllocationMode.RESERVED:
                 record.consumed = record.consumed.add(own_reserved)
             else:

@@ -256,5 +256,9 @@ class ExecutionBudgetError(RuntimeError):
     """Raised when budget allocation, reservation, or consumption is invalid."""
 
 
+class ExecutionBudgetExhaustedError(ExecutionBudgetError):
+    """Raised when a consumption does not fit the effective grant."""
+
+
 class ExecutionBudgetReservationError(ExecutionBudgetError):
     """Raised when a reservation cannot be granted or released."""
