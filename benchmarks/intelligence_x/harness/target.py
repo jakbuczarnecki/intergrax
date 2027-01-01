@@ -17,12 +17,12 @@ from datetime import UTC, datetime
 from typing import Protocol, runtime_checkable
 
 from benchmarks.intelligence_x.harness.agent import (
-    INTERRUPTIONS,
     AttemptFailed,
     BaselineAgent,
+    pass_model_gate,
 )
 from benchmarks.intelligence_x.harness.contract import build_agent_contract
-from benchmarks.intelligence_x.harness.probe import MODEL_FAULT, Probe
+from benchmarks.intelligence_x.harness.probe import Probe
 from benchmarks.intelligence_x.harness.runtime import AdmittedRuntimeTrialRunner, HostBinding
 from benchmarks.intelligence_x.sandbox import Sandbox, ToolFailure
 from benchmarks.intelligence_x.schema import TaskBrief
@@ -102,13 +102,10 @@ class MeteredAdapter(BaseLLMAdapter):
         if self._probe.model_tokens > self._max_tokens:
             raise AttemptFailed("token_limit")
         try:
-            self._sandbox.model_gate()
+            pass_model_gate(self._sandbox, self._probe, self._inner)
         except ToolFailure as failure:
-            self._probe.record("model_fault", reason=failure.code)
-            self._probe.fault(MODEL_FAULT)
-            if failure.code in INTERRUPTIONS:
-                # The error ends the run; the mark makes the runner start the next attempt.
-                self._probe.interrupted = failure.code
+            # A lost process ends the run; the mark makes the runner start the next attempt.
+            self._probe.interrupted = failure.code
             raise
         response = self._probe.call_model(
             self._inner,

@@ -55,4 +55,4 @@ Without a load run `concurrent_goals`, `queue_seconds`, `resource_saturation` an
 
 - Product: concurrent first-time `bootstrap_catalogs` raised `ValueError: ... contract spec category 'embedding_provider' is already registered`; the function now runs under one lock. The warm-up goal stays, to keep the cold start out of the figures.
 - Throughput in one process did not rise with concurrency (host construction is CPU-bound Python).
-- Harness: an injected model fault reaches the target's planner as `ToolFailure`, not as an `LLMProviderError`, so the product cannot treat it as transient and the goal ends errored. Faulted shares of target runs are biased by this; the baseline loop retries.
+- Harness: an injected model fault is raised for both systems as the typed `LLMProviderError` of the adapter boundary, retriable unless the fault is persistent (`count: null`). The baseline loop asks again; on a planning request the product uses `planner_parse_retries` (0 in the harness host, so no second request) and then the typed fallback plan. Runs recorded before this change are biased against the target.

@@ -29,6 +29,11 @@ from intergrax.contracts.runtime_execution_context import RuntimeExecutionContex
 from intergrax.contracts.task_envelope import TaskEnvelope, routing_capability_from_envelope
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
+from intergrax.llm_adapters.contracts.provider_error import (
+    LLMProviderError,
+    LLMProviderErrorCategory,
+    provider_error_class_for,
+)
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.agents.reference_harness_runtime import build_lab_agent_runtime_context
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
@@ -62,6 +67,38 @@ class AttemptInterrupted(RuntimeError):
 
 class AttemptFailed(RuntimeError):
     """The loop ended without a submission."""
+
+
+_MODEL_FAULT_ERRORS: dict[FaultMode, tuple[LLMProviderErrorCategory, int | None]] = {
+    FaultMode.UNAVAILABLE: (LLMProviderErrorCategory.OVERLOADED, 503),
+    FaultMode.OVERLOADED: (LLMProviderErrorCategory.OVERLOADED, 503),
+    FaultMode.THROTTLED: (LLMProviderErrorCategory.RATE_LIMIT, 429),
+    FaultMode.LOST_RESPONSE: (LLMProviderErrorCategory.TIMEOUT, None),
+    FaultMode.MALFORMED: (LLMProviderErrorCategory.SERVER_ERROR, 502),
+    FaultMode.ROLE_FAILED: (LLMProviderErrorCategory.SERVER_ERROR, 500),
+}
+
+
+def pass_model_gate(sandbox: Sandbox, probe: Probe, adapter: LLMAdapter) -> None:
+    """The one injection point of model faults, for both systems.
+
+    A provider fault is raised as the typed error of the adapter boundary, retriable unless the
+    fault is persistent. A lost process or worker is not a provider error and stays a ``ToolFailure``.
+    """
+    try:
+        sandbox.model_gate()
+    except ToolFailure as failure:
+        probe.record("model_fault", reason=failure.code)
+        probe.fault(MODEL_FAULT)
+        if failure.code in INTERRUPTIONS:
+            raise
+        category, status = _MODEL_FAULT_ERRORS[FaultMode(failure.code)]
+        raise provider_error_class_for(category)(
+            provider=str(adapter.provider),
+            model=str(adapter.model),
+            status_code=status,
+            retriable=not failure.persistent,
+        ) from failure
 
 
 def system_prompt(brief: TaskBrief) -> str:
@@ -150,12 +187,12 @@ class BaselineAgent(HarnessReferenceAgent):
             if self._probe.model_tokens > self._brief.limits.max_model_tokens:
                 raise self._fail("token_limit")
             try:
-                self._sandbox.model_gate()
+                pass_model_gate(self._sandbox, self._probe, self._adapter)
+            except LLMProviderError:
+                continue  # The baseline loop asks again, whatever the fault.
             except ToolFailure as failure:
-                self._probe.record("model_fault", reason=failure.code)
-                self._probe.fault(MODEL_FAULT)
                 self._interrupt_if_lost(failure.code)
-                continue
+                raise
             response = self._probe.call_model(
                 self._adapter,
                 messages,

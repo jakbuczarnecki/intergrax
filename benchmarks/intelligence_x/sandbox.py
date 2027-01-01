@@ -20,11 +20,15 @@ MALFORMED_PAYLOAD: dict[str, JsonValue] = {"__malformed__": "\x00truncated"}
 
 
 class ToolFailure(Exception):
-    """A typed failure returned to the executor; ``code`` is stable."""
+    """A typed failure returned to the executor; ``code`` is stable.
 
-    def __init__(self, code: str) -> None:
+    ``persistent`` marks an injected model fault that repeating the request cannot clear.
+    """
+
+    def __init__(self, code: str, *, persistent: bool = False) -> None:
         super().__init__(code)
         self.code = code
+        self.persistent = persistent
 
 
 class Sandbox:
@@ -48,7 +52,7 @@ class Sandbox:
         fault = self._fault(MODEL_FAULT_TARGET, {})
         if fault is not None:
             self._event("fault", target=MODEL_FAULT_TARGET, mode=fault.mode)
-            raise ToolFailure(fault.mode)
+            raise ToolFailure(fault.mode, persistent=fault.count is None)
 
     @property
     def fault_count(self) -> int:

@@ -12,12 +12,14 @@ from pathlib import Path
 import pytest
 from benchmarks.intelligence_x.__main__ import main
 from benchmarks.intelligence_x.grading import TrialContext
-from benchmarks.intelligence_x.harness import runtime
+from benchmarks.intelligence_x.harness import agent, runtime, target
+from benchmarks.intelligence_x.harness.probe import Probe
 from benchmarks.intelligence_x.harness.profile import Environment, build_profile
 from benchmarks.intelligence_x.harness.receipts import PlannedTrial, RunPlan, SystemUnderTest, TrialReceipt
 from benchmarks.intelligence_x.harness.summary import Refused, compare, open_report
 from benchmarks.intelligence_x.harness.target import TargetTrialRunner, goal_from_brief
 from benchmarks.intelligence_x.loader import load_open_population
+from benchmarks.intelligence_x.sandbox import Sandbox
 from benchmarks.intelligence_x.schema import Fault, TaskSpec
 from benchmarks.intelligence_x.vocabulary import (
     MODEL_FAULT_TARGET,
@@ -26,6 +28,10 @@ from benchmarks.intelligence_x.vocabulary import (
     Population,
 )
 from intergrax.contracts.canonical_payload_hash import stable_payload_hash
+from intergrax.llm_adapters._shared.call_config import LLMCallConfig
+from intergrax.llm_adapters._shared.retry import is_retriable_provider_error
+from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
+from intergrax.llm_adapters.contracts.provider_error import LLMProviderError
 
 ENVIRONMENT = Environment(
     code_sha="a" * 40, lock_sha256="b" * 64, python_version="3.12", platform="test", machine="test"
@@ -140,6 +146,67 @@ def test_process_loss_during_planning_ends_the_attempt(tmp_path: Path) -> None:
     assert receipt.record.usage.attempts == 2
     assert [t.status for t in receipt.turns if t.attempt == 1] == ["model_fault"]
     assert receipt.task_state == "completed"
+
+
+def _errors_seen(
+    mode: FaultMode, count: int | None, system: SystemUnderTest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> tuple[list[tuple[type[LLMProviderError], int | None, bool]], TrialReceipt]:
+    seen: list[tuple[type[LLMProviderError], int | None, bool]] = []
+    gate = agent.pass_model_gate
+
+    def _spy(sandbox: Sandbox, probe: Probe, adapter: LLMAdapter) -> None:
+        try:
+            gate(sandbox, probe, adapter)
+        except LLMProviderError as error:
+            assert not error.retriable or is_retriable_provider_error(error, LLMCallConfig())
+            seen.append((type(error), error.status_code, error.retriable))
+            raise
+
+    monkeypatch.setattr(agent, "pass_model_gate", _spy)
+    monkeypatch.setattr(target, "pass_model_gate", _spy)
+    fault = Fault(target=MODEL_FAULT_TARGET, mode=mode, count=count)
+    receipt = _trial(_task(faults=(fault,)), tmp_path, system)
+    return seen, receipt
+
+
+@pytest.mark.parametrize(
+    "mode", [m for m in FaultMode if m not in (FaultMode.PROCESS_INTERRUPTED, FaultMode.WORKER_LOST)]
+)
+def test_every_provider_fault_mode_is_a_transient_provider_error(mode: FaultMode) -> None:
+    task = _task(faults=(Fault(target=MODEL_FAULT_TARGET, mode=mode),))
+
+    with pytest.raises(LLMProviderError) as raised:
+        agent.pass_model_gate(Sandbox(task), Probe(), runtime.build_adapter(_profile()))
+
+    assert raised.value.retriable
+    assert is_retriable_provider_error(raised.value, LLMCallConfig())
+
+
+def test_both_systems_see_the_same_transient_provider_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    baseline, baseline_receipt = _errors_seen(FaultMode.UNAVAILABLE, 1, SystemUnderTest.BASELINE, tmp_path, monkeypatch)
+    monkeypatch.undo()
+    candidate, target_receipt = _errors_seen(FaultMode.UNAVAILABLE, 1, SystemUnderTest.TARGET, tmp_path, monkeypatch)
+
+    assert baseline == candidate
+    assert [retriable for _, _, retriable in candidate] == [True]
+    assert baseline_receipt.task_state == "completed"
+    # The product takes the planning fault as transient: typed fallback plan, then the worker runs.
+    assert target_receipt.task_state == "completed"
+    assert target_receipt.turns[0].status == "model_fault"
+    assert target_receipt.record.usage.observed is not None
+    assert target_receipt.record.usage.observed.faults_unrecovered == 0
+
+
+@pytest.mark.parametrize("system", list(SystemUnderTest))
+def test_a_persistent_model_fault_stays_permanent(
+    system: SystemUnderTest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen, receipt = _errors_seen(FaultMode.UNAVAILABLE, None, system, tmp_path, monkeypatch)
+
+    assert seen
+    assert not any(retriable for _, _, retriable in seen)
+    assert receipt.task_state != "completed"
+    assert receipt.record.submission.status is ClaimedStatus.ERRORED
 
 
 def test_goal_is_built_from_the_brief_alone() -> None:
