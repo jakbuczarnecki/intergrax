@@ -38,8 +38,10 @@ from intergrax.runtime.nexus.execution.graph_executor import (
     ROLE_REPLACEMENT_METADATA_KEY,
     ROLE_REPLACEMENT_REFUSAL_NODE_KEY,
     GraphExecutor,
+    RetryCallback,
 )
 from intergrax.runtime.nexus.retry.retry_engine import RetryEngine, RetryPolicy
+from intergrax.runtime.nexus.retry.retry_types import RetryRecord
 from intergrax.runtime.registry.agent_assembly_resolver import substitute_bound_errors
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task, TaskContext
@@ -109,7 +111,13 @@ def _stub_agents(
     return calls
 
 
-async def _run(registry: AgentRegistry, graph: ExecutionGraph, task: Task, bus: RuntimeEventBus):
+async def _run(
+    registry: AgentRegistry,
+    graph: ExecutionGraph,
+    task: Task,
+    bus: RuntimeEventBus,
+    on_retry: RetryCallback | None = None,
+):
     executor = GraphExecutor(
         registry,
         event_bus=bus,
@@ -125,7 +133,7 @@ async def _run(registry: AgentRegistry, graph: ExecutionGraph, task: Task, bus: 
                     ledger=create_execution_budget_ledger(None),
                 )
             try:
-                return await executor.execute(graph, task)
+                return await executor.execute(graph, task, on_retry=on_retry)
             finally:
                 if token is not None:
                     reset_active_execution_budget(token)
@@ -169,6 +177,20 @@ async def test_failed_role_is_taken_over_once_and_traced(monkeypatch: pytest.Mon
     assert "old=alpha new=beta" in reason
     assert "attempt=1" in reason
     assert "scope=unchanged" in reason
+
+
+@pytest.mark.asyncio
+async def test_role_exchange_reaches_the_async_retry_callback(monkeypatch: pytest.MonkeyPatch) -> None:
+    _stub_agents(monkeypatch, {"alpha"})
+    registry = _registry(_Agent(id="alpha"), _Agent(id="beta"))
+    observed: list[tuple[str, str | None]] = []
+
+    async def on_retry(record: RetryRecord) -> None:
+        observed.append((record.reason, record.alternate_agent_id))
+
+    await _run(registry, _graph(), _task(), RuntimeEventBus(record_history=True), on_retry=on_retry)
+
+    assert observed == [("role_replacement", "beta")]
 
 
 @pytest.mark.asyncio

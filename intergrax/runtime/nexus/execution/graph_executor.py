@@ -1347,7 +1347,7 @@ class GraphExecutor:
         *,
         runtime_ckpt: RuntimeCheckpoint | None,
         plan_criteria: list[str] | None,
-        on_retry: Callable[[RetryRecord], None] | None,
+        on_retry: RetryCallback | None,
         on_node_start: Callable[[ExecutionNode], None] | None,
         on_node_complete: Callable[[ExecutionNode], None] | None,
         root_execution_authority: ParentExecutionAuthority,
@@ -1394,7 +1394,7 @@ class GraphExecutor:
         *,
         runtime_ckpt: RuntimeCheckpoint | None = None,
         plan_criteria: list[str] | None,
-        on_retry: Callable[[RetryRecord], None] | None,
+        on_retry: RetryCallback | None,
         on_node_start: Callable[[ExecutionNode], None] | None,
         on_node_complete: Callable[[ExecutionNode], None] | None,
         root_execution_authority: ParentExecutionAuthority,
@@ -1639,7 +1639,7 @@ class GraphExecutor:
             )
             retries.append(exchange)
             if on_retry is not None:
-                on_retry(exchange)
+                await on_retry(exchange)
             node.status = ExecutionNodeStatus.RUNNING
             node.metadata.pop("node_validation_errors", None)
             node.metadata[DECISION_REVISION_RERUN_NODE_KEY] = True
@@ -2347,7 +2347,7 @@ class GraphExecutor:
         *,
         runtime_ckpt: RuntimeCheckpoint | None,
         plan_criteria: list[str] | None,
-        on_retry: Callable[[RetryRecord], None] | None,
+        on_retry: RetryCallback | None,
         on_node_start: Callable[[ExecutionNode], None] | None,
         on_node_complete: Callable[[ExecutionNode], None] | None,
         root_execution_authority: ParentExecutionAuthority,
