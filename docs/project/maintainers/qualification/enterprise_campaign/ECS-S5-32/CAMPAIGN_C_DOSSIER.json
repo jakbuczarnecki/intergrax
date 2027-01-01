@@ -38,14 +38,14 @@
     {
       "clause": "dossier independently verified",
       "command": "(verifier)",
-      "detail": "Left open on purpose: the producer does not verify its own dossier. Verifier item: ECS-S5-32-V (V-AUD).",
-      "path": "(none yet)",
+      "detail": "Open for this revision: the producer does not verify its own dossier. ECS-S5-32-V verified an earlier revision only (8bd8336135cffeeda9cd5fdb666aa14eaabecbe9): NOT ACCEPTED (as closure of Campaign C); the dossier itself is ACCURATE and REPRODUCIBLE.",
+      "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-32/INDEPENDENT_VERIFICATION.md",
       "status": "OPEN (verifier)"
     },
     {
       "clause": "dossier reproducible",
       "command": "uv run python docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-32/build_campaign_c_dossier.py --check",
-      "detail": "The producer's --check exits 0 (see the PR record); reproduction by a separate verifier is the open part.",
+      "detail": "The producer's --check exits 0. A separate verifier reproduced the earlier revision 8bd8336135cf only; reproduction of this revision is the open part.",
       "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-32/build_campaign_c_dossier.py",
       "status": "OPEN (verifier)"
     }
@@ -88,11 +88,16 @@
     "That the ECS-S5-30 R2 corrections (PR 1753) were verified independently: the second verdict reviews the state before R2 and no later verdict exists.",
     "That the path sets and AST kind split of the classification are complete: the second verdict did not review 13 of the 17 path sets nor the kind split of the 932 B2 paths.",
     "That the PDC-X, EBH-7 and DUP-X Operator-mode suites pass: they were not run (REPLAY_1 ran 3 DUP-X files, REPLAY_2 ran 3 PDC-X unit files).",
-    "That the dossier is independently verified: this is the producer's work; the verifier item ECS-S5-32-V is open.",
-    "That the dossier is reproducible by anyone other than its producer: only the producer ran --check.",
+    "That this revision of the dossier is independently verified: this is the producer's work; the recorded verification (INDEPENDENT_VERIFICATION.md) covers an earlier revision.",
+    "That this revision of the dossier is reproducible by anyone other than its producer: only an earlier revision was reproduced by a separate verifier.",
     "That later merged work did or did not satisfy an exact blocker beyond the file probes in section 1.3 (a probe of three committed files, not an audit).",
     "That the qualification status of any surface, FRZ row or register row changed: this dossier changes none."
   ],
+  "earlier_verification": {
+    "file": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-32/INDEPENDENT_VERIFICATION.md",
+    "revision": "8bd8336135cffeeda9cd5fdb666aa14eaabecbe9",
+    "verdict": "NOT ACCEPTED (as closure of Campaign C); the dossier itself is ACCURATE and REPRODUCIBLE"
+  },
   "findings": [
     {
       "blocker": {
@@ -184,6 +189,10 @@
       "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-29/V_AUD_INDEPENDENT_VERIFICATION.md",
       "sha256": "a232002ce63766f68dee258d964f84a337a4ec67c2fe34a44c3df877eb06fc89"
     },
+    "afclose_check": {
+      "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S7-04/INDEPENDENT_CHECK_AFCLOSE.md",
+      "sha256": "428dc76fa0ea16a79babfe434e16e22123952323514598d33a634410205254b7"
+    },
     "bind_json": {
       "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REQUALIFICATION_BINDINGS.json",
       "sha256": "681feac7ef7283da0d857bcd830bae19d33d560f826bf999ed4084eb0e670ff0"
@@ -200,9 +209,25 @@
       "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-30/SURFACE_CLASSIFICATION_RECORD.md",
       "sha256": "b98cbe869221e4b54dbf72a11f18be96a79e82b7a47b5fb914d5baf4e081bf3a"
     },
+    "current_blockers": {
+      "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S7-04/BINDING_INPUT.json",
+      "sha256": "33a616e99cf4c41f05c41c6b63603cb04e2ad39d541515ba1d948cbfe4b41c82"
+    },
+    "dossier_verification": {
+      "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-32/INDEPENDENT_VERIFICATION.md",
+      "sha256": "3343b526b70a8de5890756d28b39ca2e2960e9e312f28ab4003129ed85220a22"
+    },
     "judgements": {
       "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-30/SURFACE_JUDGEMENTS.json",
       "sha256": "7be6170f1edc31769e6f1bdc82be8dada1292717e9a4c0a61d3ac7e143b9b7e8"
+    },
+    "m3_run_digest": {
+      "path": "docs/project/maintainers/qualification/arch_freeze_program/w7_records/AFS_W7_05_FINAL_CERT_RUN_52758776104_digest.json",
+      "sha256": "af2e257407630cf7e45a98b508a07320f1c4695d0dd6b483bc9c7b5586d63567"
+    },
+    "m3_run_results": {
+      "path": "docs/project/maintainers/qualification/arch_freeze_program/w7_records/AFS_W7_05_FINAL_CERT_RUN_RESULTS_M3.md",
+      "sha256": "46cabb223a059b624522625dff6ff4f6d037ad49915b0dfc364990584217e250"
     },
     "replay_1": {
       "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REPLAY_1.md",
@@ -391,7 +416,7 @@
     "targeted_replay_surfaces": 0,
     "unscoped_path_count": 35
   },
-  "role": "producer; independent verification is the separate item ECS-S5-32-V and is OPEN",
+  "role": "producer; independent verification is the separate item ECS-S5-32-V and is OPEN for this revision",
   "specification": "docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md",
   "surfaces": {
     "binding_counts": {
@@ -424,6 +449,13 @@
       {
         "binding": "BLOCKED",
         "class": "FULL_REQUAL_REQUIRED",
+        "current_blocker": {
+          "clears": "a named task with a result at M3, or an Operator decision replacing OPD-07 that the AFS-W6-13 row serves C09 for SKILL-X; ARCH-FREEZE is closed",
+          "missing": "no PT-Q node audits SKILL-X. AFS-W6-13 row 1 is CLOSED at M3 on pre-W6 evidence with its limits; that is not a PT-Q result",
+          "owner": "ARCH-FREEZE program owner (OPD-07: audit task in ARCH-FREEZE; adding a task is a requirement change, an Operator decision)",
+          "revision": "M3 af686cd497310f2133eae49caac86428a2a77546 (result owed)",
+          "task": "none (AFS-W6-13 closure row only)"
+        },
         "exact_blocker": {
           "missing_input": "no ARCH-FREEZE task audits SKILL-X, so there is no V-AUD reference for the SKILL-X row of the AFS-W6-13 closure table: AFS-W6-13 verifies a closure table (Results: predecessor closure table; Evidence: V-AUD references per predecessor) and depends on W6-03, 04, 06, 08, 11, none of which audits SKILL-X; the only independent SKILL-X record is ECS-S5-34 INDEPENDENT_REVIEW_SKILL_X_RECHECK_2.md (ACCEPTED with residuals R7, R8 at 91a3b0bad, same-vendor AI reviewer, 2026-12-11); whether it counts as that V-AUD reference at M3, or a new audit task is added, is undecided",
           "owner": "ARCH-FREEZE program owner (Operator decision; adding a task is a requirement change)",
@@ -466,6 +498,13 @@
       {
         "binding": "ROW_BOUND_SURFACE_BLOCKED",
         "class": "FULL_REQUAL_REQUIRED",
+        "current_blocker": {
+          "clears": "a named surface task with its result at M3, or an Operator decision replacing OPD-07 (acceptance of an FRZ row is not acceptance of the whole surface) that the accepted FRZ rows equal the surface; ARCH-FREEZE is closed",
+          "missing": "FRZ-CFG rows are owned by family; no task accepts the CONFIG-X surface requalification; ARCH-FREEZE closed without one, and an FRZ row marked PASS is not a surface verdict",
+          "owner": "ARCH-FREEZE program owner (OPD-07: audit task in ARCH-FREEZE; adding a task is a requirement change, an Operator decision)",
+          "revision": "M3 af686cd497310f2133eae49caac86428a2a77546 (result owed)",
+          "task": "none for the surface verdict (FRZ rows: AFS-W7-05)"
+        },
         "exact_blocker": {
           "missing_input": "a task whose acceptance is the CONFIG-X surface verdict: AFS-W6-05, W6-07, W7-02 (sources EXE, GOV, TRC, STA, REC, CFG, CTL, HRN families) and W7-05 accept the FRZ-CFG rows by family; none names the CONFIG-X surface as its acceptance",
           "owner": "ARCH-FREEZE program owner (Operator decision: add a surface task, or rule that accepted FRZ-CFG rows equal the surface verdict; either is a requirement change)",
@@ -486,6 +525,13 @@
       {
         "binding": "ROW_BOUND_SURFACE_BLOCKED",
         "class": "FULL_REQUAL_REQUIRED",
+        "current_blocker": {
+          "clears": "a named surface task with its result at M3, or an Operator decision replacing OPD-07 (acceptance of an FRZ row is not acceptance of the whole surface) that the accepted FRZ rows equal the surface; ARCH-FREEZE is closed",
+          "missing": "no task accepts the GOV-X / GOV-X2 surface requalification; ARCH-FREEZE closed without one, and an FRZ row marked PASS is not a surface verdict",
+          "owner": "ARCH-FREEZE program owner (OPD-07: audit task in ARCH-FREEZE; adding a task is a requirement change, an Operator decision)",
+          "revision": "M3 af686cd497310f2133eae49caac86428a2a77546 (result owed)",
+          "task": "none for the surface verdict (FRZ rows: AFS-W7-05, AFS-W7-02)"
+        },
         "exact_blocker": {
           "missing_input": "a task whose acceptance is the GOV-X / GOV-X2 surface verdict: the FRZ-EXE rows (spec 1409 FRZ-EXE-01, 1410 FRZ-EXE-02) list GOV-X1, GOV-X2 and are accepted by AFS-W6-05, W6-07, W7-02, W7-05 by family; none names the surface as its acceptance",
           "owner": "ARCH-FREEZE program owner (Operator decision: add a surface task, or rule that accepted FRZ rows equal the surface verdict; a requirement change)",
@@ -506,6 +552,13 @@
       {
         "binding": "ROW_BOUND_SURFACE_BLOCKED",
         "class": "FULL_REQUAL_REQUIRED",
+        "current_blocker": {
+          "clears": "a named surface task with its result at M3, or an Operator decision replacing OPD-07 (acceptance of an FRZ row is not acceptance of the whole surface) that the accepted FRZ rows equal the surface; ARCH-FREEZE is closed",
+          "missing": "no task accepts the CTRL-X surface requalification; ARCH-FREEZE closed without one, and an FRZ row marked PASS is not a surface verdict",
+          "owner": "ARCH-FREEZE program owner (OPD-07: audit task in ARCH-FREEZE; adding a task is a requirement change, an Operator decision)",
+          "revision": "M3 af686cd497310f2133eae49caac86428a2a77546 (result owed)",
+          "task": "none for the surface verdict (FRZ rows: AFS-W7-05, AFS-W7-17)"
+        },
         "exact_blocker": {
           "missing_input": "a task whose acceptance is the CTRL-X surface verdict: the FRZ rows naming CTRL-X (spec 1489 FRZ-REL-01 and others) are accepted by AFS-W6-05, W6-07, W7-02, W7-05, W7-12, W7-17 by family; none names the surface as its acceptance",
           "owner": "ARCH-FREEZE program owner (Operator decision: add a surface task, or rule that accepted FRZ rows equal the surface verdict; a requirement change)",
@@ -570,6 +623,13 @@
       {
         "binding": "ROW_BOUND_SURFACE_BLOCKED",
         "class": "FULL_REQUAL_REQUIRED",
+        "current_blocker": {
+          "clears": "ARCH-FREEZE is closed; an Operator decision that FRZ-CMP rows equal the surface, or a named task with a COMPAT-X verdict at M3",
+          "missing": "no PT-Q node is mapped; no COMPAT-X surface verdict at M3; the compat_x suite has one red node at M3 in run 52758776104 (332/333), recorded as DF-292, outside OD-AF-107, cause not analysed in that record",
+          "owner": "ARCH-FREEZE program owner, task AFS-W7-07 with AFS-W2-05 and AFS-W7-05",
+          "revision": "M3 af686cd497310f2133eae49caac86428a2a77546 (result owed)",
+          "task": "AFS-W7-07 (with AFS-W2-05, AFS-W7-05)"
+        },
         "exact_blocker": {
           "missing_input": "the surface requalification itself: AFS-W7-07 (CMP-REVAL, FRZ-CMP-01..08) is planned, M3 NOT SET. The part-1 input F1 (11 red event-evolution gates, host_lifecycle.py:66) is repaired by PR 1714 (d2e2a6797) and COMPAT-X was re-measured and re-pinned in PR 1782 (bee0afd05, ECS-S2-01/REPIN_5.md): unclassified candidates 0, COMPAT-X five files passed at 564af5d48 (implementer record, not independent). Open there: 6 defect.persisted_without_version candidates owned by COMPAT-X-R2 (REPIN_5 section 5) and the classifier is Operator-reserved",
           "owner": "AFS-W7-07 with AFS-W2-05 and AFS-W7-05 (ARCH-FREEZE); the 6 candidates: COMPAT-X-R2 owner decision",
@@ -589,6 +649,13 @@
       {
         "binding": "PARTLY_BOUND_PARTLY_BLOCKED",
         "class": "FULL_REQUAL_REQUIRED",
+        "current_blocker": {
+          "clears": "ARCH-FREEZE is closed; a named surface task with its result at M3 for EBH-5 and EBH-6, or an Operator decision replacing OPD-07",
+          "missing": "PT-Q11 covers EBH-7 only; no task requalifies EBH-5 or EBH-6 as a surface",
+          "owner": "ARCH-FREEZE program owner (OPD-07: audit task in ARCH-FREEZE; adding a task is a requirement change, an Operator decision)",
+          "revision": "M3 af686cd497310f2133eae49caac86428a2a77546 (result owed)",
+          "task": "none for EBH-5 and EBH-6 (FRZ rows only)"
+        },
         "exact_blocker": {
           "missing_input": "EBH-5, EBH-6: a surface-level requalification task (EBH-5 and EBH-6 appear in the FRZ rows only; FRZ-PRD-08 at spec 1519 names both, owners AFS-W3-03, W3-04, W3-05, W3-07, W5-04, W7-15, accepted by row); EBH-5/6/7: lost artefacts (ROADMAP_REPLAY_X_B6_R2_FINAL_AUDIT.zip and 44/480/32 logs, A2-030 b); EBH-7: the whole tests/qualification/ebh_7 directory (42 files) never green at a recent revision (A2-030 d); not run in this item (Operator-mode)",
           "owner": "ARCH-FREEZE program owner (EBH-5, EBH-6 surface decision); Operator / CI (A2-030 b, d)",
@@ -630,6 +697,13 @@
       {
         "binding": "BOUND",
         "class": "FULL_REQUAL_REQUIRED",
+        "current_blocker": {
+          "clears": "a PT-Q12 result at M3, or the independent binding record named in the PT-Q12 blocker",
+          "missing": "no PT-Q12 result at M3. AFS-W6-13 row 8 ENT-AUDIT-X is CLOSED at M3 (rerun run 52499075405, FULL 91/91) under waiver R-W6-08; HIST-85 stays FAIL (25/34), waived, not met, and DFC-W6-08-1 is open. The row is not a PT-Q result, and PT-Q12, a mapped node of this surface, has none at M3, so the row does not bind here",
+          "owner": "ARCH-FREEZE program owner, task AFS-W6-07",
+          "revision": "M3 af686cd497310f2133eae49caac86428a2a77546 (result owed)",
+          "task": "AFS-W6-07 (PT-Q12); AFS-W6-13 row 8 holds a closure ruling"
+        },
         "exact_blocker": null,
         "owner_tasks": [
           "AFS-W6-08",
@@ -644,6 +718,13 @@
       {
         "binding": "BOUND",
         "class": "FULL_REQUAL_REQUIRED",
+        "current_blocker": {
+          "clears": "ARCH-FREEZE is closed; an Operator or EC decision that the AFS-W8-02 baseline serves C09 for IIAC, or a record that states the IIAC requalification result at M3",
+          "missing": "no PT-Q05..PT-Q13 node is mapped. The W8-02 post-freeze baseline and the RB-2 activation are IIAC records, and no record read here states them as an IIAC surface requalification result",
+          "owner": "ARCH-FREEZE program owner, tasks AFS-W4-01 and AFS-W4-02",
+          "revision": "M3 af686cd497310f2133eae49caac86428a2a77546 (result owed)",
+          "task": "AFS-W4-01, AFS-W4-02"
+        },
         "exact_blocker": null,
         "owner_tasks": [
           "AFS-W4-01",
@@ -670,6 +751,13 @@
       {
         "binding": "BLOCKED",
         "class": "FULL_REQUAL_REQUIRED",
+        "current_blocker": {
+          "clears": "a named task with a result at M3, or an Operator decision replacing OPD-07 that the AFS-W6-13 row serves C09 for PDC-X; ARCH-FREEZE is closed",
+          "missing": "no PT-Q node audits PDC-X. AFS-W6-13 row 10 is CLOSED with a declared residual at M3 (three red impact-map nodes, DF-234, not PASS); that is not a PT-Q result",
+          "owner": "ARCH-FREEZE program owner (OPD-07: audit task in ARCH-FREEZE; adding a task is a requirement change, an Operator decision)",
+          "revision": "M3 af686cd497310f2133eae49caac86428a2a77546 (result owed)",
+          "task": "none"
+        },
         "exact_blocker": {
           "missing_input": "no ARCH-FREEZE task recertifies PDC-X: it is named only as a legacy ref of AFS-W6-13 (spec 1095) and in norm N3 (spec 1341); AFS-W7-02 (PT-Q13, sources EXE, GOV, TRC, STA, REC, CFG, CTL, HRN, norms N6, N7) does not name it; AFS-W6-13 depends on W6-03, 04, 06, 08, 11, none of which audits PDC-X; the surface also lacks an Operator-mode run of tests/qualification/pdc_x at a pinned revision. The three unit files tests/unit/governance/test_pdc_x_*.py are a narrow check (REPLAY_2.md), not that recertification. The program gate record (ARCH_FREEZE_WBS_AND_DEPENDENCY_DAG.md line 16) says SATISFIED, scoped, which is the 2026-11-16 closure, not a requalification at the current delta (326 changed behaviour paths per ECS-S5-30 V2)",
           "owner": "ARCH-FREEZE program owner (Operator decision; adding a task is a requirement change); the Operator-mode run: Operator / CI",
