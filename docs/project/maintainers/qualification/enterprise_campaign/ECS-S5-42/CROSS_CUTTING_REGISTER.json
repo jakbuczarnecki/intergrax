@@ -1,5 +1,5 @@
 {
-  "input_revision": "4aa203fd8b01706ac9ca4514873dcefd3f76987b",
+  "input_revision": "af2952782b308222b5a9986695c5335666c2b981",
   "item": "ECS-S5-42-D",
   "rows": [
     {
@@ -8032,23 +8032,20 @@
       "work": "waits"
     },
     {
-      "files": [
-        "applications/local_workspace_application/docker/Dockerfile.linux-certification"
-      ],
+      "commit": "af2952782b308222b5a9986695c5335666c2b981",
       "group": "curated",
       "id": "LKW-CERT-WORKSPACE-MEMBERS",
+      "note": "The Dockerfile copies and lists all six agents; the test derives them from the application and agent pyproject files and failed before the repair. Limits: the image was not built, so the in-image uv sync --frozen is unverified.",
       "refs": [],
-      "settle": "Copy and list all agents the application depends on, then build the certification image to confirm. Read at 4aa203fd8b: the Dockerfile copies local_indexer, local_search and local_synthesizer only, while the application pyproject also depends on three qualifier agents; whether the image build fails was not run.",
       "severity": "UNRATED",
       "source": {
         "line": 53,
         "path": "ECS-S5-42/FIXR_RECORD.md",
         "quote": "Seen, not verified and not changed: the Linux certification Dockerfile keeps three agents"
       },
-      "status": "OPEN_EC",
-      "test": "tests/unit/applications/test_application_dependency_model.py",
-      "title": "The Local Workspace certification Dockerfile keeps three agents as workspace members while the project depends on six",
-      "work": "now"
+      "status": "FIXED",
+      "test": "tests/unit/applications/local_workspace_application/test_lkw_linux_container_certification.py",
+      "title": "The Local Workspace certification Dockerfile keeps three agents as workspace members while the project depends on six"
     },
     {
       "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
@@ -10059,7 +10056,7 @@
     "acceptance": {
       "claim": "Producer view only. No clause is claimed as met by this record.",
       "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
-      "clause_1_reason": "34 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_1_reason": "33 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
       "clause_2_reason": "OPEN_EC rows with severity BLOCKER: none",
       "clause_2_zero_ec_owned_unresolved_blocker": "MET",
       "clause_3_independent_verification_recorded": "OPEN",
@@ -10077,14 +10074,13 @@
     "by_status": {
       "DISPOSITIONED": 155,
       "EXACT_BLOCKED": 111,
-      "FIXED": 180,
-      "OPEN_EC": 34
+      "FIXED": 181,
+      "OPEN_EC": 33
     },
     "ec_owned_unresolved_blocker": [],
     "open_ec_now": [
       "FIXM-F14",
       "FIXQ-COVERAGE-BINDING",
-      "LKW-CERT-WORKSPACE-MEMBERS",
       "PGC-CALLER-STATEMENTS",
       "RMQ-AUTO-ACK-LOSS"
     ],
@@ -10142,14 +10138,14 @@
         "INFO": 15,
         "LOW": 66,
         "MEDIUM": 22,
-        "UNRATED": 73
+        "UNRATED": 74
       },
       "OPEN_EC": {
         "HIGH": 2,
         "INFO": 4,
         "LOW": 4,
         "MEDIUM": 2,
-        "UNRATED": 22
+        "UNRATED": 21
       }
     },
     "total": 480

@@ -2,7 +2,8 @@
 
 """ECS-S2-01-RP21 production delta dispositions: the product repairs merged after RP20.
 
-ECS-S5-42 FIXR and FIXS. One path-exact row per path, head = 4aa203fd8b (head of ``ec-integration``). Each
+ECS-S5-42 FIXR and FIXS, and the certification Dockerfile repair of this re-pin. One path-exact row per path,
+head = af2952782b (``4aa203fd8b`` of ``ec-integration`` plus that repair). Each
 description was written from the diff. The witness is a test file that exists and covers the change (for a Dockerfile
 or a dependency list, the tests of the declaration). Which of them were run is recorded in ``REPIN_21.md``; a row is
 not a ``witness=PASS`` claim. Produced by the implementer; not an independent verification.
@@ -12,8 +13,8 @@ from __future__ import annotations
 
 from typing import Final
 
-# The merge of ECS-S5-42-FIXS into ec-integration.
-ECS_S2_01_RP21_QUALIFICATION_HEAD: Final[str] = "4aa203fd8b01706ac9ca4514873dcefd3f76987b"
+# The certification Dockerfile repair on top of the merge of ECS-S5-42-FIXS into ec-integration.
+ECS_S2_01_RP21_QUALIFICATION_HEAD: Final[str] = "af2952782b308222b5a9986695c5335666c2b981"
 
 ECS_S2_01_RP21_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
     (
@@ -108,9 +109,10 @@ ECS_S2_01_RP21_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
         "applications/local_workspace_application/docker/Dockerfile.linux-certification",
         (
             "f6ab7100b2: the certification image installs libgl1 and libglib2.0-0 with the application dependencies. "
-            "No image was built."
+            "af2952782b: it copies and lists as workspace members all six agents the application depends on, not "
+            "three. No image was built."
         ),
-        "tests/unit/applications/test_application_dependency_model.py",
+        "tests/unit/applications/local_workspace_application/test_lkw_linux_container_certification.py",
     ),
     (
         "applications/local_workspace_application/host/background_worker_constructor.py",

@@ -839,7 +839,8 @@ Counts: total 446 to 474; FIXED 149 to 171; OPEN_EC 31 to 37; DISPOSITIONED 155 
 ## ECS-S5-42-RP21 (2027-01-01)
 
 Implementer update with re-pin RP21: not an independent verification and not an acceptance. `INPUT_REVISION` moved from
-`a2c7430584` to `4aa203fd8b01706ac9ca4514873dcefd3f76987b`. No builder rule changed.
+`a2c7430584` to `af2952782b308222b5a9986695c5335666c2b981`
+(`4aa203fd8b` plus the certification Dockerfile repair). No builder rule changed.
 
 | Rows | Old state | New state | Basis |
 | --- | --- | --- | --- |
@@ -850,7 +851,7 @@ Implementer update with re-pin RP21: not an independent verification and not an 
 | RMQ-EMPTY-POLL-SPIN, PGC-DEAD-PEER-BOUND, FIXQ-COVERAGE-BINDING-LKW | - | FIXED (new) | The closed parts, from FIXS. |
 | R-J-REUSE-JOINT | - | OPEN_EC (new) | The joint-revision run of the five cited tests (ECS-S6-01). |
 | RMQ-AUTO-ACK-LOSS | - | OPEN_EC (new) | RabbitMQ reconnect record and the code. No shipped application starts this worker. Needs a repair or an Operator decision. |
-| LKW-CERT-WORKSPACE-MEMBERS | - | OPEN_EC (new) | Noted in FIXR_RECORD and confirmed by reading the Dockerfile and the application pyproject; the image was not built. |
+| LKW-CERT-WORKSPACE-MEMBERS | - | FIXED (new) | Noted in FIXR_RECORD; repaired in this re-pin by `af2952782b` with a test that failed first. The image was not built: the in-image `uv sync --frozen` is unverified. |
 
 Also: the notes of RMQ-RECONNECT, PGC-CONNECTION-PER-OPERATION and PGS-TENANT-SCHEMA now cite physical run part 2 at
 `878edcfddc`; `ECS-S2-01/REPIN_21.md` is listed in `read_no_row`. No row became an accepted limitation.
@@ -859,4 +860,4 @@ Not changed and left for an independent review: rows of the DSX group that are E
 1 to 3 record physical runs, but which of those blockers they settle was not judged here. The one-hour WL-7 soak was
 not run.
 
-Counts: total 474 to 480; FIXED 171 to 180; OPEN_EC 37 to 34; DISPOSITIONED 155 and EXACT_BLOCKED 111 unchanged.
+Counts: total 474 to 480; FIXED 171 to 181; OPEN_EC 37 to 33; DISPOSITIONED 155 and EXACT_BLOCKED 111 unchanged.
