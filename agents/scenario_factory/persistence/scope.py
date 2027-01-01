@@ -31,6 +31,9 @@ RUN_REPORT_KIND = "run-report"
 VALUE_REPORT_KIND = "value-report"
 ACTION_OUTCOME_KIND = "action-outcome"
 SPECIFICATION_VALIDATION_KIND = "specification-validation"
+PROCESSING_RECORD_KIND = "data-processing"
+DATA_HOLDING_KIND = "data-holding"
+DELETION_PROOF_KIND = "data-deletion-proof"
 RESERVED_KINDS = frozenset(
     {
         LIFECYCLE_KIND,
@@ -53,6 +56,9 @@ RESERVED_KINDS = frozenset(
         VALUE_REPORT_KIND,
         ACTION_OUTCOME_KIND,
         SPECIFICATION_VALIDATION_KIND,
+        PROCESSING_RECORD_KIND,
+        DATA_HOLDING_KIND,
+        DELETION_PROOF_KIND,
     }
 )
 
