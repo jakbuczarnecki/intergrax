@@ -1,15 +1,31 @@
 // No screen shows a code of the contract to a person: the words of the shared tables stand there instead. Text inside a
 // <code> element, a technical disclosure and the authority
 // badge of a button is a technical detail that is meant to show.
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import openapi from "../../../openapi.json";
 import { missionCodes, say } from "./cockpit/words";
-import { EFFECT, REUSE } from "./shared/designWords";
 import { open, problem, ref, scenarioHost, serve, type Handlers } from "./shared/testing/host";
 import { contractCodes, words } from "./shared/words";
 
-const CODES = [...new Set([
-  ...contractCodes(), ...missionCodes(), ...Object.keys(REUSE), ...EFFECT.map(([code]) => code)])];
+/** Every code in capitals that the service may send: read from its contract, so a new code without words fails here. */
+function codesIn(node: unknown, found = new Set<string>()): Set<string> {
+  if (Array.isArray(node)) {
+    node.forEach((item) => codesIn(item, found));
+  } else if (typeof node === "object" && node !== null) {
+    const { enum: several, const: one } = node as { enum?: unknown; const?: unknown };
+    for (const value of [...(Array.isArray(several) ? several : []), one]) {
+      if (typeof value === "string" && /^[A-Z][A-Z0-9_]+$/.test(value)) {
+        found.add(value);
+      }
+    }
+    Object.values(node).forEach((item) => codesIn(item, found));
+  }
+  return found;
+}
+
+const SENT = codesIn(openapi);
+const CODES = [...new Set([...SENT, ...contractCodes(), ...missionCodes()])];
 
 const tokens = (text: string) => text.split(/[^A-Za-z0-9_-]+/);
 
@@ -101,6 +117,8 @@ const approval: Handlers = {
       change("goal", "rule:BR-001", { rule_id: "BR-001", statement: "Old" }, { rule_id: "BR-001", statement: "New" }),
       change("agent", "matcher", { lifecycle_state: "experimental" }, { lifecycle_state: "candidate" }),
       change("resolution", "BR-001", { resolution: "NEW_REQUIRED" }, { resolution: "REUSE_AS_IS" }),
+      change("specification", "input:IN-1", { data_classification: "INTERNAL" }, { data_classification: "RESTRICTED" }),
+      change("specification", "integration:erp", { direction: "INBOUND" }, { direction: "BIDIRECTIONAL" }),
       change("tool", "erp.write", { side_effect: "READ" }, { side_effect: "WRITE" }),
       change("blueprint", "authority_level", "L0", "L1"),
     ],
@@ -148,6 +166,52 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** A run whose cases were decided by nobody, and that a policy stopped. */
+function tested(): Handlers {
+  const run = {
+    run_id: "run-1",
+    code_verdict: "FAILED",
+    blocked_reason: "POLICY",
+    result_label: null,
+    test_plan_ref: ref("test-plan", 1, "5"),
+    observations: [
+      { case_id: "T1", status: "COMPLETED", failure: null, finding: "DOMAIN_JOB_NOT_IMPLEMENTED", evidence_refs: [] },
+      { case_id: "T2", status: "BLOCKED", failure: null, finding: "RUN_BUDGET_EXHAUSTED", evidence_refs: [] },
+    ],
+  };
+  const plan = {
+    ...problem,
+    test_cases: [
+      { test_id: "T1", kind: "POSITIVE", description: "A normal invoice", expected_outcome: "Routed" },
+      { test_id: "T2", kind: "SECURITY", description: "A changed account", expected_outcome: "Sent to a person" },
+    ],
+  };
+  const host = scenarioHost([...held, "test-plan"], lifecycle);
+  return {
+    ...host,
+    list_artifacts: () => ({
+      scenario_id: "inv",
+      artifacts: [...held, "test-plan", "engineering-job"].map((kind) => ({
+        kind,
+        artifact_id: kind === "engineering-job" ? "sfx:inv:engineering-job:job-1" : `sfx:inv:${kind}`,
+        latest_version: 1,
+      })),
+      next_after_artifact_id: null,
+    }),
+    read_version: (body) =>
+      String(body["artifact_id"]).endsWith("test-plan") ? plan : host["read_version"]?.(body),
+    list_sandbox_runs: () => ({ scenario_id: "inv", runs: [], unfinished: [], next_after_id: null }),
+    run_sandbox: () => run,
+  };
+}
+
+describe("the codes of the contract", () => {
+  it("have words, every one of them", () => {
+    expect(SENT.size).toBeGreaterThan(200);
+    expect([...SENT].filter((code) => !contractCodes().includes(code))).toEqual([]);
+  });
+});
+
 describe("the main screens", () => {
   it("know the codes they look for", () => {
     for (const code of ["SPECIFIED", "ANSWERED", "FIXTURE_ADAPTER", "STUDIO", "STOP-OK", "PASS"]) {
@@ -182,6 +246,16 @@ describe("the main screens", () => {
     open("/approvals/inv/v/1");
 
     await screen.findAllByText(/reused as it is/);
+    expect(shownCodes()).toEqual([]);
+  });
+
+  it("the result of a stopped run shows its reasons without raw codes", async () => {
+    serve(tested());
+    open("/scenarios/inv/test");
+
+    fireEvent.click(await screen.findByRole("button", { name: /^Run sandbox tests/ }));
+    await screen.findByText(/The business step is not built yet/);
+    expect(screen.getByText(/The run was blocked: a policy/)).toBeTruthy();
     expect(shownCodes()).toEqual([]);
   });
 

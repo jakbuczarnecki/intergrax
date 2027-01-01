@@ -1,5 +1,5 @@
 import type { Schemas } from "./api";
-import { REUSE } from "./designWords";
+import { EFFECT, REUSE } from "./designWords";
 import type { Principal, ScenarioSummary } from "./types";
 
 // Business words for server codes. The code stays visible in a technical detail; no status is derived here. Every code has
@@ -97,6 +97,13 @@ const ANSWER_KIND: Record<string, string> = {
   INFERRED_UNCONFIRMED: "inferred statement not confirmed",
 };
 
+/** Which way data goes between the scenario and a connected system. */
+const DIRECTION = {
+  INBOUND: "only reads from it",
+  OUTBOUND: "only writes to it",
+  BIDIRECTIONAL: "reads from it and writes to it",
+};
+
 export const answerKindWords = (kind: string) => ANSWER_KIND[kind] ?? kind;
 
 /** How far the life of an agent of the design has come. */
@@ -132,6 +139,10 @@ export const reasonWords = (reason: string) => (Object.hasOwn(REASON, reason) ? 
 const WORDS: Record<string, string> = {
   ...STATE,
   ...REUSE,
+  ...Object.fromEntries(EFFECT),
+  ...SOURCE_KIND,
+  ...DIRECTION,
+  ...ANSWER_KIND,
   ...AGENT_STAGE,
   ...MODE,
   ...INTEGRATION_KIND,
@@ -206,6 +217,101 @@ const WORDS: Record<string, string> = {
   CLI: "the command line",
   MCP: "an assistant (MCP)",
   IDE: "the code editor (IDE)",
+  PUBLIC: "Public",
+  INTERNAL: "Internal",
+  CONFIDENTIAL: "Confidential",
+  RESTRICTED: "Restricted",
+  SYNTHETIC_LAB: "Invented data for tests",
+  DISCOVERY_ONLY: "Only to understand the problem",
+  FIXTURE_ONLY: "Only as test data",
+  READ_ONLY_SNAPSHOT: "As a read-only copy",
+  PENDING: "Waiting",
+  SCAN_PASS: "Scan passed",
+  SCAN_FAIL: "Scan failed",
+  QUARANTINED: "Held in quarantine, not used",
+  VALID: "Valid",
+  INVALID: "Not valid",
+  NOT_RECORDED: "Not recorded",
+  PROPOSED: "Proposed",
+  INVALID_REPLY: "The reply could not be used",
+  START: "Start",
+  ANSWER: "Answer",
+  DESCRIBE: "Describe",
+  DISCOVER: "Discover",
+  UNDERSTAND: "Understand",
+  DESIGN: "Design",
+  CONFIGURE: "Configure",
+  APPROVE: "Approve",
+  BUILD: "Build",
+  TEST: "Test",
+  RUN: "Run",
+  PRESENT: "Present",
+  IMPROVE: "Improve",
+  ACCEPTED_FOR_IMPLEMENTATION: "Accepted to be built",
+  IMPLEMENTATION_INITIALIZED: "Work on the code has started",
+  EXECUTABLE: "Can be run",
+  VERIFIED: "Checked",
+  BUSINESS_RULE: "Rule",
+  DECISION_POINT: "Decision",
+  OUTPUT: "Output",
+  INPUT: "Input",
+  INTEGRATION: "Connected system",
+  RESPONSE_TIME: "Response time target",
+  VOLUME: "Expected volume",
+  ACTOR: "Person or system",
+  REUSE: "Reused platform part",
+  NEEDS_NEW_ENGINEERING: "Needs new code",
+  NOT_BOUND_YET: "Nothing carries it out yet",
+  NOT_RECORDED_BY_DESIGN: "The design does not record it",
+  DECIDED_WITHOUT_PERSON: "Decided without a person",
+  SENT_TO_PERSON: "Sent to a person",
+  REFUSED: "Refused",
+  POLICY: "a policy",
+  ENVIRONMENT: "the environment of the run",
+  DOMAIN_JOB_NOT_IMPLEMENTED: "The business step is not built yet, so nothing was decided",
+  RUN_BUDGET_EXHAUSTED: "The limit of the run was used up before this case ended",
+  SCAFFOLD_NOT_A_POC: "A scaffold, not a working proof of concept",
+  IN_PROGRESS: "In progress",
+  ORACLE_COMPARISON: "Compared with the expected answer",
+  CASE_EXECUTION: "How the case ran",
+  RUN_OBSERVATION: "What was seen during the run",
+  RUN_BLOCK: "The run was blocked",
+  EVIDENCE: "Recorded evidence",
+  LAB: "Sandbox (LAB) with invented data",
+  PRODUCTION: "Production",
+  DENY_ALL: "No outbound network access",
+  ALLOWLIST: "Only the listed addresses",
+  NOT_QUALIFIED: "Not qualified for production",
+  QUALIFIED_ELSEWHERE: "Qualified for production elsewhere",
+  REFERENCE: "Reference scenario",
+  SYNTHETIC: "Invented data",
+  SEALED: "Sealed test set",
+  SANITIZED: "Data with personal details removed",
+  CLIENT: "Customer data",
+  L3: "Level 3: acting in production",
+  ACTIVE: "Active",
+  PAUSED: "Paused",
+  STOPPED: "Stopped for good",
+  BOUND_REACHED: "Ended at a limit",
+  ESCALATED: "Waiting for a person",
+  ACCEPTANCE_MET: "All success checks met",
+  REVOKED: "Withdrawn",
+  EXPIRED: "Expired",
+  DEADLINE_PASSED: "Past the mission deadline",
+  OPEN: "Not settled yet",
+  SETTLED: "Settled",
+  UNMEASURED: "Not measured",
+  HIGHER_IS_BETTER: "Higher is better",
+  LOWER_IS_BETTER: "Lower is better",
+  CW_WRITE: "Write to the shared workspace",
+  SANDBOX_RUN: "Sandbox run",
+  SEF_JOB_SANDBOX: "Engineering job in the sandbox",
+  FIRST_CHAMPION: "The mission has its first champion",
+  CHAMPION_REPLACED: "The champion was replaced",
+  CHAMPION_KEPT: "The champion stays",
+  NO_CHAMPION: "No candidate may be the champion",
+  ELIGIBLE: "May be the champion",
+  DISQUALIFIED: "Ruled out",
   listed: "Listed",
   deprecated: "Deprecated",
   retired: "Retired",
@@ -219,9 +325,7 @@ const WORDS: Record<string, string> = {
 };
 
 /** Every code of the contract that has words here: none of them belongs in the text a person reads. */
-export const contractCodes = (): string[] => [
-  ...new Set([...Object.keys(WORDS), ...Object.keys(ANSWER_KIND), ...Object.keys(SOURCE_KIND), ...Object.keys(CHOICE)]),
-];
+export const contractCodes = (): string[] => Object.keys(WORDS);
 
 export function words(code: string): string {
   return (Object.hasOwn(WORDS, code) ? WORDS[code] : undefined) ?? code;
@@ -261,9 +365,7 @@ const KIND: Record<string, string> = {
 };
 
 const CHOICE: Record<string, string> = {
-  INBOUND: "only reads from it",
-  OUTBOUND: "only writes to it",
-  BIDIRECTIONAL: "reads from it and writes to it",
+  ...DIRECTION,
   HUMAN: `a ${ACTOR.HUMAN}`,
   SYSTEM: `a ${ACTOR.SYSTEM}`,
   AGENT: `a ${ACTOR.AGENT}`,

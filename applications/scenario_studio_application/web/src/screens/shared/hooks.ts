@@ -103,7 +103,14 @@ export function useLatest<T>(load: (() => Promise<T>) | undefined): Loaded<T> {
     let current = true;
     load().then(
       (data) => current && setState({ data, key: load }),
-      (error: unknown) => current && setState((old) => ({ ...old, error: asSfxError(error), key: load })),
+      (error: unknown) => {
+        if (!current) {
+          return;
+        }
+        const failure = asSfxError(error);
+        // A refusal ends the earlier answer for good: it must not come back while the next read runs.
+        setState((old) => ({ ...(isPassing(failure) ? old : {}), error: failure, key: load }));
+      },
     );
     return () => {
       current = false;
@@ -116,7 +123,7 @@ export function useLatest<T>(load: (() => Promise<T>) | undefined): Loaded<T> {
     data: state.data,
     error: state.key === load ? state.error : undefined,
     loading: !read,
-    kept: state.error && !isPassing(state.error) ? undefined : state.data,
+    kept: state.data,
     stale: state.error !== undefined,
     reload,
   };

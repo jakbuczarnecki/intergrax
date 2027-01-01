@@ -5,9 +5,9 @@ import { SignInAgain } from "../../auth/SignInAgain";
 import { click, installDom, NEVER, refuse, renderSignedIn, type } from "../testHarness";
 import { Button } from "../../components/Button";
 import { TextField } from "../../components/TextField";
-import { useLoad, useScope } from "./hooks";
+import { useLatest, useLoad, useScope } from "./hooks";
 import { Load } from "./parts";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 installDom();
 
@@ -77,6 +77,42 @@ describe("a second read that fails", () => {
     host.answer = () => refuse("sfx.test.forbidden", "You may not see this.", 403);
     click("Read");
     await screen.findByText(/You may not see this/);
+    expect(screen.queryByLabelText("Note")).toBeNull();
+  });
+});
+
+function Latest() {
+  const { client } = useScope("REF-1");
+  const load = useCallback(() => client.call("list_scenarios", { workspace_id: "ws-1" } as never), [client]);
+  const state = useLatest(load);
+  return (
+    <>
+      <Button onClick={state.reload}>Read</Button>
+      <Load retry={false} state={state} label="the notes">
+        {() => <Note />}
+      </Load>
+    </>
+  );
+}
+
+describe("a second read of what stays while it is read again", () => {
+  it("keeps the content while the service is down and drops it for good after a refusal", async () => {
+    const host: { answer: Answer } = { answer: () => ({}) };
+    renderSignedIn(<Latest />, { list_scenarios: () => host.answer() });
+    await screen.findByLabelText("Note");
+
+    host.answer = () => refuse("sfx.test.down", "The service is down.", 503);
+    click("Read");
+    await screen.findByText(/is not current. Reading it again failed/);
+    expect(screen.getByLabelText("Note")).toBeTruthy();
+
+    host.answer = () => refuse("sfx.test.forbidden", "You may not read this.", 403);
+    click("Try again");
+    await waitFor(() => expect(screen.queryByLabelText("Note")).toBeNull());
+
+    host.answer = () => refuse("sfx.test.down", "The service is down again.", 503);
+    click("Read");
+    await screen.findByText(/The service is down again/);
     expect(screen.queryByLabelText("Note")).toBeNull();
   });
 });

@@ -11,7 +11,8 @@ import { approvalPath } from "./paths";
 import { isOpen, readReviewed, type Reviewed } from "./reads";
 
 export function Approve() {
-  const { door, data, error, scenarioId, loading, reload } = useScenario();
+  const scenario = useScenario();
+  const { door, scenarioId } = scenario;
   const { version: linked } = useParams();
   if (!door.workspace) {
     return <NeedsWorkspace />;
@@ -19,7 +20,7 @@ export function Approve() {
   return (
     <section aria-label="Approve">
       <h1>Approve</h1>
-      <Load retry={false} state={{ data, error, loading, reload }} label="the design">
+      <Load retry={false} state={scenario} label="the design">
         {({ artifacts }) => {
           const design = artifacts.find((item) => item.kind === "blueprint");
           const version = Number(linked) || design?.latest_version;

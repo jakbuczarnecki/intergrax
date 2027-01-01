@@ -207,6 +207,7 @@ export function RuleChecks({ scope, runId }: { scope: Scope; runId: string }) {
 export function BusinessVerdict({ scope, runId, verdict }: { scope: Scope; runId: string; verdict: Verdict }) {
   const { scenarioId } = scope;
   const criteria = useLoad(`criteria ${scope.workspace} ${scenarioId} ${runId}`, () => criteriaOfRun(scope, runId));
+  const named = criteria.data ?? criteria.kept;
   const counts = new Map<string, number>();
   for (const item of verdict.criteria) {
     counts.set(item.result, (counts.get(item.result) ?? 0) + 1);
@@ -248,7 +249,7 @@ export function BusinessVerdict({ scope, runId, verdict }: { scope: Scope; runId
             header: SUCCESS_CHECK,
             cell: (row) => (
               <>
-                {criteria.data ? (criteria.data.get(row.criterion_id) ?? "Not named in the summary")
+                {named ? (named.get(row.criterion_id) ?? "Not named in the summary")
                   : "Words not shown"}{" "}
                 <code>({row.criterion_id})</code>
               </>
