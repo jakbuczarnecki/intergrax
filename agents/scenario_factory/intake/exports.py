@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Literal
 
+from intergrax.integrations.contracts.document_parser import DocumentParser
+
 from .dataset import ColumnTotal, DataSet, DataTable, DecimalSeparator, decimal_of
 from .errors import ExportRefused, IntakeRefusalCode
 from .manifest import SourceIntakeManifest
@@ -70,7 +72,9 @@ def _totals_refusal(what: str, place: str) -> ExportRefused:
     )
 
 
-def _read(source: ExportSource, digest: str, limits: ExportLimits) -> tuple[DataTable, ...]:
+def _read(
+    source: ExportSource, digest: str, limits: ExportLimits, pdf_parser: DocumentParser | None
+) -> tuple[DataTable, ...]:
     content, source_id = source.upload.content, source.upload.source_id
     if source.format == "CSV":
         table = read_csv(
@@ -84,7 +88,10 @@ def _read(source: ExportSource, digest: str, limits: ExportLimits) -> tuple[Data
         )
         return (table,)
     if source.format == "PDF":
-        return (read_pdf(content, table=source.label, source_id=source_id, digest=digest, limits=limits),)
+        table = read_pdf(
+            content, table=source.label, source_id=source_id, digest=digest, limits=limits, parser=pdf_parser
+        )
+        return (table,)
     reader = read_xlsx if source.format == "XLSX" else read_invoice
     return reader(content, table=source.label, source_id=source_id, digest=digest, limits=limits)
 
@@ -171,8 +178,12 @@ def import_exports(
     sources: Sequence[ExportSource],
     controls: ExportControls | None = None,
     limits: ExportLimits | None = None,
+    pdf_parser: DocumentParser | None = None,
 ) -> ExportImport:
-    """Screen every file through ``intake`` and read the released ones into one data set."""
+    """Screen every file through ``intake`` and read the released ones into one data set.
+
+    ``pdf_parser`` is a document parser of the platform; without one a PDF is refused.
+    """
     limits = limits or ExportLimits()
     controls = controls or ExportControls()
     outcome = intake.intake(authorized=authorized, requested=requested, uploads=[source.upload for source in sources])
@@ -187,7 +198,7 @@ def import_exports(
             )
     tables: dict[str, DataTable] = {}
     for source, record in zip(sources, outcome.manifest.sources, strict=True):
-        for table in _read(source, record.content_digest, limits):
+        for table in _read(source, record.content_digest, limits, pdf_parser):
             _merge(tables, table, limits)
     totals = [
         total for name, table in tables.items() for total in _column_totals(table, controls.currency_columns.get(name))

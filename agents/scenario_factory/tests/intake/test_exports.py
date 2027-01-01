@@ -4,10 +4,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
+from intergrax.integrations.contracts.base import IntegrationDependencyError
+from intergrax.integrations.contracts.document_parser import ParsedDocumentFragment
 
 from agents.scenario_factory.intake import (
     ControlTotal,
@@ -179,6 +183,67 @@ def test_truncated_and_scanned_pdf_are_refused() -> None:
     _refusal(IntakeRefusalCode.EXPORT_MALFORMED, source(pdf(("line",))[:60], "PDF"))
     refused = _refusal(IntakeRefusalCode.EXPORT_UNSUPPORTED, source(pdf(("text",), ()), "PDF"))
     assert "page 2" in refused.place
+
+
+class _ParserDouble:
+    """Answers with the given pages or error and remembers where the file was."""
+
+    def __init__(self, answer: Sequence[ParsedDocumentFragment] | Exception, available: bool = True) -> None:
+        self.answer, self.available = answer, available
+        self.seen: list[Path] = []
+
+    def parser_id(self) -> str:
+        return "double"
+
+    def is_available(self) -> bool:
+        return self.available
+
+    def parse_file(self, source: str) -> Sequence[ParsedDocumentFragment]:
+        assert Path(source).read_bytes().startswith(b"%PDF")
+        self.seen.append(Path(source))
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return self.answer
+
+
+def _page(number: int, total: int) -> ParsedDocumentFragment:
+    return ParsedDocumentFragment(text="line", metadata={"page": number, "total_pages": total})
+
+
+def _no_module() -> RuntimeError:
+    error = RuntimeError("optional group is not installed")
+    error.__cause__ = ModuleNotFoundError("langchain_community")
+    return error
+
+
+@pytest.mark.parametrize(
+    "parser",
+    [
+        None,
+        _ParserDouble([], available=False),
+        _ParserDouble(IntegrationDependencyError("PyMuPDF is missing", integration_name="pymupdf")),
+        _ParserDouble(_no_module()),
+    ],
+)
+def test_a_host_without_a_pdf_parser_says_so(parser: _ParserDouble | None) -> None:
+    _refusal(IntakeRefusalCode.PARSER_UNAVAILABLE, source(pdf(("line",)), "PDF"), pdf_parser=parser)
+
+
+@pytest.mark.parametrize("pages", [[], [_page(0, 2)], [_page(0, 2), _page(0, 2)], [_page(1, 2), _page(0, 2)]])
+def test_a_page_the_parser_left_out_is_not_passed_over(pages: list[ParsedDocumentFragment]) -> None:
+    _refusal(IntakeRefusalCode.EXPORT_MALFORMED, source(pdf(("a",), ("b",)), "PDF"), pdf_parser=_ParserDouble(pages))
+
+
+@pytest.mark.parametrize("answer", [[_page(0, 1)], RuntimeError("broken"), OSError("unreadable")])
+def test_no_copy_of_the_pdf_stays_on_the_disk(answer: Sequence[ParsedDocumentFragment] | Exception) -> None:
+    parser = _ParserDouble(answer)
+    sent = source(pdf(("line",)), "PDF")
+    if isinstance(answer, Exception):
+        refused = _refusal(IntakeRefusalCode.EXPORT_MALFORMED, sent, pdf_parser=parser)
+        assert str(parser.seen[0]) not in str(refused)
+    else:
+        run(sent, pdf_parser=parser)
+    assert [path.parent.exists() for path in parser.seen] == [False]
 
 
 @pytest.mark.parametrize(

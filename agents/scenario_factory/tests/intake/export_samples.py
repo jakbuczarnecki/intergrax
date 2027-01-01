@@ -9,6 +9,8 @@ import zipfile
 from datetime import datetime
 
 import openpyxl
+from intergrax.integrations.contracts.document_parser import DocumentParser
+from intergrax.integrations.providers.document_parser.pymupdf.bundle import create_pymupdf_document_parser
 
 from agents.scenario_factory.intake import (
     ExportControls,
@@ -29,6 +31,9 @@ ORDERS_CSV = (
     b"A-3;=HYPERLINK(1);2027-03-09;-0,30\n"
 )
 
+#: The real parser of the platform (declared extra ``parsing-pdf``).
+PDF_PARSER: DocumentParser = create_pymupdf_document_parser()
+
 _KIND = {"CSV": "CSV", "XLSX": "OTHER", "PDF": "PDF", "INVOICE_XML": "TEXT"}
 
 
@@ -44,9 +49,18 @@ def run(
     controls: ExportControls | None = None,
     limits: ExportLimits | None = None,
     scope: IntakeScope = SCOPE,
+    pdf_parser: DocumentParser | None = PDF_PARSER,
 ) -> ExportImport:
     service = SourceIntakeService(content_store=content_store(), scanner=MarkerScannerDouble())
-    return import_exports(service, authorized=scope, requested=scope, sources=sources, controls=controls, limits=limits)
+    return import_exports(
+        service,
+        authorized=scope,
+        requested=scope,
+        sources=sources,
+        controls=controls,
+        limits=limits,
+        pdf_parser=pdf_parser,
+    )
 
 
 def xlsx(*rows: tuple[object, ...], sheet: str = "Sheet1") -> bytes:
