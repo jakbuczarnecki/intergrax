@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-import logging
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Final
@@ -22,11 +21,14 @@ from intergrax.llm_adapters.registry.registration_contract import LLMAdapterDepe
 from intergrax.llm_adapters.registry.secrets import api_key_env_for_provider
 
 from ..contracts.intent import ModelFailure
+from ..intake.masking import masked_logger
 from .contracts import ModelConnection
 from .errors import ModelConfigurationError
 from .rules import SECRET_PREFIX
 
-_LOGGER = logging.getLogger(__name__)
+#: The whole text of a connection test; it never carries data of a scenario.
+_TEST_QUESTION: Final = "Reply with the word OK."
+_LOGGER = masked_logger(__name__)
 
 #: What the person does about each cause.
 ADVICE: Final[dict[ModelFailure, str]] = {
@@ -142,7 +144,7 @@ def test_connection(
     """One fixed short question, no data of any scenario; no retry and no replacement."""
     try:
         adapter = build_adapter(connection.model_copy(update={"max_retries": 0}), model, keys, factory)
-        adapter.generate_messages([ChatMessage(role="user", content="Reply with the word OK.")], max_tokens=16)
+        adapter.generate_messages([ChatMessage(role="user", content=_TEST_QUESTION)], max_tokens=16)
     except Exception as error:  # every provider failure becomes a named cause
         cause = failure_of(error)
         _LOGGER.warning(

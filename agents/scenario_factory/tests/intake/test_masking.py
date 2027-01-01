@@ -215,6 +215,10 @@ def _calls(name: str) -> list[str]:
 
 
 def test_there_is_one_model_boundary_and_one_way_to_a_logger() -> None:
-    assert _calls("generate_messages") == ["discovery/assumptions.py"]
+    # The connection test of a model asks one fixed question and is given no data to mask.
+    assert _calls("generate_messages") == ["discovery/assumptions.py", "model_configuration/platform.py"]
+    connection_test = (_ROOT / "model_configuration/platform.py").read_text(encoding="utf-8")
+    assert connection_test.count("ChatMessage(") == 1
+    assert 'ChatMessage(role="user", content=_TEST_QUESTION)' in connection_test
     # The command line only sets up the platform log; it writes no record through it.
     assert _calls("getLogger") == ["cli/main.py", "intake/masking.py"]
