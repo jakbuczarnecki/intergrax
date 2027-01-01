@@ -27,6 +27,7 @@ from ..contracts import (
     ScenarioQualificationRecord,
 )
 from ..persistence import SfxArtifactStore, SfxPersistenceError, SfxScope, version_id
+from ..proof_level import require_proven_bytes
 from .assembler import require_current
 from .errors import DossierError
 
@@ -38,6 +39,9 @@ class DossierExport:
     dossier: ScenarioAdmissionDossier
     approval: ScenarioApprovalRef
     content: bytes
+
+    def __post_init__(self) -> None:
+        require_proven_bytes(self.dossier.SCHEMA_ID, self.content)
 
 
 class DossierExportService:

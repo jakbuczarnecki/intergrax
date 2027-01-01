@@ -49,7 +49,7 @@ class _Recording(SfxServiceLayer):
 
     def invoke(self, operation_id: str, content: bytes, context: SfxRequestContext) -> SfxResult:
         self.calls.append((operation_id, content, context))
-        return SfxResult(operation_id, "sfx.recorded.v1", "sha256:" + "0" * 64, {"recorded": True}, b"{}")
+        return SfxResult(operation_id, "sfx.delivery_view.v1", "sha256:" + "0" * 64, {"recorded": True}, b"{}")
 
 
 @pytest.mark.parametrize("operation_id", _OPERATIONS)

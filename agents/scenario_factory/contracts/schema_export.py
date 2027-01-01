@@ -39,6 +39,7 @@ from ..catalog.operations import (
     ScenarioCloneRequest,
 )
 from ..catalog.reuse import ScenarioCloneLineage
+from ..discovery.root_cause import RootCauseRecord
 from ..dossier.models import DossierRequest
 from ..dossier.operations import DossierExportRequest
 from ..evaluation.contracts import ScenarioEvaluationReport, ScenarioEvaluationVerdict
@@ -52,6 +53,8 @@ from ..mission.receipts import MissionRunReceipt
 from ..mission.step_job import MissionStepView
 from ..persistence.contracts import CandidateIteration, MissionRecord
 from ..resolution.inventory import SystemInventory
+from ..resolution.strategy import SolutionStrategyComparison, StrategyCriteria
+from ..resolution.strategy_decision import StrategyDecision
 from ..safety.recorded import SafetyReportRecord
 from ..services.lifecycle_read import LifecycleQuery, LifecycleStreamView
 from ..specification.domain_model import FamilyDomainModel
@@ -59,6 +62,7 @@ from ..specification.semantic_mapping import SemanticMapping
 from ..specification.validation_record import SpecificationValidationRecord
 from ..takeover.records import ScenarioTakeoverRecord
 from ..value.contracts import CommercialHandoff, HandoffRequest, ValueRequest
+from ..value.opportunity import OpportunityAssessment, OpportunityCriteria
 from . import CONTRACTS, SfxRecord
 
 SCHEMA_DIR: Final = Path(__file__).parent / "schemas"
@@ -97,6 +101,9 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     MissionRunReceipt,
     MissionStatusView,
     MissionStepView,
+    OpportunityAssessment,
+    OpportunityCriteria,
+    RootCauseRecord,
     SafetyReportRecord,
     SpecificationValidationRecord,
     SandboxRunRecord,
@@ -108,7 +115,10 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     ScenarioTakeoverRecord,
     SemanticMapping,
     SfxGrantRecord,
+    SolutionStrategyComparison,
     SourceIntakeManifest,
+    StrategyCriteria,
+    StrategyDecision,
     SystemInventory,
     ValueRequest,
 )

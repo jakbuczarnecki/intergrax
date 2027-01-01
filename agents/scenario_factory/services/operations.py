@@ -51,6 +51,7 @@ from ..persistence import (
 )
 from ..reporting import ReportingError
 from ..resolution.errors import ResolutionError
+from ..resolution.strategy_decision import require_strategy_decision
 from ..safety import GateRequest
 from ..specification.validator import SpecificationInvalidError
 from ..testplan import ScenarioPlanError, plan_scenario_tests
@@ -208,6 +209,8 @@ def _reviewed_blueprint(
 def _approve_blueprint(ports: SfxPorts, command: c.ApproveBlueprintCommand, context: SfxRequestContext) -> SfxResult:
     reviewed = _reviewed_blueprint(ports, command, context)
     progress, head = reviewed.progress, reviewed.head
+    scope = scope_of(context, command.workspace_id)
+    require_strategy_decision(bound(ports.records, "records"), ports.approvals, scope, command.scenario_id)
     approval = bound(ports.approvals, "approvals").approve(**reviewed.arguments)
     if head is not None:
         if head.to == "BLUEPRINTED":
