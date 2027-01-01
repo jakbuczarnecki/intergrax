@@ -123,3 +123,52 @@ Added after this record: `ENT_AUDIT_X_SHA_LADDER.md` holds a prose note for this
 All four role rows are added in the promotion-preparation commit. A TES or evidence publication row added earlier
 would make `iiac_baseline_promotion.py` reject the promoted AFS-W5-11 record (ladder pin mismatch).
 No acceptance, promotion or status change.
+
+## Closing section 2027-01-01: baseline promoted (AFS-W8-02-P471)
+
+The sections above state the position at their dates. Their "not met", "Open" and "Pending" statements are superseded
+where this section says so; their text is not changed.
+
+### Chain
+
+| Step | PR | Merge SHA | Result |
+| --- | --- | --- | --- |
+| Evidence publication | 2439 | `01b6ee2afcd041b950943c9cfc015b82d72c1028` | closed bundle and B5 tree at M3 |
+| Independent audit | 2441 | `76b49d93ee86d1cf6d1cd22b1234c8425606de3d` | PASS_SCOPED, findings F-W802-001..008 |
+| IIAC certification | 2442 | `bde58ff2b6fc46582bf96fd63115ca1d975a5c36` | PASS_SCOPED |
+| Unsigned delegated OD-ENT-01 record | 2443 | `91f923c5839281c304b7684b9318c7e289f4b993` | record only |
+| Delegation and OD-AF-121 | 2444 | `53da2b865c889f0f1cccb4634143a582522fc64c` | delegation transcribed from the Operator's chat reply |
+| Signature and promotion | 2445 | `b359163c98ac265ff2d67f051ec6359305cd5369` | accepted baseline `af686cd497310f2133eae49caac86428a2a77546` |
+
+The open points of the earlier section are settled as follows: the FREEZE wording by
+[OD-AF-119](../operator_decisions/OD-AF-119-W8-02-BUNDLE-INDEPENDENCE-AND-RESIDUALS-AF686CD4-2026-12-31.md) point 1,
+independence by its point 2, the delegation signature and the eighth identity path by
+[OD-AF-121](../operator_decisions/OD-AF-121-DELEGATION-SIGNATURE-AND-EIGHTH-PATH-AF686CD4-2027-01-01.md).
+
+### Acceptance criteria of AFS-W8-02
+
+Checked read-only at `b359163c98ac265ff2d67f051ec6359305cd5369` (no test run).
+
+| Criterion | Observed | State |
+| --- | --- | --- |
+| Bundle digests verify | `verify_b5_publication_tree` (strict, expected SHA = M3) on the published tree returned no errors; `verify_closed_evidence_bundle` on its `l3-cli-full` returned no errors. This covers the FULL-mode closed bundle; the FREEZE stage output has no manifest (OD-AF-119 point 1). | Shown met, scoped |
+| Baseline JSON changed only via allowlist | `git diff --name-only M3 b359163c98 -- . ':!docs'` returns only `tests/qualification/ent_audit_x/ENTERPRISE_AUDIT_BASELINE.json`; `executable_identity_violations(M3, b359163c98)` returns eight `docs/` paths (accepted by OD-AF-118 point 3 and OD-AF-121 point 2) and not the baseline JSON. PR 2445 states that only `accepted_baseline_sha` changed. | Shown met |
+
+Results of AFS-W8-02: the evidence bundle and the post-freeze ENT baseline are recorded. The OD-AF-16b row is
+`OD-AF-16b-EXEC` in the [decision register](../../ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md), appended by this change.
+The original OD-AF-16b row stays `OPEN` (its text is not changed; its section 16 handoff part belongs to AFS-W8-07).
+Whether the appended row satisfies "OD-AF-16b recorded" (N12) has not been checked independently:
+**IMPLEMENTED - PENDING VERIFICATION**.
+
+The `ACCEPTED_BASELINE_SHA` row of [`ARCH_FREEZE_SHA_LADDER.md`](../../ARCH_FREEZE_SHA_LADDER.md) now holds
+`af686cd497310f2133eae49caac86428a2a77546`.
+
+### Not determined and limits
+
+- Both verdicts are scoped (integrity and consistency): neither the auditor nor the certifier reran a test.
+- Audit findings F-W802-001..008 are open (001 to 006 `OPEN_SCOPED`, 007 and 008 informational); none is closed.
+- `test_ladder_pinned_b5_tree_verifies_strictly_on_every_platform` has not been run on the new TES row of the
+  ENT-AUDIT-X ladder.
+- Promotion-mode `verify_record` of the AFS-W5-11 record now fails on the B6 pin; no gate runs it (PR 2445).
+- Closure preflight gates A and B fail as before the promotion (PR 2445: identical output).
+- No FRZ row, counter or checklist cell changes, and no admission or CLOSED claim is made.
