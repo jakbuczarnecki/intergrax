@@ -21,7 +21,11 @@ from tests.unit.queueing.test_afs_w7_05_kafka_offset_commit import (
 pytestmark = pytest.mark.unit
 
 _HOST = "host-tenant"
-_COVERAGE = KafkaTenantCoverage(host_tenant_id=_HOST, tenant_ids=frozenset({_HOST, _TENANT}))
+_COVERAGE = KafkaTenantCoverage(
+    host_tenant_id=_HOST,
+    tenant_ids=frozenset({_HOST, _TENANT}),
+    foreign_tenant_task_names=frozenset({"ok", "boom"}),
+)
 
 
 def _run(harness: _Harness, coverage: KafkaTenantCoverage = _COVERAGE) -> None:
@@ -104,3 +108,29 @@ def test_refusal_entry_has_a_lifetime(configured: int | None, expected: int) -> 
 def test_refusal_lifetime_must_be_positive() -> None:
     with pytest.raises(ValueError):
         KafkaTenantCoverage(host_tenant_id=_HOST, tenant_ids=frozenset({_HOST}), refusal_ttl_seconds=0)
+
+
+@pytest.mark.parametrize("listed", [frozenset(), frozenset({"boom"})])
+def test_task_not_listed_for_a_covered_foreign_tenant_is_refused(listed: frozenset[str]) -> None:
+    harness = _Harness(_message())
+    harness.kv.data[(_TENANT, "task:t1:status")] = b"PENDING"
+    coverage = KafkaTenantCoverage(
+        host_tenant_id=_HOST, tenant_ids=frozenset({_HOST, _TENANT}), foreign_tenant_task_names=listed
+    )
+
+    _run(harness, coverage)
+
+    assert [key for key in harness.kv.data if key[0] == _TENANT] == [(_TENANT, "task:t1:status")]
+    assert harness.kv.data[(_TENANT, "task:t1:status")] == b"PENDING"
+    assert harness.calls == []
+    assert harness.consumer.committed == 1
+    [refusal] = [json.loads(v) for (t, k), v in harness.kv.data.items() if t == _HOST and "refused-record:" in k]
+    assert (refusal["tenant_id"], refusal["task_name"], refusal["reason"]) == (_TENANT, "ok", "tenant_not_covered")
+
+
+def test_coverage_without_a_list_runs_only_the_host_tenant() -> None:
+    coverage = KafkaTenantCoverage(host_tenant_id=_HOST, tenant_ids=frozenset({_HOST, _TENANT}))
+
+    assert coverage.admits(_HOST, "ok")
+    assert not coverage.admits(_TENANT, "ok")
+    assert not coverage.admits("other-tenant", "ok")

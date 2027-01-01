@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""A background job of a covered tenant other than the host's is refused by the host execution."""
+"""A covered tenant other than the host's gets only its retention sweep from the worker."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from intergrax.contracts.task_artifacts import ARTIFACT_RETENTION_SWEEP_TASK_NAM
 from intergrax.integrations.providers.message_bus.kafka.bundle import create_kafka_worker
 from intergrax.queueing.contracts.message_consumer import MessageConsumer
 from intergrax.queueing.providers.kafka.kafka_delivery import KafkaMessagePosition
+from intergrax.queueing.providers.tenant_coverage import TenantCoverage
 from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
 from intergrax.runtime.execution.identity_authority import mint_background_transport_identity
 from intergrax.runtime.observability.memory_causal_evidence_persistence import (
@@ -128,7 +129,52 @@ def _wiring(monkeypatch: pytest.MonkeyPatch, record: bytes):
     return wiring, kv, consumer
 
 
-def test_job_of_a_covered_foreign_tenant_fails_and_runs_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+def _refusals(kv: _DurableKV, host_tenant_id: str) -> list[dict[str, str]]:
+    return [
+        json.loads(value)
+        for (tenant, key), value in kv._data.items()
+        if tenant == host_tenant_id and "refused-record:" in key
+    ]
+
+
+def test_job_of_a_covered_foreign_tenant_fails_and_runs_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+    lkw_strict_host: str,  # noqa: F811
+) -> None:
+    tenant_id = LKW_BACKGROUND_PROOF_TENANT_ID
+    wiring, kv, consumer = _wiring(monkeypatch, _record(tenant_id))
+    assert tenant_id in wiring.retention_schedule._tenant_ids
+
+    kv.set(tenant_id, "task:t-foreign:status", b"PENDING")
+
+    with patch(
+        "intergrax.runtime.execution.host_task.TaskBoundAgenticDelegate.execute", new_callable=AsyncMock
+    ) as agent:
+        with pytest.raises(_Drained):
+            wiring.worker.start()
+
+    assert kv.get(tenant_id, "task:t-foreign:status") == b"PENDING"
+    assert kv.get(tenant_id, "task:t-foreign:result") is None
+    [refusal] = _refusals(kv, lkw_strict_host)
+    assert (refusal["tenant_id"], refusal["task_id"], refusal["reason"]) == (
+        tenant_id,
+        "t-foreign",
+        "tenant_not_covered",
+    )
+    assert consumer.committed
+    agent.assert_not_awaited()
+
+
+def test_host_execution_refuses_a_foreign_job_the_coverage_would_admit(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The second barrier: the coverage is widened on purpose."""
+    monkeypatch.setattr(
+        "local_workspace_application.host.background_worker_factory.worker_tenant_coverage",
+        lambda host_tenant_id, tenant_ids: TenantCoverage(
+            host_tenant_id=host_tenant_id,
+            tenant_ids=frozenset(tenant_ids),
+            foreign_tenant_task_names=frozenset({LKW_BACKGROUND_INGEST_TASK_NAME}),
+        ),
+    )
     tenant_id = LKW_BACKGROUND_PROOF_TENANT_ID
     wiring, kv, consumer = _wiring(monkeypatch, _record(tenant_id))
     assert tenant_id in wiring.retention_schedule._tenant_ids

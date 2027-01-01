@@ -63,7 +63,7 @@ class RabbitMQWorker(BrokerWorkerBase):
     - Poll transport via MessageConsumer
     - Delegate raw payload to BrokerWorkerBase.process_message()
     - Poll again after a transient transport error, with a bounded, growing pause
-    - With ``tenant_coverage``, drop a message of a tenant it does not cover
+    - With ``tenant_coverage``, drop a message the coverage does not admit
 
     Does NOT:
     - Implement execution logic
@@ -138,9 +138,9 @@ class RabbitMQWorker(BrokerWorkerBase):
             if envelope is None:
                 _LOGGER.error("RabbitMQ worker drops an unusable message")
                 return
-            if envelope.tenant_id not in coverage.tenant_ids:
+            if not coverage.admits(envelope.tenant_id, envelope.text("task_name")):
                 _LOGGER.error(
-                    "RabbitMQ worker refuses a record of a tenant it does not cover: tenant_id=%r task_id=%r",
+                    "RabbitMQ worker refuses a record it does not cover: tenant_id=%r task_id=%r",
                     envelope.tenant_id,
                     envelope.task_id,
                 )

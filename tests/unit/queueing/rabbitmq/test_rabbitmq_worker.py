@@ -176,7 +176,11 @@ def test_record_of_an_uncovered_tenant_leaves_its_task_row_and_the_worker_goes_o
     kv = _TtlKV()
     kv.data[("other-tenant", "task:t1:status")] = b"PENDING"
     consumer = _Script(_message(task_name=task_name, tenant_id="other-tenant"), _message("t2"))
-    coverage = TenantCoverage(host_tenant_id=_HOST, tenant_ids=frozenset({_HOST, _TENANT}))
+    coverage = TenantCoverage(
+        host_tenant_id=_HOST,
+        tenant_ids=frozenset({_HOST, _TENANT}),
+        foreign_tenant_task_names=frozenset({"ok"}),
+    )
 
     with caplog.at_level(logging.ERROR), pytest.raises(_Drained):
         _opened(harness, consumer, kv, tenant_coverage=coverage).start()
@@ -206,3 +210,21 @@ def test_with_a_coverage_an_unusable_message_is_dropped_without_a_row(payload: b
 
     assert harness.kv.data == {}
     assert harness.calls == []
+
+
+def test_task_not_listed_for_a_covered_foreign_tenant_is_refused() -> None:
+    from intergrax.queueing.providers.tenant_coverage import TenantCoverage
+
+    harness = _Harness()
+    kv = _TtlKV()
+    kv.data[(_TENANT, "task:t1:status")] = b"PENDING"
+    coverage = TenantCoverage(host_tenant_id=_HOST, tenant_ids=frozenset({_HOST, _TENANT}))
+
+    with pytest.raises(_Drained):
+        _opened(harness, _Script(_message()), kv, tenant_coverage=coverage).start()
+
+    assert [key for key in kv.data if key[0] == _TENANT] == [(_TENANT, "task:t1:status")]
+    assert kv.data[(_TENANT, "task:t1:status")] == b"PENDING"
+    assert harness.calls == []
+    [refusal] = [json.loads(v) for (t, k), v in kv.data.items() if t == _HOST and "refused-record:" in k]
+    assert (refusal["tenant_id"], refusal["reason"]) == (_TENANT, "tenant_not_covered")

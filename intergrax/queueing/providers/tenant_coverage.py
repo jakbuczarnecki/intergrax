@@ -19,17 +19,26 @@ class TenantCoverage:
     """
     The tenants one worker may write task rows for.
 
-    A record of any other tenant is refused; the refusal is recorded under ``host_tenant_id`` for
+    A record of ``host_tenant_id`` runs. A record of another tenant in ``tenant_ids`` runs only when
+    its task name is in ``foreign_tenant_task_names``; without such names only the host's records run.
+    A record of any other tenant or task is refused; the refusal is recorded under ``host_tenant_id`` for
     ``refusal_ttl_seconds`` (``None``: no lifetime). A key-value store without expiry keeps it.
     """
 
     host_tenant_id: str
     tenant_ids: frozenset[str]
     refusal_ttl_seconds: int | None = DEFAULT_REFUSAL_TTL_SECONDS
+    foreign_tenant_task_names: frozenset[str] = frozenset()
 
     def __post_init__(self) -> None:
         if self.refusal_ttl_seconds is not None and self.refusal_ttl_seconds < 1:
             raise ValueError("refusal_ttl_seconds must be at least 1 or None")
+
+    def admits(self, tenant_id: str, task_name: str) -> bool:
+        """True when the worker may run ``task_name`` and write task rows for ``tenant_id``."""
+        if tenant_id not in self.tenant_ids:
+            return False
+        return tenant_id == self.host_tenant_id or task_name in self.foreign_tenant_task_names
 
 
 def record_refused_record(

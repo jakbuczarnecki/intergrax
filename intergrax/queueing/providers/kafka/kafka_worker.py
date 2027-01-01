@@ -199,7 +199,7 @@ class KafkaWorker(BrokerWorkerBase):
             return
 
         coverage = self._tenant_coverage
-        if coverage is not None and envelope.tenant_id not in coverage.tenant_ids:
+        if coverage is not None and not coverage.admits(envelope.tenant_id, envelope.text("task_name")):
             self._refuse_uncovered_tenant(envelope, coverage)
             return
 
@@ -242,14 +242,14 @@ class KafkaWorker(BrokerWorkerBase):
 
     def _refuse_uncovered_tenant(self, envelope: KafkaEnvelope, coverage: KafkaTenantCoverage) -> None:
         """
-        Commit a record of a tenant this worker does not cover, without touching that tenant.
+        Commit a record this worker's coverage does not admit, without touching its tenant.
 
         A status row there would settle the tenant's own pending task. The refusal is logged and
         recorded under the host tenant. A failed write raises.
         """
         position = self._position()
         _LOGGER.error(
-            "Kafka worker refuses a record of a tenant it does not cover at %s: tenant_id=%r task_id=%r",
+            "Kafka worker refuses a record it does not cover at %s: tenant_id=%r task_id=%r",
             position,
             envelope.tenant_id,
             envelope.task_id,

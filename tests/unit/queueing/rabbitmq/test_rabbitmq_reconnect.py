@@ -42,6 +42,7 @@ class _Broker:
         self.publish_calls = 0
         self.declared: list[str] = []
         self.messages: list[bytes] = []
+        self.gets = 0
         self.fail_publish: Exception | None = None
         self.busy = 0
         self.overlapped = False
@@ -118,6 +119,7 @@ class _Channel:
     def basic_get(self, *, queue: str, auto_ack: bool) -> tuple[object, object, bytes | None]:
         broker = self._use()
         assert auto_ack
+        broker.gets += 1
         if not broker.messages:
             return None, None, None
         return object(), None, broker.messages.pop(0)
@@ -299,3 +301,91 @@ def test_closed_consumer_does_not_reopen(broker: _Broker) -> None:
     with pytest.raises(RuntimeError, match="consumer is closed"):
         consumer.poll(timeout_seconds=0)
     assert len(broker.connections) == 1
+
+
+class _Time:
+    """A clock that moves only when the consumer waits; ``on_wait`` runs in each wait."""
+
+    def __init__(self) -> None:
+        self.now = 100.0
+        self.waits: list[float] = []
+        self.on_wait = lambda: None
+
+    def clock(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.waits.append(seconds)
+        self.now += seconds
+        assert len(self.waits) < 100, "the poll does not end"
+        self.on_wait()
+
+
+def _timed_consumer(times: _Time) -> RabbitMQMessageConsumer:
+    return RabbitMQMessageConsumer(host="localhost", queue="q", clock=times.clock, sleep=times.sleep)
+
+
+def test_empty_poll_waits_the_timeout_and_keeps_reading(broker: _Broker) -> None:
+    times = _Time()
+
+    assert _timed_consumer(times).poll(timeout_seconds=1.0) is None
+
+    assert sum(times.waits) == pytest.approx(1.0)
+    assert max(times.waits) <= 0.1
+    # Each read does the connection's input and output, so heartbeats go on.
+    assert broker.gets == len(times.waits) + 1
+
+
+def test_zero_timeout_reads_once_without_waiting(broker: _Broker) -> None:
+    times = _Time()
+
+    assert _timed_consumer(times).poll(timeout_seconds=0) is None
+
+    assert (broker.gets, times.waits) == (1, [])
+
+
+def test_poll_returns_as_soon_as_a_message_arrives(broker: _Broker) -> None:
+    times = _Time()
+    consumer = _timed_consumer(times)
+
+    def arrive() -> None:
+        # The lock is free while the consumer waits.
+        assert consumer._lock.acquire(blocking=False)
+        consumer._lock.release()
+        if len(times.waits) == 3:
+            broker.messages.append(b"1")
+
+    times.on_wait = arrive
+
+    assert consumer.poll(timeout_seconds=60.0) == b"1"
+    assert len(times.waits) == 3
+
+
+def test_close_ends_a_waiting_poll(broker: _Broker) -> None:
+    times = _Time()
+    consumer = _timed_consumer(times)
+    times.on_wait = consumer.close
+
+    assert consumer.poll(timeout_seconds=60.0) is None
+
+    assert len(times.waits) == 1
+    with pytest.raises(RuntimeError, match="consumer is closed"):
+        consumer.poll(timeout_seconds=0)
+
+
+def test_close_wakes_the_default_wait(broker: _Broker, monkeypatch: pytest.MonkeyPatch) -> None:
+    # A long interval: only close() can end the wait before the join gives up.
+    monkeypatch.setattr(
+        "intergrax.queueing.providers.rabbitmq.rabbitmq_message_consumer._IDLE_READ_INTERVAL_SECONDS", 60.0
+    )
+    consumer = RabbitMQMessageConsumer(host="localhost", queue="q")
+    answers: list[bytes | None] = []
+    thread = threading.Thread(target=lambda: answers.append(consumer.poll(timeout_seconds=60.0)), daemon=True)
+    thread.start()
+    while broker.gets == 0 and thread.is_alive():
+        thread.join(0.001)
+
+    consumer.close()
+    thread.join(10)
+
+    assert answers == [None]
