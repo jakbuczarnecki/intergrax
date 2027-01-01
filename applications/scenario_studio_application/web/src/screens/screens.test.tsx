@@ -195,6 +195,50 @@ describe("SCR-03 interview", () => {
     next_question_text: "Who takes part?",
     open_questions: [],
     open_assumptions: assumptions,
+    model_assistance: { configured: false, provider: null, model: null },
+  });
+
+  it("names the language model of the interview, and says so when there is none", async () => {
+    serve(scenarioHost(["problem-statement", "discovery"], { ...draftState, read_interview: () => interview([]) }));
+    open("/scenarios/inv/discover");
+    expect(await screen.findByText(/^No language model is set up for this Studio/)).toBeTruthy();
+    cleanup();
+
+    const model_assistance = { configured: true, provider: "ollama", model: "llama3.1:8b" };
+    serve(
+      scenarioHost(["problem-statement", "discovery"], {
+        ...draftState,
+        read_interview: () => ({ ...interview([]), model_assistance }),
+      }),
+    );
+    open("/scenarios/inv/discover");
+    expect(await screen.findByText(/^The language model llama3\.1:8b \(ollama\) reads your answers/)).toBeTruthy();
+  });
+
+  it.each([
+    ["INVALID_REPLY", "gave a reply that could not be used"],
+    ["FAILED", "did not answer"],
+  ])("says that the answer was stored and the model gave nothing: %s", async (outcome, text) => {
+    const answered = {
+      turn_index: 1,
+      question_id: "q.actors",
+      question_text: "Who takes part?",
+      answer_text_untrusted: "Accountant",
+      answer_kind: "ANSWERED",
+      model_use: { provider: "ollama", model: "llama3.1:8b", outcome },
+    };
+    serve(
+      scenarioHost(["problem-statement", "discovery"], {
+        ...draftState,
+        read_interview: () => interview([]),
+        discovery_turn: () => ({ ...turn(null), discovery: { ...discovery, version: 3, turns: [answered] } }),
+      }),
+    );
+    open("/scenarios/inv/discover");
+    fireEvent.change(await screen.findByLabelText("Your answer"), { target: { value: "Accountant" } });
+    click("Store answer");
+    const note = `The answer was stored. The language model llama3.1:8b ${text}, so it proposed no assumption.`;
+    expect(await screen.findByText(note)).toBeTruthy();
   });
 
   it("shows the stored open question after a reload, and no empty control for assumptions", async () => {

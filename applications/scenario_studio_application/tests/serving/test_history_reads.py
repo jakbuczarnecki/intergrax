@@ -34,6 +34,7 @@ def test_an_evaluated_run_is_listed_with_the_references_a_person_needs(studio: s
     assert run["blueprint_version"] == 1
     assert run["job_id"] == studio.job_id()
     assert run["job_ids"] == [studio.job_id()]
+    assert run["isolation"] is None
     assert run["evidence_ref"].startswith(f"sfx-run:{support.SCENARIO}:")
     assert mission["mission_id"] == support.MISSION_ID
     assert all(item["mission_id"] == support.MISSION_ID for item in candidates)

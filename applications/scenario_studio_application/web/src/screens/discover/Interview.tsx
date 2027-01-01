@@ -15,6 +15,8 @@ import type { Discovery } from "../shared/types";
 import {
   Transcript,
   Assumption,
+  ModelAssistance,
+  storedAnswer,
   keyOf,
   asShown,
   differs,
@@ -97,7 +99,7 @@ export function Interview() {
           return "The interview started.";
         }
         if (answer !== null) {
-          return "The answer was stored.";
+          return storedAnswer(record.discovery);
         }
         return typed ? "The question was skipped. What you wrote was not stored; it is kept here." : "The question was skipped.";
       }),
@@ -160,6 +162,7 @@ export function Interview() {
             <progress max={10000} value={latest.completeness_bp} aria-label="Completeness" />
           </p>
         ) : null}
+        <ModelAssistance assistance={stored.model_assistance} />
         {!latest ? (
           <>
             <p>The interview asks only what the description does not say. It has not started.</p>

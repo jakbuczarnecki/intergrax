@@ -9541,6 +9541,33 @@
         "title": "RunInput",
         "type": "object"
       },
+      "RunIsolation": {
+        "additionalProperties": false,
+        "description": "The platform sandbox a run ran in, as its opened session attested it.",
+        "properties": {
+          "isolation_tier": {
+            "enum": [
+              "container",
+              "cloud"
+            ],
+            "title": "Isolation Tier",
+            "type": "string"
+          },
+          "provider_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Provider Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider_id",
+          "isolation_tier"
+        ],
+        "title": "RunIsolation",
+        "type": "object"
+      },
       "RunMeasurements": {
         "additionalProperties": false,
         "properties": {
@@ -10134,6 +10161,16 @@
             "title": "Finished At",
             "type": "string"
           },
+          "isolation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunIsolation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "job_id": {
             "anyOf": [
               {
@@ -10215,6 +10252,7 @@
           "blueprint_version",
           "job_id",
           "job_ids",
+          "isolation",
           "record_ref",
           "evidence_ref",
           "run_report_ref",

@@ -34,6 +34,7 @@ from ..contracts import (
 )
 from ..contracts.base import ArrayOf, ArtifactVersionRef, Digest, NonNegativeInt, PositiveInt, PrincipalRef, SfxRecord
 from ..evaluation.contracts import ScenarioEvaluationReport
+from ..execution.models import RunIsolation
 from ..execution.recorded import SandboxRunRecord
 from ..persistence import SfxArtifactStore, SfxScope, sfx_artifact_id
 from ..persistence.contracts import CandidateIteration, MissionRecord
@@ -101,6 +102,8 @@ class SandboxRunSummary(SfxContractModel):
     job_id: Identifier | None
     #: Every job that delivered this tree, the newest last: two jobs may deliver the same package.
     job_ids: ArrayOf[Identifier]
+    #: The attested platform sandbox; ``None``: the run was a child process of the host.
+    isolation: RunIsolation | None
     record_ref: ArtifactVersionRef
     #: Read with ``sfx.read_evidence``.
     evidence_ref: str
@@ -373,6 +376,7 @@ def _run_summary(
         blueprint_version=versions.get(run.blueprint_digest),
         job_id=job_ids[-1] if job_ids else None,
         job_ids=job_ids,
+        isolation=record.isolation,
         record_ref=record.artifact_ref(),
         evidence_ref=run_record_ref(record),
         run_report_ref=None if report is None else report.artifact_ref(),

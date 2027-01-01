@@ -147,6 +147,7 @@ describe("the requests of the web", () => {
           next_question_text: "Who takes part?",
           open_questions: [],
           open_assumptions: discovery.inferred_facts,
+          model_assistance: { configured: false, provider: null, model: null },
         }),
         discovery_turn: turn,
       }),
@@ -188,6 +189,7 @@ describe("the requests of the web", () => {
       next_question_text: "Who receives the invoices?",
       open_questions: [],
       open_assumptions: [],
+      model_assistance: { configured: false, provider: null, model: null },
     });
     const turn = () => ({ discovery, next_question_id: null, next_question_text: null });
     visit("/scenarios/inv/discover", scenarioHost(["problem-statement", "discovery"], { read_interview: view, discovery_turn: turn }));

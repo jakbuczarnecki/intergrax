@@ -246,6 +246,7 @@ export function scenarioHost(kinds: string[] = Object.keys(RECORDS), extra: Hand
       next_question_text: null,
       open_questions: [],
       open_assumptions: kinds.includes("discovery") ? discovery.inferred_facts : [],
+      model_assistance: { configured: false, provider: null, model: null },
     }),
     read_statement_sources: () => ({
       scenario_id: "inv",

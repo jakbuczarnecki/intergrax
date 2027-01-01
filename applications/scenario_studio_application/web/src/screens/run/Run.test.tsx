@@ -109,6 +109,22 @@ describe("Run results", () => {
     expect(await screen.findByText(/No mission is recorded for this scenario/)).toBeTruthy();
   });
 
+  it.each([
+    [null, "This run was executed on the Studio host, not in a platform sandbox."],
+    [
+      { provider_id: "e2b", isolation_tier: "cloud" as const },
+      "This run was executed in the platform sandbox e2b (cloud), which attested that outgoing network traffic is denied.",
+    ],
+  ])("says where the chosen run was executed: %o", async (isolation, text) => {
+    renderSignedIn(<Run scenarioId="REF-1" />, {
+      ...reads,
+      list_sandbox_runs: () => ({ scenario_id: "REF-1", runs: [recordedRun({ isolation })], unfinished: [], next_after_id: null }),
+    });
+    await screen.findByRole("option", { name: /code run passed/ });
+    type("Sandbox run", "run-7");
+    expect(await screen.findByText(text)).toBeTruthy();
+  });
+
   it("says who owns the read of a platform event", async () => {
     renderSignedIn(<Run scenarioId="REF-1" />, { ...reads, run_report: () => report(["intergrax-run:run_1"]) });
     await screen.findByText("No run report is loaded.");

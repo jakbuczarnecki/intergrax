@@ -25,6 +25,33 @@ const ANSWER_KIND: Record<string, string> = {
   INFERRED_UNCONFIRMED: "inferred statement not confirmed",
 };
 
+type ModelUse = NonNullable<Discovery["turns"][number]["model_use"]>;
+
+const MODEL_OUTCOME: Record<ModelUse["outcome"], string> = {
+  PROPOSED: "was asked for assumptions",
+  INVALID_REPLY: "gave a reply that could not be used",
+  FAILED: "did not answer",
+};
+
+/** Whether a model takes part in the interview on this host, and which one. */
+export function ModelAssistance({ assistance }: { assistance: Stored["view"]["model_assistance"] }) {
+  return (
+    <p>
+      {assistance.configured
+        ? `The language model ${assistance.model} (${assistance.provider}) reads your answers and proposes assumptions. Nothing it proposes counts until a person confirms it.`
+        : "No language model is set up for this Studio. The interview asks its fixed questions and proposes no assumptions."}
+    </p>
+  );
+}
+
+/** What to tell after an answer was stored; the model of the turn may have given nothing usable. */
+export function storedAnswer(record: Discovery): string {
+  const use = record.turns.at(-1)?.model_use;
+  return use && use.outcome !== "PROPOSED"
+    ? `The answer was stored. The language model ${use.model} ${MODEL_OUTCOME[use.outcome]}, so it proposed no assumption.`
+    : "The answer was stored.";
+}
+
 export function Transcript({ record }: { record: Discovery }) {
   return (
     <Disclosure summary={<>Show transcript ({record.turns.length})</>}>
@@ -37,6 +64,11 @@ export function Transcript({ record }: { record: Discovery }) {
               {ANSWER_KIND[turn.answer_kind] ?? turn.answer_kind}
               {turn.answered_by ? ` by ${who(turn.answered_by)}` : ""}
             </p>
+            {turn.model_use ? (
+              <p className="muted">
+                Language model {turn.model_use.model} ({turn.model_use.provider}) {MODEL_OUTCOME[turn.model_use.outcome]}
+              </p>
+            ) : null}
           </li>
         ))}
       </ol>

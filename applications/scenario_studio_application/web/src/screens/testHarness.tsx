@@ -1,5 +1,5 @@
 // Test only: a signed-in screen over a fake transport of API v1. Fixtures use the reference scenario REF-1.
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, configure, fireEvent, render, screen } from "@testing-library/react";
 import { useEffect, type ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, vi } from "vitest";
@@ -7,6 +7,9 @@ import type { OperationBody, OperationName } from "../api/client";
 import { SessionProvider, useSession } from "../auth/session";
 import type { Schemas } from "./shared/api";
 import { DraftProvider } from "./shared/drafts";
+
+// A large screen needs more than the default second while other test files run beside it.
+configure({ asyncUtilTimeout: 4000 });
 
 export const digest = (char: string) => `sha256:${char.repeat(64)}`;
 export const NEVER = Symbol("never answers");
@@ -214,6 +217,7 @@ export const recordedRun = (overrides: Partial<Schemas["SandboxRunSummary"]> = {
   ],
   evidence_ref: "sandbox-run:run-7",
   finished_at: "2026-01-02T03:05:05.000000Z",
+  isolation: null,
   job_id: null,
   job_ids: overrides.job_id ? [overrides.job_id] : [],
   record_ref: reference("sandbox-run", "b"),

@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 
 from agents.scenario_factory.execution import IsolationRefused, PackageProof, RecordedSandboxRuns, RunIsolation
+from agents.scenario_factory.services import history_reads
 
 from . import support
 from .support import SCOPE, Runtime, SandboxRuntimeBinding, World, build_world
@@ -61,6 +62,8 @@ async def test_the_record_names_the_attested_isolation(world: World, runtime: Ru
         "provider_id": "fake-provider",
         "isolation_tier": "container",
     }
+    listed = history_reads._run_summary(world.records, SCOPE, record.scenario_id, record, {}, {}, ())
+    assert listed.isolation == _ISOLATION
 
 
 async def test_a_record_of_a_run_without_isolation_has_no_such_member(world: World, runtime: Runtime) -> None:

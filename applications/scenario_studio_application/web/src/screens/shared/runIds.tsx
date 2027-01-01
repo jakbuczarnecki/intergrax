@@ -190,6 +190,17 @@ function CandidateChoice({
   );
 }
 
+/** Where the run was executed, as its record states it. */
+function RunPlace({ run }: { run: RunSummary }) {
+  return (
+    <p>
+      {run.isolation
+        ? `This run was executed in the platform sandbox ${run.isolation.provider_id} (${run.isolation.isolation_tier}), which attested that outgoing network traffic is denied.`
+        : "This run was executed on the Studio host, not in a platform sandbox."}
+    </p>
+  );
+}
+
 export function RunChooser({
   scenarioId,
   ids,
@@ -237,6 +248,7 @@ export function RunChooser({
                   onChange={(runId) => choose(found, runId)}
                 />
               )}
+              {run ? <RunPlace run={run} /> : null}
               {run && run.evaluations.length > 1 ? (
                 <Choice
                   label="Business evaluation"
