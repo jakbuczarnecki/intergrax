@@ -1,0 +1,79 @@
+"""Import-time surface of the 14 collection-imported changed files, T4 against M3.
+
+Run from the repository root: python classify.py <output dir>
+Writes sec05_14_files_277d417a_af686cd4.patch and import_time_changes.txt.
+"""
+
+import ast
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+T4 = "277d417a70050850833c078bab1818be92d36145"
+M3 = "af686cd497310f2133eae49caac86428a2a77546"
+OUT = Path(sys.argv[1])
+FILES = json.loads((OUT / "summary.json").read_text(encoding="utf-8"))["changed_loaded_at_collection"]
+
+
+def git(*args: str) -> str:
+    return subprocess.run(["git", *args], capture_output=True, check=True, encoding="utf-8").stdout
+
+
+class Strip(ast.NodeTransformer):
+    """Drop function bodies; keep names, decorators, signatures, defaults, annotations."""
+
+    def visit_FunctionDef(self, node):
+        node.body = [ast.Pass()]
+        return node
+
+    visit_AsyncFunctionDef = visit_FunctionDef
+
+
+def surface(source: str | None) -> dict[str, str]:
+    """Every statement that runs at import: module level and class level."""
+    found: dict[str, str] = {}
+    if source is None:
+        return found
+
+    def walk(body, prefix):
+        for node in body:
+            if isinstance(node, ast.ClassDef):
+                head = ast.ClassDef(node.name, node.bases, node.keywords, [ast.Pass()], node.decorator_list)
+                found[f"{prefix}class {node.name}"] = ast.unparse(ast.fix_missing_locations(head))
+                walk(node.body, f"{prefix}{node.name}.")
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                text = ast.unparse(ast.fix_missing_locations(Strip().visit(node)))
+                found[f"{prefix}def {node.name}"] = text
+            elif isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
+                continue  # docstring
+            else:
+                text = ast.unparse(node)
+                found[f"{prefix}stmt {text}"] = text
+
+    walk(ast.parse(source).body, "")
+    return found
+
+
+def blob(sha: str, path: str) -> str | None:
+    if not git("ls-tree", sha, "--", path).strip():
+        return None
+    return git("show", f"{sha}:{path}")
+
+
+patch = git("diff", T4, M3, "--", *FILES)
+(OUT / "sec05_14_files_277d417a_af686cd4.patch").write_text(patch, encoding="utf-8", newline="\n")
+lines: list[str] = []
+for path in FILES:
+    old, new = blob(T4, path), blob(M3, path)
+    before, after = surface(old), surface(new)
+    hunks = [h for h in git("diff", "-U0", T4, M3, "--", path).splitlines() if h.startswith("@@")]
+    lines.append(f"== {path}" + ("  (new file at M3)" if old is None else ""))
+    lines.extend(f"  hunk {h}" for h in hunks)
+    for key in sorted(before.keys() | after.keys()):
+        if before.get(key) == after.get(key):
+            continue
+        kind = "added" if key not in before else "removed" if key not in after else "changed"
+        lines.append(f"  import-time {kind}: {key[:200]}")
+(OUT / "import_time_changes.txt").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+print("\n".join(lines))

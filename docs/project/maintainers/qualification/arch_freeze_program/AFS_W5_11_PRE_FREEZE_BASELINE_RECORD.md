@@ -74,6 +74,11 @@ the strict tree exists), `EVIDENCE_PUBLICATION_SHA` `*pending*`, `B6_ACCEPTANCE_
 closed: the promotion verifier reports it unset and blocks promotion) and `ACCEPTED_BASELINE_SHA` `*pending promotion*`.
 The promotion parser takes the last matching row; `mechanical_readiness_check._parse_ladder_pin` takes the first row.
 
+> Correction note 2026-12-31 (AFS-W7-22-P451; the text above is history): `ACCEPTED_BASELINE_SHA` is no longer pending. The
+> current accepted pre-freeze baseline is `38db01540ecb797108ae6d9a054f23205f96f675` (promotion commit `b55990fa3b`).
+> Sources: `tests/qualification/ent_audit_x/ENTERPRISE_AUDIT_BASELINE.json`, `ent_audit_x/ENT_AUDIT_X_SHA_LADDER.md`:76,
+> `iiac_evidence/ENT-AUDIT-X/operator_decisions/OD_ENT_01_AFS_W5_11.json` (delegated).
+
 ## Remaining chain
 
 1. EVIDENCE_PUBLICATION_SHA: the merge commit of the PR that lands this tree, set by a docs-only follow-up commit.
@@ -87,3 +92,6 @@ The promotion parser takes the last matching row; `mechanical_readiness_check._p
 6. Designated certifier session signs the record within the delegation window.
 7. Promotion via `iiac_baseline_promotion.py` with `--evidence-dir` set to the published `l3-cli-full`; then the ladder
    ACCEPTED_BASELINE_SHA row is set.
+
+> Correction note 2026-12-31 (AFS-W7-22-P451): step 7 is done; the accepted pre-freeze baseline is
+> `38db01540ecb797108ae6d9a054f23205f96f675` (sources in the correction note under "Ladder rows").

@@ -39,7 +39,7 @@ Per-provider model env vars: `INTERGRAX_DEFAULT_<PROVIDER>_MODEL` (see [`USAGE.m
 | Tier-0 slug | `LLMProvider.OLLAMA` | `LLMProvider.VLLM` | `LLMProvider.LLAMA_CPP` |
 | Local Docker | `infra/docker/ollama` · profile `rag` · port **11434** | `infra/docker/vllm` · profile **`vllm`** (opt-in) · host **8100** | `infra/docker/llama-cpp` · profile **`llama-cpp`** (opt-in) · host **8102** |
 | GPU | Optional (CPU OK for dev) | **NVIDIA GPU required** for practical use | **CPU-first** (optional CUDA in compose) |
-| P5 integration | `interaction_surface/ollama` (health probe) | Not registered - adapter + Docker health (`/v1/models`) | Not registered - same as vLLM |
+| P5 integration | `model_serving_runtime/ollama` (health probe) | Not registered - adapter + Docker health (`/v1/models`) | Not registered - same as vLLM |
 
 **Do not** add a LangChain-style duplicate adapter for vLLM or llama.cpp - OpenAI-compat factory is the canonical path (M-LLM.3, M-LLM.7).
 

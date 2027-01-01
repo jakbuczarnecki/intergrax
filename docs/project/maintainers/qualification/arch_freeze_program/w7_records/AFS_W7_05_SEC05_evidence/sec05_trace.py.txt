@@ -1,0 +1,162 @@
+"""Read-only analysis: trace product files executed by the SEC-05 test bodies with the Linux substrate stubbed.
+
+Not a test run. argv: repo root, work dir, mode (bodies|plugin).
+"""
+
+import importlib
+import inspect
+import os
+import platform
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+ROOT = Path(sys.argv[1]).resolve()
+WORK = Path(sys.argv[2]).resolve()
+MODE = sys.argv[3]
+sys.path.insert(0, str(ROOT))
+
+CHANGED = [
+    "intergrax/" + p
+    for p in (
+        [f"applications/_shared/{n}.py" for n in (
+            "application_owned_tool_conformance", "application_owned_tool_wiring",
+            "harness_host_runtime", "mcp_server_engine")]
+        + ["integrations/_shared/cloud_task_queue.py", "queueing/providers/celery/celery_task_queue.py",
+           "queueing/task_index.py", "runtime/nexus/errors/tool_scope_violation_error.py",
+           "runtime/nexus/tools/invoker.py", "runtime/task/host_tenant_gate.py",
+           "runtime/task/nexus_worker_execution.py", "runtime/task/worker_bootstrap.py",
+           "tools/core/run_tenant_handler.py", "tools/registry/runtime.py",
+           "tools/providers/codecraft/service.py"]
+        + [f"tools/providers/{n}/handlers.py" for n in (
+            "database", "document", "eval", "graph", "interaction", "message_bus", "notify", "records",
+            "vector_store")]
+        + [f"tools/providers/rag/{n}.py" for n in (
+            "graph_maintenance_handler", "graph_maintenance_service", "handler", "index_lifecycle_handler",
+            "ingest_handler", "ingest_job_handler", "ingest_job_service", "ingest_service", "lifecycle_handler",
+            "list_collections_handler", "preview_handler", "run_tenant")]
+    )
+]
+
+
+def rel(path):
+    try:
+        r = Path(path).resolve().relative_to(ROOT).as_posix()
+    except (ValueError, OSError):
+        return None
+    return None if r.startswith(".venv") else r
+
+
+def loaded():
+    return {r for m in list(sys.modules.values()) if (f := getattr(m, "__file__", None)) and (r := rel(f))}
+
+
+def report(title, files):
+    hit = sorted(set(files) & set(CHANGED))
+    print(f"{title}: {len(files)} repo files, {len([f for f in files if f.startswith('intergrax/')])} under intergrax/, "
+          f"changed: {len(hit)} {hit}")
+
+
+print("changed list size", len(CHANGED), "all exist", all((ROOT / c).is_file() for c in CHANGED))
+executed = set()
+
+
+def profile(frame, event, arg):
+    if event == "call":
+        r = rel(frame.f_code.co_filename)
+        if r:
+            executed.add(r)
+
+
+if MODE == "plugin":
+    importlib.import_module("tests.integration.runtime.diag_final_otel_support")
+    report("loaded by the pytest_plugins module alone", loaded())
+    sys.exit(0)
+
+tm = importlib.import_module(
+    "tests.integration.runtime.sandbox.reference_substrate.test_reference_physical_egress_qualification")
+report("loaded by importing the test module", loaded())
+
+pkg = "tests.integration.runtime.sandbox.reference_substrate."
+backend = importlib.import_module(pkg + "backend")
+firewall = importlib.import_module(pkg + "firewall")
+preflight_mod = importlib.import_module(pkg + "preflight")
+endpoints = importlib.import_module(pkg + "endpoints")
+topology = importlib.import_module(pkg + "topology")
+
+os.chdir(WORK)
+sys.setprofile(profile)
+
+import tests.conftest as tc  # noqa: E402
+from intergrax.integrations.registry.catalog import _unrestricted_registration_for_tests  # noqa: E402
+
+tc.pytest_sessionstart(None)
+tc._restore_integration_catalog()
+tc._integration_catalog_inconsistent()
+
+ok = preflight_mod.ReferenceSubstratePreflight(**{
+    f: {"ok": True, "block_reason": None, "linux_kernel": "stub", "firewall_backend": "nftables"}.get(f, True)
+    for f in preflight_mod.ReferenceSubstratePreflight.__dataclass_fields__
+})
+platform.system = lambda: "Linux"
+for mod in (tm, backend):
+    mod.evaluate_reference_substrate_preflight = lambda: ok
+endpoints.ReferenceEndpointServers.start = lambda self: None
+endpoints.ReferenceEndpointServers.stop = lambda self: None
+counter = [0]
+
+
+def fake_create():
+    counter[0] += 1
+    return topology.NetnsSessionResources(**{
+        f: f"stub{counter[0]}" for f in topology.NetnsSessionResources.__dataclass_fields__})
+
+
+backend.create_netns_session = fake_create
+backend.destroy_netns_session = lambda resources: None
+backend.apply_egress_policy_netns = lambda *a, **k: None
+scenario = tm.default_reference_scenario()
+backend.read_verified_egress_policy = lambda *a, **k: firewall.VerifiedEgressPolicy(
+    enforced_hosts=scenario.allowlist, accepted_destinations=frozenset())
+
+
+def fake_run(cmd, **kwargs):
+    command = cmd[-1]
+    state = fixture_backend._sessions.get(cmd[3])
+    qualified = state is not None and state.security is not None
+    denied = qualified and (scenario.denied_host in command or scenario.redirect_url in command)
+    text = "reachable False\n" if denied else "status 200\nredirected False\nreachable True\n"
+    return SimpleNamespace(returncode=17 if denied else 0, stdout=text, stderr="")
+
+
+backend.subprocess = SimpleNamespace(run=fake_run)
+
+import pytest  # noqa: E402
+
+fixture_backend = backend.build_reference_backend_or_skip_reason()
+tm._require_linux_physical_environment()
+provider = tm.QualificationSandboxProvider(fixture_backend)
+runner = tm.QualificationRunner(provider, tm.default_reference_scenario())
+for name, fn in list(vars(tm).items()):
+    if not (name.startswith("test_") and inspect.isfunction(fn)):
+        continue
+    mp = pytest.MonkeyPatch()
+    kwargs = {}
+    for p in inspect.signature(fn).parameters:
+        kwargs[p] = {"reference_backend": fixture_backend, "qualification_runner": runner, "monkeypatch": mp}[p]
+    try:
+        with _unrestricted_registration_for_tests():
+            fn(**kwargs)
+        outcome = "returned"
+    except BaseException as exc:  # stubbed substrate: assertions may differ
+        outcome = f"raised {type(exc).__name__}: {str(exc)[:120]}"
+    finally:
+        mp.undo()
+    print(name, "->", outcome)
+fixture_backend.close()
+sys.setprofile(None)
+report("code executed by fixtures and test bodies (stubbed substrate)", executed)
+for f in sorted(executed):
+    if f.startswith("intergrax/"):
+        print("  ", f)
+report("loaded after all bodies", loaded())

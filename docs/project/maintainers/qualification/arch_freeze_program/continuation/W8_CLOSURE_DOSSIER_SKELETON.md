@@ -1,5 +1,7 @@
 # W8 closure dossier skeleton (PREPARED)
 
+> **SUPERSEDED** (predates M3 `af686cd4`): use [`w8/W8_FRZ_FRZ_PREP.md`](w8/W8_FRZ_FRZ_PREP.md). Text below is history.
+
 Status: PREPARED, not started. Every result cell is empty or "not measured"; this file records no PASS, signature or verdict. Prepared on `development` @ `1725ee5aa` (2026-12-14). Scope: stage W8 (AFS-W8-01..08) and closure criteria N1..N13 of the [ARCH-FREEZE specification](../../../delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md) (W8 ~L1235-1315, Part IV table L1339-1351). Stage entry: ENTRY (W7-22). Stage-wide invariant: `executable_identity_violations(M3, HEAD)` is empty at every W8 commit (`tests/qualification/ebh_7/_ebh7_f10_canonical_inputs.py:816`). Exit: N1..N13 true; ARCH-FREEZE = CLOSED.
 
 Supersedes (history, pinned at `d043a21c6`, Polish, DRAFT): [W8_PREP_DOSSIER](W8_PREP_DOSSIER.md) and `continuation/w8/` (PFP_VERIFY, POST_BASELINE, INDEP_CONFIRM, FRZ_FRZ, DS_ADM, ROADMAP, ECAP16, N13_TERMINAL). Its exit gates W8-J1..J9 map onto section 3 below. Decisions are prepared by another item (AFS-PREP-D, `LATER_GATE_DECISION_PACKET.md`); this file only names them.

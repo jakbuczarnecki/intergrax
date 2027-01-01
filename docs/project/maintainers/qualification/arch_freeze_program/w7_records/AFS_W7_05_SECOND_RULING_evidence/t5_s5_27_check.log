@@ -1,0 +1,2 @@
+warning: Ignoring `UV_LOCKED` because `--frozen` was provided
+OK: committed files equal the rebuild

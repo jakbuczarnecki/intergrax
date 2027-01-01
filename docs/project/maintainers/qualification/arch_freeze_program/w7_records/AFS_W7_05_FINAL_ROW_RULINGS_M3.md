@@ -104,3 +104,10 @@ Acceptance (OPEN = 0) is NOT met.
 - Records bound to old M3 `026479a8` were not used.
 
 Factual material for the next ruling on the refused rows: [evidence map](AFS_W7_05_REFUSED_ROWS_EVIDENCE_MAP_M3.md). That map is not part of the reviewer's ruling.
+
+## Correction note (2026-12-30)
+
+The [second independent ruling](AFS_W7_05_SECOND_ROW_RULINGS_M3.md) finds two statements above wrong; the text above is left as written.
+
+- "No named Operator decision covers these skips": OD-AF-29 R21h covers five of the six `state_x` skips (not the baseline node).
+- PRD-04, 05, 10, 12 "resolves to no recorded file set": Run L is recorded as 21 files at `WP_L_ROW_VERDICTS.md:11`.
