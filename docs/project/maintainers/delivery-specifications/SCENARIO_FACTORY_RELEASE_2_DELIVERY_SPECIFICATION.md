@@ -481,8 +481,8 @@ Total: 72 tasks in 10 stages.
 - **Scope:** connection by secret reference; allowlist; scope probe; rate limits; revocation
 - **Requirements:** RP-19
 - **Contracts:** C-PROD; H11; credentials are entered by their owner outside the factory
-- **Depends:** SFP-S7-01; soft: SFP-S9-01, SFP-S9-02 (OD-P-01)
-- **Evidence inputs:** product inputs SFP-S9-01, SFP-S9-02
+- **Depends:** SFP-S7-01; soft: SFP-S9-01, SFP-S9-02, SFP-S9-06 (OD-P-01)
+- **Evidence inputs:** product inputs SFP-S9-01, SFP-S9-02, SFP-S9-06
 - **Results:** qualified connection
 - **Acceptance:** the scope is proven by a refused write; no credential occurs in records, logs or errors; a revoked credential stops the run with its cause; the failure suite of SFP-S9-06 passes on this connection
 - **Evidence:** V-PROD; V-XP on one real system
@@ -520,8 +520,7 @@ Total: 72 tasks in 10 stages.
 - **Scope:** timeout, error storm, unknown outcome, duplicate, schema change, API change, partial page, expired credential
 - **Requirements:** RP-21
 - **Contracts:** C-GATE; H5
-- **Depends:** SFP-S9-05; soft: SFP-S9-03
-- **Evidence inputs:** product input SFP-S9-03
+- **Depends:** SFP-S9-05
 - **Results:** suite run per qualified integration
 - **Acceptance:** each failure is detected and handled as declared on every integration qualified at that time, at least one of them on a controlled system with read and write; a seeded silent loss is caught
 - **Evidence:** V-GATE
