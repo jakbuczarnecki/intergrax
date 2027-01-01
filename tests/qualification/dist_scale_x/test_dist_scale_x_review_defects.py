@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from tests.qualification.dist_scale_x import _p6_support
+from tests.qualification.dist_scale_x import _p2_support, _p6_support
 from tests.qualification.dist_scale_x.evidence_manifest import (
     DistScaleXManifestInvalidError,
     load_and_validate_manifest_file,
@@ -31,7 +31,15 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.qualification]
 
 
 @pytest.fixture
-def p6_root(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+def physical_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fake the detected servers and tree state that a physical-phase manifest write requires."""
+    monkeypatch.setattr(_p2_support, "detect_pg_server_version", lambda dsn=None: "16.6")
+    monkeypatch.setattr(_p2_support, "detect_rabbitmq_server_version", lambda: "3.13.7")
+    monkeypatch.setattr(_p2_support, "detect_tree_changes", lambda repo_root=None: ())
+
+
+@pytest.fixture
+def p6_root(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, physical_environment: None) -> Path:
     """Synthetic manifests never reach the repository proof root."""
     monkeypatch.setattr(_p6_support, "_REPO_ROOT", tmp_path)
     return tmp_path
@@ -466,6 +474,7 @@ def test_pending_task_count_is_not_capped_at_500() -> None:
     assert pending_task_count(queue, "tenant-b") == 0
 
 
+@pytest.mark.usefixtures("physical_environment")
 def test_p4_crash_manifest_validates(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     from tests.qualification.dist_scale_x import _p4_support
 
@@ -480,6 +489,7 @@ def test_p4_crash_manifest_validates(monkeypatch: pytest.MonkeyPatch, tmp_path: 
     assert load_and_validate_manifest_file(path) == ()
 
 
+@pytest.mark.usefixtures("physical_environment")
 def test_wl05_manifest_binds_one_topology(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     from tests.qualification.dist_scale_x import _p4_support
     from tests.qualification.dist_scale_x.wl_05_persistence_heavy import write_wl5_manifest
@@ -943,7 +953,8 @@ def _environment_manifest(environment: str) -> Any:
 
     manifest = _p6_manifest_object(run_id, record)
     records = (replace(record, environment_definition=environment),)
-    return replace(manifest, environment_definition=environment, records=records)
+    # a metadata phase: these gates are about the environment label alone, not a physical run
+    return replace(manifest, environment_definition=environment, records=records, qualification_phase="P1")
 
 
 def _p6_manifest_object(run_id: str, record: Any) -> Any:

@@ -113,5 +113,6 @@ def assert_overload_acceptance(accounting: OverloadStepAccounting) -> None:
     )
     if not backlog_observed:
         raise AssertionError(
-            "required overload did not produce backlog or incomplete work — queue behavior not confirmed",
+            "no backlog or unfinished work was observed at any sample; the check only asks for one such sample "
+            "and does not test a sustained overload",
         )

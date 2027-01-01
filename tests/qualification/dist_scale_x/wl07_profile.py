@@ -4,12 +4,14 @@
 
 from __future__ import annotations
 
+import json
 import math
 import threading
 import time
 from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from tests.qualification.dist_scale_x.evidence_schema import (
     CorrectnessInvariantViolation,
@@ -19,6 +21,7 @@ from tests.qualification.dist_scale_x.evidence_schema import (
 from tests.qualification.dist_scale_x.wl07_monitoring import (
     LatencyWindows,
     process_handles,
+    process_tree_thread_count,
     rss_bytes,
     slope_per_sample,
 )
@@ -41,6 +44,9 @@ LOCKED_LATENCY_WINDOW_S = 900.0
 LOCKED_ENVELOPE_SECONDS = 14400
 # A sample may be late by this factor of its interval before the gap counts as a stall (harness tolerance).
 GAP_TOLERANCE_FACTOR = 1.5
+# Growth is a recorded metric, not a verdict: this leading part of a run is left out of it (harness choice).
+WARMUP_FRACTION = 0.1
+MONITORING_SAMPLES_FILE = "wl07_monitoring_samples.json"
 
 ENVELOPE_PROFILE_4H = "original-4h-lock"
 ENVELOPE_PROFILE_1H = "amended-1h-substitute"
@@ -186,6 +192,8 @@ class Wl07Result:
     correctness_violations: tuple[CorrectnessInvariantViolation, ...] = ()
     rss_samples: list[float] = field(default_factory=list)
     rss_times: list[float] = field(default_factory=list)
+    thread_samples: list[int] = field(default_factory=list)
+    thread_times: list[float] = field(default_factory=list)
     handle_times: list[float] = field(default_factory=list)
     queue_times: list[float] = field(default_factory=list)
     rss_unmeasured: int = 0
@@ -219,6 +227,7 @@ def run_wl07_soak(
     hot_key_burst: int = HOT_KEY_BURST,
     rss: Callable[[], float | None] = rss_bytes,
     handles: Callable[[], int | None] = process_handles,
+    threads: Callable[[], int | None] = process_tree_thread_count,
     rss_scope: str = "harness process only",
     wl6_faults: Callable[[], int | None] | None = None,
     rss_every_s: float = 300.0,
@@ -253,6 +262,10 @@ def run_wl07_soak(
     windows = LatencyWindows(window_seconds=latency_window_s, started_at=started)
 
     def _sample_process() -> None:
+        thread_count = threads()
+        if thread_count is not None:
+            result.thread_samples.append(thread_count)
+            result.thread_times.append(clock() - started)
         value = rss()
         if value is None:
             result.rss_unmeasured += 1
@@ -394,6 +407,74 @@ def run_wl07_soak(
     result.window_sample_counts = windows.window_sample_counts
     result.correctness_violations = tuple(sorted(violations))
     return result
+
+
+def growth_summary(times: tuple[float, ...], values: tuple[float, ...], *, warmup_seconds: float) -> dict[str, float]:
+    """First, last, difference and least-squares slope of the samples taken at or after the warm-up."""
+    kept = [(t, float(v)) for t, v in zip(times, values, strict=True) if t >= warmup_seconds]
+    if not kept:
+        return {"samples": 0.0}
+    summary = {
+        "samples": float(len(kept)),
+        "first": kept[0][1],
+        "last": kept[-1][1],
+        "growth": kept[-1][1] - kept[0][1],
+    }
+    mean_t = sum(t for t, _ in kept) / len(kept)
+    mean_v = sum(v for _, v in kept) / len(kept)
+    spread = sum((t - mean_t) ** 2 for t, _ in kept)
+    if spread > 0:
+        summary["slope_per_hour"] = sum((t - mean_t) * (v - mean_v) for t, v in kept) / spread * 3600.0
+    return summary
+
+
+def _monitoring_series(result: Wl07Result) -> dict[str, tuple[list[float], list]]:
+    return {
+        "rss_bytes": (result.rss_times, result.rss_samples),
+        "handles": (result.handle_times, result.handle_samples),
+        "threads": (result.thread_times, result.thread_samples),
+        "queue_depth": (result.queue_times, result.queue_depth_samples),
+    }
+
+
+def _latency_windows_by_start(result: Wl07Result) -> tuple[list[float], list[float]]:
+    """Start time and p95 of every window that had an operation."""
+    starts = [i * result.latency_window_s for i, count in enumerate(result.window_sample_counts) if count]
+    values = list(result.window_p95_ms)
+    return starts[: len(values)], values[: len(starts)]
+
+
+def growth_after_warmup(result: Wl07Result) -> dict[str, dict[str, float]]:
+    warmup = result.duration_seconds * WARMUP_FRACTION
+    series = {**_monitoring_series(result), "latency_p95_ms": _latency_windows_by_start(result)}
+    return {
+        name: growth_summary(tuple(times), tuple(values), warmup_seconds=warmup)
+        for name, (times, values) in series.items()
+    }
+
+
+def write_monitoring_samples(manifest_path: Path, result: Wl07Result) -> Path:
+    """The raw samples and their growth summary, as an evidence file next to the manifest."""
+    payload = {
+        "duration_seconds": result.duration_seconds,
+        "warmup_seconds": result.duration_seconds * WARMUP_FRACTION,
+        "rss_scope": result.rss_scope,
+        "handle_scope": result.handle_scope,
+        "series": {
+            name: {"times_s": list(times), "values": list(values)}
+            for name, (times, values) in _monitoring_series(result).items()
+        },
+        "latency_windows": {
+            "window_seconds": result.latency_window_s,
+            "p95_ms": list(result.window_p95_ms),
+            "sample_counts": list(result.window_sample_counts),
+        },
+        "growth_after_warmup": growth_after_warmup(result),
+    }
+    path = manifest_path.parent / MONITORING_SAMPLES_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+    return path
 
 
 def expected_samples(duration_s: float, every_s: float) -> int:
@@ -568,6 +649,12 @@ def metrics_for(
         slope = slope_per_sample(samples)
         if slope is not None:
             extra[f"{key}_slope_per_sample"] = slope
+    extra["thread_sample_count"] = float(len(result.thread_samples))
+    extra["growth_warmup_fraction"] = WARMUP_FRACTION
+    for name, summary in growth_after_warmup(result).items():
+        for field_name in ("growth", "slope_per_hour"):
+            if field_name in summary:
+                extra[f"{name}_{field_name}_after_warmup"] = summary[field_name]
     return DistScaleXMetricsSnapshot(
         p95_latency_ms=result.overall_p95_ms,
         max_queue_depth=result.max_queue_depth,

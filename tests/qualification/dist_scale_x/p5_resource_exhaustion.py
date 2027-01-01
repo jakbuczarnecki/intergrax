@@ -1,6 +1,10 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P5 dimension L — admission and bounded resource behavior."""
+"""P5 dimension L — in-process admission only.
+
+Callers in one process compete for the permits of one local admission. No broker, database, memory,
+disk or other host resource is exhausted, and no broker alarm is raised.
+"""
 
 from __future__ import annotations
 
@@ -103,7 +107,10 @@ def test_p5_l_admission_reject_when_saturated() -> None:
     assert outcome.rejected == (_CALLERS - _LIMIT) * _ROUNDS
 
     run_id = new_run_id("p5-l-adm")
-    topo = f"L admission REJECT; max_concurrent_calls={_LIMIT}; callers={_CALLERS}; rounds={_ROUNDS}"
+    topo = (
+        "L in-process admission only (no broker or host resource is exhausted); REJECT; "
+        f"max_concurrent_calls={_LIMIT}; callers={_CALLERS}; rounds={_ROUNDS}"
+    )
     write_p5_manifest(
         run_id=run_id,
         topology_description=topo,
@@ -121,7 +128,7 @@ def test_p5_l_admission_reject_when_saturated() -> None:
                         "rejected": float(outcome.rejected),
                     },
                 ),
-                fault_description="concurrent saturation beyond the limit",
+                fault_description="in-process admission only: concurrent callers beyond the permit limit",
             ),
         ),
     )

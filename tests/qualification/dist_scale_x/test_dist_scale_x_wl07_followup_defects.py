@@ -13,7 +13,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from tests.qualification.dist_scale_x import _p6_support
+from tests.qualification.dist_scale_x import _p2_support, _p6_support
 from tests.qualification.dist_scale_x.evidence_manifest import load_and_validate_manifest_file
 from tests.qualification.dist_scale_x.evidence_schema import EvidenceDisposition
 from tests.qualification.dist_scale_x.test_dist_scale_x_review_defects import _fake_run
@@ -183,6 +183,10 @@ def test_chaos_manifest_names_the_delegate_and_that_the_seed_is_a_label(
     from tests.qualification.dist_scale_x import p4_physical_faults, p6_chaos_matrix
 
     monkeypatch.setattr(_p6_support, "_REPO_ROOT", tmp_path)
+    # a physical-phase manifest write needs the detected servers and a clean tree
+    monkeypatch.setattr(_p2_support, "detect_pg_server_version", lambda dsn=None: "16.6")
+    monkeypatch.setattr(_p2_support, "detect_rabbitmq_server_version", lambda: "3.13.7")
+    monkeypatch.setattr(_p2_support, "detect_tree_changes", lambda repo_root=None: ())
     written: list[Path] = []
 
     persist = _p6_support.write_p6_manifest  # the writer under test validates before it writes

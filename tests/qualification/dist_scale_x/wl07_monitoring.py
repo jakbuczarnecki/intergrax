@@ -282,6 +282,75 @@ def process_handles() -> int | None:
         return None
 
 
+def _proc_thread_count(pid: int, read: Callable[[str], str] = _read_text) -> int | None:
+    try:
+        status = read(f"/proc/{pid}/status")
+    except OSError:
+        return None
+    for line in status.splitlines():
+        if line.startswith("Threads:"):
+            return int(line.split()[1])
+    return None
+
+
+def _win_thread_counts() -> dict[int, int] | None:
+    import ctypes
+    from ctypes import wintypes
+
+    class _Entry(ctypes.Structure):
+        _fields_ = [
+            ("dwSize", wintypes.DWORD),
+            ("cntUsage", wintypes.DWORD),
+            ("th32ProcessID", wintypes.DWORD),
+            ("th32DefaultHeapID", ctypes.c_size_t),
+            ("th32ModuleID", wintypes.DWORD),
+            ("cntThreads", wintypes.DWORD),
+            ("th32ParentProcessID", wintypes.DWORD),
+            ("pcPriClassBase", ctypes.c_long),
+            ("dwFlags", wintypes.DWORD),
+            ("szExeFile", ctypes.c_wchar * 260),
+        ]
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+    kernel32.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
+    kernel32.Process32FirstW.argtypes = [wintypes.HANDLE, ctypes.POINTER(_Entry)]
+    kernel32.Process32NextW.argtypes = [wintypes.HANDLE, ctypes.POINTER(_Entry)]
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    snapshot = kernel32.CreateToolhelp32Snapshot(0x2, 0)  # TH32CS_SNAPPROCESS
+    if not snapshot or snapshot == ctypes.c_void_p(-1).value:
+        return None
+    counts: dict[int, int] = {}
+    try:
+        entry = _Entry()
+        entry.dwSize = ctypes.sizeof(entry)
+        more = kernel32.Process32FirstW(snapshot, ctypes.byref(entry))
+        while more:
+            counts[int(entry.th32ProcessID)] = int(entry.cntThreads)
+            more = kernel32.Process32NextW(snapshot, ctypes.byref(entry))
+    finally:
+        kernel32.CloseHandle(snapshot)
+    return counts
+
+
+def process_tree_thread_count(root_pid: int | None = None) -> int | None:
+    """Threads of ``root_pid`` (default: this process) and its descendants; None when any is unknown."""
+    root = os.getpid() if root_pid is None else root_pid
+    children = descendant_pids(root)
+    if children is None:
+        return None
+    pids = [root, *children]
+    if sys.platform == "win32":
+        counts = _win_thread_counts()
+        if counts is None or root not in counts:
+            return None
+        return sum(counts.get(pid, 0) for pid in pids)
+    values = [_proc_thread_count(pid) for pid in pids]
+    if any(value is None for value in values):
+        return None
+    return sum(values)
+
+
 def p95(samples: list[float]) -> float | None:
     if not samples:
         return None

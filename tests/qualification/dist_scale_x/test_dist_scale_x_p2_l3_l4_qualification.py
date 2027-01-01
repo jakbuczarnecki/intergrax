@@ -55,6 +55,7 @@ from tests.qualification.dist_scale_x.p2_task_load import (
     TaskLoadAccounting,
     assert_cross_tenant_queue_fail_closed,
     pending_task_count,
+    rate_from_counts,
     run_document_store_completed_work_load,
 )
 
@@ -174,7 +175,7 @@ def test_p2_wl01_l4_document_store_scaling_envelope() -> None:
         metrics=DistScaleXMetricsSnapshot(
             throughput_per_sec=thr2,
             p95_latency_ms=percentile_ms(n2.completion_latencies_ms, 95),
-            error_rate=0.0,
+            error_rate=rate_from_counts(n2.failed + n2.timed_out, n2.submitted),
             extra={
                 "throughput_n1_completed": thr1,
                 "throughput_n2_completed": thr2,
@@ -274,7 +275,7 @@ def test_p2_wl01_rabbit_m_two_os_worker_processes() -> None:
         duration_seconds=duration,
         metrics=DistScaleXMetricsSnapshot(
             throughput_per_sec=thr,
-            error_rate=0.0,
+            error_rate=rate_from_counts(broker.failed, broker.submitted),
             extra={
                 "submitted": float(broker.submitted),
                 "broker_terminal_succeeded": float(broker.succeeded),
@@ -382,9 +383,10 @@ def test_p2_wl02_hot_tenant_tenant_isolation_slice() -> None:
         metrics=DistScaleXMetricsSnapshot(
             throughput_per_sec=cold_thr,
             p95_latency_ms=percentile_ms(measure.completion_latencies_ms, 95),
-            error_rate=0.0,
+            error_rate=rate_from_counts(measure.failed + measure.timed_out, measure.submitted),
             extra={
-                "hot_share": 0.8,
+                "hot_share": measure.submitted_share("tenant-hot"),
+                "hot_share_target": 0.8,
                 "cold_completed": float(cold_completed),
                 "completed_total": float(measure.completed),
             },
@@ -438,7 +440,7 @@ def test_p2_dim_c_backpressure_bounded_overload_step() -> None:
             "tenant-b",
         )
         assert overload.depth_after_drain < overload.depth_before_drain or overload.depth_after_drain == 0, (
-            "queue must drain or recover after overload step"
+            "backlog after drain is not below the backlog when offering ended (and is not zero)"
         )
     finally:
         _terminate_all(workers)
@@ -458,7 +460,7 @@ def test_p2_dim_c_backpressure_bounded_overload_step() -> None:
         duration_seconds=float(POINT_DURATION_SECONDS + OVERLOAD_STEP_SECONDS),
         metrics=DistScaleXMetricsSnapshot(
             max_queue_depth=overload.max_queue_depth,
-            error_rate=0.0,
+            error_rate=rate_from_counts(overload.failed_terminal, overload.submitted),
             extra={
                 "sustainable_completed_per_sec": sustainable,
                 "target_offered_per_sec": overload.target_offered_per_sec,
@@ -470,6 +472,8 @@ def test_p2_dim_c_backpressure_bounded_overload_step() -> None:
                 "outstanding_after_overload": float(overload.outstanding_after_step),
                 "depth_before_drain": float(overload.depth_before_drain),
                 "depth_after_drain": float(overload.depth_after_drain),
+                "backlog_check": "backlog or unfinished work seen at least once; not a sustained overload",
+                "drain_check": "backlog after drain lower than when offering ended, or zero",
             },
         ),
         fault_description="bounded overload step",

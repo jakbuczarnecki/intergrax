@@ -149,7 +149,8 @@ def test_p3_wl06_rabbit_m_celery_dispatcher_retry_storm() -> None:
         f"via create_celery_worker_app; max_retries={WL6_RETRY_POLICY.max_retries}; "
         f"fault_window_s={WL6_FAULT_SECONDS}; drain_cap_s={WL6_DRAIN_CAP_SECONDS}; "
         "OS celery workers=2; no qualification test-loop redrive; "
-        "create_rabbitmq_worker poll path documented non-retrying (auto_ack)"
+        "this case does not run create_rabbitmq_worker (RabbitMQWorker acknowledges after settlement, "
+        "at least once, and does not retry a task; see wl_06_rabbitmq_worker_load)"
     )
     record = p3_record(
         run_id=run_id,
