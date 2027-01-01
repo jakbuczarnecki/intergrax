@@ -65,7 +65,7 @@ or Antigravity tools in Codex. Apply the task-bound File Exchange role routing b
   for the assigned top-level session. PR creation/merge, integration, force push,
   GitHub settings and bypass of any gate remain forbidden.
 
-## Coordination SDD (`coordination/`) — task-bound roles
+## Coordination SDD (`coordination/`) - task-bound roles
 
 Standing runtime policy (Operator's system-wide role-routing request): this scoped Codex rule supersedes generic human-only remote-delivery wording only for the File Exchange routes below. It does not import Cursor's publisher exception or authorize new domain work. An explicit Operator File Exchange handoff selects the
 role for the top-level Codex session, independently of model. A bare assigned
@@ -143,5 +143,6 @@ receipt, not an additional inline report.
   shell, connectors, source, arguments, or logs.
 - Keep Windows, `uv`, tier boundaries, product-first package delivery, serial
   test execution, and English-only VCS text exactly as required by shared rules.
+- Never write the em dash (U+2014) in any text (core `Plain hyphen`); use `-`.
 - The project config deliberately inherits model, sandbox, approvals, network,
   credentials, and MCP connections. It adds no vendor or production settings.

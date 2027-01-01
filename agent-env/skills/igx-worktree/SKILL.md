@@ -23,7 +23,7 @@ Never run `git worktree add` under:
 - `_agent/`, `.claude/worktrees/`, or any path inside the main checkout
 - Cursor-managed trees under `%USERPROFILE%/.cursor/worktrees/` for **new** agent worktrees (leave existing IDE trees alone)
 
-Session evidence, handoffs and logs stay under `.tmp/session/<task>/` only — that directory is **not** a worktree root.
+Session evidence, handoffs and logs stay under `.tmp/session/<task>/` only - that directory is **not** a worktree root.
 
 Cursor `beforeShellExecution` denies `git worktree add` unless the destination is under `<parent>/_wt/<repo-name>/<slug>`. Use the layout helper before adding:
 

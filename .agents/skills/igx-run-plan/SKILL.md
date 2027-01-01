@@ -1,6 +1,6 @@
 ---
 name: igx-run-plan
-description: Operator command (explicit only) — run an approved markdown plan to completion without routine go-ahead questions, backed by Antigravity's Stop hook.
+description: Operator command (explicit only) - run an approved markdown plan to completion without routine go-ahead questions, backed by Antigravity's Stop hook.
 ---
 
 # igx-run-plan (Antigravity adapter)
