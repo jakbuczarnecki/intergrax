@@ -91,6 +91,8 @@ A request that configures its own `default_on_timeout` keeps it; this item does 
 - Confirm the 24 h default against the long-running scheduler: waits that never expired before now fail at the deadline.
 - Confirm `close_wait` on the MCP and task-control cancel paths, and that `task.metadata` keeps the stop reason across persistence.
 
+Update 2027-01-01: `tests/unit/runtime/nexus/execution/test_iis_w6_08_alternative_before_stop.py` covers the alternative attempt before the safe stop.
+
 ## Budget across a pause
 
 The default in-memory ledger factory keeps the account of a run attempt that ends waiting for a human or for

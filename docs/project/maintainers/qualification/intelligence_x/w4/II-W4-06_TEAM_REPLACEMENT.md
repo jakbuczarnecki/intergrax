@@ -34,3 +34,5 @@ Replacement is refused when an attempt reported a tool that its contract's `extr
 ## 4. Checks run
 
 `ruff check`, `ruff format`, `py_compile` on the changed files. A script called the test functions of `test_iis_w4_06_team_replacement.py`, `test_iis_w4_07_blocker_isolation.py` and `test_graph_executor_delegation.py` directly; pytest was not run.
+
+Update 2027-01-01: `tests/unit/runtime/nexus/execution/test_iis_w4_06_live_replacement.py` covers takeover order, stale assignment and retained work. No path replaces a still-running predecessor.

@@ -71,3 +71,5 @@ Needed changes outside this task's write scope:
 | Adjudicated trials | Distractors, refusals, abstentions against a locked rubric; thresholds are not set |
 | False abstention | Matching is substring-based: common words can match, and a query in another language than the tool metadata abstains |
 | Host proof | Selection record correlated with the actual admission trace (after the wiring above); model and tool call counts (II-OPR-03.11) |
+
+Update 2027-01-01: `tests/unit/llm_adapters/test_iis_w5_06_no_vendor_in_selection.py` asserts that tool selection names no vendor.
