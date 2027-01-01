@@ -169,7 +169,7 @@ const D = {
 "fd.show":["Pokaż 3 przykładowe rekordy pierwszego ustalenia","Show 3 sample records of the first finding"],"h.record":["Rekord","Record"],"h.days":["Dni bez rozliczenia","Days unsettled"],
 "fd.cause":["Dlaczego płatności zostają niejasne? (hipoteza)","Why do payments stay unclear? (hypothesis)"],
 "fd.h":["Bank ucina numer faktury do 13 znaków i system nie umie go dopasować.", "The bank cuts the invoice number to 13 characters and the system cannot match it."],
-"fd.for":["Za","For"],"fd.forv":["29 z 42 przypadków ma ucięty numer.","29 of 42 cases have a cut number."],
+"fd.for":["Za","For"],"fd.forv":["29 z 42 przypadków ma ucięty numer.","29 of 42 cases have a cut number."],"fd.forvn":["30 z 43 przypadków ma ucięty numer.","30 of 43 cases have a cut number."],
 "fd.against":["Przeciw","Against"],"fd.againstv":["13 przypadków ma pełny numer i też zostało niejasnych.","13 cases have the full number and also stayed unclear."],
 "fd.open":["Pytanie otwarte","Open question"],"fd.openv":["Marta: kto i kiedy sprawdza te przelewy ręcznie?","Marta: who checks these transfers by hand, and when?"],
 "pr.title":["Od zamówienia do zapłaty - sprawy w miesiącu i czekanie","From order to payment - cases a month and waiting"],"pr.bottleneck":["wąskie gardło","bottleneck"],"pr.wait":["czeka","waits"],"pr.days":["dnia","days"],"pr.dep":["zależy od","depends on"],
@@ -218,11 +218,11 @@ const D = {
 "v.better":["fabryka lepsza","factory better"],"v.worse":["fabryka gorsza","factory worse"],"v.nm":["nie da się porównać - nie zapisano","cannot compare - not recorded"],"u.s":["s","s"],
 "rg.more":["Fabryka to ten program: z opisu potrzeby buduje scenariusz. Ta lista dotyczy jej samej (dane próbne), nie jednego klienta. Kolejne 13 scenariuszy ma tylko opis; fabryka przejmuje je po jednym i nie wstrzymują one pozostałych.", "The factory is this program: it builds a scenario from a description of a need. This list is about the factory itself (test data), not one customer. 13 more scenarios have only a description; the factory takes them over one by one and they do not hold back the others."],
 "cn.ladder":["Jak daleko sięga każde połączenie","How far each connection reaches"],
-"cn.actions":["Zmiany czekające na zgodę","Changes waiting for approval"],"h.change":["Dokładna zmiana","Exact change"],"h.dry":["Próba na sucho","Dry run"],"h.undo":["Jak cofnąć","How to undo"],
+"cn.actions":["Zmiany w systemie klienta","Changes in the customer's system"],"h.change":["Dokładna zmiana","Exact change"],"h.dry":["Próba na sucho","Dry run"],"h.undo":["Jak cofnąć","How to undo"],
 "cn.a1":["Oznaczyć fakturę FV/2026/11/0412 jako sporną (o 320,00 zł więcej niż na zamówieniu)","Mark invoice FV/2026/11/0412 as disputed (PLN 320.00 more than the order)"],"cn.a2":["Wstrzymać przypomnienie o zapłacie dla klienta K-208","Hold the payment reminder for customer K-208"],
 "cn.u1":["usunięcie oznaczenia", "removing the mark"],"cn.u2":["przywrócenie przypomnienia","restoring the reminder"],
 "cn.dryDo":["Wykonaj próbę","Run the dry run"],"cn.dryOk":["zgodna: zmieni 1 rekord","matches: will change 1 record"],"cn.dryNo":["nie wykonano", "not run"],
-"cn.approve":["Zatwierdź tę zmianę","Approve this change"],"cn.done":["zapisano", "written"],
+"cn.approve":["Zatwierdź tę zmianę","Approve this change"],"cn.done":["zapisano", "written"],"cn.doneMsg":["Zmiana jest zapisana w systemie klienta. Można ją cofnąć w tabeli.","The change is written in the customer's system. You can undo it in the table."],"cn.undoneMsg":["Zmiana jest cofnięta.","The change is undone."],
 "cn.needDry":["Najpierw wykonaj próbę na sucho - bez niej nie wiadomo, co się zmieni.","Run the dry run first - without it nobody knows what will change."],
 "cn.no":["Zmiany w systemie klienta zatwierdza kierownik finansów (Marta).","The finance lead (Marta) approves changes in the customer's system."],
 "cn.secret":["Hasła i klucze wpisuje właściciel systemu poza fabryką. Fabryka zna tylko ich nazwę.","The system owner enters passwords and keys outside the factory. The factory knows only their name."],
@@ -237,7 +237,7 @@ const D = {
 "mo.k.state":["Stan","State"],"mo.running":["pilotaż: sprawdza sam, każdy zapis w systemie klienta zatwierdza człowiek", "pilot: checks on its own, a person approves every write to the customer's system"],"mo.stopped":["zatrzymany: nie sprawdza nowych faktur i nic nie zapisuje", "stopped: no new invoices are checked and nothing is written"],"mo.back":["pilotaż na poprzedniej wersji","pilot on the previous version"],
 "mo.k.ver":["Wersja","Version"],"mo.k.scope":["Granice","Limits"],"mo.scope":["faktury do 20 000 zł, najwyżej 50 zapisów dziennie, każdy zatwierdzony", "invoices up to PLN 20,000, at most 50 writes a day, each one approved"],
 "mo.k.cost":["Koszt w grudniu","Cost in December"],"mo.cost":["model językowy: 112 zł; praca ludzi: nieznany","language model: PLN 112; people's time: unknown"],
-"mo.stop":["Zatrzymaj teraz","Stop now"],"mo.rollback":["Wróć do poprzedniej wersji","Return to the previous version"],"mo.resume":["Wznów pilotaż","Resume the pilot"],
+"mo.stop":["Zatrzymaj teraz","Stop now"],"mo.rollback":["Wróć do wersji 1","Return to version 1"],"mo.resume":["Wznów pilotaż","Resume the pilot"],
 "mo.admit":["O dopuszczeniu na produkcję decyduje osoba spoza fabryki. Tu widać tylko jej decyzję: pilotaż wolno prowadzić do 28 lutego, a pomiar wartości kończy się wcześniej, 31 stycznia (w tym przykładzie decyzja próbna).", "A person outside the factory decides on production. Only that decision is shown here: the pilot may run until 28 February, and measuring the value ends earlier, on 31 January (a test decision in this example)."],
 "mo.no":["Oceniający nie steruje pilotażem. Może to zrobić Marta, Piotr albo Ola.", "The reviewer does not control the pilot. Marta, Piotr or Ola can."],
 "mp.title":["Scenariusze Hurtowni Bursztyn i to, co sobie przekazują","Scenarios of Bursztyn Wholesale and what they pass to each other"],
@@ -361,7 +361,7 @@ V.findings = () => banner(S.diag ? "ok" : "info", t(S.diag ? "fd.new" : "fd.old"
     [t("fd.1"), pln(S.diag ? 98150 : 96400), chip("ok","kind.fact"), t(S.diag ? "fd.b1n" : "fd.b1")], [t("fd.2"), pln(27850), chip("ok","kind.fact"), t("fd.b2")],
     [t("fd.3"), t("fd.noamount"), chip("warning","kind.hyp"), t("fd.b3")]]) + `<p class="muted">${t("fd.note")}</p>` +
   disclosure("fd.show", table("fd.1", ["h.record","h.amount","h.days"], [["P-2026-10-0031",4920,41],["P-2026-11-0007",1230,33],["P-2026-11-0119",8610,19]].map(([r, a, d]) => [r, pln(a), num(d)]))) +
-  `<h2>${t("fd.cause")}</h2><p>${t("fd.h")}</p>` + terms([["fd.for",t("fd.forv")],["fd.against",t("fd.againstv")],["fd.open",t("fd.openv")]]);
+  `<h2>${t("fd.cause")}</h2><p>${t("fd.h")}</p>` + terms([["fd.for",t(S.diag ? "fd.forvn" : "fd.forv")],["fd.against",t("fd.againstv")],["fd.open",t("fd.openv")]]);
 const PROC = [["order",1400,0.2,"sys.shop"],["credit",1400,0.5,"sys.erp"],["pick",1360,1.1,"sys.erp"],["invoice",1340,0.3,"sys.erp"],["match",1290,3.8,"sys.bank"],["remind",210,1.0,"sys.erp"]];
 V.processes = () => {
   const deps = {"sys.shop":[10,190],"sys.erp":[290,250],"sys.bank":[650,190]};
@@ -492,7 +492,7 @@ const RULES = {
 /* A decision names what is decided; a reason is asked only where the record needs one. */
 function ask(title, body, needsReason, done) {
   const d = document.getElementById("dlg");
-  d.innerHTML = `<form method="dialog"><h2 id="dlg-title">${t(title)}</h2><p>${body}</p>${needsReason ? `<p><label>${t("app.reason")}<br><textarea id="why"></textarea></label></p>` : ""}<p class="tone-danger" role="alert" id="need"></p>
+  d.innerHTML = `<form method="dialog"><h2 id="dlg-title" tabindex="-1">${t(title)}</h2><p>${body}</p>${needsReason ? `<p><label>${t("app.reason")}<br><textarea id="why"></textarea></label></p>` : ""}<p class="tone-danger" role="alert" id="need"></p>
 <div class="row"><button value="ok">${t("app.confirm")}</button><button value="no" formnovalidate>${t("app.close")}</button></div></form>`;
   d.querySelector("form").addEventListener("submit", e => {
     if (e.submitter && e.submitter.value === "ok") {
@@ -502,6 +502,8 @@ function ask(title, body, needsReason, done) {
     }
   });
   d.showModal();
+  /* Never on the confirming button: a second Enter must not decide. */
+  d.querySelector(needsReason ? "#why" : "#dlg-title").focus();
 }
 const change = i => `${t("cn.a" + i)}.<br><strong>${t("cn.f" + i)}</strong>`;
 function act(name, arg) {
@@ -523,8 +525,8 @@ function act(name, arg) {
   else if (name === "design") return ask("ds.approve", `${t("ds.dlg")} <strong>${t("way." + S.way)}</strong>. ${t("ds.diffv")}`, false, () => { S.design = "ok"; sign("design"); });
   else if (name === "reject") return ask("ds.reject", t("way." + S.way), true, why => { S.design = "no"; S.why = why; sign("design"); });
   else if (name === "dry") S.dry[arg] = true;
-  else if (name === "write") return ask("cn.approve", `${t("cn.writeQ")} ${change(arg)}`, false, () => { S.done[arg] = true; sign("write" + arg); });
-  else if (name === "undo") return ask("cn.undo", `${t("cn.undoQ")} ${change(arg)}`, true, () => { S.undone[arg] = true; sign("undo" + arg); });
+  else if (name === "write") return ask("cn.approve", `${t("cn.writeQ")} ${change(arg)}`, false, () => { S.done[arg] = true; sign("write" + arg); S.msg = ["ok", "cn.doneMsg"]; });
+  else if (name === "undo") return ask("cn.undo", `${t("cn.undoQ")} ${change(arg)}`, true, () => { S.undone[arg] = true; sign("undo" + arg); S.msg = ["ok", "cn.undoneMsg"]; });
   else if (name === "stop") return ask("mo.stop", t("mo.stopQ"), true, why => { S.mon = "stop"; S.monWhy = why; sign("mon"); });
   else if (name === "rollback") return ask("mo.rollback", t("mo.rollbackQ"), true, why => { S.mon = "back"; S.monWhy = why; sign("mon"); });
   else if (name === "resume") return ask("mo.resume", t("mo.resumeQ"), false, () => { S.mon = "run"; });

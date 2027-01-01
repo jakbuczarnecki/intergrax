@@ -51,6 +51,39 @@ Not changed: the factory comparison does not explain how the hand version reache
 
 These bind SFP-S13-01, SFP-S13-02, SFP-S13-03 and SFP-S11-05.
 
-## Round 2: repeated tasks
+## Round 2, 2027-01-01, `SIMULATED`
 
-Tasks B2, B3, C1, C2, C3 and C4, with participants who have not seen the prototype. Not run yet. Until it is, C-1 and C-2 stay open.
+Tasks B2, B3, C1, C2, C3 and C4, with participants who had not seen the prototype.
+
+| Participant | Role | Language | Width | Keyboard only | Six tasks finished without help |
+| --- | --- | --- | --- | --- | --- |
+| 1 | head of finance | PL | 1280 | no | yes |
+| 2 | delivery engineer | EN | 1280 | yes | yes |
+| 3 | systems owner | EN | 1920 | no | yes |
+
+**C-1 and C-2 did not occur again and are closed.** All three said that the design follows the chosen way, met the refusal of the diagnosis and named what it needs and who can act. Nobody read a number as a promise or took the data for real. No critical finding.
+
+| ID | Finding | Participants | Change in the prototype |
+| --- | --- | --- | --- |
+| M-1 | A dialog without a reason opened on "Confirm", so a second Enter wrote to the customer's system | 2 | The dialog opens on its title |
+| M-2 | After a write, focus went to the page heading and nothing at the top said it was written | 2 | A message says it and gets the focus |
+| M-3 | The new diagnosis counted 43 records, its explanation still 42 | 1, 3 | The explanation follows the diagnosis |
+| M-4 | "Changes waiting for approval" also listed written changes | 1, 2, 3 | The table is named "Changes in the customer's system" |
+| M-5 | "Return to the previous version" named no version | 1, 3 | The button names version 1 |
+
+The changes were made after the round; no participant has seen them.
+
+Left for the product screens (SFP-S13-02, SFP-S13-03):
+
+- "Choose" is off on the solutions screen until an opportunity is chosen in the ranking, and the result lies below the visible area.
+- The ranking shows value before upkeep and the value screen after it; the difference stands only under the assumptions. People's time is unknown, so the running cost is open.
+- The sample number in the field meanings looks cut off, and the meanings are approved with one press.
+- The reason of a refusal can stand twice on one screen. The engineer cannot send a design to the person who approves it.
+- "Next step" can name the design before the diagnosis has run. A held change still offers a dry run, and a held reminder keeps its old date.
+- The model cost of another solution stands on the pilot screen.
+- By keyboard, the chart costs six stops before the decision, and controls that refuse still take focus.
+
+### Rules carried to the product from round 2
+
+5. A confirming dialog never opens on the confirming button.
+6. After a decision the focus goes to the message about its result.
