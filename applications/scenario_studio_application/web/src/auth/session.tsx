@@ -12,8 +12,8 @@ export interface Session {
   renewals: number;
   client: SfxClient;
   signIn: (token: string, workspace: string) => void;
-  /** A new token for the same person and workspace. Nothing is sent again by itself. */
-  renew: (token: string) => void;
+  /** A new token for the same person and workspace; `false` when it names another person. Nothing is sent again by itself. */
+  renew: (token: string) => boolean;
   signOut: () => void;
 }
 
@@ -26,6 +26,17 @@ function createVault() {
       token = value;
     },
   };
+}
+
+/** Whom a readable token names; only the service verifies it. An unreadable token names nobody. */
+function personOf(token: string | null): string | undefined {
+  try {
+    const part = (token ?? "").split(".")[1] ?? "";
+    const claims = JSON.parse(atob(part.replaceAll("-", "+").replaceAll("_", "/"))) as { iss?: unknown; sub?: unknown };
+    return typeof claims.sub === "string" ? JSON.stringify([claims.iss, claims.sub]) : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 const SessionContext = createContext<Session | null>(null);
@@ -53,11 +64,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [vault]);
   const renew = useCallback((value: string) => {
     const token = value.trim();
-    if (token) {
-      vault.write(token);
-      setExpired(false);
-      setRenewals((count) => count + 1);
+    const [before, now] = [personOf(vault.read()), personOf(token)];
+    if (!token || (before !== undefined && before !== now)) {
+      return false;
     }
+    vault.write(token);
+    setExpired(false);
+    setRenewals((count) => count + 1);
+    return true;
   }, [vault]);
   const signOut = useCallback(() => {
     vault.write(null);

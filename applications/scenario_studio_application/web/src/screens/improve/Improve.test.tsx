@@ -305,7 +305,15 @@ describe("Improve and versions", () => {
         from_ref: at(1),
         to_ref: at(2),
         changes: [
-          { section: "business_rules", key: "R1", change: "CHANGED", before: "Over 5000", after: "Over 3000", binding_ids: [], test_ids: ["T9"] },
+          {
+            section: "specification",
+            key: "rule:R1",
+            change: "CHANGED",
+            before: '{"deterministic":true,"rule_id":"R1","statement":"Over 5000"}',
+            after: '{"deterministic":true,"rule_id":"R1","statement":"Over 3000"}',
+            binding_ids: [],
+            test_ids: ["T9"],
+          },
         ],
       }),
     });
@@ -316,6 +324,8 @@ describe("Improve and versions", () => {
     const row = (await screen.findByText("Over 3000")).closest("tr");
     expect(row?.textContent).toContain("Over 5000");
     expect(row?.textContent).toContain("T9");
+    expect(row?.textContent).toContain("Rule R1");
+    expect(row?.textContent).not.toMatch(/specification/i);
   });
 
   it("shows a refused save", async () => {

@@ -1,6 +1,7 @@
+import { DescriptionList, Term } from "../../components/DescriptionList";
 import { handlingWords } from "../shared/rules";
 import { Origin, sourceOf } from "../shared/statements";
-import { ENTRY, partName } from "../shared/summaryParts";
+import { ChangedPart, Side } from "../shared/changes";
 import { choiceWords, words } from "../shared/words";
 import { type Reviewed } from "./reads";
 
@@ -113,13 +114,6 @@ export function Connections({ reviewed }: { reviewed: Reviewed }) {
   );
 }
 
-/** The part of the design a change belongs to, in the words of the summary; a key without words stays as stored. */
-function changedPart(section: string, key: string): string {
-  const [kind = "", ...id] = key.split(":");
-  const named = section === "goal" ? (id.length > 0 ? ENTRY[kind] : partName(key)) : undefined;
-  return named ? [named, id.join(":")].join(" ").trim() : `${section} ${key}`;
-}
-
 export function Changes({ reviewed }: { reviewed: Reviewed }) {
   const { pack, diff } = reviewed;
   return (
@@ -135,9 +129,17 @@ export function Changes({ reviewed }: { reviewed: Reviewed }) {
           <ul>
             {diff.changes.map((change) => (
               <li key={`${change.section} ${change.key}`} className="user-text">
-                {words(change.change)} {changedPart(change.section, change.key)}:{" "}
-                {change.before ?? "nothing"} {"->"}{" "}
-                {change.after ?? "nothing"}
+                <p>
+                  {words(change.change)}: <ChangedPart change={change} />
+                </p>
+                <DescriptionList>
+                  <Term name="Before">
+                    <Side text={change.before} />
+                  </Term>
+                  <Term name="After">
+                    <Side text={change.after} />
+                  </Term>
+                </DescriptionList>
               </li>
             ))}
           </ul>

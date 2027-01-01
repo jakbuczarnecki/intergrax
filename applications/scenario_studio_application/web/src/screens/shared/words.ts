@@ -1,4 +1,5 @@
 import type { Schemas } from "./api";
+import { REUSE } from "./designWords";
 import type { Principal, ScenarioSummary } from "./types";
 
 // Business words for server codes. The code stays visible in a technical detail; no status is derived here. Every code has
@@ -98,8 +99,40 @@ const ANSWER_KIND: Record<string, string> = {
 
 export const answerKindWords = (kind: string) => ANSWER_KIND[kind] ?? kind;
 
+/** How far the life of an agent of the design has come. */
+const AGENT_STAGE: Record<Schemas["BlueprintAgent"]["lifecycle_state"], string> = {
+  experimental: "Experimental",
+  development: "In development",
+  candidate: "Candidate for release",
+  staging: "In staging",
+};
+
+/** What the service writes down as the reason of a step; a reason a person gave is shown as it was written. */
+const REASON: Readonly<Record<string, string>> = {
+  "opened from a problem statement": "the problem was described",
+  "every discovery question is answered or asked": "the interview was finished",
+  "specification stored": "the summary was saved",
+  "new specification version": "a new version of the summary was saved",
+  "blueprint stored": "the design was saved",
+  "new blueprint version": "a new version of the design was saved",
+  "a human approved the blueprint": "a person approved the design",
+  "a human approved a new blueprint version": "a person approved a new version of the design",
+  "engineering submission accepted": "the build request was accepted",
+  "delegated engineering submission accepted": "the build request handed on by the mission was accepted",
+  "agentic engineering submission accepted": "the build request for agent engineering was accepted",
+  "delivery verified": "the delivered package was checked",
+  "engineering job failed": "the build failed",
+  "recorded sandbox run evaluated": "a sandbox run was evaluated",
+  "an independent human certified the sandbox qualification": "an independent person certified the sandbox qualification",
+  "a human released the dossier for export": "a person released the dossier for export",
+};
+
+export const reasonWords = (reason: string) => (Object.hasOwn(REASON, reason) ? REASON[reason] : undefined) ?? reason;
+
 const WORDS: Record<string, string> = {
   ...STATE,
+  ...REUSE,
+  ...AGENT_STAGE,
   ...MODE,
   ...INTEGRATION_KIND,
   ...PROVENANCE,
@@ -191,7 +224,7 @@ export const contractCodes = (): string[] => [
 ];
 
 export function words(code: string): string {
-  return WORDS[code] ?? code;
+  return (Object.hasOwn(WORDS, code) ? WORDS[code] : undefined) ?? code;
 }
 
 /** How far a mission is: its own phase, then that of the candidate it shows. */
@@ -249,6 +282,10 @@ export const levelWords = (level: string) => LEVEL[level] ?? level;
 export function who(principal: Principal): string {
   return `${principal.principal_id} (${ACTOR[principal.actor_kind]})`;
 }
+
+/** The version of the design a run executed. */
+export const designVersion = (version: number | null) =>
+  version === null ? "design version not recorded" : `design version ${version}`;
 
 /** A server timestamp in UTC, without the reader's locale changing it. */
 export const when = (timestamp: string) => `${timestamp.slice(0, 16).replace("T", " ")} UTC`;

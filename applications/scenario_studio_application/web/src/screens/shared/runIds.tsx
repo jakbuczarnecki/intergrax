@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import { SelectField, type Option } from "../../components/SelectField";
 import { TextField } from "../../components/TextField";
-import { when, missionPhase, words } from "./words";
+import { designVersion, missionPhase, when, words } from "./words";
 import { useDraft } from "./drafts";
 import type { Schemas, Scope } from "./api";
 import { useLoad, useScope } from "./hooks";
@@ -111,8 +111,6 @@ export const listMissions = (scope: Scope) =>
 export const listCandidates = (scope: Scope, missionId: string) =>
   pages(scope, "list_candidates", { mission_id: missionId }, (record: Schemas["CandidateListView"]) => record.candidates);
 
-export const design = (version: number | null) => (version === null ? "design version not recorded" : `design version ${version}`);
-
 export function Choice({
   label,
   value,
@@ -160,7 +158,7 @@ function CandidateChoice({
               value={ids.missionId}
               options={found.map((item) => [
                 item.mission_id,
-                `Started ${when(item.created_at)}, ${missionPhase(item).toLowerCase()}, ${design(item.blueprint_version)}`,
+                `Started ${when(item.created_at)}, ${missionPhase(item).toLowerCase()}, ${designVersion(item.blueprint_version)}`,
               ])}
               onChange={(missionId) => onChange({ ...ids, missionId, candidateId: "" })}
             />
@@ -175,7 +173,7 @@ function CandidateChoice({
                       value={ids.candidateId}
                       options={items.map((item) => [
                         item.candidate_id,
-                        `Attempt ${item.candidate_revision} of ${when(item.created_at)}, ${words(item.phase).toLowerCase()}, ${design(item.blueprint_version)}`,
+                        `Attempt ${item.candidate_revision} of ${when(item.created_at)}, ${words(item.phase).toLowerCase()}, ${designVersion(item.blueprint_version)}`,
                       ])}
                       onChange={(candidateId) => onChange({ ...ids, candidateId })}
                     />
@@ -243,7 +241,7 @@ export function RunChooser({
                   value={ids.runId}
                   options={found.map((item) => [
                     item.run_id,
-                    `${item.finished_at.slice(0, 19).replace("T", " ")} UTC, code run ${words(item.code_verdict).toLowerCase()}, ${design(item.blueprint_version)}`,
+                    `${item.finished_at.slice(0, 19).replace("T", " ")} UTC, code run ${words(item.code_verdict).toLowerCase()}, ${designVersion(item.blueprint_version)}`,
                   ])}
                   onChange={(runId) => choose(found, runId)}
                 />

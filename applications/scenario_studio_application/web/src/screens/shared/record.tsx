@@ -9,6 +9,8 @@ import { Digest } from "../../components/Digest";
 import { listArtifacts, listVersions, notFound, readVersion, type Scope, type VersionRef } from "./api";
 import { useLoad, useScope } from "./hooks";
 import { Load, NotAvailable, Tech } from "./parts";
+import { effectWords } from "./designWords";
+import { partName } from "./summaryParts";
 import { label, words } from "./words";
 
 /** The kinds `sfx.read_version` answers for. */
@@ -29,7 +31,11 @@ const READABLE = new Set([
   "evaluation-report",
 ]);
 
-export function Fields({ value }: { value: unknown }) {
+/** A member of a record by its name on the other screens. */
+const fieldName = (name: string) => (partName(name) === name ? label(name) : partName(name));
+
+/** `say` gives the words of a code whose meaning depends on the member it stands in. */
+export function Fields({ value, say = words }: { value: unknown; say?: (code: string) => string }) {
   if (Array.isArray(value)) {
     return value.length === 0 ? (
       <span className="muted">none</span>
@@ -48,8 +54,8 @@ export function Fields({ value }: { value: unknown }) {
       <DescriptionList>
         {Object.entries(value).map(([name, item]) => (
           <div key={name}>
-            <Term name={label(name)}>
-              <Fields value={item} />
+            <Term name={fieldName(name)}>
+              <Fields value={item} say={name === "side_effect" ? effectWords : words} />
             </Term>
           </div>
         ))}
@@ -59,7 +65,7 @@ export function Fields({ value }: { value: unknown }) {
   if (value === null || value === undefined) {
     return <span className="muted">not recorded</span>;
   }
-  return <>{typeof value === "string" ? words(value) : String(value)}</>;
+  return <>{typeof value === "string" ? say(value) : typeof value === "boolean" ? (value ? "yes" : "no") : String(value)}</>;
 }
 
 type Target = VersionRef | string;

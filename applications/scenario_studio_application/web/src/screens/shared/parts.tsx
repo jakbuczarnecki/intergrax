@@ -25,15 +25,17 @@ export function Load<T>({
   retry?: boolean;
   children: (data: T) => ReactNode;
 }) {
-  // An expired token must not unmount what the person is filling in: the last content stays and says it is old.
-  const old = state.error?.status === 401 && state.kept !== undefined;
-  if (state.error && !old) {
-    return (
-      <>
-        <ErrorPanel error={state.error} />
-        {retry ? <Button onClick={state.reload}>Try again</Button> : null}
-      </>
-    );
+  // A failure that will pass must not unmount what the person is filling in: the last content stays and says it is old.
+  const old = state.stale === true && state.kept !== undefined;
+  const expired = state.error?.status === 401;
+  const failure = state.error ? (
+    <>
+      <ErrorPanel error={state.error} />
+      {retry || old ? <Button onClick={state.reload}>Try again</Button> : null}
+    </>
+  ) : null;
+  if (failure && !old) {
+    return failure;
   }
   // While the same thing is read again its content stays, and with it the message of the action that caused it.
   const shown = old || state.loading ? state.kept : state.data;
@@ -43,9 +45,14 @@ export function Load<T>({
     <>
       {old ? (
         <Banner tone="warning">
-          What you see of {label} was read before your token expired and is not current. Sign in again to read it again.
+          {expired
+            ? `What you see of ${label} was read before your token expired and is not current. Sign in again to read it again.`
+            : `What you see of ${label} was read earlier and is not current. ${
+                state.loading ? "It is being read again." : "Reading it again failed."
+              }`}
         </Banner>
       ) : null}
+      {old && !expired ? failure : null}
       {children(shown as T)}
     </>
   );

@@ -3,28 +3,10 @@ import { SelectField } from "../../components/SelectField";
 import { Button } from "../../components/Button";
 import { Table } from "../../components/Table";
 import { type Schemas, type Scope } from "../shared/api";
-import { label, words } from "../shared/words";
+import { ChangedPart, Side } from "../shared/changes";
+import { words } from "../shared/words";
 import { useAction } from "../shared/hooks";
 import { ActionFeedback } from "../shared/parts";
-import { Fields } from "../shared/record";
-
-/** The stored text of one side; the server sends a statement of a summary as JSON. */
-function Side({ text }: { text: string | null }) {
-  if (text === null) {
-    return <>not there</>;
-  }
-  let value: unknown = text;
-  try {
-    value = JSON.parse(text);
-  } catch {
-    // Plain text is shown as it is.
-  }
-  return (
-    <div className="user-text">
-      <Fields value={value} />
-    </div>
-  );
-}
 
 export function Compare({
   scope,
@@ -92,7 +74,7 @@ export function Compare({
             rowKey={(row) => `${row.section}:${row.key}`}
             emptyText="The server reports no change."
             columns={[
-              { header: "Part", cell: (row) => label(row.section) },
+              { header: "Part", cell: (row) => <ChangedPart change={row} /> },
               { header: "Change", cell: (row) => words(row.change) },
               { header: "Before", cell: (row) => <Side text={row.before} /> },
               { header: "After", cell: (row) => <Side text={row.after} /> },

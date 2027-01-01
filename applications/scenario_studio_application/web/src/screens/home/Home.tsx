@@ -10,7 +10,7 @@ import { NeedsWorkspace, Load } from "../shared/parts";
 import { listScenarios } from "../shared/reads";
 import type { ScenarioSummary } from "../shared/types";
 import { useLatest } from "../shared/hooks";
-import { stateWords, when, who } from "../shared/words";
+import { reasonWords, stateWords, when, who } from "../shared/words";
 
 function Named({ row }: { row: ScenarioSummary }) {
   return (
@@ -58,7 +58,7 @@ export function Home() {
                 columns={[
                   { header: "Scenario", cell: (row) => <Named row={row} /> },
                   { header: "State", cell: (row) => stateWords(row.state) },
-                  { header: "Last step", cell: (row) => row.last_step ?? "not recorded" },
+                  { header: "Last step", cell: (row) => (row.last_step ? reasonWords(row.last_step) : "not recorded") },
                   { header: "Last actor", cell: (row) => who(row.last_actor) },
                   { header: "Updated", cell: (row) => when(row.updated_at) },
                   {

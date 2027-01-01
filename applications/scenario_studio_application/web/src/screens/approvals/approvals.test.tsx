@@ -408,23 +408,39 @@ describe("approval inbox (SCR-08)", () => {
   });
 
   it("names every changed part of the goal in the words of the summary", async () => {
-    const change = (section: string, key: string) => ({ section, key, change: "CHANGED", before: "old", after: "new" });
+    const change = (section: string, key: string, before: unknown, after: unknown) => ({
+      section,
+      key,
+      change: "CHANGED",
+      before: JSON.stringify(before),
+      after: JSON.stringify(after),
+    });
     host({
       read_approval_package: () => pack({ previous_approved_ref: ref("blueprint", 1, "e") }),
       diff_blueprint: () => ({
         changes: [
-          change("goal", "actor:clerk"),
-          change("goal", "output:report"),
-          change("goal", "non_functional"),
-          change("tool", "tool:lookup"),
+          change("goal", "actor:clerk", { actor_id: "clerk", kind: "HUMAN", role: "Clerk" }, { actor_id: "clerk", kind: "AGENT", role: "Clerk" }),
+          change("goal", "non_functional", { volume_per_day: 5 }, { volume_per_day: 9 }),
+          change("blueprint", "authority_level", "L0", "L1"),
+          change("resolution", "BR-001", { capability_id: null, resolution: "NEW_REQUIRED" }, { capability_id: "rules", resolution: "REUSE_AS_IS" }),
+          change("tool", "erp.write", { side_effect: "READ", tool_id: "erp.write" }, { side_effect: "WRITE", tool_id: "erp.write" }),
         ],
       }),
     });
     open(detail);
     const changes = await screen.findByRole("region", { name: "Changes since the last approval" });
-    for (const name of ["Participant clerk", "Output report", "Volume and speed", "tool tool:lookup"]) {
-      expect(changes.textContent).toContain(`Changed ${name}: old -> new`);
-    }
+    const shown = within(changes)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent ?? "");
+    const expected = [
+      ["Changed: Participant clerk", "Software agent"],
+      ["Changed: Volume and speed", "9"],
+      ["Changed: Level of action", "Level 1: preparing and drafting"],
+      ["Changed: How a need is met BR-001", "reused as it is"],
+      ["Changed: Tool erp.write", "Writes: it can change data"],
+    ];
+    expect(shown).toHaveLength(expected.length);
+    expected.forEach((texts, index) => texts.forEach((text) => expect(shown[index]).toContain(text)));
   });
 
   it("names the cases that failed in the last run", async () => {

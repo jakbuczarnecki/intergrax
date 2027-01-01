@@ -3,7 +3,7 @@ import { Digest } from "../../components/Digest";
 import { EmptyState } from "../../components/states";
 import { Table } from "../../components/Table";
 import { listApprovals } from "../shared/approvals";
-import { kindWords, label, stateWords, when, who, words } from "../shared/words";
+import { kindWords, label, reasonWords, stateWords, when, who, words } from "../shared/words";
 import { listArtifacts, ofKind, type Scope } from "../shared/api";
 import { useLoad, useScope } from "../shared/hooks";
 import { Code, Load, ScreenFrame, Tech } from "../shared/parts";
@@ -47,7 +47,7 @@ export function Timeline({ scenarioId }: { scenarioId: string }) {
                     </p>
                     <p>
                       {when(event.created_at)}, by {who(event.actor)}
-                      {event.reason ? `: ${event.reason}` : ""}
+                      {event.reason ? `: ${reasonWords(event.reason)}` : ""}
                     </p>
                     <p className="muted">Done through: {event.door ? words(event.door) : "not recorded"}</p>
                     {event.subject_artifact_ref ? (

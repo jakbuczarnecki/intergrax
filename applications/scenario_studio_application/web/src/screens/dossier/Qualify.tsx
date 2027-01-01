@@ -52,14 +52,14 @@ function Statement({ draft, onChange }: { draft: Draft; onChange: (draft: Draft)
         return (
           <div key={id}>
             <SelectField
-              label={`${words(id)} (${id})`}
+              label={words(id)}
               value={entry.status}
               options={STATUSES}
               onChange={(status) => set({ ...entry, status: status as Status | "" })}
             />
             {entry.status ? (
               <TextField
-                label={`Evidence of ${id} (optional)`}
+                label={`Evidence: ${words(id)} (optional)`}
                 type="text"
                 value={entry.evidence}
                 onChange={(evidence) => set({ ...entry, evidence })}

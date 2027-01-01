@@ -169,7 +169,7 @@ test("a new scenario goes from the description to the certification and the doss
   await test.step("qualification", async () => {
     await page.getByRole("link", { name: "Qualification and dossier" }).click();
     await chooseRun();
-    await page.getByLabel(/\(TEST_PLAN\)$/).selectOption("PASS");
+    await page.getByLabel("Test plan", { exact: true }).selectOption("PASS");
     await page.getByLabel("Verdict").selectOption("PASS");
     await press(page, "Record the qualification");
     await said(page, "The qualification is recorded.");

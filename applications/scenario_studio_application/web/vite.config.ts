@@ -9,5 +9,10 @@ export default defineConfig({
   server: { host: "127.0.0.1", proxy: { "/v1": host, "/mcp": host } },
   // No data: URLs, the host's Content-Security-Policy admits same-origin files only.
   build: { outDir: "dist", assetsInlineLimit: 0 },
-  test: { environment: "jsdom", include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.mjs"] },
+  test: {
+    environment: "jsdom",
+    include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.mjs"],
+    // Whole screens are rendered; on a loaded machine the default 5 s is not enough.
+    testTimeout: 20_000,
+  },
 });

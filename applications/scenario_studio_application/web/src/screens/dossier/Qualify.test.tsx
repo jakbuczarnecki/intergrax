@@ -52,7 +52,7 @@ describe("Qualification", () => {
     const verdict = (await screen.findByLabelText("Verdict")) as HTMLSelectElement;
     expect(verdict.value).toBe("");
     expect(Array.from(verdict.options, (option) => option.text)).toContain(words("PASS"));
-    type("Test plan (TEST_PLAN)", "PASS");
+    type("Test plan", "PASS");
     expect(button("Record the qualification").getAttribute("aria-disabled")).toBe("true");
     type("Verdict", "PASS");
     click("Record the qualification");

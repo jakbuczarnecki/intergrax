@@ -2,7 +2,7 @@ import { Banner } from "../../components/Banner";
 import { NOT_CONFIRMED_MEANS } from "../shared/statements";
 import { EFFECT, REUSE, statementsOf } from "../shared/designWords";
 import { ENTRY_ID, PART_NAMES, partName, UNCONFIRMED } from "../shared/summaryParts";
-import { answerKindWords, provenanceWords } from "../shared/words";
+import { answerKindWords, provenanceWords, words } from "../shared/words";
 import { type Reviewed } from "./reads";
 
 /** What the approval lets the design use; the tools that can change data come first. */
@@ -18,7 +18,7 @@ export function Parts({ reviewed }: { reviewed: Reviewed }) {
         <ul>
           {agents.map((item) => (
             <li key={item.agent_id}>
-              <span className="user-text">{item.role}</span> (<code>{item.agent_id}</code>, stage: {item.lifecycle_state})
+              <span className="user-text">{item.role}</span> (<code>{item.agent_id}</code>, stage: {words(item.lifecycle_state).toLowerCase()})
             </li>
           ))}
         </ul>

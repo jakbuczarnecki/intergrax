@@ -12,6 +12,12 @@ function asSfxError(error: unknown): SfxError {
   return error instanceof SfxError ? error : new SfxError("client.failure", "The screen could not do that.", 0);
 }
 
+/**
+ * An expired token, a lost connection or a service that is down says nothing about the content: what was read stays. A
+ * refusal (no permission, not found) takes it away.
+ */
+const isPassing = ({ status }: SfxError) => status === 401 || status === 0 || status === 429 || status >= 500;
+
 /** A read the old token was refused for runs again once the person signed in again. */
 function useReadAfterRenewal(error: SfxError | undefined, reload: () => void) {
   const { renewals } = useSession();
@@ -30,8 +36,10 @@ export interface Loaded<T> {
   data: T | undefined;
   error: SfxError | undefined;
   loading: boolean;
-  /** What was read before, while the same key is read again and while an expired token refuses the new read. */
+  /** What was read before, while the same key is read again and while the new read fails for a passing reason. */
   kept?: T | undefined;
+  /** The last answer was a failure, so what is kept is old, also while it is read again. */
+  stale?: boolean;
   reload: () => void;
 }
 
@@ -53,8 +61,7 @@ export function useLoad<T>(key: string, load: () => Promise<T>): Loaded<T> {
       (data) => current && setAnswer({ request, key, data }),
       (thrown: unknown) => {
         const error = asSfxError(thrown);
-        // An expired token takes nothing away: what was read stays, marked as not current, until the person signs in.
-        const keep = (old: typeof answer) => (error.status === 401 && old.key === key ? old.data : undefined);
+        const keep = (old: typeof answer) => (isPassing(error) && old.key === key ? old.data : undefined);
         if (current) {
           setAnswer((old) => ({ request, key, error, data: keep(old) }));
         }
@@ -75,6 +82,7 @@ export function useLoad<T>(key: string, load: () => Promise<T>): Loaded<T> {
     loading: !fresh,
     // Only of the same key: the data of another run or version is never shown as this one.
     kept: (!fresh || refused) && answer.key === key ? answer.data : undefined,
+    stale: answer.key === key && answer.error !== undefined,
     reload,
   };
 }
@@ -108,7 +116,8 @@ export function useLatest<T>(load: (() => Promise<T>) | undefined): Loaded<T> {
     data: state.data,
     error: state.key === load ? state.error : undefined,
     loading: !read,
-    kept: state.data,
+    kept: state.error && !isPassing(state.error) ? undefined : state.data,
+    stale: state.error !== undefined,
     reload,
   };
 }

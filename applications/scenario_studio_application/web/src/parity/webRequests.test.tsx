@@ -327,7 +327,7 @@ describe("the requests of the web", () => {
     visit("/scenarios/REF-1/dossier", tested({ record_qualification: () => ({}) }));
     await screen.findByRole("group", { name: "Which run" });
     typeRunIds();
-    await fill("Test plan (TEST_PLAN)", "PASS");
+    await fill("Test plan", "PASS");
     await fill("Verdict", "PASS");
     await press("Record the qualification");
     await sent("record_qualification");

@@ -8,6 +8,7 @@ import { TokenField } from "./TokenField";
 export function SignInAgain() {
   const { expired, workspace, renew } = useSession();
   const [token, setToken] = useState("");
+  const [refused, setRefused] = useState(false);
   if (!expired) {
     return null;
   }
@@ -15,7 +16,7 @@ export function SignInAgain() {
   function submit(event: FormEvent) {
     event.preventDefault();
     setToken("");
-    renew(token);
+    setRefused(!renew(token));
   }
 
   return (
@@ -28,6 +29,11 @@ export function SignInAgain() {
         Give a new token of the same person for {workspace ? <>workspace {workspace}</> : "the same workspace"}, then repeat
         what you did. If you are somebody else, sign out first: what was typed here is not yours.
       </p>
+      {refused ? (
+        <Banner tone="danger">
+          This token does not name the person who was signed in, so it was not used. Sign out to start as somebody else.
+        </Banner>
+      ) : null}
       <form onSubmit={submit} noValidate>
         <TokenField value={token} onChange={setToken} />
         <Button type="submit" disabledReason={token.trim() ? undefined : "Enter an access token."}>

@@ -123,7 +123,7 @@ function DossierView({ scope, dossier }: { scope: Scope; dossier: Admission }) {
           { header: "Result", cell: (row) => <Code value={row.status} /> },
           {
             header: "Evidence",
-            cell: (row) => <EvidenceLinks scenarioId={scope.scenarioId} of={row.gate_id} refs={[row.evidence_ref]} />,
+            cell: (row) => <EvidenceLinks scenarioId={scope.scenarioId} of={words(row.gate_id)} refs={[row.evidence_ref]} />,
           },
         ]}
       />
@@ -189,7 +189,7 @@ export function Dossier({ scenarioId }: { scenarioId: string }) {
                         cell: (row) => (
                           <EvidenceLinks
                             scenarioId={scenarioId}
-                            of={row.check_id}
+                            of={words(row.check_id)}
                             refs={row.evidence_ref ? [row.evidence_ref] : []}
                           />
                         ),

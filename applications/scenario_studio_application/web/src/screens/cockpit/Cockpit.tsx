@@ -1,10 +1,10 @@
 // The mission cockpit (SFS-W4-03): what a mission may do, what it did, and the controls a person has over it.
 import { useState, type ReactNode } from "react";
-import { when, missionPhase } from "../shared/words";
+import { designVersion, missionPhase, when } from "../shared/words";
 import type { Scope } from "../shared/api";
 import { useLoad, useScope } from "../shared/hooks";
 import { Load, NotAvailable, ScreenFrame } from "../shared/parts";
-import { Choice, design } from "../shared/runIds";
+import { Choice } from "../shared/runIds";
 import { Comparison } from "./Comparison";
 import { NotProduction } from "./Confirmed";
 import { Controls } from "./Controls";
@@ -133,7 +133,7 @@ export function Cockpit({ scenarioId }: { scenarioId: string }) {
                   value={chosen}
                   options={missions.map((item) => [
                     item.mission_id,
-                    `Started ${when(item.created_at)}, ${missionPhase(item).toLowerCase()}, ${design(item.blueprint_version)}`,
+                    `Started ${when(item.created_at)}, ${missionPhase(item).toLowerCase()}, ${designVersion(item.blueprint_version)}`,
                   ])}
                   onChange={setChosen}
                 />

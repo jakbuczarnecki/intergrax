@@ -3,6 +3,7 @@
 import { REUSE, statementsOf } from "../shared/designWords";
 import { PART } from "../shared/summaryParts";
 import type { Blueprint, Resolution, Specification } from "../shared/types";
+import { words } from "../shared/words";
 
 export interface Node {
   id: string;
@@ -73,7 +74,7 @@ export function buildModel(blueprint: Blueprint, specification: Specification, r
       title: "Agents",
       lane: "work",
       empty: "No agent is named.",
-      nodes: blueprint.agents.map((item) => ({ id: item.agent_id, text: item.role, note: item.lifecycle_state })),
+      nodes: blueprint.agents.map((item) => ({ id: item.agent_id, text: item.role, note: words(item.lifecycle_state).toLowerCase() })),
     },
     {
       key: "capabilities",

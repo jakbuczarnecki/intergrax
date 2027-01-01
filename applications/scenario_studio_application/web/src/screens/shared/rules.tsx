@@ -2,7 +2,7 @@
 import type { components } from "../../api/schema.gen";
 import { Banner } from "../../components/Banner";
 import { REUSE } from "./designWords";
-import { words, when } from "./words";
+import { designVersion, words, when } from "./words";
 
 type Schemas = components["schemas"];
 export type RuleCheck = Schemas["RuleCheck"];
@@ -133,9 +133,7 @@ export function PreviousRun({ run }: { run: Schemas["PreviousRunFailures"] | nul
   if (!run) {
     return <p>No earlier run is recorded, so no known failure is listed.</p>;
   }
-  const name = `the last run (${when(run.finished_at)}, ${
-    run.blueprint_version === null ? "design version not recorded" : `design version ${run.blueprint_version}`
-  })`;
+  const name = `the last run (${when(run.finished_at)}, ${designVersion(run.blueprint_version)})`;
   return run.cases.length === 0 ? (
     <p>The record of {name} lists no failed case.</p>
   ) : (
