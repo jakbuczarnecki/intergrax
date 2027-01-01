@@ -9,10 +9,12 @@ artifacts are cited automatically: the receipt stage and Council admission accep
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Callable
+
 from pydantic import ValidationError
 
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
-from intergrax.contracts.artifact_ref import ArtifactDigestMismatchError
 from intergrax.runtime.nexus.artifacts.context_reference import ArtifactReferenceToken
 from intergrax.runtime.nexus.artifacts.models import Artifact
 from intergrax.runtime.nexus.artifacts.store_base import ArtifactStore
@@ -21,6 +23,20 @@ ARTIFACT_REFERENCE_EVIDENCE_KEY = "artifact_ref"
 MAX_AUTOMATIC_CITATIONS = 32
 CITATION_UNAVAILABLE_WARNING = "artifact citation unavailable: the artifact store is unreadable"
 CITATION_LIMIT_WARNING = "artifact citation truncated at the limit"
+
+logger = logging.getLogger(__name__)
+
+
+def read_artifact_store[T](read: Callable[[], T]) -> T | None:
+    """One store read after finished work: any store failure is ``None``, never a failed run.
+
+    Stores raise their own backend errors; cancellation and other ``BaseException`` propagate.
+    """
+    try:
+        return read()
+    except Exception:
+        logger.warning("artifact store read failed", exc_info=True)
+        return None
 
 
 def cited_reference(entry: object) -> ArtifactReferenceToken | None:
@@ -67,8 +83,8 @@ def cite_produced_artifacts(
     """Add a citation for each artifact these executions produced and the result does not cite yet."""
     if task_id is None or not execution_ids:
         return
-    try:
-        produced = [
+    produced = read_artifact_store(
+        lambda: [
             artifact
             for latest in store.list_for_run(tenant_id, run_id)
             for artifact in store.list_versions(tenant_id, latest.artifact_id)
@@ -76,7 +92,8 @@ def cite_produced_artifacts(
             and artifact.lineage is not None
             and artifact.lineage.execution_id in execution_ids
         ]
-    except (OSError, RuntimeError, ValueError, KeyError, ArtifactDigestMismatchError):
+    )
+    if produced is None:
         result.warnings.append(CITATION_UNAVAILABLE_WARNING)
         return
     known = {
@@ -108,4 +125,5 @@ __all__ = [
     "cited_reference",
     "comparable_evidence",
     "produced_by_attempt",
+    "read_artifact_store",
 ]

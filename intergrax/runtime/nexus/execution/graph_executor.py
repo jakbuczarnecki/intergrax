@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
+from functools import partial
 from typing import TYPE_CHECKING, TypeVar
 
 from pydantic import ValidationError
@@ -28,7 +29,7 @@ from intergrax.contracts.agent_execution_validation_engine import (
     AgentExecutionValidationEnginePort,
 )
 from intergrax.contracts.agent_handoff import AgentHandoff, resolve_handoff_from_execution
-from intergrax.contracts.artifact_ref import ArtifactDigestMismatchError, DurableArtifactRef
+from intergrax.contracts.artifact_ref import DurableArtifactRef
 from intergrax.contracts.canonical_payload_hash import stable_payload_hash
 from intergrax.contracts.child_execution_context_inheritance import (
     ChildExecutionContextInheritancePort,
@@ -139,7 +140,7 @@ from intergrax.runtime.nexus.agents.catalog_declarative_invoker import (
     CatalogHostDeclarativeToolInvoker,
     CatalogHostPolicyBundleCarrier,
 )
-from intergrax.runtime.nexus.artifacts.citation import cited_reference, produced_by_attempt
+from intergrax.runtime.nexus.artifacts.citation import cited_reference, produced_by_attempt, read_artifact_store
 from intergrax.runtime.nexus.artifacts.store_base import ArtifactStore
 from intergrax.runtime.nexus.budget.budget_enforcer import BudgetExceededError
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
@@ -2377,16 +2378,18 @@ class GraphExecutor:
     ) -> list[JsonObject]:
         """Durable references of the cited artifacts the store proves ``execution`` produced."""
         identity = peek_active_execution_identity()
-        if self._artifact_store is None or identity is None:
+        store = self._artifact_store
+        if store is None or identity is None:
             return []
         proven: list[JsonObject] = []
         for entry in execution.evidence:
             token = cited_reference(entry)
             if token is None or token.tenant_id != task.tenant_id:
                 continue
-            try:
-                artifact = self._artifact_store.get_version(token.tenant_id, token.artifact_id, token.version)
-            except (OSError, RuntimeError, ValueError, KeyError, ArtifactDigestMismatchError):
+            artifact = read_artifact_store(
+                partial(store.get_version, token.tenant_id, token.artifact_id, token.version)
+            )
+            if artifact is None:
                 refusals.append(f"cited artifact {token.artifact_id!r} could not be read")
                 continue
             if (

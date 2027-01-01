@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -17,9 +18,13 @@ from intergrax.contracts.decision_identity import (
     initial_decision_version,
     mint_decision_id,
 )
+from intergrax.contracts.decision_verification_stage import VerificationStageUnavailableError
 from intergrax.contracts.evidence_claims import validate_evidence_reference_id
 from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id
-from intergrax.runtime.execution.artifact_receipt_composition import artifact_evidence_admission
+from intergrax.runtime.execution.artifact_receipt_composition import (
+    ArtifactStoreReceiptDigestResolver,
+    artifact_evidence_admission,
+)
 from intergrax.runtime.nexus.artifacts.context_reference import ArtifactReferenceToken
 from intergrax.runtime.nexus.artifacts.models import Artifact
 from intergrax.runtime.nexus.artifacts.sqlite_artifact_store import SQLiteArtifactStore
@@ -118,3 +123,22 @@ def test_anything_else_stays_excluded(tmp_path: Path, case: str) -> None:
     )
 
     assert reason == "unknown_evidence_reference"
+
+
+class _LockedStore(SQLiteArtifactStore):
+    def list_for_run(self, tenant_id: str, run_id: str):
+        raise sqlite3.OperationalError("database is locked")
+
+    def get_version(self, tenant_id: str, artifact_id: str, version: int):
+        raise sqlite3.OperationalError("database is locked")
+
+
+def test_a_locked_store_admits_nothing_and_makes_the_receipt_stage_unavailable(tmp_path: Path) -> None:
+    token = _stored_token(SQLiteArtifactStore(tmp_path / "artifacts.sqlite"))
+    locked = _LockedStore(tmp_path / "artifacts.sqlite")
+
+    reason = artifact_evidence_admission(locked)(_identity(), validate_evidence_reference_id(token.content_digest))
+
+    assert reason == "evidence_store_unavailable"
+    with pytest.raises(VerificationStageUnavailableError):
+        ArtifactStoreReceiptDigestResolver(locked).digest_of(token.to_marker(), tenant_id="t1", execution=_EXECUTION)
