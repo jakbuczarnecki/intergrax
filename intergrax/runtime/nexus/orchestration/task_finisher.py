@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
+from intergrax.contracts.agent_run_enums import AgentRunStatus
 from intergrax.contracts.decision_authoritative_exposure import (
     AuthoritativeDecisionExposure,
 )
@@ -201,6 +202,13 @@ def build_nexus_task_result(
         graph_id=graph_id,
         executions=executions,
     )
+    # The last agent result alone must not report an unverified goal as succeeded.
+    if (
+        goal_completion is not None
+        and not goal_completion.verified
+        and app_summary.terminal_status is AgentRunStatus.SUCCEEDED
+    ):
+        app_summary.terminal_status = AgentRunStatus.FAILED
     app_summary.metadata[RUN_ARTIFACT_BUNDLE_METADATA_KEY] = bundle_payload
     result.metadata[TaskResultMetadataKey.APPLICATION_RUN_SUMMARY] = app_summary.model_dump(mode="json")
     result.metadata[TaskResultMetadataKey.RUN_ARTIFACT_BUNDLE] = bundle_payload
