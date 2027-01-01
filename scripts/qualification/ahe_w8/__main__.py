@@ -33,6 +33,7 @@ from scripts.qualification.ahe_w8.reference_scenario import (
 )
 from scripts.qualification.ahe_w8.scenario_runner import (
     DEFAULT_TOKEN_CEILING,
+    SCENARIO_MIN_GOLDEN_PASS_RATE,
     ScenarioRefused,
     ScenarioRunSettings,
     approve_promotion,
@@ -113,6 +114,7 @@ def _run_scenario(args: argparse.Namespace) -> int:
             model=model,
             price_table=args.price_table,
             price_table_digest=args.price_table_digest,
+            min_golden_pass_rate=SCENARIO_MIN_GOLDEN_PASS_RATE,
         ),
         consent_db=args.consent_db,
         consent_ref=args.consent_ref,

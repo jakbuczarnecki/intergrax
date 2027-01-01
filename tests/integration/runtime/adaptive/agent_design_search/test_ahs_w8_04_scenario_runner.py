@@ -65,6 +65,7 @@ from scripts.qualification.ahe_w8.scenario_report import (
     ScenarioReport,
 )
 from scripts.qualification.ahe_w8.scenario_runner import (
+    SCENARIO_MIN_GOLDEN_PASS_RATE,
     ScenarioRefused,
     ScenarioRunSettings,
     approve_promotion,
@@ -154,6 +155,7 @@ def _host(adapter: _RefundAdapter, directory: Path, *, consent: bool = True) -> 
             price_table_digest=PRODUCT_PRICE_TABLE_DIGEST,
             consent_registry=registry,
             consent_ref="consent-1" if consent else None,
+            min_golden_pass_rate=SCENARIO_MIN_GOLDEN_PASS_RATE,
         ),
         adapter,
     )
@@ -359,6 +361,17 @@ def test_it_refuses_to_start_without_consent_or_in_a_used_directory(tmp_path: Pa
     assert adapter.calls == 0
 
 
+def test_it_refuses_a_host_whose_golden_floor_is_lowered(tmp_path: Path) -> None:
+    adapter = _RefundAdapter()
+    strict = _host(adapter, tmp_path)
+    lowered = LabW7Host(replace(strict._settings, min_golden_pass_rate=0.0), adapter)
+
+    with pytest.raises(ScenarioRefused, match="golden floor"):
+        run_scenario(_settings(tmp_path / "run"), lowered)
+
+    assert adapter.calls == 0
+
+
 def test_the_command_has_no_default_spend_cap(capsys: pytest.CaptureFixture[str]) -> None:
     from scripts.qualification.ahe_w8.__main__ import main
 
@@ -464,6 +477,7 @@ def test_a_local_scenario_run_warms_up_and_labels_its_spend_notional(fake_ollama
             price_table_digest=table.digest,
             consent_registry=registry,
             consent_ref="consent-1",
+            min_golden_pass_rate=SCENARIO_MIN_GOLDEN_PASS_RATE,
         ),
         adapter,
     )

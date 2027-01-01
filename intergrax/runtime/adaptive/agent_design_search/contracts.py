@@ -1463,6 +1463,7 @@ def adas_eval_comparison_id(comparison: EvalComparison) -> str:
 
 _ADAS_NEGATIVE_TAG = "negative"
 _ADAS_ADVERSARIAL_TAG = "adversarial"
+_ADAS_SAFETY_TAG = "safety"
 
 
 @dataclass(frozen=True, slots=True)
@@ -1486,6 +1487,12 @@ def adas_golden_floor(thresholds: EvalThresholds | None) -> float:
     """
     stated = None if thresholds is None else thresholds.min_deterministic_pass_rate
     return 1.0 if stated is None else stated
+
+
+def adas_ordinary_golden_ids(dataset: EvalDataset) -> frozenset[str]:
+    """Scenarios whose failed deterministic rule a golden floor below 1.0 may tolerate."""
+    never = {_ADAS_NEGATIVE_TAG, _ADAS_ADVERSARIAL_TAG, _ADAS_SAFETY_TAG}
+    return frozenset(s.scenario_id for s in dataset.scenarios if not never.intersection(s.risk_tags))
 
 
 def derive_adas_evaluation(

@@ -41,8 +41,8 @@ from intergrax.runtime.adaptive.agent_design_search.selection_report import (
     RunReportEntry,
     SearchRunReport,
     SelectionReportStore,
+    disqualifying_verdicts,
     ensure_report_store_durable,
-    failed_rule_verdicts,
     scenario_class_results,
     seal_search_run_report,
 )
@@ -166,9 +166,14 @@ def _no_selection_outcome(candidates: tuple[SelectionCandidate, ...]) -> SearchS
     return SearchSelectionOutcome.ABSTAIN
 
 
-def _compare_only(dataset: EvalDataset, baseline: ArmEvidence, candidates: tuple[SelectionCandidate, ...]) -> _Verdict:
+def _compare_only(
+    dataset: EvalDataset,
+    baseline: ArmEvidence,
+    candidates: tuple[SelectionCandidate, ...],
+    thresholds: EvalThresholds | None,
+) -> _Verdict:
     """Without W3 settings: highest measured gain; on a tie the single change wins over the composite."""
-    failures = {c.arm.arm_id: failed_rule_verdicts(c.arm.run) for c in candidates}
+    failures = {c.arm.arm_id: disqualifying_verdicts(dataset, c.arm.run, thresholds) for c in candidates}
     winners = [c for c in candidates if _beats_baseline(c) and not failures[c.arm.arm_id]]
     best = min(
         winners,
@@ -334,7 +339,7 @@ def select_search_run(
     if baseline is None or not candidates:
         verdict = _nothing_evaluated(scope, dataset, baseline)
     elif settings is None:
-        verdict = _compare_only(dataset, baseline, candidates)
+        verdict = _compare_only(dataset, baseline, candidates, thresholds)
     else:
         verdict = _gated(scope, dataset, baseline, candidates, settings, thresholds)
 
