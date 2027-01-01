@@ -104,7 +104,7 @@ class CatalogToolChildExecutionWorkPort:
             ToolExecutionResult[BaseModel],
         ](
             authority_policy=authority_policy,
-            ledger=ledger,
+            fallback_ledger=ledger,
             child_context_inheritance=child_context_inheritance,
         )
 

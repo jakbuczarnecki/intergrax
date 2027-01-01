@@ -55,3 +55,12 @@ Open:
 
 `tests/unit/runtime/execution/budget/test_iis_w8_02_shared_ledger.py` (four spawned processes),
 `tests/unit/runtime/execution/budget/test_iis_w8_02_worker_ledger.py` (worker root selection).
+
+## Children of a wired port inside a run
+
+The catalog-tool and delegated-subtask ports use their own ledger (given or built from `run_budget`) only for a
+call without an active parent budget. Inside a run the child is charged to the run. Test:
+`tests/unit/applications/_shared/test_iis_w8_02_child_wiring_run_ledger.py`.
+
+Open: a `ledger=` injected directly into `ChildExecutionRunner` or `child_execution_work_port` still overrides the
+parent's ledger. Existing tests rely on it, so refusing it needs a decision to change them.
