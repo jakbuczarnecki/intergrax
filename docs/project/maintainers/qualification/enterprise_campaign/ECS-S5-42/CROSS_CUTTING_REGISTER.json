@@ -1,5 +1,5 @@
 {
-  "input_revision": "af2952782b308222b5a9986695c5335666c2b981",
+  "input_revision": "64b4f5b1ecbf58854de4b8a97eebb026d22bad4e",
   "item": "ECS-S5-42-D",
   "rows": [
     {
@@ -2376,7 +2376,7 @@
       "commit": "7217e3fb8dce8d330f4d1a9d64adc157b40c7dc0",
       "group": "curated",
       "id": "S2-F3-RP7",
-      "note": "Fixed for the subject of the finding: the stale row heads, the unrowed paths and the moved invoker pins. The P53 entry for postgresql/adapter.py was rowed by AFS-W7-05 after its replay. At 7217e3fb8d the complete freshness gate gave 16 passed and the compat_x files passed (implementer runs, REPIN_18.md; not an independent verification). The one later product path (the compose edit of ECS-S5-42-FIXK, f9c5ff33cf) is rowed by ECS-S2-01-RP19 (ECS-S2-01/REPIN_19.md).",
+      "note": "Fixed for the subject of the finding: the stale row heads, the unrowed paths and the moved invoker pins. The P53 entry for postgresql/adapter.py was rowed by AFS-W7-05 after its replay. At 7217e3fb8d the complete freshness gate gave 16 passed and the compat_x files passed (implementer runs, REPIN_18.md; not an independent verification). Later product paths are rowed by ECS-S2-01-RP19 to RP22 (ECS-S2-01/REPIN_22.md).",
       "refs": [
         {
           "line": 101,
@@ -2684,12 +2684,12 @@
           "quote": "B2: CLASSIFIED, replay and evidence OPEN"
         },
         {
-          "line": 58,
-          "path": "ECS-S2-01/REPIN_18.md",
-          "quote": "| `rp18-freshness` |"
+          "line": 40,
+          "path": "ECS-S2-01/REPIN_22.md",
+          "quote": "| rp22-gate |"
         }
       ],
-      "settle": "The replay ledger is rowed up to f9c5ff33cf: ECS-S2-01-RP8 to RP19 followed RP7; the RP18 record (ECS-S2-01/REPIN_18.md) has the complete row-head freshness run with 16 passed, and RP19 (ECS-S2-01/REPIN_19.md) rows the one later product path, the compose edit of ECS-S5-42-FIXK (f9c5ff33cf). A rowed ledger is not the counter-0 invariant: left is an executed counters run by ECS-S6-01 on the joint revision; ECS-S5-30 (done) keeps B1 OPEN.",
+      "settle": "The replay ledger is rowed up to 0486a92e06: ECS-S2-01-RP8 to RP22 followed RP7; the RP22 record (ECS-S2-01/REPIN_22.md) rows the product paths of ECS-S5-42-FIXT, FIXU and DSQ and lists its runs, including the row-head freshness gate. A rowed ledger is not the counter-0 invariant: left is an executed counters run by ECS-S6-01 on the joint revision; ECS-S5-30 (done) keeps B1 OPEN.",
       "severity": "MEDIUM",
       "source": {
         "line": 70,
@@ -2710,12 +2710,12 @@
           "quote": "It is not a requalification, changes no"
         },
         {
-          "line": 58,
-          "path": "ECS-S2-01/REPIN_18.md",
-          "quote": "| `rp18-freshness` |"
+          "line": 40,
+          "path": "ECS-S2-01/REPIN_22.md",
+          "quote": "| rp22-gate |"
         }
       ],
-      "settle": "The replay ledger is rowed up to f9c5ff33cf: ECS-S2-01-RP8 to RP19 followed RP7; the RP18 record (ECS-S2-01/REPIN_18.md) has the complete row-head freshness run with 16 passed, and RP19 (ECS-S2-01/REPIN_19.md) rows the one later product path, the compose edit of ECS-S5-42-FIXK (f9c5ff33cf). The zero for the two window paths still needs the per-class replays by the ARCH-FREEZE owner tasks to which ECS-S5-31 (done) bound the surfaces (it ran no replay), consumed by ECS-S6-01. ECS-S5-30 (done) classified the 962 window paths with replay and evidence OPEN (951 paths).",
+      "settle": "The replay ledger is rowed up to 0486a92e06: ECS-S2-01-RP8 to RP22 followed RP7; the RP22 record (ECS-S2-01/REPIN_22.md) rows the product paths of ECS-S5-42-FIXT, FIXU and DSQ and lists its runs, including the row-head freshness gate. The zero for the two window paths still needs the per-class replays by the ARCH-FREEZE owner tasks to which ECS-S5-31 (done) bound the surfaces (it ran no replay), consumed by ECS-S6-01. ECS-S5-30 (done) classified the 962 window paths with replay and evidence OPEN (951 paths).",
       "severity": "MEDIUM",
       "source": {
         "line": 71,
@@ -2784,12 +2784,12 @@
           "quote": "B2: CLASSIFIED, replay and evidence OPEN"
         },
         {
-          "line": 58,
-          "path": "ECS-S2-01/REPIN_18.md",
-          "quote": "| `rp18-freshness` |"
+          "line": 40,
+          "path": "ECS-S2-01/REPIN_22.md",
+          "quote": "| rp22-gate |"
         }
       ],
-      "settle": "ECS-S5-30 (done) records B1 OPEN. The replay ledger is rowed up to f9c5ff33cf: ECS-S2-01-RP8 to RP19 followed RP7; the RP18 record (ECS-S2-01/REPIN_18.md) has the complete row-head freshness run with 16 passed, and RP19 (ECS-S2-01/REPIN_19.md) rows the one later product path, the compose edit of ECS-S5-42-FIXK (f9c5ff33cf). Left: counters 0 from an executed run by ECS-S6-01 at the joint revision.",
+      "settle": "ECS-S5-30 (done) records B1 OPEN. The replay ledger is rowed up to 0486a92e06: ECS-S2-01-RP8 to RP22 followed RP7; the RP22 record (ECS-S2-01/REPIN_22.md) rows the product paths of ECS-S5-42-FIXT, FIXU and DSQ and lists its runs, including the row-head freshness gate. Left: counters 0 from an executed run by ECS-S6-01 at the joint revision.",
       "severity": "UNRATED",
       "source": {
         "line": 9,
@@ -2810,12 +2810,12 @@
           "quote": "B2: CLASSIFIED, replay and evidence OPEN"
         },
         {
-          "line": 58,
-          "path": "ECS-S2-01/REPIN_18.md",
-          "quote": "| `rp18-freshness` |"
+          "line": 40,
+          "path": "ECS-S2-01/REPIN_22.md",
+          "quote": "| rp22-gate |"
         }
       ],
-      "settle": "ECS-S5-30 (done) classified the 962 paths (replay and evidence OPEN) and ECS-S5-31 (done) bound surfaces to owner tasks without a run. The replay ledger is rowed up to f9c5ff33cf: ECS-S2-01-RP8 to RP19 followed RP7; the RP18 record (ECS-S2-01/REPIN_18.md) has the complete row-head freshness run with 16 passed, and RP19 (ECS-S2-01/REPIN_19.md) rows the one later product path, the compose edit of ECS-S5-42-FIXK (f9c5ff33cf). Left: the per-class replays by the ARCH-FREEZE owner tasks, consumed by ECS-S6-01; no record of such a replay was found.",
+      "settle": "ECS-S5-30 (done) classified the 962 paths (replay and evidence OPEN) and ECS-S5-31 (done) bound surfaces to owner tasks without a run. The replay ledger is rowed up to 0486a92e06: ECS-S2-01-RP8 to RP22 followed RP7; the RP22 record (ECS-S2-01/REPIN_22.md) rows the product paths of ECS-S5-42-FIXT, FIXU and DSQ and lists its runs, including the row-head freshness gate. Left: the per-class replays by the ARCH-FREEZE owner tasks, consumed by ECS-S6-01; no record of such a replay was found.",
       "severity": "UNRATED",
       "source": {
         "line": 10,
@@ -3544,12 +3544,12 @@
       "id": "A5-007",
       "refs": [
         {
-          "line": 58,
-          "path": "ECS-S2-01/REPIN_18.md",
-          "quote": "| `rp18-freshness` |"
+          "line": 40,
+          "path": "ECS-S2-01/REPIN_22.md",
+          "quote": "| rp22-gate |"
         }
       ],
-      "settle": "The replay ledger is rowed up to f9c5ff33cf: ECS-S2-01-RP8 to RP19 followed RP7; the RP18 record (ECS-S2-01/REPIN_18.md) has the complete row-head freshness run with 16 passed, and RP19 (ECS-S2-01/REPIN_19.md) rows the one later product path, the compose edit of ECS-S5-42-FIXK (f9c5ff33cf). That does not deliver the blockers. B1 and B2: counters 0 from an executed run by ECS-S6-01 on the joint revision and the replays by the ARCH-FREEZE owner tasks; B3: ECS-S6-01 with the ARCH-FREEZE FCS owner; B4: ECS-S5-44 or a separate verifier; B5: the roadmap owner; B6: exact-blocked (row A5-007-B6). No counters-0 run at a current revision exists, and no record of a per-class replay was found (ECS-S5-30 (done) records B1 and B2 OPEN, ECS-S5-31 (done) ran no replay).",
+      "settle": "The replay ledger is rowed up to 0486a92e06: ECS-S2-01-RP8 to RP22 followed RP7; the RP22 record (ECS-S2-01/REPIN_22.md) rows the product paths of ECS-S5-42-FIXT, FIXU and DSQ and lists its runs, including the row-head freshness gate. That does not deliver the blockers. B1 and B2: counters 0 from an executed run by ECS-S6-01 on the joint revision and the replays by the ARCH-FREEZE owner tasks; B3: ECS-S6-01 with the ARCH-FREEZE FCS owner; B4: ECS-S5-44 or a separate verifier; B5: the roadmap owner; B6: exact-blocked (row A5-007-B6). No counters-0 run at a current revision exists, and no record of a per-class replay was found (ECS-S5-30 (done) records B1 and B2 OPEN, ECS-S5-31 (done) ran no replay).",
       "severity": "HIGH",
       "severity_source": {
         "line": 126,
@@ -7602,7 +7602,7 @@
       "commit": "0027b77839fcf051aee4531b32bbd00f995716d7",
       "group": "curated",
       "id": "PGC-CONNECTION-PER-OPERATION",
-      "note": "Code repair; the physical run part 2 at 878edcfddc passed P3, which had failed with port exhaustion (307 sessions added). Reuse covers the document store only: P4 added 12983 sessions there, the callers were not measured and the effect on the one-hour WL-7 soak, not run, is not known.",
+      "note": "Code repair; the physical run part 2 at 878edcfddc passed P3, which had failed with port exhaustion (307 sessions added). Reuse covers the document store only: P4 added 12983 sessions there, the callers were not measured and the effect on a one-hour WL-7 soak was not isolated. Part 4 (890947182b) passed P3 (303 sessions added) and P4 (15120 sessions added, 5904 sockets in TIME_WAIT; callers not measured); its P2 batch is red (row P2-OVERLOAD-GENERATOR).",
       "refs": [
         {
           "line": 5,
@@ -7613,6 +7613,11 @@
           "line": 40,
           "path": "ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231_PART2.md",
           "quote": "- P3, which failed in part 1 with port exhaustion"
+        },
+        {
+          "line": 100,
+          "path": "ECS-S5-34/PHYSICAL_DOCKER_RUN_20270101_PART4.md",
+          "quote": "- P4 added 15120 sessions"
         }
       ],
       "severity": "UNRATED",
@@ -7645,7 +7650,7 @@
       "commit": "4cfecd0d04286335df5b224433c0e62676bba5eb",
       "group": "curated",
       "id": "RMQ-RECONNECT",
-      "note": "Code repair; no live broker was used by the repair itself. The P5 RabbitMQ outage and chaos N-03 passed on a live broker at 878edcfddc (physical run part 2); the consumer and worker changed after that revision (FIXS) and were not rerun live. The worker loop is row RMQ-WORKER-LOOP.",
+      "note": "Code repair; no live broker was used by the repair itself. The P5 RabbitMQ outage and chaos N-03 passed on a live broker at 878edcfddc (physical run part 2); the consumer and worker changed after that revision (FIXS, FIXT); P5 then passed again, 9 tests, at 890947182b (physical run part 4), where P2 is red (row P2-OVERLOAD-GENERATOR). The worker loop is row RMQ-WORKER-LOOP.",
       "refs": [
         {
           "line": 15,
@@ -7656,6 +7661,11 @@
           "line": 32,
           "path": "ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231_PART2.md",
           "quote": "- P5 now runs all three targets"
+        },
+        {
+          "line": 7,
+          "path": "ECS-S5-34/PHYSICAL_DOCKER_RUN_20270101_PART4.md",
+          "quote": "The batches were run once at one revision"
         }
       ],
       "severity": "UNRATED",
@@ -7672,7 +7682,7 @@
       "commit": "e07946b0d10634aa785bca687ca3641b5d3371c7",
       "group": "curated",
       "id": "PGS-TENANT-SCHEMA",
-      "note": "Code repair, checked on fake connections by the repair; the pg-runtime tests passed on a live server at 878edcfddc (physical run part 2, 37 passed). Direct construction of the decision store is row PGS-DECISION-DIRECT.",
+      "note": "Code repair, checked on fake connections by the repair; the pg-runtime tests passed on a live server at 878edcfddc (physical run part 2, 37 passed) and again at 890947182b (part 4, 37 passed; that part's P2 batch is red). Direct construction of the decision store is row PGS-DECISION-DIRECT.",
       "refs": [
         {
           "line": 5,
@@ -7683,6 +7693,11 @@
           "line": 23,
           "path": "ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231_PART2.md",
           "quote": "| pg-runtime | RED (started marker) | passed | 37 passed |"
+        },
+        {
+          "line": 7,
+          "path": "ECS-S5-34/PHYSICAL_DOCKER_RUN_20270101_PART4.md",
+          "quote": "The batches were run once at one revision"
         }
       ],
       "severity": "UNRATED",
@@ -7718,7 +7733,8 @@
     },
     {
       "files": [
-        "intergrax/integrations/_shared/p2/clients.py"
+        "intergrax/integrations/_shared/p2/clients.py",
+        "intergrax/integrations/_shared/p2/factories.py"
       ],
       "group": "curated",
       "id": "FIXM-F14",
@@ -7727,9 +7743,14 @@
           "line": 40,
           "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
           "quote": "| F14 | PARTLY CLOSED, acceptable |"
+        },
+        {
+          "line": 12,
+          "path": "ECS-S5-42/FIXT_RECORD.md",
+          "quote": "| FIXM-F14 | The avoidable requests are removed"
         }
       ],
-      "settle": "Partly repaired (items without data are no longer treated as expired); the extra read and second write remain. Remove them or obtain an Operator decision on the cost.",
+      "settle": "Partly repaired: FIXM stopped treating items without data as expired; FIXT (dacb889b34) asks a refused write for the stored item, so a refused insert, replace or delete of a row that holds another value costs one request. Left, and needed for correctness per FIXT_RECORD: the second write when the stored row holds the plain number form of the expected value, and the read plus second form when the refusal returns no item. Operator question: accept this remaining cost, or order a different conditional write protocol. Fake and stubbed tables only, no real DynamoDB.",
       "severity": "INFO",
       "source": {
         "line": 99,
@@ -7737,9 +7758,9 @@
         "quote": "**F14. INFO (high)**"
       },
       "status": "OPEN_EC",
-      "test": "tests/unit/queueing/test_dynamodb_conditional_resend_and_ttl.py",
+      "test": "tests/unit/queueing/test_dynamodb_failed_condition_item.py",
       "title": "Every failed DynamoDB condition costs an extra read, and a second conditional write when the two forms differ",
-      "work": "now"
+      "work": "waits"
     },
     {
       "group": "curated",
@@ -7809,7 +7830,7 @@
       "commit": "947b70e615e41447210949bf89fb77aae7c4287b",
       "group": "curated",
       "id": "RMQ-WORKER-COVERAGE",
-      "note": "FIXS: open_rabbitmq_worker and create_rabbitmq_worker take an optional tenant_coverage; the admission rule was tightened in 3650c5d35c. The transport bundle passes none (row FIXQ-COVERAGE-BINDING); a refused message does not return (row RMQ-AUTO-ACK-LOSS). Checked with test doubles only: no broker or database was started.",
+      "note": "FIXS: open_rabbitmq_worker and create_rabbitmq_worker take an optional tenant_coverage; the admission rule was tightened in 3650c5d35c. Since dacb889b34 the transport bundle requires the coverage argument (remainder: row FIXQ-COVERAGE-BINDING); a refused message is acknowledged after the refusal is recorded and does not return. The coverage was checked with test doubles only; the later live settlement run did not cover tenant coverage refusal.",
       "refs": [
         {
           "line": 15,
@@ -7896,8 +7917,7 @@
     },
     {
       "files": [
-        "intergrax/integrations/providers/message_bus/kafka/bundle.py",
-        "intergrax/integrations/providers/message_bus/rabbitmq/bundle.py",
+        "intergrax/runtime/execution/agent_runtime_context.py",
         "intergrax/runtime/task/worker_bootstrap.py"
       ],
       "group": "curated",
@@ -7912,9 +7932,14 @@
           "line": 56,
           "path": "ECS-S5-42/FIXS_RECORD.md",
           "quote": "Not bound: a Nexus composition without sweep tenant ids"
+        },
+        {
+          "line": 11,
+          "path": "ECS-S5-42/FIXT_RECORD.md",
+          "quote": "| FIXQ-COVERAGE-BINDING | Partly closed."
         }
       ],
-      "settle": "Open after FIXS: a Nexus composition without sweep tenant ids; the Kafka and RabbitMQ transport bundles (build_kafka_transport, build_rabbitmq_transport pass no coverage); the sweep handler returned in WorkerArtifactServices to a host that runs it directly; a constructor taking **kwargs can drop the coverage; intergrax/runtime/execution is frozen. Bind them or obtain an Operator decision that accepts them.",
+      "settle": "Open after FIXT (dacb889b34). Closed by it: the Kafka and RabbitMQ transport bundles and build_transport require tenant_coverage (None is an explicit choice of every tenant), and production Nexus composition with an artifact store requires sweep tenant ids. Still open: (1) an injected Local Workspace constructor with **kwargs can drop tenant_coverage; (2) a host that calls compose_worker_artifact_services itself gets an unrestricted sweep_handler; (3) lab-mode Nexus composition without sweep tenant ids stays unrestricted. Bind them or obtain an Operator decision that accepts them.",
       "severity": "UNRATED",
       "source": {
         "line": 28,
@@ -7922,7 +7947,7 @@
         "quote": "- The coverage is bound to the default worker constructor"
       },
       "status": "OPEN_EC",
-      "test": "tests/unit/queueing/test_worker_bootstrap_sweep_coverage.py",
+      "test": "tests/unit/queueing/test_worker_coverage_binding.py",
       "title": "Some compositions that run broker tasks or the retention sweep still get no tenant coverage or sweep check",
       "work": "now"
     },
@@ -7997,24 +8022,31 @@
       "title": "An injected Local Workspace constructor and the Nexus Celery sweep composition got no tenant coverage or sweep check"
     },
     {
-      "files": [
-        "intergrax/queueing/providers/rabbitmq/rabbitmq_message_consumer.py",
-        "intergrax/queueing/providers/rabbitmq/rabbitmq_worker.py"
-      ],
+      "commit": "dacb889b345d2a654818b17cf26d2711f6b58876",
       "group": "curated",
       "id": "RMQ-AUTO-ACK-LOSS",
-      "refs": [],
-      "settle": "Acknowledge after processing (and decide redelivery of a poisoned message), or obtain an Operator decision that accepts at-most-once delivery. No shipped application starts this worker (checked at 4aa203fd8b: no application calls create_rabbitmq_worker, open_rabbitmq_worker or build_transport, and the Tier-3 queue wiring refuses the RabbitMQ backend with BROKER_WIRING_NOT_BUILT); a framework user can start it through create_rabbitmq_worker or build_transport.",
+      "note": "FIXT: the worker acknowledges after the message is settled and releases it otherwise; poll keeps at most once. Live broker (RMQ settlement record): 7 settlement cases passed on RabbitMQ 3.13.7 with in-memory stores. Not covered there: a real network partition, heartbeat loss (a handler longer than the heartbeat), broker restart, cluster, quorum queues, TLS, a durable store and the ledger claim for keyed or effectful tasks, tenant coverage refusal. A task without an idempotency key and without an effect has no claim and can run twice at the same time after a heartbeat loss (FIXT_RECORD limits).",
+      "refs": [
+        {
+          "line": 10,
+          "path": "ECS-S5-42/FIXT_RECORD.md",
+          "quote": "| RMQ-AUTO-ACK-LOSS | Closed."
+        },
+        {
+          "line": 12,
+          "path": "ECS-S5-42/RMQ_SETTLEMENT_LIVE_RECORD.md",
+          "quote": "## Settlement: 7 passed"
+        }
+      ],
       "severity": "UNRATED",
       "source": {
         "line": 44,
         "path": "ECS-S5-42/RABBITMQ_RECONNECT_RECORD.md",
         "quote": "`basic_get` keeps `auto_ack=True`"
       },
-      "status": "OPEN_EC",
-      "test": "tests/unit/queueing/rabbitmq/test_rabbitmq_worker.py",
-      "title": "The RabbitMQ consumer acknowledges on receipt, so a message taken by a worker that dies before finishing is lost (at-most-once)",
-      "work": "now"
+      "status": "FIXED",
+      "test": "tests/unit/queueing/rabbitmq/test_rabbitmq_worker_settlement.py",
+      "title": "The RabbitMQ consumer acknowledges on receipt, so a message taken by a worker that dies before finishing is lost (at-most-once)"
     },
     {
       "group": "curated",
@@ -8046,6 +8078,250 @@
       "status": "FIXED",
       "test": "tests/unit/applications/local_workspace_application/test_lkw_linux_container_certification.py",
       "title": "The Local Workspace certification Dockerfile keeps three agents as workspace members while the project depends on six"
+    },
+    {
+      "commit": "1ceb19322dfa02e8f6b1b6ac22ee324d51de39a4",
+      "group": "curated",
+      "id": "WL7G-C1",
+      "note": "FIXU: the future is stored only while its handoff is in flight. Memory and handle growth were not measured again after the repair and no soak was run; the WL-7 run is at 6b01ef1c29, before this repair.",
+      "refs": [
+        {
+          "line": 7,
+          "path": "ECS-S5-42/FIXU_RECORD.md",
+          "quote": "## C1: finished acquire futures stayed registered"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 11,
+        "path": "ECS-S5-34/WL7_GROWTH_DIAGNOSIS.md",
+        "quote": "| C1 | Every tool call can leave"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/runtime/resilience/test_dependency_attempt_boundary_acquire_registry.py",
+      "title": "Finished acquire futures stayed registered, so a long-lived tool host grew with every call (WL-7 diagnosis C1)"
+    },
+    {
+      "commit": "1ceb19322dfa02e8f6b1b6ac22ee324d51de39a4",
+      "group": "curated",
+      "id": "WL7G-C2",
+      "note": "FIXU: at most 10000 events by default, oldest dropped and counted, and the factory takes a sink. Memory was not measured again after the repair and no soak was run. Retention is row WL7G-AUDIT-RETENTION.",
+      "refs": [
+        {
+          "line": 17,
+          "path": "ECS-S5-42/FIXU_RECORD.md",
+          "quote": "## C2: unbounded in-memory audit sink"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 12,
+        "path": "ECS-S5-34/WL7_GROWTH_DIAGNOSIS.md",
+        "quote": "| C2 | The governance audit sink appends"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/runtime/agent_governance/test_governance_audit_sink_capacity.py",
+      "title": "The in-memory governance audit sink grew without limit (WL-7 diagnosis C2)"
+    },
+    {
+      "files": [
+        "intergrax/runtime/agent_governance/audit.py",
+        "intergrax/runtime/wiring/agent_runtime_governance_factory.py"
+      ],
+      "group": "curated",
+      "id": "WL7G-AUDIT-RETENTION",
+      "refs": [],
+      "settle": "Five product hosts (dispute_sim, governed_contractor, legal, local_workspace, research) use the in-memory default; events are lost at restart and beyond 10000, and GovernanceAuditReadPort returns a plain tuple, so a reader cannot see dropped events (no PARTIAL). Operator question: which retention do product hosts need (durable sink, and what happens at a store outage), or is the bounded in-memory trail accepted?",
+      "severity": "UNRATED",
+      "source": {
+        "line": 24,
+        "path": "ECS-S5-42/FIXU_RECORD.md",
+        "quote": "No host was switched to the durable sink."
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/runtime/agent_governance/test_governance_audit_sink_capacity.py",
+      "title": "Shipped product hosts keep governance audit events in bounded process memory and a reader cannot see that events were dropped",
+      "work": "waits"
+    },
+    {
+      "basis": "The diagnosis classifies it as a harness choice (the in-memory persistence is documented for tests and local lab) and proposes no product change; a later soak could use the durable persistence.",
+      "group": "curated",
+      "id": "WL7G-C3",
+      "kind": "no_action",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 13,
+        "path": "ECS-S5-34/WL7_GROWTH_DIAGNOSIS.md",
+        "quote": "| C3 | The Celery worker of WL-6 keeps"
+      },
+      "status": "DISPOSITIONED",
+      "title": "The WL-6 Celery worker of the harness keeps causal evidence in memory (WL-7 diagnosis C3)"
+    },
+    {
+      "basis": "The diagnosis classifies it as a harness measurement effect, not a product defect. The harness sleep of 4 s was not changed, so a later soak measures the start-up in its growth figure again.",
+      "group": "curated",
+      "id": "WL7G-C4",
+      "kind": "no_action",
+      "refs": [
+        {
+          "line": 60,
+          "path": "ECS-S5-34/PHYSICAL_DOCKER_RUN_20270101_WL7.md",
+          "quote": "The run does not show that there is no leak."
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 14,
+        "path": "ECS-S5-34/WL7_GROWTH_DIAGNOSIS.md",
+        "quote": "| C4 | Process start-up"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Idle workers were still importing at the first memory sample of the soak (WL-7 diagnosis C4)"
+    },
+    {
+      "commit": "0486a92e06665fb0d412fd66ad8cdf7e1f06dcc4",
+      "group": "curated",
+      "id": "WL7G-C5",
+      "note": "DSQ: key range, cursor, order and limit are in SQL (the parse-count tests failed before the change; live tests in test_postgresql_document_store_query_live.py). The index is created only with a new table. An existing installation runs once per schema, outside a transaction: CREATE INDEX CONCURRENTLY IF NOT EXISTS intergrax_document_records_row_key_c ON \"<schema>\".intergrax_document_records (partition_key, row_key COLLATE \"C\"); without it queries are correct but the server still scans the partition. Queries with equalities or a sort still load their key range. No WL-7 run after the repair.",
+      "refs": [
+        {
+          "line": 9,
+          "path": "ECS-S5-42/DSQ_RECORD.md",
+          "quote": "## What changed"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 15,
+        "path": "ECS-S5-34/WL7_GROWTH_DIAGNOSIS.md",
+        "quote": "| C5 | Each appended causal evidence record"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/integrations/providers/document_store/test_postgresql_query_pushdown.py",
+      "title": "The PostgreSQL document store loaded the whole tenant partition for every query (WL-7 diagnosis C5)"
+    },
+    {
+      "files": [
+        "intergrax/integrations/providers/document_store/cassandra/client.py"
+      ],
+      "group": "curated",
+      "id": "DSQ-CASSANDRA-PREFIX",
+      "refs": [],
+      "settle": "The prefix end is prefix + U+FFFF (cassandra/client.py line 217), so a key whose next character is above U+FFFF (or is U+FFFF) is not returned. Use the code point successor as the PostgreSQL store does. Pre-existing; no live Cassandra run.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 43,
+        "path": "ECS-S5-42/DSQ_RECORD.md",
+        "quote": "| Cassandra | Keyset read with"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/integrations/providers/document_store/test_cassandra.py",
+      "title": "A Cassandra prefix query leaves out keys whose character after the prefix is beyond the BMP",
+      "work": "now"
+    },
+    {
+      "files": [
+        "intergrax/integrations/_shared/document_store_query_support.py",
+        "intergrax/runtime/execution/lineage/document_store_persistence.py"
+      ],
+      "group": "curated",
+      "id": "DSQ-SORT-TIES",
+      "refs": [],
+      "settle": "Pre-existing and unchanged: the cursor holds the sort values of the last row, so the rest of a tie is skipped. Make $row_key the last sort field in the helper or require it. The DSQ record lists no callers; by git grep at this revision lineage/document_store_persistence.py sorts on one data path without $row_key (discovery_position, admission_position, root_execution_id from lineage/persistence.py); whether those values can tie was not checked.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 80,
+        "path": "ECS-S5-42/DSQ_RECORD.md",
+        "quote": "- A sort with ties and no `$row_key` field has no defined order"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/integrations/providers/document_store/test_postgresql_query_pushdown.py",
+      "title": "The shared document store query helper can skip tied rows between pages for a sort without a $row_key field",
+      "work": "now"
+    },
+    {
+      "commit": "b0ce29fc4a32ac9cc516a4d217126cb2e2a5ab6a",
+      "group": "curated",
+      "id": "P2-OVERLOAD-GENERATOR",
+      "note": "b0ce29fc4a plans the generator by elapsed time; no threshold or assertion of the step changed. The P2 batch of part 4 at 890947182b stays red as recorded; the later P2 batch of part 5 passed with 38 tests.",
+      "refs": [
+        {
+          "line": 52,
+          "path": "ECS-S5-34/PHYSICAL_DOCKER_RUN_20270101_PART4.md",
+          "quote": "**P2 stays red.**"
+        },
+        {
+          "line": 70,
+          "path": "ECS-S5-34/PHYSICAL_DOCKER_RUN_20270101_PART5_P2.md",
+          "quote": "| P2 (`p2g-p2`) | passed |"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 86,
+        "path": "ECS-S5-34/PHYSICAL_DOCKER_RUN_20270101_PART4.md",
+        "quote": "**Generator ceiling.**"
+      },
+      "status": "FIXED",
+      "test": "tests/qualification/dist_scale_x/test_dist_scale_x_p2_overload_generator.py",
+      "title": "The P2 dimension C load generator could not offer the rate it asked for, and the P2 batch of part 4 was red"
+    },
+    {
+      "basis": "A supplementary test at ba753f2aa7 (test_dist_scale_x_p2_sustained_overload.py), run once, offered 1.5 times the saturated capacity for 60 s: the backlog grew through the step and was drained, 1022 of 1022 SUCCEEDED. The locked step, its thresholds and assertions are unchanged. Limits: one run, one tenant, handler calls not counted, no crash during overload, no bound of the backlog (row DSTQ-NO-ADMISSION-LIMIT). Whether this meets exit criterion 4 is left to the independent review.",
+      "group": "curated",
+      "id": "P2-OVERLOAD-SUSTAINED",
+      "kind": "requalification",
+      "refs": [
+        {
+          "line": 49,
+          "path": "ECS-S5-34/PHYSICAL_DOCKER_RUN_20270101_PART6_OVERLOAD.md",
+          "quote": "The backlog grew through the whole step, unlike part 5."
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 96,
+        "path": "ECS-S5-34/PHYSICAL_DOCKER_RUN_20270101_PART5_P2.md",
+        "quote": "show behaviour under a sustained overload"
+      },
+      "status": "DISPOSITIONED",
+      "title": "The locked P2 dimension C step does not by itself show behaviour under a sustained overload"
+    },
+    {
+      "files": [
+        "intergrax/queueing/providers/document_store/document_store_task_queue.py"
+      ],
+      "group": "curated",
+      "id": "DSTQ-NO-ADMISSION-LIMIT",
+      "refs": [
+        {
+          "line": 29,
+          "path": "../DIST_SCALE_X_SAC_PROPOSAL.md",
+          "quote": "| 4 | Overload/backpressure tested |"
+        },
+        {
+          "line": 57,
+          "path": "../DIST_SCALE_X_SAC_PROPOSAL.md",
+          "quote": "| C Backpressure |"
+        },
+        {
+          "line": 58,
+          "path": "../DIST_SCALE_X_THRESHOLD_LOCK_RECORD.md",
+          "quote": "| Overload steps |"
+        }
+      ],
+      "settle": "enqueue (document_store_task_queue.py lines 547-619) has no count, depth or rate check and no rejection. SAC-DIST-SCALE-X-v0, a proposal marked PROPOSED / NOT FROZEN, speaks of bounded behavior (line 29) and of bounded queues, fail-closed, with max depth and rejection rate to be locked (line 57); the threshold lock record locks one bounded overload step of 60 s at 1.5 times the sustainable rate (lines 58-60) and no queue depth or rejection. Operator question: is an admission limit required (and which depth), or is an unbounded durable backlog accepted?",
+      "severity": "UNRATED",
+      "source": {
+        "line": 57,
+        "path": "ECS-S5-34/PHYSICAL_DOCKER_RUN_20270101_PART6_OVERLOAD.md",
+        "quote": "`DocumentStoreTaskQueue.enqueue` ("
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/queueing/test_document_store_task_queue.py",
+      "title": "The durable document store task queue has no admission limit, so the producer gets no backpressure",
+      "work": "waits"
     },
     {
       "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
@@ -9400,7 +9676,7 @@
           "quote": "B2: CLASSIFIED, replay and evidence OPEN"
         }
       ],
-      "settle": "B1 and B2: ECS-S5-30 (done) classified the window with replay and evidence still OPEN, and ECS-S5-31 (done) bound owners without a run. The replay ledger is rowed up to f9c5ff33cf: ECS-S2-01-RP8 to RP19 followed RP7; the RP18 record (ECS-S2-01/REPIN_18.md) has the complete row-head freshness run with 16 passed, and RP19 (ECS-S2-01/REPIN_19.md) rows the one later product path, the compose edit of ECS-S5-42-FIXK (f9c5ff33cf). Left: counters 0 and the replays by ECS-S6-01 and the ARCH-FREEZE owner tasks. B3: the ARCH-FREEZE FCS owner and ECS-S6-01. B4: ECS-S5-44 or a separate verifier.",
+      "settle": "B1 and B2: ECS-S5-30 (done) classified the window with replay and evidence still OPEN, and ECS-S5-31 (done) bound owners without a run. The replay ledger is rowed up to 0486a92e06: ECS-S2-01-RP8 to RP22 followed RP7; the RP22 record (ECS-S2-01/REPIN_22.md) rows the product paths of ECS-S5-42-FIXT, FIXU and DSQ and lists its runs, including the row-head freshness gate. Left: counters 0 and the replays by ECS-S6-01 and the ARCH-FREEZE owner tasks. B3: the ARCH-FREEZE FCS owner and ECS-S6-01. B4: ECS-S5-44 or a separate verifier.",
       "severity": "UNRATED",
       "source": {
         "line": 80,
@@ -9437,6 +9713,8 @@
     "also_cited_outside_rule": [
       "../AFS_W2_09_TENANT_CAMPAIGN_B_RECORD.md",
       "../AFS_W3_04_STRICT_WIRING_RECORD.md",
+      "../DIST_SCALE_X_SAC_PROPOSAL.md",
+      "../DIST_SCALE_X_THRESHOLD_LOCK_RECORD.md",
       "../arch_freeze_program/known_red_register.v1.json",
       "ECS-S1-16/INDEPENDENT_STATEMENT_V4_DELTA.md",
       "ECS-S2-03/EVIDENCE.md",
@@ -9447,11 +9725,14 @@
       "ECS-S5-30/SURFACE_CLASSIFICATION_RECORD.md",
       "ECS-S5-31/REQUALIFICATION_BINDINGS.md",
       "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+      "ECS-S5-42/DSQ_RECORD.md",
       "ECS-S5-42/FIXM_RECORD.md",
       "ECS-S5-42/FIXO_RECORD.md",
       "ECS-S5-42/FIXQ_RECORD.md",
       "ECS-S5-42/FIXR_RECORD.md",
       "ECS-S5-42/FIXS_RECORD.md",
+      "ECS-S5-42/FIXT_RECORD.md",
+      "ECS-S5-42/FIXU_RECORD.md",
       "ECS-S5-42/INDEPENDENT_CHECK_FIXD.md",
       "ECS-S5-42/INDEPENDENT_CHECK_FIXF.md",
       "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
@@ -9469,6 +9750,7 @@
       "ECS-S5-42/PG_CHECKPOINT_SCHEMA_RECORD.md",
       "ECS-S5-42/PG_CONNECTION_REUSE_RECORD.md",
       "ECS-S5-42/RABBITMQ_RECONNECT_RECORD.md",
+      "ECS-S5-42/RMQ_SETTLEMENT_LIVE_RECORD.md",
       "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
       "ECS-X-PRODV/corrections_r5/RECORD.md",
       "OPERATOR_DECISIONS_2026-12-14.md",
@@ -9545,9 +9827,14 @@
       "ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231.md",
       "ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231_PART2.md",
       "ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231_PART3.md",
+      "ECS-S5-34/PHYSICAL_DOCKER_RUN_20270101_PART4.md",
+      "ECS-S5-34/PHYSICAL_DOCKER_RUN_20270101_PART5_P2.md",
+      "ECS-S5-34/PHYSICAL_DOCKER_RUN_20270101_PART6_OVERLOAD.md",
+      "ECS-S5-34/PHYSICAL_DOCKER_RUN_20270101_WL7.md",
       "ECS-S5-34/PHYSICAL_RERUN_20261213.md",
       "ECS-S5-34/TOOL_LIFE_X_CANCEL_DEFECT_RECORD.md",
       "ECS-S5-34/TOOL_LIFE_X_CANCEL_INDEPENDENT_VERDICT.md",
+      "ECS-S5-34/WL7_GROWTH_DIAGNOSIS.md",
       "ECS-S5-35/A0_007_DISPOSITION_RECORD.md",
       "ECS-S5-36/A5_007_DISPOSITION_RECORD.md",
       "ECS-S5-36/A5_007_EXACT_BLOCKERS.md",
@@ -9592,6 +9879,7 @@
       "ECS-S2-01/REPIN_2.md",
       "ECS-S2-01/REPIN_20.md",
       "ECS-S2-01/REPIN_21.md",
+      "ECS-S2-01/REPIN_22.md",
       "ECS-S2-01/REPIN_2_INDEPENDENT_VERDICT.md",
       "ECS-S2-01/REPIN_3.md",
       "ECS-S2-01/REPIN_3_INDEPENDENT_VERDICT.md",
@@ -9625,6 +9913,7 @@
       "ECS-S2-01/INDEPENDENT_VERDICT_DELTA.md",
       "ECS-S2-01/PDC_X_EXCLUSION_ID_DELTA.md",
       "ECS-S2-01/REPIN_18.md",
+      "ECS-S2-01/REPIN_22.md",
       "ECS-S2-01/REPIN_5.md",
       "ECS-S2-01/REPIN_6.md",
       "ECS-S2-01/REPIN_7.md",
@@ -9651,7 +9940,12 @@
       "ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231.md",
       "ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231_PART2.md",
       "ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231_PART3.md",
+      "ECS-S5-34/PHYSICAL_DOCKER_RUN_20270101_PART4.md",
+      "ECS-S5-34/PHYSICAL_DOCKER_RUN_20270101_PART5_P2.md",
+      "ECS-S5-34/PHYSICAL_DOCKER_RUN_20270101_PART6_OVERLOAD.md",
+      "ECS-S5-34/PHYSICAL_DOCKER_RUN_20270101_WL7.md",
       "ECS-S5-34/TOOL_LIFE_X_CANCEL_INDEPENDENT_VERDICT.md",
+      "ECS-S5-34/WL7_GROWTH_DIAGNOSIS.md",
       "ECS-S5-35/A0_007_DISPOSITION_RECORD.md",
       "ECS-S5-36/A5_007_DISPOSITION_RECORD.md",
       "ECS-S5-36/A5_007_EXACT_BLOCKERS.md",
@@ -10056,7 +10350,7 @@
     "acceptance": {
       "claim": "Producer view only. No clause is claimed as met by this record.",
       "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
-      "clause_1_reason": "33 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_1_reason": "36 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
       "clause_2_reason": "OPEN_EC rows with severity BLOCKER: none",
       "clause_2_zero_ec_owned_unresolved_blocker": "MET",
       "clause_3_independent_verification_recorded": "OPEN",
@@ -10069,20 +10363,20 @@
       "LOW": 109,
       "MEDIUM": 46,
       "MEDIUM-LOW": 1,
-      "UNRATED": 258
+      "UNRATED": 269
     },
     "by_status": {
-      "DISPOSITIONED": 155,
+      "DISPOSITIONED": 158,
       "EXACT_BLOCKED": 111,
-      "FIXED": 181,
-      "OPEN_EC": 33
+      "FIXED": 186,
+      "OPEN_EC": 36
     },
     "ec_owned_unresolved_blocker": [],
     "open_ec_now": [
-      "FIXM-F14",
+      "DSQ-CASSANDRA-PREFIX",
+      "DSQ-SORT-TIES",
       "FIXQ-COVERAGE-BINDING",
-      "PGC-CALLER-STATEMENTS",
-      "RMQ-AUTO-ACK-LOSS"
+      "PGC-CALLER-STATEMENTS"
     ],
     "open_ec_waits": [
       "A2-001",
@@ -10101,8 +10395,10 @@
       "B:EQOA-A3-019",
       "CUR-B3",
       "CUR-B5",
+      "DSTQ-NO-ADMISSION-LIMIT",
       "FIXD-H5",
       "FIXE-CONTAINER-ENTRY",
+      "FIXM-F14",
       "FIXM-F16",
       "FIXM-F9",
       "FIXO-V6",
@@ -10113,7 +10409,8 @@
       "REC-E2-G3",
       "TEN3-F5",
       "TEN3-F6-F8",
-      "TLXV3-NV-7"
+      "TLXV3-NV-7",
+      "WL7G-AUDIT-RETENTION"
     ],
     "status_by_severity": {
       "DISPOSITIONED": {
@@ -10123,7 +10420,7 @@
         "LOW": 25,
         "MEDIUM": 12,
         "MEDIUM-LOW": 1,
-        "UNRATED": 86
+        "UNRATED": 89
       },
       "EXACT_BLOCKED": {
         "BLOCKER": 1,
@@ -10138,17 +10435,17 @@
         "INFO": 15,
         "LOW": 66,
         "MEDIUM": 22,
-        "UNRATED": 74
+        "UNRATED": 79
       },
       "OPEN_EC": {
         "HIGH": 2,
         "INFO": 4,
         "LOW": 4,
         "MEDIUM": 2,
-        "UNRATED": 21
+        "UNRATED": 24
       }
     },
-    "total": 480
+    "total": 491
   },
   "version": 1
 }
