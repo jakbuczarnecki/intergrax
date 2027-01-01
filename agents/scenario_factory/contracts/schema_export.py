@@ -51,6 +51,7 @@ from ..mission.operations import MissionCommand, MissionStatusView
 from ..mission.receipts import MissionRunReceipt
 from ..mission.step_job import MissionStepView
 from ..persistence.contracts import CandidateIteration, MissionRecord
+from ..regeneration.records import RegenerationComparisonRecord
 from ..resolution.inventory import SystemInventory
 from ..safety.recorded import SafetyReportRecord
 from ..services.lifecycle_read import LifecycleQuery, LifecycleStreamView
@@ -97,6 +98,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     MissionRunReceipt,
     MissionStatusView,
     MissionStepView,
+    RegenerationComparisonRecord,
     SafetyReportRecord,
     SpecificationValidationRecord,
     SandboxRunRecord,

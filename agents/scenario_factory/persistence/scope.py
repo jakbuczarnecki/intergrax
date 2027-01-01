@@ -31,6 +31,7 @@ RUN_REPORT_KIND = "run-report"
 VALUE_REPORT_KIND = "value-report"
 ACTION_OUTCOME_KIND = "action-outcome"
 SPECIFICATION_VALIDATION_KIND = "specification-validation"
+REGENERATION_COMPARISON_KIND = "regeneration-comparison"
 RESERVED_KINDS = frozenset(
     {
         LIFECYCLE_KIND,
@@ -53,6 +54,7 @@ RESERVED_KINDS = frozenset(
         VALUE_REPORT_KIND,
         ACTION_OUTCOME_KIND,
         SPECIFICATION_VALIDATION_KIND,
+        REGENERATION_COMPARISON_KIND,
     }
 )
 
