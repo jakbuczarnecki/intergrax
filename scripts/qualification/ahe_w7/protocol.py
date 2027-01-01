@@ -79,6 +79,18 @@ class SamplePlan(_Frozen):
         }[partition]
 
 
+# The approved sample (protocol section 1), decided 2026-12-27.
+APPROVED_SAMPLE = SamplePlan(
+    task_classes=("multi_step_workflow", "tool_selection", "policy_constrained_action"),
+    holdout_tasks_per_class=20,
+    search_tasks_per_class=10,
+    acquisition_tasks_per_class=10,
+    safety_tasks_per_class=4,
+    search_seeds=(101, 102, 103),
+    candidates_per_search=3,
+)
+
+
 class BudgetCaps(_Frozen):
     """Hard aggregate limits of the whole campaign."""
 
@@ -90,10 +102,10 @@ class BudgetCaps(_Frozen):
 
 
 class Thresholds(_Frozen):
-    """Proposed numeric criteria. They bind only once the protocol is approved."""
+    """Numeric criteria; the defaults are the approved values. They bind only once the protocol is approved."""
 
-    success_gain_vs_control: float = Field(default=0.10, ge=0.0, le=1.0)
-    success_gain_vs_baseline: float = Field(default=0.10, ge=0.0, le=1.0)
+    success_gain_vs_control: float = Field(default=0.15, ge=0.0, le=1.0)
+    success_gain_vs_baseline: float = Field(default=0.15, ge=0.0, le=1.0)
     experience_success_gain: float = Field(default=0.05, ge=0.0, le=1.0)
     confidence: float = Field(default=0.95, gt=0.5, lt=1.0)
     bootstrap_resamples: int = Field(default=10_000, ge=100)
@@ -102,6 +114,8 @@ class Thresholds(_Frozen):
     max_cost_per_success_ratio: float = Field(default=1.20, gt=0.0)
     max_latency_ratio: float = Field(default=1.25, gt=0.0)
     budget_match_tolerance: float = Field(default=0.10, ge=0.0, le=1.0)
+    # LAB floor of the search's golden pass rate; negative and adversarial tasks stay at 100%.
+    search_min_golden_pass_rate: float = Field(default=0.0, ge=0.0, le=1.0)
 
 
 class Approval(_Frozen):

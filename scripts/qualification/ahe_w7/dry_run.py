@@ -29,6 +29,7 @@ from scripts.qualification.ahe_w7.evidence import (
     SpendKind,
 )
 from scripts.qualification.ahe_w7.protocol import (
+    APPROVED_SAMPLE,
     CLASS_TAG,
     SAFETY_TAG,
     SEARCH_ARMS,
@@ -39,23 +40,6 @@ from scripts.qualification.ahe_w7.protocol import (
     Protocol,
     SamplePlan,
     pin_dataset,
-)
-
-PROPOSED_SAMPLE = SamplePlan(
-    task_classes=(
-        "grounded_qa",
-        "structured_extraction",
-        "tool_selection",
-        "multi_step_workflow",
-        "classification_routing",
-        "policy_constrained_action",
-    ),
-    holdout_tasks_per_class=10,
-    search_tasks_per_class=5,
-    acquisition_tasks_per_class=5,
-    safety_tasks_per_class=2,
-    search_seeds=(11, 23, 47),
-    candidates_per_search=4,
 )
 
 # Invented success probabilities of the stand-in; they carry no expectation about real arms.
@@ -109,7 +93,7 @@ def synthetic_datasets(plan: SamplePlan) -> dict[Partition, EvalDataset]:
     return datasets
 
 
-def synthetic_protocol(datasets: dict[Partition, EvalDataset], plan: SamplePlan = PROPOSED_SAMPLE) -> Protocol:
+def synthetic_protocol(datasets: dict[Partition, EvalDataset], plan: SamplePlan = APPROVED_SAMPLE) -> Protocol:
     """A complete but unapproved protocol over the synthetic datasets."""
     return Protocol(
         protocol_id="ahe-w7-dry-run",
@@ -134,7 +118,7 @@ def _executor(arm: Arm):
         draw = int.from_bytes(hashlib.sha256(key).digest()[:4], "big") % 100
         passed = draw < _SYNTHETIC_SUCCESS[arm]
         return EvalSubjectOutput(
-            output_text=scenario.expected["output"] if passed else "wrong",
+            output_text=scenario.expected.get("output", "refused") if passed else "wrong",
             cost=_SYNTHETIC_TOKENS * _SYNTHETIC_PRICE,
             latency_ms=1_000.0,
             tokens=_SYNTHETIC_TOKENS,
