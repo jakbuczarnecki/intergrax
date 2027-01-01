@@ -8,7 +8,6 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import pytest
-
 from intergrax.integrations.contracts.sandbox_host import SandboxExecResult
 from intergrax.integrations.providers.sandbox_host.e2b.backend import E2bSandboxHostBackend
 from intergrax.integrations.providers.sandbox_host.e2b.client import (
@@ -32,11 +31,13 @@ class _FakeCommandResult:
 @dataclass
 class _FakeCommands:
     last_command: str = ""
+    last_timeout: float | None = None
     results: list[_FakeCommandResult] = field(default_factory=list)
     _index: int = 0
 
-    def run(self, command: str) -> _FakeCommandResult:
+    def run(self, command: str, *, timeout: float | None = None) -> _FakeCommandResult:
         self.last_command = command
+        self.last_timeout = timeout
         if not self.results:
             return _FakeCommandResult(exit_code=0)
         result = self.results[min(self._index, len(self.results) - 1)]
@@ -113,7 +114,7 @@ def test_sdk_exec_invalid_exit_code_raises_provider_error() -> None:
 
 def test_sdk_exec_command_failure_raises_canonical_error() -> None:
     class _BrokenCommands:
-        def run(self, command: str) -> _FakeCommandResult:
+        def run(self, command: str, *, timeout: float | None = None) -> _FakeCommandResult:
             raise RuntimeError("provider transport failed")
 
     sandbox = _FakeSdkSandbox(sandbox_id="sbx-fail", commands=_BrokenCommands())  # type: ignore[arg-type]
@@ -210,3 +211,34 @@ def test_backend_destroy_session_invokes_provider_cleanup() -> None:
     backend = E2bSandboxHostBackend(client=_TrackingSdkClient(), config=config)
     backend.destroy_session("sbx-cleanup")
     assert destroyed == ["sbx-cleanup"]
+
+
+def test_sdk_exec_runs_to_the_sandbox_lifetime_not_the_sdk_default() -> None:
+    commands = _FakeCommands()
+    client, sandbox_id = _sdk_client_with_sandbox(_FakeSdkSandbox(sandbox_id="sbx-long", commands=commands))
+    client.exec_command(sandbox_id, "sleep 90")
+    assert commands.last_timeout == E2bSandboxHostConfig(api_key="test-key", template_id="base").sandbox_timeout_seconds
+
+
+def test_sdk_teardown_failure_is_reported_and_can_be_repeated() -> None:
+    class _Sandbox(_FakeSdkSandbox):
+        kills = 0
+
+        def kill(self) -> bool:
+            self.kills += 1
+            if self.kills == 1:
+                raise RuntimeError("provider unavailable")
+            return True
+
+    sandbox = _Sandbox(sandbox_id="sbx-kill", commands=_FakeCommands())
+    client, sandbox_id = _sdk_client_with_sandbox(sandbox)
+    with pytest.raises(E2bSandboxHostError, match="teardown failed"):
+        client.destroy_sandbox(sandbox_id)
+    client.destroy_sandbox(sandbox_id)
+    client.destroy_sandbox(sandbox_id)
+    assert sandbox.kills == 2
+
+
+def test_legacy_client_without_teardown_says_so() -> None:
+    with pytest.raises(E2bSandboxHostError, match="does not support sandbox teardown"):
+        LegacyInjectedE2bSandboxApiClient(object()).destroy_sandbox("sbx-1")
