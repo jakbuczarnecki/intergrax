@@ -180,13 +180,14 @@ def build_local_workspace_background_worker_wiring(
         create_default_background_worker,
         topic=topic,
         consumer_group=consumer_group,
-        tenant_coverage=worker_tenant_coverage(host_tenant_id, retention.tenant_ids),
     )
     worker = resolved_worker_constructor(
         kv_store=queue_dependencies.kv_store,
         execution_registry=registry,
         idempotency_store=runtime.reliability.idempotency_store,
         causal_evidence_persistence=queue_dependencies.causal_evidence_persistence,
+        # Always passed: a constructor that cannot take it fails here, at start.
+        tenant_coverage=worker_tenant_coverage(host_tenant_id, retention.tenant_ids),
     )
     resolved_sweep_queue_factory = sweep_task_queue_factory or (
         lambda kv_store: create_local_workspace_kafka_message_bus(tenant_id=host_tenant_id, kv_store=kv_store)

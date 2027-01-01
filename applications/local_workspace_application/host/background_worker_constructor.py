@@ -26,6 +26,7 @@ class BackgroundWorkerConstructor(Protocol):
         execution_registry: TaskExecutionRegistry,
         idempotency_store: IdempotencyStore | None,
         causal_evidence_persistence: CausalEvidencePersistence,
+        tenant_coverage: KafkaTenantCoverage | None = None,
     ) -> BlockingBackgroundWorker: ...
 
 

@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import logging
 
 from intergrax.background_tasks.events import TaskEvent, TaskEventEmitter, TaskEventName
@@ -28,6 +27,7 @@ from intergrax.queueing.providers.kafka.kafka_delivery import (
     find_authority_record_fault,
     parse_envelope,
 )
+from intergrax.queueing.providers.tenant_coverage import record_refused_record
 from intergrax.queueing.task_index import record_task_index
 from intergrax.queueing.worker.registry import UnknownTaskError
 from intergrax.runtime.background_execution.identity_persistence import (
@@ -200,7 +200,7 @@ class KafkaWorker(BrokerWorkerBase):
 
         coverage = self._tenant_coverage
         if coverage is not None and envelope.tenant_id not in coverage.tenant_ids:
-            self._refuse_uncovered_tenant(envelope, host_tenant_id=coverage.host_tenant_id)
+            self._refuse_uncovered_tenant(envelope, coverage)
             return
 
         # A redelivery of a settled task must neither run nor overwrite it.
@@ -240,7 +240,7 @@ class KafkaWorker(BrokerWorkerBase):
         )
         self._commit()
 
-    def _refuse_uncovered_tenant(self, envelope: KafkaEnvelope, *, host_tenant_id: str) -> None:
+    def _refuse_uncovered_tenant(self, envelope: KafkaEnvelope, coverage: KafkaTenantCoverage) -> None:
         """
         Commit a record of a tenant this worker does not cover, without touching that tenant.
 
@@ -256,17 +256,14 @@ class KafkaWorker(BrokerWorkerBase):
         )
         # The task id is the sender's text, so only its digest goes into the key.
         digest = hashlib.sha256(envelope.task_id.encode("utf-8")).hexdigest()[:32]
-        refusal = {
-            "reason": "tenant_not_covered",
-            "tenant_id": envelope.tenant_id,
-            "task_id": envelope.task_id,
-            "task_name": envelope.text("task_name"),
-            "position": position,
-        }
-        self._kv_store.set(
-            tenant_id=host_tenant_id,
-            key=f"refused-record:{position}:{digest}",
-            value=json.dumps(refusal).encode("utf-8"),
+        record_refused_record(
+            self._kv_store,
+            coverage=coverage,
+            entry_id=f"{position}:{digest}",
+            tenant_id=envelope.tenant_id,
+            task_id=envelope.task_id,
+            task_name=envelope.text("task_name"),
+            position=position,
         )
         self._commit()
 

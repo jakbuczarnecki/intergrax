@@ -148,6 +148,9 @@ def test_provider_uses_psycopg_connect_when_no_connection_factory() -> None:
     mock_psycopg.connect.assert_called_once_with(
         "postgresql://localhost/test",
         row_factory=dict_row,
+        keepalives_idle=30,
+        keepalives_interval=10,
+        keepalives_count=3,
     )
     assert mock_conn.execute.called
     assert mock_conn.commit.call_count == 1

@@ -21,7 +21,11 @@ from intergrax.queueing.providers.document_store.durable_wake_task_queue import 
 )
 from intergrax.queueing.worker.dispatcher import register_dispatcher_task
 from intergrax.queueing.worker.rate_limit_event import RateLimitEvent
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import (
+    BackgroundTaskHandler,
+    TaskExecutionRegistry,
+    mark_background_task_without_external_side_effects,
+)
 from intergrax.queueing.worker.retry_event import RetryEvent
 from intergrax.queueing.worker.retry_policy import RetryPolicy
 from intergrax.contracts.execution_continuation_state_store import (
@@ -43,6 +47,9 @@ from intergrax.runtime.agent_governance.audit import GovernanceAuditRecorder
 from intergrax.runtime.agent_governance.ports import AgentRuntimeGovernancePort
 from intergrax.skills.execution_binding import SkillExecutionPinningStore
 from intergrax.utils.attribute_access import optional
+from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
+from intergrax.tools.execution_models import ToolExecutionResult
+from pydantic import BaseModel
 from intergrax.runtime.execution.agent_runtime_context import (
     ArtifactStore,
     WorkerArtifactServices,
@@ -83,6 +90,36 @@ PENDING_WAKE_REPUBLISH_TRIGGER_NAME = "intergrax.queue.pending_wake_republish.tr
 DEFAULT_PENDING_WAKE_REPUBLISH_INTERVAL_SECONDS = 60.0
 
 
+def _restrict_retention_sweep(
+    registry: TaskExecutionRegistry,
+    sweep_handler: BackgroundTaskHandler,
+    tenant_ids: frozenset[str],
+) -> None:
+    """Replace the registered sweep with one that runs only for ``tenant_ids``."""
+
+    def handler(
+        *,
+        tenant_id: str,
+        run_id: str,
+        payload: bytes,
+        idempotency_key: str | None,
+        execution_identity: BackgroundExecutionIdentity,
+    ) -> ToolExecutionResult[BaseModel]:
+        if execution_identity.tenant_id not in tenant_ids:
+            code = "tenant_not_covered_by_artifact_retention"
+            return ToolExecutionResult.fail(code, code)
+        return sweep_handler(
+            tenant_id=tenant_id,
+            run_id=run_id,
+            payload=payload,
+            idempotency_key=idempotency_key,
+            execution_identity=execution_identity,
+        )
+
+    registry.unregister(ARTIFACT_RETENTION_SWEEP_TASK_NAME)
+    registry.register(ARTIFACT_RETENTION_SWEEP_TASK_NAME, mark_background_task_without_external_side_effects(handler))
+
+
 def build_nexus_task_execution_registry(
     registry: AgentRegistry,
     *,
@@ -110,11 +147,13 @@ def build_nexus_task_execution_registry(
     decision_finalization_persistence: DecisionFinalizationPersistence | None = None,
     context_manager: ContextManager | None = None,
     host_tenant_id: str | None = None,
+    artifact_sweep_tenant_ids: Sequence[str] | None = None,
 ) -> TaskExecutionRegistry:
     """Register ``nexus.task.v2`` on a worker TaskExecutionRegistry.
 
     With ``artifact_store`` the D8 retention sweep is registered on the same registry and the
     composed services (sweeper, governed read port) are handed to ``on_artifact_services``.
+    With ``artifact_sweep_tenant_ids`` the registered sweep refuses every other tenant.
 
     A host execution composed here from the registry is bound to ``host_tenant_id``; an injected
     ``host_execution`` carries the binding of the host that composed it.
@@ -181,6 +220,8 @@ def build_nexus_task_execution_registry(
             governance=artifact_governance,
             audit=artifact_audit,
         )
+        if artifact_sweep_tenant_ids:
+            _restrict_retention_sweep(worker_registry, services.sweep_handler, frozenset(artifact_sweep_tenant_ids))
         if on_artifact_services is not None:
             on_artifact_services(services)
     require_worker_retention_composition(
@@ -232,6 +273,7 @@ def create_nexus_celery_worker_app(
     context_manager: ContextManager | None = None,
     skill_pinning_store: SkillExecutionPinningStore | None = None,
     host_tenant_id: str | None = None,
+    artifact_sweep_tenant_ids: Sequence[str] | None = None,
 ) -> Celery:
     """Production/lab composition root: Celery + ``nexus.task.v2`` handler."""
     if (
@@ -283,6 +325,7 @@ def create_nexus_celery_worker_app(
         decision_finalization_persistence=decision_finalization_persistence,
         context_manager=context_manager,
         host_tenant_id=host_tenant_id,
+        artifact_sweep_tenant_ids=artifact_sweep_tenant_ids,
     )
 
     # Celery is an optional dependency; only this composition root needs it.

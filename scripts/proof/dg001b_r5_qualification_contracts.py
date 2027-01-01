@@ -6,17 +6,17 @@ from __future__ import annotations
 
 from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
+from intergrax.queueing.providers.tenant_coverage import TenantCoverage as KafkaTenantCoverage
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
 from intergrax.runtime.observability.causal_evidence_persistence import CausalEvidencePersistence
+
 from local_workspace_application.host.background_worker_constructor import (
     BackgroundWorkerConstructor,
     BlockingBackgroundWorker,
 )
 
 _QUALIFICATION_SECRET_SENTINEL = "DG001B-R5-R1-SECRET-SENTINEL"
-_TYPED_BOOTSTRAP_EXCEPTION_MESSAGE = (
-    f"create_kafka_worker composition failure {_QUALIFICATION_SECRET_SENTINEL}"
-)
+_TYPED_BOOTSTRAP_EXCEPTION_MESSAGE = f"create_kafka_worker composition failure {_QUALIFICATION_SECRET_SENTINEL}"
 
 
 def qualification_secret_sentinel() -> str:
@@ -34,8 +34,9 @@ class ControlledFailingBackgroundWorkerConstructor:
         execution_registry: TaskExecutionRegistry,
         idempotency_store: IdempotencyStore | None,
         causal_evidence_persistence: CausalEvidencePersistence,
+        tenant_coverage: KafkaTenantCoverage | None = None,
     ) -> BlockingBackgroundWorker:
-        del kv_store, execution_registry, idempotency_store, causal_evidence_persistence
+        del kv_store, execution_registry, idempotency_store, causal_evidence_persistence, tenant_coverage
         raise TypeError(_TYPED_BOOTSTRAP_EXCEPTION_MESSAGE)
 
 

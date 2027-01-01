@@ -14,6 +14,7 @@ from typing import Protocol, runtime_checkable
 from intergrax.contracts.attempt_lifecycle import AttemptLifecycleError
 from intergrax.contracts.execution_terminal import ExecutionTerminalError
 from intergrax.contracts.npsc5f_compatibility import Npsc5fCompatibilityError
+from intergrax.queueing.providers.tenant_coverage import TenantCoverage
 from intergrax.runtime.background_execution.identity_persistence import (
     BackgroundExecutionIdentityPersistence,
 )
@@ -39,16 +40,8 @@ class PositionedMessageConsumer(Protocol):
     def last_message_position(self) -> KafkaMessagePosition | None: ...
 
 
-@dataclass(frozen=True, slots=True)
-class KafkaTenantCoverage:
-    """
-    The tenants one worker may write task rows for.
-
-    A record of any other tenant is refused; the refusal is recorded under ``host_tenant_id``.
-    """
-
-    host_tenant_id: str
-    tenant_ids: frozenset[str]
+# The coverage is the same for every broker worker; the Kafka name stays importable.
+KafkaTenantCoverage = TenantCoverage
 
 
 @dataclass(frozen=True, slots=True)

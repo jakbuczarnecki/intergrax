@@ -31,6 +31,7 @@ from intergrax.integrations.providers.message_bus.rabbitmq.opens import (
 )
 from intergrax.queueing.contracts.message_consumer import MessageConsumer
 from intergrax.queueing.contracts.message_producer import MessageProducer
+from intergrax.queueing.providers.tenant_coverage import TenantCoverage
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
 from intergrax.runtime.observability.causal_evidence_persistence import (
     CausalEvidencePersistence,
@@ -183,6 +184,7 @@ def create_rabbitmq_worker(
     consumer: MessageConsumer | None = None,
     poll_timeout_seconds: float = 1.0,
     causal_evidence_persistence: CausalEvidencePersistence,
+    tenant_coverage: TenantCoverage | None = None,
     **config_overrides: object,
 ) -> object:
     overrides: dict[str, object] = dict(config_overrides)
@@ -209,6 +211,7 @@ def create_rabbitmq_worker(
         consumer=consumer,
         poll_timeout_seconds=poll_timeout_seconds,
         causal_evidence_persistence=causal_evidence_persistence,
+        tenant_coverage=tenant_coverage,
     )
 
 

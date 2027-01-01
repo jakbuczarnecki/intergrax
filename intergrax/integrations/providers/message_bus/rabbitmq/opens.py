@@ -15,6 +15,7 @@ from intergrax.integrations.providers.message_bus.rabbitmq.config import RabbitM
 from intergrax.queueing.contracts.message_consumer import MessageConsumer
 from intergrax.queueing.contracts.message_producer import MessageProducer
 from intergrax.queueing.contracts.task_queue import TaskQueue
+from intergrax.queueing.providers.tenant_coverage import TenantCoverage
 from intergrax.runtime.background_execution.admission_wiring import (
     wire_background_execution_admission_dependencies,
 )
@@ -94,6 +95,7 @@ def open_rabbitmq_worker(
     consumer: MessageConsumer | None = None,
     poll_timeout_seconds: float = 1.0,
     causal_evidence_persistence: CausalEvidencePersistence,
+    tenant_coverage: TenantCoverage | None = None,
 ) -> object:
     from intergrax.queueing.providers.rabbitmq.rabbitmq_worker import RabbitMQWorker
 
@@ -113,4 +115,5 @@ def open_rabbitmq_worker(
         attempt_lifecycle=admission.attempt_lifecycle,
         execution_terminal=admission.execution_terminal,
         poll_timeout_seconds=poll_timeout_seconds,
+        tenant_coverage=tenant_coverage,
     )

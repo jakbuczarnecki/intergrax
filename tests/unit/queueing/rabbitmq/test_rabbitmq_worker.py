@@ -1,0 +1,208 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""The RabbitMQ worker polls again after a transport error and refuses an uncovered tenant."""
+
+from __future__ import annotations
+
+import json
+import logging
+from collections.abc import Callable
+
+import pytest
+from intergrax.integrations.providers.message_bus.rabbitmq import opens
+from intergrax.integrations.providers.message_bus.rabbitmq.config import RabbitMQIntegrationConfig
+from intergrax.queueing.contracts.message_consumer import MessageConsumer
+from intergrax.queueing.providers.rabbitmq.rabbitmq_worker import RabbitMQWorker
+from tests.unit.queueing.test_afs_w7_05_kafka_offset_commit import (
+    _TENANT,
+    _Harness,
+    _KVStore,
+    _message,
+)
+
+pytestmark = pytest.mark.unit
+
+_HOST = "host-tenant"
+
+
+class _Drained(BaseException):
+    pass
+
+
+class _Script(MessageConsumer):
+    """Each poll returns or raises the next step."""
+
+    def __init__(self, *steps: object) -> None:
+        self.steps = list(steps)
+        self.polls = 0
+
+    def poll(self, *, timeout_seconds: float) -> bytes | None:
+        self.polls += 1
+        if not self.steps:
+            raise _Drained
+        step = self.steps.pop(0)
+        if isinstance(step, BaseException):
+            raise step
+        return step
+
+    def close(self) -> None:
+        return None
+
+
+def _worker(harness: _Harness, consumer: MessageConsumer, sleep: Callable[[float], None], **extra: object):
+    return RabbitMQWorker(
+        consumer=consumer,
+        registry=harness.registry,
+        kv_store=harness.kv,
+        identity_persistence=harness.admission.identity_persistence,
+        causal_evidence_persistence=harness.evidence,
+        attempt_lifecycle=harness.admission.attempt_lifecycle,
+        execution_terminal=harness.admission.execution_terminal,
+        sleep=sleep,
+        **extra,
+    )
+
+
+def _wrapped(cause: Exception) -> RuntimeError:
+    """What the consumer raises when a new connection cannot be opened."""
+    error = RuntimeError("RabbitMQ connection could not be opened")
+    error.__cause__ = cause
+    return error
+
+
+def test_transient_poll_errors_are_polled_again_with_a_bounded_growing_pause(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    harness = _Harness()
+    failures = [ConnectionError("lost"), TimeoutError("slow"), _wrapped(ConnectionRefusedError("down"))]
+    consumer = _Script(*failures, *[ConnectionError("lost")] * 4, _message(), ConnectionError("lost"))
+    pauses: list[float] = []
+
+    with caplog.at_level(logging.WARNING), pytest.raises(_Drained):
+        _worker(harness, consumer, pauses.append).start()
+
+    assert pauses == [1, 2, 4, 8, 16, 30, 30, 1]
+    assert harness.calls == ["ok"]
+    assert "polls again" in caplog.text
+
+
+@pytest.mark.parametrize(
+    "error",
+    [ValueError("bad"), TypeError("bug"), RuntimeError("RabbitMQ consumer is closed"), _wrapped(ValueError("x"))],
+)
+def test_other_poll_errors_still_end_the_loop(error: Exception) -> None:
+    pauses: list[float] = []
+    consumer = _Script(error)
+
+    with pytest.raises(type(error)) as raised:
+        _worker(_Harness(), consumer, pauses.append).start()
+
+    assert raised.value is error
+    assert pauses == []
+    assert consumer.polls == 1
+
+
+def test_an_error_of_process_message_is_not_swallowed() -> None:
+    pauses: list[float] = []
+    consumer = _Script(b"not json", _message())
+
+    with pytest.raises(ValueError):
+        _worker(_Harness(), consumer, pauses.append).start()
+
+    assert pauses == []
+    assert consumer.polls == 1
+
+
+@pytest.mark.parametrize(
+    ("name", "arguments", "transient"),
+    [
+        ("AMQPConnectionError", (), True),
+        ("StreamLostError", ("gone",), True),
+        ("AMQPHeartbeatTimeout", (), True),
+        ("ChannelWrongStateError", ("closed",), True),
+        ("ConnectionClosedByBroker", (320, "forced"), True),
+        ("ChannelClosedByBroker", (404, "no queue"), True),
+        ("ChannelClosedByBroker", (403, "refused"), False),
+        ("ChannelClosedByBroker", (406, "precondition"), False),
+        ("ConnectionClosedByBroker", (530, "not allowed"), False),
+        ("AuthenticationError", ("PLAIN",), False),
+        ("ProbableAuthenticationError", (), False),
+        ("ProbableAccessDeniedError", (), False),
+        ("IncompatibleProtocolError", (), False),
+        ("UnroutableError", ([],), False),
+    ],
+)
+def test_pika_errors_are_split_into_transient_and_permanent(
+    name: str, arguments: tuple[object, ...], transient: bool
+) -> None:
+    pika = pytest.importorskip("pika")
+    error = getattr(pika.exceptions, name)(*arguments)
+    pauses: list[float] = []
+
+    with pytest.raises(_Drained if transient else type(error)):
+        _worker(_Harness(), _Script(error), pauses.append).start()
+
+    assert pauses == ([1] if transient else [])
+
+
+class _TtlKV(_KVStore):
+    def __init__(self) -> None:
+        super().__init__()
+        self.ttls: dict[str, int | None] = {}
+
+    def set(self, tenant_id: str, key: str, value: bytes, *, ttl_seconds: int | None = None) -> None:
+        self.ttls[key] = ttl_seconds
+        super().set(tenant_id, key, value, ttl_seconds=ttl_seconds)
+
+
+def _opened(harness: _Harness, consumer: MessageConsumer, kv: _KVStore, **extra: object) -> RabbitMQWorker:
+    return opens.open_rabbitmq_worker(
+        RabbitMQIntegrationConfig(),
+        kv_store=kv,
+        registry=harness.registry,
+        consumer=consumer,
+        causal_evidence_persistence=harness.evidence,
+        **extra,
+    )
+
+
+@pytest.mark.parametrize("task_name", ["ok", "boom", "unknown-task", " "])
+def test_record_of_an_uncovered_tenant_leaves_its_task_row_and_the_worker_goes_on(
+    task_name: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    from intergrax.queueing.providers.tenant_coverage import TenantCoverage
+
+    harness = _Harness()
+    kv = _TtlKV()
+    kv.data[("other-tenant", "task:t1:status")] = b"PENDING"
+    consumer = _Script(_message(task_name=task_name, tenant_id="other-tenant"), _message("t2"))
+    coverage = TenantCoverage(host_tenant_id=_HOST, tenant_ids=frozenset({_HOST, _TENANT}))
+
+    with caplog.at_level(logging.ERROR), pytest.raises(_Drained):
+        _opened(harness, consumer, kv, tenant_coverage=coverage).start()
+
+    assert [key for key in kv.data if key[0] == "other-tenant"] == [("other-tenant", "task:t1:status")]
+    assert kv.data[("other-tenant", "task:t1:status")] == b"PENDING"
+    assert harness.calls == ["ok"]
+    assert "does not cover" in caplog.text
+    [(key, value)] = [
+        (key, value)
+        for (tenant, key), value in kv.data.items()
+        if tenant == _HOST and key.startswith("refused-record:")
+    ]
+    assert json.loads(value)["reason"] == "tenant_not_covered"
+    assert kv.ttls[key] == 30 * 24 * 3600
+
+
+@pytest.mark.parametrize("payload", [b"not json", _message(tenant_id=" tenant-a")])
+def test_with_a_coverage_an_unusable_message_is_dropped_without_a_row(payload: bytes) -> None:
+    from intergrax.queueing.providers.tenant_coverage import TenantCoverage
+
+    harness = _Harness()
+    coverage = TenantCoverage(host_tenant_id=_HOST, tenant_ids=frozenset({_HOST, _TENANT}))
+
+    with pytest.raises(_Drained):
+        _opened(harness, _Script(payload), harness.kv, tenant_coverage=coverage).start()
+
+    assert harness.kv.data == {}
+    assert harness.calls == []

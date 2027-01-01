@@ -24,7 +24,7 @@ _HOST = "host-tenant"
 _COVERAGE = KafkaTenantCoverage(host_tenant_id=_HOST, tenant_ids=frozenset({_HOST, _TENANT}))
 
 
-def _run(harness: _Harness) -> None:
+def _run(harness: _Harness, coverage: KafkaTenantCoverage = _COVERAGE) -> None:
     worker = KafkaWorker(
         consumer=harness.consumer,
         registry=harness.registry,
@@ -35,7 +35,7 @@ def _run(harness: _Harness) -> None:
         causal_evidence_persistence=harness.evidence,
         attempt_lifecycle=harness.admission.attempt_lifecycle,
         execution_terminal=harness.admission.execution_terminal,
-        tenant_coverage=_COVERAGE,
+        tenant_coverage=coverage,
     )
     with pytest.raises(_DrainedError):
         worker.start()
@@ -76,3 +76,31 @@ def test_unrecorded_refusal_stays_uncommitted() -> None:
 @pytest.mark.parametrize("tenant_id", [" tenant-a", "tenant-a ", "tenant-a\n"])
 def test_envelope_tenant_with_surrounding_blanks_is_unusable(tenant_id: str) -> None:
     assert parse_envelope(_message(tenant_id=tenant_id)) is None
+
+
+@pytest.mark.parametrize(("configured", "expected"), [(None, 30 * 24 * 3600), (60, 60)])
+def test_refusal_entry_has_a_lifetime(configured: int | None, expected: int) -> None:
+    class _TtlKV(type(_Harness().kv)):
+        ttls: dict[str, int | None] = {}
+
+        def set(self, tenant_id: str, key: str, value: bytes, *, ttl_seconds: int | None = None) -> None:
+            self.ttls[key] = ttl_seconds
+            super().set(tenant_id, key, value, ttl_seconds=ttl_seconds)
+
+    harness = _Harness(_message(tenant_id="other-tenant"))
+    harness.kv.__class__ = _TtlKV
+    coverage = (
+        _COVERAGE
+        if configured is None
+        else KafkaTenantCoverage(host_tenant_id=_HOST, tenant_ids=frozenset({_HOST}), refusal_ttl_seconds=configured)
+    )
+
+    _run(harness, coverage)
+
+    [ttl] = [ttl for key, ttl in _TtlKV.ttls.items() if key.startswith("refused-record:")]
+    assert ttl == expected
+
+
+def test_refusal_lifetime_must_be_positive() -> None:
+    with pytest.raises(ValueError):
+        KafkaTenantCoverage(host_tenant_id=_HOST, tenant_ids=frozenset({_HOST}), refusal_ttl_seconds=0)

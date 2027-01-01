@@ -122,6 +122,7 @@ class _RecordingWorkerConstructor:
         execution_registry: TaskExecutionRegistry,
         idempotency_store: IdempotencyStore | None,
         causal_evidence_persistence: CausalEvidencePersistence,
+        tenant_coverage: object | None = None,
     ) -> BlockingBackgroundWorker:
         self.captured = _CapturedWorkerDependencies(
             kv_store=kv_store,
