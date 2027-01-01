@@ -2,7 +2,7 @@
 
 Specification: [`ADAPTIVE_HARNESS_DELIVERY_SPECIFICATION.md`](../delivery-specifications/ADAPTIVE_HARNESS_DELIVERY_SPECIFICATION.md), section 1.8b, phase C.
 
-Status: **PROPOSED**. The freeze is **not** opened by this document. The approval, the change of the held-path record from `FREEZE_HOLD` to `POST_FREEZE` (or a new `G2`) and any re-freeze are **open and belong to the Operator**. No independent review of this record exists yet. The classification below is the author's.
+Status: **approved under [OD-AHE-01](arch_freeze_program/operator_decisions/OD-AHE-01-POST-FREEZE-EXCEPTION-2027-01-01.md), conditional on the independent audit**. This document does not itself open the freeze. Any re-freeze stays open and belongs to the Operator. No independent review of this record exists yet. The classification below is the author's.
 
 Form: [`INTEGRAX_POST_FREEZE_EVOLUTION_GOVERNANCE.md`](INTEGRAX_POST_FREEZE_EVOLUTION_GOVERNANCE.md), "Architecture Reopen Record (Class C)".
 

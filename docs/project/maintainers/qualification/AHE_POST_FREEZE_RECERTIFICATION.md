@@ -2,7 +2,7 @@
 
 Specification: [`ADAPTIVE_HARNESS_DELIVERY_SPECIFICATION.md`](../delivery-specifications/ADAPTIVE_HARNESS_DELIVERY_SPECIFICATION.md), section 1.8b, phase C.
 
-Status: **INCOMPLETE. Recertification has not been performed.** This document maps existing evidence to the changed surface and lists what is missing. It grants no verdict, approval or review. Approval and the phase change of the held-path record are open and belong to the Operator.
+Status: **INCOMPLETE. Recertification has not been performed.** This document maps existing evidence to the changed surface and lists what is missing. It grants no verdict, approval or review. The Operator approved the exception under [`OD-AHE-01`](arch_freeze_program/operator_decisions/OD-AHE-01-POST-FREEZE-EXCEPTION-2027-01-01.md), conditional on the independent audit.
 
 Companion: [`ARCHITECTURE_REOPEN_AHE.md`](ARCHITECTURE_REOPEN_AHE.md) (per-path classification).
 
@@ -37,6 +37,10 @@ Supporting position records (statements, not test evidence): `ahe_w6/AHS_W6_06_H
 
 Later runs by the implementing sessions (for example at `c42aacb660`, `762a5328d3`, `7a6aff3a83`) have no qualification record under `ahe_*` and are **not counted as evidence** here.
 
+### Input equivalence with `7a6aff3a83`
+
+`git diff --name-only 7a6aff3a83 84eb97fd6f` shows no file under `intergrax/` or `agents/`. The local product test run at `7a6aff3a83` reported 3023 passed, 2 skipped. That is a run of the implementing side without a qualification record. Tests which import `scripts/qualification/ahe_w7` or `ahe_w8` are not carried, because files there differ; test files changed since that SHA are not carried either.
+
 ## Runs made at the merge commit `84eb97fd` for this publication
 
 | File | Result |
@@ -49,9 +53,22 @@ The two failures (`test_b5_executable_identity_test_vs_replay_head`, `test_b5_cl
 
 Held-path guard: at `c42aacb660`, 119 held paths denied (phase `FREEZE_HOLD`). The merge changed no held blob. Manifest drift check at `c42aacb660`: `layer_manifest.json` differs (unit file counts); not regenerated.
 
+### Gate runs
+
+Run with `uv run --offline --no-sync --with langchain-core==1.3.3 pytest`. JUnit files and logs are outside the repository (`.tmp/session/ahe/gates/`); the digest is the first 16 characters of SHA-256.
+
+| Run | Content | Result | Digest |
+| -- | -- | -- | -- |
+| `architecture` | The 19 files of the family table below, except family 12 and the binding file of family 13 | 163 passed, **1 failed** | `fa36b4a1364765c5` |
+| `inference` | Family 12 | 14 passed | `b847096b0891409e` |
+| `binding` | Binding contract file of family 13 | 3 passed | `d3f8d5d0dc0ddbe6` |
+| `policy` | `tests/unit/governance/test_pfp_post_freeze_policy_gate.py` | 64 passed | `2fa05e1e471aa509` |
+
+The failure is `test_npsc5f_final_head_matches_origin_development`: it compares `HEAD` with `origin/development` and is red on any unmerged branch (recorded class `OD-AF-14B`). It is not counted as passed.
+
 ## Impacted frozen gate families
 
-From [`INTEGRAX_POST_FREEZE_ARCHITECTURE_GUARD_MATRIX.md`](INTEGRAX_POST_FREEZE_ARCHITECTURE_GUARD_MATRIX.md). Selection is the author's, ambiguity counted as impacted. **None of these gates was run for this publication.**
+From [`INTEGRAX_POST_FREEZE_ARCHITECTURE_GUARD_MATRIX.md`](INTEGRAX_POST_FREEZE_ARCHITECTURE_GUARD_MATRIX.md). Selection is the author's, ambiguity counted as impacted. The runs are in "Gate runs" above.
 
 | Family | Why | Command (`uv run pytest ... -q`) |
 | -- | -- | -- |
@@ -77,7 +94,8 @@ Each item is open. Run one line at a time; broad runs are Operator-mode or CI.
 
 | Gap | Command or action |
 | -- | -- |
-| All gate families above | Commands in the table |
+| Gate family 7: one red test (`test_npsc5f_final_head_matches_origin_development`) | Re-run after the merge |
+| Missing gate file of family 3 | `tests/unit/contracts/test_decision_contract_architecture_gates.py` is named by the matrix and is not in the tree |
 | ADAS unit | `uv run pytest tests/unit/runtime/adaptive/agent_design_search -q` |
 | Other adaptive unit | `uv run pytest tests/unit/runtime/adaptive --ignore=tests/unit/runtime/adaptive/agent_design_search -q` |
 | Memory | `uv run pytest tests/unit/memory -q` |
@@ -87,13 +105,12 @@ Each item is open. Run one line at a time; broad runs are Operator-mode or CI.
 | Compatibility | `uv run pytest tests/qualification/compat_x -q` |
 | State and tenant | `uv run pytest tests/qualification/state_x -q` then `uv run pytest tests/qualification/tenant_x -q` |
 | Persistence | `uv run pytest tests/qualification/ebh_5 -q` (needs `duckdb`) |
-| Held-path policy tests | `uv run pytest tests/unit/governance/test_pfp_post_freeze_policy_gate.py -q` |
 | Held-path guard at the final head | `uv run python -m scripts.governance.verify_held_path_freeze --repo-root . --head HEAD` |
 | Manifest drift | `uv run python -m scripts.maintenance.check_arch_freeze_manifest_drift check --root .` |
 | Static quality | `uv run ruff check .`, `uv run ruff format --check .`, `uv run pyright` |
 | EBH-7 identity (2 red tests) | Needs an Operator decision on the ladder; not a fix in this change |
 | Independent audit (classes B and C) | Reviewer not appointed; no review record exists |
-| Exception records and approval | Operator; phase must leave `FREEZE_HOLD` first |
+| Independent review file of `HPX-0001` | Without it the held-path guard stays red |
 | Contract version for the incompatible `TrustedExperiencePort` change | Design item |
 | Older code against migrated databases (rollback) | No test |
 | AHE-G4 / W4-04 | Recorded `FAIL` |
