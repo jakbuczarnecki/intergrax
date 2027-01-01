@@ -1,0 +1,13 @@
+........................................................................ [ 94%]
+....                                                                     [100%]
+============================== warnings summary ===============================
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_batch_with_skipped_targets_is_not_a_pass
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_batch_with_skipped_targets_is_not_a_pass
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_batch_with_skipped_targets_is_not_a_pass
+  <REPO>\.venv\Lib\site-packages\pytest_asyncio\plugin.py:207: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+  The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+    warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+76 passed, 3 warnings in 61.79s (0:01:01)
