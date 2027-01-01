@@ -298,7 +298,8 @@ On **LLM-backed Nexus planner paths** (`build_nexus_plan_unified`):
 1. LLM output must parse and validate against the `NexusPlan` contract.
 2. `ReasoningProfile.planner_parse_retries` controls retry attempts (0–8).
 3. On persistent parse failure, empty steps, or unknown `agent_id` in plan → **deterministic `TaskPlanner` fallback** with `ReasoningFailureKind` metadata (`planner_parse_failed`, `planner_validation_failed`, or `planner_fallback`).
-4. Policy blocks at planning boundary → terminal path with `planner_policy_blocked`.
+4. A provider fault the adapter marks retriable counts as one of the same attempts; if the last attempt is such a fault → the same fallback (`planner_provider_unavailable`). Other provider, permission, budget and cancellation errors propagate.
+5. Policy blocks at planning boundary → terminal path with `planner_policy_blocked`.
 
 LLM classifier paths fall back to deterministic rules on parse failure (`classifier_fallback`). Do not generalize fallback semantics to unrelated surfaces without evidence.
 
@@ -312,6 +313,7 @@ Reasoning failures are **typed and observable** - not only exception strings.
 | `planner_validation_failed` | Unknown agent id or invalid plan shape |
 | `planner_fallback` | Fallback to deterministic `TaskPlanner` |
 | `planner_policy_blocked` | Pre-plan policy interrupt |
+| `planner_provider_unavailable` | Transient provider fault after retries |
 | `classifier_fallback` | LLM classifier → rules fallback |
 | `classifier_unsupported` | Rules path / unsupported capability |
 
