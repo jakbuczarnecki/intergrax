@@ -3,13 +3,14 @@
 """The one way the factory writes to a customer system (SFP-S9-05, HP-5, HP-7).
 
 Every attempt needs the stored current proposal, the approval of exactly that proposal and an
-ALLOW of the platform side-effect authorization. Compensation runs through the platform port.
+ALLOW of the platform side-effect authorization. The suspension state is asked as the last step
+before the write (SFP-S11-05). Compensation runs through the platform port.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 
 from intergrax.contracts.collaborative_work import (
@@ -40,6 +41,7 @@ from .errors import ActionRefused
 from .read_only import scenario_authorization
 from .write_ledger import Effect, EffectResult, WriteLedger
 from .write_ports import ConnectorError, LookupStatus, RedriveAdmission, WriteConnector, WriteRequest
+from .write_stop import WriteEnd, WriteStop
 
 _WRITE_OPERATION = "sfx.action.write"
 _COMPENSATE_OPERATION = "sfx.action.compensate"
@@ -66,6 +68,7 @@ class GovernedWritePath:
         connectors: Mapping[str, WriteConnector],
         compensation: CompensationSideEffectExecutionPort,
         clock: Callable[[], datetime],
+        stop: WriteStop,
         redrive: RedriveAdmission | None = None,
     ) -> None:
         self._records = records
@@ -76,6 +79,7 @@ class GovernedWritePath:
         self._connectors = connectors
         self._compensation = compensation
         self._clock = clock
+        self._stop = stop
 
     async def execute(
         self,
@@ -103,7 +107,9 @@ class GovernedWritePath:
         async def apply() -> None:
             connector.apply(request, idempotency_key=key)
 
-        result = await self._ledger.run(
+        result = await self._run_stoppable(
+            scope,
+            proposal.scenario_id,
             Effect(
                 tenant_id=proposal.tenant_id,
                 key=key,
@@ -113,7 +119,7 @@ class GovernedWritePath:
                 precondition=unchanged,
                 perform=apply,
                 lookup=lambda: connector.lookup(key),
-            )
+            ),
         )
         if result.status is LookupStatus.APPLIED:
             status: ActionStatus = "ALREADY_APPLIED" if result.replayed else "APPLIED"
@@ -166,7 +172,9 @@ class GovernedWritePath:
             if outcome.status != "success":
                 raise ConnectorError(f"sfx.action.compensation_{outcome.status}", "the compensation did not run")
 
-        result = await self._ledger.run(
+        result = await self._run_stoppable(
+            scope,
+            proposal.scenario_id,
             Effect(
                 tenant_id=proposal.tenant_id,
                 key=key,
@@ -176,7 +184,7 @@ class GovernedWritePath:
                 precondition=was_written,
                 perform=undo,
                 lookup=lambda: connector.lookup(key),
-            )
+            ),
         )
         if result.status is LookupStatus.APPLIED:
             status: ActionStatus = "ALREADY_COMPENSATED" if result.replayed else "COMPENSATED"
@@ -185,6 +193,27 @@ class GovernedWritePath:
         else:
             status = "SILENT_LOSS" if result.acknowledged else "NOT_APPLIED"
         return self._record(scope, proposal, approval, actor, key, status, result)
+
+    async def _run_stoppable(self, scope: SfxScope, scenario_id: str, effect: Effect) -> EffectResult:
+        """The stop is asked after every other check; an attempt that began ends in a known state."""
+        ticket: str | None = None
+
+        def open_attempt() -> None:
+            nonlocal ticket
+            effect.precondition()
+            ticket = self._stop.begin_write(scope, scenario_id, key=effect.key)
+
+        end = WriteEnd.OUTCOME_UNKNOWN
+        try:
+            result = await self._ledger.run(replace(effect, precondition=open_attempt))
+            if result.status is LookupStatus.APPLIED:
+                end = WriteEnd.DONE
+            elif result.status is LookupStatus.NOT_APPLIED and not result.acknowledged:
+                end = WriteEnd.REFUSED
+            return result
+        finally:
+            if ticket is not None:
+                self._stop.end_write(scope, scenario_id, ticket, end)
 
     def _admit(
         self,

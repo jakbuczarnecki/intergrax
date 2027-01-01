@@ -6,7 +6,7 @@ One start has one key. The first writer of the key in the ``StartLedger`` starts
 delivery is recorded as a double start and the queue's idempotency key keeps it at one job. The
 admission decision is read again before each start. A start that is found late is recorded as missed
 and is not run afterwards. Events and person requests are known to be missed only against the list of
-what their source sent.
+what their source sent. A suspended deployment starts nothing (SFP-S11-05).
 """
 
 from __future__ import annotations
@@ -26,9 +26,12 @@ from ..persistence.scope import DEPLOYMENT_RECORD_KIND, SfxScope, sfx_artifact_i
 from .admission import AdmissionGate
 from .contracts import DeploymentRecord, TriggerKind
 from .errors import DeploymentRefused
+from .journal import RunRef
 from .ledger import CLOCK_ROW, WATERMARK_ROW, StartLedger, instant, start_digest
+from .partitions import partition_of
 from .schedule import recurrence_rule
 from .service import read_deployment
+from .suspension import SuspensionBoard
 
 START_TASK_NAME = "sfx.deployment.start"
 _IDENTIFIER: TypeAdapter[str] = TypeAdapter(Identifier)
@@ -73,6 +76,10 @@ def person_key(request_id: str) -> str:
     return f"PERSON:{_identifier('request_id', request_id)}"
 
 
+def start_partition(scope: SfxScope, record: DeploymentRecord) -> str:
+    return partition_of("sfx.deployment", scope.tenant_id, scope.workspace_id, record.scenario_id, record.deployment_id)
+
+
 def _identifier(name: str, value: str) -> str:
     try:
         return _IDENTIFIER.validate_python(value)
@@ -90,6 +97,7 @@ class DeploymentStarter:
         gate: AdmissionGate,
         ledger: StartLedger,
         queue: TaskQueue,
+        board: SuspensionBoard,
         clock: Callable[[], datetime],
         grace: timedelta = timedelta(minutes=1),
         tick_limit: int = 500,
@@ -98,6 +106,7 @@ class DeploymentStarter:
         self._gate = gate
         self._ledger = ledger
         self._queue = queue
+        self._board = board
         self._clock = clock
         self._grace = grace
         self._tick_limit = tick_limit
@@ -133,7 +142,7 @@ class DeploymentStarter:
         if spec is None:
             raise DeploymentRefused("sfx.deployment.trigger_not_planned", f"{deployment_id} has no schedule")
         rule = recurrence_rule(spec, tenant_id=scope.tenant_id, deployment_id=deployment_id)
-        partition = self._partition(scope, record)
+        partition = start_partition(scope, record)
         now = self._aware_now()
         seen = self._ledger.read_instant(partition, CLOCK_ROW)
         if seen is not None and now < seen - self._grace:
@@ -177,7 +186,7 @@ class DeploymentStarter:
         ``sent_by_source`` holds the ``event_key`` and ``person_key`` values the source says it sent.
         """
         record = self._record(scope, scenario_id, deployment_id)
-        partition = self._partition(scope, record)
+        partition = start_partition(scope, record)
         now = self._now(scope, record)
         if any(not key.startswith(("EVENT:", "PERSON:")) for key in sent_by_source or ()):
             raise DeploymentRefused("sfx.deployment.start_invalid", "name what was sent by event_key or person_key")
@@ -202,7 +211,7 @@ class DeploymentStarter:
         if accepted_by.actor_kind != "HUMAN":
             raise DeploymentRefused("sfx.deployment.not_a_person", "only a person accepts a clock")
         record = self._record(scope, scenario_id, deployment_id)
-        partition = self._partition(scope, record)
+        partition = start_partition(scope, record)
         now = self._aware_now()
         self._ledger.reset(partition, CLOCK_ROW, now)
         self._ledger.reset(partition, WATERMARK_ROW, now)
@@ -210,7 +219,7 @@ class DeploymentStarter:
 
     def anomalies(self, scope: SfxScope, scenario_id: str, deployment_id: str) -> list[Mapping[str, Any]]:
         record = self._record(scope, scenario_id, deployment_id)
-        return self._ledger.anomalies(self._partition(scope, record))
+        return self._ledger.anomalies(start_partition(scope, record))
 
     # Internals.
 
@@ -222,11 +231,6 @@ class DeploymentStarter:
         first = self._records.history(scope, artifact_id, DeploymentRecord)[0]
         return datetime.fromisoformat(first.created_at)
 
-    @staticmethod
-    def _partition(scope: SfxScope, record: DeploymentRecord) -> str:
-        parts = (scope.tenant_id, scope.workspace_id, record.scenario_id, record.deployment_id)
-        return "sfx.deployment:" + ":".join(f"{len(part)}:{part}" for part in parts)
-
     def _aware_now(self) -> datetime:
         now = self._clock()
         if now.utcoffset() is None:
@@ -235,7 +239,7 @@ class DeploymentStarter:
 
     def _now(self, scope: SfxScope, record: DeploymentRecord) -> datetime:
         """Never earlier than the latest time seen, so a clock set back revives no expired decision."""
-        partition = self._partition(scope, record)
+        partition = start_partition(scope, record)
         now = self._aware_now()
         seen = self._ledger.read_instant(partition, CLOCK_ROW)
         if seen is not None and seen > now:
@@ -246,8 +250,9 @@ class DeploymentStarter:
     def _deliver(
         self, scope: SfxScope, record: DeploymentRecord, key: str, trigger: TriggerKind, at: datetime
     ) -> StartOutcome:
-        partition = self._partition(scope, record)
+        partition = start_partition(scope, record)
         try:
+            epoch = self._board.require_active(scope, record.scenario_id, record.deployment_id)
             self._gate.require(
                 record.admission.decision_id,
                 tenant_id=scope.tenant_id,
@@ -265,10 +270,11 @@ class DeploymentStarter:
                 return StartOutcome("LATE", key, None)
             self._ledger.anomaly(partition, "DOUBLE_DELIVERY", key, at, "this start was delivered before")
             # The first delivery may have died before the queue; the idempotency key keeps it at one job.
-            return StartOutcome("DUPLICATE", key, self._admit(scope, record, partition, key))
-        return StartOutcome("STARTED", key, self._admit(scope, record, partition, key))
+            return StartOutcome("DUPLICATE", key, self._admit(scope, record, partition, key, epoch))
+        return StartOutcome("STARTED", key, self._admit(scope, record, partition, key, epoch))
 
-    def _admit(self, scope: SfxScope, record: DeploymentRecord, partition: str, key: str) -> str:
+    def _admit(self, scope: SfxScope, record: DeploymentRecord, partition: str, key: str, epoch: int) -> str:
+        self._board.journal.accept(RunRef(scope, record.scenario_id, record.deployment_id, key), epoch)
         digest = start_digest(f"{partition}\x1f{key}")
         payload = {
             "workspace_id": scope.workspace_id,

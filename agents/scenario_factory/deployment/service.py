@@ -18,6 +18,7 @@ from .composition import ComposedScenario, ScenarioComposer
 from .contracts import AdmissionUse, DeploymentEnvironment, DeploymentRecord, RollbackTarget, StartPlan
 from .errors import DeploymentRefused
 from .schedule import recurrence_rule
+from .suspension import SuspensionBoard
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,11 +52,13 @@ class DeploymentService:
         records: SfxArtifactStore,
         gate: AdmissionGate,
         composer: ScenarioComposer,
+        board: SuspensionBoard,
         clock: Callable[[], datetime],
     ) -> None:
         self._records = records
         self._gate = gate
         self._composer = composer
+        self._board = board
         self._clock = clock
 
     def deploy(
@@ -106,7 +109,58 @@ class DeploymentService:
         current = self._records.current(scope, artifact_id, DeploymentRecord)
         stamp = {"version", "created_at", "canonical_digest"}
         if current is not None and current.model_dump(exclude=stamp) == record.model_dump(exclude=stamp):
+            self._board.register(scope, order.scenario_id, order.deployment_id)
             return current, composed
+        self._records.append_envelope(scope, record)
+        self._board.register(scope, order.scenario_id, order.deployment_id)
+        return record, composed
+
+    def roll_back(
+        self, scope: SfxScope, scenario_id: str, deployment_id: str, *, rolled_back_by: PrincipalRef
+    ) -> tuple[DeploymentRecord, ComposedScenario]:
+        """A person returns a suspended deployment to its named target; starting it needs a resume.
+
+        The target is admitted again at this moment. The version left behind becomes the new target;
+        its decision is read only if someone returns to it.
+        """
+        if rolled_back_by.actor_kind != "HUMAN":
+            raise DeploymentRefused("sfx.deployment.not_a_person", "a rollback is asked for by a person")
+        if self._board.holder(scope, scenario_id, deployment_id) is None:
+            raise DeploymentRefused(
+                "sfx.deployment.rollback_needs_suspension", f"suspend {deployment_id} before rolling it back"
+            )
+        previous = self.current(scope, scenario_id, deployment_id)
+        target = previous.rollback
+        at = self._clock()
+        decision = self._gate.require(
+            target.decision_id,
+            tenant_id=scope.tenant_id,
+            environment_class=previous.environment_class,
+            package=target.package,
+            at=at,
+        )
+        composed = self._composer.compose(scope, target.package, deployment_id=deployment_id)
+        record = DeploymentRecord.sealed(
+            tenant_id=scope.tenant_id,
+            workspace_id=scope.workspace_id,
+            work_item_id=previous.work_item_id,
+            scenario_id=scenario_id,
+            artifact_id=previous.artifact_id,
+            version=previous.version + 1,
+            created_at=at.isoformat(),
+            created_by=rolled_back_by,
+            deployment_id=deployment_id,
+            environment_class=previous.environment_class,
+            package=target.package,
+            admission=AdmissionUse(
+                decision_id=decision.decision_id,
+                kind=decision.kind,
+                issued_by=decision.issued_by,
+                expires_at=decision.expires_at,
+            ),
+            rollback=RollbackTarget(package=previous.package, decision_id=previous.admission.decision_id),
+            start=previous.start,
+        )
         self._records.append_envelope(scope, record)
         return record, composed
 

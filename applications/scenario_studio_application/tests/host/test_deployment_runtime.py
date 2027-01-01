@@ -9,7 +9,14 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from agents.scenario_factory.deployment import ComposedScenario
+from agents.scenario_factory.deployment import (
+    ComposedScenario,
+    RunRef,
+    RunState,
+    StartJobHandler,
+    StartLedger,
+    build_start_worker,
+)
 from agents.scenario_factory.tests.deployment.support import DEPLOYMENT, PERSON, World
 from agents.scenario_factory.tests.persistence.support import SCENARIO, SCOPE, Platform, open_scenario
 from intergrax.applications._shared.scenario_runtime_baseline import (
@@ -20,12 +27,18 @@ from intergrax.applications._shared.scenario_runtime_baseline import (
 from intergrax.applications._shared.scenario_runtime_profiles import ScenarioRuntimeMode
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
+from intergrax.queueing.contracts.task_queue import TaskHandle, TaskStatus
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import TaskState
 from testing_support.builder import MeteringFakeLLMAdapter
 
 from agents.echo.echo_agent import EchoAgent
-from scenario_studio_application.host.deployment_runtime import LoadedScenario, PlatformScenarioRuntimeBuilder
+from scenario_studio_application.host.deployment_runtime import (
+    LoadedScenario,
+    PlatformScenarioRunner,
+    PlatformScenarioRuntimeBuilder,
+    ScenarioWork,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -95,3 +108,28 @@ async def test_the_admitted_version_runs_and_so_does_its_rollback_target(world: 
     assert isinstance(world.builder, PlatformScenarioRuntimeBuilder)
     assert isinstance(world.builder.loader, Loader)
     assert world.builder.loader.loaded == ["1.1.0", "1.0.0"]
+
+
+def test_a_queued_start_is_run_once_by_the_platform_worker(world: World) -> None:
+    world.service.deploy(SCOPE, world.order(), deployed_by=PERSON)
+    outcome = world.starter.person(SCOPE, SCENARIO, DEPLOYMENT, request_id="request-1", requested_by=PERSON)
+    assert outcome.task_id is not None
+    runner = PlatformScenarioRunner(lambda composed, job: ScenarioWork("hello", "echo.basic"))
+    handler = StartJobHandler(
+        records=world.backend.records,
+        gate=world.gate,
+        board=world.board,
+        ledger=StartLedger(world.documents),
+        composer=world.composer,
+        runner=runner,
+        clock=world.clock,
+    )
+    worker = build_start_worker(world.queue, handler, document_store=world.documents)
+
+    worker.drain_once()
+    worker.drain_once()
+
+    handle = TaskHandle(task_id=outcome.task_id, provider="document_store", tenant_id=SCOPE.tenant_id)
+    assert world.queue.get_status(handle) is TaskStatus.SUCCEEDED
+    run = RunRef(SCOPE, SCENARIO, DEPLOYMENT, "PERSON:request-1")
+    assert world.board.journal.run_state(run) is RunState.DONE

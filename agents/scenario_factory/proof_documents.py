@@ -175,6 +175,7 @@ LEVEL_FREE_SCHEMAS: Final[frozenset[str]] = frozenset(
         "sfx.data_quality_profile.v1",
         "sfx.delivery_view.v1",
         "sfx.deployment_record.v1",
+        "sfx.incident_record.v1",
         "sfx.discovery_record.v1",
         "sfx.discovery_turn_view.v1",
         "sfx.dossier_export_request.v1",
