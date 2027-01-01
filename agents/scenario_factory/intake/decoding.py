@@ -133,6 +133,13 @@ def _refuse_container(content: bytes) -> None:
         raise Undecodable("a document or an archive stands inside the document")
 
 
+def _refuse_in_strings(joined: bytes) -> None:
+    """The strings of a document, joined: a document in one of them may stand behind any length of others."""
+    if _PDF_HEADER.search(joined) and _PDF_STRUCTURE.search(joined):
+        raise Undecodable("a document or an archive stands inside the document")
+    _refuse_container(joined)
+
+
 def encoded_readings(content: bytes, budget: DecodeBudget) -> Iterator[bytes]:
     """Every decoded reading of ``content``; nothing is yielded for plain content."""
     documents = [content]
@@ -143,7 +150,7 @@ def encoded_readings(content: bytes, budget: DecodeBudget) -> Iterator[bytes]:
         # Titles, notes and form fields are strings outside the streams.
         outside = _literals(_without_streams(content))
         if outside:
-            _refuse_container(outside)
+            _refuse_in_strings(outside)
             yield outside
             documents.append(outside)
         for stream, encoded in _pdf_streams(content, budget):
@@ -151,17 +158,19 @@ def encoded_readings(content: bytes, budget: DecodeBudget) -> Iterator[bytes]:
                 pieces.extend(_shown_text(body))
             strings = _literals(stream)
             if strings:
-                _refuse_container(strings)
+                _refuse_in_strings(strings)
                 yield strings
             if encoded:
                 yield stream
                 documents.append(stream)
         for text in {b"".join(pieces).strip() for pieces in shown} - {b""}:
+            # The pieces joined may be what no piece is alone.
+            _refuse_in_strings(text)
             yield text
             documents.append(text)
         hex_strings = b"\n".join(_hex(match.group(1), budget) for d in documents for match in _HEX_STRING.finditer(d))
         if hex_strings:
-            _refuse_container(hex_strings)
+            _refuse_in_strings(hex_strings)
             yield hex_strings
             documents.append(hex_strings)
     # One alignment at a time: the four readings together are three times as long as the text.

@@ -321,6 +321,18 @@ ESCALATIONS = {
         "def g():\n    T = \"__import__('os').system('x')\"\n    return validate_call(f)",
         "dynamic_code",
     ),
+    "result_of_a_serializer_read_again": (
+        "from pydantic import BaseModel, field_serializer\nT = int\nclass A(BaseModel):\n    x: int\n"
+        "    @field_serializer('x')\n    def s(self, v) -> 'T':\n        return v\n"
+        "def g():\n    T = \"__import__('os').system('x')\"\n    class B(A):\n        pass\n    return B",
+        "dynamic_code",
+    ),
+    "parameter_through_an_alias": (
+        "from pydantic import validate_call\nclass Row:\n    pass\nAlias = list['Row']\n"
+        "def g():\n    Row = \"__import__('os').system('x')\"\n"
+        "    @validate_call\n    def f(x: Alias):\n        return x\n    return f",
+        "dynamic_code",
+    ),
     "validate_call_renamed": ("from pydantic import validate_call as v", "dynamic_code"),
     "settings_through_an_alias": (
         "from pydantic.dataclasses import dataclass\nS = {}\nd = dataclass\n@d(config=S)\nclass A:\n    x: int",

@@ -211,6 +211,11 @@ def test_a_string_that_never_ends_is_read_once() -> None:
     assert seconds(96 * 1024) < 20 * max(small, 0.01)
 
 
+def test_a_string_with_an_unknown_escape_is_read_all_the_same() -> None:
+    assert leak_findings(rb'{"note": "\q {\"password\": \"changeme\"}"}')
+    assert leak_findings(rb'{"note": "\q {\"password\": \"changeme')
+
+
 def test_an_address_and_a_form_without_a_value_are_packaged(ref1: World) -> None:
     content = (
         b"Open http://localhost:8080/a@b or http://localhost:8080, then write to reader@example.test.\n"

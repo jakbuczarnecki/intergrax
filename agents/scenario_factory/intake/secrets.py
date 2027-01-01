@@ -17,11 +17,12 @@ after at most two empty lines and a comment of at most 512 characters: quoted, i
 line, or as the first item of a list with dashes, also of up to three nested ones. An address with a user name and a
 password is found too. Not recognised, so that the author stays responsible for them: another vendor's format,
 another name, a password in plain words ("the password is blue", "password: blue"), a value cut by a blank before it
-looks like a credential, a value that is written like a placeholder (``<value>``, ``{value}``) or like a name in
-code, a table column of passwords, a later item of a list with dashes, a value whose name stands elsewhere (``name:
-password, value: ...``) and the password of an address that starts like a port (``user:8080/...@host``). Some
-harmless texts are refused, for instance "bearer" before one long joined word, ``f(password=value2)``, or an address
-with an ``@`` mention at the start of the next line.
+looks like a credential, a value of digits that is shorter than six, is cut by other marks (``8462-9173``) or stands
+beside a loose name such as ``token``, a value that is written like a placeholder (``<value>``, ``{value}``) or like
+a name in code, a table column of passwords, a later item of a list with dashes, a value whose name stands elsewhere
+(``name: password, value: ...``) and the password of an address that starts like a port (``user:8080/...@host``).
+Some harmless texts are refused, for instance "bearer" before one long joined word, ``f(password=value2)``, or an
+address with an ``@`` mention at the start of the next line.
 """
 
 from __future__ import annotations

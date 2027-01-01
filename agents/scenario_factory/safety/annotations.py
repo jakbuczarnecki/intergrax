@@ -7,10 +7,11 @@ modules of the package to an import from outside, a class, a type variable or th
 in any other way or nowhere counts as a fault, and so does a call. The choices of ``Literal`` and what follows the
 type in ``Annotated`` are values.
 
-Pydantic reads a text in the annotation of a class again when it completes, subclasses or nests the class, and then
-the names of the calling function come first. So for every name in such a text every binding in the package is
-followed, also one local to a function. Therefore the name of a type may not serve as a variable elsewhere in the
-package unless its value is a type too. Under ``from __future__ import annotations`` every annotation is a text.
+Pydantic reads a text in the annotation of a class, or of a parameter or a result of its functions, again when it
+completes, subclasses or nests the class, and then the names of the calling function come first. So for every name in
+such a text every binding in the package is followed, also one local to a function. Therefore the name of a type may
+not serve as a variable elsewhere in the package unless its value is a type too. Under ``from __future__ import
+annotations`` every annotation is a text.
 """
 
 from __future__ import annotations
@@ -229,9 +230,9 @@ class _Module:
         self.bind(node.name, _Binding(_Kind.FUNCTION, outer, definition=node), scope)
         for argument in self._parameters(node.args, body):
             if argument.annotation is not None:
-                self.types.append(_Part(argument.lineno, argument.annotation, outer, of_function=True))
+                self.types.append(_Part(argument.lineno, argument.annotation, outer))
         if node.returns is not None:
-            self.types.append(_Part(node.lineno, node.returns, outer, of_function=True))
+            self.types.append(_Part(node.lineno, node.returns, outer))
         outside = (*node.decorator_list, *node.args.defaults, *node.args.kw_defaults)
         yield from ((expression, scope) for expression in outside if expression is not None)
         yield from ((statement, body) for statement in node.body)
@@ -258,8 +259,6 @@ class _Part:
     in_text: bool = False
     #: Its names are looked up when the annotation is read, not where it stands.
     late: bool = False
-    #: Of a parameter or a result: nothing the package may use reads these again.
-    of_function: bool = False
     #: The name of a type whose other meaning in the package is followed.
     elsewhere: str = ""
 
@@ -407,12 +406,12 @@ class PackageTypes:
         pending.extend(
             _Part(node.lineno, node, scope) for node, scope in module.subscripts if self._reads_text(node, scope)
         )
-        seen: set[tuple[int, bool, bool, bool]] = set()
+        seen: set[tuple[int, bool, bool]] = set()
         found: dict[tuple[int, str], None] = {}
         followed: set[str] = set()
         while pending:
             part = pending.pop()
-            key = (id(part.expression), part.in_text, part.late, part.of_function)
+            key = (id(part.expression), part.in_text, part.late)
             if key in seen:
                 continue
             # A text makes new nodes; the list keeps them, so that no later node gets the same identity.
@@ -425,7 +424,7 @@ class PackageTypes:
                 else:
                     step.elsewhere = step.elsewhere or part.elsewhere
                     pending.append(step)
-            if (part.in_text or part.late) and not part.of_function:
+            if part.in_text or part.late:
                 name = dotted(part.expression).partition(".")[0]
                 if name and name not in followed:
                     followed.add(name)
@@ -518,11 +517,9 @@ class PackageTypes:
         if binding.kind is _Kind.UNKNOWN:
             yield "an annotation uses a name whose value is not known"
         elif binding.kind is _Kind.VALUE and binding.value is not None:
-            yield _Part(part.line, binding.value, binding.scope, of_function=part.of_function)
-        elif (
-            isinstance(binding.definition, _FunctionNode)
-            and not part.of_function
-            and not (part.elsewhere and binding.definition.decorator_list)
+            yield _Part(part.line, binding.value, binding.scope)
+        elif isinstance(binding.definition, _FunctionNode) and not (
+            part.elsewhere and binding.definition.decorator_list
         ):
             yield "an annotation uses a function as a type"
         elif binding.definition is not None:
@@ -540,10 +537,7 @@ class PackageTypes:
                     for keyword in binding.definition.keywords
                 ):
                     yield "an annotation uses a class that decides itself what it stands for"
-                yield from (
-                    _Part(part.line, base, binding.scope, of_function=part.of_function)
-                    for base in binding.definition.bases
-                )
+                yield from (_Part(part.line, base, binding.scope) for base in binding.definition.bases)
 
     def positional_fields(self, path: str, pattern: ast.MatchClass) -> list[str] | None:
         """The attributes ``case Point(x, y)`` can read; ``None`` when the class does not show them."""

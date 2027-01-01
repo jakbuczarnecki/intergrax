@@ -542,6 +542,20 @@ def test_a_document_inside_a_document_is_quarantined() -> None:
     )
 
 
+def test_a_document_hidden_among_strings_is_quarantined() -> None:
+    hidden = _pdf(b"/Filter /FlateDecode", zlib.compress(b"password=hunter2x"))
+    packed = gzip.compress(b"password=hunter2x").hex().encode()
+    outside = b"2 0 obj\n<" + b"41" * 1100 + b">\n<" + hidden.hex().encode() + b">\nendobj\n"
+    for content in (
+        # Behind more text than the start that is looked at.
+        _pdf(b"/Length 1", b"x") + outside,
+        _pdf(b"/Length 1", b"<" + b"41" * 1100 + b"> Tj <" + hidden.hex().encode() + b"> Tj"),
+        # In two pieces, neither of which is an archive.
+        _pdf(b"/Length 1", b"<" + packed[:4] + b"> Tj <" + packed[4:] + b"> Tj"),
+    ):
+        assert _reasons(content) == ("QUARANTINED", ScreeningReason.UNDECODABLE_CONTENT)
+
+
 def test_text_before_an_image_filter_is_read() -> None:
     secret = b"(" + ("pass" + "word = hunter2x").encode() + b") Tj"
     content = _pdf(b"/Filter [/FlateDecode /DCTDecode]", zlib.compress(secret))
