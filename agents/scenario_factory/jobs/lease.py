@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-import logging
 import threading
 from types import TracebackType
 
@@ -14,7 +13,9 @@ from intergrax.queueing.providers.document_store.document_store_task_queue impor
     DocumentStoreTaskQueue,
 )
 
-logger = logging.getLogger(__name__)
+from agents.scenario_factory.intake.masking import masked_logger
+
+logger = masked_logger(__name__)
 
 _JOIN_SECONDS = 30.0
 

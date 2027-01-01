@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from agents.scenario_factory.engineering.tree_digest import generated_tree_digest
+from agents.scenario_factory.intake.masking import Masker, masking
 from agents.scenario_factory.reporting import (
     DemonstrationTerms,
     PackageExportRefused,
@@ -272,3 +273,13 @@ def test_unsafe_source_name_is_refused(ref1: World) -> None:
     request = ref1.package_request(sources=(PackageSource("../x", b"{}", "SYNTHETIC"),))
     with pytest.raises(PackageExportRefused, match="sfx.reporting.source_name"):
         build_package(SCOPE, request, approvals=Approvals())
+
+
+def test_a_package_with_a_withheld_value_is_not_built(ref1: World) -> None:
+    request = ref1.package_request(sources=(PackageSource("notes.txt", b"note on Zofia Testowa", "SYNTHETIC"),))
+
+    with masking(Masker(withheld={"REPORT": ("Zofia Testowa",)})), pytest.raises(PackageExportRefused) as refused:
+        build_package(SCOPE, request, approvals=Approvals())
+
+    assert refused.value.code == "sfx.reporting.personal_data"
+    assert "Zofia" not in str(refused.value)

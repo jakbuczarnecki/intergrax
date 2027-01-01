@@ -17,6 +17,7 @@ class IntakeRefusalCode(StrEnum):
     PROCESSING_CLOSED = "sfx.intake.processing_closed"
     CUSTOMER_INTAKE_UNAVAILABLE = "sfx.intake.customer_intake_unavailable"
     DELETION_UNPROVEN = "sfx.intake.deletion_unproven"
+    CLASSIFICATION = "sfx.intake.classification"
     SECRET_VALUE = "sfx.intake.secret_value"
     INVALID_SOURCE = "sfx.intake.invalid_source"
     SIZE_LIMIT = "sfx.intake.size_limit"

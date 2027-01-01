@@ -246,11 +246,17 @@ def test_an_export_import_is_held_and_deleted(world: _World) -> None:
         _REF, environment_class="CUSTOMER_SANDBOX", requested=_REQUESTED, sources=[source], principal=_HUMAN
     )
     assert result.data.tables and world.copies() == 1
+    masker = world.plane.masker(_REF, result)
+    assert masker.mask(_MARKER, "MODEL_CALL") == "[MASKED]"
+    assert {item.field_class for item in result.classification.fields} == {"UNCLASSIFIED"}
 
     world.minute = 2
     world.plane.delete(_REF, principal=_HUMAN)
 
     assert world.copies() == 0
+    with pytest.raises(IntakeRefused) as closed:
+        world.plane.masker(_REF, result)
+    assert closed.value.code == IntakeRefusalCode.PROCESSING_CLOSED
 
 
 class _DeafEraser(ObjectStorageContentEraser):

@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from agents.scenario_factory.execution import CaseObservation
+from agents.scenario_factory.intake.masking import active_masker
 
 from .reporter import BusinessRunReport
 from .verify_bundle import LABEL
@@ -54,4 +55,4 @@ def render_markdown(report: BusinessRunReport) -> str:
         *(f"- {fact.name} = {fact.value} [{'; '.join(fact.sources)}]" for fact in report.facts),
         "",
     ]
-    return "\n".join(lines)
+    return active_masker().mask("\n".join(lines), "REPORT")

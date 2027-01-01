@@ -9,26 +9,26 @@ This is the only intake of the customer classes. No scheduler is wired: the rete
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
 from datetime import datetime
 from typing import TypeVar
 
 from intergrax.contracts.validation import compute_sha256_content_digest
 
-from agents.scenario_factory.canonical import canonical_digest
 from agents.scenario_factory.contracts import PrincipalRef
 from agents.scenario_factory.contracts.base import SfxArtifactRecord
-from agents.scenario_factory.persistence import SfxArtifactStore, SfxScope, sfx_artifact_id
+from agents.scenario_factory.persistence import SfxArtifactStore, SfxScope
 from agents.scenario_factory.persistence.scope import (
     DATA_HOLDING_KIND,
     DELETION_PROOF_KIND,
     PROCESSING_RECORD_KIND,
 )
 
+from .classification import FieldDeclaration
 from .environment import CustomerEnvironmentClass
 from .erasure import ContentEraser
 from .errors import IntakeRefusalCode, IntakeRefused
 from .exports import ExportControls, ExportImport, ExportSource, import_exports
+from .masking import Masker
 from .processing_contracts import (
     CustomerDataProcessingRecord,
     DataDeletionProof,
@@ -36,27 +36,13 @@ from .processing_contracts import (
     DeletionTrigger,
     StoreProof,
 )
+from .processing_ref import ProcessingRef
 from .service import IntakeOutcome, IntakeScope, SourceIntakeService, SourceUpload
 from .stores import DATA_STORES, MISSING_PLATFORM, DataStore
 from .tabular import ExportLimits
 
 _Record = TypeVar("_Record", bound=SfxArtifactRecord)
 _ResultT = TypeVar("_ResultT")
-
-
-@dataclass(frozen=True, slots=True)
-class ProcessingRef:
-    """Where a processing record lives; the scope comes from the caller's authenticated context."""
-
-    scope: SfxScope
-    work_item_id: str
-    scenario_id: str
-    processing_id: str
-
-    def artifact_id(self, kind: str = PROCESSING_RECORD_KIND) -> str:
-        # Hashed: a processing id may hold characters an artifact id segment cannot.
-        key = canonical_digest({"processing_id": self.processing_id}).removeprefix("sha256:")[:32]
-        return sfx_artifact_id(self.scenario_id, kind, key)
 
 
 class CustomerDataPlane:
@@ -114,6 +100,7 @@ class CustomerDataPlane:
         principal: PrincipalRef,
         controls: ExportControls | None = None,
         limits: ExportLimits | None = None,
+        declared: Sequence[FieldDeclaration] = (),
     ) -> ExportImport:
         uploads = [source.upload for source in sources]
         record = self._require_valid(ref, environment_class, requested, uploads)
@@ -129,8 +116,21 @@ class CustomerDataPlane:
                 sources=sources,
                 controls=controls or ExportControls(),
                 limits=limits or ExportLimits(),
+                declared=declared,
             ),
         )
+
+    def masker(self, ref: ProcessingRef, imported: ExportImport) -> Masker:
+        """The masker of an import; only a still valid processing record lifts the masking of a field."""
+        record = self.require_record(ref)
+        data = imported.data
+        if (data.tenant_id, data.workspace_id, data.mission_id) != (
+            ref.scope.tenant_id,
+            ref.scope.workspace_id,
+            record.mission_id,
+        ):
+            raise IntakeRefused(IntakeRefusalCode.PROCESSING_SCOPE, "the data set belongs to another processing")
+        return Masker.from_data(data, imported.classification, record.unmasked_fields)
 
     def require_record(self, ref: ProcessingRef) -> CustomerDataProcessingRecord:
         """The current record, if it still permits processing now."""

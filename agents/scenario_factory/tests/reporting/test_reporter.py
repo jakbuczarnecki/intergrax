@@ -11,6 +11,7 @@ import pytest
 
 from agents.scenario_factory import contracts as c
 from agents.scenario_factory.execution import RecordedSandboxRuns
+from agents.scenario_factory.intake.masking import MASK, Masker, masking
 from agents.scenario_factory.persistence import SfxScopeViolation
 from agents.scenario_factory.reporting import (
     RecordedRunEvidence,
@@ -184,3 +185,13 @@ def test_a_run_of_a_customer_class_is_not_reported_as_lab(ref1: World, environme
         ref1.report()
 
     assert refused.value.code == "sfx.reporting.environment_class"
+
+
+def test_rendering_masks_a_withheld_value(ref1: World) -> None:
+    built = ref1.report()
+    assert RUN_ID in render_markdown(built)
+
+    with masking(Masker(withheld={"REPORT": (RUN_ID,)})):
+        rendered = render_markdown(built)
+
+    assert RUN_ID not in rendered and MASK in rendered
