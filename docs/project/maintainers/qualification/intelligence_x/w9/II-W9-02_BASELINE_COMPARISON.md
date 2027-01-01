@@ -76,4 +76,4 @@ An evaluation reviewer who produced neither run. The Operator or certifier accep
 ## 8. Gaps in tooling
 
 1. Closed in tooling: `compare-released` and `judge` read released aggregate files (section 3). Nothing has been compared.
-2. `benchmarks/intelligence_x` is not on `development`. A baseline at a SHA without Intelligence changes needs a way to run this harness against that SHA (open question).
+2. Closed in tooling, not yet used for a measurement: a baseline of a SHA without Intelligence changes is started from the harness checkout with `python -m benchmarks.intelligence_x.product_run baseline-run --product-root <checkout of that SHA>` (`Q/w1/II-W1-06_BASELINE_RUNNER.md` section 4). The comparison reports `harness_sha_matches`, and `judge` refuses a matched claim when the harness differs; released aggregates carry `harness_sha`. That product has no configured price source, so baseline cost stays `null`.

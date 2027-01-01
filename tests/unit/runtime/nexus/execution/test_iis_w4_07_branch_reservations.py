@@ -99,7 +99,7 @@ async def test_parallel_branches_reserve_before_running_and_conserve_the_pool(
     graph.task_id = task.task_id
 
     class _GraphDelegate:
-        async def execute(self, _request: object) -> None:
+        async def execute(self, request: object) -> None:
             execution_id = mint_execution_id()
             token = bind_root_execution_budget(execution_id=execution_id, ledger=ledger)
             try:

@@ -149,6 +149,7 @@ def test_unavailable_and_suppressed_never_pass() -> None:
         {"profile": PROFILE.model_copy(update={"model": "other"})},
         {"profile": PROFILE.model_copy(update={"temperature": 0.5})},
         {"host": None},
+        {"harness_sha": "b" * 40},
     ],
 )
 def test_an_unmatched_condition_is_listed_and_refuses(changes: dict[str, object], tmp_path: Path) -> None:

@@ -131,7 +131,7 @@ async def _run_delegated_node(
     lineage = InMemoryExecutionLineagePersistence()
 
     class _GraphDelegate:
-        async def execute(self, _request: str) -> str:
+        async def execute(self, request: str) -> str:
             await executor.execute(graph, task)
             return "done"
 

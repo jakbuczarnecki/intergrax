@@ -11,7 +11,7 @@ from pathlib import Path
 
 from benchmarks.intelligence_x.loader import SUITE_ROOT
 from benchmarks.intelligence_x.schema import StrictModel
-from pydantic import Field, model_validator
+from pydantic import Field, SerializerFunctionWrapHandler, model_serializer, model_validator
 
 OFFLINE_PROVIDER = "offline"
 OFFLINE_MODEL = "stop-stub"
@@ -87,21 +87,31 @@ class Environment(StrictModel):
     python_version: str
     platform: str
     machine: str
+    harness_sha: str | None = Field(default=None, pattern=r"^[0-9a-f]{40}$")
+    """Set only when the product checkout, named by ``code_sha``, is not the harness checkout."""
+
+    @model_serializer(mode="wrap")
+    def _omit_single_checkout(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
+        # Left out at its default, so earlier run files keep their hash.
+        data: dict[str, object] = handler(self)
+        if self.harness_sha is None:
+            data.pop("harness_sha", None)
+        return data
 
 
-def _git(*arguments: str) -> str:
+def git_output(*arguments: str, repository: Path = REPOSITORY_ROOT) -> str:
     completed = subprocess.run(
-        ("git", *arguments), cwd=REPOSITORY_ROOT, capture_output=True, text=True, timeout=60, check=True
+        ("git", *arguments), cwd=repository, capture_output=True, text=True, timeout=60, check=True
     )
     return completed.stdout.strip()
 
 
 def collect_environment(repository: Path = REPOSITORY_ROOT) -> Environment:
     """Exact candidate identity. A modified tree has no exact SHA and is refused."""
-    if _git("status", "--porcelain"):
+    if git_output("status", "--porcelain", repository=repository):
         raise RunRefused("the work tree is modified; a baseline needs an exact SHA")
     return Environment(
-        code_sha=_git("rev-parse", "HEAD"),
+        code_sha=git_output("rev-parse", "HEAD", repository=repository),
         lock_sha256=hashlib.sha256((repository / "uv.lock").read_bytes()).hexdigest(),
         python_version=platform.python_version(),
         platform=platform.platform(),

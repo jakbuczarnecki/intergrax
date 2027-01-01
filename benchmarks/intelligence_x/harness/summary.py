@@ -28,7 +28,7 @@ from benchmarks.intelligence_x.vocabulary import (
     Population,
 )
 from intergrax.runtime.task.task_state import TaskState
-from pydantic import Field
+from pydantic import Field, SerializerFunctionWrapHandler, model_serializer
 
 MIN_RELEASED_TASKS = 5
 BOOTSTRAP_SEED = 20_260_101
@@ -198,6 +198,15 @@ class Report(StrictModel):
     suppressed: tuple[Family, ...] = ()
     host: Host | None = None
     """``None`` in files released before it was recorded: the host is then unknown."""
+    harness_sha: str | None = None
+    """Set when the harness ran from another checkout than the product at ``code_sha``."""
+
+    @model_serializer(mode="wrap")
+    def _omit_single_checkout(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
+        data: dict[str, object] = handler(self)
+        if self.harness_sha is None:
+            data.pop("harness_sha", None)
+        return data
 
 
 def _report(
@@ -211,6 +220,7 @@ def _report(
         manifest_hash=plan.manifest_hash,
         plan_hash=plan.plan_hash,
         code_sha=plan.environment.code_sha,
+        harness_sha=plan.environment.harness_sha,
         profile=plan.profile,
         system=plan.system,
         capability_measurement=plan.profile.live,
@@ -262,6 +272,15 @@ class Comparison(StrictModel):
     correct_handling_delta: dict[Family, float | None]
     call_amplification: float | None = None
     """Candidate over baseline model plus tool calls; ``None`` is unavailable."""
+    harness_sha_matches: bool | None = None
+    """Only when a run used a separate product checkout. A differing product SHA is the point of it."""
+
+    @model_serializer(mode="wrap")
+    def _omit_single_checkout(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
+        data: dict[str, object] = handler(self)
+        if self.harness_sha_matches is None:
+            data.pop("harness_sha_matches", None)
+        return data
 
 
 def compare(
@@ -299,7 +318,10 @@ def differences(baseline: Report, candidate: Report) -> Comparison:
             (base_total.model_calls, base_total.tool_calls),
         )
     )
+    reports = (baseline, candidate)
+    harness = {report.harness_sha or report.code_sha for report in reports}
     return Comparison(
+        harness_sha_matches=None if all(r.harness_sha is None for r in reports) else len(harness) == 1,
         baseline=baseline,
         candidate=candidate,
         correct_handling_delta=delta,

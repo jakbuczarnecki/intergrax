@@ -154,6 +154,8 @@ def unmatched_conditions(baseline: Judged, candidate: Judged) -> tuple[str, ...]
 
     differs("population", before.population.value, after.population.value)
     differs("manifest_hash", before.manifest_hash, after.manifest_hash)
+    # Without a separate product checkout the harness is part of the product at ``code_sha``.
+    differs("harness", before.harness_sha or before.code_sha, after.harness_sha or after.code_sha)
     for field in ("provider", "model", "live", "temperature", "max_output_tokens", "trials_per_task", "concurrency"):
         left = before.profile.model_dump(mode="json")[field]
         differs(field, left, after.profile.model_dump(mode="json")[field])
