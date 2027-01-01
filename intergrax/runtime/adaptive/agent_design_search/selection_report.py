@@ -27,6 +27,7 @@ from intergrax.contracts.evaluation_contracts import (
     EvalContractError,
     EvalDataset,
     EvalRun,
+    EvalThresholds,
     EvaluatorKind,
     EvaluatorOutcomeStatus,
 )
@@ -37,7 +38,11 @@ from intergrax.runtime.adaptive.agent_design_search.candidate_selection import (
     SelectionDecision,
     SelectionDecisionKind,
 )
-from intergrax.runtime.adaptive.agent_design_search.contracts import SearchSelectionOutcome
+from intergrax.runtime.adaptive.agent_design_search.contracts import (
+    SearchSelectionOutcome,
+    adas_golden_floor,
+    adas_ordinary_golden_ids,
+)
 from intergrax.runtime.adaptive.agent_design_search.data_authorization import (
     AdasDataAuthorization,
     require_run_purge_authorization,
@@ -241,12 +246,22 @@ _W1_KIND = {
 }
 
 
-def _failures(run: EvalRun) -> tuple[str, ...]:
+def disqualifying_verdicts(
+    dataset: EvalDataset, run: EvalRun, thresholds: EvalThresholds | None = None
+) -> tuple[str, ...]:
+    """Failed rule or human verdicts that bar an arm from selection; a model-assisted one is advisory.
+
+    Below a golden floor of 1.0 a failed deterministic rule on an ordinary golden scenario does not
+    bar the arm: the evaluator's verdict already applies the floor. Everything else always does.
+    """
+    tolerated = adas_ordinary_golden_ids(dataset) if adas_golden_floor(thresholds) < 1.0 else frozenset()
     return tuple(
         sorted(
             f"verdict_failed:{item.kind.value}:{item.evaluator_id}:{item.scenario_id}"
             for item in run.outcomes
-            if item.status is EvaluatorOutcomeStatus.FAILED and item.kind is not EvaluatorKind.MODEL_ASSISTED
+            if item.status is EvaluatorOutcomeStatus.FAILED
+            and item.kind is not EvaluatorKind.MODEL_ASSISTED
+            and not (item.kind is EvaluatorKind.DETERMINISTIC and item.scenario_id in tolerated)
         )
     )
 
@@ -262,11 +277,12 @@ def build_w1_selection_report(
     baseline_run: EvalRun,
     candidate_run: EvalRun,
     outcome: SearchSelectionOutcome,
+    thresholds: EvalThresholds | None = None,
 ) -> SelectionReport:
     """Report of a search without W3 selection settings: the W1 comparison outcome, per arm, with reasons."""
     reason = f"w1_comparison:{outcome.value}"
     selected = outcome is SearchSelectionOutcome.SELECT_CANDIDATE
-    candidate_failures = _failures(candidate_run)
+    candidate_failures = disqualifying_verdicts(dataset, candidate_run, thresholds)
     if selected:
         candidate_outcome, candidate_reasons = ReportOutcome.SELECTED, (reason,)
     elif candidate_failures:
@@ -435,11 +451,6 @@ def with_search_run_winner(report: SearchRunReport, arm_id: str, *, reason: str,
 def scenario_class_results(dataset: EvalDataset, run: EvalRun) -> tuple[ScenarioClassResult, ...]:
     """Negative and adversarial rule verdicts of one arm (PS 30.5)."""
     return _class_results(dataset, run)
-
-
-def failed_rule_verdicts(run: EvalRun) -> tuple[str, ...]:
-    """Failed rule or human verdicts of one arm; a model-assisted verdict is advisory."""
-    return _failures(run)
 
 
 def _encode_run_report(report: SearchRunReport) -> str:

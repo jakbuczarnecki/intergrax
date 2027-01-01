@@ -8,6 +8,7 @@ Nothing here is measured: the adapter is a local fake and the evidence is labell
 from __future__ import annotations
 
 import asyncio
+import itertools
 import json
 import shutil
 import threading
@@ -16,6 +17,7 @@ from collections.abc import Sequence
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -34,6 +36,7 @@ from intergrax.memory.contracts.experience_consent import (
 )
 from intergrax.memory.contracts.trusted_experience import ExperienceScope
 from intergrax.memory.stores.sqlite_experience_consent_registry import SQLiteExperienceConsentRegistry
+from intergrax.runtime.adaptive.agent_design_search import canonical_execution_adapter
 from intergrax.runtime.execution.budget.owner_accounting_factory import (
     PRODUCT_PRICE_TABLE_DIGEST,
     PRODUCT_PRICE_TABLE_PATH,
@@ -581,6 +584,34 @@ def test_a_holdout_run_that_did_not_succeed_on_a_transient_fault_is_lost(ceiling
         assert adapter.calls == 0
 
 
+class _MaskedFaultAdapter(_FakeAdapter):
+    """A transient fault replaced on its way out, as by usage accounting after a sibling failed."""
+
+    def generate_messages(
+        self,
+        messages: Sequence[ChatMessage],
+        *,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+        run_id: str | None = None,
+    ) -> LLMAdapterResponse:
+        self.calls += 1
+        try:
+            raise ConnectionError("down")
+        finally:
+            raise RuntimeError("unknown execution budget reservation")
+
+
+def test_a_transient_fault_masked_by_a_later_error_is_still_counted() -> None:
+    port = ProductionCampaignPort(_host(_MaskedFaultAdapter()))
+
+    with pytest.raises(InfrastructureLost) as lost:
+        _task(port, None)
+
+    assert lost.value.calls is not None
+    assert lost.value.calls.transient_faults == lost.value.calls.calls >= 1
+
+
 def test_a_holdout_run_that_failed_without_an_infrastructure_fault_is_not_lost() -> None:
     outcome = _task(ProductionCampaignPort(_host(_FailingAdapter(ValueError("bad request")))), None)
 
@@ -922,8 +953,21 @@ def _selection_datasets() -> dict[Partition, EvalDataset]:
     return datasets
 
 
-@pytest.mark.xfail(strict=True, reason="needs the product golden-floor change of the parallel branch")
-def test_a_search_selects_a_configuration_and_the_campaign_completes_with_evidence(tmp_path: Path) -> None:
+def _fix_observed_latency(patch: pytest.MonkeyPatch) -> None:
+    """Every search execution is observed to take the same time.
+
+    The fake model answers at once, so the measured latency is orchestration noise of the machine,
+    which alone can exceed the tolerated regression and make a comparison unclean.
+    """
+    ticks = itertools.count()
+    clock = SimpleNamespace(perf_counter=lambda: next(ticks) * 0.0625)
+    patch.setattr(canonical_execution_adapter, "time", clock)
+
+
+def test_a_search_selects_a_configuration_and_the_campaign_completes_with_evidence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _fix_observed_latency(monkeypatch)
     port = ProductionCampaignPort(_host(_FakeAdapter()))
     sample = {
         "holdout_tasks_per_class": 3,

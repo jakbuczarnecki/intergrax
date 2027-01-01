@@ -80,6 +80,11 @@ DEFAULT_TOKEN_CEILING = 23_000
 _ACCOUNTING_WORKSPACE = "ahe-w8"
 
 
+# The run ends in a promotion proposal, and the product builds none on evidence from a golden floor
+# below 1.0. The searches therefore run with the strict floor, not with the W7 LAB measurement floor.
+SCENARIO_MIN_GOLDEN_PASS_RATE = 1.0
+
+
 def _utc_now() -> datetime:
     return datetime.now(UTC)
 
@@ -360,6 +365,8 @@ def start_refusals(settings: ScenarioRunSettings, host: LabW7Host) -> tuple[str,
         reasons.append("the host runs other model settings than the run names")
     if host.experience_consent() is None:
         reasons.append("no live Memory consent for the LAB experience scope")
+    if host.min_golden_pass_rate() < SCENARIO_MIN_GOLDEN_PASS_RATE:
+        reasons.append("the host lowers the golden floor, so no promotion proposal could be built")
     reasons.extend(host.model_refusals())
     return tuple(reasons)
 

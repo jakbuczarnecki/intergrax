@@ -124,7 +124,7 @@ from intergrax.runtime.adaptive.agent_design_search.selection_report import (
     PairwiseReportEntry,
     RunEconomicsSummary,
     SearchRunReport,
-    failed_rule_verdicts,
+    disqualifying_verdicts,
     with_search_run_economics,
     with_search_run_pairwise,
     with_search_run_status,
@@ -1534,7 +1534,7 @@ class W2DesignSearchController:
             if not item.composite
             and item.selection.outcome is SearchSelectionOutcome.SELECT_CANDIDATE
             and item.selection.utility_delta == winner.selection.utility_delta
-            and not failed_rule_verdicts(item.arm.run)
+            and not disqualifying_verdicts(self._evaluator.dataset, item.arm.run, self._evaluator.thresholds)
         }
         if len(tied) < 2:
             return selection

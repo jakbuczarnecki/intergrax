@@ -224,11 +224,11 @@ A W2 strategy that only reports usage is now refused; it must also declare `max_
 
 Candidate evaluation now reads `EvalThresholds.min_deterministic_pass_rate` as the lowest golden pass rate that passes. Negative and adversarial scenarios still need 1.0. Unset means 1.0, so the verdict is unchanged when unset. A caller that already set a value below 1.0 as a comparison threshold now also gets that lower verdict.
 
-A value below 1.0 is LAB only: W1 production construction (`search_controller.py`), W2 production composition (`w2_settings.py`) and promotion evidence (`promotion_evidence.py`, gap `golden_floor`) refuse it.
+A value below 1.0 is LAB only: W1 production construction (`search_controller.py`), W2 production composition (`w2_settings.py`), shadow evaluation (`promotion_shadow.py`) and promotion evidence (`promotion_evidence.py`, gap `golden_floor`) refuse it.
 
 Why it was added: without it the W7 measurement could not have selected any candidate. It was decided **after** a pre-freeze probe in which the local model passed 9 of 30 tasks ([`W7_FREEZE_DECISIONS.md`](ahe_w7/W7_FREEZE_DECISIONS.md), "Class-fit probe"). No W7 result exists.
 
-Effects in LAB below 1.0: `composition.py` accepts a parent that failed golden scenarios, `resource_economics.py` counts such a run as a verified success and `promotion_shadow.py` can record a shadow pass, because all three read `passed`. A floor above 0 also acts as the overall deterministic pass-rate floor of the candidate in `compare_eval_runs`.
+Effects in LAB below 1.0: `composition.py` accepts a parent that failed golden scenarios and `resource_economics.py` counts such a run as a verified success, because both read `passed`. At search close a failed deterministic rule on an ordinary golden scenario then does not disqualify a candidate (without W3 selection settings). A floor above 0 also acts as the overall deterministic pass-rate floor of the candidate in `compare_eval_runs`.
 
 Class: **C**. It changes an admission decision; ambiguity is C.
 
@@ -243,7 +243,6 @@ None of these is fixed by this publication.
 - `record_verification` overwrites an earlier verification, so a later pass can replace a recorded failure.
 - There is no automatic rollback after the verification window has expired; a later degradation needs an Operator action.
 - A W2 purge keeps a composite row whose run cannot be read, and the returned count does not report it. Data expected to be removed can remain.
-- The golden floor of the shadow evaluator is not checked: promotion evidence checks the floor sealed in the candidate's bundle only. A LAB shadow evaluator with a lower floor can record a shadow pass that counts for promotion of a bundle sealed at 1.0.
 
 ## Static-quality exception
 

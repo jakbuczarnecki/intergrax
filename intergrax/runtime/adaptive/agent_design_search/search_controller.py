@@ -1050,6 +1050,7 @@ class AgentDesignSearchController:
                         baseline_run=evaluation.baseline_run,
                         candidate_run=evaluation.candidate_run,
                         outcome=outcome,
+                        thresholds=self._evaluator.thresholds,
                     )
                 except Exception as report_exc:
                     # The W1 report is a record, not a decision: its failure does not fail the search.

@@ -347,6 +347,24 @@ def _observe_provider_calls(
     adapter.__class__ = observed_type
 
 
+def _is_transient_fault(error: BaseException, adapter: BaseLLMAdapter) -> bool:
+    """True when ``error``, or an error it replaced, is a transient provider fault.
+
+    Orchestration releases the budget when one node fails, so usage accounting of a sibling call
+    still in flight raises over that call's own provider error.
+    """
+    seen: set[int] = set()
+    current: BaseException | None = error
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if isinstance(current, Exception) and (
+            is_retriable_provider_error(current, adapter.call_config) or type(current).__name__ == "LLMRateLimitError"
+        ):
+            return True
+        current = current.__cause__ or current.__context__
+    return False
+
+
 class LabW7Host:
     """``W7LabHost`` over one model adapter; see the module docstring."""
 
@@ -465,7 +483,7 @@ class LabW7Host:
         try:
             response = send()
         except Exception as exc:
-            if is_retriable_provider_error(exc, adapter.call_config) or type(exc).__name__ == "LLMRateLimitError":
+            if _is_transient_fault(exc, adapter):
                 with self._calls_lock:
                     self._transient_faults += 1
             raise
@@ -480,6 +498,10 @@ class LabW7Host:
         with self._calls_lock:
             self._context_overflows += 1
         raise ContextWindowExceeded(f"{what} do not fit the context window of {LOCAL_CONTEXT_WINDOW_TOKENS}")
+
+    def min_golden_pass_rate(self) -> float:
+        """The golden floor the searches of this host run with."""
+        return self._settings.min_golden_pass_rate
 
     def model_refusals(self) -> tuple[str, ...]:
         """Re-read at every open and resume: a re-pulled local model tag must not slip in."""
