@@ -420,7 +420,7 @@
         },
         {
           "path": "intergrax/runtime/adaptive/contracts.py",
-          "result": "bd80f6b22d944a1c3be3ec6a2cdca331fafc3168"
+          "result": "7a2003084c28742516f355e252d45eff1695ea71"
         },
         {
           "path": "intergrax/runtime/adaptive/profile_mutation_store.py",

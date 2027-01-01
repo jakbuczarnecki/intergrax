@@ -10,7 +10,7 @@ Companion: [`ARCHITECTURE_REOPEN_AHE.md`](ARCHITECTURE_REOPEN_AHE.md) (per-path 
 
 | Item | Value |
 | -- | -- |
-| Final product code SHA | `13ff5c588ef353ce50031f97bca97daac1d4f774` (`intergrax/`, `agents/`, `applications/` are identical at the three tested SHAs) |
+| Final product code SHA | `5a1ab0882128cf63bb5510f8863b868e9a517042`. It differs from `13ff5c588e` in `intergrax/`, `agents/` and `applications/` only in five trailing comments of `intergrax/runtime/adaptive/contracts.py` (see "Final product code") |
 | Other tested SHAs | `61c701c2c00ad636754792f322883a3c61c6501c` (compatibility) and `2ccd753c18f138e77ffa8b43fc6dea656b7efd17` (reruns). They add tests, fixtures, documents, the freeze record, the W7 tooling fold under `scripts/qualification/ahe_w7/` and, at `2ccd753c18`, `development` up to `fc5b9bd44a` |
 | Merge base with `development` | `fc5b9bd44a6e3d13c85331f00b30bf2cad5cde0c` at `2ccd753c18`; `d500e990301d1abe0ead05cbc3831eb94f038a18` at `13ff5c588e` |
 | Freeze baseline `G2` | `4d605cc0ce7ed1a469ee4b9a42441a91e411d999` |
@@ -21,6 +21,12 @@ Command of every run, with the paths listed per row:
 `uv run --offline --no-sync --with langchain-core==1.3.3 pytest <paths> -q` (the `ebh_5` run adds `--with duckdb`), started through `python scripts/hooks/igx_bounded.py run`.
 
 The pytest logs carry no commit SHA; only the gates log prints the tested `HEAD`, in its failure message. The SHA per row is the commit checked out in the worktree when the run started. Logs are kept outside the repository, in `.tmp/session/tasks/` of the implementing worktrees (`r4-<group>.log`, `r5-<group>.log`, `ahs05-<group>.log`), with their SHA-256 below.
+
+## Final product code
+
+`development` gained an em dash ratchet guard (`tests/unit/governance/test_no_em_dash_ratchet.py`) that allows no em dash in `intergrax/runtime/adaptive/contracts.py`, which had five. `5a1ab08828` replaces each with a hyphen. All five are in `# noqa: UP042` comments: the syntax tree of the file is identical before and after, with and without docstrings, the token count and the 165 lines are unchanged, and no string with a runtime effect is touched.
+
+The results below tested at `13ff5c588e`, `61c701c2c0` or `2ccd753c18` therefore carry: the only product difference is this non-executable text. The suites rerun on the new code are listed under "Runs on the final product code".
 
 ## Results
 
