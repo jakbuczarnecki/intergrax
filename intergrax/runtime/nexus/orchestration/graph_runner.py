@@ -945,8 +945,6 @@ class NexusGraphRunner:
                 trace_emitter=trace_emitter,
                 runtime_event_metric_scope=runtime_event_metric_scope,
             )
-        # Entered only now: a run pausing on an unsettled conflict cannot leave VALIDATING.
-        lifecycle.transition(task, TaskState.VALIDATING)
         if resolution is not None and resolution.answered:
             # Both positions stay on the record; neither is accepted and nothing reports success.
             final_validation = ValidationResult(valid=False, errors=[ALTERNATIVE_UNRESOLVED_ERROR])
@@ -1060,8 +1058,18 @@ class NexusGraphRunner:
                             identity_seed=identity_seed,
                         )
                 if flow_result.host_action is DecisionFlowHostAction.PENDING_HUMAN:
+                    pending = flow_result.human_review_pending
+                    if pending is None:
+                        raise RuntimeError("PENDING_HUMAN carries no human review request")
                     executions[-1] = executions[-1].model_copy(
-                        update={"status": AgentExecutionStatus.NEEDS_INPUT},
+                        update={
+                            "status": AgentExecutionStatus.NEEDS_INPUT,
+                            "human_request": HumanRequest(
+                                request_id=str(pending.request.request_id),
+                                prompt=f"Review the final result ({pending.request.reason_code})",
+                                options=["approve", "reject"],
+                            ),
+                        },
                     )
                     return await self._handle_needs_input(
                         task,
@@ -1075,6 +1083,7 @@ class NexusGraphRunner:
                     )
                 final_validation = decision_flow_result_to_validation_result(flow_result)
             else:
+                lifecycle.transition(task, TaskState.VALIDATING)
                 final_validation = self.validation_engine.validate(
                     executions[-1],
                     contract=final_contract,
@@ -1082,6 +1091,8 @@ class NexusGraphRunner:
                     plan_criteria=plan.validation_criteria,
                 )
 
+        # VALIDATING admits no human pause, so a gated run enters it only once the gate asked for none.
+        lifecycle.transition(task, TaskState.VALIDATING)
         if not final_validation.valid:
             final_state = TaskState.FAILED
         elif len(executions) > 1 and not all(e.status == AgentExecutionStatus.COMPLETED for e in executions):

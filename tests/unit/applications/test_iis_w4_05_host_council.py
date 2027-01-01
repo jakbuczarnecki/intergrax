@@ -5,8 +5,10 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -19,14 +21,18 @@ from intergrax.applications._shared.profile_resolution.execution_pinning import 
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
+from intergrax.contracts.agent_step import AgentStep, StepOutput
+from intergrax.contracts.artifact_ref import ArtifactClass, ArtifactProvenance
 from intergrax.contracts.council_strategy import CouncilResolutionDisposition
 from intergrax.contracts.execution_identity import (
+    mint_run_id,
     mint_task_id,
     peek_active_execution_id,
     peek_active_execution_identity,
     peek_active_parent_execution_id,
     require_active_execution_id,
 )
+from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters._shared.adapter_response_builders import build_adapter_response
 from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
@@ -37,15 +43,22 @@ from intergrax.runtime.execution.budget.ledger import ExecutionBudgetLedger
 from intergrax.runtime.governance.active_execution_governance_identity import (
     peek_active_execution_governance_identity,
 )
+from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
+from intergrax.runtime.nexus.artifacts.execution_lineage import active_artifact_lineage
+from intergrax.runtime.nexus.artifacts.models import Artifact
 from intergrax.runtime.nexus.artifacts.sqlite_artifact_store import SQLiteArtifactStore
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
+from intergrax.runtime.nexus.orchestration.graph_runner import ALTERNATIVE_UNRESOLVED_ERROR
 from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
+from intergrax.runtime.task.task_contract import TaskExecutionOptions, TaskLongRunningOptions
 from testing_support.builder import FakeLLMAdapter
 from testing_support.graph_execution_context import bound_graph_execution_context
 from testing_support.inference_governance_wiring import (
     bind_test_inference_governance_identity,
     reset_test_inference_governance_identity,
 )
+from testing_support.nexus_hitl_test_agent import prepare_nexus_hitl_resume_task
+from testing_support.uaep_gate_stubs import UaepPipelineStubAgent
 from tests.unit.runtime.execution.test_council_deliberation import (
     _deliberation_input,
     _two_participant_strategy,
@@ -203,12 +216,26 @@ def _execution_seen() -> _ExecutionSeen:
     )
 
 
-class _HostRunAdapter(FakeLLMAdapter):
-    """Plans two alternative steps and answers the Council participants by role."""
+_COUNCIL_STEPS = (("echo", "echo.basic"), ("signoff_probe", "signoff.probe"))
 
-    def __init__(self, *, architect: str, other: str) -> None:
+
+class _HostRunAdapter(FakeLLMAdapter):
+    """Plans the given steps and answers the Council participants by role."""
+
+    def __init__(
+        self,
+        *,
+        architect: str,
+        other: str,
+        steps: Sequence[tuple[str, str]] = _COUNCIL_STEPS,
+        group: str | None = "diagnosis",
+        architect_cites_evidence: bool = False,
+    ) -> None:
         super().__init__()
         self._answers = (architect, other)
+        self._steps = tuple(steps)
+        self._group = group
+        self._architect_cites_evidence = architect_cites_evidence
         self.planner_calls: list[_ExecutionSeen] = []
         self.participant_calls: list[_ExecutionSeen] = []
         self.ledger: ExecutionBudgetLedger | None = None
@@ -220,8 +247,8 @@ class _HostRunAdapter(FakeLLMAdapter):
         # The engine planner's only call; left unmetered so the budget below is the participants' alone.
         self.planner_calls.append(_execution_seen())
         steps = [
-            {"agent_id": agent_id, "capability": capability, "alternative_group": "diagnosis"}
-            for agent_id, capability in (("echo", "echo.basic"), ("signoff_probe", "signoff.probe"))
+            {"agent_id": agent_id, "capability": capability, "alternative_group": self._group}
+            for agent_id, capability in self._steps
         ]
         return build_adapter_response(content=json.dumps({"steps": steps}))
 
@@ -239,12 +266,27 @@ class _HostRunAdapter(FakeLLMAdapter):
         self.ledger = budget.ledger
         call = self.usage.begin_call(run_id=run_id)
         self.usage.end_call(call, input_tokens=_PARTICIPANT_TOKENS, output_tokens=0, success=True)
-        answer = self._answers[0 if "architect" in messages[0].content else 1]
-        parsed = output_model.model_validate({"answer": answer, "cited_evidence": []})
+        architect = "architect" in messages[0].content
+        cited: list[str] = []
+        if architect and self._architect_cites_evidence:
+            cited = re.findall(r"sha256:[0-9a-f]+", " ".join(message.content for message in messages))
+        parsed = output_model.model_validate({"answer": self._answers[0 if architect else 1], "cited_evidence": cited})
         return LLMStructuredResult(parsed=parsed, response=build_adapter_response(content=""))
 
 
-async def _full_host_run(tmp_path: Path, adapter: _HostRunAdapter) -> TaskResult:
+_DEFAULT_BINDINGS = (
+    AgentBinding.mount(EchoAgent, contract_id="echo", capabilities=["echo.basic"]),
+    AgentBinding.mount(SignoffProbeAgent, contract_id="signoff_probe", capabilities=["signoff.probe"]),
+)
+
+
+def _planned_host(
+    tmp_path: Path,
+    adapter: _HostRunAdapter,
+    *,
+    bindings: Sequence[AgentBinding] = _DEFAULT_BINDINGS,
+    **host_options: object,
+) -> HarnessHostRuntime:
     environment = ApplicationEnvironmentProfile.lab_defaults(profile_id="council_host")
     environment = environment.model_copy(
         update={
@@ -254,34 +296,38 @@ async def _full_host_run(tmp_path: Path, adapter: _HostRunAdapter) -> TaskResult
             ),
         },
     )
-    runtime = build_harness_host_runtime(
+    return build_harness_host_runtime(
         ApplicationManifest.lab(
             app_id="council_host",
             name="Council Host",
             route_prefix="/v1/council_host",
             env_prefix="COUNCIL_HOST_",
-            agents=[
-                AgentBinding.mount(EchoAgent, contract_id="echo", capabilities=["echo.basic"]),
-                AgentBinding.mount(SignoffProbeAgent, contract_id="signoff_probe", capabilities=["signoff.probe"]),
-            ],
+            agents=list(bindings),
         ),
         environment,
         tenant_id="tenant-a",
         trace_db_path=tmp_path / "trace.sqlite",
         runtime_events_db_path=tmp_path / "events.sqlite",
-        council_strategy=_two_participant_strategy(),
         llm_adapter=adapter,
+        **host_options,
     )
+
+
+def _pipeline_task(**updates: object) -> Task:
+    task = Task(
+        task_id=mint_task_id(),
+        tenant_id="tenant-a",
+        user_id="user-1",
+        message="why did the service fail?",
+        context=TaskContext(capability="council.pipeline"),
+    )
+    return task.model_copy(update=updates)
+
+
+async def _full_host_run(tmp_path: Path, adapter: _HostRunAdapter, **host_options: object) -> TaskResult:
+    runtime = _planned_host(tmp_path, adapter, council_strategy=_two_participant_strategy(), **host_options)
     try:
-        return await runtime.execution.execute(
-            Task(
-                task_id=mint_task_id(),
-                tenant_id="tenant-a",
-                user_id="user-1",
-                message="why did the service fail?",
-                context=TaskContext(capability="council.pipeline"),
-            ),
-        )
+        return await runtime.execution.execute(_pipeline_task())
     finally:
         runtime.close()
 
@@ -329,3 +375,105 @@ async def test_a_host_run_with_a_conflicting_council_waits_for_a_human(tmp_path:
     assert "persistent_disagreement" in result.answer
     assert "contain" not in result.answer and "escalate" not in result.answer
     _assert_participants_are_children_of_the_run(adapter, result)
+
+
+class _ArtifactProducingAgent(UaepPipelineStubAgent, EchoAgent):
+    """Echo roster agent that answers ``restart`` and leaves one artifact of the run behind."""
+
+    def __init__(self, store: SQLiteArtifactStore) -> None:
+        super().__init__(agent_id="echo", capability="echo.basic")
+        self._store = store
+
+    async def run_step(self, step: AgentStep, ctx: RuntimeExecutionContext) -> StepOutput:
+        assert ctx.request is not None
+        self._store.put(
+            Artifact(
+                tenant_id="tenant-a",
+                artifact_id="ledger",
+                run_id=ctx.run_id,
+                step_id=None,
+                kind="tool_output",
+                mime_type="text/plain",
+                created_at_utc=datetime(2026, 1, 1, tzinfo=UTC),
+                data=b"ledger",
+                size_bytes=6,
+                artifact_class=ArtifactClass.TOOL_OUTPUT,
+                producer=ArtifactProvenance(created_by_agent_id="echo", created_by_tool_id="report.build"),
+                lineage=active_artifact_lineage(run_id=ctx.run_id, task_id=str(ctx.request.task_id)),
+            )
+        )
+        return StepOutput(step_id=step.step_id, summary="restart", data={"answer": "restart"})
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("admits", "expected_state"),
+    [(True, TaskState.COMPLETED), (False, TaskState.WAITING_FOR_HUMAN)],
+    ids=["one_position_evidenced", "evidence_not_admitted"],
+)
+async def test_a_host_run_takes_the_only_evidenced_position(
+    tmp_path: Path,
+    admits: bool,
+    expected_state: TaskState,
+) -> None:
+    store = SQLiteArtifactStore(tmp_path / "artifacts.sqlite")
+    producing = AgentBinding.mount(
+        EchoAgent,
+        contract_id="echo",
+        capabilities=["echo.basic"],
+        factory=lambda _context, _binding: _ArtifactProducingAgent(store),
+    )
+    adapter = _HostRunAdapter(architect="contain", other="escalate", architect_cites_evidence=True)
+
+    result = await _full_host_run(
+        tmp_path,
+        adapter,
+        bindings=(producing, _DEFAULT_BINDINGS[1]),
+        artifact_store=store,
+        council_evidence_admission=artifact_evidence_admission(store) if admits else None,
+    )
+
+    assert result.state is expected_state
+    assert (result.answer == "contain") is admits
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("approved", [True, False], ids=["approve", "reject"])
+async def test_a_resumed_conflict_takes_no_position_and_does_not_succeed(tmp_path: Path, approved: bool) -> None:
+    adapter = _HostRunAdapter(architect="contain", other="escalate")
+    store = SQLiteTaskCheckpointStore(db_path=tmp_path / "pause.sqlite")
+    options = TaskExecutionOptions(long_running=TaskLongRunningOptions(enabled=True, notify_channel="log"))
+    task = _pipeline_task(options=options)
+    run_id = mint_run_id()
+    runtime = _planned_host(
+        tmp_path,
+        adapter,
+        council_strategy=_two_participant_strategy(),
+        checkpoint_store=store,
+    )
+    try:
+        paused = await runtime.execution.execute(task, run_id=run_id)
+        assert paused.state is TaskState.WAITING_FOR_HUMAN
+        checkpoint = store.get_latest(paused.task_id, "tenant-a")
+        assert checkpoint is not None and checkpoint.runtime is not None
+        token = paused.summary.resume_token
+        resume = _pipeline_task(
+            task_id=paused.task_id,
+            options=TaskExecutionOptions(long_running=TaskLongRunningOptions(enabled=True, resume_token=token)),
+        )
+        prepare_nexus_hitl_resume_task(
+            resume, loaded=checkpoint, run_id=run_id, human_approved=approved, human_rejected=not approved
+        )
+        resumed = await runtime.execution.execute(
+            resume,
+            run_id=run_id,
+            attempt_id=checkpoint.runtime.attempt_id,
+            resume_checkpoint=checkpoint,
+        )
+    finally:
+        runtime.close()
+
+    assert resumed.state is TaskState.FAILED
+    assert resumed.summary.validation.errors == [ALTERNATIVE_UNRESOLVED_ERROR if approved else "human rejected"]
+    assert "contain" not in resumed.answer and "escalate" not in resumed.answer
+    assert len(adapter.participant_calls) == 2
