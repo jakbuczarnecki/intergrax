@@ -2,9 +2,9 @@
   "schema_version": "sfx.gate_evidence.v1",
   "conditions": {
     "ENTRY-FREEZE": {
-      "state": "NOT_MET",
-      "link": "docs/project/maintainers/qualification/scenario_factory_x/SFX_ENTRY_READINESS.md",
-      "note": "recorded 2026-12-13: ARCH-FREEZE is not CLOSED"
+      "state": "MET",
+      "link": "docs/project/maintainers/qualification/arch_freeze_program/w8_records/AFS_W8_06_CLOSURE_PUBLICATION.md",
+      "note": "CLOSED published 2027-01-01 with declared residuals; the checks at the closure SHA (AFS-W8-08) are still to be recorded"
     },
     "ENTRY-ADR": {
       "state": "MET",
@@ -30,7 +30,7 @@
     "ENTRY-INVENTORY": {
       "state": "NOT_MET",
       "link": "docs/project/maintainers/qualification/scenario_factory_x/SFX_CAPABILITY_INVENTORY_REPIN_RECORD.md",
-      "note": "pinned by delegate, not ratified by the Operator"
+      "note": "pinned at FREEZE_CERTIFICATION_SHA as r3 and resolved there; no signature of the Operator on the pin"
     },
     "ENTRY-GEN": {
       "state": "MET",
@@ -40,7 +40,7 @@
     "ENTRY-PF3": {
       "state": "NOT_MET",
       "link": "docs/project/maintainers/qualification/scenario_factory_x/SFX_IDE_TOOLKIT_V0_WALKTHROUGH.md",
-      "note": "the recorded walkthrough is a simulated agent dry run"
+      "note": "walkthrough 4 accepted with findings, SIMULATED under OD-SFX-26; that instruction and the result are recorded, not signed"
     },
     "ENTRY-PF4": {
       "state": "MET",

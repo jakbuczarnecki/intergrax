@@ -31,7 +31,7 @@ GATES: dict[str, tuple[Condition, ...]] = {
         _c("ENTRY-OD14", "SFS-W0-06", "OD-SFX-14 is signed", True),
         _c("ENTRY-INVENTORY", "SFS-W0-02", "capability inventory pinned at FREEZE_CERTIFICATION_SHA", True),
         _c("ENTRY-GEN", "SFS-W0-03", "the GEN set is sealed"),
-        _c("ENTRY-PF3", "SFS-W0-04", "PF-3 (IDE Toolkit v0 walkthrough by the Operator) is settled", True),
+        _c("ENTRY-PF3", "SFS-W0-04", "PF-3 (IDE Toolkit v0 walkthrough, performer per OD-SFX-26) is settled", True),
         _c("ENTRY-PF4", "SFS-W0-03", "PF-4 (GEN custody) is settled"),
     ),
     "GATE-INTELLIGENCE-CONSUME": (
