@@ -38,11 +38,17 @@ spec; it is `None` while the setting is unset. A worker composed from the regist
 worker `kv_store` ledger. An explicitly injected factory still wins. The queue worker of `queue_worker_wiring`
 runs the host's own execution and so already used the host ledger.
 
+Worker run limits: `create_nexus_celery_worker_app(run_budget=...)` and
+`build_nexus_task_execution_registry(run_budget=...)` carry the caller's `RunBudget` to an execution composed from
+the registry (with an injected `host_execution` it is refused; that execution already has the host limits). The
+source is the host's own, from its environment cost profile; there is no second setting. The stored ledger has no
+mismatch detection (a join restores the stored limits), so with the ledger file configured a worker given no
+`RunBudget` does not create a Run's ledger: `UndeclaredRunBudgetError`. `RunBudget()` declares a Run without
+limits; a host whose profile has none (`build_run_budget_from_cost_profile` returns `None`) passes it explicitly.
+An existing ledger keeps its limits whatever the worker passes.
+
 Open:
 
-- `create_nexus_celery_worker_app` / `build_nexus_task_execution_registry` take no host `RunBudget` from their
-  callers (the celery app has no such parameter). A ledger the host already created keeps its stored limits;
-  a ledger first created in such a worker has none.
 - The worker process must be given the same environment setting and reach the same file.
 
 ## Tests

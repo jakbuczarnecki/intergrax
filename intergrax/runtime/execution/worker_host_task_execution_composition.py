@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 
 from intergrax.contracts.admitted_root_governance_identity import (
     AdmittedRootGovernanceIdentity,
@@ -92,6 +93,8 @@ def build_worker_host_task_execution_from_registry(
         # so a run that moves here keeps its budget.
         configured = compose_configured_run_budget_ledger_factory(run_budget)
         if configured is not None:
+            # A stored ledger keeps its limits, so one created here must not silently be unlimited.
+            configured = replace(configured, require_declared_limits=True)
             resolved_factory = configured
             if run_budget_persistence is not None:
                 run_budget_persistence = configured.persistence

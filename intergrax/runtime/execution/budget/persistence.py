@@ -60,6 +60,10 @@ class RunBudgetPersistenceError(RuntimeError):
     """Raised when durable budget state cannot be loaded or stored safely."""
 
 
+class UndeclaredRunBudgetError(RunBudgetPersistenceError):
+    """Raised when a Run's ledger would be created by a process that was given no limits."""
+
+
 class StaleRunBudgetSnapshotWriteError(RunBudgetPersistenceError):
     """Raised when durable budget CAS rejects a stale snapshot write."""
 
@@ -752,6 +756,8 @@ class DurableRunBudgetLedgerFactory:
     cost_limit_micros: int | None = None
     prices: PriceSource | None = None
     ledger_class: type[DurableExecutionBudgetLedger] = DurableExecutionBudgetLedger
+    # Refuse to start a Run's ledger without limits; ``RunBudget()`` declares an unlimited Run.
+    require_declared_limits: bool = False
 
     def create_ledger(
         self,
@@ -771,6 +777,11 @@ class DurableRunBudgetLedgerFactory:
         scoped_attempt_id = validate_attempt_id(attempt_id)
         raw = self.persistence.load_snapshot(tenant_id=tenant_id, run_id=scoped_run_id)
         if raw is None:
+            if resolved_limits is None and self.require_declared_limits:
+                raise UndeclaredRunBudgetError(
+                    f"run {scoped_run_id} has no budget ledger yet and this process was given no run budget; "
+                    "pass the host's RunBudget (RunBudget() for a run without limits)",
+                )
             prices = composition_price_source(
                 self.prices,
                 limited=self.cost_limit_micros is not None or limits.max_cost_micros is not None,

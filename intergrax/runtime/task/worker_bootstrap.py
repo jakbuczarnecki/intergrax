@@ -126,6 +126,8 @@ def build_nexus_task_execution_registry(
     if host_execution is not None:
         if host_tenant_id is not None:
             raise ValueError("host_tenant_id binds only an execution composed here from the registry")
+        if run_budget is not None:
+            raise ValueError("run_budget limits only an execution composed here from the registry")
         runtime = NexusWorkerRuntime(
             host_execution,
             checkpoint_store=checkpoint_store,
@@ -232,6 +234,7 @@ def create_nexus_celery_worker_app(
     context_manager: ContextManager | None = None,
     skill_pinning_store: SkillExecutionPinningStore | None = None,
     host_tenant_id: str | None = None,
+    run_budget: RunBudget | None = None,
 ) -> Celery:
     """Production/lab composition root: Celery + ``nexus.task.v2`` handler."""
     if (
@@ -266,6 +269,7 @@ def create_nexus_celery_worker_app(
         execution_continuation_state_store=execution_continuation_state_store,
         lifecycle=lifecycle,
         kv_store=kv_store,
+        run_budget=run_budget,
         execution_terminal=admission.execution_terminal,
         orchestration_triggers=orchestration_triggers,
         pipeline_capability_suffix=pipeline_capability_suffix,
