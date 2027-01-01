@@ -235,6 +235,7 @@ from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.memory.contracts.provider_admission_evidence import MemoryProviderAdmissionEvidenceContext
 from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
 from intergrax.runtime.capacity.queue_depth import make_process_local_admission_depth_provider
+from intergrax.runtime.execution.agent_runtime_context import ArtifactStore
 from intergrax.runtime.execution.application_declarative_tool_composition import (
     CatalogDeclarativeToolInvoker,
 )
@@ -472,6 +473,7 @@ def build_harness_host_runtime(
     learning: HostLearningLoop | None = None,
     recovery_settings: HostRecoverySettings | None = None,
     council: ApplicationCouncil | None = None,
+    artifact_store: ArtifactStore | None = None,
     autonomous_work: HostAutonomousWorkSettings | None = None,
     max_waiting_root_executions: int | None = None,
     max_waiting_per_tenant: int | None = None,
@@ -841,6 +843,8 @@ def build_harness_host_runtime(
             disable_human_decision_persistence=disable_human_decision_persistence,
             disable_task_memory_persistence=production_mode and task_memory.store is None,
         )
+        if artifact_store is not None:
+            orchestration_spec = replace(orchestration_spec, artifact_store=artifact_store)
         if post_run_governance is not None:
             orchestration_spec = replace(orchestration_spec, post_run_governance=post_run_governance)
         if learning is not None:

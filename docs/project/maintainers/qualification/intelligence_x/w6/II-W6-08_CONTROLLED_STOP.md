@@ -50,7 +50,7 @@ The only new public types are `ControlledStopReason` and the error `EscalationRe
 | `stop_reason` in the rejection and escalation events; escalation also records `tried`, `options`, `on_no_answer`, `expires_at` | `runtime/nexus/orchestration/hitl_runner.py:175`, `:209` | yes | no |
 | Reserved escalation admission | `hitl_runner.py:228`, `:242` | **no**: the only caller, `intake_runner.py:290` (a human `escalate` answer), passes neither input | no |
 | `reserved_escalation_request` | `escalation.py:77` | **no** | no |
-| `reconstruct_stop` | `escalation.py:132` | **no** host diagnostics surface | no |
+| `reconstruct_stop` | `escalation.py:132` | yes, `applications/_shared/async_task_dispatch.py` run inspection | no |
 | Cancel expires the pending wait; running node marked `cancelled_in_flight` | `runtime/cancellation/coordinator.py:46`, `:82` | yes | no |
 
 ## Changes still needed outside the write scope
@@ -61,6 +61,10 @@ The only new public types are `ControlledStopReason` and the error `EscalationRe
 | `graph_runner.py:859` | pass `bounded_human_wait(human_request, ...)` to `attach_to_task`; today the deadline is added by the projection that follows |
 | `runtime/nexus/orchestration/intake_runner.py:290` | pass `reservation` and `recovery` once an agent-raised escalation stores them |
 | `nexus_loop.py`, `graph_executor.py`, `harness_host_runtime.py`, `long_running/**` | none identified by this item |
+
+## Reserved escalation from the automatic stop: not closable here
+
+The stop on non-progress or exhausted strategies asks nobody. `reserved_escalation_request` needs a policy reservation (`PolicyDecision` `require_human` or `escalate`, Governance), an authorized principal, the goal reference and options. No host configures an approver on this path (`escalation_target` of ownership wiring is a descriptor; `EscalationTarget` is a response-parse outcome). Owner: Governance and host configuration.
 
 ## Frozen late-approval rule
 

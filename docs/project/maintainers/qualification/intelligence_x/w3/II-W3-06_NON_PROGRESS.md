@@ -32,7 +32,9 @@ On a task with a `checkpoint_id` the planning runner takes the accepted plan fro
 
 A restored plan with completed nodes is never replaced: node results are restored by node id (`apply_runtime_checkpoint_to_graph`), so a different plan could inherit them. A non-progress verdict there stops with `alternative_requires_plan_revision`.
 
-## 4. Follow-up in `graph_executor.py` (not edited)
+## 4. Follow-up in `graph_executor.py` (in place, not qualified)
+
+`GraphExecutor._observe_progress` runs in the batch loop with the recorded tool attempts (`_record_tool_attempts`); `running_operations` stays empty, the executor holds no operation states.
 
 In the batch loop, directly after `if await self._apply_plan_revisions(...)` (the block that rebuilds `batches`):
 
@@ -50,7 +52,6 @@ verdict = observe_graph_progress(
 
 ## 5. Limits
 
-- Without the call above only planning-time observations exist; repeated tool calls and unproductive revisions of a live run are not detected.
 - `ToolCallRecord` has no result digest, so the adapter reports only failed or denied calls. W5-03 verdicts are only in traces; no producer passes them in.
 - A step with new agent or capability that completes counts as new node evidence once, even without evidence entries.
 - Evidence entries that carry per-run ids or timestamps would count as new.

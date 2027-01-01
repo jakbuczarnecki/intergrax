@@ -192,6 +192,7 @@ from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
 from intergrax.runtime.middleware.trace_middleware import TraceEmittingMiddleware
 from intergrax.runtime.nexus.agent_router import AgentRouter
 from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
+from intergrax.runtime.nexus.artifacts.store_base import ArtifactStore
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
 from intergrax.runtime.nexus.context.context_manager import ContextManager
 from intergrax.runtime.nexus.execution.execution_graph import ExecutionGraph
@@ -322,6 +323,7 @@ class NexusLoop:
         validation_engine: AgentExecutionValidationEnginePort | None = None,
         retry_engine: RetryEngine | None = None,
         graph_executor: GraphExecutor | None = None,
+        artifact_store: ArtifactStore | None = None,
         context_manager: ContextManager | None = None,
         lifecycle: TaskLifecycle | None = None,
         trace_emitter: TaskTraceEmitter | None = None,
@@ -470,6 +472,7 @@ class NexusLoop:
             )
         self._engine = AgentEngine(
             registry,
+            artifact_store=artifact_store,
             production_mode=production_mode,
             agent_checkpoint_store=agent_checkpoint_store,
             event_bus=self._event_bus,
@@ -533,6 +536,7 @@ class NexusLoop:
             compensation_queue_store=compensation_queue_store,
             idempotency_store=idempotency_store,
             declarative_tool_invoker=declarative_tool_invoker,
+            artifact_store=artifact_store,
             execution_identity=self._execution_identity,
             authority_policy=authority_policy,
             budget_allocation_policy=budget_allocation_policy,

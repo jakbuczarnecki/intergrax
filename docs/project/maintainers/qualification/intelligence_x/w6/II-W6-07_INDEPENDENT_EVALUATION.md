@@ -63,7 +63,9 @@ Open:
 - The LKW and GCA host factories accept `goal_criterion_recipes` (empty by default), so a caller can add the stage. No shipped configuration does: the `verification_ref` and its `AgentContract` are a product choice.
 - Tool output spill, the artifact gateway (`RuntimeContext.create_artifact`) and the retention sweep evidence stamp `attempt_id` from the writer's active execution identity (`nexus/artifacts/execution_lineage.py`), `task_id` likewise. Written outside that identity, or for another run, an artifact has none and stays unresolved. The `RunArtifactBundle.durable_refs` projection carries no attempt: its sources record none.
 - Artifacts record no goal revision, so a receipt made under an earlier goal revision within the same attempt is not told apart.
-- Nothing puts the citation into `evidence`; the producing agent must. No result assembly point holds the produced references: `RuntimeAnswer` carries none, and `RuntimeState.artifacts` records no digest and no spilled output.
+- With an `artifact_store` on the host, `AgentEngine.run_with_result` adds the citation (`nexus/artifacts/citation.py`) for tool-produced artifacts of the same tenant, task, run and attempt written by the executions of that call: at most 32, own citations kept, no duplicates. Without a store nothing changes. An unreadable store adds a result warning.
+- `RuntimeContext.create_artifact` artifacts name no tool, so they are not cited (the receipt stage would refuse them).
+- Progress comparison reads a citation by content digest; the Council position key does not read evidence.
 
 ## Phase B
 

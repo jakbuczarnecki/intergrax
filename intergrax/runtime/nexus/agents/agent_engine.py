@@ -13,6 +13,10 @@ from intergrax.agents.uaep_protocol import supports_uaep
 from intergrax.contracts.agent_decision import AgentDecision, AgentDecisionType
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.contracts.agent_run import AgentRunResult
+from intergrax.contracts.execution_identity import (
+    peek_active_execution_id,
+    peek_active_execution_identity,
+)
 from intergrax.contracts.middleware_hook_action import HookAction
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.contracts.tier2_agent import Tier2Agent
@@ -27,6 +31,9 @@ from intergrax.runtime.nexus.agents.runtime_request_bridge import (
     agent_run_result_to_runtime_answer,
     runtime_request_to_agent_run,
 )
+from intergrax.runtime.nexus.artifacts.citation import cite_produced_artifacts
+from intergrax.runtime.nexus.artifacts.execution_lineage import collect_writing_executions
+from intergrax.runtime.nexus.artifacts.store_base import ArtifactStore
 from intergrax.runtime.nexus.posture_contract import declared_production_mode
 from intergrax.runtime.nexus.uaep import UAEPBlockedError, UAEPExecutor
 from intergrax.runtime.policy.policy_engine import PolicyEngine, coerce_policy_engine
@@ -85,7 +92,10 @@ class AgentEngine:
         task_memory_store: TaskMemoryPersistence | None = None,
         production_mode: bool = False,
         agent_checkpoint_store: AgentCheckpointStore | None = None,
+        artifact_store: ArtifactStore | None = None,
     ) -> None:
+        # With a store, a result cites the tool artifacts its own execution wrote.
+        self._artifact_store = artifact_store
         if isinstance(agents, dict):
             self._registry = None
             self._agents = agents
@@ -145,13 +155,14 @@ class AgentEngine:
         contract = self._resolve_agent_contract(agent)
         run_id = request.run_id
         try:
-            answer, validation, governance, structured_data = await self._execute_agent_impl(
-                agent,
-                request,
-                self._uaep,
-                registry=self._registry,
-                agent_checkpoint_store=self._agent_checkpoint_store,
-            )
+            with collect_writing_executions() as writing_executions:
+                answer, validation, governance, structured_data = await self._execute_agent_impl(
+                    agent,
+                    request,
+                    self._uaep,
+                    registry=self._registry,
+                    agent_checkpoint_store=self._agent_checkpoint_store,
+                )
         except UAEPBlockedError as exc:
             return _blocked_execution_result(contract.id, run_id, exc)
         execution = runtime_answer_to_agent_result(
@@ -163,6 +174,20 @@ class AgentEngine:
         )
         if structured_data:
             execution.structured_data.update(structured_data)
+        identity = peek_active_execution_identity()
+        if self._artifact_store is not None and identity is not None and str(identity[0]) == run_id:
+            active_execution = peek_active_execution_id()
+            if active_execution is not None:
+                writing_executions.add(str(active_execution))
+            cite_produced_artifacts(
+                execution,
+                self._artifact_store,
+                tenant_id=str(request.tenant_id),
+                task_id=str(request.task_id),
+                run_id=run_id,
+                attempt_id=str(identity[1]),
+                execution_ids=frozenset(writing_executions),
+            )
         return execution
 
     def _resolve_agent_contract(self, agent: Tier2Agent):
