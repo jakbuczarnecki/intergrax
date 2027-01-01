@@ -2,7 +2,7 @@
 
 This record is a diagnosis only. It sets no qualification status, no finding disposition and no `PASS`. No product code and no test was changed.
 
-Specification: `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md`, block ECS-S5-34. Item ECS-S5-34-WL7G. Subject run: `PHYSICAL_DOCKER_RUN_20270101_WL7.md` (process tree RSS about 579 MiB above the first sample, harness process handles about 2027 above).
+Specification: `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md`, block ECS-S5-34. Items ECS-S5-34-WL7G and ECS-S5-34-WL7G2 (C5). Subject run: `PHYSICAL_DOCKER_RUN_20270101_WL7.md` (process tree RSS about 579 MiB above the first sample, harness process handles about 2027 above).
 
 ## Result
 
@@ -12,6 +12,7 @@ Specification: `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMP
 | C2 | The governance audit sink appends every event to a list without limit | `intergrax/runtime/agent_governance/audit.py:18-29`; product default at `intergrax/runtime/wiring/agent_runtime_governance_factory.py:45` | **Product default: unbounded growth** (measured through the harness's own sink of the same class) | Audit event objects disappear when `record` stores nothing |
 | C3 | The Celery worker of WL-6 keeps all causal evidence in memory | `testing_support/dist_scale_x_p3_wl6_celery_app.py:109`; class `intergrax/runtime/observability/memory_causal_evidence_persistence.py:51` (documented for tests and local lab) | Harness choice | Object growth disappears when `append` stores nothing |
 | C4 | Process start-up: the four idle workers were still importing when the soak took its first sample | `tests/qualification/dist_scale_x/wl_07_soak_mixed_load.py:213-214` (4 s sleep) | Harness measurement effect | Idle workers alone, no load |
+| C5 | Each appended causal evidence record makes the PostgreSQL document store load and parse the whole tenant partition twice, to answer a `limit=1` question | `intergrax/integrations/providers/document_store/postgresql/client.py:139-180`, called from `intergrax/runtime/observability/document_store_causal_evidence_persistence.py:1161-1174` | **Product: memory and latency grow with finished tasks** | Flat when partitions are kept small |
 
 ## Method
 
@@ -37,8 +38,8 @@ Working set after gc, per slot, after warm-up. "Objects" lists what grows in the
 | Workload, process | Slots measured | RSS per slot | Handles per slot | Objects that grow | Soak slots | Extrapolated |
 |---|---|---|---|---|---|---|
 | WL-1 harness | 936 | 2.0 KiB | 0 | none | 12171 | 23 MiB |
-| WL-1 queue worker | 936 | 7.1 KiB | 0 | none (1.7 allocator blocks per slot) | 12171 | 84 MiB, see below |
-| WL-1 queue worker, longer run | 2000 | 6.9 KiB | 0 | none (0.8 allocator blocks per slot) | 12171 | 82 MiB |
+| WL-1 queue worker | 936 | 7.1 KiB | 0 | none (1.7 allocator blocks per slot) | 12171 | 84 MiB, C5 |
+| WL-1 queue worker, longer run | 2000 | 6.9 KiB | 0 | none (0.8 allocator blocks per slot) | 12171 | 82 MiB, C5 |
 | WL-1 harness, longer run | 2000 | 1.3 KiB | 0 | none | 12171 | 15 MiB |
 | WL-3 harness | 2000 | 0.7 KiB | 0 | none | 6085 | 4 MiB |
 | WL-3 queue worker | 2000 | 1.1 KiB | 0 | none | 6085 | 6 MiB |
@@ -99,22 +100,53 @@ The Celery application takes `causal_evidence_persistence` as a required argumen
 | Part | Size | Confidence |
 |---|---|---|
 | Worker start-up after the first sample | up to about 361 MiB | measured, upper estimate |
-| Growth with load, sum of the extrapolations above | about 180 MiB | estimate; includes C1, C2, C3 |
+| Growth with load, sum of the extrapolations above | about 180 MiB | estimate; includes C1, C2, C3, C5 |
 | Objects waiting for garbage collection at a sample | about 10 to 20 MiB per affected process, not cumulative | measured in WL-4 and WL-6 |
 | Unexplained | not separable | see below |
 
 The parts add up to about the observed figure, but they come from separate short probes and the soak's raw samples were not retained. This is no proof that nothing else grows.
 
+## C5: whole-partition load on every causal evidence append (product)
+
+This closes the former open item, the 6.9 KiB working set per slot of the WL-1 queue worker.
+
+`PostgreSQLDocumentStore.query` selects every row of the partition, parses each into a record and only then applies prefix and limit. `append` calls `_scope_has_any_index_rows` twice (execution and transport prefix, `limit=1`, lines 912-919). The partition is one per tenant and gains 7 rows per finished task.
+
+Probe (`.tmp/session/wl7g/probe2.py`): one process enqueues one WL-1 task and drains it with the soak's worker, no handler delay, 3 tenants, own schema, dropped at the end. Calls and rows were counted in the client. The three runs ran in parallel on a shared host.
+
+Partitions the worker queries per slot:
+
+| Partition | Loads per slot | Rows returned by SQL, early to late | Grows with finished tasks |
+|---|---|---|---|
+| `intergrax.causal_evidence.v1:<tenant>` | 2 | 526 to 6665 | yes |
+| pending index | 1 | 1 | no |
+| `delayed_all`, shared delayed index | 1 each | 0 | no |
+
+The attempt lifecycle, identity, execution terminal and task queue tenant partitions also grow, but the worker reads them by key only.
+
+| Run | Slots | Working set after gc | KiB per slot |
+|---|---|---|---|
+| Partitions grow | 2764 | 183.2 to 199.9 MiB, no plateau | 6.2 overall, 6.9 fitted on the second half |
+| All rows deleted every 50 slots | 4541 | 181.1 to 181.9 MiB over the run | 0.07 |
+| 7000 inert rows added to each causal partition first | 1773 | 182.3 to 198.5 MiB in the first 250 slots, then to 210.3 (noisy, one sample 204.7) while rows grew 7500 to 11350 | follows the partition size, not the slot count |
+
+The working set follows the size of the largest partition loaded: about 2.3 to 3.3 KiB per row. With 2.33 new rows per slot in each tenant partition this gives the 6.9 KiB per slot. The Python heap is flat after gc because nothing is retained; the process keeps the memory of its largest allocation. The lease heartbeat is not involved: no heartbeat thread started in any of these runs (the claim path used here presents no lease claim), so no heartbeat control was run.
+
+Effect for a deployment:
+
+- Memory (measured rate, linear extrapolation): about 19 KiB of worker working set per finished task of the tenant with the most tasks (7 rows), in every process that appends evidence. At 100 000 tasks of one tenant this would be about 1.8 GiB.
+- Latency (measured): one load took about 13 ms at 500 rows, 175 ms at 6700 and 250 ms at 11 300; a slot makes two. It grows without bound; the database also sends the whole partition each time.
+- WL-7: this may contribute to the rise of p95 from 532 to 2109 ms. That was not measured.
+
+Smallest repair: in `PostgreSQLDocumentTableClient.query`, filter in SQL what is now filtered first in Python: `starts_with(row_key, %s)` for `row_key_prefix` and `row_key COLLATE "C" <= %s` for `row_key_upper_bound` (both equal to the Python string comparison in a UTF8 database). Equalities, sort, cursor and limit stay as they are. The readiness question then returns only the rows of one scope. The database would still walk the partition; bounding that too (`ORDER BY` and `LIMIT` on a `COLLATE "C"` key) needs an index change and is a separate step. Queries without a prefix (for example `list_tasks`) still load the whole partition.
+
+Test that is red first: next to `tests/unit/integrations/providers/document_store/test_postgresql_connection_reuse.py`, with the table holding 50 rows of prefix `a:` and one of prefix `b:`, count the calls of `_payload_to_record` during `query(partition, limit=1, row_key_prefix="b:")` and assert one (red now: 51).
+
 ## Unexplained
 
-- WL-1 queue worker, the largest open item: working set and private memory grow about 6.9 KiB per executed slot and do not level off over 2000 slots (182 to 196 MiB in about 8 minutes), while no Python object count, thread count or handle grows. At the soak's slot count this would be about 82 MiB. It follows work and not elapsed time: idle queue workers stayed at the same size (1 MiB resolution) from 20 s to 125 s of age. Nothing here separates a native leak (database driver, thread start and stop of the per-task lease heartbeat) from allocator fragmentation, so no product cause and no repair is claimed. Effect for a deployment, if the rate holds: about 7 MiB per 1000 executed tasks per worker. A follow-up would run one queue worker for an hour or more under steady load, once as it is and once with the lease heartbeat patched out.
 - The 2 to 8 KiB per slot of working set that remains in patched or object-flat processes is attributed to allocator and native library behaviour by exclusion only.
 - How much of the 579 MiB is start-up in the actual run.
 
-## Observation outside the growth question
-
-`intergrax/integrations/providers/document_store/postgresql/client.py:139-180` loads and parses a whole partition for each `query`. It retains nothing, but memory and time per query grow with the size of a partition.
-
 ## Limits
 
-No WL-7 run. Probes were seconds to minutes long, on a shared host, at a few to about 60 slots per second. Docker containers were used as they were. The probes left their own schemas and one queue in the test PostgreSQL and RabbitMQ.
+No WL-7 run. Probes were seconds to minutes long (C5 up to 23 minutes), on a shared host, at about 1 to 60 slots per second. Docker containers were used as they were. The first probes left their own schemas and one queue in the test PostgreSQL and RabbitMQ; the C5 probes dropped theirs. Only the PostgreSQL document store was examined.
