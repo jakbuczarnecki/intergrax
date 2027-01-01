@@ -30,13 +30,13 @@ exits 0.
 
 | Name | Files | Revision | Result | Seconds |
 |---|---|---|---|---|
-| rp22-tx1 | TRACE-X files 1-15 | pending | pending | pending |
-| rp22-tx2 | TRACE-X files 16-29 | pending | pending | pending |
-| rp22-tx3 | TRACE-X files 30-43 | pending | pending | pending |
-| rp22-cx1 | COMPAT-X files 1-9 | pending | pending | pending |
-| rp22-cx2 | COMPAT-X files 10-18 | pending | pending | pending |
-| rp22-cx3 | COMPAT-X files 19-27 | pending | pending | pending |
-| rp22-replay | replay ledger files without the freshness gate, s5_42 register test, s5_27 closure tests | pending | pending | pending |
+| rp22-tx1 | TRACE-X files 1-15 | `6a2e386447` | 315 passed | 261 |
+| rp22-tx2 | TRACE-X files 16-29 | `6a2e386447` | 285 passed | 1416 |
+| rp22-tx3 | TRACE-X files 30-43 | `6a2e386447` | 143 passed | 88 |
+| rp22-cx1 | COMPAT-X files 1-9 | `6a2e386447` | 166 passed | 2047 |
+| rp22-cx2 | COMPAT-X files 10-18 | `6a2e386447` | 131 passed | 250 |
+| rp22-cx3 | COMPAT-X files 19-27 | `6a2e386447` | 139 passed | 1306 |
+| rp22-replay | replay ledger files without the freshness gate, s5_42 register test, s5_27 closure tests | `6a2e386447` | 504 passed | 323 |
 | rp22-gate | row-head freshness gate | pending | pending | pending |
 
 ## Publication condition
