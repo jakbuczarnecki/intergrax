@@ -54,6 +54,7 @@ from ..safety.recorded import SafetyReportRecord
 from ..services.lifecycle_read import LifecycleQuery, LifecycleStreamView
 from ..specification.validation_record import SpecificationValidationRecord
 from ..value.contracts import CommercialHandoff, HandoffRequest, ValueRequest
+from ..value.opportunity import OpportunityAssessment, OpportunityCriteria
 from . import CONTRACTS, SfxRecord
 
 SCHEMA_DIR: Final = Path(__file__).parent / "schemas"
@@ -87,6 +88,8 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     MissionRunReceipt,
     MissionStatusView,
     MissionStepView,
+    OpportunityAssessment,
+    OpportunityCriteria,
     RootCauseRecord,
     SafetyReportRecord,
     SpecificationValidationRecord,

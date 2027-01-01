@@ -31,6 +31,8 @@ RUN_REPORT_KIND = "run-report"
 VALUE_REPORT_KIND = "value-report"
 SPECIFICATION_VALIDATION_KIND = "specification-validation"
 ROOT_CAUSE_KIND = "root-cause"
+OPPORTUNITY_CRITERIA_KIND = "opportunity-criteria"
+OPPORTUNITY_ASSESSMENT_KIND = "opportunity-assessment"
 RESERVED_KINDS = frozenset(
     {
         LIFECYCLE_KIND,
@@ -53,6 +55,8 @@ RESERVED_KINDS = frozenset(
         VALUE_REPORT_KIND,
         SPECIFICATION_VALIDATION_KIND,
         ROOT_CAUSE_KIND,
+        OPPORTUNITY_CRITERIA_KIND,
+        OPPORTUNITY_ASSESSMENT_KIND,
     }
 )
 

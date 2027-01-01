@@ -187,6 +187,8 @@ LEVEL_FREE_SCHEMAS: Final[frozenset[str]] = frozenset(
         "sfx.mission_step.v1",
         "sfx.pending_approval_list_view.v1",
         "sfx.poc_bundle.v1",
+        "sfx.opportunity_assessment.v1",
+        "sfx.opportunity_criteria.v1",
         "sfx.rejection_list_view.v1",
         "sfx.rejection_view.v1",
         "sfx.root_cause_record.v1",
