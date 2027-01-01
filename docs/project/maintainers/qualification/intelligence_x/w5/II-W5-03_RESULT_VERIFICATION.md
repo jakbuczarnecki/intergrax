@@ -41,3 +41,9 @@ replacement goes through the invoker again (governance, policy, idempotency with
 
 `tests/unit/runtime/nexus/tools/test_tool_result_verification.py`, the existing tool invoker, tool loop, idempotency and
 verify-hook tests, and a host fixture with a malformed result and a permitted alternative.
+
+## Hosted run (local tests, not a qualification)
+
+`tests/unit/applications/test_iis_w5_03_hosted_tool_alternative.py`: with the shipped invoker, a rejected planned call is replaced by the permitted alternative (through `nexus.capability_plan` naming both tools; the model planner is scripted).
+
+Defects, open: a `nexus.tools` request gives the planner an empty permitted set even when the agent allows tools, so no alternative is offered (`runtime/nexus/tools/tool_runtime.py`, `has_authoritative_scope`); a call the planner proposes outside the permitted set is still executed (seen with an agent that allows no tool).

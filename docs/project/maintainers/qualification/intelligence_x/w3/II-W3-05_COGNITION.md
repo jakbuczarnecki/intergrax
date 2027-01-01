@@ -44,3 +44,7 @@ Trace: `DECISION_EMITTED` holds the proposal; `PLAN_UPDATED` holds the decision 
 ## Feedback delivery
 
 IMPLEMENTED: `scope_agent_context` puts `replan_feedback` of an affected node into that agent's mandatory context block; other nodes do not receive it.
+
+## Hosted run (local tests, not a qualification)
+
+`tests/unit/applications/test_iis_w3_05_hosted_goal_run.py` (`test_plan_graph_and_outcome_are_recorded_for_the_one_admitted_execution`): plan, graph, admission and goal completion of one run. `goal_completion.v1` carries no execution id.

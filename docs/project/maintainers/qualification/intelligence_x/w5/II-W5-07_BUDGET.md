@@ -87,3 +87,9 @@ all routes except `cohere:command-r-plus-08-2024`, `openai:gpt-4.1`, `openai:gpt
 ## Boundary tests (local, diagnostic only)
 
 `budget/test_iis_w2_03_goal_reservation.py` (reservation before child admission) and `budget/test_iis_w5_07_single_ledger_gate.py` (ledger implementations only in the budget package).
+
+## Hosted run (local tests, not a qualification)
+
+`tests/unit/applications/test_iis_w5_07_hosted_child_cancel.py`: cancelling a hosted child that spent keeps the cost, releases its hold once and admits no later work.
+
+Open: no environment profile field declares a money limit; the test passes limit and price to the host ledger factory.

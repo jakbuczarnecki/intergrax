@@ -68,3 +68,7 @@ IMPLEMENTED: `NexusLoop` reports every end of a goal-bound run that stops before
 IMPLEMENTED (not verified): a `PARTIAL` agent result ends a graph run `PARTIALLY_COMPLETED` (or `FAILED` when
 partial results are forbidden) and reads `failed` in `application_run_summary.v1`; `AgentRunStatus` has no
 partial member. With or without a goal the summary no longer reads `succeeded` for a task that is not `COMPLETED`.
+
+## Hosted run (local tests, not a qualification)
+
+`tests/unit/applications/test_iis_w3_05_hosted_goal_run.py` (`test_a_record_the_producer_fabricates_is_not_progress`): a well-formed record returned by the producing agent does not count; only the host verifier does.

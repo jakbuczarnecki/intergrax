@@ -49,3 +49,7 @@ Run `tests/unit/runtime/nexus/execution/test_iis_w4_02_delegation.py`, `tests/un
 ## Boundary tests (local, diagnostic only)
 
 `tests/unit/runtime/nexus/execution/test_iis_w4_02_delegated_child_record.py` (lineage record and carried resolution of a delegated graph node), `execution/test_iis_w2_02_no_direct_child_path.py` and `execution/authority/test_iis_w2_03_admission_boundary.py`.
+
+## Hosted run (local tests, not a qualification)
+
+`tests/unit/applications/test_iis_w4_02_hosted_delegation.py`: a real delegate of the shipped host holds only what its delegation grants. This is a composed-host trace of the graph path only.
