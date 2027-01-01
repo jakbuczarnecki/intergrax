@@ -199,10 +199,14 @@ def build_kafka_transport(
     producer: MessageProducer | None = None,
     consumer: MessageConsumer | None = None,
     causal_evidence_persistence: CausalEvidencePersistence,
+    tenant_coverage: KafkaTenantCoverage | None,
     **config_overrides: object,
 ) -> object:
     """
     Build ``TransportBundle`` for Kafka (replaces inline wiring in ``runtime.transport``).
+
+    ``tenant_coverage`` has no default: the caller names the tenants the worker serves, or passes
+    ``None`` on purpose for a worker that serves every tenant of the messages it reads.
     """
     from intergrax.runtime.transport.bundle import TransportBundle
 
@@ -224,5 +228,6 @@ def build_kafka_transport(
         consumer_group=consumer_group or bundle.config.consumer_group,
         consumer=bundle.consumer,
         causal_evidence_persistence=causal_evidence_persistence,
+        tenant_coverage=tenant_coverage,
     )
     return TransportBundle(task_queue=bundle.message_bus, worker=worker)

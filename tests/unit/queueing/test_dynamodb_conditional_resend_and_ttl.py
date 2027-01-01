@@ -28,7 +28,7 @@ class _ResendingTable(_FakeTable):
 
     resend = False
 
-    def put_item(self, *, Item: dict[str, Any], ConditionExpression: Any = None) -> None:
+    def put_item(self, *, Item: dict[str, Any], ConditionExpression: Any = None, **kwargs: Any) -> None:
         super().put_item(Item=Item, ConditionExpression=ConditionExpression)
         if self.resend and ConditionExpression is not None:
             super().put_item(Item=Item, ConditionExpression=ConditionExpression)

@@ -7,12 +7,13 @@ from __future__ import annotations
 
 import hashlib
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from intergrax.integrations._shared.cloud_task_queue import CloudTaskQueue
 from intergrax.integrations._shared.p2.clients import (
     ConditionalDynamoDBDocumentStore,
+    ConditionNotHeld,
     DynamoDBDocumentStore,
     GoogleWorkspaceCollaborationSuite,
     MemcachedKeyValueCache,
@@ -164,17 +165,28 @@ def _open_dynamodb_table(config: DynamoDBIntegrationConfig) -> Any:
     )
 
 
-def _condition_held(write: Callable[..., Any], **kwargs: Any) -> bool:
-    """False only when the write condition did not hold; every other error propagates."""
+def _condition_held(write: Callable[..., Any], **kwargs: Any) -> bool | ConditionNotHeld:
+    """Falsy only when the write condition did not hold; every other error propagates."""
     from botocore.exceptions import ClientError
 
     try:
-        write(**kwargs)
+        # The refusal carries the stored item, so nobody has to read it again.
+        write(**kwargs, ReturnValuesOnConditionCheckFailure="ALL_OLD")
     except ClientError as exc:
         if exc.response.get("Error", {}).get("Code") != "ConditionalCheckFailedException":
             raise
-        return False
+        return ConditionNotHeld(_returned_item(exc.response.get("Item")))
     return True
+
+
+def _returned_item(item: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    """The item of a refused write; boto3 leaves it in the wire format, unlike a read."""
+    if not item:
+        return None
+    from boto3.dynamodb.types import TypeDeserializer
+
+    deserializer = TypeDeserializer()
+    return {key: deserializer.deserialize(value) for key, value in item.items()}
 
 
 def _live_match(expected_data: dict[str, Any]) -> Any:
@@ -207,7 +219,7 @@ class _DynamoDBTableFacade:
             Key={self._partition_attr: partition_key, self._sort_attr: row_key},
         )
 
-    def put_item_if_absent(self, item: dict[str, Any]) -> bool:
+    def put_item_if_absent(self, item: dict[str, Any]) -> bool | ConditionNotHeld:
         from boto3.dynamodb.conditions import Attr
 
         # As for reads, only an item with ``data`` expires.
@@ -215,10 +227,12 @@ class _DynamoDBTableFacade:
         absent = Attr(self._partition_attr).not_exists() | expired
         return _condition_held(self._table.put_item, Item=item, ConditionExpression=absent)
 
-    def put_item_if_data_matches(self, item: dict[str, Any], expected_data: dict[str, Any]) -> bool:
+    def put_item_if_data_matches(self, item: dict[str, Any], expected_data: dict[str, Any]) -> bool | ConditionNotHeld:
         return _condition_held(self._table.put_item, Item=item, ConditionExpression=_live_match(expected_data))
 
-    def delete_item_if_data_matches(self, partition_key: str, row_key: str, expected_data: dict[str, Any]) -> bool:
+    def delete_item_if_data_matches(
+        self, partition_key: str, row_key: str, expected_data: dict[str, Any]
+    ) -> bool | ConditionNotHeld:
         return _condition_held(
             self._table.delete_item,
             Key={self._partition_attr: partition_key, self._sort_attr: row_key},

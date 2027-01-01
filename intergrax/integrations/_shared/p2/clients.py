@@ -11,6 +11,7 @@ import secrets
 import time
 import uuid
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from decimal import Clamped, Context, Decimal, Inexact, Overflow, Rounded, Underflow
 from typing import Any
 
@@ -340,6 +341,21 @@ class DynamoDBDocumentStore:
             raise IntegrationConfigurationError("DynamoDB document store is closed")
 
 
+@dataclass(frozen=True, slots=True)
+class ConditionNotHeld:
+    """A refused conditional write; ``current`` is the stored item when the service returned it."""
+
+    current: Mapping[str, Any] | None
+
+    def __bool__(self) -> bool:
+        return False
+
+
+def _current_item(outcome: object) -> Mapping[str, Any] | None:
+    """None when unknown: a table may answer a plain False, and an absent row returns no item."""
+    return outcome.current if isinstance(outcome, ConditionNotHeld) else None
+
+
 class ConditionalDynamoDBDocumentStore(DynamoDBDocumentStore):
     """ConditionalDocumentStore over a table that offers conditional writes; False means no match.
 
@@ -351,28 +367,42 @@ class ConditionalDynamoDBDocumentStore(DynamoDBDocumentStore):
     def put_if_absent(self, document: DocumentRecord) -> bool:
         self._require_open()
         item = self._stamped_item(document)
-        return self._table.put_item_if_absent(item) or self._landed(document, item)
+        outcome = self._table.put_item_if_absent(item)
+        return bool(outcome) or self._landed(document, item, _current_item(outcome))
 
     def replace_if_match(self, *, expected: DocumentRecord, replacement: DocumentRecord) -> bool:
         if (expected.partition_key, expected.row_key) != (replacement.partition_key, replacement.row_key):
             raise ValueError("replace_if_match requires expected and replacement to share partition_key and row_key")
         self._require_open()
         item = self._stamped_item(replacement)
-        matched = any(self._table.put_item_if_data_matches(item, form) for form in _expected_forms(expected))
-        return matched or self._landed(replacement, item)
+        current: Mapping[str, Any] | None = None
+        for form in _expected_forms(expected):
+            # A returned item that holds another value cannot match this form either.
+            if current is not None and current.get("data") != form:
+                continue
+            outcome = self._table.put_item_if_data_matches(item, form)
+            if outcome:
+                return True
+            current = _current_item(outcome)
+        return self._landed(replacement, item, current)
 
     def delete_if_match(self, *, expected: DocumentRecord) -> bool:
         self._require_open()
-        return any(
-            self._table.delete_item_if_data_matches(expected.partition_key, expected.row_key, form)
-            for form in _expected_forms(expected)
-        )
+        current: Mapping[str, Any] | None = None
+        for form in _expected_forms(expected):
+            if current is not None and current.get("data") != form:
+                continue
+            outcome = self._table.delete_item_if_data_matches(expected.partition_key, expected.row_key, form)
+            if outcome:
+                return True
+            current = _current_item(outcome)
+        return False
 
     def _stamped_item(self, document: DocumentRecord) -> dict[str, Any]:
         return {**self._item(document), _DYNAMODB_WRITE_ID: uuid.uuid4().hex}
 
-    def _landed(self, document: DocumentRecord, item: Mapping[str, Any]) -> bool:
-        stored = self._table.get_item(document.partition_key, document.row_key)
+    def _landed(self, document: DocumentRecord, item: Mapping[str, Any], current: Mapping[str, Any] | None) -> bool:
+        stored = current if current is not None else self._table.get_item(document.partition_key, document.row_key)
         return stored is not None and stored.get(_DYNAMODB_WRITE_ID) == item[_DYNAMODB_WRITE_ID]
 
 

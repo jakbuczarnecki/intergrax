@@ -5,6 +5,7 @@
 
 from __future__ import annotations  # noqa: I001
 
+from dataclasses import replace
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Optional, Tuple  # noqa: F401, UP035
 from uuid import uuid4
@@ -94,7 +95,7 @@ def _restrict_retention_sweep(
     registry: TaskExecutionRegistry,
     sweep_handler: BackgroundTaskHandler,
     tenant_ids: frozenset[str],
-) -> None:
+) -> BackgroundTaskHandler:
     """Replace the registered sweep with one that runs only for ``tenant_ids``."""
 
     def handler(
@@ -117,7 +118,9 @@ def _restrict_retention_sweep(
         )
 
     registry.unregister(ARTIFACT_RETENTION_SWEEP_TASK_NAME)
-    registry.register(ARTIFACT_RETENTION_SWEEP_TASK_NAME, mark_background_task_without_external_side_effects(handler))
+    restricted = mark_background_task_without_external_side_effects(handler)
+    registry.register(ARTIFACT_RETENTION_SWEEP_TASK_NAME, restricted)
+    return restricted
 
 
 def build_nexus_task_execution_registry(
@@ -153,7 +156,9 @@ def build_nexus_task_execution_registry(
 
     With ``artifact_store`` the D8 retention sweep is registered on the same registry and the
     composed services (sweeper, governed read port) are handed to ``on_artifact_services``.
-    With ``artifact_sweep_tenant_ids`` the registered sweep refuses every other tenant.
+    With ``artifact_sweep_tenant_ids`` the registered sweep, also the one handed to
+    ``on_artifact_services``, refuses every other tenant; an empty list refuses every tenant.
+    In production mode a composition with ``artifact_store`` must name the list.
 
     A host execution composed here from the registry is bound to ``host_tenant_id``; an injected
     ``host_execution`` carries the binding of the host that composed it.
@@ -220,8 +225,11 @@ def build_nexus_task_execution_registry(
             governance=artifact_governance,
             audit=artifact_audit,
         )
-        if artifact_sweep_tenant_ids:
-            _restrict_retention_sweep(worker_registry, services.sweep_handler, frozenset(artifact_sweep_tenant_ids))
+        if artifact_sweep_tenant_ids is not None:
+            restricted = _restrict_retention_sweep(
+                worker_registry, services.sweep_handler, frozenset(artifact_sweep_tenant_ids)
+            )
+            services = replace(services, sweep_handler=restricted)
         if on_artifact_services is not None:
             on_artifact_services(services)
     require_worker_retention_composition(
@@ -230,6 +238,11 @@ def build_nexus_task_execution_registry(
         artifact_store=artifact_store,
         audit=artifact_audit,
     )
+    if production_mode and artifact_store is not None and artifact_sweep_tenant_ids is None:
+        raise ValueError(
+            "build_nexus_task_execution_registry requires artifact_sweep_tenant_ids in production mode: "
+            "without it the retention sweep would accept every tenant (an empty list accepts none)",
+        )
     return worker_registry
 
 
