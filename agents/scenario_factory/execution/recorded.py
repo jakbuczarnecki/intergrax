@@ -35,7 +35,7 @@ from agents.scenario_factory.persistence import SfxArtifactStore, SfxScope, sfx_
 from agents.scenario_factory.persistence.scope import SANDBOX_RUN_KIND
 
 from .errors import RunRecordRefused
-from .models import SandboxRunResult
+from .models import RunIsolation, SandboxRunResult
 
 
 def run_artifact_id(scenario_id: str, run_id: str) -> str:
@@ -85,13 +85,17 @@ class SandboxRunRecord(SfxArtifactRecord):
     measurements: RunMeasurements
     #: Work time of each case that started work; absent in records made before it was kept.
     case_latencies: Annotated[ArrayOf[CaseLatency], sorted_set("case_id")] = ()
+    #: The platform sandbox of the run; absent for a scaffold, which runs in a host child process.
+    isolation: RunIsolation | None = None
 
     # No return annotation: it would replace the published JSON schema of the model.
     @model_serializer(mode="wrap")
-    def _omit_no_latencies(self, handler: SerializerFunctionWrapHandler):
+    def _omit_empty(self, handler: SerializerFunctionWrapHandler):
         data = handler(self)
         if not self.case_latencies:
             data.pop("case_latencies", None)
+        if self.isolation is None:
+            data.pop("isolation", None)
         return data
 
     @model_validator(mode="after")
@@ -183,6 +187,7 @@ class SandboxRunRecorder:
         work_item_id: str,
         case_latencies_ms: Mapping[str, int] | None = None,
         usage: RunUsage = RunUsage(),
+        isolation: RunIsolation | None = None,
     ) -> SandboxRunRecord:
         """``case_latencies_ms`` holds the work time of each case that started work; empty is not measured."""
         latencies = dict(case_latencies_ms or {})
@@ -202,6 +207,7 @@ class SandboxRunRecorder:
             measurement_sha=start.measurement_sha,
             measurements=measure_run(latencies, usage),
             case_latencies=tuple(CaseLatency(case_id=key, latency_ms=value) for key, value in latencies.items()),
+            isolation=isolation,
         )
         # Version 1 only: a second record of the run is a conflict, never an overwrite.
         self._records.append_envelope(scope, record)

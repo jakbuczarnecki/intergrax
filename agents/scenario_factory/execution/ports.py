@@ -23,6 +23,8 @@ from agents.scenario_factory.contracts import (
 )
 from agents.scenario_factory.persistence import SfxScope
 
+from .models import RunIsolation
+
 
 class BlueprintApprovalCheck(Protocol):
     """Satisfied by ``blueprint.ScenarioApprovalService``; raises ``ValueError`` when invalid."""
@@ -146,3 +148,12 @@ class PreparingSandboxRuntime(SandboxRuntime, Protocol):
     """
 
     def prepare(self, *, message: str, user_id: str, task_id: TaskId) -> AbstractAsyncContextManager[PreparedCase]: ...
+
+
+@runtime_checkable
+class IsolatedSandboxRuntime(SandboxRuntime, Protocol):
+    """A runtime whose package code runs only inside an attested platform sandbox."""
+
+    async def require_isolation(self) -> RunIsolation:
+        """Attest the isolation before a run starts; ``IsolationRefused`` otherwise, nothing uploaded."""
+        ...

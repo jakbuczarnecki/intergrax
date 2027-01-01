@@ -84,6 +84,13 @@ class CaseObservation(SfxContractModel):
         return None if self.output_json is None else parse_json_strict(self.output_json)
 
 
+class RunIsolation(SfxContractModel):
+    """The platform sandbox a run ran in, as its opened session attested it."""
+
+    provider_id: Identifier
+    isolation_tier: Literal["container", "cloud"]
+
+
 class SandboxRunResult(SfxRecord):
     """Code-level outcome of running one approved package against one test plan at L2."""
 

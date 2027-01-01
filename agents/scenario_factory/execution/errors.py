@@ -43,6 +43,10 @@ class SandboxProfileRefused(ExecutionRefused):
     """The run would leave the L2 sandbox (authority, environment, egress or budget)."""
 
 
+class IsolationRefused(ExecutionRefused):
+    """No attested platform sandbox isolates a package that is no deterministic scaffold."""
+
+
 class SafetyGateRefused(ExecutionRefused):
     """The safety gates gave no passing verdict for this exact package tree."""
 

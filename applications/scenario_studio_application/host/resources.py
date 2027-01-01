@@ -77,7 +77,8 @@ from scenario_studio_application.host.composition import (
     SandboxResources,
     StudioResources,
 )
-from scenario_studio_application.host.sandbox import SandboxEvidence, ScaffoldSandboxRuntime
+from scenario_studio_application.host.platform_sandbox import profile_sandbox_host, select_sandbox_runtime
+from scenario_studio_application.host.sandbox import SandboxEvidence
 from scenario_studio_application.host.settings import ScenarioStudioApplicationSettings
 
 COLLABORATIVE_WORK_DB = "collaborative_work.sqlite"
@@ -167,18 +168,22 @@ def build_host_resources(
         session_manager=lambda: SessionManager(SQLiteSessionStorage(str(data / "sessions.sqlite"))),
         jobs=jobs,
         run_events=RuntimeEventPersistenceEvidenceAdapter(runtime_events),
-        sandbox=_sandbox_resources(runtime_events, data),
+        sandbox=_sandbox_resources(runtime_events, data, profile),
         capability_catalog=FederatedCapabilityCatalog((ToolBundleCatalogSource(), SkillBundleCatalogSource())),
         decisions=_approval_decisions(data),
     )
     return HostResources(resources, tuple(unbound), repositories.close)
 
 
-def _sandbox_resources(events: SQLiteRuntimeEventStore, data: Path) -> SandboxResources:
-    """Scaffold packages run in a child process; composed only with a measurement source."""
+def _sandbox_resources(events: SQLiteRuntimeEventStore, data: Path, profile: IntegrationProfile) -> SandboxResources:
+    """Scaffold packages run in a child process, every other one in an attested platform sandbox.
+
+    Composed only with a measurement source.
+    """
     evidence = SandboxEvidence(events=events, replay_db=data / "replay.sqlite")
+    host = profile_sandbox_host(profile)
     return SandboxResources(
-        runtimes=lambda tenant_id, delivered: ScaffoldSandboxRuntime(tenant_id, delivered, evidence),
+        runtimes=lambda tenant_id, delivered: select_sandbox_runtime(tenant_id, delivered, evidence, host),
         requests=_HostRequests(),
         replay=evidence.replay,
         metrics=ExecutionMetricsEngine(),
