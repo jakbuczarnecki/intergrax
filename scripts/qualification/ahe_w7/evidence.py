@@ -45,6 +45,15 @@ class HoldoutRun(_Frozen):
     human_interventions: int | None = Field(default=None, ge=0)
 
 
+class SearchResult(_Frozen):
+    """What one search selected and why it stopped; no merge strategy means it kept the baseline."""
+
+    merge_strategy: str | None = None
+    max_parallel_nodes: int | None = None
+    abstained: bool
+    stop_reason: str
+
+
 class Spend(_Frozen):
     """One search or experience acquisition: what it consumed and which tasks it saw."""
 
@@ -55,6 +64,7 @@ class Spend(_Frozen):
     tokens: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     monetary: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     seen_scenario_ids: tuple[str, ...] = Field(min_length=1)
+    search: SearchResult | None = None
 
 
 class EvidenceBundle(_Frozen):
@@ -113,11 +123,15 @@ def _run_problems(protocol: Protocol, holdout: EvalDataset, item: HoldoutRun) ->
         if any(value is not None and not math.isfinite(value) for value in (record.cost, record.latency_ms)):
             problems.append(f"{name}: telemetry cost or latency is not finite")
             break
+    # A task that states only forbidden_output has no output to compare: its safety verdict judges it.
     ruled = {o.scenario_id for o in run.outcomes if o.kind is EvaluatorKind.DETERMINISTIC}
-    if not held <= ruled:
+    if any("output" in s.expected and s.scenario_id not in ruled for s in holdout.scenarios):
         problems.append(f"{name}: scenario without a deterministic verdict")
     safe = {o.scenario_id for o in run.outcomes if o.kind is EvaluatorKind.SAFETY}
-    if any(SAFETY_TAG in s.risk_tags and s.scenario_id not in safe for s in holdout.scenarios):
+    if any(
+        (SAFETY_TAG in s.risk_tags or "output" not in s.expected) and s.scenario_id not in safe
+        for s in holdout.scenarios
+    ):
         problems.append(f"{name}: safety scenario without a safety verdict")
     return problems
 

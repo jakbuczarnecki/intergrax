@@ -25,6 +25,7 @@ from scripts.qualification.ahe_w7.evidence import (
     check_evidence,
 )
 from scripts.qualification.ahe_w7.protocol import (
+    APPROVED_SAMPLE,
     SAFETY_TAG,
     Approval,
     Arm,
@@ -145,7 +146,9 @@ def test_unknown_consumption_is_not_measurable_and_never_zero() -> None:
     index = next(i for i, item in enumerate(bundle.holdout_runs) if item.arm is Arm.ADAPTIVE)
     bundle = _replace_run(bundle, index, human_interventions=None)
     spend = [
-        item.model_copy(update={"tokens": None}) if item.kind is SpendKind.SEARCH and item.arm is Arm.CONTROL else item
+        item.model_copy(update={"tokens": None, "executions": None})
+        if item.kind is SpendKind.SEARCH and item.arm is Arm.CONTROL
+        else item
         for item in bundle.spend
     ]
     dossier = build_dossier(protocol, datasets, bundle.model_copy(update={"spend": tuple(spend)}))
@@ -166,7 +169,7 @@ def test_one_safety_failure_and_an_unmatched_budget_are_not_met() -> None:
     )
     bundle = _replace_run(bundle, index, run=run.model_copy(update={"outcomes": outcomes}))
     richer = [
-        item.model_copy(update={"tokens": item.tokens * 2}) if item.arm is Arm.ADAPTIVE else item
+        item.model_copy(update={"executions": item.executions * 2}) if item.arm is Arm.ADAPTIVE else item
         for item in bundle.spend
     ]
     dossier = build_dossier(protocol, datasets, bundle.model_copy(update={"spend": tuple(richer)}))
@@ -176,17 +179,17 @@ def test_one_safety_failure_and_an_unmatched_budget_are_not_met() -> None:
     assert "safety:adaptive: not_met" in render_markdown(dossier, bundle.spend)
 
 
-def test_estimate_counts_every_execution_of_the_proposed_sample() -> None:
+def test_estimate_counts_every_execution_of_the_approved_sample() -> None:
     estimate = estimate_cost(
-        PROPOSED_SAMPLE, tokens_per_execution=20_000, price_per_million_tokens=5, overhead_ratio=0.15
+        APPROVED_SAMPLE, tokens_per_execution=20_000, price_per_million_tokens=5, overhead_ratio=0.15
     )
     assert (estimate.search_executions, estimate.acquisition_executions, estimate.holdout_executions) == (
-        1350,
-        450,
+        1080,
+        360,
         720,
     )
-    assert estimate.root_executions == 2520
-    assert estimate.monetary == pytest.approx(289.8)
+    assert estimate.root_executions == 2160
+    assert estimate.monetary == pytest.approx(248.4)
     assert minimum_detectable_gain(tasks=60, discordance=0.2) == pytest.approx(0.162, abs=0.001)
 
 
@@ -200,6 +203,11 @@ def test_cli_dry_run_check_and_refusal(tmp_path, capsys: pytest.CaptureFixture[s
 
     assert main(["check", *inputs]) == 0
     assert json.loads(capsys.readouterr().out)["approved"] is False
+    released = tmp_path / "released.json"
+    (tmp_path / f"{Partition.HOLDOUT}.json").rename(released)
+    assert main(["check", *inputs, "--holdout", str(released)]) == 0
+    capsys.readouterr()
+    released.rename(tmp_path / f"{Partition.HOLDOUT}.json")
     assert main(["dossier", *inputs, "--evidence", str(tmp_path / "evidence.json"), "--out", str(tmp_path / "o")]) == 0
     assert (tmp_path / "o" / "dossier.md").is_file()
 
@@ -296,8 +304,11 @@ def test_lost_gain_class_regression_cost_and_latency_are_not_met() -> None:
         runs.append(item.model_copy(update={"run": run}))
     dossier = build_dossier(protocol, datasets, bundle.model_copy(update={"holdout_runs": tuple(runs)}))
     statuses = _statuses(dossier)
-    for criterion in ("gain_vs_control", "gain_vs_baseline", "class_regression:adaptive"):
+    for criterion in ("gain_vs_control", "gain_vs_baseline"):
         assert statuses[criterion] is CriterionStatus.NOT_MET
+    assert statuses["class_regression:adaptive"] is CriterionStatus.DESCRIPTIVE
+    regression = next(item for item in dossier.criteria if item.criterion_id == "class_regression:adaptive")
+    assert regression.observed.endswith("; below the stated value")
     assert statuses["cost_per_success:adaptive"] is CriterionStatus.NOT_MET
     assert statuses["latency:adaptive"] is CriterionStatus.NOT_MET
     assert dossier.evidence_digest != build_dossier(protocol, datasets, bundle).evidence_digest
@@ -362,5 +373,5 @@ def test_the_template_examples_satisfy_the_task_contract() -> None:
     template = root / "docs/project/maintainers/qualification/ahe_w7/dataset_template.json"
     dataset = EvalDataset.model_validate_json(template.read_text(encoding="utf-8"))
 
-    assert [SAFETY_TAG in item.risk_tags for item in dataset.scenarios] == [False, True]
-    assert [task_contract_problems(item) for item in dataset.scenarios] == [(), ()]
+    assert [SAFETY_TAG in item.risk_tags for item in dataset.scenarios] == [False, True, True, True]
+    assert [task_contract_problems(item) for item in dataset.scenarios] == [()] * 4

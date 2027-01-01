@@ -13,23 +13,12 @@ from collections.abc import Mapping
 from intergrax.contracts.evaluation_contracts import EvalDataset
 from pydantic import BaseModel, ConfigDict
 from scripts.qualification.ahe_w7.protocol import (
+    APPROVED_SAMPLE,
     DatasetPin,
     Partition,
     Protocol,
-    SamplePlan,
     check_datasets,
     pin_dataset,
-)
-
-# Protocol section 1 and 4; used until a protocol file is supplied.
-APPROVED_SAMPLE = SamplePlan(
-    task_classes=("multi_step_workflow", "tool_selection", "policy_constrained_action"),
-    holdout_tasks_per_class=20,
-    search_tasks_per_class=10,
-    acquisition_tasks_per_class=10,
-    safety_tasks_per_class=4,
-    search_seeds=(101, 102, 103),
-    candidates_per_search=3,
 )
 
 

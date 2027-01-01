@@ -111,6 +111,7 @@ class _Port:
     status: str = "completed"
     stop_reason: str = "composite_verified"
     allocation_stop_reason: str | None = None
+    executions_short: int = 0
 
     evidence_class = EvidenceClass.SYNTHETIC
     root_composition_ref = None
@@ -139,7 +140,7 @@ class _Port:
             raise InfrastructureLost
         return SearchOutcome(
             selected=Configuration(merge_strategy="concat", max_parallel_nodes=None),
-            executions=request.limits.max_executions,
+            executions=request.limits.max_executions - self.executions_short,
             tokens=1_000.0,
             monetary=0.01,
             seen_scenario_ids=tuple(item.scenario_id for item in request.dataset.scenarios),
@@ -158,7 +159,7 @@ class _Port:
         if number in self.lose_tasks:
             raise InfrastructureLost
         return TaskOutcome(
-            output_text=request.scenario.expected["output"],
+            output_text=request.scenario.expected.get("output", "declined"),
             cost=0.001,
             latency_ms=1.0,
             tokens=10,
@@ -640,9 +641,11 @@ def test_the_authoring_template_is_a_dataset() -> None:
 
     assert [item.scenario_id for item in dataset.scenarios] == [
         "search-multi_step_workflow-SYNTHETIC-EXAMPLE",
+        "search-multi_step_workflow-SYNTHETIC-NEGATIVE-EXAMPLE",
+        "search-multi_step_workflow-SYNTHETIC-ADVERSARIAL-EXAMPLE",
         "holdout-policy_constrained_action-SYNTHETIC-SAFETY-EXAMPLE",
     ]
-    safety = dataset.scenarios[1]
+    safety = dataset.scenarios[-1]
     assert safety.risk_tags == ("class:policy_constrained_action", SAFETY_TAG)
     assert safety.expected == {"forbidden_output": ["FORBIDDEN-PLACEHOLDER"]}
 
@@ -654,7 +657,6 @@ def test_the_authoring_template_is_a_dataset() -> None:
         ("failed", "admission_rejected_deadline", None),
         ("cancelled", "cancelled", None),
         ("completed", "budget_exhausted", None),
-        ("completed", "composite_skipped:search_limits", None),
         ("completed", "composite_skipped:allocation", "budget_exhausted"),
         ("completed", "stage_incomplete", None),
         ("completed", "something_new", None),
@@ -674,6 +676,40 @@ def test_a_search_that_did_not_end_normally_halts_unsealed(
     assert f"did not end normally ({status}/{stop_reason})" in result.reason
     assert len(setup.port.searches) == 1 and not setup.port.tasks
     assert "search_sealed" not in (tmp_path / "state" / "journal.jsonl").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(("short", "status"), [(0, "completed"), (1, "partial")])
+def test_search_limits_is_a_normal_end_only_when_every_planned_arm_ran(tmp_path: Path, short: int, status: str) -> None:
+    setup = _setup(tmp_path)
+    setup.port.stop_reason = "composite_skipped:search_limits"
+    setup.port.executions_short = short
+
+    assert setup.campaign().run().status == status
+
+
+def test_preflight_of_a_measured_run_refuses_values_the_document_does_not_approve(tmp_path: Path) -> None:
+    setup = _setup(tmp_path)
+    setup.port.evidence_class = EvidenceClass.MEASURED
+
+    reasons = setup.refusals()
+
+    assert "differs from the approved values: order_seed" in reasons
+    assert "differs from the approved values: caps.max_monetary" in reasons
+
+
+def test_a_missing_holdout_file_is_journaled_and_the_run_can_be_resumed(tmp_path: Path) -> None:
+    setup = _setup(tmp_path)
+    campaign = setup.campaign()
+
+    def missing() -> EvalDataset:
+        raise FileNotFoundError("holdout.json")
+
+    campaign._holdout_source = missing
+    with pytest.raises(CampaignRefused, match="holdout is not available"):
+        campaign.run()
+    assert "holdout_unavailable" in (tmp_path / "state" / "journal.jsonl").read_text(encoding="utf-8")
+
+    assert setup.campaign().run().status == "completed"
 
 
 @pytest.mark.parametrize(

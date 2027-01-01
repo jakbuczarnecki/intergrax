@@ -225,8 +225,11 @@ class ProductionCampaignPort:
             )
         if wiring.experience is not None:
             raise ValueError("only the experience arm reads experience")
+        # Both strategies propose as many candidates as the control arm evaluates.
         strategy = (
-            BlindUniformW2Strategy(seed=request.seed) if request.arm is Arm.CONTROL else RuleBasedW2VariantStrategy()
+            BlindUniformW2Strategy(seed=request.seed)
+            if request.arm is Arm.CONTROL
+            else RuleBasedW2VariantStrategy(max_proposals=request.candidates)
         )
         return W2DesignSearchController(
             settings=wiring.settings,
@@ -264,7 +267,13 @@ class ProductionCampaignPort:
                 and wiring.clock() < request.limits.deadline_at
                 and (
                     (result.status == "failed" and stop_reason in _FAULT_STOP_REASONS)
-                    or ended_normally(result.status, stop_reason, result.allocation_stop_reason)
+                    or ended_normally(
+                        result.status,
+                        stop_reason,
+                        result.allocation_stop_reason,
+                        every_arm_ran=result.resource_accounting.root_executions_consumed
+                        == request.limits.max_executions,
+                    )
                 )
             ):
                 cause = f"{faults} provider call(s) failed" if faults else "the sandbox failed"

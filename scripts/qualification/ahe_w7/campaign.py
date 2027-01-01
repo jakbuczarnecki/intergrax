@@ -39,12 +39,14 @@ from intergrax.runtime.execution.budget.aggregate_accounting import (
 from intergrax.runtime.execution.budget.owner_accounting_factory import build_owner_accounting
 from intergrax.runtime.execution.budget.price_table import PriceTableError, load_price_table
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
+from scripts.qualification.ahe_w7.approved import approved_value_problems
 from scripts.qualification.ahe_w7.campaign_journal import CampaignJournal
 from scripts.qualification.ahe_w7.dossier import _BOOTSTRAP_SEED
 from scripts.qualification.ahe_w7.evidence import (
     EvidenceBundle,
     EvidenceClass,
     HoldoutRun,
+    SearchResult,
     Spend,
     SpendKind,
     check_evidence,
@@ -235,15 +237,23 @@ _NORMAL_STOP_REASONS = frozenset(
 # A refused composite names the static-gate rule or "evaluation"; a failed composite run does not end so.
 _NORMAL_STOP_PREFIX = "composite_rejected:"
 _RESOURCE_ALLOCATION_STOPS = frozenset({"budget_exhausted", "accounting_unreliable"})
+# With three single candidates no fourth slot is left for a composite; the search is whole.
+_NO_COMPOSITE_SLOT_STOP = "composite_skipped:search_limits"
 
 
-def ended_normally(status: str, stop_reason: str, allocation_stop_reason: str | None) -> bool:
-    """True only for a W2 search whose result may be sealed."""
-    return (
-        status == "completed"
-        and (stop_reason in _NORMAL_STOP_REASONS or stop_reason.startswith(_NORMAL_STOP_PREFIX))
-        and allocation_stop_reason not in _RESOURCE_ALLOCATION_STOPS
+def ended_normally(
+    status: str, stop_reason: str, allocation_stop_reason: str | None, *, every_arm_ran: bool = False
+) -> bool:
+    """True only for a W2 search whose result may be sealed.
+
+    ``every_arm_ran`` says the baseline and every planned candidate were executed on every task.
+    """
+    normal = (
+        stop_reason in _NORMAL_STOP_REASONS
+        or stop_reason.startswith(_NORMAL_STOP_PREFIX)
+        or (every_arm_ran and stop_reason == _NO_COMPOSITE_SLOT_STOP)
     )
+    return status == "completed" and normal and allocation_stop_reason not in _RESOURCE_ALLOCATION_STOPS
 
 
 class CampaignPort(Protocol):
@@ -360,6 +370,8 @@ def preflight(
         reasons.append("model settings do not match the protocol")
     if protocol.caps is None:
         reasons.append("caps are not set")
+    if port.evidence_class is EvidenceClass.MEASURED:
+        reasons.extend(approved_value_problems(protocol, order_seed=manifest.order_seed))
     reasons.extend(
         problem for problem in check_datasets(protocol, datasets) if not problem.startswith(f"{Partition.HOLDOUT}:")
     )
@@ -384,6 +396,16 @@ def preflight(
         reasons.append("no safety evaluator is supplied")
     reasons.extend(port.refusals())
     return tuple(reasons)
+
+
+def _search_result(outcome: SearchOutcome) -> SearchResult:
+    selected = outcome.selected
+    return SearchResult(
+        merge_strategy=None if selected is None else selected.merge_strategy,
+        max_parallel_nodes=None if selected is None else selected.max_parallel_nodes,
+        abstained=selected is None,
+        stop_reason=outcome.stop_reason,
+    )
 
 
 def _price_reasons(protocol: W7Protocol, manifest: CampaignManifest, root: Path) -> list[str]:
@@ -663,7 +685,12 @@ class Campaign:
                 self._journal.append("lost", key, _lost_payload(lost))
                 continue
             self._settle(slots, outcome.tokens, outcome.monetary, self._monotonic() - began)
-            if not ended_normally(outcome.status, outcome.stop_reason, outcome.allocation_stop_reason):
+            if not ended_normally(
+                outcome.status,
+                outcome.stop_reason,
+                outcome.allocation_stop_reason,
+                every_arm_ran=outcome.executions == planned,
+            ):
                 reason = f"{key} did not end normally ({outcome.status}/{outcome.stop_reason}); nothing sealed"
                 raise _Halt(reason, outcome.calls)
             self._journal.append(
@@ -696,7 +723,14 @@ class Campaign:
         return workspace
 
     def _open_holdout(self) -> EvalDataset:
-        holdout = self._holdout_source()
+        try:
+            holdout = self._holdout_source()
+        except OSError as exc:
+            # Not a halt: the sealed searches stay and the run resumes once the file is released.
+            number = len(self._journal.records("holdout_unavailable")) + 1
+            cause = type(exc).__name__
+            self._journal.append("holdout_unavailable", f"attempt-{number}", {"reason": cause})
+            raise CampaignRefused((f"the holdout is not available ({cause}); the run can be resumed",)) from exc
         problems = check_datasets(self._protocol, {**self._datasets, Partition.HOLDOUT: holdout})
         if problems or holdout.content_digest != self._manifest.holdout_content_digest:
             raise CampaignRefused(problems or ("the holdout does not match its published digest",))
@@ -849,6 +883,7 @@ class Campaign:
             tokens=outcome.tokens if known else None,
             monetary=outcome.monetary if known else None,
             seen_scenario_ids=outcome.seen_scenario_ids,
+            search=None if kind is SpendKind.ACQUISITION else _search_result(outcome),
         )
 
     def _partial(self, reason: str, calls: CallEvidence | None = None) -> CampaignResult:

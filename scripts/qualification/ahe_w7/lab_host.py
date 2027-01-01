@@ -18,7 +18,7 @@ import time
 from collections.abc import Callable, Mapping
 from contextvars import ContextVar
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -65,13 +65,16 @@ from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter 
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AdasOperationalEnvelope,
     BaselineConfigurationRef,
+    W2AgentCandidateDraft,
     W2AgentDesignObjective,
     W2AggregateResourceLimits,
 )
-from intergrax.runtime.adaptive.agent_design_search.hooks import AgentDesignHookDispatcher
+from intergrax.runtime.adaptive.agent_design_search.experience_strategy import propose_w2_with_experience
+from intergrax.runtime.adaptive.agent_design_search.hooks import AgentDesignContext, AgentDesignHookDispatcher
 from intergrax.runtime.adaptive.agent_design_search.lab_experience_composition import (
     LabExperienceComposition,
     LabPublicationConsent,
+    LabW2ExperienceStrategy,
     build_lab_experience_service,
     compose_lab_experience,
 )
@@ -90,6 +93,7 @@ from intergrax.runtime.adaptive.agent_design_search.stage_records import (
     SQLiteAdasStageRecordStore,
 )
 from intergrax.runtime.adaptive.agent_design_search.static_gate import AgentStaticGate, w2_configuration_digest
+from intergrax.runtime.adaptive.agent_design_search.strategies import RuleBasedW2VariantStrategy
 from intergrax.runtime.adaptive.agent_design_search.w2_settings import W2SearchIdentity, W2SearchSettings
 from intergrax.runtime.adaptive.agent_design_search.w2_store import SQLiteW2Store
 from intergrax.runtime.adaptive.contracts import ProfileArtifactType, ProfileVersionDraft, ProfileVersionStatus
@@ -152,6 +156,7 @@ TASK_CLASS = "ahe-w7"
 ARM_TASK_INPUT = "ahe-w7-scenarios"
 BASELINE_MERGE = MergeStrategy.CONCAT
 # The contract has one cost/latency ratio, so the search tolerates the tighter of protocol T5 and T6.
+EXPERIENCE_MAX_AGE = timedelta(days=30)
 SEARCH_COST_LATENCY_REGRESSION_RATIO = round(
     min(W7Thresholds().max_cost_per_success_ratio, W7Thresholds().max_latency_ratio) - 1.0, 6
 )
@@ -198,6 +203,50 @@ class LabSafetyEvaluator:
         )
 
 
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+class _SizedExperienceStrategy(LabW2ExperienceStrategy):
+    """The composed experience strategy, proposing as many candidates as the other arms evaluate."""
+
+    def __init__(self, composed: LabW2ExperienceStrategy, *, identity: RequestIdentity, max_proposals: int) -> None:
+        super().__init__(
+            memory=composed.memory,
+            identity=identity,
+            max_age=EXPERIENCE_MAX_AGE,
+            clock=_utc_now,
+            usage=composed.usage,
+        )
+        self._max_proposals = max_proposals
+
+    def without_experience(self) -> RuleBasedW2VariantStrategy:
+        return RuleBasedW2VariantStrategy(max_proposals=self._max_proposals)
+
+    def propose(
+        self,
+        *,
+        objective: W2AgentDesignObjective,
+        search_run_id: str,
+        baseline_merge_strategy: MergeStrategy,
+        baseline_max_parallel_nodes: int | None,
+        context: AgentDesignContext,
+    ) -> tuple[W2AgentCandidateDraft, ...]:
+        return propose_w2_with_experience(
+            memory=self.memory,
+            identity=self._identity,
+            objective=objective,
+            search_run_id=search_run_id,
+            baseline_merge_strategy=baseline_merge_strategy,
+            baseline_max_parallel_nodes=baseline_max_parallel_nodes,
+            reference_time=self._clock(),
+            max_age=self._max_age,
+            context=context,
+            base=self.without_experience(),
+            usage=self.usage,
+        )
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class LabHostSettings:
     """What the host is pinned to; all of it comes from the protocol and the manifest."""
@@ -210,6 +259,7 @@ class LabHostSettings:
     price_table_digest: str
     consent_registry: ExperienceConsentRegistryPort | None = None
     consent_ref: str | None = None
+    min_golden_pass_rate: float = W7Thresholds().search_min_golden_pass_rate
 
 
 @dataclass(frozen=True, slots=True)
@@ -588,7 +638,10 @@ class LabW7Host:
                 prompt=prompt,
                 code_sha=settings.code_sha,
                 seed=request.seed,
-                thresholds=EvalThresholds(cost_latency_regression_ratio=SEARCH_COST_LATENCY_REGRESSION_RATIO),
+                thresholds=EvalThresholds(
+                    min_deterministic_pass_rate=self._settings.min_golden_pass_rate,
+                    cost_latency_regression_ratio=SEARCH_COST_LATENCY_REGRESSION_RATIO,
+                ),
             ),
             ledger=InMemoryExecutionBudgetLedger(root_limits=RunBudget(max_total_tokens=request.limits.max_tokens)),
             accounting=accounting,
@@ -654,7 +707,7 @@ class LabW7Host:
         port.grant(scope, USER_ID, ExperiencePermission.READ)
         port.grant(scope, FEEDBACK_CALLER_ID, ExperiencePermission.READ)
         port.grant(scope, FEEDBACK_CALLER_ID, ExperiencePermission.ADMINISTER)
-        return compose_lab_experience(
+        composition = compose_lab_experience(
             port=port,
             archive=archive,
             identity=RequestIdentity(tenant_id=request.tenant_id, user_id=USER_ID),
@@ -664,7 +717,15 @@ class LabW7Host:
                 consent_ref=reference, tenant_id=request.tenant_id, workspace_id=WORKSPACE_ID
             ),
             consent_registry=registry,
+            max_age=EXPERIENCE_MAX_AGE,
+            clock=_utc_now,
         )
+        strategy = _SizedExperienceStrategy(
+            composition.w2_strategy,
+            identity=RequestIdentity(tenant_id=request.tenant_id, user_id=USER_ID),
+            max_proposals=request.candidates,
+        )
+        return replace(composition, w2_strategy=strategy)
 
     def run_task(self, request: TaskRequest, execution: AdasProductionExecution) -> TaskOutcome:
         """One holdout task as one root execution through the port the searches used."""
@@ -851,6 +912,7 @@ def compose_lab_host(
             model=model,
             price_table=root / manifest.price_table,
             price_table_digest=manifest.price_table_digest,
+            min_golden_pass_rate=protocol.thresholds.search_min_golden_pass_rate,
         ),
         consent_db=consent_db,
         consent_ref=consent_ref,

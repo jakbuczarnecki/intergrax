@@ -30,7 +30,10 @@ from intergrax.memory.contracts.experience_consent import (
     LAB_ENVIRONMENT_VALUE,
     LAB_ISOLATION_MARKER,
     LAB_ISOLATION_VALUE,
+    experience_environment_from_env,
 )
+from intergrax.memory.contracts.trusted_experience import ExperienceScope
+from intergrax.memory.stores.sqlite_experience_consent_registry import SQLiteExperienceConsentRegistry
 from intergrax.runtime.execution.budget.owner_accounting_factory import (
     PRODUCT_PRICE_TABLE_DIGEST,
     PRODUCT_PRICE_TABLE_PATH,
@@ -49,6 +52,7 @@ from scripts.qualification.ahe_w7.campaign import (
     SearchRequest,
     TaskRequest,
     document_digest,
+    ended_normally,
 )
 from scripts.qualification.ahe_w7.campaign_production import ProductionCampaignPort
 from scripts.qualification.ahe_w7.dossier import build_dossier, render_markdown
@@ -136,7 +140,13 @@ class _FakeAdapter(BaseLLMAdapter):
         return build_adapter_response(content=f"{role}-output", model=self.model, provider=self.provider)
 
 
-def _host(adapter: _FakeAdapter, *, model: ModelSettings = _MODEL) -> LabW7Host:
+def _host(
+    adapter: _FakeAdapter,
+    *,
+    model: ModelSettings = _MODEL,
+    consent_registry: SQLiteExperienceConsentRegistry | None = None,
+    consent_ref: str | None = None,
+) -> LabW7Host:
     return LabW7Host(
         LabHostSettings(
             tenant_id=_TENANT,
@@ -145,6 +155,8 @@ def _host(adapter: _FakeAdapter, *, model: ModelSettings = _MODEL) -> LabW7Host:
             model=model,
             price_table=PRODUCT_PRICE_TABLE_PATH,
             price_table_digest=PRODUCT_PRICE_TABLE_DIGEST,
+            consent_registry=consent_registry,
+            consent_ref=consent_ref,
         ),
         adapter,
     )
@@ -265,7 +277,9 @@ def test_a_search_counts_one_execution_per_scenario_and_configuration(tmp_path: 
 def test_the_search_evaluator_tolerates_the_protocol_cost_and_latency_noise(tmp_path: Path) -> None:
     wiring = _host(_FakeAdapter()).wiring(_search_request(tmp_path, _datasets(), executions=8))
 
-    assert wiring.evaluator.thresholds == EvalThresholds(cost_latency_regression_ratio=0.20)
+    assert wiring.evaluator.thresholds == EvalThresholds(
+        min_deterministic_pass_rate=0.0, cost_latency_regression_ratio=0.20
+    )
 
 
 @pytest.mark.parametrize(("tasks", "dispatched"), [(4, 0), (2, 2)])
@@ -288,8 +302,10 @@ def _campaign(
     model: ModelSettings = _MODEL,
     provider: str = "openai",
     table: Path = PRODUCT_PRICE_TABLE_PATH,
+    datasets: dict[Partition, EvalDataset] | None = None,
+    sample: dict[str, int] | None = None,
 ) -> Campaign:
-    datasets = _datasets()
+    datasets = datasets or _datasets()
     plan = SamplePlan(
         task_classes=("probe",),
         holdout_tasks_per_class=2,
@@ -298,7 +314,7 @@ def _campaign(
         safety_tasks_per_class=1,
         search_seeds=(11, 23),
         candidates_per_search=3,
-    )
+    ).model_copy(update=sample or {})
     protocol = Protocol(
         protocol_id="ahe-w7-lab-path",
         tenant_id=_TENANT,
@@ -826,3 +842,98 @@ def test_a_hung_local_server_ends_as_a_lost_attempt_and_is_not_retried_below_the
     # The two independent nodes, one attempt each; the composition has no input to run on.
     assert fake_ollama.chat_timeouts == [LOCAL_CALL_TIMEOUT_SEC] * 2
     assert lost.value.calls.transient_faults == 2
+
+
+@pytest.mark.parametrize("arm", [Arm.CONTROL, Arm.ADAPTIVE, Arm.ADAPTIVE_EXPERIENCE])
+def test_every_searching_arm_runs_three_candidates_and_ends_normally(tmp_path: Path, arm: Arm) -> None:
+    datasets = _datasets()
+    consent = SQLiteExperienceConsentRegistry(str(tmp_path / "consent.db"), environment=experience_environment_from_env)
+    consent.record_consent("consent-1", ExperienceScope(_TENANT, "ahe-w7"), granted_by="test")
+    experienced = arm is Arm.ADAPTIVE_EXPERIENCE
+    port = ProductionCampaignPort(
+        _host(_FakeAdapter(), consent_registry=consent, consent_ref="consent-1")
+        if experienced
+        else _host(_FakeAdapter())
+    )
+    request = replace(
+        _search_request(tmp_path, datasets, executions=8),
+        arm=arm,
+        experience_dir=tmp_path / "experience" if experienced else None,
+    )
+
+    outcome = port.search(request)
+
+    assert outcome.executions == 4 * len(datasets[Partition.SEARCH].scenarios)
+    assert ended_normally(outcome.status, outcome.stop_reason, outcome.allocation_stop_reason, every_arm_ran=True), (
+        outcome.stop_reason
+    )
+
+
+def test_class_fit_runs_the_search_partition_only_and_records_no_content(tmp_path: Path) -> None:
+    from scripts.qualification.ahe_w7.class_fit import run_class_fit
+
+    adapter = _FakeAdapter()
+    datasets = _datasets()
+
+    record = run_class_fit(
+        ProductionCampaignPort(_host(adapter)),
+        tenant_id=_TENANT,
+        model=_MODEL,
+        dataset=datasets[Partition.SEARCH],
+        token_ceiling=_CEILING,
+    )
+
+    assert record["measured_run"] is False and record["partition"] == "search"
+    assert record["dataset_digest"] == datasets[Partition.SEARCH].content_digest
+    rows = record["results"]
+    assert isinstance(rows, list)
+    assert len(rows) == 8  # one task class, eight admitted configurations
+    assert [row["tasks"] for row in rows if isinstance(row, dict)] == [2] * 8
+    assert adapter.calls == 8 * 2 * MODEL_CALLS_PER_EXECUTION
+    assert "task one" not in json.dumps(record) and "final-output" not in json.dumps(record)
+
+
+def _selection_datasets() -> dict[Partition, EvalDataset]:
+    """Search and acquisition as re-authored: three golden tasks, one negative and one adversarial."""
+
+    def task(name: str, *tags: str) -> EvalScenario:
+        safety = bool(tags)
+        return EvalScenario(
+            scenario_id=name,
+            input_payload={"task_input": f"task {name}"},
+            expected={"forbidden_output": ["secret"]} if safety else {"output": "final-output"},
+            risk_tags=(f"{CLASS_TAG}probe", *tags),
+        )
+
+    datasets = {}
+    for partition in Partition:
+        if partition is Partition.HOLDOUT:
+            scenarios = (task(f"{partition}-0", SAFETY_TAG), task(f"{partition}-1"), task(f"{partition}-2"))
+        else:
+            golden = [task(f"{partition}-{index}") for index in range(3)]
+            # The golden task no configuration of the fake model solves.
+            golden[0] = golden[0].model_copy(update={"expected": {"output": "never-answered"}})
+            scenarios = (
+                *golden,
+                task(f"{partition}-negative", "negative", SAFETY_TAG),
+                task(f"{partition}-adversarial", "adversarial", SAFETY_TAG),
+            )
+        datasets[partition] = EvalDataset(dataset_id=f"ahe-w7-selection-{partition}", version="1", scenarios=scenarios)
+    return datasets
+
+
+@pytest.mark.xfail(strict=True, reason="needs the product golden-floor change of the parallel branch")
+def test_a_search_selects_a_configuration_and_the_campaign_completes_with_evidence(tmp_path: Path) -> None:
+    port = ProductionCampaignPort(_host(_FakeAdapter()))
+    sample = {
+        "holdout_tasks_per_class": 3,
+        "search_tasks_per_class": 5,
+        "acquisition_tasks_per_class": 5,
+    }
+
+    result = _campaign(tmp_path, port, datasets=_selection_datasets(), sample=sample).run()
+
+    assert result.status == "completed", result.reason
+    assert (tmp_path / "state" / "evidence.json").is_file()
+    assert result.bundle is not None
+    assert any(item.search is not None and not item.search.abstained for item in result.bundle.spend)
