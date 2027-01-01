@@ -53,6 +53,14 @@ DEPLOYMENT_RECORD_KIND = "deployment-record"
 INCIDENT_RECORD_KIND = "incident-record"
 #: A finding of a diagnostic run (SFP-S8-02); written only by its service, which recomputes it.
 DIAGNOSTIC_FINDING_KIND = "diagnostic-finding"
+#: What the customer scenario register is built from besides catalog, lifecycle and deployment (SFP-S16-01).
+SCENARIO_OWNER_KIND = "scenario-owner"
+INTEGRATION_USE_KIND = "integration-use"
+INTEGRATION_USE_APPROVAL_KIND = "integration-use-approval"
+#: Production monitoring (SFP-S11-04).
+INDICATOR_PLAN_KIND = "indicator-plan"
+PRODUCTION_EVALUATION_KIND = "production-evaluation"
+PRODUCTION_ALERT_KIND = "production-alert"
 RESERVED_KINDS = frozenset(
     {
         LIFECYCLE_KIND,
@@ -90,6 +98,12 @@ RESERVED_KINDS = frozenset(
         DEPLOYMENT_RECORD_KIND,
         INCIDENT_RECORD_KIND,
         DIAGNOSTIC_FINDING_KIND,
+        SCENARIO_OWNER_KIND,
+        INTEGRATION_USE_KIND,
+        INTEGRATION_USE_APPROVAL_KIND,
+        INDICATOR_PLAN_KIND,
+        PRODUCTION_EVALUATION_KIND,
+        PRODUCTION_ALERT_KIND,
     }
 )
 
