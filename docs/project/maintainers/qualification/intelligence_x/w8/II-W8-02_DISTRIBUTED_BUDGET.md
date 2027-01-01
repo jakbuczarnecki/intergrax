@@ -32,8 +32,20 @@ Not held:
 
 ## Host wiring
 
-IMPLEMENTED: `build_harness_host_runtime` passes the factory as `execution_budget_ledger_factory` to the orchestration spec; it is `None` while the setting is unset. Not wired: the worker root (`runtime/task/nexus_worker_execution.py`, call of `build_worker_host_task_execution_from_registry`).
+IMPLEMENTED: `build_harness_host_runtime` passes the factory as `execution_budget_ledger_factory` to the orchestration
+spec; it is `None` while the setting is unset. A worker composed from the registry
+(`build_worker_host_task_execution_from_registry`) selects the same file by the same setting; it wins over the
+worker `kv_store` ledger. An explicitly injected factory still wins. The queue worker of `queue_worker_wiring`
+runs the host's own execution and so already used the host ledger.
+
+Open:
+
+- `create_nexus_celery_worker_app` / `build_nexus_task_execution_registry` take no host `RunBudget` from their
+  callers (the celery app has no such parameter). A ledger the host already created keeps its stored limits;
+  a ledger first created in such a worker has none.
+- The worker process must be given the same environment setting and reach the same file.
 
 ## Tests
 
-`tests/unit/runtime/execution/budget/test_iis_w8_02_shared_ledger.py` (four spawned processes).
+`tests/unit/runtime/execution/budget/test_iis_w8_02_shared_ledger.py` (four spawned processes),
+`tests/unit/runtime/execution/budget/test_iis_w8_02_worker_ledger.py` (worker root selection).

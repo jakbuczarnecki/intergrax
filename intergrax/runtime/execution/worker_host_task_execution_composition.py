@@ -26,6 +26,9 @@ from intergrax.runtime.execution.budget.persistence import (
     RunBudgetPersistence,
     create_durable_run_budget_ledger_factory,
 )
+from intergrax.runtime.execution.budget.run_budget_ledger_selection import (
+    compose_configured_run_budget_ledger_factory,
+)
 from intergrax.runtime.execution.deadline_authority import ExecutionDeadlineAuthorityResolver
 from intergrax.runtime.execution.decision_finalization_composition import (
     require_strict_decision_finalization_persistence,
@@ -84,11 +87,19 @@ def build_worker_host_task_execution_from_registry(
 ) -> HostTaskExecutionPort:
     """Materialize governed worker host execution without exposing Nexus to runtime/task."""
     resolved_factory = execution_budget_ledger_factory
-    if resolved_factory is None and run_budget_persistence is not None:
-        resolved_factory = create_durable_run_budget_ledger_factory(
-            run_budget_persistence,
-            run_budget,
-        )
+    if resolved_factory is None:
+        # IIS-W8-02: the ledger file the interactive host charges wins over a worker-local store,
+        # so a run that moves here keeps its budget.
+        configured = compose_configured_run_budget_ledger_factory(run_budget)
+        if configured is not None:
+            resolved_factory = configured
+            if run_budget_persistence is not None:
+                run_budget_persistence = configured.persistence
+        elif run_budget_persistence is not None:
+            resolved_factory = create_durable_run_budget_ledger_factory(
+                run_budget_persistence,
+                run_budget,
+            )
     if run_budget_persistence is not None and deadline_authority_resolver is None:
         raise ValueError(
             "durable run_budget_persistence requires deadline_authority_resolver",
