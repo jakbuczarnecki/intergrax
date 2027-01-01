@@ -91,3 +91,5 @@ What the new root carries, each through its owner: the effective profile revisio
 IMPLEMENTED: a middleware hook `BLOCK` is recorded on the agent result as a denial, so local retry, role exchange and run retry do not repeat the blocked step.
 
 Open: a goal-bound, child or paused execution is not retried in place and the run ends with its failure. The goal binding, the parent edge and a pending continuation name the ExecutionId; `runtime/execution/authority/goal_binding.py` (`bind_root_goal_binding`, `root_goal_refusal`) offers no rebinding of a goal to a new attempt's root.
+
+Update 2027-01-01: Reconcile then effect for a not-started effect is asserted by `test_w2_crash_after_admission_before_backend` (suspended-operation re-entry). Open: no run path settles an uncertain effect and then performs the new one.

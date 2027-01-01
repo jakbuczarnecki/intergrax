@@ -44,3 +44,5 @@ Trace: `DECISION_EMITTED` holds the proposal; `PLAN_UPDATED` holds the decision 
 ## Feedback delivery
 
 IMPLEMENTED: `scope_agent_context` puts `replan_feedback` of an affected node into that agent's mandatory context block; other nodes do not receive it.
+
+Update 2027-01-01: Open defect: `NexusLoop` does not pass its interrupt handler to `UAEPExecutor` (`intergrax/runtime/nexus/nexus_loop.py`), so a hosted plan revision request is refused with `MODIFY_PLAN_NOT_SUPPORTED` although dynamic replan is enabled. No live test until it is fixed.

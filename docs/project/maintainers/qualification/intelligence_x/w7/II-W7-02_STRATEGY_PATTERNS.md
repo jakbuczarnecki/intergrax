@@ -68,3 +68,5 @@ Tests are written and were not run. Nothing here is verified or accepted.
 - Run `tests/unit/applications/test_iis_w7_02_strategy_patterns.py`.
 - Fixtures against the SQLite signal, trace and experience stores.
 - Operator values for the thresholds; independent review of the `verified_improvement` label.
+
+Update 2027-01-01: `tests/unit/applications/test_iis_w7_02_no_secret_no_side_store.py` covers secret-like condition values, raw run content and the absence of a side store.

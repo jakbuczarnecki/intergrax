@@ -83,3 +83,5 @@ tenant must still match as well.
 ## Other providers taking tenant or user from arguments
 
 Followed up in [`II-HW-F_TOOL_TENANCY.md`](II-HW-F_TOOL_TENANCY.md).
+
+Update 2027-01-01: `tests/unit/runtime/security/test_iis_w8_05_private_reasoning_telemetry.py` covers private reasoning of plan revision requests in runtime events. Sandbox link escape: `tests/unit/runtime/sandbox/test_sandbox_session.py`. The declared `reason` of other decision types is published as rationale.

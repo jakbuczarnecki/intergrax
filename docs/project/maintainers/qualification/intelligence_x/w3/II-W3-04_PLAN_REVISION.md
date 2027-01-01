@@ -50,3 +50,5 @@ Not built. A restart after a revision needs:
 - Exists and wired: the paths above.
 - Proven: not by tests. A local smoke script exercised one applied revision, one cyclic refusal, handler admission, and a live graph run with a stubbed node execution. Not exercised: a real UAEP agent emitting a revision, budget exhaustion, restart.
 - Tests (not run): `tests/unit/runtime/nexus/execution/test_iis_w3_04_plan_revision.py`.
+
+Update 2027-01-01: `tests/unit/runtime/nexus/execution/test_iis_w3_04_live_revision.py` covers changed-node re-admission, remaining budget and removed shared-context evidence on the real GraphExecutor.

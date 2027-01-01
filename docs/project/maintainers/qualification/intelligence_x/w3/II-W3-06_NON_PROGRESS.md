@@ -63,3 +63,5 @@ verdict = observe_graph_progress(
 - Run `tests/unit/runtime/nexus/orchestration/test_iis_w3_06_non_progress.py`, `test_planning_runner_plan_repair.py`, the W3-04 and W2-05 tests.
 - Wire section 4 and prove stagnation, slow success and restart from a host.
 - Rollback: raise the thresholds, or revert the call; checkpoints stay readable.
+
+Update 2027-01-01: `tests/unit/runtime/nexus/execution/test_iis_w3_06_live_non_progress.py` covers bounded endless replanning and productive work on the live run.

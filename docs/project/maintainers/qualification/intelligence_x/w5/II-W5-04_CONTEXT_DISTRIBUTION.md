@@ -33,3 +33,5 @@ Content permission for an artifact stays with `GovernedArtifactReadPort` at read
 ## Phase B
 
 Run `tests/unit/context/test_iis_w5_04_context_distribution.py`, `tests/unit/runtime/nexus/context/`, `tests/unit/context/test_context_contracts.py`, UCL orchestration tests and the TRACE-X P4 registry check. Not covered by a written test: engine path and UCL summary scope.
+
+Update 2027-01-01: `tests/unit/context/test_iis_w5_04_agent_copy_minimisation.py` covers that an agent copy carries no other branch's output. Classification-based minimisation inside required evidence is not covered.

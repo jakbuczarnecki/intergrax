@@ -63,3 +63,5 @@ Open limits:
 
 `tests/unit/llm_adapters/test_model_router_task_selection.py`, `test_iis_w5_06_resolver_wiring.py`, the existing router, routing and failover tests,
 and after a host declaration: profile-matched trials, quota and failure traces, cost and quality comparison.
+
+Update 2027-01-01: `tests/unit/llm_adapters/test_iis_w5_06_no_vendor_in_selection.py` asserts that model routing names no vendor.

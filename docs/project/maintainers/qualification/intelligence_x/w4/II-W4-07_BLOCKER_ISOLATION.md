@@ -85,3 +85,5 @@ IIS-W3-06 reaction:
 | `ruff check`, `ruff format`, `py_compile` on changed files | run |
 | Scenarios of `test_iis_w4_07_blocker_isolation.py`, `test_graph_executor_delegation.py` and `test_iis_w3_04_plan_revision.py` (without the parametrized one), called from a throwaway script | ran without error |
 | pytest | not run |
+
+Update 2027-01-01: `tests/unit/runtime/nexus/execution/test_iis_w4_07_shared_limit_and_criteria_merge.py` covers the shared run limit across branches and merge by goal criteria.

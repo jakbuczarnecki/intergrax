@@ -90,3 +90,5 @@ A request that configures its own `default_on_timeout` keeps it; this item does 
 - Run `tests/unit/runtime/human/test_iis_w6_08_controlled_stop.py` and the existing human, cancellation, interrupt handler and HITL orchestration tests.
 - Confirm the 24 h default against the long-running scheduler: waits that never expired before now fail at the deadline.
 - Confirm `close_wait` on the MCP and task-control cancel paths, and that `task.metadata` keeps the stop reason across persistence.
+
+Update 2027-01-01: `tests/unit/runtime/nexus/execution/test_iis_w6_08_alternative_before_stop.py` covers the alternative attempt before the safe stop.
