@@ -1,6 +1,6 @@
 ---
 name: igx-autonomy
-description: Antigravity orchestration protocol and decision policy — subagent DONE/BLOCKED reports, when the parent decides alone, when to escalate, and typed igx-* delegation.
+description: Antigravity orchestration protocol and decision policy - subagent DONE/BLOCKED reports, when the parent decides alone, when to escalate, and typed igx-* delegation.
 ---
 
 # igx-autonomy (Antigravity adapter)
@@ -12,8 +12,8 @@ Read and follow the canonical decision policy, `DONE:`/`BLOCKED:` contract, esca
 Ignore the Claude/Cursor-only model-routing and Cursor `WAITING:` paragraphs in the canonical skill; apply these Antigravity equivalents instead:
 
 1. **Typed subagents only (`invoke_subagent`):**
-   - `igx-implementer` — scoped code changes and commits (`Workspace: "share"` or `"branch"`, `Model: "inherit"`, parallel up to `max_parallel` in `governance/agent-control-plane/role_registry.yaml`; serial `uv`/`pytest`).
-   - `igx-reviewer` — read-only code review, no shell (`Workspace: "inherit"`, `Model: "pro"`; cap: `role_registry.yaml`; never declares G6 PASS).
+   - `igx-implementer` - scoped code changes and commits (`Workspace: "share"` or `"branch"`, `Model: "inherit"`, parallel up to `max_parallel` in `governance/agent-control-plane/role_registry.yaml`; serial `uv`/`pytest`).
+   - `igx-reviewer` - read-only code review, no shell (`Workspace: "inherit"`, `Model: "pro"`; cap: `role_registry.yaml`; never declares G6 PASS).
    - Do not delegate generic implementation to `self` or `general-purpose`.
    - Every `invoke_subagent` prompt of a campaign names its `Specification: <path>` and the step it executes (core, Delivery specifications).
 2. **Reactive background wakeup (no polling):**

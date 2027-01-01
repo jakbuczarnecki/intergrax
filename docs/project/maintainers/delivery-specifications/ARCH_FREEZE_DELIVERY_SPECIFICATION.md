@@ -104,7 +104,7 @@ In scope (all of it is mandatory for `CLOSED`):
 
 - **PASS** – row or gate accepted at its pinned SHA with recorded evidence and, for FRZ rows, an independent audit row at M3.
 - **OPEN / BLOCKED** – not yet accepted / cannot proceed; both must be 0 for architecture-scoped FRZ rows at ENTRY (except the W8 set FRZ-FRZ-01, 02, 09, 10, 13 which close in W8).
-- **IMPLEMENTED — PENDING VERIFICATION** – the change of a task, repair or row exists on a branch and its required tests are written, but final qualification or confirmation of applicable existing evidence is still owed. It is not PASS: it counts as neither complete nor accepted, satisfies no Acceptance criterion and changes no FRZ row status (section 1.8b).
+- **IMPLEMENTED - PENDING VERIFICATION** – the change of a task, repair or row exists on a branch and its required tests are written, but final qualification or confirmation of applicable existing evidence is still owed. It is not PASS: it counts as neither complete nor accepted, satisfies no Acceptance criterion and changes no FRZ row status (section 1.8b).
 - **N/A WITH EVIDENCE** – non-applicability recorded with evidence and decision source.
 - **Independent** – performed by a party that did not produce the audited artifact (Q2).
 - **Evidence bundle** – the verifiable output of a task: pinned SHA, command(s), exit codes, produced artifacts, reviewer verdict where required.
@@ -169,7 +169,7 @@ The genuine final binding sequence is G2 (candidate published, ancestor of devel
 
 | Class | Required verification and evidence |
 |---|---|
-| V-PROD | Red test before fix, green after; affected test packages pass; quality gates (lint, typing, import boundaries) pass; FRZ rows touched updated with evidence links. The runs are B/C work (section 1.8b); until they exist the task is IMPLEMENTED — PENDING VERIFICATION. |
+| V-PROD | Red test before fix, green after; affected test packages pass; quality gates (lint, typing, import boundaries) pass; FRZ rows touched updated with evidence links. The runs are B/C work (section 1.8b); until they exist the task is IMPLEMENTED - PENDING VERIFICATION. |
 | V-GATE | Positive run (exit 0 on clean tree) and negative run (non-zero on seeded violation); CI job present; output artifact stored. |
 | V-DOC | Link check and doc-pair consistency check pass; register entries updated. |
 | V-AUD | Signed audit report with SHA, scope, per-item verdict, independence statement. |
@@ -1661,7 +1661,7 @@ Generated from [`ARCH_FREEZE_REQUIREMENT_TRACE.md`](../qualification/ARCH_FREEZE
 | FRZ-EVOL-06 | PASS - SCOPED | Enterprise evolvability / change safety | **EVOL-X**, QUAL-X (infra) | AFS-W2-06, AFS-W7-05 |  |
 | FRZ-EVOL-07 | PASS (EVOL-X SCOPED) | Enterprise evolvability / change safety | **EVOL-X**, PROD-Q (supporting) | AFS-W2-06, AFS-W7-05 |  |
 | FRZ-EVOL-08 | PASS - SCOPED | Enterprise evolvability / change safety | **EVOL-X**, ENT-AUDIT-X (continuous) | AFS-W2-06, AFS-W7-05 |  |
-| FRZ-EVOL-09 | PASS - SCOPED | Enterprise evolvability / change safety | **EVOL-X**, **EBH-5** (stage owner — not the `FRZ-PLG-*` family token) | AFS-W2-06, AFS-W7-05 |  |
+| FRZ-EVOL-09 | PASS - SCOPED | Enterprise evolvability / change safety | **EVOL-X**, **EBH-5** (stage owner - not the `FRZ-PLG-*` family token) | AFS-W2-06, AFS-W7-05 |  |
 | FRZ-EVOL-10 | PASS - SCOPED | Enterprise evolvability / change safety | **EVOL-X**, ENT-AUDIT-X | AFS-W2-06, AFS-W7-05 |  |
 | FRZ-HRN-01 | PASS | Harness / Top-Tier | HARNESS-FINAL | AFS-W6-05, AFS-W6-07, AFS-W7-02, AFS-W7-05 |  |
 | FRZ-HRN-02 | PASS | Harness / Top-Tier | HARNESS-FINAL | AFS-W6-05, AFS-W6-07, AFS-W7-02, AFS-W7-05 |  |

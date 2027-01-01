@@ -1,5 +1,5 @@
 ---
-description: Cursor-only execution and publication — single eligible executor; DIRECT_DEVELOPMENT default
+description: Cursor-only execution and publication - single eligible executor; DIRECT_DEVELOPMENT default
 loading: cursor-always
 ---
 

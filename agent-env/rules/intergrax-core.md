@@ -62,3 +62,7 @@ loading: always
 
 - Roles are model-neutral; use the Operator-selected model or authorized runtime config. Default: Sonnet (orchestrator, `igx-implementer`, `review-run`), `publish-run` Haiku. No model identity grants authority.
 <!-- igx:active:end -->
+
+## Plain hyphen
+
+- Never write the em dash (U+2014): docs, comments, commit, PR and issue text, chat, any generated text. Use `-`.
