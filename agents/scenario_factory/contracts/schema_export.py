@@ -41,6 +41,7 @@ from ..catalog.operations import (
 )
 from ..catalog.reuse import ScenarioCloneLineage
 from ..deployment.contracts import DeploymentRecord
+from ..deployment.incident_contracts import IncidentRecord
 from ..discovery.root_cause import RootCauseRecord
 from ..dossier.models import DossierRequest
 from ..dossier.operations import DossierExportRequest
@@ -95,6 +96,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     DataDeletionProof,
     DataHoldingRecord,
     DeploymentRecord,
+    IncidentRecord,
     DossierExportRequest,
     DataQualityProfile,
     DossierRequest,

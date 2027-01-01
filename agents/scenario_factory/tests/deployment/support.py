@@ -31,6 +31,7 @@ from agents.scenario_factory.deployment import (
     ScheduleSpec,
     StartLedger,
     StartPlan,
+    SuspensionBoard,
 )
 from agents.scenario_factory.engineering import generated_tree_digest
 from agents.scenario_factory.persistence import SfxScope
@@ -218,14 +219,15 @@ class World:
         self.documents = DurableStore(self.tmp_path / "documents.jsonl")
         self.queue = Queue(self.documents)
         self.gate = AdmissionGate(source=self.decisions, test_tenant_id=SCOPE.tenant_id)
-        composer = ScenarioComposer(
+        self.board = SuspensionBoard(self.documents)
+        composer = self.composer = ScenarioComposer(
             packages=self.packages,
             builder=self.builder,
             storage_root=self.tmp_path / "runtime",
             document_store=lambda _tenant: InMemoryDocumentStore(),
         )
         self.service = DeploymentService(
-            records=self.backend.records, gate=self.gate, composer=composer, clock=self.clock
+            records=self.backend.records, gate=self.gate, composer=composer, board=self.board, clock=self.clock
         )
         self.starter = self.new_starter()
 
@@ -235,6 +237,7 @@ class World:
             gate=self.gate,
             ledger=StartLedger(self.documents),
             queue=self.queue,
+            board=self.board,
             clock=self.clock,
             **options,  # type: ignore[arg-type]
         )

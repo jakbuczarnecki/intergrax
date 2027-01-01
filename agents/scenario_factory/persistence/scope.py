@@ -50,6 +50,7 @@ DATA_HOLDING_KIND = "data-holding"
 DELETION_PROOF_KIND = "data-deletion-proof"
 #: One composed version of a scenario in one environment (SFP-S11-02).
 DEPLOYMENT_RECORD_KIND = "deployment-record"
+INCIDENT_RECORD_KIND = "incident-record"
 RESERVED_KINDS = frozenset(
     {
         LIFECYCLE_KIND,
@@ -85,6 +86,7 @@ RESERVED_KINDS = frozenset(
         DELETION_PROOF_KIND,
         MODEL_CONFIGURATION_KIND,
         DEPLOYMENT_RECORD_KIND,
+        INCIDENT_RECORD_KIND,
     }
 )
 

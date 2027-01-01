@@ -42,6 +42,7 @@ DATA_STORES: tuple[DataStore, ...] = (
             "catalog/family_assets.py",
             "catalog/reuse.py",
             "catalog/service.py",
+            "deployment/incident.py",
             "deployment/service.py",
             "discovery/root_cause.py",
             "dossier/assembler.py",
@@ -79,6 +80,13 @@ DATA_STORES: tuple[DataStore, ...] = (
         "NO_CUSTOMER_CONTENT",
         "start keys (event, request and occurrence identifiers), times and digests; no event body is taken",
         ("deployment/ledger.py",),
+    ),
+    DataStore(
+        "sfx.suspension_state",
+        "SFX deployment, on the platform conditional document store",
+        "NO_CUSTOMER_CONTENT",
+        "suspension state, run and write markers: identifiers, codes and digests only",
+        ("deployment/journal.py", "deployment/suspension.py"),
     ),
     DataStore(
         "sfx.intake_datasets",

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Deployment record, composition for the test tenant and starts of a deployed scenario (SFP-S11-02)."""
+"""Deployment record, composition, starts and their worker (SFP-S11-02); kill switch, rollback, incidents (S11-05)."""
 
 from __future__ import annotations
 
@@ -16,9 +16,14 @@ from .contracts import (
     StartPlan,
 )
 from .errors import DeploymentRefused
+from .incident import IncidentService
+from .incident_contracts import IncidentEvidence, IncidentRecord
+from .journal import RunRef, RunState
 from .ledger import StartLedger
 from .service import DeploymentOrder, DeploymentService
 from .starter import DeploymentStarter, ReconcileResult, StartOutcome, TickResult, event_key, person_key
+from .suspension import SUSPENSION_LIMIT_SECONDS, SuspensionBoard
+from .worker import RunResult, ScenarioRunner, StartJob, StartJobHandler, build_start_worker
 
 __all__ = [
     "AdmissionDecisionSource",
@@ -32,6 +37,18 @@ __all__ = [
     "DeploymentRefused",
     "DeploymentService",
     "DeploymentStarter",
+    "IncidentEvidence",
+    "IncidentRecord",
+    "IncidentService",
+    "RunRef",
+    "RunResult",
+    "RunState",
+    "SUSPENSION_LIMIT_SECONDS",
+    "ScenarioRunner",
+    "StartJob",
+    "StartJobHandler",
+    "SuspensionBoard",
+    "build_start_worker",
     "ScenarioRuntime",
     "PackageRoots",
     "ReconcileResult",

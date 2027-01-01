@@ -43,6 +43,7 @@ from agents.scenario_factory.execution.write_ports import (
     LookupStatus,
     WriteRequest,
 )
+from agents.scenario_factory.execution.write_stop import WriteEnd, WriteStop
 from agents.scenario_factory.persistence import SfxScope
 from agents.scenario_factory.resolution.inventory import DataSet, SystemInventory, SystemOperation
 from agents.scenario_factory.resolution.system_match import CustomerSystem, ProviderClaim, build_system_inventory
@@ -151,13 +152,23 @@ class Authorization:
         )
 
 
+class NoStop:
+    """No suspension: the write path tests are about approval and repetition, not about the kill switch."""
+
+    def begin_write(self, scope: SfxScope, scenario_id: str, *, key: str) -> str:
+        return key
+
+    def end_write(self, scope: SfxScope, scenario_id: str, ticket: str, end: WriteEnd) -> None:
+        return None
+
+
 class Redrive:
     def admit(self, tenant_id: str, idempotency_key: str) -> PreEffectSuspendedWorkRecoveryAuthority:
         return PreEffectSuspendedWorkRecoveryAuthority(owner_id="recovery-owner", fence=1)
 
 
 class World:
-    def __init__(self, root: Path, *, redrive: Redrive | None = None) -> None:
+    def __init__(self, root: Path, *, redrive: Redrive | None = None, stop: WriteStop | None = None) -> None:
         self.harness = Harness()
         self.records = Platform("memory", root).open().records
         self.records.open_scenario(SCOPE, work_item_id=WORK_ITEM, principal_id=AUTHOR.principal_id, at=NOW)
@@ -181,6 +192,7 @@ class World:
             connectors={"erp": self.system},
             compensation=self.compensation,
             clock=lambda: NOW,
+            stop=stop or NoStop(),
             redrive=redrive,
         )
         self.inventory = self._inventory()
