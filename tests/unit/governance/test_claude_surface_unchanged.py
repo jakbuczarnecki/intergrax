@@ -185,7 +185,8 @@ CLAUDE_SURFACE_PINS = {
     # artifacts, Autonomy "advance"; the "Verification" pointer after /igx-autonomy in the Test budget line
     # dropped) to keep the always-on budget, no rule dropped, 48c3fe7b -> 292c1db4.
     # #2233 (intentional, Operator-merged): one test area directory per pytest run, 292c1db4 -> bd079a73.
-    "agent-env/rules/intergrax-core.md": "bd079a737d53208c2f0033ec8638dfb60f317d27",
+    # Plain hyphen (intentional, Operator order): section forbidding the em dash, bd079a73 -> 28245271.
+    "agent-env/rules/intergrax-core.md": "2824527117bd5a37b36b2c717ee24e13d64634ae",
     # T-IGX-123-A (intentional): igx-implementer may push its own branch and open the PR.
     # T-IGX-153-A (intentional): subagent maxTurns raised and resume rule added, 6b44e056 -> 093eed61.
     # T-IGX-177-A (intentional) pass 2: implementer works on a package write set, 093eed61 -> e4692d53.
