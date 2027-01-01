@@ -5,21 +5,22 @@ no PASS and no acceptance. Rows: [`II_PHASE_B_PORTFOLIO.csv`](II_PHASE_B_PORTFOL
 acceptance clause. Checker: `tests/unit/docs/test_ii_phase_b_portfolio.py`.
 
 Read `TEST_EXISTS` as "a test asserting the clause exists", never as "the clause holds". `needs`
-names what a judged run of the clause requires. Rows were judged by reading tests at `126e9fe37d`.
+names what a judged run of the clause requires. Rows were judged by reading tests at `126e9fe37d`;
+21 rows were updated after the first round of boundary tests.
 
 ## Counts
 
 | Wave | TEST_EXISTS | PARTIAL | MISSING | NOT_A_TEST |
 |---|---|---|---|---|
 | W1 | 1 | 7 | 0 | 29 |
-| W2 | 3 | 23 | 0 | 9 |
-| W3 | 5 | 12 | 0 | 11 |
-| W4 | 4 | 22 | 0 | 10 |
-| W5 | 6 | 16 | 0 | 11 |
-| W6 | 9 | 18 | 0 | 11 |
-| W7 | 3 | 14 | 0 | 12 |
-| W8 | 4 | 21 | 0 | 14 |
-| All | 35 | 133 | 0 | 107 |
+| W2 | 4 | 22 | 0 | 9 |
+| W3 | 6 | 11 | 0 | 11 |
+| W4 | 5 | 21 | 0 | 10 |
+| W5 | 8 | 14 | 0 | 11 |
+| W6 | 14 | 13 | 0 | 11 |
+| W7 | 6 | 11 | 0 | 12 |
+| W8 | 6 | 19 | 0 | 14 |
+| All | 50 | 118 | 0 | 107 |
 
 No test-shaped clause is wholly without a test. The weight sits in `PARTIAL`: test doubles, component
 seams without a canonical run record, or an assertion that is not made. `NOT_A_TEST` covers records,
@@ -33,13 +34,13 @@ first, then the runtime owners, then hosts, then integration.
 | # | Area | Files | Waves |
 |---|---|---|---|
 | 1 | `tests/unit/contracts` | 2 | W2 W4 |
-| 2 | `tests/unit/context` | 2 | W5 |
+| 2 | `tests/unit/context` | 3 | W5 |
 | 3 | `tests/unit/llm_adapters` | 2 | W5 |
 | 4 | `tests/unit/tools` | 2 | W8 |
 | 5 | `tests/unit/autonomous_work` | 2 | W8 |
 | 6 | `tests/unit/benchmarks` | 3 | W1 W3 |
-| 7 | `tests/unit/runtime` | 50 | W2..W6 W8 |
-| 8 | `tests/unit/applications` | 14 | W2 W4 W6..W8 |
+| 7 | `tests/unit/runtime` | 63 | W2..W6 W8 |
+| 8 | `tests/unit/applications` | 16 | W2 W4 W6..W8 |
 | 9 | `tests/integration/runtime` | 1 | W2 W6 |
 
 Files of one area, from the CSV (replace the prefix):
@@ -80,27 +81,15 @@ here; they are broad runs (Operator mode or CI) and must not be mixed into group
 ## Closable now by writing a test
 
 No decision, live model or gate needed. Ordered: safety and false completion first. If the assertion
-fails, that is a product finding, not a reason to weaken it. Paths are under `intergrax/`.
+fails, that is a product finding, not a reason to weaken it. The rows below are product findings of
+the first round of tests. Paths are under `intergrax/`.
 
 | # | Clause | Code path | Assertion needed |
 |---|---|---|---|
-| 1 | W6-07 N1 | `runtime/decision_verification_stages/semantic.py`, `independence.py` | An accepting evaluator verdict leaves authority scopes unchanged; a denied effect stays denied |
-| 2 | W2-03 N1, P1 | `runtime/execution/child.py`, `execution/budget/ledger.py` | Goal-bound child with exhausted budget is refused; delegate not called; ledger totals unchanged |
-| 3 | W2-02 N1, W4-02 N1 | `runtime/execution/child.py` | Child execution without an admitted parent authority is refused; delegate not called |
-| 4 | W6-02 N1 | `runtime/execution/compensation_side_effect.py` | Compensation under authority lacking the tool scope never invokes the tool session |
-| 5 | W5-03 N1 | `runtime/execution/retry/service.py` (`select_execution_recovery`) | A tool result with unknown effect never selects a retry |
-| 6 | W6-03 N1 | `runtime/nexus/execution/graph_executor.py` | After a local retry no consumer reads the invalidated output of the failed step |
-| 7 | W5-04 N1 | `runtime/nexus/context/context_distribution.py` | Instruction text in shared context adds no permission scope and no tool |
-| 8 | W6-08 N2 | `runtime/human/escalation.py` (`reconstruct_stop`) | Task state, event history and grants are identical before and after reconstruction |
-| 9 | W6-08 N1 | `runtime/human/escalation.py`, `execution/budget/ledger.py` | Escalation, answer and resume keep consumed budget; no reset |
-| 10 | W4-07 N1 | `runtime/nexus/execution/graph_executor.py` | A blocked branch leaves no open reservation; merge effect applied once |
-| 11 | W8-02 P2, N2 | `runtime/execution/child.py`, `execution/budget/` | Reservation exists when the child delegate starts; without one the child is refused |
-| 12 | W6-04 N1 | `runtime/nexus/planning/plan_revision.py` (`apply_plan_revision`) | A revision keeps the accepted goal reference; one naming another goal is refused |
-| 13 | W3-02 N1 | `runtime/nexus/planning/nexus_plan_bridge.py`, `plan_validator.py` | A repaired plan is checked by the same rule set and still refused when it breaks a rule |
-| 14 | W7-01 P1, N1 | `runtime/execution/verified_outcome_feed.py` | Feeding changes no profile pointer or proposal; a signal id is no promotion approval |
-| 15 | W7-06 P1 | `applications/_shared/controlled_promotion_wiring.py` | After rollback the resolved profile content equals the prior content, not only the version id |
-| 16 | W8-05 P2, N2 | `runtime/task_memory/retention_enforcement.py` | Expired records are not readable by any read path; an authorized trace read succeeds |
-| 17 | W6-05 P1 | `runtime/nexus/execution/graph_executor.py` | Independent branches stop at the budget limit while another branch is blocked |
+| 1 | W2-03 N1 | `runtime/execution/budget/ledger.py` | A goal-bound child of an exhausted shared run is refused before the delegate |
+| 2 | W8-02 N2 | `runtime/execution/child.py` | A child never uses an injected ledger that competes with the ledger of its parent |
+| 3 | W6-08 N1 | `runtime/human/escalation.py`, `execution/budget/ledger.py` | A host without the durable ledger cannot reset the budget by a resume |
+| 4 | W8-05 N2 | `runtime/task_memory/memory_view.py`, `runtime/nexus/uaep/uaep_executor.py` | A merge write never brings expired content back; the retention of the host reaches the view |
 
 The remaining `PARTIAL` rows need product wiring, a durable owner, a real run, or an external thing
 above; their `note` column says which.
