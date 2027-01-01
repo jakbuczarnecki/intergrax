@@ -6,7 +6,7 @@ Base commit of every `path:line` below: `f8e1ff5b39e2021d1bb7010d188d9bf55ede392
 
 ## 1. State
 
-The runner is written. **No baseline was run and no result exists.** Spec acceptance of IIS-W1-06 is open.
+The runner is written. **No baseline was measured and no result exists** (offline tooling proofs only, section 4). Spec acceptance of IIS-W1-06 is open.
 
 | Checked in phase A | Not executed |
 |---|---|
@@ -51,6 +51,40 @@ Limits of these guarantees:
 
 ## 4. Phase B commands
 
+### Baseline of another product checkout (spec 1.8b)
+
+The harness comes from the Intelligence branch; `intergrax`, `agents`, `applications` and `testing_support` come from a separate checkout of the recorded post-freeze SHA. Start from the top directory of the harness checkout, with both checkouts clean:
+
+```
+git worktree add --detach <product> <post-freeze SHA>
+uv run python -m benchmarks.intelligence_x.product_run baseline-run --product-root <product> --population development --profile-id <id> --run-dir <run>
+```
+
+All other `baseline-run` options are unchanged. Summary, release and comparison need no `--product-root`.
+
+| Rule | Behaviour |
+|---|---|
+| Proof of the product | every loaded product module lies in `<product>`, which is a clean top-level git checkout at one SHA; checked before the run and before each result is written, otherwise the run is refused or stays incomplete |
+| No fallback | other directories that offer `intergrax` leave the import path |
+| Records | `environment.code_sha` and `lock_sha256` describe the product; `harness_sha` is added to the plan, the trial context and the report. Earlier records keep their form and hash |
+| Comparison | a differing product SHA is expected; `harness_sha_matches` reports whether both runs used the same harness. It does not refuse |
+| Target profile | refused on a product without goal support |
+| Installed dependencies | those of the interpreter that starts the run; `lock_sha256` is the product's `uv.lock`, not a proof of what is installed |
+
+Product differences at `origin/development` `d500e99030` that change the baseline loop:
+
+| Difference | Effect |
+|---|---|
+| no `load_configured_price_source` | a live run has no price source: `cost_*` stay `null` |
+| no goal parameters on `build_harness_host_runtime` | none for the baseline, which passes none; the target is refused |
+
+### Repaired harness defect: no side effect was possible
+
+The agent's runtime context took the reference default policy bundle, which has no rules, and the rules given to the host only audited (`PolicyRulesProfile` default). Every side-effect tool was refused on the baseline and on the target, so a run made before this repair measures nothing about side effects. Now the agent builds its bundle with `build_runtime_policy_bundle` from the same allow rules, in `enforce` mode. A tool without a rule is still refused.
+
+Steps below: a checkout measured by its own harness.
+
+
 Run from a clean checkout of the SHA to be measured (the runner refuses otherwise). `<sha>` is that SHA.
 
 1. Tests, once: `uv run pytest tests/unit/benchmarks/intelligence_x/test_baseline_harness.py`
@@ -84,7 +118,7 @@ The run logs `accessed` and `baseline_run`; the release logs `aggregate_released
 | Question | Why open |
 |---|---|
 | Does the host accept the composition (tool ids, DEVELOPMENT agent routable, application tool declarations)? | never built or executed |
-| Do side-effect tools pass with the allow rules? | `invoker.py:928-947` read, not run |
+| Do side-effect tools pass with the allow rules? | answered offline: they did not until the repair below; a live run is still open |
 | Is a pre-effect idempotency coordinator present for the lab profile? | `invoker.py:1335-1342` requires one for side effects with a key; the store depends on `idempotency_enabled` (`applications/_shared/reliability_wiring.py:83-91`) |
 | Does a live adapter work inside this host (protected provider call context)? | only the fake adapter was constructed |
 
