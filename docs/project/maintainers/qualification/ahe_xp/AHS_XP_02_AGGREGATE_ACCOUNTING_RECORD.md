@@ -84,7 +84,8 @@ Until that acceptance is recorded, AHS-XP-02 is delivered but not owner-accepted
 
 ## 9. Re-derivation evidence (zero-cost LAB search)
 
-- Evidence: `.tmp/proof/AHS-XP-02/run-1/` (`run_proof.py`, `evidence.json`), one run, force-added because `.tmp/` is ignored. Re-run from the repo root with `uv run python .tmp/proof/AHS-XP-02/run-1/run_proof.py`.
+- Evidence: `docs/project/maintainers/qualification/ahe_xp/AHS-XP-02/evidence/run-1/` (`run_proof.py`, `evidence.json`), one run. Re-run from the repo root with `uv run python docs/project/maintainers/qualification/ahe_xp/AHS-XP-02/evidence/run-1/run_proof.py`.
+- Location history: the evidence was first committed under `.tmp/proof/AHS-XP-02/run-1/` (force-added, because `.tmp/` is ignored) and later moved here. `evidence.json` is byte-identical to the original; `run_proof.py` changed only its repo-root lookup and the run path in its docstring.
 - Scope: the real `AgentDesignSearchController`, `CanonicalRootExecutionPort`, `UnifiedTaskRunner`, `LLMAdapterUsageLog` and the owner. The model route is a deterministic in-process host double that logs usage in the execution usage log; there is no network and no paid call (0 paid calls). Prices come from the fictional example table, not vendor prices.
 - Priced route (`lab-model-arm`): the search completed with 2 arms. The aggregate and the owner's re-derivation from the canonical execution records are identical: 2 executions, 3000 tokens, cost 4.0. The 3000 tokens also equal the totals the arms reported (2 x 1500). `verify` is ok, wall time 0.01749 s (`evidence.json:46`) and peak parallel work 1 were measured.
 - Unpriced route (`model-without-price`): the baseline arm ran, its cost is `None` (unknown, not 0), tokens are `None`, `verify` fails and no second arm is admitted.

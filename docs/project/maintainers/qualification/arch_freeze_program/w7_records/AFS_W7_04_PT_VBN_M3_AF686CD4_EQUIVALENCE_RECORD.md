@@ -52,6 +52,7 @@ SQLite annex: PASS (scoped, OD-AF-26 R1, R4), by equivalence; R1 `VBN-SQLITE-EFF
 ## Limits
 
 - Kept from the source verdicts: the hardcoding PASS covers the register and its rulings, not the absence of unregistered silent fallbacks (OD-AF-26 R3); multi-process and multi-instance SQLite use is outside the claim; the cause of the L3-R8 cross-process error is not established.
+  - Correction note (2027-01-01, AFS-W8-04-P472): the cite "OD-AF-26 R3" in the line above is too wide. R3 covers the `LLMProfile.lab()` fallback only (DF-055; [third L499 check](AFS_W7_22_L499_CHECK_THIRD_VERDICT_M3.md), row "R3 scope"). The wider limit is a declared residual by [OD-AF-119](../operator_decisions/OD-AF-119-W8-02-BUNDLE-INDEPENDENCE-AND-RESIDUALS-AF686CD4-2026-12-31.md) point 3. The verdicts of this record are unchanged.
 - The local semantic wrapper matrix (`ENT_AUDIT_X_SEMANTIC`) was not run. No FREEZE-mode audit exists at M3 (see [the ECAP record](AFS_W7_03_ECAP_2C_M3_AF686CD4_RECORD.md), NOT ESTABLISHED). The seven-item acceptance text does not require it; the dependency on AFS-W7-03 is soft.
   - Correction note (2026-12-31, AFS-W7-22-P457): the statement "No FREEZE-mode audit exists at M3 (... NOT ESTABLISHED)" above is stale. The ECAP record, section dated 2026-12-30 (:59-76), records the FREEZE run `52692153793` at M3 and AFS-W7-03 acceptance MET. The verdicts of this record are unchanged.
 - The dependency comparison covers imports, those two call names and those four keyword names; it does not prove the absence of every form of vendor coupling.
