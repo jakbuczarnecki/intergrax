@@ -8,6 +8,7 @@ import math
 from collections.abc import Mapping
 from enum import StrEnum
 from statistics import NormalDist
+from typing import Final, TypedDict
 
 from intergrax.contracts.canonical_payload_hash import canonical_json_text, stable_payload_hash
 from intergrax.contracts.evaluation_contracts import EvalDataset, EvalScenario
@@ -154,6 +155,75 @@ class Protocol(_Frozen):
     @property
     def approved(self) -> bool:
         return self.approval is not None and self.approval.protocol_digest == self.digest and not self.freeze_gaps()
+
+
+class ApprovedValues(TypedDict):
+    sample: Mapping[str, object]
+    thresholds: Mapping[str, float]
+    caps: Mapping[str, int]
+    model: Mapping[str, int]
+    order_seed: int
+    datasets: Mapping[str, str]
+
+
+# The approved values of the AHE-W7-01 protocol document. The document states them for a reader; this
+# constant states them for the preflight of a measured run, which refuses a protocol file that differs.
+# They are literals on purpose: nothing here is derived from the code defaults or from a protocol file.
+APPROVED_VALUES: Final[ApprovedValues] = {
+    "sample": {
+        "task_classes": ["multi_step_workflow", "tool_selection", "policy_constrained_action"],
+        "holdout_tasks_per_class": 20,
+        "search_tasks_per_class": 10,
+        "acquisition_tasks_per_class": 10,
+        "safety_tasks_per_class": 4,
+        "search_seeds": [101, 102, 103],
+        "candidates_per_search": 3,
+    },
+    "thresholds": {
+        "success_gain_vs_control": 0.15,
+        "success_gain_vs_baseline": 0.15,
+        "experience_success_gain": 0.05,
+        "confidence": 0.95,
+        "bootstrap_resamples": 10000,
+        "max_class_regression": 0.10,
+        "max_baseline_spread": 0.10,
+        "max_cost_per_success_ratio": 1.20,
+        "max_latency_ratio": 1.25,
+        "budget_match_tolerance": 0.10,
+        "search_min_golden_pass_rate": 0.0,
+    },
+    "caps": {
+        "max_root_executions": 2700,
+        "max_tokens": 63000000,
+        "max_monetary": 311,
+        "max_wall_clock_hours": 24,
+    },
+    "model": {"temperature": 0, "max_output_tokens": 4096},
+    "order_seed": 7001,
+    "datasets": {
+        "acquisition": "sha256:0cfa2622131c4c96fd12209c0a7bb7e8a0bca3299c6a48e42261a6c8a50dfd1a",
+        "search": "sha256:9772ac950ff9fd7b0def8117bf9c38717d86af3c9b11fe7f4b62690a0ad5af73",
+        "holdout": "sha256:c97c055176c8579b49030ce6a8b8b3a5048003bd8dbc4e5222999ac3b7f09b7b",
+    },
+}
+
+
+def approved_value_problems(protocol: Protocol, *, order_seed: int) -> tuple[str, ...]:
+    """Every value of the protocol (and the run order seed) that differs from the approved one."""
+    stated = protocol.model_dump(mode="json")
+    differing: list[str] = []
+    for section in ("sample", "thresholds", "caps", "model"):
+        values = stated[section] or {}
+        differing += [
+            f"{section}.{name}" for name, value in APPROVED_VALUES[section].items() if values.get(name) != value
+        ]
+    if order_seed != APPROVED_VALUES["order_seed"]:
+        differing.append("order_seed")
+    pins = {pin.partition.value: pin.content_digest for pin in protocol.datasets}
+    differing += [
+        f"datasets.{name}" for name, digest in APPROVED_VALUES["datasets"].items() if pins.get(name) != digest
+    ]
+    return tuple(f"differs from the approved values: {name}" for name in differing)
 
 
 def pin_dataset(partition: Partition, dataset: EvalDataset) -> DatasetPin:

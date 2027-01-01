@@ -901,7 +901,7 @@ def test_every_searching_arm_runs_three_candidates_and_ends_normally(tmp_path: P
 
 
 def test_class_fit_runs_the_search_partition_only_and_records_no_content(tmp_path: Path) -> None:
-    from scripts.qualification.ahe_w7.class_fit import run_class_fit
+    from scripts.qualification.ahe_w7.campaign import run_class_fit
 
     adapter = _FakeAdapter()
     datasets = _datasets()
