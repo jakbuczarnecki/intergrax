@@ -48,3 +48,7 @@ Open: `read_shared_artifact` has no production caller. The read port is composed
 | `tests/unit/runtime/nexus/context/` (incl. new `test_artifact_cooperation_iis_w4_03.py`), `tests/unit/runtime/nexus/handoff/` |
 | `tests/qualification/trace_x` P4 closed world, contract census, compat_x inventory |
 | Producer/consumer trace through a wired host; tenant/ACL fixtures against the real port; independent review |
+
+## Hosted run (local tests, not a qualification)
+
+`tests/unit/applications/test_iis_w4_03_hosted_artifact_read.py`: producer and delegate of a hosted run over the real SQLite store and read port; unauthorized, foreign-tenant and superseded reads are refused. Open: `read_shared_artifact` still has no production caller; the test calls it from the delegate.

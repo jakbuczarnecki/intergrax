@@ -78,3 +78,9 @@ Defect fixed: a restricted-and-empty recorded authority (disjoint scopes, unknow
 A child that declares no reservation is still admitted when the run's budget is spent; the delegate starts and
 only its spending is refused. Refusing it at the grant contradicts existing tests that expect that admission
 (`authority/test_iis_w2_03_child_budget.py`, `budget/test_ecs_s5_42_p24_ledger_holds.py`).
+
+## Hosted run (local tests, not a qualification)
+
+`tests/unit/applications/test_iis_w3_05_hosted_goal_run.py` (`test_an_exhausted_run_budget_denies_the_goal_work`): nothing is granted past the budget.
+
+Defect, open: the denial leaves `runtime.execution.execute` as a raw `ExecutionBudgetError`; no `TaskResult`, goal outcome or `BUDGET_EXHAUSTED` stop reason is recorded.

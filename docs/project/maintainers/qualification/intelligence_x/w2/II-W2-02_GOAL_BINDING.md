@@ -97,3 +97,7 @@ fails on base `4d509c0c1b` for `layer_manifest.json` and `contract_manifest.json
 ## Boundary tests (local, diagnostic only)
 
 `tests/unit/runtime/execution/test_iis_w2_02_no_direct_child_path.py` (source gate: no child path around `ChildExecutionRunner`) and `authority/test_iis_w2_03_admission_boundary.py` (admitted child carries the resolution; child without admitted authority refused).
+
+## Hosted run (local tests, not a qualification)
+
+`tests/unit/applications/test_iis_w4_02_hosted_delegation.py` reads the lineage of a run of the shipped host: one admitted root, two distinct children of it. Graph node children are siblings under the root, not under the declaring node.

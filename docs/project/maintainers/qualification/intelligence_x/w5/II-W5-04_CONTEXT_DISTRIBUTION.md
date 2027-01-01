@@ -35,3 +35,9 @@ Content permission for an artifact stays with `GovernedArtifactReadPort` at read
 Run `tests/unit/context/test_iis_w5_04_context_distribution.py`, `tests/unit/runtime/nexus/context/`, `tests/unit/context/test_context_contracts.py`, UCL orchestration tests and the TRACE-X P4 registry check. Not covered by a written test: engine path and UCL summary scope.
 
 Update 2027-01-01: `tests/unit/context/test_iis_w5_04_agent_copy_minimisation.py` covers that an agent copy carries no other branch's output. Classification-based minimisation inside required evidence is not covered.
+
+## Hosted run (local tests, not a qualification)
+
+`tests/unit/applications/test_iis_w5_04_hosted_context.py`: each agent of a hosted run receives its own part and only its dependencies.
+
+Defect, open: in a `graph_spec` run neither agent receives the user request; the placeholder `graph node <agent>` (`runtime/execution/application_graph_spec_to_plan.py`) replaces `task.message` (`runtime/nexus/context/context_distribution.py`, `own_part`).
