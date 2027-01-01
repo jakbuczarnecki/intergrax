@@ -10,21 +10,21 @@ Form: [`INTEGRAX_POST_FREEZE_EVOLUTION_GOVERNANCE.md`](INTEGRAX_POST_FREEZE_EVOL
 
 | Item | SHA |
 | -- | -- |
-| Held-path baseline `G2` (`arch_freeze_program/held_path_freeze.v1.json`, status `ACTIVE`, phase `FREEZE_HOLD`, no exceptions) | `4d605cc0ce7ed1a469ee4b9a42441a91e411d999` |
+| Held-path baseline `G2` (`arch_freeze_program/held_path_freeze.v1.json`, status `ACTIVE`; phase `POST_FREEZE` with exception `HPX-0001` since [OD-AHE-01](arch_freeze_program/operator_decisions/OD-AHE-01-POST-FREEZE-EXCEPTION-2027-01-01.md), before that `FREEZE_HOLD` without exceptions) | `4d605cc0ce7ed1a469ee4b9a42441a91e411d999` |
 | Publication candidate before the merge | `c42aacb66062f444f2ae3195cc8f20757bde0326` |
 | Merged `development` | `fb1c4a0d09b9fb1df0ab5ce72383dc5e877b3503` |
 | Merge commit carrying the product surface described here | `84eb97fd6ff44c3de6291fbb99a7989d5df4d4ac` |
 
 Later commits of this publication add only documents; the held blobs are those of the merge commit. The merged `development` has no held-path difference from `G2`.
 
-Observation: the governance document and the guard matrix still name `G2` = `bcb445293...`; the machine record names `4d605cc0...`. This record uses the machine record. Correcting the text is not part of this change.
+Observation: the governance document and the guard matrix named `G2` = `bcb445293...` when this record was written; the machine record names `4d605cc0...`. This record uses the machine record. Their held-path phase statements were corrected with `OD-AHE-01`; other mentions of `bcb445293...` in those documents are not changed here.
 
 ## Trigger
 
 1. Requalification trigger 1 of the ARCH-FREEZE post-freeze policy: held paths differ from `G2` (the guard reports 119 denied paths).
 2. Class C triggers: existing public contracts change incompatibly, persisted schemas change, and promotion, routing, tool-effect and accounting authority change.
 
-Policy consequence while the phase is `FREEZE_HOLD`: no exception is honoured; this change is an escalation to the Operator.
+Policy consequence: in `FREEZE_HOLD` no exception is honoured, so this change was escalated to the Operator. [OD-AHE-01](arch_freeze_program/operator_decisions/OD-AHE-01-POST-FREEZE-EXCEPTION-2027-01-01.md) set the phase to `POST_FREEZE`, where the change needs an exception record.
 
 ## Scoped surface
 
@@ -239,7 +239,10 @@ Scoped, as defined in [`AHE_POST_FREEZE_RECERTIFICATION.md`](AHE_POST_FREEZE_REC
 
 ## Open, for the Operator
 
-- Approval of this record, or rejection.
-- Phase change to `POST_FREEZE` or a new `G2`.
-- Appointment of an independent reviewer.
+Decided by [OD-AHE-01](arch_freeze_program/operator_decisions/OD-AHE-01-POST-FREEZE-EXCEPTION-2027-01-01.md): approval of this change and the phase change to `POST_FREEZE` with one exception for the listed paths.
+
+Still open:
+
+- The independent audit in a separate session; no merge without its positive result.
+- Any re-freeze.
 - Activation stays prohibited (see `ahe_w6/AHS_W6_08_ACTIVATION_POSITION.md`); this record does not change that.

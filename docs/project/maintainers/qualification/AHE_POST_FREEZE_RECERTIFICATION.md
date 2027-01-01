@@ -66,6 +66,8 @@ Run with `uv run --offline --no-sync --with langchain-core==1.3.3 pytest`. JUnit
 
 The failure is `test_npsc5f_final_head_matches_origin_development`: it compares `HEAD` with `origin/development` and is red on any unmerged branch (recorded class `OD-AF-14B`). It is not counted as passed.
 
+The 64 passed of the `policy` run is from before the record change. With the phase change, one test of that file was changed: `test_committed_record_is_active_and_structurally_valid` pinned the state before `OD-AHE-01` (`FREEZE_HOLD`, empty exception list). It now requires `POST_FREEZE` exactly and a non-empty, well-formed exception list with four distinct existing reference files. The guard and all other tests are unchanged. The independent auditor must check that this change does not weaken the gate. Until the review file of `HPX-0001` exists, this test fails.
+
 ## Impacted frozen gate families
 
 From [`INTEGRAX_POST_FREEZE_ARCHITECTURE_GUARD_MATRIX.md`](INTEGRAX_POST_FREEZE_ARCHITECTURE_GUARD_MATRIX.md). Selection is the author's, ambiguity counted as impacted. The runs are in "Gate runs" above.
