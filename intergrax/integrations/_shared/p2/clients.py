@@ -15,7 +15,11 @@ from dataclasses import dataclass
 from decimal import Clamped, Context, Decimal, Inexact, Overflow, Rounded, Underflow
 from typing import Any
 
-from intergrax.integrations._shared.document_store_query_support import query_documents_with_data_filters
+from intergrax.integrations._shared.document_store_query_support import (
+    keyset_after_row_key,
+    keyset_page,
+    query_documents_with_data_filters,
+)
 from intergrax.integrations._shared.rest_search import hits_from_brave_payload, hits_from_serpapi_payload
 from intergrax.integrations.contracts.base import HealthStatus, IntegrationConfigurationError
 from intergrax.integrations.contracts.browser_automation import PageContent
@@ -223,21 +227,13 @@ class DynamoDBDocumentStore:
 
         after_row_key: str | None = None
         if cursor is not None:
-            if row_key_upper_bound is None:
-                after_row_key = self._cursor_codec.decode(
-                    cursor,
-                    partition_key=partition_key,
-                    row_key_prefix=row_key_prefix,
-                ).last_row_key
-            else:
-                after_row_key = self._cursor_codec.decode_v2(
-                    cursor,
-                    partition_key=partition_key,
-                    row_key_prefix=row_key_prefix,
-                    row_key_upper_bound=row_key_upper_bound,
-                    data_equalities=(),
-                    sort=(),
-                ).last_row_key
+            after_row_key = keyset_after_row_key(
+                self._cursor_codec,
+                cursor,
+                partition_key=partition_key,
+                row_key_prefix=row_key_prefix,
+                row_key_upper_bound=row_key_upper_bound,
+            )
         rows = self._read(
             partition_key,
             limit=bounded_limit + 1,
@@ -245,26 +241,15 @@ class DynamoDBDocumentStore:
             row_key_upper_bound=row_key_upper_bound,
             after_row_key=after_row_key,
         )
-        page = rows[:bounded_limit]
-        next_cursor = None
-        if len(rows) > bounded_limit:
-            if row_key_upper_bound is None:
-                next_cursor = self._cursor_codec.encode(
-                    partition_key=partition_key,
-                    row_key_prefix=row_key_prefix,
-                    last_row_key=page[-1].row_key,
-                )
-            else:
-                next_cursor = self._cursor_codec.encode_v2(
-                    partition_key=partition_key,
-                    row_key_prefix=row_key_prefix,
-                    row_key_upper_bound=row_key_upper_bound,
-                    data_equalities=(),
-                    sort=(),
-                    last_row_key=page[-1].row_key,
-                    last_sort_values=(),
-                )
-        return DocumentQueryPageV1(documents=tuple(page), next_cursor=next_cursor)
+        page, next_cursor = keyset_page(
+            self._cursor_codec,
+            rows,
+            limit=bounded_limit,
+            partition_key=partition_key,
+            row_key_prefix=row_key_prefix,
+            row_key_upper_bound=row_key_upper_bound,
+        )
+        return DocumentQueryPageV1(documents=page, next_cursor=next_cursor)
 
     def _read(
         self,

@@ -11,12 +11,12 @@ from functools import cmp_to_key
 from typing import Any
 
 from intergrax.integrations.contracts.document_store import (
+    _ROW_KEY_SORT_PATH,
     DocumentDataEquality,
     DocumentDataSort,
     DocumentQueryCursorCodec,
     DocumentQueryCursorPayloadV2,
     DocumentRecord,
-    _ROW_KEY_SORT_PATH,
     document_data_path_value,
     document_sort_key_values,
     normalize_document_data_equalities,
@@ -142,6 +142,61 @@ def build_mongo_keyset_filter(
             clause[field] = {"$gt": value}
         clauses.append(clause)
     return {"$or": clauses}
+
+
+def keyset_after_row_key(
+    cursor_codec: DocumentQueryCursorCodec,
+    cursor: str,
+    *,
+    partition_key: str,
+    row_key_prefix: str | None,
+    row_key_upper_bound: str | None,
+) -> str:
+    """Last row key of the cursor of a query without equalities and sort."""
+    if row_key_upper_bound is None:
+        return cursor_codec.decode(
+            cursor,
+            partition_key=partition_key,
+            row_key_prefix=row_key_prefix,
+        ).last_row_key
+    return cursor_codec.decode_v2(
+        cursor,
+        partition_key=partition_key,
+        row_key_prefix=row_key_prefix,
+        row_key_upper_bound=row_key_upper_bound,
+        data_equalities=(),
+        sort=(),
+    ).last_row_key
+
+
+def keyset_page(
+    cursor_codec: DocumentQueryCursorCodec,
+    rows: Sequence[DocumentRecord],
+    *,
+    limit: int,
+    partition_key: str,
+    row_key_prefix: str | None,
+    row_key_upper_bound: str | None,
+) -> tuple[tuple[DocumentRecord, ...], str | None]:
+    """Page and cursor from up to ``limit + 1`` rows in row_key order."""
+    page = tuple(rows[:limit])
+    if len(rows) <= limit:
+        return page, None
+    if row_key_upper_bound is None:
+        return page, cursor_codec.encode(
+            partition_key=partition_key,
+            row_key_prefix=row_key_prefix,
+            last_row_key=page[-1].row_key,
+        )
+    return page, cursor_codec.encode_v2(
+        partition_key=partition_key,
+        row_key_prefix=row_key_prefix,
+        row_key_upper_bound=row_key_upper_bound,
+        data_equalities=(),
+        sort=(),
+        last_row_key=page[-1].row_key,
+        last_sort_values=(),
+    )
 
 
 def query_documents_with_data_filters(
