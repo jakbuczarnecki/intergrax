@@ -17,6 +17,7 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import httpx
 import pytest
 from intergrax.contracts.evaluation_contracts import EvalDataset, EvalScenario, EvalThresholds
 from intergrax.contracts.run_budget import RunBudget
@@ -62,6 +63,7 @@ from scripts.qualification.ahe_w7.lab_host import (
 )
 from scripts.qualification.ahe_w7.lab_plan import MODEL_CALLS_PER_EXECUTION
 from scripts.qualification.ahe_w7.local_model import (
+    LOCAL_CALL_TIMEOUT_SEC,
     NOTIONAL_COST_UNIT,
     NOTIONAL_PRICE_TABLE_PATH,
     local_adapter_arguments,
@@ -812,3 +814,15 @@ def test_a_local_campaign_records_the_warm_up_and_labels_its_costs_notional(
     vendor = result.bundle.model_copy(update={"cost_unit": None})
     plain = render_markdown(build_dossier(campaign._protocol, datasets, vendor), vendor.spend)
     assert "notional" not in plain and "USD" in plain
+
+
+def test_a_hung_local_server_ends_as_a_lost_attempt_and_is_not_retried_below_the_campaign(fake_ollama) -> None:
+    fake_ollama.chat_error = httpx.ReadTimeout("timed out")
+    port = ProductionCampaignPort(_local_host())
+
+    with pytest.raises(InfrastructureLost) as lost:
+        _local_task(port)
+
+    # The two independent nodes, one attempt each; the composition has no input to run on.
+    assert fake_ollama.chat_timeouts == [LOCAL_CALL_TIMEOUT_SEC] * 2
+    assert lost.value.calls.transient_faults == 2

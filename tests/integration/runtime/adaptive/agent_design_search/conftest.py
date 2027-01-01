@@ -24,6 +24,10 @@ class FakeOllamaServer:
         self.chats: list[dict[str, Any]] = []
         self.answer: Callable[[list[dict[str, str]]], str] = lambda messages: "notes"
         self.prompt_tokens = 20
+        # The transport timeout of the client each chat call ran on.
+        self.chat_timeouts: list[float | None] = []
+        # Raised by every chat call, as a hung server does once the transport gives up.
+        self.chat_error: Exception | None = None
 
     def client(self, host: str | None = None, timeout: float | None = None) -> Any:
         server = self
@@ -37,6 +41,9 @@ class FakeOllamaServer:
 
         def _chat(**kwargs: Any) -> dict[str, Any]:
             server.chats.append(kwargs)
+            server.chat_timeouts.append(timeout)
+            if server.chat_error is not None:
+                raise server.chat_error
             return {
                 "model": kwargs["model"],
                 "message": {"role": "assistant", "content": server.answer(kwargs["messages"])},

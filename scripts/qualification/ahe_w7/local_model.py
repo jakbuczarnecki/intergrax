@@ -35,6 +35,8 @@ __all__ = [
 LOCAL_PROVIDER = "ollama"
 # Sent as ``num_ctx`` with every call; Ollama truncates a longer prompt without saying so.
 LOCAL_CONTEXT_WINDOW_TOKENS = 16_384
+# A hung server must not stall a run; the first call after a model load took about 99 s.
+LOCAL_CALL_TIMEOUT_SEC = 300.0
 NOTIONAL_PRICE_TABLE_PATH = Path(__file__).resolve().parent / "lab_reference_price_table.json"
 # The marker a price_ref carries when its rates are not a vendor's.
 _NOTIONAL_MARKER = "NOTIONAL"
@@ -106,6 +108,9 @@ def local_adapter_arguments() -> dict[str, Any]:
     return {
         "base_url": address,
         "context_window_tokens": LOCAL_CONTEXT_WINDOW_TOKENS,
+        # Enforced on the transport; no retry below the campaign, which repeats a lost attempt once.
+        "timeout_sec": LOCAL_CALL_TIMEOUT_SEC,
+        "max_retries": 0,
         "options": {"num_ctx": LOCAL_CONTEXT_WINDOW_TOKENS},
     }
 

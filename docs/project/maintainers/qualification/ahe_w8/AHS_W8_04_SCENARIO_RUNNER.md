@@ -49,6 +49,9 @@ Environment:
 | `INTERGRAX_PRICE_TABLE_LAB_OVERRIDE` | `1` |
 | `OLLAMA_HOST` | unset, or a loopback address |
 
+The server handles one request at a time, so leave `OLLAMA_NUM_PARALLEL` unset (two slots were slower and changed the
+texts in a pre-freeze check).
+
 ```text
 uv run --extra llm-ollama python -m scripts.qualification.ahe_w8 scenario-run \
   --out <empty directory> --seed <int> --code-sha <HEAD sha> \

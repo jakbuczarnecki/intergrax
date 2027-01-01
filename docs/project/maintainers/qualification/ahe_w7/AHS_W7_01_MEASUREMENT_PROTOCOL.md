@@ -100,7 +100,7 @@ Rules.
 3. **Baseline rerun.** The baseline is run on the holdout once per seed; its spread (T4) measures noise. A baseline rerun is not accepted as the control.
 4. **Known limit: what the present surfaces can show.** The admitted surfaces are `merge_strategy` (`concat`, `last_wins`) and `max_parallel_nodes` (unset, 1, 2, 4). That is 2 x 4 = 8 configurations; without the baseline (`concat`, unset) there are 7 alternatives: `concat` with width 1, 2, 4 and `last_wins` with width unset, 1, 2, 4 (`w2_blind_population` over the objective of the campaign). The following is arithmetic, not a measurement.
    - A uniform blind draw of 3 of the 7 misses every `last_wins` configuration only when it takes the 3 `concat` ones: C(3,3) / C(7,3) = 1/35. It contains at least one `last_wins` configuration with probability 34/35 (about 97.1%). The implemented draw is a deterministic hash order of the seed, so for fixed seeds its result is fixed.
-   - Width changes latency only, so in success rate there are two distinct behaviours, `concat` and `last_wins`. When adaptive and control both select `last_wins`, T3 (adaptive minus control, at least +15 points) has an expected difference of zero. On exact-match tasks the `concat` baseline cannot succeed, so T2 (adaptive minus baseline) is met by construction there once `last_wins` is selected. T2 alone must therefore not be reported as an adaptation benefit.
+   - Width changes latency only, so in success rate there are two distinct behaviours, `concat` and `last_wins`. When adaptive and control both select `last_wins`, T3 (adaptive minus control, at least +15 points) has an expected difference of zero. On the one-slot server of section 6 width is expected to have no latency effect either (6.4). On exact-match tasks the `concat` baseline cannot succeed, so T2 (adaptive minus baseline) is met by construction there once `last_wins` is selected. T2 alone must therefore not be reported as an adaptation benefit.
    - Which further surface would make T3 informative is a separate surface-admission decision (specification AHS-W5-03). This protocol admits none and changes no threshold, sample size or cap.
    - Decided by the Operator, also acting as Architect, on 2026-12-27: the present surfaces are measured and no further surface is admitted first. A T3 that is not met is an expected, admissible outcome.
 5. **Experience arm.** Runs only after Memory consent (W7D-7, LAB only, revocable) and wiring exist; without them the arm is dropped, AHS-W7-04 stays open and T9 is `not_measurable`. The cost estimate of section 5 includes the arm; dropping it removes its row.
@@ -118,8 +118,8 @@ Nothing here is a measurement. Every figure is an arithmetic consequence of the 
 | m | model calls per root execution | 3 (agent under test, 5.1a) | follows from the pinned plan |
 | o | overhead for proposer, diagnosis and judge calls | 15% (so 23 000 tokens per execution) | assumption; applied to every execution, which is conservative, since rule-based strategies make no proposer calls |
 | P | blended rate, notional weighted token units per million tokens (not money) | 1 / 5 / 15 shown; 5 used for caps | illustrative; the rates come from the price table (5.4) |
-| t | mean wall-clock per root execution | 60 s | **PROPOSED**, no latency measurement exists |
-| c | executions running in parallel across the campaign | 4 | **PROPOSED** |
+| t | mean wall-clock per root execution | 12 s | **PROPOSED**; pre-freeze probe of 30 search tasks, mean 10.9 s per execution, not a measurement |
+| c | executions running in parallel across the campaign | 1 | **PROPOSED**; the same probe and the one-slot server (6.4). Executions must not overlap, or queueing would enter the latency of T6 |
 
 One root execution per task run. A search evaluation set per task is 4 executions (3 candidates plus the baseline configuration).
 
@@ -138,7 +138,7 @@ One root execution per task run. A search evaluation set per task is 4 execution
 How each admitted surface can act on this plan:
 
 - `merge_strategy`: `last_wins` returns the composition answer; `concat` (the baseline) returns all three role summaries joined with agent labels.
-- `max_parallel_nodes`: 1 runs analysis and review one after the other, 2 or more runs them together. It can change latency only.
+- `max_parallel_nodes`: 1 runs analysis and review one after the other, 2 or more runs them together. It can change latency only, and on the one-slot server of section 6 no latency effect is expected (6.4).
 
 What the surfaces can show (arithmetic, section 4 rule 4): 7 alternatives to the baseline; a blind draw of 3 contains a `last_wins` configuration with probability 1 - 1/35 = 34/35 (about 97.1%); in success rate only `concat` and `last_wins` differ. If adaptive and control both select `last_wins`, T3 has an expected difference of zero, while T2 is met by construction on exact-match tasks, so T2 alone is not an adaptation benefit. A further surface is a separate admission decision (specification AHS-W5-03).
 
@@ -147,7 +147,7 @@ Limitations:
 - Under `concat` the output carries agent labels and every summary, so it cannot equal an exact-match expected output. On exact-match tasks `last_wins` wins by construction and the comparison with the baseline does not measure skill. Success rules of the tasks must be chosen with this in view, or the baseline changed by a new protocol version.
 - Width unlimited (baseline), 2 and 4 are indistinguishable on a two-node batch.
 - Only `concat` and `last_wins` are admitted merge strategies.
-- The composition node receives the specialists' outputs truncated at 4000 characters.
+- The context assembler cuts the input of every node to 4000 characters: the task input of the two specialists as well as their outputs given to the composition node. The longest search task has 712 characters and the longest acquisition task 818; the holdout lengths are unknown.
 - The LAB root port is composed with `production_mode=False`.
 - The LAB host also runs the search with `production_mode=False` and without the W3 selection and validation (`LabW7Host.wiring` in `scripts/qualification/ahe_w7/lab_host.py`: `W2SearchSettings.production_mode`, `selection`, `validation_evaluator`); selection is the canonical comparison (finding A-1 of [`AHS_W2_06_AND_ROOT_FANOUT_ACCEPTANCE_RECORD.md`](../ahe_w2/AHS_W2_06_AND_ROOT_FANOUT_ACCEPTANCE_RECORD.md)). Production mode needs at least three runs per arm and does not fit the cap of 120 root executions per search. Consequence: results describe the ADAS controller with canonical comparison, not the W3-gated production controller, and the dossier (section 8) must report them that way.
 - Search-time selection tolerance: the canonical comparison of the search (baseline against candidate on the search partition) treats a rise of mean cost per success, mean latency or p95 latency of at most 20% as no regression. 20% is the tighter of the T5 (1.20x) and T6 (1.25x) ceilings, because the comparison contract has one ratio for both. It is the same for every searching arm (control, adaptive, adaptive_experience). A rise above it still makes the search abstain. Pass rates and scenario results have no tolerance. Known limitation: latency noise can still make a search abstain, mostly through p95, which on 30 search tasks is the second slowest one. A simulation with lognormal latency (20 000 draws; no real latency was measured) gives a probability per candidate that an equally fast candidate is flagged of about 4%, 16% and 25% for a coefficient of variation of 0.2, 0.35 and 0.5, and at least 97% that one 1.5x slower is flagged. The value is not raised for that reason: ties between equal gains are not broken by latency, so a wider tolerance would let a clearly slower configuration be selected (at 0.50 a 1.5x slower one is flagged in about 65% of cases). An abstention caused this way is reported as an abstention: a search that ends normally with one is sealed with the baseline retained and is not repeated (only a lost search is, as described below).
@@ -167,35 +167,35 @@ Token assumption against the caps: k = 20 000 was taken for a root execution, be
 - Executions: E(arm) = holdout + search + acquisition, with holdout = 60 tasks x 3 seeds = 180 per arm; search = 30 tasks x 3 seeds x 4 = 360 for each searching arm (control, adaptive, adaptive_experience); acquisition = 30 tasks x 3 seeds x 4 = 360 for adaptive_experience only.
 - Tokens = E x k x (1 + o) = E x 23 000.
 - Cost (notional units, not money) = Tokens / 1 000 000 x P.
-- Wall clock serial = E x t; with parallelism, E x t / c.
+- Wall clock = E x t / c, with c = 1: the campaign code runs searches, holdout tasks and scenarios one after another and has no setting that runs executions in parallel. Only one campaign process may run on the computer at a time (procedural).
 - Cell (arm, class, seed): holdout 20 tasks; search 10 tasks x 4 = 40 evaluations; acquisition 10 x 4 = 40.
 
 ### 5.3 Estimate per arm, class and seed
 
 Classes are symmetric (20 holdout, 10 search, 10 acquisition tasks each) and seeds are symmetric, so every (class, seed) cell of an arm is identical.
 
-| Arm | Executions per (class, seed) cell | Tokens | Units at P=5 | Serial time | Time at c=4 |
-|---|---|---|---|---|---|
-| baseline | 20 | 0.46 M | 2.30 | 20 min | 5 min |
-| control | 20 + 40 = 60 | 1.38 M | 6.90 | 60 min | 15 min |
-| adaptive | 20 + 40 = 60 | 1.38 M | 6.90 | 60 min | 15 min |
-| adaptive_experience | 20 + 40 + 40 = 100 | 2.30 M | 11.50 | 100 min | 25 min |
+| Arm | Executions per (class, seed) cell | Tokens | Units at P=5 | Time at c=1 |
+|---|---|---|---|---|
+| baseline | 20 | 0.46 M | 2.30 | 4 min |
+| control | 20 + 40 = 60 | 1.38 M | 6.90 | 12 min |
+| adaptive | 20 + 40 = 60 | 1.38 M | 6.90 | 12 min |
+| adaptive_experience | 20 + 40 + 40 = 100 | 2.30 M | 11.50 | 20 min |
 
-Per arm and seed (3 classes) multiply by 3: baseline 60 executions, 1.38 M tokens, 6.90 units, 1 h; control and adaptive 180, 4.14 M, 20.70 units, 3 h; adaptive_experience 300, 6.90 M, 34.50 units, 5 h.
+Per arm and seed (3 classes) multiply by 3: baseline 60 executions, 1.38 M tokens, 6.90 units, 12 min; control and adaptive 180, 4.14 M, 20.70 units, 36 min; adaptive_experience 300, 6.90 M, 34.50 units, 60 min.
 
 Per arm over 3 seeds (multiply by 9):
 
-| Arm | Executions | Tokens | Units at P=5 | Serial time | Time at c=4 |
-|---|---|---|---|---|---|
-| baseline | 180 | 4.14 M | 20.70 | 3 h | 0.75 h |
-| control | 540 | 12.42 M | 62.10 | 9 h | 2.25 h |
-| adaptive | 540 | 12.42 M | 62.10 | 9 h | 2.25 h |
-| adaptive_experience | 900 | 20.70 M | 103.50 | 15 h | 3.75 h |
-| **Total** | **2 160** | **49.68 M** | **248.40** | **36 h** | **9 h** |
+| Arm | Executions | Tokens | Units at P=5 | Time at c=1 |
+|---|---|---|---|---|
+| baseline | 180 | 4.14 M | 20.70 | 0.6 h |
+| control | 540 | 12.42 M | 62.10 | 1.8 h |
+| adaptive | 540 | 12.42 M | 62.10 | 1.8 h |
+| adaptive_experience | 900 | 20.70 M | 103.50 | 3 h |
+| **Total** | **2 160** | **49.68 M** | **248.40** | **7.2 h** |
 
-Per seed (all arms, 3 classes): 720 executions, 16.56 M tokens, 82.80 units, 12 h serial, 3 h at c=4. Per class (all arms, 3 seeds): the same, 720 / 16.56 M / 82.80 units / 12 h / 3 h. Cross-check: 2 160 executions equals 3 seeds x 3 classes x (20 + 60 + 60 + 100).
+Per seed (all arms, 3 classes): 720 executions, 16.56 M tokens, 82.80 units, 2.4 h at c=1. Per class (all arms, 3 seeds): the same, 720 / 16.56 M / 82.80 units / 2.4 h. Cross-check: 2 160 executions equals 3 seeds x 3 classes x (20 + 60 + 60 + 100).
 
-Sensitivity of the total (notional units): P = 1: 49.68; P = 5: 248.40; P = 15: 745.20. Wall clock at c=4 for t = 30 / 60 / 180 s: 4.5 / 9 / 27 h (180 s exceeds the 24 h cap). Tokens scale linearly with k: 30 000 tokens per execution gives 74.5 M (above the cap). Real k and t are unknown until a measured pilot of the pinned configuration exists; the caps below stop the campaign rather than extend it.
+Sensitivity of the total (notional units): P = 1: 49.68; P = 5: 248.40; P = 15: 745.20. Wall clock at c=1 for t = 12 / 30 / 60 s: 7.2 / 18 / 36 h (60 s exceeds the 24 h cap). Tokens scale linearly with k: 30 000 tokens per execution gives 74.5 M (above the cap). Real k and t are unknown until a measured pilot of the pinned configuration exists; the caps below stop the campaign rather than extend it.
 
 ### 5.4 Price source (AHS-XP-02)
 
@@ -215,7 +215,7 @@ Caps equal the 5.3 total at P=5 plus a 25% margin, rounded up (all **PROPOSED**)
 | Root executions | 2 700 (2 160 x 1.25) |
 | Tokens | 63 M (49.68 M x 1.25 = 62.1 M) |
 | Cost | 311 notional units, not USD (assumes a blended rate of at most 5 units per million tokens; a dearer table needs a new protocol version; all 63 M tokens at the output rate would be 315 units, so this cap can stop the run first) |
-| Wall clock | 24 h (at c=4 the estimate is 9 h) |
+| Wall clock | 24 h (at c=1 the estimate is 7.2 h) |
 
 Enforcement: ADAS admission refuses past the aggregate execution, token, monetary and deadline limits when usage is known; the dossier checks the caps after the fact (`BudgetCaps`). Reaching a cap stops the campaign; the partial result is reported, not extended.
 
@@ -259,14 +259,17 @@ The Architect approves only a protocol whose pins are filled (the tooling's `fre
 
 One model from a provider that is already integrated; no new vendor is selected here (new vendors are reserved to the Operator). The pin records the exact provider model id including its dated revision (no floating alias), temperature, maximum output tokens, and any other sampling setting left at a stated value. The model id must be present in the price table of 5.4, otherwise its cost is `not_measurable` and admission blocks. A model deprecation or a revision change during the campaign is a product-level change: new protocol version.
 
-For a locally served model (provider `ollama`) the revision is the full content digest of the model, `sha256:` and 64 hex characters, in place of a dated revision. The LAB host verifies against the running server, on a loopback address only, that the tag resolves to exactly that digest when it composes the host and when a campaign or scenario run opens or resumes; an absent model, another digest or an unreachable server refuses. Each request carries `num_ctx` 16384; a call whose estimated prompt plus output limit does not fit is not sent and fails explicitly, and a server token count beyond the window is also a failure. The estimate has a margin but is not a proof that the server never shortens a prompt. The server version is recorded by hand at the run; the code does not verify it.
+For a locally served model (provider `ollama`) the revision is the full content digest of the model, `sha256:` and 64 hex characters, in place of a dated revision. The LAB host verifies against the running server, on a loopback address only, that the tag resolves to exactly that digest when it composes the host and when a campaign or scenario run opens or resumes; an absent model, another digest or an unreachable server refuses. Each request carries `num_ctx` 16384; a call whose estimated prompt plus output limit does not fit is not sent and fails explicitly, and a server token count beyond the window is also a failure. The estimate has a margin but is not a proof that the server never shortens a prompt. The server version is recorded by hand at the run; the code does not verify it. Each call has a time limit of 300 s on the transport and is not retried below the campaign; an expiry is a failed call, so the search or task is lost and repeated once (5.1a).
 
 The warm-up call loads the model before the first measured execution (a first call after a load took about 99 s in a pre-freeze check, a later one 2.5 s; neither is a measurement of this protocol). It is journaled as unmeasured and excluded from latency and spend.
 
 ### 6.4 Limits of a local model
 
 - Results hold only for this local quantized 8B model on one laptop GPU.
-- Latency is local: it includes no network and no vendor effects. The wall-clock assumptions t and c of 5.1 were not derived for one local server.
+- Latency is local: it includes no network and no vendor effects. The assumptions t and c of 5.1 come from a pre-freeze probe, not from a measurement.
+- The server handles one request at a time: two direct calls took 3.9 s and 4.0 s alone and 7.9 s together, and widths 1 and 3 gave the same latency (14.6 s and 14.7 s on one task, 3.7 s and 3.8 s on another). So no latency effect of `max_parallel_nodes` is expected. Two slots (`OLLAMA_NUM_PARALLEL=2`, temporary server) were worse: two calls took 8.6 s one after another and 23.3 s together, and the texts were not the same as alone. One slot stays.
+- The first execution of a process was slower than its model calls explain (10.9 s with 6.9 s in calls). The warm-up is one direct call and does not cover this; the time stays in the measured latency.
+- The context-window guard of 6.3 is not reached on this path, because every node input is cut to 4000 characters (5.1a): inputs of 5 000, 20 000 and 60 000 characters all arrived as 3 999. It stays as a second line.
 - No monetary benefit can be claimed: the cost figures are notional units.
 - Gains of the experience or adaptive arms say nothing about Haiku or any hosted model.
 - Temperature is 0 and no sampling seed is sent, so repeated runs are not guaranteed to give equal outputs.
@@ -399,6 +402,8 @@ Factual entry, 2026-12-27 (after the repairs). Not a decision and not an approva
 Decision entry, 2026-12-27 (under delegation, search-time tolerance). This is a decision of the campaign orchestrator under the Operator's delegation of 2026-12-27; it is not the Operator's own words and not an approval by the Operator or the Architect. Decided: the search-time cost and latency ratio is 0.20. The search evaluation flagged any rise of cost or latency, however small, as a regression, so measurement noise could decide a selection (AHS-W3-05). The evaluator now takes comparison thresholds, sealed evidence records them, and the LAB host passes a cost and latency ratio of 0.20. Body edited: section 5.1a states the tolerance and its known limitation. The search-time tolerance is new; no criterion T1 to T10, cap, seed, count, arm or statistic changed. Nothing has been measured, no digest is computed, and the protocol stays version 1, NOT FROZEN.
 
 Decision entry, 2027-01-01. Fact and order: the Operator stated that no Anthropic API key is available and ordered a workaround that needs none. This supersedes the model choice of 2026-12-27. Decided by the campaign orchestrator under the Operator's delegation of 2026-12-27 (the Operator did not choose these values): provider `ollama`, model id `llama3.1:8b`, revision `sha256:46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e`, `num_ctx` 16384 per request, Ollama server 0.40.26, and the notional rates of the LAB reference table (`price_ref` `AHE-W7-LAB-NOTIONAL-2027-01-01-llama3.1-8b (notional LAB reference rates, not a vendor price)`, digest `436c29892ddd9df1f24907ce662621cdd03afda7a639b93af161e3eac2c42372`). Temperature 0 and 4096 output tokens are unchanged. Body edited: section 2 (T5, T8 units), sections 5.1 to 5.5 (notional units), 6, 6.3, 6.4 and the approval request. The cap numbers are unchanged: 311 (now notional units, not USD) and 63 M tokens. No threshold, statistic, arm, seed or count changed. Nothing has been measured, no digest is computed, the code SHA and the evaluator stay `UNSET`, and the protocol stays version 1, NOT FROZEN. Nothing is authorized to run.
+
+Decision entry, 2027-01-01 (second, after a live check of the local path). The live check used the search partition only and is pre-freeze, not measured evidence. Decided by the campaign orchestrator under the Operator's delegation of 2026-12-27 (not by the Operator): c = 1 and t = 12 s (both **PROPOSED**), executions do not overlap; the server keeps one request slot; no latency effect of width is expected; the 4000-character cut of every node input, the first-execution overhead and the unreached context guard are recorded as limits; a call to the local server ends after 300 s as a failed call. Body edited: sections 4, 5.1, 5.1a, 5.2, 5.3, 5.5, 6.3 and 6.4. No threshold, cap, statistic, arm, seed or count changed. No digest is computed and the protocol stays version 1, NOT FROZEN. Nothing is authorized to run.
 
 Digest. The protocol digest is the SHA-256 of the protocol body: the exact bytes of this file from its first byte up to, and excluding, the line `## Approval and freeze` (UTF-8, LF line endings). The digest is computed after the pins of section 6 are filled and is recorded here by the Architect. Verification command (prints the digest of the body of a file):
 
