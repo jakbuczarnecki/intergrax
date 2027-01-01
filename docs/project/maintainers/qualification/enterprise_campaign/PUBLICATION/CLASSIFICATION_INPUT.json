@@ -1,0 +1,965 @@
+{
+  "note": "Hand-written classification. Draft. Nothing here is approved or activated.",
+  "development_sha": "fb1c4a0d09b9fb1df0ab5ce72383dc5e877b3503",
+  "groups": {
+    "IDENTITY": {
+      "change_class": "C",
+      "title": "Canonical request identity carried to tool execution"
+    },
+    "TOOL_AUTHORIZATION": {
+      "change_class": "C",
+      "title": "Run-tenant and trusted-identity binding in tool providers"
+    },
+    "TOOL_EFFECT": {
+      "change_class": "C",
+      "title": "Claim release and effect certainty at tool invocation"
+    },
+    "GOVERNANCE_BOUNDARY": {
+      "change_class": "C",
+      "title": "Blocking hooks, tenant scope and audit retention"
+    },
+    "LONG_RUNNING": {
+      "change_class": "C",
+      "title": "Tenant scope of the checkpoint, schedule and reconciliation contracts"
+    },
+    "MESSAGING": {
+      "change_class": "C",
+      "title": "Queue settlement, redelivery and tenant coverage"
+    },
+    "SKILL_REGISTRY": {
+      "change_class": "C",
+      "title": "Skill bundle registration refusal"
+    },
+    "LKW_HOST": {
+      "change_class": "C",
+      "title": "Local Workspace host identity, tenant binding and topics"
+    },
+    "LEGAL_HOST": {
+      "change_class": "C",
+      "title": "Legal application serving identity and model selection"
+    },
+    "PERSISTENCE_PROVIDERS": {
+      "change_class": "B",
+      "title": "Persistence provider implementations"
+    },
+    "HARDENING": {
+      "change_class": "B",
+      "title": "Additive hardening without a contract change"
+    },
+    "PACKAGING": {
+      "change_class": "A",
+      "title": "Dependency extras, lock, images and scaffold"
+    },
+    "TOOLING": {
+      "change_class": "A",
+      "title": "Documentation, proof and qualification scripts"
+    }
+  },
+  "paths": {
+    "applications/attestation_demo/docker/Dockerfile": {
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Installs system libraries for the declared extra."
+    },
+    "applications/attestation_demo/pyproject.toml": {
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Declares the runtime extras the application uses."
+    },
+    "applications/dispute_sim_application/docker/Dockerfile": {
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Installs system libraries for the declared extra."
+    },
+    "applications/dispute_sim_application/pyproject.toml": {
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Declares the runtime extras the application uses."
+    },
+    "applications/governed_contractor_application/pyproject.toml": {
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Declares the runtime extras the application uses."
+    },
+    "applications/intergrax_assistant_application/docker/Dockerfile": {
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Installs system libraries for the declared extra."
+    },
+    "applications/intergrax_assistant_application/pyproject.toml": {
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Declares the runtime extras the application uses."
+    },
+    "applications/lab_application/docker/Dockerfile": {
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Installs system libraries for the declared extra."
+    },
+    "applications/lab_application/host/factory.py": {
+      "group": "LONG_RUNNING",
+      "class": "C",
+      "reason": "Passes the host tenant to the scheduler."
+    },
+    "applications/lab_application/pyproject.toml": {
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Declares the runtime extras the application uses."
+    },
+    "applications/legal_application/.env.example": {
+      "group": "LEGAL_HOST",
+      "class": "C",
+      "reason": "Documents the model selection settings."
+    },
+    "applications/legal_application/docker/Dockerfile": {
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Installs system libraries for the declared extra."
+    },
+    "applications/legal_application/docs/BUILD_AND_DEPLOY.md": {
+      "group": "LEGAL_HOST",
+      "class": "C",
+      "reason": "Documents the changed settings."
+    },
+    "applications/legal_application/host/settings.py": {
+      "group": "LEGAL_HOST",
+      "class": "C",
+      "reason": "The model provider setting no longer defaults to a vendor."
+    },
+    "applications/legal_application/host/wiring.py": {
+      "group": "LEGAL_HOST",
+      "class": "C",
+      "reason": "Resolves the model profile from settings."
+    },
+    "applications/legal_application/pyproject.toml": {
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Declares the runtime extras the application uses."
+    },
+    "applications/legal_application/serving/fastapi_router.py": {
+      "group": "LEGAL_HOST",
+      "class": "C",
+      "reason": "The authenticated identity overrides the request body and conflicts are refused."
+    },
+    "applications/legal_application/serving/runtime_bridge.py": {
+      "group": "LEGAL_HOST",
+      "class": "C",
+      "reason": "Carries the canonical identity into the run."
+    },
+    "applications/legal_application/tests/host/test_legal_llm_selection.py": {
+      "group": "LEGAL_HOST",
+      "class": "C",
+      "reason": "Test of the model selection."
+    },
+    "applications/legal_application/tests/host/test_legal_runs_tenant_binding.py": {
+      "group": "LEGAL_HOST",
+      "class": "C",
+      "reason": "Test of the tenant binding of legal runs."
+    },
+    "applications/legal_application/tests/serving/test_legal_serving_identity.py": {
+      "group": "LEGAL_HOST",
+      "class": "C",
+      "reason": "Test of the serving identity rules."
+    },
+    "applications/local_workspace_application/.env.example": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Documents the changed host settings."
+    },
+    "applications/local_workspace_application/README.md": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Documents the changed host behaviour."
+    },
+    "applications/local_workspace_application/background_ingest/handler.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Uses the host identity for background work."
+    },
+    "applications/local_workspace_application/docker/Dockerfile": {
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Installs system libraries for the declared extra."
+    },
+    "applications/local_workspace_application/docker/Dockerfile.linux-certification": {
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "The certification image copies all agents the application depends on."
+    },
+    "applications/local_workspace_application/docker/docker-compose.kafka.yml": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Proof compose file follows the tenant-suffixed topic."
+    },
+    "applications/local_workspace_application/docker/file-watcher-e2e.compose.yml": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Proof compose file follows the tenant-suffixed topic."
+    },
+    "applications/local_workspace_application/docs/LKW_7_FILE_WATCHER_VERIFICATION.md": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Documents the changed watcher topic."
+    },
+    "applications/local_workspace_application/docs/proof/LKW_PLATFORM_PROOF.md": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Documents the changed host behaviour."
+    },
+    "applications/local_workspace_application/file_watcher/sidecar.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "The watcher uses the tenant-suffixed topic."
+    },
+    "applications/local_workspace_application/host/artifact_retention.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Refuses startup when retention does not cover the tenants."
+    },
+    "applications/local_workspace_application/host/background_worker_constructor.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Builds the worker with a tenant coverage."
+    },
+    "applications/local_workspace_application/host/background_worker_factory.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Passes the tenant coverage to the worker."
+    },
+    "applications/local_workspace_application/host/factory.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Composes a publish-capable bus for the HTTP host."
+    },
+    "applications/local_workspace_application/host/kafka_topic_setup.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "New setup of the tenant-suffixed topic."
+    },
+    "applications/local_workspace_application/host/message_bus_wiring.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Topic and consumer group are suffixed per tenant, which strands unsuffixed messages."
+    },
+    "applications/local_workspace_application/host/recovery_tenants.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "New rule for the tenants a host recovers."
+    },
+    "applications/local_workspace_application/model_runtime_proof/stages.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Mints the task id through the canonical function."
+    },
+    "applications/local_workspace_application/pyproject.toml": {
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Declares the runtime extras the application uses."
+    },
+    "applications/local_workspace_application/scripts/run-lkw-background-task-proof.bat": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Proof launcher follows the tenant-suffixed topic."
+    },
+    "applications/local_workspace_application/scripts/run-lkw-background-task-proof.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Proof script follows the tenant-suffixed topic."
+    },
+    "applications/local_workspace_application/scripts/run-lkw-file-watcher-e2e-proof.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Proof script follows the tenant-suffixed topic."
+    },
+    "applications/local_workspace_application/serving/tenant_authority.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "The host identity is declared a service principal."
+    },
+    "applications/local_workspace_application/serving/workspace_routes.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Routes act only for the host tenant and check recovery tenants."
+    },
+    "applications/local_workspace_application/tests/_vendor_knowledge_e2e_plugin.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour."
+    },
+    "applications/local_workspace_application/tests/file_watcher/test_sidecar.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour."
+    },
+    "applications/local_workspace_application/tests/host/test_connected_source_host_wiring.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour."
+    },
+    "applications/local_workspace_application/tests/host/test_lkw_background_foreign_tenant.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour."
+    },
+    "applications/local_workspace_application/tests/host/test_lkw_background_injected_constructor.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour."
+    },
+    "applications/local_workspace_application/tests/host/test_lkw_host_ingestion_recovery_tenant.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour."
+    },
+    "applications/local_workspace_application/tests/host/test_lkw_http_host_message_bus.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour."
+    },
+    "applications/local_workspace_application/tests/host/test_lkw_kafka_tenant_isolation.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour."
+    },
+    "applications/local_workspace_application/tests/host/test_lkw_kafka_topic_setup.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour."
+    },
+    "applications/local_workspace_application/tests/host/test_lkw_publish_only_bus.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour."
+    },
+    "applications/local_workspace_application/tests/host/test_lkw_retention_schedule_close.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour."
+    },
+    "applications/local_workspace_application/tests/host/test_lkw_sync_worker_host_binding.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour."
+    },
+    "applications/local_workspace_application/tests/host/test_slack_companion_lifecycle.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour."
+    },
+    "applications/local_workspace_application/tests/model_runtime/test_model_runtime_proof.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour."
+    },
+    "applications/local_workspace_application/tests/serving/test_lkw_technical_account_identity.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour."
+    },
+    "applications/local_workspace_application/tests/workspaces/test_ask_workspace_contract.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour."
+    },
+    "applications/local_workspace_application/tests/workspaces/test_connected_source_materializer.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour."
+    },
+    "applications/local_workspace_application/tests/workspaces/test_hybrid_ask_execution.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour."
+    },
+    "applications/local_workspace_application/tests/workspaces/test_managed_workspace_api.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour."
+    },
+    "applications/local_workspace_application/tests/workspaces/test_sync_worker_tenant_binding.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour."
+    },
+    "applications/local_workspace_application/tests/workspaces/test_vendor_knowledge_cross_provider_e2e.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Application test that follows or pins the changed host behaviour."
+    },
+    "applications/local_workspace_application/workspaces/ask_service.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Uses the host identity for execution."
+    },
+    "applications/local_workspace_application/workspaces/document_indexing.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Uses the host identity for execution."
+    },
+    "applications/local_workspace_application/workspaces/hybrid_ask_execution.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Uses the host identity for execution."
+    },
+    "applications/local_workspace_application/workspaces/ingestion_recovery.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Startup recovery is limited to the host tenant."
+    },
+    "applications/local_workspace_application/workspaces/repository.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "Recovery scans are tenant filtered and paginated."
+    },
+    "applications/local_workspace_application/workspaces/sync_runtime.py": {
+      "group": "LKW_HOST",
+      "class": "C",
+      "reason": "The sync worker is bound to the host tenant."
+    },
+    "applications/poc_template_application/docker/Dockerfile": {
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Installs system libraries for the declared extra."
+    },
+    "applications/poc_template_application/pyproject.toml": {
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Declares the runtime extras the application uses."
+    },
+    "applications/research_application/docker/Dockerfile": {
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Installs system libraries for the declared extra."
+    },
+    "applications/research_application/pyproject.toml": {
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Declares the runtime extras the application uses."
+    },
+    "intergrax/agents/authoring/acp_run.py": {
+      "group": "IDENTITY",
+      "class": "C",
+      "reason": "Carries the canonical identity on the authored agent run path."
+    },
+    "intergrax/agents/persistence/declarative_run_binding.py": {
+      "group": "IDENTITY",
+      "class": "C",
+      "reason": "The public bind_run protocol gains a canonical identity parameter."
+    },
+    "intergrax/applications/_shared/agent_runtime_governance_wiring.py": {
+      "group": "HARDENING",
+      "class": "B",
+      "reason": "Adds an optional audit sink parameter."
+    },
+    "intergrax/applications/_shared/application_security_wiring.py": {
+      "group": "GOVERNANCE_BOUNDARY",
+      "class": "C",
+      "reason": "Applies the stricter tenant scope denial in application wiring."
+    },
+    "intergrax/applications/_shared/harness_host_auxiliary_wiring.py": {
+      "group": "LONG_RUNNING",
+      "class": "C",
+      "reason": "Passes the host tenant to scheduler and recovery."
+    },
+    "intergrax/applications/_shared/queue_worker_wiring.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Passes the swept tenant list to the worker."
+    },
+    "intergrax/contracts/agent_run.py": {
+      "group": "IDENTITY",
+      "class": "C",
+      "reason": "The public run request gains a runtime-only canonical identity carrier."
+    },
+    "intergrax/contracts/middleware_hook_semantics.py": {
+      "group": "GOVERNANCE_BOUNDARY",
+      "class": "C",
+      "reason": "The public hook subject gains a global-resource flag read by authorization."
+    },
+    "intergrax/contracts/request_identity_spine.py": {
+      "group": "IDENTITY",
+      "class": "C",
+      "reason": "Adds a public identity rule that refuses a tenant or user conflict."
+    },
+    "intergrax/debug/models.py": {
+      "group": "HARDENING",
+      "class": "B",
+      "reason": "Adds optional snapshot validity fields to a debug response."
+    },
+    "intergrax/debug/progress_service.py": {
+      "group": "HARDENING",
+      "class": "B",
+      "reason": "Fills the snapshot validity fields."
+    },
+    "intergrax/debug/router.py": {
+      "group": "HARDENING",
+      "class": "B",
+      "reason": "Maps a snapshot conflict to HTTP 409 on the debug surface."
+    },
+    "intergrax/integrations/_shared/document_store_query_support.py": {
+      "group": "PERSISTENCE_PROVIDERS",
+      "class": "B",
+      "reason": "Keyset paging helpers behind the existing query contract."
+    },
+    "intergrax/integrations/_shared/p2/clients.py": {
+      "group": "PERSISTENCE_PROVIDERS",
+      "class": "B",
+      "reason": "DynamoDB provider: paging, float encoding, TTL and existing conditional writes."
+    },
+    "intergrax/integrations/_shared/p2/factories.py": {
+      "group": "PERSISTENCE_PROVIDERS",
+      "class": "B",
+      "reason": "Builds the changed DynamoDB provider."
+    },
+    "intergrax/integrations/providers/document_store/postgresql/bundle.py": {
+      "group": "PERSISTENCE_PROVIDERS",
+      "class": "B",
+      "reason": "Builds the changed PostgreSQL document store."
+    },
+    "intergrax/integrations/providers/document_store/postgresql/client.py": {
+      "group": "PERSISTENCE_PROVIDERS",
+      "class": "B",
+      "reason": "PostgreSQL document store: SQL pushdown, index and connection reuse."
+    },
+    "intergrax/integrations/providers/message_bus/kafka/bundle.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "The transport builder requires tenant coverage and the bus creates no consumer."
+    },
+    "intergrax/integrations/providers/message_bus/kafka/config.example.yaml": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Documents the topic replication factor."
+    },
+    "intergrax/integrations/providers/message_bus/kafka/config.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Adds the topic replication factor."
+    },
+    "intergrax/integrations/providers/message_bus/kafka/opens.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Opens the changed Kafka transport."
+    },
+    "intergrax/integrations/providers/message_bus/kafka/tenant_routing.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "New tenant-suffixed topic and consumer group naming."
+    },
+    "intergrax/integrations/providers/message_bus/rabbitmq/bundle.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "The transport builder requires tenant coverage."
+    },
+    "intergrax/integrations/providers/message_bus/rabbitmq/opens.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Opens the changed RabbitMQ transport."
+    },
+    "intergrax/integrations/providers/relational_store/postgresql/config.py": {
+      "group": "PERSISTENCE_PROVIDERS",
+      "class": "B",
+      "reason": "Adds an optional statement timeout."
+    },
+    "intergrax/integrations/providers/relational_store/postgresql/session.py": {
+      "group": "PERSISTENCE_PROVIDERS",
+      "class": "B",
+      "reason": "Optional connection pool, keepalives, timeout and locked schema creation."
+    },
+    "intergrax/queueing/contracts/message_consumer.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Adds a settling consumer contract to the public queueing contracts."
+    },
+    "intergrax/queueing/providers/broker_task_queue_base.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Adds close to the broker queue base."
+    },
+    "intergrax/queueing/providers/broker_worker_base.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Shares the rule that separates handler faults from message faults."
+    },
+    "intergrax/queueing/providers/document_store/colocated_worker.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Passes the tenant to the colocated worker."
+    },
+    "intergrax/queueing/providers/document_store/document_store_task_queue.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Binds claim and recovery to the tenant and splits the delayed index layout."
+    },
+    "intergrax/queueing/providers/kafka/confluent_kafka_message_producer.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Flushes pending messages."
+    },
+    "intergrax/queueing/providers/kafka/confluent_kafka_topic.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "New topic creation used by tenant-suffixed topics."
+    },
+    "intergrax/queueing/providers/kafka/kafka_delivery.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Refuses a padded tenant id."
+    },
+    "intergrax/queueing/providers/kafka/kafka_task_queue.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Adds close and flush."
+    },
+    "intergrax/queueing/providers/kafka/kafka_worker.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Refuses records of tenants outside the worker coverage."
+    },
+    "intergrax/queueing/providers/rabbitmq/rabbitmq_channel.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "New channel implementation used by the changed settlement."
+    },
+    "intergrax/queueing/providers/rabbitmq/rabbitmq_message_consumer.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Implements settlement, poll timeout and reconnect."
+    },
+    "intergrax/queueing/providers/rabbitmq/rabbitmq_message_producer.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Reconnects the producer."
+    },
+    "intergrax/queueing/providers/rabbitmq/rabbitmq_task_queue.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Closes the producer it owns."
+    },
+    "intergrax/queueing/providers/rabbitmq/rabbitmq_worker.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Acknowledges after settlement and bounds redelivery, which changes retry and recovery."
+    },
+    "intergrax/queueing/providers/tenant_coverage.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "New type that states which tenants a worker may serve."
+    },
+    "intergrax/runtime/agent_governance/audit.py": {
+      "group": "GOVERNANCE_BOUNDARY",
+      "class": "C",
+      "reason": "The in-memory governance audit sink is bounded and drops the oldest entries."
+    },
+    "intergrax/runtime/architecture/cost_quota.py": {
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "The public quota model gains an optional scope kind used for tenant filtering."
+    },
+    "intergrax/runtime/architecture/tenant_fairness_quota.py": {
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "Sets the quota scope kind that the tenant filter reads."
+    },
+    "intergrax/runtime/long_running/checkpoint_resume_validation.py": {
+      "group": "HARDENING",
+      "class": "B",
+      "reason": "Redacts the snapshot error summary and handles a type error."
+    },
+    "intergrax/runtime/long_running/paused_row_isolation.py": {
+      "group": "HARDENING",
+      "class": "B",
+      "reason": "Removes the tenant id from a log line."
+    },
+    "intergrax/runtime/long_running/persistence_contract.py": {
+      "group": "LONG_RUNNING",
+      "class": "C",
+      "reason": "The persistence reader contract gains a tenant filter."
+    },
+    "intergrax/runtime/long_running/postgresql_task_checkpoint_store.py": {
+      "group": "LONG_RUNNING",
+      "class": "C",
+      "reason": "Implements the tenant filters and creates the schema before use."
+    },
+    "intergrax/runtime/long_running/scheduled_resume.py": {
+      "group": "LONG_RUNNING",
+      "class": "C",
+      "reason": "The schedule contract gains a tenant parameter on list, claim and cancel."
+    },
+    "intergrax/runtime/long_running/scheduler.py": {
+      "group": "LONG_RUNNING",
+      "class": "C",
+      "reason": "The scheduler refuses rows of a foreign host tenant."
+    },
+    "intergrax/runtime/long_running/store.py": {
+      "group": "LONG_RUNNING",
+      "class": "C",
+      "reason": "Implements the tenant filters and limits claim ledger expiry to its own key."
+    },
+    "intergrax/runtime/long_running/uncertain_reconciler.py": {
+      "group": "LONG_RUNNING",
+      "class": "C",
+      "reason": "The reconciliation source protocol gains a tenant and recovery is tenant bound."
+    },
+    "intergrax/runtime/long_running/wiring.py": {
+      "group": "LONG_RUNNING",
+      "class": "C",
+      "reason": "Recurrence and scheduler wiring refuse foreign-tenant rules."
+    },
+    "intergrax/runtime/nexus/agents/acp_uaep_shim.py": {
+      "group": "IDENTITY",
+      "class": "C",
+      "reason": "Passes the canonical identity across the agent execution path."
+    },
+    "intergrax/runtime/nexus/agents/catalog_declarative_invoker.py": {
+      "group": "IDENTITY",
+      "class": "C",
+      "reason": "Binds the canonical identity into the declarative run binding."
+    },
+    "intergrax/runtime/nexus/agents/runtime_request_bridge.py": {
+      "group": "IDENTITY",
+      "class": "C",
+      "reason": "Carries the canonical identity from the runtime request into the run request."
+    },
+    "intergrax/runtime/nexus/context/context_manager.py": {
+      "group": "GOVERNANCE_BOUNDARY",
+      "class": "C",
+      "reason": "A blocking context-build hook now stops graph context assembly."
+    },
+    "intergrax/runtime/nexus/execution/graph_executor.py": {
+      "group": "GOVERNANCE_BOUNDARY",
+      "class": "C",
+      "reason": "A blocked hook now fails the graph node."
+    },
+    "intergrax/runtime/nexus/tools/invoker.py": {
+      "group": "TOOL_EFFECT",
+      "class": "C",
+      "reason": "Changes when an idempotency claim is released and what effect certainty is reported."
+    },
+    "intergrax/runtime/nexus/tools/nexus_execution_bound_catalog_tool_invoker.py": {
+      "group": "IDENTITY",
+      "class": "C",
+      "reason": "Supplies the run identity to tool execution requests."
+    },
+    "intergrax/runtime/nexus/uaep/uaep_executor.py": {
+      "group": "GOVERNANCE_BOUNDARY",
+      "class": "C",
+      "reason": "The production executor refuses construction without context engine and model adapter."
+    },
+    "intergrax/runtime/persistence/postgresql_opens.py": {
+      "group": "PERSISTENCE_PROVIDERS",
+      "class": "B",
+      "reason": "Ensures the schema before the decision checkpoint store is used."
+    },
+    "intergrax/runtime/resilience/dependency_attempt_execution_boundary.py": {
+      "group": "HARDENING",
+      "class": "B",
+      "reason": "Fixes a leak of finished acquire futures."
+    },
+    "intergrax/runtime/security/defense_plugin.py": {
+      "group": "GOVERNANCE_BOUNDARY",
+      "class": "C",
+      "reason": "Applies the stricter tenant scope denial."
+    },
+    "intergrax/runtime/security/tenant_scope.py": {
+      "group": "GOVERNANCE_BOUNDARY",
+      "class": "C",
+      "reason": "A tenant request on a tenant-less resource is now denied unless marked global."
+    },
+    "intergrax/runtime/task/host_tenant_gate.py": {
+      "group": "HARDENING",
+      "class": "B",
+      "reason": "Adds a read-only host tenant property."
+    },
+    "intergrax/runtime/task/worker_bootstrap.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Production mode refuses an artifact store without a swept tenant list."
+    },
+    "intergrax/runtime/transport/bootstrap.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "The transport builder requires tenant coverage with no default, which is breaking."
+    },
+    "intergrax/runtime/vendor_knowledge/sync_runtime.py": {
+      "group": "MESSAGING",
+      "class": "C",
+      "reason": "Passes the tenant to the sync worker."
+    },
+    "intergrax/runtime/wiring/agent_runtime_governance_factory.py": {
+      "group": "HARDENING",
+      "class": "B",
+      "reason": "Adds an optional audit sink parameter."
+    },
+    "intergrax/scaffold/application_pyproject.py": {
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Scaffold profiles declare the parsing extra."
+    },
+    "intergrax/scaffold/docker_templates.py": {
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Scaffold images install the system libraries the extra needs."
+    },
+    "intergrax/skills/providers/platform/manifests.py": {
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "Platform skill version moves with the changed platform tool behaviour."
+    },
+    "intergrax/skills/providers/platform/platform.secret_admin/USAGE.md": {
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "Usage text of the changed platform skill."
+    },
+    "intergrax/skills/providers/platform/platform.secrets_flags/USAGE.md": {
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "Usage text of the changed platform skill."
+    },
+    "intergrax/skills/registry/factory.py": {
+      "group": "SKILL_REGISTRY",
+      "class": "C",
+      "reason": "A bundle that removes skills is refused and the registry restored, which changes the plugin framework."
+    },
+    "intergrax/tools/core/run_tenant_handler.py": {
+      "group": "IDENTITY",
+      "class": "C",
+      "reason": "Refuses a tool call whose run identity conflicts with the run tenant."
+    },
+    "intergrax/tools/execution_models.py": {
+      "group": "IDENTITY",
+      "class": "C",
+      "reason": "The public tool execution request gains a run identity field."
+    },
+    "intergrax/tools/providers/cost/handlers.py": {
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "Cost tools are bound to the run tenant."
+    },
+    "intergrax/tools/providers/cost/service.py": {
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "Quota reads are filtered by scope kind, so a tenant no longer sees other scopes."
+    },
+    "intergrax/tools/providers/hitl/contracts.py": {
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "The public approval output gains the approver authentication mode."
+    },
+    "intergrax/tools/providers/hitl/handlers.py": {
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "Approval requires a trusted human identity bound to the run tenant."
+    },
+    "intergrax/tools/providers/hitl/service.py": {
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "Approval records the identity origin and refuses calls accepted before."
+    },
+    "intergrax/tools/providers/memory/handlers.py": {
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "Semantic search is bound to the run tenant and identity."
+    },
+    "intergrax/tools/providers/memory/service.py": {
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "Semantic search is bound to the run tenant and identity."
+    },
+    "intergrax/tools/providers/platform/handlers.py": {
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "Feature flag tools are bound to the run tenant."
+    },
+    "intergrax/tools/providers/platform/service.py": {
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "A user id that differs from the run identity is now refused."
+    },
+    "intergrax/tools/providers/records/handlers.py": {
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "Record tools without a run tenant are now refused."
+    },
+    "intergrax/tools/providers/records/service.py": {
+      "group": "TOOL_AUTHORIZATION",
+      "class": "C",
+      "reason": "The unscoped legacy partition is removed, which is a breaking behaviour change."
+    },
+    "intergrax/tools/registry/tenant_binding.py": {
+      "group": "IDENTITY",
+      "class": "C",
+      "reason": "Adds the run-bound tenant and trusted request identity rules used by tools."
+    },
+    "intergrax/tools/registry/wiring.py": {
+      "group": "IDENTITY",
+      "class": "C",
+      "reason": "The public tool wiring context gains a run identity field."
+    },
+    "pyproject.toml": {
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Adds two optional extras."
+    },
+    "scripts/docs/generate_sk_exp2_usage.py": {
+      "group": "TOOLING",
+      "class": "A",
+      "reason": "Documentation generator follows the changed usage text."
+    },
+    "scripts/docs/generate_sk_exp4_usage.py": {
+      "group": "TOOLING",
+      "class": "A",
+      "reason": "Documentation generator follows the changed usage text."
+    },
+    "scripts/proof/dg001b_r5_bootstrap_failure_qualification.py": {
+      "group": "TOOLING",
+      "class": "A",
+      "reason": "Proof script no longer writes secrets to disk."
+    },
+    "scripts/proof/dg001b_r5_qualification_contracts.py": {
+      "group": "TOOLING",
+      "class": "A",
+      "reason": "Proof script contract for the redacted output."
+    },
+    "scripts/proof/dg001b_r5_qualification_support.py": {
+      "group": "TOOLING",
+      "class": "A",
+      "reason": "Proof script redacts secrets."
+    },
+    "scripts/proof/dg001d_r4_qualification_support.py": {
+      "group": "TOOLING",
+      "class": "A",
+      "reason": "Proof script redacts secrets."
+    },
+    "scripts/proof/dg001d_r4_supervisor_failure_qualification.py": {
+      "group": "TOOLING",
+      "class": "A",
+      "reason": "Proof script redacts secrets."
+    },
+    "scripts/proof/intergrax_proof_reachability.py": {
+      "group": "TOOLING",
+      "class": "A",
+      "reason": "Proof script redacts secrets."
+    },
+    "scripts/qualification/ent_audit_x_formal_closure_preflight.py": {
+      "group": "TOOLING",
+      "class": "A",
+      "reason": "Qualification tooling change, no runtime surface."
+    },
+    "scripts/qualification/generate_roadmap_replay_x_matrices.py": {
+      "group": "TOOLING",
+      "class": "A",
+      "reason": "Qualification tooling change, no runtime surface."
+    },
+    "scripts/qualification/pdc_x_requirements.py": {
+      "group": "TOOLING",
+      "class": "A",
+      "reason": "Qualification tooling change, no runtime surface."
+    },
+    "uv.lock": {
+      "group": "PACKAGING",
+      "class": "A",
+      "reason": "Records the two added extras and the application extras."
+    }
+  }
+}

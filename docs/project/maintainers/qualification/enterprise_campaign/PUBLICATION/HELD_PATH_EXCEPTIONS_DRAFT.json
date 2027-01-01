@@ -1,0 +1,819 @@
+{
+  "exceptions": [
+    {
+      "id": "HPX-0001",
+      "paths": [
+        {
+          "path": "intergrax/applications/_shared/application_security_wiring.py",
+          "result": "e6911073be9794f00ec52a7c3ea4238779b51201"
+        },
+        {
+          "path": "intergrax/contracts/middleware_hook_semantics.py",
+          "result": "81070492db29eeb999cfb03ee8510580ca903850"
+        },
+        {
+          "path": "intergrax/runtime/agent_governance/audit.py",
+          "result": "62a3aeb8eee68a0d0c57b6422c9c27893f5efc7d"
+        },
+        {
+          "path": "intergrax/runtime/nexus/context/context_manager.py",
+          "result": "b57e934b024f6a06faabaec3b3965f16fc66f71e"
+        },
+        {
+          "path": "intergrax/runtime/nexus/execution/graph_executor.py",
+          "result": "2c1e19c1bc753e5eaf74433df9ed9b4c7b4e6aed"
+        },
+        {
+          "path": "intergrax/runtime/nexus/uaep/uaep_executor.py",
+          "result": "ce6fac7fea4019c9cf6a1ba78dd0a56fcc5ae82d"
+        },
+        {
+          "path": "intergrax/runtime/security/defense_plugin.py",
+          "result": "60d80d039a3c5a7c5d799e1f10f40a590af4a82e"
+        },
+        {
+          "path": "intergrax/runtime/security/tenant_scope.py",
+          "result": "1d38cf75d7513e208cedb8bd4a22a16f76ed8416"
+        }
+      ],
+      "change_class": "C",
+      "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
+    },
+    {
+      "id": "HPX-0002",
+      "paths": [
+        {
+          "path": "intergrax/applications/_shared/agent_runtime_governance_wiring.py",
+          "result": "b2367ef9a69ed691485c9e256830912fae70e265"
+        },
+        {
+          "path": "intergrax/debug/models.py",
+          "result": "d7fbe17955e129311cc2b9fa7a41533d5e4b638d"
+        },
+        {
+          "path": "intergrax/debug/progress_service.py",
+          "result": "ed634054b16b84dee6f919c2bc20de4b026af444"
+        },
+        {
+          "path": "intergrax/debug/router.py",
+          "result": "5b6c92d884442f20919b86ae956c31ec0750759c"
+        },
+        {
+          "path": "intergrax/runtime/long_running/checkpoint_resume_validation.py",
+          "result": "a1865bfa14d64186bee230c7c269f8455e28ea4f"
+        },
+        {
+          "path": "intergrax/runtime/long_running/paused_row_isolation.py",
+          "result": "b727ac0469992fae29cb1847b7bc8f662a79cb40"
+        },
+        {
+          "path": "intergrax/runtime/resilience/dependency_attempt_execution_boundary.py",
+          "result": "bb8b492e82699add152020f16e35966579bc74c8"
+        },
+        {
+          "path": "intergrax/runtime/task/host_tenant_gate.py",
+          "result": "2ae4982c1801fa5eb8f96dca422f901c8a963619"
+        },
+        {
+          "path": "intergrax/runtime/wiring/agent_runtime_governance_factory.py",
+          "result": "4106ee73ee30b9cc1ee6e8d302889eee657f97f0"
+        }
+      ],
+      "change_class": "B",
+      "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
+    },
+    {
+      "id": "HPX-0003",
+      "paths": [
+        {
+          "path": "intergrax/agents/authoring/acp_run.py",
+          "result": "657b91c5061a2452a96900fb54153e30090e2e65"
+        },
+        {
+          "path": "intergrax/agents/persistence/declarative_run_binding.py",
+          "result": "f71bf727b2c892557aecdc13beb23ee78f158df7"
+        },
+        {
+          "path": "intergrax/contracts/agent_run.py",
+          "result": "e71332ba6b2495f9911eb7fa47cd0d86fb1e74fe"
+        },
+        {
+          "path": "intergrax/contracts/request_identity_spine.py",
+          "result": "3476069deaaa9499dbb6ae3e118b0fb59d848b43"
+        },
+        {
+          "path": "intergrax/runtime/nexus/agents/acp_uaep_shim.py",
+          "result": "bd0bd3d89caeac58c515dbbf139177fd72212a99"
+        },
+        {
+          "path": "intergrax/runtime/nexus/agents/catalog_declarative_invoker.py",
+          "result": "e8de2d8791b973e474e6d01323bef6d57f24dbde"
+        },
+        {
+          "path": "intergrax/runtime/nexus/agents/runtime_request_bridge.py",
+          "result": "ee5dc4522fe6ad4edb87599d00e9a9e69180cee0"
+        },
+        {
+          "path": "intergrax/runtime/nexus/tools/nexus_execution_bound_catalog_tool_invoker.py",
+          "result": "c6f6ad49cf085a51e31bf740274a79d0c1dc3646"
+        },
+        {
+          "path": "intergrax/tools/core/run_tenant_handler.py",
+          "result": "1457e54f0be5793ea7c251e4dd1b45a9c01983b4"
+        },
+        {
+          "path": "intergrax/tools/execution_models.py",
+          "result": "c523ca7d755dd3388a6b4612b3f32fd755f9c487"
+        },
+        {
+          "path": "intergrax/tools/registry/tenant_binding.py",
+          "result": "9d1e2c253dc91691bb2637d93ffef7d9f119a6bd"
+        },
+        {
+          "path": "intergrax/tools/registry/wiring.py",
+          "result": "1500518da7955eaf82e71457ae851c3f8167cf55"
+        }
+      ],
+      "change_class": "C",
+      "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
+    },
+    {
+      "id": "HPX-0004",
+      "paths": [
+        {
+          "path": "applications/legal_application/.env.example",
+          "result": "240d9d4f972e1fcc2ef7124926050035d38fbfb6"
+        },
+        {
+          "path": "applications/legal_application/docs/BUILD_AND_DEPLOY.md",
+          "result": "071e3f7fafed60e35cf14a419ebcbc72e7481aa7"
+        },
+        {
+          "path": "applications/legal_application/host/settings.py",
+          "result": "b9608766721fedcb28a0dbf9612d3519aeb06c10"
+        },
+        {
+          "path": "applications/legal_application/host/wiring.py",
+          "result": "3e3f6224d5379ed49699314f652b9a8a7063c899"
+        },
+        {
+          "path": "applications/legal_application/serving/fastapi_router.py",
+          "result": "260a0e6675e0a8704ed6625a070bb78af856ecec"
+        },
+        {
+          "path": "applications/legal_application/serving/runtime_bridge.py",
+          "result": "56121d0191ce59f1cf02db71976a5577c59b4554"
+        },
+        {
+          "path": "applications/legal_application/tests/host/test_legal_llm_selection.py",
+          "result": "d36458548c52f31063632781e5fadd660eaa5e45"
+        },
+        {
+          "path": "applications/legal_application/tests/host/test_legal_runs_tenant_binding.py",
+          "result": "85975379fef9f73992127dcdca89dd500cdfe62d"
+        },
+        {
+          "path": "applications/legal_application/tests/serving/test_legal_serving_identity.py",
+          "result": "d47438f8304a24540f13ba0b570c067d3d60ca04"
+        }
+      ],
+      "change_class": "C",
+      "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
+    },
+    {
+      "id": "HPX-0005",
+      "paths": [
+        {
+          "path": "applications/local_workspace_application/.env.example",
+          "result": "d7993be8891496232811da578fc169915e37b2ac"
+        },
+        {
+          "path": "applications/local_workspace_application/README.md",
+          "result": "30a2133d57a9b64103670992a67120aee36e348f"
+        },
+        {
+          "path": "applications/local_workspace_application/background_ingest/handler.py",
+          "result": "ac7a7848b8cfa2a8739ae34384df70716f4f9987"
+        },
+        {
+          "path": "applications/local_workspace_application/docker/docker-compose.kafka.yml",
+          "result": "7ee489ab8321d4261b2e60c078f082f45325ec38"
+        },
+        {
+          "path": "applications/local_workspace_application/docker/file-watcher-e2e.compose.yml",
+          "result": "aba61558dee6ec10c03e9976f22c78d93feb43c2"
+        },
+        {
+          "path": "applications/local_workspace_application/docs/LKW_7_FILE_WATCHER_VERIFICATION.md",
+          "result": "c71dca70070ad2d9a3e2f173f035f34aaaf10fb7"
+        },
+        {
+          "path": "applications/local_workspace_application/docs/proof/LKW_PLATFORM_PROOF.md",
+          "result": "88dbb6d29f39d46c89af33985a93c16ff6d149b2"
+        },
+        {
+          "path": "applications/local_workspace_application/file_watcher/sidecar.py",
+          "result": "29f41771419ab65cb11285fd631eecc3b751e803"
+        },
+        {
+          "path": "applications/local_workspace_application/host/artifact_retention.py",
+          "result": "a8711482b4cb6a2d052675037bbaba058a392e8b"
+        },
+        {
+          "path": "applications/local_workspace_application/host/background_worker_constructor.py",
+          "result": "e832b0a699f398330f2c18a0df5f512a01786e7e"
+        },
+        {
+          "path": "applications/local_workspace_application/host/background_worker_factory.py",
+          "result": "f7daa2e848403c7deb60b3a3f23abebd17e522db"
+        },
+        {
+          "path": "applications/local_workspace_application/host/factory.py",
+          "result": "bc85359f9d5c073365677a1dd403bfcd70d0fad9"
+        },
+        {
+          "path": "applications/local_workspace_application/host/kafka_topic_setup.py",
+          "result": "27095400c619f1e0de983d29e5d49133b67f3400"
+        },
+        {
+          "path": "applications/local_workspace_application/host/message_bus_wiring.py",
+          "result": "0177926a68f068d0c442299eb98eeab3ec59a71e"
+        },
+        {
+          "path": "applications/local_workspace_application/host/recovery_tenants.py",
+          "result": "c3f0c05ed4a165f00b1dddb1e1ee8b04d508395d"
+        },
+        {
+          "path": "applications/local_workspace_application/model_runtime_proof/stages.py",
+          "result": "1b18aaf24267323ab63e6ac3d77b4134d8e0df30"
+        },
+        {
+          "path": "applications/local_workspace_application/scripts/run-lkw-background-task-proof.bat",
+          "result": "2188277568eccc17f59733d7b3899f577fddc6ee"
+        },
+        {
+          "path": "applications/local_workspace_application/scripts/run-lkw-background-task-proof.py",
+          "result": "2aa591d6a11f15e09035e98bb0018a0099bb1c3a"
+        },
+        {
+          "path": "applications/local_workspace_application/scripts/run-lkw-file-watcher-e2e-proof.py",
+          "result": "8fc52fbc3410641151cbb1bd919a66453dce11fd"
+        },
+        {
+          "path": "applications/local_workspace_application/serving/tenant_authority.py",
+          "result": "9088548f86d6146a5433aae3923d66fbf173f80c"
+        },
+        {
+          "path": "applications/local_workspace_application/serving/workspace_routes.py",
+          "result": "04c2f00cce9045ff9c6171132acf84a0cecfac46"
+        },
+        {
+          "path": "applications/local_workspace_application/tests/_vendor_knowledge_e2e_plugin.py",
+          "result": "7ccbe0e8f654cbaaccc14b66098b3b6cb818f814"
+        },
+        {
+          "path": "applications/local_workspace_application/tests/file_watcher/test_sidecar.py",
+          "result": "825de3981c5a2d3c34d5409a5bcfeeb1e440c942"
+        },
+        {
+          "path": "applications/local_workspace_application/tests/host/test_connected_source_host_wiring.py",
+          "result": "355f6439da579b59a11300a4bd774f964b9c98c4"
+        },
+        {
+          "path": "applications/local_workspace_application/tests/host/test_lkw_background_foreign_tenant.py",
+          "result": "dadfb5c7d71e9f899506c92c1985e5ffd05939ec"
+        },
+        {
+          "path": "applications/local_workspace_application/tests/host/test_lkw_background_injected_constructor.py",
+          "result": "0ba90a22d76a179528d2bff409e3f09719e35b35"
+        },
+        {
+          "path": "applications/local_workspace_application/tests/host/test_lkw_host_ingestion_recovery_tenant.py",
+          "result": "32d97bd36156c767b20acda5d9a5dc4bc7c761dc"
+        },
+        {
+          "path": "applications/local_workspace_application/tests/host/test_lkw_http_host_message_bus.py",
+          "result": "fac697f7b26dcf3206c6e5aec1f8fe6c79065571"
+        },
+        {
+          "path": "applications/local_workspace_application/tests/host/test_lkw_kafka_tenant_isolation.py",
+          "result": "8264ca56b8320a12396a895e3ddf3d1027e9d084"
+        },
+        {
+          "path": "applications/local_workspace_application/tests/host/test_lkw_kafka_topic_setup.py",
+          "result": "172b7b334711bb84e3c2e0e5f21c65b102c0ecfa"
+        },
+        {
+          "path": "applications/local_workspace_application/tests/host/test_lkw_publish_only_bus.py",
+          "result": "0ea8fae6225c9cf7823035b89239d6cd7d79ae21"
+        },
+        {
+          "path": "applications/local_workspace_application/tests/host/test_lkw_retention_schedule_close.py",
+          "result": "2447dd3b57c5987ba20bb9efa356c3504ac3ad9f"
+        },
+        {
+          "path": "applications/local_workspace_application/tests/host/test_lkw_sync_worker_host_binding.py",
+          "result": "0109e38f340dce0609ffd487560b02c5b8c26d72"
+        },
+        {
+          "path": "applications/local_workspace_application/tests/host/test_slack_companion_lifecycle.py",
+          "result": "06f134207dd59abcbaeb6252b184d7c6f38d763c"
+        },
+        {
+          "path": "applications/local_workspace_application/tests/model_runtime/test_model_runtime_proof.py",
+          "result": "c905cafb00f2b046aeba8ae99b7076a4c67e6f4d"
+        },
+        {
+          "path": "applications/local_workspace_application/tests/serving/test_lkw_technical_account_identity.py",
+          "result": "09cf795d0da77910e06a8c669f42f8988982ce83"
+        },
+        {
+          "path": "applications/local_workspace_application/tests/workspaces/test_ask_workspace_contract.py",
+          "result": "7d3edee2a3c2425be363e790e4bf3247848f08d6"
+        },
+        {
+          "path": "applications/local_workspace_application/tests/workspaces/test_connected_source_materializer.py",
+          "result": "21cf4fe53a7b66a1289368c89a0452dd38a37a73"
+        },
+        {
+          "path": "applications/local_workspace_application/tests/workspaces/test_hybrid_ask_execution.py",
+          "result": "4f7564dfb06085285befd420d21b85a746048689"
+        },
+        {
+          "path": "applications/local_workspace_application/tests/workspaces/test_managed_workspace_api.py",
+          "result": "15735ae507a17d933e431c8fd1ee00d794a728d2"
+        },
+        {
+          "path": "applications/local_workspace_application/tests/workspaces/test_sync_worker_tenant_binding.py",
+          "result": "5245d68ab14767b84bc3baf5f013b2fc0cee7102"
+        },
+        {
+          "path": "applications/local_workspace_application/tests/workspaces/test_vendor_knowledge_cross_provider_e2e.py",
+          "result": "d00ae75236e0de946fe3299133abaa5bba678100"
+        },
+        {
+          "path": "applications/local_workspace_application/workspaces/ask_service.py",
+          "result": "00e807e8c2a4a95bd59081b974928c47c2e1b1dd"
+        },
+        {
+          "path": "applications/local_workspace_application/workspaces/document_indexing.py",
+          "result": "366cb6ea59f963ec66fcd34a2975c45ebef52674"
+        },
+        {
+          "path": "applications/local_workspace_application/workspaces/hybrid_ask_execution.py",
+          "result": "612dbf3b16089da17093a80554550094fa66c5da"
+        },
+        {
+          "path": "applications/local_workspace_application/workspaces/ingestion_recovery.py",
+          "result": "5b3038326a31024e7cd1839bfc2ea9225a1b513d"
+        },
+        {
+          "path": "applications/local_workspace_application/workspaces/repository.py",
+          "result": "0c1b8150f225cf8a4767fb319a280d6c25dd4bac"
+        },
+        {
+          "path": "applications/local_workspace_application/workspaces/sync_runtime.py",
+          "result": "e79041622667d57e26afc1e66ca6dc2a3896b6a6"
+        }
+      ],
+      "change_class": "C",
+      "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
+    },
+    {
+      "id": "HPX-0006",
+      "paths": [
+        {
+          "path": "applications/lab_application/host/factory.py",
+          "result": "6c7191597518ab795f347ce835a42f49592a7116"
+        },
+        {
+          "path": "intergrax/applications/_shared/harness_host_auxiliary_wiring.py",
+          "result": "a7a1e55de8f95bd0c598094d2db198ba63ecbc38"
+        },
+        {
+          "path": "intergrax/runtime/long_running/persistence_contract.py",
+          "result": "f33bc344f74a9398d8b0e66486f910accb1553dc"
+        },
+        {
+          "path": "intergrax/runtime/long_running/postgresql_task_checkpoint_store.py",
+          "result": "fc08040ee0f78ebbc9a40512d24969a8825e71a7"
+        },
+        {
+          "path": "intergrax/runtime/long_running/scheduled_resume.py",
+          "result": "339e26c4eab823d9d3b805c9eeb8271350106bae"
+        },
+        {
+          "path": "intergrax/runtime/long_running/scheduler.py",
+          "result": "36e51f51df962804cae4c97405cc49e31d1a56ec"
+        },
+        {
+          "path": "intergrax/runtime/long_running/store.py",
+          "result": "51f1486bd88a852336a8bf5c1e5542dfe91cc558"
+        },
+        {
+          "path": "intergrax/runtime/long_running/uncertain_reconciler.py",
+          "result": "eebf77a038c6110daebb8423c75abe23b994a865"
+        },
+        {
+          "path": "intergrax/runtime/long_running/wiring.py",
+          "result": "cd0f2fdfa443415fb12afa7bb6cdf2a299cb036f"
+        }
+      ],
+      "change_class": "C",
+      "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
+    },
+    {
+      "id": "HPX-0007",
+      "paths": [
+        {
+          "path": "intergrax/applications/_shared/queue_worker_wiring.py",
+          "result": "b0c1909c178187a1e58feb223f3bab28a57afae2"
+        },
+        {
+          "path": "intergrax/integrations/providers/message_bus/kafka/bundle.py",
+          "result": "f025ac583ff4bcafdb69ee73b4628cd9af2c8b78"
+        },
+        {
+          "path": "intergrax/integrations/providers/message_bus/kafka/config.example.yaml",
+          "result": "e23ee605247e2cf23a4000a97e461ef4a7e290e0"
+        },
+        {
+          "path": "intergrax/integrations/providers/message_bus/kafka/config.py",
+          "result": "358c6f5a7b35ca5d682f5f2c4848150f8937208c"
+        },
+        {
+          "path": "intergrax/integrations/providers/message_bus/kafka/opens.py",
+          "result": "67bbeeb5bea6b10de35d93b9b55fead7afbd75bd"
+        },
+        {
+          "path": "intergrax/integrations/providers/message_bus/kafka/tenant_routing.py",
+          "result": "98c7054c3000570aa597c9fb6ba2eb30a0c09890"
+        },
+        {
+          "path": "intergrax/integrations/providers/message_bus/rabbitmq/bundle.py",
+          "result": "a3cae42094ced9cadef94d42003ca8b8b3bf439e"
+        },
+        {
+          "path": "intergrax/integrations/providers/message_bus/rabbitmq/opens.py",
+          "result": "89fd08326e3b8e7321b9a7b4a48e07fd7cb1f05c"
+        },
+        {
+          "path": "intergrax/queueing/contracts/message_consumer.py",
+          "result": "1be16fdd458141967496670e4128010f58dee1d8"
+        },
+        {
+          "path": "intergrax/queueing/providers/broker_task_queue_base.py",
+          "result": "09bae68dcad927b50426c176099758cd3b77403f"
+        },
+        {
+          "path": "intergrax/queueing/providers/broker_worker_base.py",
+          "result": "fbba7a9584c1647186340e6912cf892346d0ef30"
+        },
+        {
+          "path": "intergrax/queueing/providers/document_store/colocated_worker.py",
+          "result": "25b37374c129c315e899fda3c61cf55069381e4f"
+        },
+        {
+          "path": "intergrax/queueing/providers/document_store/document_store_task_queue.py",
+          "result": "6a846b79e440d45eda84a0311ec147fbc7c91318"
+        },
+        {
+          "path": "intergrax/queueing/providers/kafka/confluent_kafka_message_producer.py",
+          "result": "14c21a825b7e2f50db80dcfcf24e8225956a706b"
+        },
+        {
+          "path": "intergrax/queueing/providers/kafka/confluent_kafka_topic.py",
+          "result": "b5b43020e79f231b6437b32b82a1b9a458453eab"
+        },
+        {
+          "path": "intergrax/queueing/providers/kafka/kafka_delivery.py",
+          "result": "25e0ae5c179d6ec9a2ddd50f4a2c1820d85e12c9"
+        },
+        {
+          "path": "intergrax/queueing/providers/kafka/kafka_task_queue.py",
+          "result": "9e8eb3a401e73b43d59085922876fe65e8a6d777"
+        },
+        {
+          "path": "intergrax/queueing/providers/kafka/kafka_worker.py",
+          "result": "1ffaa103d13e4111212828c6f46d98c04ca21967"
+        },
+        {
+          "path": "intergrax/queueing/providers/rabbitmq/rabbitmq_channel.py",
+          "result": "4bfcaf5d8894f5c69c0ea9ce52aaa4d0797e53a0"
+        },
+        {
+          "path": "intergrax/queueing/providers/rabbitmq/rabbitmq_message_consumer.py",
+          "result": "5a7b1e89a2f031fd858df30465a0dd63c60a9b69"
+        },
+        {
+          "path": "intergrax/queueing/providers/rabbitmq/rabbitmq_message_producer.py",
+          "result": "5d73ab678167625f161198787c5d53bb2680b711"
+        },
+        {
+          "path": "intergrax/queueing/providers/rabbitmq/rabbitmq_task_queue.py",
+          "result": "5738c1ba58c75b264d25045ce1920d5f74be2314"
+        },
+        {
+          "path": "intergrax/queueing/providers/rabbitmq/rabbitmq_worker.py",
+          "result": "117ecb1b232f32e301d9141bbdfcf22d2f5de945"
+        },
+        {
+          "path": "intergrax/queueing/providers/tenant_coverage.py",
+          "result": "322e8252747cd0ca3e47b64f506b022a3a22c237"
+        },
+        {
+          "path": "intergrax/runtime/task/worker_bootstrap.py",
+          "result": "be446b64bf1f979c73e168056c0280a78c5b9bd3"
+        },
+        {
+          "path": "intergrax/runtime/transport/bootstrap.py",
+          "result": "a746c528efe26f704b389495696d7d9c9783714e"
+        },
+        {
+          "path": "intergrax/runtime/vendor_knowledge/sync_runtime.py",
+          "result": "fa3e0d122ba09ceebac0a8b122dd55e7ddf6afd2"
+        }
+      ],
+      "change_class": "C",
+      "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
+    },
+    {
+      "id": "HPX-0008",
+      "paths": [
+        {
+          "path": "applications/attestation_demo/docker/Dockerfile",
+          "result": "75367f195cd36f9f289bcdf0e4cf4c35c9a6c853"
+        },
+        {
+          "path": "applications/attestation_demo/pyproject.toml",
+          "result": "1d2c5709668979edf710807a598583e865521149"
+        },
+        {
+          "path": "applications/dispute_sim_application/docker/Dockerfile",
+          "result": "916dee8ed8767d0f316d11bf7a1f5c587c954db6"
+        },
+        {
+          "path": "applications/dispute_sim_application/pyproject.toml",
+          "result": "84f729dbf8f3e1283eb5876e58e43a9c93311add"
+        },
+        {
+          "path": "applications/governed_contractor_application/pyproject.toml",
+          "result": "fd2193249e78eb22ba32cb53a3e34b172ea5b08b"
+        },
+        {
+          "path": "applications/intergrax_assistant_application/docker/Dockerfile",
+          "result": "f2961917131168a4c1fc2e88ed93a12d1cb98c97"
+        },
+        {
+          "path": "applications/intergrax_assistant_application/pyproject.toml",
+          "result": "c62e537b5353333f0af08a74f404e502e75102ec"
+        },
+        {
+          "path": "applications/lab_application/docker/Dockerfile",
+          "result": "4911eeb1447e80ab1982bc8fd65866e3b8055e44"
+        },
+        {
+          "path": "applications/lab_application/pyproject.toml",
+          "result": "0ed63cae7e9d6c23abb6b238207a5b30cd6b5fb0"
+        },
+        {
+          "path": "applications/legal_application/docker/Dockerfile",
+          "result": "67658ae972cf58c69b02a38005c4a20ee3492aa6"
+        },
+        {
+          "path": "applications/legal_application/pyproject.toml",
+          "result": "a5c7d11e2239d212b20cac5f31d083fa4c453e2c"
+        },
+        {
+          "path": "applications/local_workspace_application/docker/Dockerfile",
+          "result": "54c136b863ee013dc5f97787d63c2b24ebc1eaf3"
+        },
+        {
+          "path": "applications/local_workspace_application/docker/Dockerfile.linux-certification",
+          "result": "578809426262ef3c8a8b9d08cf34198dca78be0f"
+        },
+        {
+          "path": "applications/local_workspace_application/pyproject.toml",
+          "result": "0cf360266d5c392f528a6a687c19a6e01f2602d6"
+        },
+        {
+          "path": "applications/poc_template_application/docker/Dockerfile",
+          "result": "a22a4d7177cd922831e6c34432f39fcec74b859c"
+        },
+        {
+          "path": "applications/poc_template_application/pyproject.toml",
+          "result": "1fc3a3f514992acc5f8e14259ad8da34a0cd1d2c"
+        },
+        {
+          "path": "applications/research_application/docker/Dockerfile",
+          "result": "8f0c7b75b5b25ed28ee776dec2fbc6ad05ae6819"
+        },
+        {
+          "path": "applications/research_application/pyproject.toml",
+          "result": "dd3b6befd91156c41e40001b9a8110c5a84c0f89"
+        },
+        {
+          "path": "intergrax/scaffold/application_pyproject.py",
+          "result": "d887f3c7e0605912cc500aae4a25bd99e2f5d400"
+        },
+        {
+          "path": "intergrax/scaffold/docker_templates.py",
+          "result": "277762b5af5bc7fba1485f3de710ecb61f1dd3a5"
+        },
+        {
+          "path": "pyproject.toml",
+          "result": "709d007fd05ef68b84c3d88e06266534afd3219c"
+        },
+        {
+          "path": "uv.lock",
+          "result": "498ef89acab22de1be5691d4ceaa037ab80b71e4"
+        }
+      ],
+      "change_class": "A",
+      "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
+    },
+    {
+      "id": "HPX-0009",
+      "paths": [
+        {
+          "path": "intergrax/integrations/_shared/document_store_query_support.py",
+          "result": "bc3c789844ec095fc7a2658697630ae4be4764e2"
+        },
+        {
+          "path": "intergrax/integrations/_shared/p2/clients.py",
+          "result": "75196e53fbdf8a95b54b177eaa3fe6c94678f254"
+        },
+        {
+          "path": "intergrax/integrations/_shared/p2/factories.py",
+          "result": "40fd419c3cce91a16a713a0148f89fe2d5474b19"
+        },
+        {
+          "path": "intergrax/integrations/providers/document_store/postgresql/bundle.py",
+          "result": "b66fa518ce699654f7483adadf5c474b1f45a450"
+        },
+        {
+          "path": "intergrax/integrations/providers/document_store/postgresql/client.py",
+          "result": "7114c7a811c6673db4d26c80cea194806c203aca"
+        },
+        {
+          "path": "intergrax/integrations/providers/relational_store/postgresql/config.py",
+          "result": "924bd74a97100490323dfc96669e1572ae792cfa"
+        },
+        {
+          "path": "intergrax/integrations/providers/relational_store/postgresql/session.py",
+          "result": "e973cbc07786e3ee7c94d4ee6697417e68e14214"
+        },
+        {
+          "path": "intergrax/runtime/persistence/postgresql_opens.py",
+          "result": "f76fc54e7ccc29c52d6a2498407adc5219f03f98"
+        }
+      ],
+      "change_class": "B",
+      "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
+    },
+    {
+      "id": "HPX-0010",
+      "paths": [
+        {
+          "path": "intergrax/skills/registry/factory.py",
+          "result": "257ea2ecb755215150dca5399c3c8d823e6593d2"
+        }
+      ],
+      "change_class": "C",
+      "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
+    },
+    {
+      "id": "HPX-0011",
+      "paths": [
+        {
+          "path": "scripts/docs/generate_sk_exp2_usage.py",
+          "result": "37202195371fad1ec31c18bffd1448f2bcc50a57"
+        },
+        {
+          "path": "scripts/docs/generate_sk_exp4_usage.py",
+          "result": "b2feef3080e8113c76ba1f6177b580e76754b4f5"
+        },
+        {
+          "path": "scripts/proof/dg001b_r5_bootstrap_failure_qualification.py",
+          "result": "fe8f90093a43ed123055be745d41d50f2b65ac99"
+        },
+        {
+          "path": "scripts/proof/dg001b_r5_qualification_contracts.py",
+          "result": "41573ab229c46fe8ab43924eb5ca0dc7949c282b"
+        },
+        {
+          "path": "scripts/proof/dg001b_r5_qualification_support.py",
+          "result": "9589c60595f3fc2a9feb14cfdf5949ad08fea2ce"
+        },
+        {
+          "path": "scripts/proof/dg001d_r4_qualification_support.py",
+          "result": "c5935926b695c61c26a3996a30c2f279287bdeb4"
+        },
+        {
+          "path": "scripts/proof/dg001d_r4_supervisor_failure_qualification.py",
+          "result": "0e5586ece9ec181b78ca2eeda5202730b66ce094"
+        },
+        {
+          "path": "scripts/proof/intergrax_proof_reachability.py",
+          "result": "ce86f935edce25fd2c1b7a18d2d3b126cb486d33"
+        },
+        {
+          "path": "scripts/qualification/ent_audit_x_formal_closure_preflight.py",
+          "result": "031e0fddb884d524cf9f7c7dc278c0a2c95fc39e"
+        },
+        {
+          "path": "scripts/qualification/generate_roadmap_replay_x_matrices.py",
+          "result": "eef122ef453314ddbdef0decd53e360b49fa173a"
+        },
+        {
+          "path": "scripts/qualification/pdc_x_requirements.py",
+          "result": "05cb1a7a60ffa74d98ea48ff3ea8103199f09d66"
+        }
+      ],
+      "change_class": "A",
+      "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
+    },
+    {
+      "id": "HPX-0012",
+      "paths": [
+        {
+          "path": "intergrax/runtime/architecture/cost_quota.py",
+          "result": "1ce31dcaed12e5eb890b4ed352068ec1ec271811"
+        },
+        {
+          "path": "intergrax/runtime/architecture/tenant_fairness_quota.py",
+          "result": "a67888ac5e2f6936765c0c8d74e99e3de1319a1a"
+        },
+        {
+          "path": "intergrax/skills/providers/platform/manifests.py",
+          "result": "6e62b5c13e6f02101ad3eb2d594fad27a47c29b2"
+        },
+        {
+          "path": "intergrax/skills/providers/platform/platform.secret_admin/USAGE.md",
+          "result": "59424ebe30a1921c18aa1392dae59e8078fee396"
+        },
+        {
+          "path": "intergrax/skills/providers/platform/platform.secrets_flags/USAGE.md",
+          "result": "dca899f80b7954c6b0077cc713ac64058beb9c39"
+        },
+        {
+          "path": "intergrax/tools/providers/cost/handlers.py",
+          "result": "22409aac062a0d75803bf7961a09c780e89cb5f2"
+        },
+        {
+          "path": "intergrax/tools/providers/cost/service.py",
+          "result": "243a9961ffe883e28eb0821f8320f5b77d5a0601"
+        },
+        {
+          "path": "intergrax/tools/providers/hitl/contracts.py",
+          "result": "84e06b48542d57ef54a7f48a6ad9baecaceea177"
+        },
+        {
+          "path": "intergrax/tools/providers/hitl/handlers.py",
+          "result": "0b3a2968cd56290a29c98543ceb0974e915d9f29"
+        },
+        {
+          "path": "intergrax/tools/providers/hitl/service.py",
+          "result": "0a1971da63fe9ef15dcc612d9682118f70e4aa3c"
+        },
+        {
+          "path": "intergrax/tools/providers/memory/handlers.py",
+          "result": "6099ee461f3443338bb3cfec742f5745e40a6015"
+        },
+        {
+          "path": "intergrax/tools/providers/memory/service.py",
+          "result": "fb7368f6b63c8c6ab10342f889c62b93d2db69dd"
+        },
+        {
+          "path": "intergrax/tools/providers/platform/handlers.py",
+          "result": "18af6250949f0ae367e5f0a02d5905176886fd84"
+        },
+        {
+          "path": "intergrax/tools/providers/platform/service.py",
+          "result": "4ebfb59b4bd798d2d7e8a804a1d53c5bef7a2705"
+        },
+        {
+          "path": "intergrax/tools/providers/records/handlers.py",
+          "result": "7d76c3f398f94aeb6795e3b863174ac91b9218c4"
+        },
+        {
+          "path": "intergrax/tools/providers/records/service.py",
+          "result": "c57e14f2d384220ed9267b7cb15f99db4c9b5034"
+        }
+      ],
+      "change_class": "C",
+      "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
+    },
+    {
+      "id": "HPX-0013",
+      "paths": [
+        {
+          "path": "intergrax/runtime/nexus/tools/invoker.py",
+          "result": "71e2fa4db4f8504d040992bea13b4792fcf35157"
+        }
+      ],
+      "change_class": "C",
+      "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
+    }
+  ]
+}
