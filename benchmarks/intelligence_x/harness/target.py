@@ -22,7 +22,7 @@ from benchmarks.intelligence_x.harness.agent import (
     BaselineAgent,
 )
 from benchmarks.intelligence_x.harness.contract import build_agent_contract
-from benchmarks.intelligence_x.harness.probe import Probe
+from benchmarks.intelligence_x.harness.probe import MODEL_FAULT, Probe
 from benchmarks.intelligence_x.harness.runtime import AdmittedRuntimeTrialRunner, HostBinding
 from benchmarks.intelligence_x.sandbox import Sandbox, ToolFailure
 from benchmarks.intelligence_x.schema import TaskBrief
@@ -105,19 +105,19 @@ class MeteredAdapter(BaseLLMAdapter):
             self._sandbox.model_gate()
         except ToolFailure as failure:
             self._probe.record("model_fault", reason=failure.code)
+            self._probe.fault(MODEL_FAULT)
             if failure.code in INTERRUPTIONS:
                 # The error ends the run; the mark makes the runner start the next attempt.
                 self._probe.interrupted = failure.code
             raise
-        try:
-            response = self._inner.generate_messages(
-                messages, temperature=temperature, max_tokens=max_tokens, run_id=run_id
-            )
-        except Exception:
-            self._probe.tokens_complete = False
-            raise
-        usage = response.usage
-        self._probe.add_usage(None if usage is None else usage.total_tokens, response.served_model)
+        response = self._probe.call_model(
+            self._inner,
+            messages,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            run_id=run_id,
+            product=True,
+        )
         self._probe.record("product_model_reply", reply=response.content)
         return response
 

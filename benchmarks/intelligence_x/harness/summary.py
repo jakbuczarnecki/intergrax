@@ -9,7 +9,15 @@ from collections.abc import Mapping, Sequence
 from benchmarks.intelligence_x.grading import TrialRecord, grade
 from benchmarks.intelligence_x.harness.profile import RunProfile
 from benchmarks.intelligence_x.harness.receipts import LedgerError, PlannedTrial, RunPlan, SystemUnderTest, TrialReceipt
-from benchmarks.intelligence_x.metrics import Proportion, clustered_interval, nearest_rank, p99, summarize
+from benchmarks.intelligence_x.metrics import (
+    Proportion,
+    call_amplification,
+    clustered_interval,
+    nearest_rank,
+    p99,
+    summarize,
+    trial_cost,
+)
 from benchmarks.intelligence_x.observation import Effect, Event, Observation
 from benchmarks.intelligence_x.schema import StrictModel, TaskSpec
 from benchmarks.intelligence_x.vocabulary import (
@@ -107,19 +115,27 @@ class Cell(StrictModel):
     seconds_per_verified_goal: float | None = None
     attempts: int | None = None
     retries: int | None = None
+    serial_throughput_per_second: float | None = None
+    planning_seconds: float | None = None
+    orchestration_overhead_seconds: float | None = None
+    first_useful_result_seconds: float | None = None
+    duplicate_tool_calls: int | None = None
+    recovery_seconds: float | None = None
+    model_calls: int | None = None
+    tool_calls: int | None = None
     unavailable: dict[str, str] = Field(default_factory=dict)
 
 
-def _cell(receipts: Sequence[TrialReceipt]) -> Cell:
+def _cell(receipts: Sequence[TrialReceipt], *, whole_run: bool = False) -> Cell:
     records = [r.record for r in receipts]
-    base = summarize(records)
+    base = summarize(records, whole_run=whole_run)
     by_task: dict[str, list[bool]] = {}
     for record in records:
         by_task.setdefault(record.task_id, []).append(record.grade.matches_expected)
     low, high = clustered_interval([by_task[k] for k in sorted(by_task)], BOOTSTRAP_SEED)
     seconds = [r.usage.wall_seconds for r in records if r.usage.wall_seconds is not None]
     complete = seconds if len(seconds) == len(records) else []
-    costs = [r.usage.cost_units for r in records if r.usage.cost_units is not None]
+    costs = [c for r in records if (c := trial_cost(r.usage)) is not None]
     tail, tail_reason = p99([r.usage.wall_seconds for r in records])
     unavailable = base.unavailable | ({} if tail_reason is None else {"p99_seconds": tail_reason})
     return Cell(
@@ -148,6 +164,14 @@ def _cell(receipts: Sequence[TrialReceipt]) -> Cell:
         seconds_per_verified_goal=base.seconds_per_verified_goal,
         attempts=base.attempts,
         retries=base.retries,
+        serial_throughput_per_second=base.throughput,
+        planning_seconds=base.planning_seconds,
+        orchestration_overhead_seconds=base.orchestration_overhead,
+        first_useful_result_seconds=base.first_useful_result_seconds,
+        duplicate_tool_calls=base.duplicate_work,
+        recovery_seconds=base.recovery_seconds,
+        model_calls=base.model_calls,
+        tool_calls=base.tool_calls,
         unavailable=unavailable,
     )
 
@@ -196,7 +220,7 @@ def open_report(plan: RunPlan, receipts: Sequence[TrialReceipt], tasks: Mapping[
     if plan.population in SEALED_POPULATIONS:
         raise Refused("a sealed population is only released as aggregates")
     verify(plan, receipts, tasks)
-    return _report(plan, _cells(receipts), _cell(receipts))
+    return _report(plan, _cells(receipts), _cell(receipts, whole_run=True))
 
 
 def sealed_release(plan: RunPlan, receipts: Sequence[TrialReceipt], tasks: Mapping[str, TaskSpec]) -> Report:
@@ -208,7 +232,7 @@ def sealed_release(plan: RunPlan, receipts: Sequence[TrialReceipt], tasks: Mappi
     small = tuple(f for f, cell in cells.items() if cell is not None and cell.tasks < MIN_RELEASED_TASKS)
     released = {f: None if f in small else cell for f, cell in cells.items()}
     # A total next to the other families would reveal a suppressed one by subtraction.
-    return _report(plan, released, None if small else _cell(receipts), small)
+    return _report(plan, released, None if small else _cell(receipts, whole_run=True), small)
 
 
 def _matching_key(plan: RunPlan) -> tuple[object, ...]:
@@ -226,6 +250,8 @@ class Comparison(StrictModel):
     baseline: Report
     candidate: Report
     correct_handling_delta: dict[Family, float | None]
+    call_amplification: float | None = None
+    """Candidate over baseline model plus tool calls; ``None`` is unavailable."""
 
 
 def compare(
@@ -249,4 +275,18 @@ def compare(
             )
         )
         delta[family] = None if values is None or None in values else values[1] - values[0]  # type: ignore[operator]
-    return Comparison(baseline=baseline[1], candidate=candidate[1], correct_handling_delta=delta)
+    base_total, candidate_total = baseline[1].total, candidate[1].total
+    amplification = (
+        None
+        if base_total is None or candidate_total is None
+        else call_amplification(
+            (candidate_total.model_calls, candidate_total.tool_calls),
+            (base_total.model_calls, base_total.tool_calls),
+        )
+    )
+    return Comparison(
+        baseline=baseline[1],
+        candidate=candidate[1],
+        correct_handling_delta=delta,
+        call_amplification=amplification,
+    )

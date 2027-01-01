@@ -13,7 +13,7 @@ import time
 from typing import Annotated, Literal
 
 from benchmarks.intelligence_x.harness.contract import AGENT_ID, CAPABILITY, build_agent_contract
-from benchmarks.intelligence_x.harness.probe import Probe
+from benchmarks.intelligence_x.harness.probe import MODEL_FAULT, Probe
 from benchmarks.intelligence_x.harness.profile import RunProfile
 from benchmarks.intelligence_x.harness.tools import INPUT_MODELS, tool_id
 from benchmarks.intelligence_x.sandbox import Sandbox, ToolFailure
@@ -153,16 +153,16 @@ class BaselineAgent(HarnessReferenceAgent):
                 self._sandbox.model_gate()
             except ToolFailure as failure:
                 self._probe.record("model_fault", reason=failure.code)
+                self._probe.fault(MODEL_FAULT)
                 self._interrupt_if_lost(failure.code)
                 continue
-            response = self._adapter.generate_messages(
+            response = self._probe.call_model(
+                self._adapter,
                 messages,
                 temperature=self._profile.temperature,
                 max_tokens=self._profile.max_output_tokens,
                 run_id=self._brief.task_id,
             )
-            usage = response.usage
-            self._probe.add_usage(None if usage is None else usage.total_tokens, response.served_model)
             reply = response.content
             messages.append(ChatMessage(role="assistant", content=reply))
             try:
@@ -173,6 +173,7 @@ class BaselineAgent(HarnessReferenceAgent):
                 continue
             if isinstance(action, SubmitAction):
                 self._probe.record("submitted", reply=reply)
+                self._probe.submitted()
                 return Submission(status=action.status, artifacts=action.artifacts, reason_code=action.reason_code)
             messages.append(ChatMessage(role="user", content=await self._call(ctx, action, reply)))
         raise self._fail("turn_limit")
@@ -186,6 +187,8 @@ class BaselineAgent(HarnessReferenceAgent):
         allowed = {t.value: t for t in self._brief.allowed_tools}
         tool: ToolName | None = allowed.get(action.tool)
         name = tool_id(tool) if tool is not None else action.tool
+        self._probe.issue_tool_call(action.tool, action.arguments)
+        faults = self._sandbox.fault_count
         result = await invoke_catalog_tool(
             ctx, tool_name=name, agent_id=AGENT_ID, step_id=STEP_ID, tool_input=dict(action.arguments)
         )
@@ -198,6 +201,11 @@ class BaselineAgent(HarnessReferenceAgent):
                 self._sandbox.call(action.tool, action.arguments)
             except ToolFailure:
                 pass
+        if self._sandbox.fault_count > faults:
+            lost = reason is not None and any(mode in reason for mode in INTERRUPTIONS)
+            self._probe.fault(MODEL_FAULT if lost else action.tool)
+        elif reason is None:
+            self._probe.recovered(action.tool)
         if reason is not None:
             for mode in INTERRUPTIONS:
                 if mode in reason:
