@@ -2,7 +2,11 @@
 
 DRAFT. Not approved. Approval is the Operator's.
 
-Type: scoped. Inventory revision `c410fc49e24dc8bb1d31e8384d80171322b1c426`, baseline `G2` `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`. Exception record draft: HPX-0013. Freeze remains in force for all unaffected surfaces.
+Type: scoped. Inventory revision `d008cb682d2f687dfb735671490953e5cacef6b5`, baseline `G2` `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`. Exception record draft: HPX-0013. Freeze remains in force for all unaffected surfaces.
+
+## Precondition
+
+`held_path_freeze.v1.json` has phase `FREEZE_HOLD`. In that phase no exception record is valid: a needed held change is an escalation to the Operator and, if accepted, a new `G2`. This record can be used only after an Operator decision (phase change to `POST_FREEZE`, or a new `G2`). The inventory, the path list and the blob hashes of exception record draft HPX-0013 must be regenerated at the final candidate.
 
 ## Trigger and scoped surface
 
@@ -16,7 +20,7 @@ Surfaces: Retry ownership; recovery ownership; execution lifecycle; reliability 
 
 ## Affected invariants
 
-INV-2, INV-3, INV-4; REL-1, REL-2, REL-3. Review must confirm that each still holds; this draft does not certify it.
+INV-2, INV-3, INV-4; REL-1, REL-2, REL-3, REL-4, REL-6. Assessment for REL-4: persistence ownership does not change; the invoker settles claims through the existing idempotency coordinator. Review must confirm that each still holds; this draft does not certify it.
 
 ## Reason and alternatives considered
 
@@ -26,7 +30,9 @@ Alternatives (reconstructed for this draft, not a record of a past decision): (a
 
 ## Compatibility and migration
 
-No stored format change identified. Outcome codes and certainty differ for some failures; consumers that match them must be checked.
+No stored format change identified. Outcome codes and certainty differ for some failures; consumers that match them must be checked. A call cancelled or past its deadline before submit releases its key (ECS-S5-42-FIXX).
+
+Installer texts: `MIGRATION_AND_ROLLBACK.md` C-M6.
 
 ## Recertification scope
 
@@ -39,4 +45,4 @@ Open: Frozen retry and recovery gate runs at the publication revision. The invok
 
 ## Rollback
 
-Before publication: drop the group from the publication; nothing on `development` changes. After publication: revert the group's changes to the `G2` blobs with a new commit and re-run the same families (a path restored to `G2` needs no exception). Groups share callers, so a partial revert must pass the group tests before it is merged; IDENTITY underlies TOOL_AUTHORIZATION and cannot be reverted alone.
+Before publication: drop the group from the publication; nothing on `development` changes. After publication: restore the group's files to their `G2` versions with a new commit and re-run the same families (a path restored to `G2` needs no exception). Groups share callers, so a partial revert must be built and pass the group tests before it is merged. Drain running tool calls and resolve uncertain entries first.

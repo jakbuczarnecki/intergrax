@@ -2,13 +2,17 @@
 
 DRAFT. Not approved. Approval is the Operator's.
 
-Type: scoped. Inventory revision `c410fc49e24dc8bb1d31e8384d80171322b1c426`, baseline `G2` `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`. Exception record draft: HPX-0007. Freeze remains in force for all unaffected surfaces.
+Type: scoped. Inventory revision `d008cb682d2f687dfb735671490953e5cacef6b5`, baseline `G2` `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`. Exception record draft: HPX-0007. Freeze remains in force for all unaffected surfaces.
+
+## Precondition
+
+`held_path_freeze.v1.json` has phase `FREEZE_HOLD`. In that phase no exception record is valid: a needed held change is an escalation to the Operator and, if accepted, a new `G2`. This record can be used only after an Operator decision (phase change to `POST_FREEZE`, or a new `G2`). The inventory, the path list and the blob hashes of exception record draft HPX-0007 must be regenerated at the final candidate.
 
 ## Trigger and scoped surface
 
 Trigger: Public queueing contract, retry and recovery semantics and a persisted queue layout change; several changes are breaking.
 
-Change: RabbitMQ acknowledges after settlement with at most 20 redeliveries; workers require a tenant coverage; Kafka topics and groups are tenant aware; the document-store queue is tenant bound and splits its delayed index; the transport builders require a new argument; production worker bootstrap can now refuse to start.
+Change: RabbitMQ acknowledges after settlement with at most 20 redeliveries; the transport builders require a tenant coverage argument that accepts `None`; Kafka integration supports tenant-scoped topics and groups; the document-store queue is tenant bound and splits its delayed index; production-mode worker bootstrap needs a sweep tenant list, so it can now refuse to start.
 
 Surfaces: Retry and recovery ownership; persistence contract semantics; composition roots; provider implementations. Exactly these 27 held paths; `intergrax/runtime/execution` is not among them.
 
@@ -42,7 +46,7 @@ Surfaces: Retry and recovery ownership; persistence contract semantics; composit
 
 ## Affected invariants
 
-INV-3, INV-4, INV-7; REL-2, REL-3, REL-4, REL-7. Review must confirm that each still holds; this draft does not certify it.
+INV-3, INV-4, INV-5, INV-7, INV-8; REL-2, REL-3, REL-4, REL-6, REL-7. Assessment: INV-5 applies because of the new `SettlingMessageConsumer` contract and the new mandatory builder argument. INV-8 applies because the worker now decides by tenant coverage. REL-6: an unusable message or an exhausted redelivery limit ends as dropped or `FAILED`, not as success. Review must confirm that each still holds; this draft does not certify it.
 
 ## Reason and alternatives considered
 
@@ -52,7 +56,11 @@ Alternatives (reconstructed for this draft, not a record of a past decision): (a
 
 ## Compatibility and migration
 
-Builders `build_transport`, `build_kafka_transport`, `build_rabbitmq_transport` need `tenant_coverage`; production bootstrap with an artifact store needs the tenant list. Drain unsuffixed Kafka topics before switching. The delayed index split migrates the shared partition; run old and new workers together only if that is tested.
+The builders `build_rabbitmq_transport` and `build_kafka_transport` require `tenant_coverage` and accept `None`; `create_rabbitmq_worker` and `create_kafka_worker` default to `None`, which serves every tenant. A production-mode worker registry with an artifact store needs the sweep tenant list. Tenant-suffixed Kafka names are derived by the LKW host (group `LKW_HOST`). The document-store delayed index is split; old and new workers must not share a queue.
+
+Delivered by the fix package (ECS-S5-42-FIXW): Kafka and RabbitMQ enqueue refuse an empty or padded tenant id; a coverage without its host tenant is rejected; padded sweep tenant ids are refused; the RabbitMQ worker retries DNS failures.
+
+Installer texts: `MIGRATION_AND_ROLLBACK.md` A-6.1 to A-6.6; order rules in its section 1.
 
 ## Recertification scope
 
@@ -65,4 +73,4 @@ Open: No independent check found for the RabbitMQ settlement, channel, producer 
 
 ## Rollback
 
-Before publication: drop the group from the publication; nothing on `development` changes. After publication: revert the group's changes to the `G2` blobs with a new commit and re-run the same families (a path restored to `G2` needs no exception). Groups share callers, so a partial revert must pass the group tests before it is merged; IDENTITY underlies TOOL_AUTHORIZATION and cannot be reverted alone.
+Before publication: drop the group from the publication; nothing on `development` changes. After publication: restore the group's files to their `G2` versions with a new commit and re-run the same families (a path restored to `G2` needs no exception). Groups share callers, so a partial revert must be built and pass the group tests before it is merged. Stop workers first. Also: let delayed rows become due and run before the revert, because `G2` does not read the new delayed indexes; drain the tenant-suffixed Kafka topics and groups (B-M2); leftover redelivery count keys expire after 30 days. Do not restore this group while `LKW_HOST` stays.

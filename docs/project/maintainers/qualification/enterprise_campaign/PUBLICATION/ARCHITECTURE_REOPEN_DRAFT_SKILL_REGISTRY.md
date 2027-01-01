@@ -2,7 +2,11 @@
 
 DRAFT. Not approved. Approval is the Operator's.
 
-Type: scoped. Inventory revision `c410fc49e24dc8bb1d31e8384d80171322b1c426`, baseline `G2` `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`. Exception record draft: HPX-0010. Freeze remains in force for all unaffected surfaces.
+Type: scoped. Inventory revision `d008cb682d2f687dfb735671490953e5cacef6b5`, baseline `G2` `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`. Exception record draft: HPX-0010. Freeze remains in force for all unaffected surfaces.
+
+## Precondition
+
+`held_path_freeze.v1.json` has phase `FREEZE_HOLD`. In that phase no exception record is valid: a needed held change is an escalation to the Operator and, if accepted, a new `G2`. This record can be used only after an Operator decision (phase change to `POST_FREEZE`, or a new `G2`). The inventory, the path list and the blob hashes of exception record draft HPX-0010 must be regenerated at the final candidate.
 
 ## Trigger and scoped surface
 
@@ -16,17 +20,19 @@ Surfaces: Plugin contract framework. Exactly these 1 held paths; `intergrax/runt
 
 ## Affected invariants
 
-INV-5, INV-6. Review must confirm that each still holds; this draft does not certify it.
+INV-5, INV-6; REL-6. Review must confirm that each still holds; this draft does not certify it.
 
 ## Reason and alternatives considered
 
 Reason: A bundle could silently remove skills registered by another owner.
 
-Alternatives (reconstructed for this draft, not a record of a past decision): (a) Allow removal of listed skills (finding F5): open. (b) Refuse every removal: chosen.
+Alternatives (reconstructed for this draft, not a record of a past decision): (a) Allow removal of listed skills: rejected; finding F5 of the earlier check is closed in `intergrax/skills/registry/factory.py`. (b) Refuse every removal: chosen.
 
 ## Compatibility and migration
 
-Bundles that removed skills now fail to register. No data migration.
+Bundles that removed, replaced or added skills outside their manifest now fail to register. No data migration.
+
+Installer texts: `MIGRATION_AND_ROLLBACK.md` C-M12.
 
 ## Recertification scope
 
@@ -39,4 +45,4 @@ Open: Plugin gate run at the publication revision.
 
 ## Rollback
 
-Before publication: drop the group from the publication; nothing on `development` changes. After publication: revert the group's changes to the `G2` blobs with a new commit and re-run the same families (a path restored to `G2` needs no exception). Groups share callers, so a partial revert must pass the group tests before it is merged; IDENTITY underlies TOOL_AUTHORIZATION and cannot be reverted alone.
+Before publication: drop the group from the publication; nothing on `development` changes. After publication: restore the group's files to their `G2` versions with a new commit and re-run the same families (a path restored to `G2` needs no exception). Groups share callers, so a partial revert must be built and pass the group tests before it is merged.

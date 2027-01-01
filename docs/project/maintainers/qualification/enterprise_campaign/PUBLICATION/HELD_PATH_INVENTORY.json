@@ -1,7 +1,7 @@
 {
   "draft": true,
   "g2_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999",
-  "head_sha": "c410fc49e24dc8bb1d31e8384d80171322b1c426",
+  "head_sha": "d008cb682d2f687dfb735671490953e5cacef6b5",
   "development_sha": "fb1c4a0d09b9fb1df0ab5ce72383dc5e877b3503",
   "merge_base_sha": "5044a6c8357cd506480b07e4c32b59802b393c61",
   "freeze_phase_at_head": "FREEZE_HOLD",
@@ -10,19 +10,19 @@
     "total": 181,
     "by_class": {
       "A": 33,
-      "B": 17,
-      "C": 131
+      "B": 5,
+      "C": 143
     },
     "by_group": {
       "GOVERNANCE_BOUNDARY": 8,
-      "HARDENING": 9,
+      "HARDENING": 5,
       "IDENTITY": 12,
       "LEGAL_HOST": 9,
       "LKW_HOST": 48,
-      "LONG_RUNNING": 9,
+      "LONG_RUNNING": 14,
       "MESSAGING": 27,
       "PACKAGING": 22,
-      "PERSISTENCE_PROVIDERS": 8,
+      "PERSISTENCE_PROVIDERS": 7,
       "SKILL_REGISTRY": 1,
       "TOOLING": 11,
       "TOOL_AUTHORIZATION": 16,
@@ -1213,9 +1213,9 @@
       "result": "d7fbe17955e129311cc2b9fa7a41533d5e4b638d",
       "mode": "100644",
       "base_mode": "100644",
-      "group": "HARDENING",
-      "class": "B",
-      "reason": "Adds optional snapshot validity fields to a debug response.",
+      "group": "LONG_RUNNING",
+      "class": "C",
+      "reason": "Adds snapshot validity fields to the progress response of the debug surface that product hosts mount.",
       "ec_commits": [
         "ea7018d1f7a586ab8e1c1a7a848442e850ad737d"
       ]
@@ -1226,8 +1226,8 @@
       "result": "ed634054b16b84dee6f919c2bc20de4b026af444",
       "mode": "100644",
       "base_mode": "100644",
-      "group": "HARDENING",
-      "class": "B",
+      "group": "LONG_RUNNING",
+      "class": "C",
       "reason": "Fills the snapshot validity fields.",
       "ec_commits": [
         "c24f140c160a91f2c3a0035ac7a8667f5c5818eb",
@@ -1241,9 +1241,9 @@
       "result": "5b6c92d884442f20919b86ae956c31ec0750759c",
       "mode": "100644",
       "base_mode": "100644",
-      "group": "HARDENING",
-      "class": "B",
-      "reason": "Maps a snapshot conflict to HTTP 409 on the debug surface.",
+      "group": "LONG_RUNNING",
+      "class": "C",
+      "reason": "Changes three checkpoint errors from a server error to HTTP 409 on the mounted debug surface.",
       "ec_commits": [
         "4a1bc1da47ae128f0bec918d10bf487809fb901e",
         "d534ea06014c7fe5957a8d4ceeda61e497ae3687"
@@ -1256,7 +1256,7 @@
       "mode": "100644",
       "base_mode": "100644",
       "group": "PERSISTENCE_PROVIDERS",
-      "class": "B",
+      "class": "C",
       "reason": "Keyset paging helpers behind the existing query contract.",
       "ec_commits": [
         "0486a92e06665fb0d412fd66ad8cdf7e1f06dcc4"
@@ -1269,7 +1269,7 @@
       "mode": "100644",
       "base_mode": "100644",
       "group": "PERSISTENCE_PROVIDERS",
-      "class": "B",
+      "class": "C",
       "reason": "DynamoDB provider: paging, float encoding, TTL and existing conditional writes.",
       "ec_commits": [
         "0486a92e06665fb0d412fd66ad8cdf7e1f06dcc4",
@@ -1287,7 +1287,7 @@
       "mode": "100644",
       "base_mode": "100644",
       "group": "PERSISTENCE_PROVIDERS",
-      "class": "B",
+      "class": "C",
       "reason": "Builds the changed DynamoDB provider.",
       "ec_commits": [
         "dacb889b345d2a654818b17cf26d2711f6b58876",
@@ -1304,7 +1304,7 @@
       "mode": "100644",
       "base_mode": "100644",
       "group": "PERSISTENCE_PROVIDERS",
-      "class": "B",
+      "class": "C",
       "reason": "Builds the changed PostgreSQL document store.",
       "ec_commits": [
         "0027b77839fcf051aee4531b32bbd00f995716d7"
@@ -1317,7 +1317,7 @@
       "mode": "100644",
       "base_mode": "100644",
       "group": "PERSISTENCE_PROVIDERS",
-      "class": "B",
+      "class": "C",
       "reason": "PostgreSQL document store: SQL pushdown, index and connection reuse.",
       "ec_commits": [
         "0486a92e06665fb0d412fd66ad8cdf7e1f06dcc4",
@@ -1430,7 +1430,7 @@
       "mode": "100644",
       "base_mode": "100644",
       "group": "PERSISTENCE_PROVIDERS",
-      "class": "B",
+      "class": "C",
       "reason": "Adds an optional statement timeout.",
       "ec_commits": [
         "947b70e615e41447210949bf89fb77aae7c4287b"
@@ -1443,7 +1443,7 @@
       "mode": "100644",
       "base_mode": "100644",
       "group": "PERSISTENCE_PROVIDERS",
-      "class": "B",
+      "class": "C",
       "reason": "Optional connection pool, keepalives, timeout and locked schema creation.",
       "ec_commits": [
         "947b70e615e41447210949bf89fb77aae7c4287b",
@@ -1723,8 +1723,8 @@
       "result": "a1865bfa14d64186bee230c7c269f8455e28ea4f",
       "mode": "100644",
       "base_mode": "100644",
-      "group": "HARDENING",
-      "class": "B",
+      "group": "LONG_RUNNING",
+      "class": "C",
       "reason": "Redacts the snapshot error summary and handles a type error.",
       "ec_commits": [
         "4ce53fc64b01ad1cc05a0db0f2002e3d058ee256",
@@ -1973,8 +1973,8 @@
       "result": "f76fc54e7ccc29c52d6a2498407adc5219f03f98",
       "mode": "100644",
       "base_mode": "100644",
-      "group": "PERSISTENCE_PROVIDERS",
-      "class": "B",
+      "group": "LONG_RUNNING",
+      "class": "C",
       "reason": "Ensures the schema before the decision checkpoint store is used.",
       "ec_commits": [
         "e07946b0d10634aa785bca687ca3641b5d3371c7"

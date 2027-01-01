@@ -47,22 +47,6 @@
           "result": "b2367ef9a69ed691485c9e256830912fae70e265"
         },
         {
-          "path": "intergrax/debug/models.py",
-          "result": "d7fbe17955e129311cc2b9fa7a41533d5e4b638d"
-        },
-        {
-          "path": "intergrax/debug/progress_service.py",
-          "result": "ed634054b16b84dee6f919c2bc20de4b026af444"
-        },
-        {
-          "path": "intergrax/debug/router.py",
-          "result": "5b6c92d884442f20919b86ae956c31ec0750759c"
-        },
-        {
-          "path": "intergrax/runtime/long_running/checkpoint_resume_validation.py",
-          "result": "a1865bfa14d64186bee230c7c269f8455e28ea4f"
-        },
-        {
           "path": "intergrax/runtime/long_running/paused_row_isolation.py",
           "result": "b727ac0469992fae29cb1847b7bc8f662a79cb40"
         },
@@ -391,6 +375,22 @@
           "result": "a7a1e55de8f95bd0c598094d2db198ba63ecbc38"
         },
         {
+          "path": "intergrax/debug/models.py",
+          "result": "d7fbe17955e129311cc2b9fa7a41533d5e4b638d"
+        },
+        {
+          "path": "intergrax/debug/progress_service.py",
+          "result": "ed634054b16b84dee6f919c2bc20de4b026af444"
+        },
+        {
+          "path": "intergrax/debug/router.py",
+          "result": "5b6c92d884442f20919b86ae956c31ec0750759c"
+        },
+        {
+          "path": "intergrax/runtime/long_running/checkpoint_resume_validation.py",
+          "result": "a1865bfa14d64186bee230c7c269f8455e28ea4f"
+        },
+        {
           "path": "intergrax/runtime/long_running/persistence_contract.py",
           "result": "f33bc344f74a9398d8b0e66486f910accb1553dc"
         },
@@ -417,6 +417,10 @@
         {
           "path": "intergrax/runtime/long_running/wiring.py",
           "result": "cd0f2fdfa443415fb12afa7bb6cdf2a299cb036f"
+        },
+        {
+          "path": "intergrax/runtime/persistence/postgresql_opens.py",
+          "result": "f76fc54e7ccc29c52d6a2498407adc5219f03f98"
         }
       ],
       "change_class": "C",
@@ -662,13 +666,9 @@
         {
           "path": "intergrax/integrations/providers/relational_store/postgresql/session.py",
           "result": "e973cbc07786e3ee7c94d4ee6697417e68e14214"
-        },
-        {
-          "path": "intergrax/runtime/persistence/postgresql_opens.py",
-          "result": "f76fc54e7ccc29c52d6a2498407adc5219f03f98"
         }
       ],
-      "change_class": "B",
+      "change_class": "C",
       "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
     },
     {
