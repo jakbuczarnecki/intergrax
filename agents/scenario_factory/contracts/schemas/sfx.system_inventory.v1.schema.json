@@ -151,6 +151,16 @@
           "title": "Providers",
           "type": "array"
         },
+        "reached_through": {
+          "default": "DIRECT",
+          "enum": [
+            "DIRECT",
+            "MCP_SERVER_ONLY",
+            "AUTOMATION_PLATFORM_ONLY"
+          ],
+          "title": "Reached Through",
+          "type": "string"
+        },
         "system_id": {
           "maxLength": 256,
           "minLength": 1,
@@ -248,7 +258,8 @@
             "ACQUIRE_CAPABILITY",
             "SELECT_SOURCE",
             "RESTORE_CATALOG_SOURCES",
-            "REPAIR_CATALOG_IDENTITY"
+            "REPAIR_CATALOG_IDENTITY",
+            "REQUEST_PLATFORM_SUPPORT"
           ],
           "title": "Closing Route",
           "type": "string"

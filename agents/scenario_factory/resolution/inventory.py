@@ -25,6 +25,8 @@ from ..contracts import (
 from ..contracts.base import ArtifactVersionRef, NonEmptyArrayOf, bounded, sorted_set
 
 OperationAccess = Literal["READ", "WRITE"]
+# How a system can be reached; the platform has no way of its own to consume the two "ONLY" channels (SFP-S9-04).
+AccessChannel = Literal["DIRECT", "MCP_SERVER_ONLY", "AUTOMATION_PLATFORM_ONLY"]
 GapClass = Literal["missing_capability", "conflict", "incomplete", "unavailable"]
 ClosingRoute = Literal[
     "DECLARE_PROVIDER_CLAIM",
@@ -33,6 +35,7 @@ ClosingRoute = Literal[
     "SELECT_SOURCE",
     "RESTORE_CATALOG_SOURCES",
     "REPAIR_CATALOG_IDENTITY",
+    "REQUEST_PLATFORM_SUPPORT",
 ]
 
 
@@ -67,6 +70,7 @@ class InventorySystem(SfxContractModel):
     system_id: Identifier
     name: Annotated[str, bounded(200)]
     product: Annotated[str, bounded(200)]
+    reached_through: AccessChannel = "DIRECT"
     integration_ids: Annotated[NonEmptyArrayOf[Identifier], sorted_set()]
     data: Annotated[NonEmptyArrayOf[DataSet], sorted_set("data_id")]
     operations: Annotated[NonEmptyArrayOf[SystemOperation], sorted_set("operation_id")]

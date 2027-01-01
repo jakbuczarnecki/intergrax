@@ -5,6 +5,8 @@
 A system is matched only through a declared claim that names an exact catalog identity, the
 operations it serves and the evidence why it serves them. The names of the system, of its
 product and of a catalog entry are never compared: a system without a claim is a stated gap.
+A system reachable only as an MCP server or as an automation platform is an unsupported gap until
+the platform delivers a client for that channel (``channel_support``).
 """
 
 from __future__ import annotations
@@ -28,8 +30,10 @@ from ..contracts import (
     SfxContractModel,
 )
 from ..contracts.base import NonEmptyArrayOf, bounded, sorted_set
+from .channel_support import PlatformChannelClient, split_by_support, unsupported_gap
 from .errors import ResolutionError
 from .inventory import (
+    AccessChannel,
     ClosingRoute,
     DataSet,
     GapClass,
@@ -48,6 +52,7 @@ class CustomerSystem(SfxContractModel):
     system_id: Identifier
     name: Annotated[str, bounded(200)]
     product: Annotated[str, bounded(200)]
+    reached_through: AccessChannel = "DIRECT"
     integration_ids: Annotated[NonEmptyArrayOf[Identifier], sorted_set()]
     data: Annotated[NonEmptyArrayOf[DataSet], sorted_set("data_id")]
     operations: Annotated[NonEmptyArrayOf[SystemOperation], sorted_set("operation_id")]
@@ -109,6 +114,7 @@ def _match_system(
     system: CustomerSystem,
     claims: tuple[ProviderClaim, ...],
     catalog: CatalogSnapshotSource,
+    platform_clients: tuple[PlatformChannelClient, ...],
     *,
     correlation_id: str,
     created_at: datetime,
@@ -117,6 +123,17 @@ def _match_system(
     providers: dict[str, tuple[set[str], str]] = {}
     gaps: list[SystemGap] = []
     unclaimed = {operation.operation_id for operation in system.operations}
+    claims, unsupported_claims = split_by_support(system.reached_through, claims, platform_clients)
+    unsupported = unsupported_gap(
+        system.system_id,
+        system.reached_through,
+        tuple(sorted(unclaimed)),
+        unsupported_claims,
+        platform_clients,
+    )
+    if unsupported is not None:
+        gaps.append(unsupported)
+        unclaimed -= set(unsupported.operation_ids)
     for claim in claims:
         unclaimed -= set(claim.operation_ids)
         matches = tuple(
@@ -173,6 +190,7 @@ def _match_system(
         system_id=system.system_id,
         name=system.name,
         product=system.product,
+        reached_through=system.reached_through,
         integration_ids=system.integration_ids,
         data=system.data,
         operations=system.operations,
@@ -194,6 +212,7 @@ def build_system_inventory(
     version: int,
     created_at: datetime,
     created_by: PrincipalRef,
+    platform_clients: tuple[PlatformChannelClient, ...] = (),
 ) -> SystemInventory:
     """The inventory bound to ``specification``; the same inputs in any order give the same digest."""
     specification.verify_digest()
@@ -209,6 +228,7 @@ def build_system_inventory(
                 )
             ),
             catalog,
+            platform_clients,
             correlation_id=correlation_id,
             created_at=created_at,
         )
