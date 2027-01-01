@@ -90,6 +90,7 @@ class HostOrchestrationLoopInitSpec:
     runtime_events_db_path: Path | None = None
     task_memory_store: TaskMemoryPersistence | None = None
     task_memory_db_path: Path | None = None
+    memory_retention_days: int | None = None
     production_mode: bool = field(kw_only=True)
     signal_collector: SignalCollector | None = None
     run_budget: RunBudget | None = None

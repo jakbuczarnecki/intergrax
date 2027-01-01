@@ -112,6 +112,7 @@ def build_host_orchestration_loop_init_spec(
     runtime_events_db_path: Path | None = None,
     task_memory_store: TaskMemoryPersistence | None = None,
     task_memory_db_path: Path | None = None,
+    memory_retention_days: int | None = None,
     shadow_manager: ShadowWorkspaceManager | None = None,
     sandbox_manager: SandboxSessionManager | None = None,
     runtime_event_bus: RuntimeEventBus | None = None,
@@ -147,6 +148,14 @@ def build_host_orchestration_loop_init_spec(
         resolved_authority_policy = resolve_execution_authority_policy_from_runtime_config(
             runtime_config,
         )
+    declared_retention_days = [
+        days
+        for days in (
+            memory_retention_days,
+            runtime_config.memory_retention_days if runtime_config is not None else None,
+        )
+        if days is not None
+    ]
     resolved_budget_policy = budget_allocation_policy
     if resolved_budget_policy is None and runtime_config is not None:
         resolved_budget_policy = resolve_execution_budget_allocation_policy_from_runtime_config(
@@ -221,6 +230,7 @@ def build_host_orchestration_loop_init_spec(
         runtime_events_db_path=runtime_events_db_path,
         task_memory_store=task_memory_store,
         task_memory_db_path=task_memory_db_path,
+        memory_retention_days=min(declared_retention_days, default=None),
         production_mode=environment.execution_mode is ExecutionMode.STRICT,
         signal_collector=signal_collector,
         run_budget=run_budget,
