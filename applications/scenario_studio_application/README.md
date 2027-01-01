@@ -117,6 +117,10 @@ PYTHONPATH=.:applications:agents uv run python -m scenario_studio_application.te
 `SFX_E2E_WORKSPACE=workspace-a` and `SFX_E2E_SCENARIO=ref1`. The specs change what the host holds, so start it again
 before a second run.
 
+**Trial on one computer.** After `npm ci` and `npm run build` in `web/`, start the same host without the two tokens. It
+serves the web client on http://127.0.0.1:8097/ and prints the path of a file with the sign-in data of two people: one
+writes, the other approves. Nothing is kept after it stops.
+
 `SFX_STUDIO_DEV_HOST` names another host for the development proxy. The host serves `web/dist`, or
 the directory in `SCENARIO_STUDIO_WEB_DIST_DIR`, with a strict Content-Security-Policy and
 `nosniff`; `/v1`, the MCP path and `/health` are never answered by the client. Without a build the
