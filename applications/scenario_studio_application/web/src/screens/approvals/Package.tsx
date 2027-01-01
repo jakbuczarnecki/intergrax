@@ -72,7 +72,7 @@ export function PackageView({ reviewed }: { reviewed: Reviewed }) {
         <h2>Who may decide</h2>
         <p>
           A person with approval rights in this workspace may decide. A person who wrote a version of this design or of
-          its specification may not decide it; a person who only answered interview questions may. The service checks both
+          its summary may not decide it; a person who only answered interview questions may. The service checks both
           and does not name the people who have the right.
         </p>
         <p>

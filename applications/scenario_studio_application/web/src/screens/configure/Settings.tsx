@@ -6,7 +6,7 @@ import { SfxError } from "../../api/errors";
 import { Button } from "../../components/Button";
 import { StatusChip } from "../../components/StatusChip";
 import { carryOver } from "../shared/CarriedOver";
-import { StaleInput } from "../shared/StaleInput";
+import { STALE_REASON, StaleInput } from "../shared/StaleInput";
 import { useDraft, useDraftStored } from "../shared/drafts";
 import { ActionFeedback } from "../shared/parts";
 import { useAction } from "../shared/hooks";
@@ -14,7 +14,6 @@ import { latestRef, orReload, requireCurrent } from "../shared/reads";
 import { useScenario } from "../shared/scenario";
 import type { Blueprint, IntegrationPlan, IntegrationSetup, Specification } from "../shared/types";
 import {
-  KINDS,
   OFFERED,
   rowOf,
   storedWith,
@@ -25,6 +24,7 @@ import {
   type Row,
   type Draft,
 } from "./settingsDraft";
+import { INTEGRATION_KIND } from "../shared/words";
 
 export function Connection({ purpose, setup }: { purpose: string; setup: IntegrationSetup | undefined }) {
   return (
@@ -32,7 +32,7 @@ export function Connection({ purpose, setup }: { purpose: string; setup: Integra
       <p>
         <strong className="user-text">{purpose}</strong>{" "}
         {setup ? (
-          <StatusChip tone="info" label={KINDS[setup.kind]} />
+          <StatusChip tone="info" label={INTEGRATION_KIND[setup.kind]} />
         ) : (
           <StatusChip tone="warning" label="Not connected yet: an open choice" />
         )}
@@ -52,7 +52,7 @@ export function Connection({ purpose, setup }: { purpose: string; setup: Integra
           </ul>
           <Tech>
             <p>
-              Connection ID {setup.integration_id}, adapter {setup.adapter_ref}, kind {setup.kind}
+              Connection ID {setup.integration_id}, adapter {setup.adapter_ref}, kind <code>{setup.kind}</code>
             </p>
           </Tech>
         </>
@@ -123,7 +123,7 @@ export function Settings({
     return (choice.secretName === "") !== (choice.secretRef === "");
   });
   const reason = stale
-    ? "Your input belongs to an older version."
+    ? STALE_REASON
     : notReference
     ? "A secret field takes only a reference that starts with secretref: . Never type the secret itself."
     : incomplete
@@ -210,7 +210,7 @@ export function Settings({
             <SelectField
               label="Connect to"
               value={value.kind}
-              options={[["", "choose"], ...OFFERED.map((kind) => [kind, KINDS[kind]] as const)]}
+              options={[["", "choose"], ...OFFERED.map((kind) => [kind, INTEGRATION_KIND[kind]] as const)]}
               onChange={(kind) => set(item.integration_id, { kind: kind as Kind })}
             />
             <TextField

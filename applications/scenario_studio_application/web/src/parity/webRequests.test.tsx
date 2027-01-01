@@ -497,7 +497,7 @@ describe("the requests of the web", () => {
       }),
       compare_versions: () => ({ from_ref: ref("specification", 1, "1"), to_ref: ref("specification", 2, "2"), changes: [] }),
     });
-    await press("Compare the specification versions");
+    await press("Compare the summary versions");
     await sent("compare_versions");
 
     const dossier = {

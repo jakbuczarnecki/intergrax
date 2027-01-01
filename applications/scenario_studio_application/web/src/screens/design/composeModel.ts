@@ -1,7 +1,8 @@
 import { type Carried, type Names } from "../shared/CarriedOver";
 import type { Blueprint, Resolution, Specification } from "../shared/types";
 import type { Schemas } from "../shared/api";
-import { EFFECT, statementsOf } from "../shared/designWords";
+import { EFFECT, REUSE, statementsOf } from "../shared/designWords";
+import { label } from "../shared/words";
 
 export type How = "" | Schemas["CapabilityClaim"]["resolution"];
 
@@ -48,12 +49,9 @@ export interface Form extends Input {
 
 export const NONE: Claim = { how: "", kind: "", name: "", source: "", settings: "", evidence: null };
 
-export const HOW = [
-  ["NEW_REQUIRED", "New code has to be written"],
-  ["REUSE_AS_IS", "Use an existing part as it is"],
-  ["REUSE_WITH_CONFIGURATION", "Use an existing part with settings"],
-  ["EXTEND", "Extend an existing part"],
-] as const;
+export const HOW = (["NEW_REQUIRED", "REUSE_AS_IS", "REUSE_WITH_CONFIGURATION", "EXTEND"] as const).map(
+  (how) => [how, label(REUSE[how] ?? how)] as const,
+);
 
 export const KIND = [
   ["agent", "Agent"],

@@ -2,36 +2,32 @@ import { useState } from "react";
 import { Checkbox } from "../../components/Checkbox";
 import { TextArea } from "../../components/TextArea";
 import { TextField } from "../../components/TextField";
-import { Banner } from "../../components/Banner";
 import { Button } from "../../components/Button";
 import { Digest } from "../../components/Digest";
 import { type Schemas, type Scope } from "../shared/api";
 import { carryOver } from "../shared/CarriedOver";
-import { StaleInput } from "../shared/StaleInput";
+import { STALE_REASON, StaleInput } from "../shared/StaleInput";
 import { useDraft, useDraftStored } from "../shared/drafts";
 import { KnownFailures, Preview } from "../shared/Preview";
 import { orReload } from "../shared/reads";
 import {
-  EDITED_PARTS_STAY,
+  ANSWERS_FIRST,
+  InterviewMoved,
+  SAVED_IS_FINAL,
   NewerInterview,
   OriginMark,
+  Source,
   Origin,
   sourceOf,
   type InterviewState,
   type Sources,
 } from "../shared/statements";
-import { PART } from "../shared/summaryParts";
-import { words } from "../shared/words";
+import { PART, TARGET } from "../shared/summaryParts";
 import { useAction } from "../shared/hooks";
 import { ActionFeedback } from "../shared/parts";
 import { OpenRecord } from "../shared/record";
 import { latestBase, type Spec } from "./reads";
 import { draftOf, told, inputIn, inputOf, editsOf, type Draft } from "./draft";
-
-function Provenance({ spec, field }: { spec: Spec; field: string }) {
-  const value = spec.field_provenance[field];
-  return <span className="chip tone-neutral">{value ? words(value) : "Source not recorded"}</span>;
-}
 
 export function Editor({
   scope,
@@ -74,7 +70,8 @@ export function Editor({
         onSaved();
         return {
           blocked:
-            "Not saved: the specification changed elsewhere since you started. Your input is kept above. The current version is listed under Versions.",
+            "Not saved: the summary changed elsewhere since you started. Your input is kept above. " +
+              "The current version is listed under Versions.",
         };
       }
       if (current.interview?.facts !== draft.interview?.facts) {
@@ -108,7 +105,7 @@ export function Editor({
       });
       draftStored(stored);
       onSaved();
-      return `Saved as specification version ${record.version}.`;
+      return `Saved as summary version ${record.version}.`;
     });
   }
 
@@ -116,7 +113,7 @@ export function Editor({
     <div>
       <h2>Change a rule</h2>
       <p>
-        You are editing specification version {spec.version} <Digest value={spec.canonical_digest} />.{" "}
+        You are editing summary version {spec.version} <Digest value={spec.canonical_digest} />.{" "}
         <OpenRecord scenarioId={scope.scenarioId} target={spec.discovery_record_ref} name="Open the interview it came from" />
       </p>
       <NewerInterview from={spec.discovery_record_ref} written={sources.discovery} current={interview} />
@@ -147,25 +144,22 @@ export function Editor({
         </p>
       ))}
       <h3>
-        Targets <Provenance spec={spec} field="non_functional" />
+        {PART.non_functional} <Source source={spec.field_provenance["non_functional"]} />
       </h3>
       <TextField
-        label="Slowest acceptable response time (ms)"
+        label={TARGET.latency_p95_target_ms}
         inputMode="numeric"
         value={draft.latency}
         onChange={(latency) => setDraft({ ...draft, latency })}
       />
       <TextField
-        label="Cases per day"
+        label={TARGET.volume_per_day}
         inputMode="numeric"
         value={draft.volume}
         onChange={(volume) => setDraft({ ...draft, volume })}
       />
       <Preview door={scope} scenarioId={scope.scenarioId} slug={spec.scenario_slug} edits={edits} />
-      <p>
-        A saved version is final: it cannot be changed or taken back. You can always save a further version. An earlier
-        approval does not cover it.
-      </p>
+      <p>{SAVED_IS_FINAL} An earlier approval does not cover it.</p>
       <KnownFailures door={scope} scenarioId={scope.scenarioId} slug={spec.scenario_slug} edits={editsOf(spec, draftOf(spec, interview))} />
       {dirty ? <p className="muted">Not saved. Kept while you are signed in; reloading the page loses it.</p> : null}
       <StaleInput
@@ -175,29 +169,21 @@ export function Editor({
         onDiscard={discard}
         carried={draft.carried}
       >
-        The specification has a newer version than the one you started from. Saving is blocked.
+        The summary has a newer version than the one you started from. Saving is blocked.
       </StaleInput>
-      {moved ? (
-        <>
-          <Banner tone="danger">
-            The interview changed after you started. Preview before you decide: the preview holds the newer answers.{" "}
-            {EDITED_PARTS_STAY}
-          </Banner>
-          <Button onClick={() => setDraft({ ...stored, interview })}>Keep my input and take in the newer answers</Button>
-        </>
-      ) : null}
+      {moved ? <InterviewMoved onKeep={() => setDraft({ ...stored, interview })} /> : null}
       <Button
         authority="L1"
         disabledReason={
           stale || moved
             ? stale
-              ? "Your input belongs to an older version."
-              : "Decide first about the newer interview answers."
+              ? STALE_REASON
+              : ANSWERS_FIRST
             : !changed
               ? "Nothing is changed."
               : numbers
                 ? undefined
-                : "Targets must be whole numbers."
+                : "Volume and speed must be whole numbers."
         }
         onClick={save}
       >
@@ -208,7 +194,7 @@ export function Editor({
         <div>
           <p>
             New version {saved.version}, digest <code>{saved.digest}</code>. The earlier approval does not cover it: a new
-            blueprint and a new approval are needed.
+            design and a new approval are needed.
           </p>
           <ul>
             {saved.changes.map((change) => (

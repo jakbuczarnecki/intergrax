@@ -1,11 +1,14 @@
 // Where each statement comes from, and the answer it was written from, word for word.
+import { Banner } from "../../components/Banner";
+import { Button } from "../../components/Button";
 import { Disclosure } from "../../components/Disclosure";
 import type { components } from "../../api/schema.gen";
 import { SfxError } from "../../api/errors";
 import { StatusChip } from "../../components/StatusChip";
 import { readVersion, type Door } from "./reads";
 import type { ArtifactRef, Discovery } from "./types";
-import { who } from "./words";
+import { UNCONFIRMED } from "./summaryParts";
+import { provenanceWords, who } from "./words";
 
 export type StatementSource = components["schemas"]["StatementSource"];
 
@@ -57,6 +60,36 @@ export function NewerInterview({
       version {from.version}. The next change you save here also takes in the newer answers. {EDITED_PARTS_STAY}
     </p>
   ) : null;
+}
+
+/** Why saving is not available until the person said what happens to the newer answers. */
+export const ANSWERS_FIRST = "Decide first about the newer interview answers.";
+
+/** Said before a version is saved. */
+export const SAVED_IS_FINAL =
+  "A saved version is final: it cannot be changed or taken back. You can always save a further version.";
+
+/** Said when the answers changed while the person was editing: they decide whether their input takes them in. */
+export function InterviewMoved({ onKeep }: { onKeep: () => void }) {
+  return (
+    <>
+      <Banner tone="danger">
+        The interview changed after you started. Preview before you decide: the preview holds the newer answers.{" "}
+        {EDITED_PARTS_STAY}
+      </Banner>
+      <Button onClick={onKeep}>Keep my input and take in the newer answers</Button>
+    </>
+  );
+}
+
+/** Where a part of the summary comes from; what no person stands behind is marked as a warning. */
+export function Source({ source }: { source: string | undefined }) {
+  return (
+    <StatusChip
+      tone={source === undefined || UNCONFIRMED.has(source) ? "warning" : "info"}
+      label={source === undefined ? "Source not recorded" : provenanceWords(source)}
+    />
+  );
 }
 
 /** The interview record of exactly the version named; `null` when it is not stored. */

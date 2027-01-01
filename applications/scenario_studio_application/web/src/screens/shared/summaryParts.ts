@@ -20,8 +20,17 @@ export const PART_NAMES = Object.keys(PART) as PartName[];
 
 const PARTS: Readonly<Record<string, string>> = PART;
 
+/** The two targets of volume and speed, named alike where they are read and where they are changed. */
+export const TARGET = {
+  volume_per_day: "Cases per day",
+  latency_p95_target_ms: "Time target for one case (milliseconds, 95th percentile)",
+} as const;
+
 /** A part without words is shown as it is stored. */
 export const partName = (name: string) => (Object.hasOwn(PARTS, name) ? PARTS[name] : undefined) ?? name;
+
+/** The name of one entry of how success is measured. */
+export const SUCCESS_CHECK = "Success check";
 
 /** One entry of a part, by the prefix the service puts before its ID. */
 export const ENTRY: Readonly<Record<string, string>> = {
@@ -29,7 +38,7 @@ export const ENTRY: Readonly<Record<string, string>> = {
   input: "Input",
   output: "Output",
   integration: "Connected system",
-  criterion: "Success check",
+  criterion: SUCCESS_CHECK,
   rule: "Rule",
   decision: "Decision",
 };

@@ -1,6 +1,6 @@
 // How each editable field of the summary is shown and edited. The shapes are those of the generated
 // types; the values are checked by the service only.
-import { CLASSIFICATIONS, PART, type PartName } from "../shared/summaryParts";
+import { CLASSIFICATIONS, PART, TARGET, type PartName } from "../shared/summaryParts";
 import type { Specification } from "../shared/types";
 
 export type Member =
@@ -95,8 +95,8 @@ export const FIELDS: readonly FieldShape[] = [
     label: PART.non_functional,
     shape: "record",
     members: [
-      { key: "volume_per_day", label: "Cases per day", type: "number" },
-      { key: "latency_p95_target_ms", label: "Time target for one case (milliseconds, 95th percentile)", type: "number" },
+      { key: "volume_per_day", label: TARGET.volume_per_day, type: "number" },
+      { key: "latency_p95_target_ms", label: TARGET.latency_p95_target_ms, type: "number" },
     ],
   },
   {

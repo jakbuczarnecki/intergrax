@@ -9,7 +9,7 @@ export const MISSION_STATE: Record<MissionStatus["state"], { tone: Tone; label: 
   STOPPED: { tone: "danger", label: "Stopped for good" },
   BOUND_REACHED: { tone: "warning", label: "Ended at a limit" },
   ESCALATED: { tone: "warning", label: "Waiting for a person" },
-  ACCEPTANCE_MET: { tone: "ok", label: "Acceptance criteria met" },
+  ACCEPTANCE_MET: { tone: "ok", label: "All success checks met" },
 };
 
 export const GRANT_STATE: Record<GrantStatus["state"], { tone: Tone; label: string }> = {
@@ -20,10 +20,7 @@ export const GRANT_STATE: Record<GrantStatus["state"], { tone: Tone; label: stri
 };
 
 const WORDS: Record<string, string> = {
-  MANUAL: "Manual",
-  ASSISTED: "Assisted",
-  BOUNDED_AUTONOMOUS: "Bounded autonomous",
-  "STOP-OK": "The acceptance criteria are met",
+  "STOP-OK": "All success checks are met",
   "STOP-BUDGET": "A budget limit was reached",
   "STOP-SAFE": "A safety check stopped it",
   "STOP-STAGNATE": "No progress for the allowed number of rounds",
@@ -39,7 +36,7 @@ const WORDS: Record<string, string> = {
   ELIGIBLE: "May be the champion",
   DISQUALIFIED: "Ruled out",
   security_regression: "A security test case failed",
-  policy_regression: "A test case or a criterion was blocked by policy",
+  policy_regression: "A test case or a success check was blocked by policy",
   safety_gates_rejected: "The safety checks rejected it",
   safety_missing: "No safety report",
   verdict_missing: "No business verdict",
@@ -48,5 +45,8 @@ const WORDS: Record<string, string> = {
   run_not_passed: "The code run did not pass",
   grant_revoked: "The grant was withdrawn",
 };
+
+/** The codes of a mission that have words here. */
+export const missionCodes = () => Object.keys(WORDS);
 
 export const say = (code: string) => WORDS[code] ?? words(code);

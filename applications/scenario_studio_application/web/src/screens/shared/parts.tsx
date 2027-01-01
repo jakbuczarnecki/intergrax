@@ -25,7 +25,9 @@ export function Load<T>({
   retry?: boolean;
   children: (data: T) => ReactNode;
 }) {
-  if (state.error) {
+  // An expired token must not unmount what the person is filling in: the last content stays and says it is old.
+  const old = state.error?.status === 401 && state.kept !== undefined;
+  if (state.error && !old) {
     return (
       <>
         <ErrorPanel error={state.error} />
@@ -34,8 +36,19 @@ export function Load<T>({
     );
   }
   // While the same thing is read again its content stays, and with it the message of the action that caused it.
-  const shown = state.loading ? state.kept : state.data;
-  return state.loading && shown === undefined ? <LoadingState label={label} /> : <>{children(shown as T)}</>;
+  const shown = old || state.loading ? state.kept : state.data;
+  return state.loading && shown === undefined ? (
+    <LoadingState label={label} />
+  ) : (
+    <>
+      {old ? (
+        <Banner tone="warning">
+          What you see of {label} was read before your token expired and is not current. Sign in again to read it again.
+        </Banner>
+      ) : null}
+      {children(shown as T)}
+    </>
+  );
 }
 
 /**

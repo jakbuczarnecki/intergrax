@@ -3,7 +3,7 @@ import { TextArea } from "../../components/TextArea";
 import type { OperationResult } from "../../api/client";
 import { Button } from "../../components/Button";
 import type { Discovery } from "../shared/types";
-import { who } from "../shared/words";
+import { answerKindWords, who } from "../shared/words";
 
 export interface Turn {
   discovery: Discovery;
@@ -17,13 +17,6 @@ export interface Stored {
 }
 
 export type Fact = Stored["view"]["open_assumptions"][number];
-
-const ANSWER_KIND: Record<string, string> = {
-  ANSWERED: "answered",
-  SKIPPED: "skipped",
-  INFERRED_CONFIRMED: "inferred statement confirmed",
-  INFERRED_UNCONFIRMED: "inferred statement not confirmed",
-};
 
 type ModelUse = NonNullable<Discovery["turns"][number]["model_use"]>;
 
@@ -61,7 +54,7 @@ export function Transcript({ record }: { record: Discovery }) {
             <p>{turn.question_text}</p>
             <p className="user-text">{turn.answer_text_untrusted ?? "No answer"}</p>
             <p className="muted">
-              {ANSWER_KIND[turn.answer_kind] ?? turn.answer_kind}
+              {answerKindWords(turn.answer_kind)}
               {turn.answered_by ? ` by ${who(turn.answered_by)}` : ""}
             </p>
             {turn.model_use ? (

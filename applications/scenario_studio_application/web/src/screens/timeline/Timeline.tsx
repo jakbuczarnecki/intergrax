@@ -3,7 +3,7 @@ import { Digest } from "../../components/Digest";
 import { EmptyState } from "../../components/states";
 import { Table } from "../../components/Table";
 import { listApprovals } from "../shared/approvals";
-import { stateWords, when, words } from "../shared/words";
+import { kindWords, label, stateWords, when, who, words } from "../shared/words";
 import { listArtifacts, ofKind, type Scope } from "../shared/api";
 import { useLoad, useScope } from "../shared/hooks";
 import { Code, Load, ScreenFrame, Tech } from "../shared/parts";
@@ -33,7 +33,7 @@ export function Timeline({ scenarioId }: { scenarioId: string }) {
       <Load state={timeline} label="the timeline">
         {({ events, validations, approvals }) =>
           events.length === 0 ? (
-            <EmptyState title="No lifecycle record yet" />
+            <EmptyState title="No history yet" />
           ) : (
             <>
               <ol>
@@ -46,7 +46,7 @@ export function Timeline({ scenarioId }: { scenarioId: string }) {
                       ({words(event.event_kind).toLowerCase()}, {words(event.intervention_class).toLowerCase()})
                     </p>
                     <p>
-                      {when(event.created_at)}, by {words(event.actor.actor_kind).toLowerCase()} {event.actor.principal_id}
+                      {when(event.created_at)}, by {who(event.actor)}
                       {event.reason ? `: ${event.reason}` : ""}
                     </p>
                     <p className="muted">Done through: {event.door ? words(event.door) : "not recorded"}</p>
@@ -82,14 +82,20 @@ export function Timeline({ scenarioId }: { scenarioId: string }) {
                 ]}
               />
               <Table
-                caption="Specification checks, oldest first"
+                caption="Summary checks, oldest first"
                 rows={validations}
                 rowKey={(row) => `${row.specification_version}:${row.version}`}
                 emptyText="No check is recorded."
                 columns={[
-                  { header: "Specification version", cell: (row) => row.specification_version },
+                  { header: `${label(kindWords("specification"))} version`, cell: (row) => row.specification_version },
                   { header: "Result", cell: (row) => (row.result === "VALID" ? "Valid" : "Invalid") },
-                  { header: "Findings", cell: (row) => row.findings.map((f) => `${f.code} ${f.pointer}`).join(", ") },
+                  { header: "Findings", cell: (row) =>
+                    row.findings.map((f) => (
+                      <p key={`${f.code} ${f.pointer}`}>
+                        <code>{f.code}</code> at <code>{f.pointer}</code>
+                      </p>
+                    )),
+                  },
                 ]}
               />
             </>

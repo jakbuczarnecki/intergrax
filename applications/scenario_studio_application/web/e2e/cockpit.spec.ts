@@ -14,7 +14,7 @@ const chip = (page: Page, region: string, label: string) =>
 
 async function openCockpit(page: Page) {
   await signedInAt(page, `/scenarios/${scenario}/mission`);
-  await expect(page.getByRole("table", { name: "Acceptance criteria" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "How success is measured" })).toBeVisible();
 }
 
 /** Fills the reason of one control, asks and confirms. */

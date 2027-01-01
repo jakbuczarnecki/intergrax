@@ -75,7 +75,7 @@ describe("Improve and versions", () => {
       list_approvals: () => ({ approvals: [], next_after_binding_id: null }),
     });
 
-    expect(await screen.findByRole("heading", { name: "No specification yet" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "No summary yet" })).toBeTruthy();
   });
 
   it("saves a new version and keeps earlier manual edits", async () => {
@@ -96,7 +96,7 @@ describe("Improve and versions", () => {
     type(RULE, "Over 3000 goes to a person");
     click("Save as a new version");
 
-    expect(await screen.findByText("Saved as specification version 2.")).toBeTruthy();
+    expect(await screen.findByText("Saved as summary version 2.")).toBeTruthy();
     expect(screen.getByText(/The earlier approval does not cover it/)).toBeTruthy();
     expect(screen.getByText(/"Over 5000 goes to a person" became "Over 3000 goes to a person"/)).toBeTruthy();
     expect(calls.find((call) => call.operation === "store_specification")?.body["edits"]).toEqual({
@@ -117,7 +117,7 @@ describe("Improve and versions", () => {
 
     click("Save as a new version");
 
-    expect(await screen.findByText(/Not saved: the specification changed elsewhere/)).toBeTruthy();
+    expect(await screen.findByText(/Not saved: the summary changed elsewhere/)).toBeTruthy();
     expect(screen.getByDisplayValue("Over 3000 goes to a person")).toBeTruthy();
     expect(calls.some((call) => call.operation === "store_specification")).toBe(false);
   });
@@ -147,7 +147,7 @@ describe("Improve and versions", () => {
     expect(screen.getByText(/Rule R1 \(the newer version says: Over 4000 goes to a person\)/)).toBeTruthy();
     click("Save as a new version");
 
-    expect(await screen.findByText("Saved as specification version 3.")).toBeTruthy();
+    expect(await screen.findByText("Saved as summary version 3.")).toBeTruthy();
     const sent = calls.find((call) => call.operation === "store_specification")?.body;
     expect(sent?.["expected_version"]).toBe(2);
     expect(sent?.["edits"]).toEqual({
@@ -225,7 +225,7 @@ describe("Improve and versions", () => {
     click("Keep my input and take in the newer answers");
     click("Save as a new version");
 
-    expect(await screen.findByText("Saved as specification version 2.")).toBeTruthy();
+    expect(await screen.findByText("Saved as summary version 2.")).toBeTruthy();
     expect(calls.find((call) => call.operation === "store_specification")?.body["discovery_version"]).toBe(3);
   });
 
@@ -252,7 +252,7 @@ describe("Improve and versions", () => {
     interview = 2;
     click("Save as a new version");
 
-    expect(await screen.findByText("Saved as specification version 2.")).toBeTruthy();
+    expect(await screen.findByText("Saved as summary version 2.")).toBeTruthy();
     expect(calls.find((call) => call.operation === "store_specification")?.body["discovery_version"]).toBe(2);
   });
 
@@ -311,7 +311,7 @@ describe("Improve and versions", () => {
     });
     await screen.findByLabelText(RULE);
 
-    click("Compare the specification versions");
+    click("Compare the summary versions");
 
     const row = (await screen.findByText("Over 3000")).closest("tr");
     expect(row?.textContent).toContain("Over 5000");

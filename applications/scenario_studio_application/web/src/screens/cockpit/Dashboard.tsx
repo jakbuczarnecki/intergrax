@@ -4,7 +4,8 @@ import { Digest } from "../../components/Digest";
 import { StatusChip } from "../../components/StatusChip";
 import { RuledOut } from "./RuledOut";
 import { Table } from "../../components/Table";
-import { when, who, missionPhase } from "../shared/words";
+import { PART, SUCCESS_CHECK } from "../shared/summaryParts";
+import { when, who, missionPhase, MODE_MEANS } from "../shared/words";
 import { NotAvailable, Tech } from "../shared/parts";
 import type { Checklist, Grant, GrantStatus, Mission, MissionStatus } from "./requests";
 import { GRANT_STATE, MISSION_STATE, say } from "./words";
@@ -47,24 +48,17 @@ export function StateBadge({ status }: { status: MissionStatus }) {
   );
 }
 
-const MODES = [
-  ["MANUAL", "A person starts every step."],
-  ["ASSISTED", "The system proposes steps and a person starts them."],
-  [
-    "BOUNDED_AUTONOMOUS",
-    "Off in this release: the service does not accept this mode, and no automatic mission step is delivered.",
-  ],
-] as const;
+const MODES = ["MANUAL", "ASSISTED", "BOUNDED_AUTONOMOUS"] as const;
 
 export function Mode({ mission }: { mission: Mission }) {
   return (
     <>
       <ul>
-        {MODES.map(([mode, text]) => (
+        {MODES.map((mode) => (
           <li key={mode} aria-current={mission.execution_mode === mode ? "true" : undefined}>
             <strong>{say(mode)}</strong>{" "}
             {mission.execution_mode === mode ? <StatusChip tone="info" label="This mission" /> : null}{" "}
-            {mode === "BOUNDED_AUTONOMOUS" ? <StatusChip tone="neutral" label="Disabled" /> : null} {text}
+            {mode === "BOUNDED_AUTONOMOUS" ? <StatusChip tone="neutral" label="Disabled" /> : null} {MODE_MEANS[mode]}
           </li>
         ))}
       </ul>
@@ -200,7 +194,7 @@ export function AcceptanceChecklist({
   ruledOut: boolean;
 }) {
   if (!data) {
-    return <p>No specification is recorded, so there are no acceptance criteria.</p>;
+    return <p>No summary is recorded, so there are no success checks.</p>;
   }
   const { specification, pinned, locked, report } = data;
   const missing = champion ? "Not recorded" : "Not recorded: no champion yet";
@@ -208,8 +202,8 @@ export function AcceptanceChecklist({
     <>
       <p>
         {pinned
-          ? `The criteria of specification version ${specification.version}, the goal this mission is locked to.`
-          : `The criteria of the newest specification, version ${specification.version}. ${
+          ? `The success checks of summary version ${specification.version}, the goal this mission is locked to.`
+          : `The success checks of the newest summary, version ${specification.version}. ${
               locked ? "No stored version has the digest of the mission's goal." : "The mission has not locked a goal."
             }`}
       </p>
@@ -220,9 +214,9 @@ export function AcceptanceChecklist({
         </p>
       ) : null}
       <Table
-        caption="Acceptance criteria"
+        caption={PART.acceptance_criteria}
         columns={[
-          { header: "Criterion", cell: (row) => row.statement },
+          { header: SUCCESS_CHECK, cell: (row) => row.statement },
           {
             header: "Result of each recorded case",
             cell: (row) => {
@@ -243,7 +237,7 @@ export function AcceptanceChecklist({
         ]}
         rows={specification.acceptance_criteria}
         rowKey={(row) => row.criterion_id}
-        emptyText="The specification has no acceptance criteria."
+        emptyText="The summary has no success check."
       />
     </>
   );

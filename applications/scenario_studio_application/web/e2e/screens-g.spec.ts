@@ -46,7 +46,7 @@ test("one rule is corrected as a new version", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Preview, nothing is stored" })).toBeVisible();
 
   await page.getByRole("button", { name: "Save as a new version" }).click();
-  await expect(page.getByText(/Saved as specification version \d+\./)).toBeInViewport();
+  await expect(page.getByText(/Saved as summary version \d+\./)).toBeInViewport();
   await expect(rule).toHaveValue(/\(corrected\)$/);
 });
 

@@ -1,10 +1,13 @@
 import { listApprovals } from "../shared/approvals";
 import { latestOfKind, listArtifacts, listVersions, ofKind, type Schemas, type Scope } from "../shared/api";
+import { kindWords, label } from "../shared/words";
 import { interviewState, readSources, type InterviewState } from "../shared/statements";
 
 export type Spec = Schemas["BusinessScenarioSpecification"];
 
-export type Version = Schemas["VersionSummary"] & { document: string };
+export const DOCUMENTS = ["specification", "blueprint"] as const;
+
+export type Version = Schemas["VersionSummary"] & { kind: (typeof DOCUMENTS)[number]; document: string };
 
 /** The interview as it is stored now, `null` when there is none. */
 async function readInterview(scope: Scope, artifacts: Awaited<ReturnType<typeof listArtifacts>>) {
@@ -21,12 +24,10 @@ export async function latestBase(scope: Scope): Promise<{ digest: string | undef
 export async function readImprove(scope: Scope) {
   const artifacts = await listArtifacts(scope);
   const versions: Version[] = [];
-  for (const [kind, document] of [
-    ["specification", "Specification"],
-    ["blueprint", "Blueprint"],
-  ] as const) {
+  for (const kind of DOCUMENTS) {
     for (const artifact of ofKind(artifacts, kind)) {
-      versions.push(...(await listVersions(scope, artifact.artifact_id)).map((item) => ({ ...item, document })));
+      const document = label(kindWords(kind));
+      versions.push(...(await listVersions(scope, artifact.artifact_id)).map((item) => ({ ...item, kind, document })));
     }
   }
   const [spec] = await latestOfKind<Spec>(scope, artifacts, "specification");

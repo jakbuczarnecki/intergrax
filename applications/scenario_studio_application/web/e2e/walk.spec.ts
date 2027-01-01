@@ -196,6 +196,6 @@ test("a new scenario goes from the description to the certification and the doss
     await rule.fill(`${await rule.inputValue()} (improved)`);
     await press(page, "Preview before saving");
     await press(page, "Save as a new version");
-    await said(page, /Saved as specification version \d+\./);
+    await said(page, /Saved as summary version \d+\./);
   });
 });

@@ -12,7 +12,7 @@ import { NeedsWorkspace, Load, VersionLine } from "../shared/parts";
 import { ScenarioProvider, useScenario, type ScenarioData } from "../shared/scenario";
 import type { SessionState } from "../shared/types";
 import { useLatest } from "../shared/hooks";
-import { kindWords, stateWords, when, who } from "../shared/words";
+import { kindWords, stateWords, when, who, words } from "../shared/words";
 
 /** Records of a newer version than the one the session was saved with. */
 function changes(session: SessionState, data: ScenarioData) {
@@ -62,7 +62,7 @@ function Saved({ data }: { data: ScenarioData }) {
             <DescriptionList>
               <Term name="Step">{stage?.label ?? state.current_stage}</Term>
               <Term name="Saved">
-                {when(state.created_at)} by {who(state.created_by)}, from {state.door}
+                {when(state.created_at)} by {who(state.created_by)}, from {words(state.door)}
               </Term>
               <Term name="Open questions">
                 {state.pending_question_ids.length === 0 ? "none" : state.pending_question_ids.length}

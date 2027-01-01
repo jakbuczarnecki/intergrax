@@ -4,11 +4,11 @@ import { useState } from "react";
 import { Digest } from "../../components/Digest";
 import { EmptyState } from "../../components/states";
 import { Table } from "../../components/Table";
-import { when, words } from "../shared/words";
+import { kindWords, when, who, words } from "../shared/words";
 import { useLoad, useScope } from "../shared/hooks";
 import { Code, Load, ScreenFrame } from "../shared/parts";
 import { OpenRecord } from "../shared/record";
-import { readImprove } from "./reads";
+import { DOCUMENTS, readImprove } from "./reads";
 import { Editor } from "./RuleEditor";
 import { Compare } from "./Compare";
 
@@ -29,13 +29,13 @@ export function Improve({ scenarioId }: { scenarioId: string }) {
             {spec && sources ? (
               <Editor scope={scope} spec={spec} interview={interview} sources={sources} onSaved={data.reload} />
             ) : (
-              <EmptyState title="No specification yet">
-                <p>There is nothing to improve before the specification is written.</p>
+              <EmptyState title="No summary yet">
+                <p>There is nothing to improve before the summary is written.</p>
               </EmptyState>
             )}
             <h2>Versions</h2>
             <Table
-              caption="Specification and blueprint versions"
+              caption="Summary and design versions"
               rows={versions}
               rowKey={(row) => `${row.artifact_ref.artifact_id}:${row.artifact_ref.version}`}
               emptyText="No version yet."
@@ -43,7 +43,7 @@ export function Improve({ scenarioId }: { scenarioId: string }) {
                 { header: "Document", cell: (row) => row.document },
                 { header: "Version", cell: (row) => row.artifact_ref.version },
                 { header: "Digest", cell: (row) => <Digest value={row.artifact_ref.canonical_digest} /> },
-                { header: "Author", cell: (row) => `${words(row.created_by.actor_kind)} ${row.created_by.principal_id}` },
+                { header: "Author", cell: (row) => who(row.created_by) },
                 { header: "Time", cell: (row) => when(row.created_at) },
                 {
                   header: "Approval",
@@ -73,13 +73,13 @@ export function Improve({ scenarioId }: { scenarioId: string }) {
               ]}
             />
             <h2>Compare versions</h2>
-            {(["Specification", "Blueprint"] as const).map((document) => {
-              const rows = versions.filter((item) => item.document === document);
+            {DOCUMENTS.map((kind) => {
+              const rows = versions.filter((item) => item.kind === kind);
               return (
                 <Compare
-                  key={document}
+                  key={kind}
                   scope={scope}
-                  name={document.toLowerCase()}
+                  name={kindWords(kind)}
                   artifactId={rows[0]?.artifact_ref.artifact_id}
                   versions={rows.map((item) => item.artifact_ref.version)}
                 />

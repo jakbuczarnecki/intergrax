@@ -1,5 +1,6 @@
 import { type Carried, type Names } from "../shared/CarriedOver";
 import { type InterviewState } from "../shared/statements";
+import { TARGET } from "../shared/summaryParts";
 import type { Spec } from "./reads";
 
 interface Input {
@@ -27,8 +28,8 @@ export function draftOf(spec: Spec, interview: InterviewState | null): Draft {
   const names = {
     rules: Object.fromEntries(spec.business_rules.map((rule) => [rule.rule_id, `Rule ${rule.rule_id}`])),
     decisions: Object.fromEntries(spec.decision_points.map((item) => [item.decision_id, item.description])),
-    latency: "Slowest acceptable response time (ms)",
-    volume: "Cases per day",
+    latency: TARGET.latency_p95_target_ms,
+    volume: TARGET.volume_per_day,
   };
   return { version: spec.version, base: spec.canonical_digest, interview, from: { input, names }, ...input };
 }

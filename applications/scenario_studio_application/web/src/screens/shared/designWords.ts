@@ -17,6 +17,8 @@ export const EFFECT = [
   ["WRITE", "Writes: it can change data"],
 ] as const;
 
+export const effectWords = (effect: string) => EFFECT.find(([code]) => code === effect)?.[1] ?? effect;
+
 /** The words of every need of the summary, by its code. */
 export function statementsOf(specification: Specification): Map<string, string> {
   const { latency_p95_target_ms: latency, volume_per_day: volume } = specification.non_functional;
