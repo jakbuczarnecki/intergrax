@@ -72,3 +72,9 @@ Defect fixed: a restricted-and-empty recorded authority (disjoint scopes, unknow
 ## Boundary tests (local, diagnostic only)
 
 `authority/test_iis_w2_03_admission_boundary.py` (tool scope policy checked before each effect), `budget/test_iis_w2_03_goal_reservation.py` (reservation before admission, settlement) and `budget/test_iis_w5_07_single_ledger_gate.py`. The tool invoker reads the scope policy and side-effect authorization, not the child's `ParentExecutionAuthority` scopes.
+
+## Open: shared child of an exhausted run
+
+A child that declares no reservation is still admitted when the run's budget is spent; the delegate starts and
+only its spending is refused. Refusing it at the grant contradicts existing tests that expect that admission
+(`authority/test_iis_w2_03_child_budget.py`, `budget/test_ecs_s5_42_p24_ledger_holds.py`).

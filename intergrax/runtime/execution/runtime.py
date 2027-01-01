@@ -154,6 +154,10 @@ from intergrax.runtime.long_running.resume_planner import (
     execution_identity_from_checkpoint,
 )
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
+from intergrax.runtime.task.task import TaskResult
+from intergrax.runtime.task.task_state import TaskState
+
+_PAUSED_TASK_STATES = frozenset({TaskState.WAITING_FOR_HUMAN, TaskState.WAITING_FOR_RESOURCES})
 
 RequestT = TypeVar("RequestT")
 ResultT = TypeVar("ResultT")
@@ -527,6 +531,25 @@ class ExecutionRuntime(Generic[RequestT, ResultT]):  # noqa: UP046
             ):
                 ledger.close_execution(execution_id)
 
+    def _keep_account_of_paused_run(
+        self,
+        result: ResultT,
+        ledger: ExecutionBudgetLedger,
+        root_context: RootExecutionContext,
+    ) -> None:
+        """A paused run resumes with what it consumed; a run that ended releases its account.
+
+        A raising execution changes nothing: a refused human answer leaves the run waiting.
+        """
+        factory = self._ledger_factory
+        if not isinstance(factory, RunBudgetExecutionBudgetLedgerFactory) or root_context.tenant_id is None:
+            return
+        tenant_id, run_id, attempt_id = root_context.tenant_id, root_context.run_id, root_context.attempt_id
+        if isinstance(result, TaskResult) and result.state in _PAUSED_TASK_STATES:
+            factory.keep_paused_run(ledger, tenant_id=tenant_id, run_id=run_id, attempt_id=attempt_id)
+        else:
+            factory.forget_run(tenant_id=tenant_id, run_id=run_id, attempt_id=attempt_id)
+
     async def _execute_with_capacity(
         self,
         request: RequestT,
@@ -740,7 +763,7 @@ class ExecutionRuntime(Generic[RequestT, ResultT]):  # noqa: UP046
                 work_port_token = bind_active_execution_work_port(
                     self._execution_work_port_binding,
                 )
-            return await self._execute_closing_ledger(
+            result = await self._execute_closing_ledger(
                 boundary,
                 request,
                 ledger=ledger,
@@ -748,6 +771,8 @@ class ExecutionRuntime(Generic[RequestT, ResultT]):  # noqa: UP046
                 deadline_projection=deadline_projection,
                 monotonic_clock=monotonic_clock,
             )
+            self._keep_account_of_paused_run(result, ledger, root_context)
+            return result
         finally:
             if continuation_token is not None:
                 reset_active_execution_continuation_state_store(continuation_token)

@@ -90,3 +90,15 @@ A request that configures its own `default_on_timeout` keeps it; this item does 
 - Run `tests/unit/runtime/human/test_iis_w6_08_controlled_stop.py` and the existing human, cancellation, interrupt handler and HITL orchestration tests.
 - Confirm the 24 h default against the long-running scheduler: waits that never expired before now fail at the deadline.
 - Confirm `close_wait` on the MCP and task-control cancel paths, and that `task.metadata` keeps the stop reason across persistence.
+
+## Budget across a pause
+
+The default in-memory ledger factory keeps the account of a run attempt that ends waiting for a human or for
+resources, and releases it when the attempt ends otherwise. A resume in the same process continues from it
+(`tests/unit/runtime/human/test_iis_w6_08_budget_across_resume.py`).
+
+Open:
+
+- A process restart loses the in-memory account; the resumed run starts from zero. Only the durable ledger
+  (`INTERGRAX_RUN_BUDGET_LEDGER_DB`) keeps it.
+- More than 4096 paused runs drop the oldest account, with the same effect.
