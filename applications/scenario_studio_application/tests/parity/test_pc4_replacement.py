@@ -44,7 +44,7 @@ _INPUTS = {"sfx.store_specification": "discovery_version", "sfx.store_blueprint"
 def _walk(door: str, operation_id: str, root: Path) -> list[Any]:
     """The refusals of one door to a stale change and a stale input; the change made from the stored version is kept."""
     root.mkdir()
-    world = worlds.WORLDS[operation_id](root)
+    world = worlds.WORLDS[operation_id](root, door)
     caller = principal(tenant_id=world.tenant_id, user_id=world.user_id)
 
     def invoke(target: str, command: dict[str, Any]) -> dict[str, Any]:
@@ -81,7 +81,7 @@ def test_every_door_refuses_a_change_made_from_an_older_version(operation_id: st
 @pytest.mark.parametrize("operation_id", sorted(_CHANGES))
 def test_a_change_without_a_version_replaces_the_stored_one(operation_id: str, tmp_path: Path) -> None:
     """What the member's description says; the version stays optional, so a caller has to know it."""
-    world = worlds.WORLDS[operation_id](tmp_path)
+    world = worlds.WORLDS[operation_id](tmp_path, "STUDIO")
     caller = principal(tenant_id=world.tenant_id, user_id=world.user_id)
 
     def invoke(target: str, command: dict[str, Any]) -> dict[str, Any]:

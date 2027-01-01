@@ -4,7 +4,7 @@
     "ENTRY-FREEZE": {
       "state": "MET",
       "link": "docs/project/maintainers/qualification/arch_freeze_program/w8_records/AFS_W8_06_CLOSURE_PUBLICATION.md",
-      "note": "CLOSED published 2027-01-01 with declared residuals; the checks at the closure SHA (AFS-W8-08) are still to be recorded"
+      "note": "CLOSED published 2027-01-01 with declared residuals; the checks at the closure SHA (AFS-W8-08, PR 2453) found no condition unmet, 11 of 13 with stated limits"
     },
     "ENTRY-ADR": {
       "state": "MET",
@@ -28,9 +28,10 @@
       "signed_by": "Operator (chat answer of 2026-12-13, as recorded in the link)"
     },
     "ENTRY-INVENTORY": {
-      "state": "NOT_MET",
-      "link": "docs/project/maintainers/qualification/scenario_factory_x/SFX_CAPABILITY_INVENTORY_REPIN_RECORD.md",
-      "note": "pinned at FREEZE_CERTIFICATION_SHA as r3 and resolved there; no signature of the Operator on the pin"
+      "state": "MET",
+      "link": "docs/project/maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-29.md",
+      "signed_by": "Operator (chat answer of 2027-01-01, as recorded in the link)",
+      "note": "revision 3, pinned at FREEZE_CERTIFICATION_SHA and resolved there; pin confirmed"
     },
     "ENTRY-GEN": {
       "state": "MET",
@@ -38,9 +39,10 @@
       "note": "sealed as SFX-GEN-SEAL-02"
     },
     "ENTRY-PF3": {
-      "state": "NOT_MET",
-      "link": "docs/project/maintainers/qualification/scenario_factory_x/SFX_IDE_TOOLKIT_V0_WALKTHROUGH.md",
-      "note": "walkthrough 4 accepted with findings, SIMULATED under OD-SFX-26; that instruction and the result are recorded, not signed"
+      "state": "MET",
+      "link": "docs/project/maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-29.md",
+      "signed_by": "Operator (chat answer of 2027-01-01, as recorded in the link)",
+      "note": "walkthrough 4 accepted with findings, SIMULATED under OD-SFX-26; result confirmed"
     },
     "ENTRY-PF4": {
       "state": "MET",

@@ -21,9 +21,10 @@ def _complete(gate_id: str, root: Path) -> dict[str, EvidenceEntry]:
     return {condition.condition_id: entry for condition in GATES[gate_id]}
 
 
-def test_recorded_evidence_meets_no_gate() -> None:
+def test_recorded_evidence_meets_the_entry_gate_only() -> None:
     results = evaluate_all(load_evidence(_RECORDED), _ROOT)
-    assert [gate["result"] for gate in results] == [NOT_MET] * 4
+    assert {gate["gate_id"] for gate in results if gate["result"] == MET} == {"GATE-SFX-ENTRY"}
+    assert len(results) == 4
 
 
 @pytest.mark.parametrize("gate_id", sorted(GATES))

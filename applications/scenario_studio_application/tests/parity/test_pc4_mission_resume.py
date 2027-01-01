@@ -20,13 +20,20 @@ from agents.scenario_factory.tests.mission import support as missions
 from agents.scenario_factory.tests.parity.samples import encode
 
 from scenario_studio_application.tests.parity import worlds
+from scenario_studio_application.tests.parity.door_rule import (
+    assert_only_the_door_differs,
+    assert_same,
+    with_door,
+)
 from scenario_studio_application.tests.parity.doors import DOORS
 from scenario_studio_application.tests.support import principal
 
 pytestmark = pytest.mark.unit
 
 
-def _resume(door: str, root: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[dict[str, Any], list[str], str]:
+def _resume(
+    transport: str, root: Path, monkeypatch: pytest.MonkeyPatch, door: str | None = None
+) -> tuple[dict[str, Any], list[str], str]:
     root.mkdir()
     world = missions.World("in_memory", root)
     try:
@@ -40,6 +47,7 @@ def _resume(door: str, root: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[dic
             approvals=Harness().service,
             clock=world.clock,
         )
+        layer = layer if door is None else with_door(layer, door)
         caller = principal(tenant_id=scope.tenant_id, user_id=APPROVER)
         command = MissionCommand.sealed(
             tenant_id=scope.tenant_id,
@@ -51,7 +59,7 @@ def _resume(door: str, root: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[dic
 
         world.steps(1)
         bodies = [
-            DOORS[door](layer, operation_id, encode(command), caller, workspace=scope.workspace_id)
+            DOORS[transport](layer, operation_id, encode(command), caller, workspace=scope.workspace_id)
             for operation_id in ("sfx.mission_pause", "sfx.mission_resume")
         ]
         assert [body["record"]["state"] for body in bodies] == ["PAUSED", "ACTIVE"], bodies
@@ -63,7 +71,9 @@ def _resume(door: str, root: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[dic
 
 def test_a_resumed_mission_is_the_same_through_both_doors(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     over_api = _resume("STUDIO", tmp_path / "studio", monkeypatch)
+    as_studio = _resume("MCP", tmp_path / "as-studio", monkeypatch, door="STUDIO")
     over_mcp = _resume("MCP", tmp_path / "mcp", monkeypatch)
 
-    assert over_api == over_mcp
+    assert_same(over_api, as_studio)
+    assert_only_the_door_differs(over_api, "STUDIO", over_mcp, "MCP")
     assert over_api[2] == "ACTIVE"

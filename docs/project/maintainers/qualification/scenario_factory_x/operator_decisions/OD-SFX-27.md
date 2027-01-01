@@ -24,5 +24,5 @@ On the composed MCP door the platform answer is accepted in two cases, as a devi
 
 ## What this does not do
 
-- Accepts no other difference between the doors. The door name in the record digest ([PARITY_DOOR_FIELD.md](../decision_drafts/PARITY_DOOR_FIELD.md)) stays undecided.
+- Accepts no other difference between the doors. The door name in the record digest ([PARITY_DOOR_FIELD.md](../decision_drafts/PARITY_DOOR_FIELD.md)) stays undecided. (Decided later, on 2027-01-01, in [OD-SFX-28](OD-SFX-28.md).)
 - Changes nothing in `intergrax/`, records no gate as met and accepts no task.

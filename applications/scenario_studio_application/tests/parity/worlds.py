@@ -100,13 +100,6 @@ from scenario_studio_application.tests.serving.test_delivery_operations import (
 from scenario_studio_application.tests.support import api_client
 
 _SCENARIO_COMMAND = {"workspace_id": SCOPE.workspace_id, "scenario_id": SCENARIO}
-#: Results and stored records of these operations name the door they came through.
-DOOR_STAMPED: tuple[str, ...] = (
-    "sfx.open_session",
-    "sfx.save_session",
-    "sfx.resume_session",
-    "sfx.scenario_clone",
-)
 
 Invoke = Callable[[str, dict[str, Any]], dict[str, Any]]
 Prepare = Callable[[Invoke, str], dict[str, Any]]
@@ -177,33 +170,17 @@ class World:
     transitions: Callable[[], list[Transition]] = field(default=lambda: [])
 
 
-#: Stored record types with a door member (SFX-CON-12 session state, SFX-CON-14 lifecycle).
-_DOOR_RECORDS = (c.SfxSessionState.SCHEMA_ID, c.ScenarioLifecycleRecord.SCHEMA_ID)
-
-
-def without_door(value: Any) -> Any:
-    """For the results of ``DOOR_STAMPED``: only the door and the digests over it differ."""
-    if isinstance(value, dict):
-        return {k: without_door(v) for k, v in value.items() if k not in ("door", "canonical_digest")}
-    if isinstance(value, list):
-        return [without_door(item) for item in value]
-    return value
+#: A test directory and the door of the run; what is stored before the operation comes through that door too.
+Build = Callable[[Path, str], World]
 
 
 def _data(model: BaseModel) -> dict[str, Any]:
     return model.model_dump(mode="json", by_alias=True)
 
 
-def _stored_body(record: dict[str, Any]) -> dict[str, Any]:
-    """A record with a door loses only its own door and digest; every other record is whole."""
-    if record.get("schema_version") not in _DOOR_RECORDS:
-        return record
-    return {k: v for k, v in record.items() if k not in ("door", "canonical_digest")}
-
-
 def _bodies(objects: Any) -> list[str]:
-    bodies = (_stored_body(json.loads(item.body)) for item in objects.values())
-    return sorted(json.dumps(body, sort_keys=True) for body in bodies)
+    """The stored bytes of every record, as text, whole."""
+    return sorted(bytes(item.body).decode("utf-8") for item in objects.values())
 
 
 def _record_bodies(records: SfxArtifactStore) -> list[str]:
@@ -255,8 +232,8 @@ def _given(command: dict[str, Any]) -> Prepare:
 # Sessions and engineering jobs.
 
 
-def _session_world(prepare: Prepare) -> Callable[[Path], World]:
-    def build(root: Path) -> World:
+def _session_world(prepare: Prepare) -> Build:
+    def build(root: Path, _door: str) -> World:
         platform = Platform("memory", root)
         backend = platform.open()
         open_scenario(backend.records)
@@ -283,8 +260,8 @@ def _saved(invoke: Invoke, door: str) -> dict[str, Any]:
     return _SCENARIO_COMMAND
 
 
-def _job_world(prepare: Prepare) -> Callable[[Path], World]:
-    def build(root: Path) -> World:
+def _job_world(prepare: Prepare) -> Build:
+    def build(root: Path, _door: str) -> World:
         platform = Platform("memory", root)
         backend = platform.open()
         open_scenario(backend.records)
@@ -355,8 +332,8 @@ def _submitted(invoke: Invoke, _: str) -> dict[str, Any]:
 # Product flow: problem, discovery, specification, mission, intake.
 
 
-def _product_world(prepare: Prepare) -> Callable[[Path], World]:
-    def build(root: Path) -> World:
+def _product_world(prepare: Prepare) -> Build:
+    def build(root: Path, _door: str) -> World:
         platform = Platform("memory", root)
         records = platform.open().records
         content = intake.content_store()
@@ -431,8 +408,8 @@ def _to_lock(invoke: Invoke, door: str) -> dict[str, Any]:
 # Candidates of a recorded test plan.
 
 
-def _candidate_world(operation_id: str) -> Callable[[Path], World]:
-    def build(root: Path) -> World:
+def _candidate_world(operation_id: str) -> Build:
+    def build(root: Path, _door: str) -> World:
         case = candidates.candidates(root)
         records = case.missions._records  # pyright: ignore[reportPrivateUsage]
         address = {
@@ -480,8 +457,8 @@ def _candidate_world(operation_id: str) -> Callable[[Path], World]:
 # Autonomy grant and mission control of one approved blueprint.
 
 
-def _autonomy_world(operation_id: str) -> Callable[[Path], World]:
-    def build(root: Path) -> World:
+def _autonomy_world(operation_id: str) -> Build:
+    def build(root: Path, _door: str) -> World:
         case = autonomy.World("in_memory", root)
         case.grant()
         scope = autonomy.SCOPE
@@ -516,8 +493,8 @@ def _autonomy_world(operation_id: str) -> Callable[[Path], World]:
 # Catalog and reuse.
 
 
-def _catalog_world(operation_id: str) -> Callable[[Path], World]:
-    def build(_: Path) -> World:
+def _catalog_world(operation_id: str) -> Build:
+    def build(_: Path, _door: str) -> World:
         case = catalog.World()
         chain = case.chain()
         if operation_id != "sfx.catalog_list_package":
@@ -561,7 +538,7 @@ def _catalog_world(operation_id: str) -> Callable[[Path], World]:
 # Test plan of an approved design that no scenario lifecycle tracks.
 
 
-def _planning_world(_: Path) -> World:
+def _planning_world(_: Path, _door: str) -> World:
     case = catalog.World()
     author = {"principal_id": APPROVER, "actor_kind": "HUMAN"}
     # The contract fixtures belong to another tenant and use free artifact ids.
@@ -600,7 +577,7 @@ def _planning_world(_: Path) -> World:
 # Delegated submission.
 
 
-def _delegated_world(root: Path) -> World:
+def _delegated_world(root: Path, _door: str) -> World:
     """The delegated adapter of its own tests: its approval double, grant, capability and SEF-X client."""
     case = delegated.World(root)
     records = case.missions._records  # pyright: ignore[reportPrivateUsage]
@@ -639,7 +616,7 @@ def _delegated_world(root: Path) -> World:
 # Recorded run: report and value.
 
 
-def _report_world(root: Path) -> World:
+def _report_world(root: Path, _door: str) -> World:
     case = reporting.world(root)
     command = {
         "workspace_id": reporting.SCOPE.workspace_id,
@@ -659,8 +636,8 @@ def _report_world(root: Path) -> World:
     )
 
 
-def _value_world(operation_id: str) -> Callable[[Path], World]:
-    def build(root: Path) -> World:
+def _value_world(operation_id: str) -> Build:
+    def build(root: Path, _door: str) -> World:
         case = value.delivery(root)
         request = case.request() if operation_id == "sfx.value_estimate" else case.handoff_request()
         records = case.world.records
@@ -713,13 +690,13 @@ def _freeze() -> pytest.MonkeyPatch:
 Seed = Callable[[studio_support.Studio], dict[str, Any]]
 
 
-def _studio_world(seed: Seed, *, user_id: str = studio_support.OPERATOR) -> Callable[[Path], World]:
+def _studio_world(seed: Seed, *, user_id: str = studio_support.OPERATOR) -> Build:
     """``seed`` walks the scenario and returns the command of the operation under test."""
 
-    def build(root: Path) -> World:
+    def build(root: Path, door: str) -> World:
         patch = _freeze()
         try:
-            studio = studio_support.Studio(root)
+            studio = studio_support.Studio(root, door=door)
             command = seed(studio)
             # A sealed request record states its own scope; a command names the workspace.
             if "schema_version" not in command:
@@ -839,7 +816,7 @@ def _seed_evaluation(studio: studio_support.Studio) -> dict[str, Any]:
 
 def _seed_package_export(studio: studio_support.Studio) -> dict[str, Any]:
     studio.ports = replace(studio.ports, run_evidence=reporting.FakeEvidence(tenant_id=studio_support.TENANT))
-    studio.client = api_client(studio.ports)
+    studio.client = api_client(studio.ports, door=studio.door)
     studio.walk_to("SANDBOX_TESTED")
     run = {"mission_id": studio_support.MISSION_ID, "candidate_id": "candidate-1", "run_id": studio.run_id}
     studio.on("sfx.run_report", blueprint_ref=studio.blueprint_ref, **run)
@@ -976,7 +953,7 @@ def _seed_delivery(studio: studio_support.Studio) -> dict[str, Any]:
 
 
 #: operation -> world seeded on fresh stores.
-WORLDS: dict[str, Callable[[Path], World]] = {
+WORLDS: dict[str, Build] = {
     "sfx.open_session": _session_world(lambda _, door: sample("sfx.open_session", door)),  # type: ignore[arg-type]
     "sfx.save_session": _session_world(_opened),
     "sfx.resume_session": _session_world(_saved),

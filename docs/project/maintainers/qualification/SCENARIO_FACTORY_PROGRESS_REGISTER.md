@@ -20,7 +20,7 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 | `SFX_PRE_IMPLEMENTATION_READY` | Not granted; `PRE_IMPLEMENTATION_READY_SHA` unset |
 | `IMPLEMENTATION_AUTHORIZED` | Isolated branch only (OD-SFX-22; PF-4 settled by OD-SFX-23); real gated consumption, activation, publication on `development` and final acceptance: NO |
 | ARCH-FREEZE | CLOSED, published 2027-01-01 with declared residuals ([closure](arch_freeze_program/w8_records/AFS_W8_06_CLOSURE_PUBLICATION.md)); `FREEZE_CERTIFICATION_SHA` = `af686cd497310f2133eae49caac86428a2a77546` |
-| GATE-SFX-ENTRY | Not met: 7 of 9 conditions on 2027-01-01; the inventory pin and PF-3 wait for the Operator's confirmation ([evaluation](scenario_factory_x/SFX_GATE_ENTRY_EVALUATION.md)) |
+| GATE-SFX-ENTRY | Met: 9 of 9 conditions on 2027-01-01; the inventory pin and PF-3 confirmed by [OD-SFX-29](scenario_factory_x/operator_decisions/OD-SFX-29.md) ([evaluation](scenario_factory_x/SFX_GATE_ENTRY_EVALUATION.md)) |
 | GATE-SEF-CONSUME | Not met (ADR-SEF-001 Proposed) |
 | GATE-SFX-FULL | Not met |
 | SFX product code | None: `agents/scenario_factory/` and `applications/scenario_studio_application/` do not exist |

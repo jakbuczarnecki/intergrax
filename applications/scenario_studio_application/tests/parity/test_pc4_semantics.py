@@ -1,6 +1,10 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PC-4: same result, stored bytes, transitions and side effects through every door."""
+"""PC-4: same result, stored bytes, transitions and side effects through every door.
+
+The door is an input of the operation (OD-SFX-28): for one door value both transports give the
+same bytes, and between the doors only the door members and the digests over them differ.
+"""
 
 from __future__ import annotations
 
@@ -15,6 +19,11 @@ from agents.scenario_factory.services.ports import SfxPorts
 from agents.scenario_factory.tests.parity.samples import encode, sample
 
 from scenario_studio_application.tests.parity import worlds
+from scenario_studio_application.tests.parity.door_rule import (
+    assert_only_the_door_differs,
+    assert_same,
+    with_door,
+)
 from scenario_studio_application.tests.parity.doors import (
     DOORS,
     cli_command,
@@ -80,18 +89,22 @@ def test_an_artifact_operation_answers_alike_on_three_doors(operation_id: str, t
     assert comparable(over_api, over_cli) == over_cli
 
 
-def _run(door: str, operation_id: str, root: Path) -> tuple[dict[str, Any], Any, list[worlds.Transition]]:
+def _run(
+    transport: str, operation_id: str, root: Path, *, door: str | None = None, **changed: Any
+) -> tuple[dict[str, Any], Any, list[worlds.Transition]]:
+    """One operation over ``transport``; ``door`` is the door value of its calls, by default its own."""
     root.mkdir()
-    world = worlds.WORLDS[operation_id](root)
+    world = worlds.WORLDS[operation_id](root, door or transport)
+    layer = world.layer if door is None else with_door(world.layer, door)
     caller = principal(tenant_id=world.tenant_id, user_id=world.user_id)
 
     def invoke(target: str, command: dict[str, Any]) -> dict[str, Any]:
-        body = DOORS[door](world.layer, target, encode(command), caller, workspace=world.workspace_id)
+        body = DOORS[transport](layer, target, encode(command), caller, workspace=world.workspace_id)
         assert ("sfx.error" in body) == (target in worlds.REFUSED), body
         return body
 
     try:
-        command = world.prepare(invoke, door)
+        command = {**world.prepare(invoke, door or transport), **changed}
         before = set(world.transitions())
         untouched = world.stored()
         body = invoke(operation_id, command)
@@ -115,14 +128,25 @@ def test_an_operation_has_the_same_effects_through_both_doors(operation_id: str,
     if operation_id in worlds.NO_WORLD:
         pytest.skip(f"NOT RUN: stored-effect parity of {operation_id}: {worlds.NO_WORLD[operation_id]}")
 
-    studio_body, studio_stored, studio_moves = _run("STUDIO", operation_id, tmp_path / "studio")
-    mcp_body, mcp_stored, mcp_moves = _run("MCP", operation_id, tmp_path / "mcp")
+    studio = _run("STUDIO", operation_id, tmp_path / "studio")
+    as_studio = _run("MCP", operation_id, tmp_path / "as-studio", door="STUDIO")
+    mcp = _run("MCP", operation_id, tmp_path / "mcp")
 
-    if operation_id in worlds.DOOR_STAMPED:
-        assert worlds.without_door(studio_body) == worlds.without_door(mcp_body)
-    else:
-        assert studio_body == mcp_body
-    assert studio_stored == mcp_stored
-    assert studio_moves == mcp_moves
+    assert_same(studio, as_studio)
+    assert_only_the_door_differs(studio[:2], "STUDIO", mcp[:2], "MCP")
+    assert studio[2] == mcp[2]
     expected = [worlds.MOVES[operation_id]] if operation_id in worlds.MOVES else []
-    assert [(item.scenario_id, item.to) for item in studio_moves] == expected
+    assert [(item.scenario_id, item.to) for item in studio[2]] == expected
+
+
+def test_another_difference_than_the_door_is_found(tmp_path: Path) -> None:
+    """The same operation with another objective: neither comparison passes."""
+    operation_id = "sfx.open_scenario"
+    studio = _run("STUDIO", operation_id, tmp_path / "studio")
+    as_studio = _run("MCP", operation_id, tmp_path / "as-studio", door="STUDIO", business_objective="Another")
+    mcp = _run("MCP", operation_id, tmp_path / "mcp", business_objective="Another")
+
+    with pytest.raises(AssertionError):
+        assert_same(studio, as_studio)
+    with pytest.raises(AssertionError):
+        assert_only_the_door_differs(studio[:2], "STUDIO", mcp[:2], "MCP")

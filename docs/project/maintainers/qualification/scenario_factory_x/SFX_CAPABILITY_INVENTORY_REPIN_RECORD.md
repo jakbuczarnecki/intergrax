@@ -4,7 +4,7 @@ Evidence note for review. It is not a PASS, a certification or a gate opening. T
 
 ## Re-pin r3, 2027-01-01
 
-- `FREEZE_CERTIFICATION_SHA` = `af686cd497310f2133eae49caac86428a2a77546`, the LOCKED row of [`ARCH_FREEZE_SHA_LADDER.md`](../ARCH_FREEZE_SHA_LADDER.md), equal to `FCS` and `M3`. The ladder rows say "pinned by the delegate, not ratified by the Operator". The Operator's later answer upholding CLOSED is bound to this M3 ([OD-AF-124](../arch_freeze_program/operator_decisions/OD-AF-124-TWO-RESIDUALS-AND-CLOSED-UPHELD-AF686CD4-2027-01-01.md)). The content of the inventory is not signed by the Operator.
+- `FREEZE_CERTIFICATION_SHA` = `af686cd497310f2133eae49caac86428a2a77546`, the LOCKED row of [`ARCH_FREEZE_SHA_LADDER.md`](../ARCH_FREEZE_SHA_LADDER.md), equal to `FCS` and `M3`. The ladder rows say "pinned by the delegate, not ratified by the Operator". The Operator's later answer upholding CLOSED is bound to this M3 ([OD-AF-124](../arch_freeze_program/operator_decisions/OD-AF-124-TWO-RESIDUALS-AND-CLOSED-UPHELD-AF686CD4-2027-01-01.md)). The Operator confirmed revision 3 on 2027-01-01 ([OD-SFX-29](operator_decisions/OD-SFX-29.md)).
 - Previous base: `ef79ae447d20f71099aea0a045c25c93f777cbe8` (r2).
 
 **Method.** All 110 `code_path` citations and 57 other file citations of the 37 rows were resolved by script at the pin. The files cited by the rows were compared between both bases: 3 of 97 changed. Those three were read, and so were the changed files of the tool and queue packages the affected rows name. A row whose cited files did not change keeps the classification verified in r2. The `owner` column was not compared with a separate ownership register (the same limit as in r2).

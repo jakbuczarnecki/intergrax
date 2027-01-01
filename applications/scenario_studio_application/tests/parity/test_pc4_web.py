@@ -5,7 +5,8 @@
 ``web_requests.json`` is written by ``web/src/parity/webRequests.test.tsx`` from the real
 screens and fails there when the web sends something else. Each request runs in the world of
 its operation: the web's members and shapes are kept, and only the values that name a record
-of a world are taken from it.
+of a world are taken from it. The door is an input of the operation (OD-SFX-28), as in
+``test_pc4_semantics.py``.
 """
 
 from __future__ import annotations
@@ -21,6 +22,11 @@ from pydantic import ValidationError
 
 from scenario_studio_application.serving.api_v1 import route_path
 from scenario_studio_application.tests.parity import worlds
+from scenario_studio_application.tests.parity.door_rule import (
+    assert_only_the_door_differs,
+    assert_same,
+    with_door,
+)
 from scenario_studio_application.tests.parity.doors import DOORS
 from scenario_studio_application.tests.support import principal
 
@@ -154,16 +160,20 @@ def _world(entry: dict[str, Any], operation_id: str) -> tuple[str, str]:
     return operation_id, ""
 
 
-def _replay(door: str, entry: dict[str, Any], root: Path) -> tuple[Any, Any, list[worlds.Transition]]:
+def _replay(
+    transport: str, entry: dict[str, Any], root: Path, *, door: str | None = None
+) -> tuple[Any, Any, list[worlds.Transition]]:
+    """One request over ``transport``; ``door`` is the door value of its calls, by default its own."""
     root.mkdir()
     operation_id = f"sfx.{entry['operation']}"
     seed, step = _world(entry, operation_id)
-    world = worlds.WORLDS[seed](root)
+    world = worlds.WORLDS[seed](root, door or transport)
+    layer = world.layer if door is None else with_door(world.layer, door)
     caller = principal(tenant_id=world.tenant_id, user_id=world.user_id)
 
     def call(target: str, command: dict[str, Any]) -> dict[str, Any]:
         content = json.dumps(command).encode("utf-8")
-        return DOORS[door](world.layer, target, content, caller, workspace=world.workspace_id)
+        return DOORS[transport](layer, target, content, caller, workspace=world.workspace_id)
 
     def invoke(target: str, command: dict[str, Any]) -> dict[str, Any]:
         answer = call(target, command)
@@ -171,7 +181,7 @@ def _replay(door: str, entry: dict[str, Any], root: Path) -> tuple[Any, Any, lis
         return answer
 
     try:
-        command = world.prepare(invoke, door)
+        command = world.prepare(invoke, door or transport)
         state: dict[str, Any] = {"fact_id": command.get("fact_id")}
         if step == "interview":
             view = invoke(operation_id, command)["record"]
@@ -229,13 +239,11 @@ def test_a_web_request_has_the_same_effects_through_the_api_and_mcp(index: int, 
     assert entry["method"] == "POST"
     assert entry["path"] == f"{route_path(operation_id)}?workspace={workspace}"
 
-    studio_answer, studio_stored, studio_moves = _replay("STUDIO", entry, tmp_path / "studio")
-    mcp_answer, mcp_stored, mcp_moves = _replay("MCP", entry, tmp_path / "mcp")
+    studio = _replay("STUDIO", entry, tmp_path / "studio")
+    as_studio = _replay("MCP", entry, tmp_path / "as-studio", door="STUDIO")
+    mcp = _replay("MCP", entry, tmp_path / "mcp")
 
-    assert ("sfx.error" in studio_answer) == (operation_id in REFUSED), studio_answer
-    if operation_id in worlds.DOOR_STAMPED:
-        assert worlds.without_door(studio_answer) == worlds.without_door(mcp_answer)
-    else:
-        assert studio_answer == mcp_answer
-    assert studio_stored == mcp_stored
-    assert studio_moves == mcp_moves
+    assert ("sfx.error" in studio[0]) == (operation_id in REFUSED), studio[0]
+    assert_same(studio, as_studio)
+    assert_only_the_door_differs(studio[:2], "STUDIO", mcp[:2], "MCP")
+    assert studio[2] == mcp[2]

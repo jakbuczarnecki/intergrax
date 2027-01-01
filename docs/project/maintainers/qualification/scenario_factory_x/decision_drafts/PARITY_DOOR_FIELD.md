@@ -6,7 +6,7 @@ Use, modification, or distribution without written permission is prohibited.
 
 # Contradiction - PC-4 and the door stored in a record
 
-**DRAFT - NOT SIGNED.** Prepared for the Operator. It decides nothing and is not a signature or evidence.
+**DECIDED on 2027-01-01: option A**, recorded in [OD-SFX-28](../operator_decisions/OD-SFX-28.md). This file is the basis of that decision; it is not itself a signature or evidence. The text below is the state before the decision.
 
 **Question:** does the same operation have to give the same `canonical_digest` through every door, when the record itself states the door?
 

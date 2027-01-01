@@ -178,7 +178,7 @@ def _members() -> tuple[InMemoryWorkspaceMembershipRepository, InMemoryPrincipal
 class Studio:
     """The composed ports and one scenario walked through the API door."""
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, *, door: str = "STUDIO") -> None:
         # Outside ``root``: a test directory is too deep for the generated tree on Windows.
         self._generated = tempfile.TemporaryDirectory(prefix="sfx-", ignore_cleanup_errors=True)
         self.generated = Path(self._generated.name)
@@ -287,7 +287,8 @@ class Studio:
             ),
         )
         self.records = composed.records
-        self.client = api_client(self.ports)
+        self.door = door
+        self.client = api_client(self.ports, door=door)
 
     # The door.
 

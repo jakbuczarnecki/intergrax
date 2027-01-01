@@ -19,6 +19,7 @@ from intergrax.http_auth.harness_principal import HarnessAuthenticatedPrincipal
 from intergrax.integrations.contracts.identity_provider import IdentityTenant, IdentityUser
 
 from scenario_studio_application.serving.api_v1 import register_sfx_routes
+from scenario_studio_application.tests.parity.door_rule import with_door
 
 API_KEY = "test-only-api-key"
 
@@ -82,7 +83,11 @@ def members() -> InMemoryWorkspaceMembershipRepository:
     return repository
 
 
-def api_client(ports: SfxPorts | None = None, *, host_tenant_id: str = "tenant-a") -> TestClient:
+def api_client(ports: SfxPorts | None = None, *, host_tenant_id: str = "tenant-a", door: str = "STUDIO") -> TestClient:
+    """A client of the API door; another ``door`` prepares the world of another transport."""
     app = FastAPI()
-    register_sfx_routes(app, build_service_layer(ports or SfxPorts()), harness_auth(), host_tenant_id=host_tenant_id)
+    layer = build_service_layer(ports or SfxPorts())
+    if door != "STUDIO":
+        layer = with_door(layer, door)
+    register_sfx_routes(app, layer, harness_auth(), host_tenant_id=host_tenant_id)
     return TestClient(app)
