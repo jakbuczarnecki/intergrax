@@ -49,7 +49,8 @@ def test_drift_reports_stale_missing_and_unexpected_files(tmp_path: Path) -> Non
 
 def test_contracts_agree_with_the_accepted_design_schemas() -> None:
     assert design_differences(_DESIGN_DIR) == []
-    assert dict(DESIGN_DIFFERENCES) == {}
+    # Release 2 SFP-S7-05 added one approval kind; every other difference stays forbidden.
+    assert list(DESIGN_DIFFERENCES) == [("sfx.scenario_approval_ref.v1", "/properties/approval_kind/enum")]
 
 
 def test_design_comparison_detects_a_difference(tmp_path: Path) -> None:

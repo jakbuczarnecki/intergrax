@@ -51,6 +51,8 @@ from ..mission.step_job import MissionStepView
 from ..persistence.contracts import CandidateIteration, MissionRecord
 from ..safety.recorded import SafetyReportRecord
 from ..services.lifecycle_read import LifecycleQuery, LifecycleStreamView
+from ..specification.domain_model import FamilyDomainModel
+from ..specification.semantic_mapping import SemanticMapping
 from ..specification.validation_record import SpecificationValidationRecord
 from ..value.contracts import CommercialHandoff, HandoffRequest, ValueRequest
 from . import CONTRACTS, SfxRecord
@@ -73,6 +75,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     CommercialHandoff,
     DossierExportRequest,
     DossierRequest,
+    FamilyDomainModel,
     GrantQuery,
     GrantRequest,
     GrantRevocation,
@@ -94,6 +97,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     ScenarioCloneRequest,
     ScenarioEvaluationReport,
     ScenarioEvaluationVerdict,
+    SemanticMapping,
     SfxGrantRecord,
     SourceIntakeManifest,
     ValueRequest,
@@ -101,7 +105,11 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
 SCHEMA_CONTRACTS: Final = CONTRACTS + OWNER_CONTRACTS
 
 #: Deliberate differences from the design schemas: (schema_id, JSON path) -> reason.
-DESIGN_DIFFERENCES: Final[Mapping[tuple[str, str], str]] = {}
+DESIGN_DIFFERENCES: Final[Mapping[tuple[str, str], str]] = {
+    ("sfx.scenario_approval_ref.v1", "/properties/approval_kind/enum"): (
+        "Release 2 SFP-S7-05: a semantic mapping is approved through the same reference (SEMANTIC_MAPPING_APPROVAL)"
+    ),
+}
 
 
 def schema_file_name(contract: type[SfxRecord]) -> str:
