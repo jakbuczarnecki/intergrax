@@ -360,7 +360,8 @@ class InMemoryTrustedExperienceService:
         self._require(scope, caller_id, ExperiencePermission.ADMINISTER)
         return self._set_status(scope, experience_id, ExperienceRecordStatus.LEGAL_HOLD, ExperienceRecordStatus.TRUSTED)
 
-    def status_of(self, scope: ExperienceScope, experience_id: str) -> ExperienceRecordStatus:
+    def status_of(self, scope: ExperienceScope, experience_id: str, *, caller_id: str) -> ExperienceRecordStatus:
+        self._require(scope, caller_id, ExperiencePermission.READ)
         rec = self._records.get(self._key(scope, experience_id))
         return rec.status if rec else ExperienceRecordStatus.DELETED
 

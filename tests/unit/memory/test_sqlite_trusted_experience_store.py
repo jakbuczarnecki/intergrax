@@ -134,10 +134,10 @@ def test_plain_duplicate_is_refused_and_original_is_unchanged(tmp_path: Path) ->
 
 def _rewrite_payload(db: Path, mutate) -> None:  # type: ignore[no-untyped-def]
     conn = sqlite3.connect(str(db))
-    (payload,) = conn.execute("SELECT payload_json FROM trusted_experience").fetchone()
+    (payload,) = conn.execute("SELECT payload_json FROM trusted_experience_records").fetchone()
     data = json.loads(payload)
     mutate(data)
-    conn.execute("UPDATE trusted_experience SET payload_json=?", (json.dumps(data),))
+    conn.execute("UPDATE trusted_experience_records SET payload_json=?", (json.dumps(data),))
     conn.commit()
     conn.close()
 
@@ -148,7 +148,7 @@ def test_payload_round_trip_carries_the_schema_version(tmp_path: Path) -> None:
     svc.publish(_req())
     svc.close()
     conn = sqlite3.connect(str(db))
-    (payload,) = conn.execute("SELECT payload_json FROM trusted_experience").fetchone()
+    (payload,) = conn.execute("SELECT payload_json FROM trusted_experience_records").fetchone()
     conn.close()
     assert json.loads(payload)["schema_version"] == SCHEMA_TRUSTED_EXPERIENCE_V1
     again = _open(db)
@@ -213,7 +213,7 @@ def test_old_payload_matches_the_current_shape_except_for_the_two_new_keys(tmp_p
     svc.publish(_req())
     svc.close()
     conn = sqlite3.connect(str(db))
-    (payload,) = conn.execute("SELECT payload_json FROM trusted_experience").fetchone()
+    (payload,) = conn.execute("SELECT payload_json FROM trusted_experience_records").fetchone()
     conn.close()
     assert set(json.loads(payload)) - set(json.loads(_PRE_LAB_ONLY_PAYLOAD)) == {"schema_version", "lab_only"}
     assert set(json.loads(_PRE_LAB_ONLY_PAYLOAD)) <= set(json.loads(payload))
@@ -248,7 +248,7 @@ def test_new_row_with_lab_only_false_is_still_returned_in_production(tmp_path: P
     first.publish(_req())
     first.close()
     conn = sqlite3.connect(str(db))
-    (payload,) = conn.execute("SELECT payload_json FROM trusted_experience").fetchone()
+    (payload,) = conn.execute("SELECT payload_json FROM trusted_experience_records").fetchone()
     conn.close()
     assert json.loads(payload)["lab_only"] is False
     reopened = _open_in(db, ExperienceEnvironment.PRODUCTION)
