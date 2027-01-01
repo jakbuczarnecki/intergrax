@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Annotated, ClassVar, Literal, get_args
 
-from pydantic import WithJsonSchema, model_validator
+from pydantic import SerializerFunctionWrapHandler, WithJsonSchema, model_serializer, model_validator
 
 from .base import (
     ArrayOf,
@@ -56,6 +56,15 @@ class BusinessProblemStatement(SfxArtifactRecord):
     source_door: Door
 
 
+class DiscoveryModelUse(SfxContractModel):
+    """The model asked for assumptions from one answer, and what came of it."""
+
+    provider: Annotated[str, bounded(200)]
+    model: Annotated[str, bounded(200)]
+    #: ``PROPOSED`` also when the model proposed nothing; otherwise the turn holds no assumption.
+    outcome: Literal["PROPOSED", "INVALID_REPLY", "FAILED"]
+
+
 class DiscoveryTurn(SfxContractModel):
     turn_index: NonNegativeInt
     question_id: Identifier
@@ -63,6 +72,17 @@ class DiscoveryTurn(SfxContractModel):
     answer_text_untrusted: Annotated[str, bounded(20000)] | None
     answered_by: PrincipalRef | None
     answer_kind: Literal["ANSWERED", "SKIPPED", "INFERRED_CONFIRMED", "INFERRED_UNCONFIRMED"]
+    #: ``None``: no model was asked in this turn.
+    model_use: DiscoveryModelUse | None = None
+
+    # No return annotation: it would replace the published JSON schema of the model.
+    @model_serializer(mode="wrap")
+    def _omit_no_model(self, handler: SerializerFunctionWrapHandler):
+        # A turn without a model keeps the canonical digest it had before this member.
+        data = handler(self)
+        if self.model_use is None:
+            data.pop("model_use", None)
+        return data
 
 
 class InferredFact(SfxContractModel):

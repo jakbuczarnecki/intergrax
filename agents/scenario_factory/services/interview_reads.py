@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Final
 
+from intergrax.llm_adapters.contracts.llm_provider import llm_provider_slug
 from pydantic import JsonValue
 
 from ..contracts import (
@@ -59,6 +60,15 @@ from .rule_checks import (
 from .support import Operation, command_operation, scope_of, stored_record, view_result
 
 
+class ModelAssistanceView(SfxContractModel):
+    """Whether this host asks a model for assumptions, and which one."""
+
+    configured: bool
+    #: ``None``: no model is configured; discovery asks its fixed questions only.
+    provider: str | None = None
+    model: str | None = None
+
+
 class InterviewView(SfxContractModel):
     scenario_id: Identifier
     #: ``None``: discovery has not started.
@@ -69,6 +79,14 @@ class InterviewView(SfxContractModel):
     next_question_text: str | None
     open_assumptions: ArrayOf[InferredFact]
     open_questions: ArrayOf[str]
+    model_assistance: ModelAssistanceView
+
+
+def model_assistance(ports: SfxPorts) -> ModelAssistanceView:
+    llm = ports.discovery_model
+    if llm is None:
+        return ModelAssistanceView(configured=False)
+    return ModelAssistanceView(configured=True, provider=llm_provider_slug(llm.provider), model=llm.model)
 
 
 class PreviewIssue(SfxContractModel):
@@ -155,6 +173,7 @@ def _read_interview(ports: SfxPorts, command: c.ScenarioCommand, context: SfxReq
         if record is None
         else tuple(fact for fact in record.inferred_facts if fact.source == "INFERRED"),
         open_questions=() if record is None else record.open_questions,
+        model_assistance=model_assistance(ports),
     )
     return view_result("sfx.read_interview", "sfx.interview_view.v1", view)
 

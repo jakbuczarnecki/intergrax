@@ -37,6 +37,40 @@
       "title": "ArtifactVersionRef",
       "type": "object"
     },
+    "DiscoveryModelUse": {
+      "additionalProperties": false,
+      "description": "The model asked for assumptions from one answer, and what came of it.",
+      "properties": {
+        "model": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "PROPOSED",
+            "INVALID_REPLY",
+            "FAILED"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "provider": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Provider",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "model",
+        "outcome"
+      ],
+      "title": "DiscoveryModelUse",
+      "type": "object"
+    },
     "DiscoveryTurn": {
       "additionalProperties": false,
       "properties": {
@@ -72,6 +106,17 @@
               "type": "null"
             }
           ]
+        },
+        "model_use": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DiscoveryModelUse"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "question_id": {
           "maxLength": 256,

@@ -4105,6 +4105,40 @@
         "title": "DiffChange",
         "type": "object"
       },
+      "DiscoveryModelUse": {
+        "additionalProperties": false,
+        "description": "The model asked for assumptions from one answer, and what came of it.",
+        "properties": {
+          "model": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Model",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "PROPOSED",
+              "INVALID_REPLY",
+              "FAILED"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "provider": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "model",
+          "outcome"
+        ],
+        "title": "DiscoveryModelUse",
+        "type": "object"
+      },
       "DiscoveryRecord": {
         "additionalProperties": false,
         "description": "SFX-CON-02. Discovery interview; LLM turns are recorded for replay.",
@@ -4271,6 +4305,17 @@
                 "type": "null"
               }
             ]
+          },
+          "model_use": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DiscoveryModelUse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           },
           "question_id": {
             "maxLength": 256,
@@ -6236,6 +6281,9 @@
               }
             ]
           },
+          "model_assistance": {
+            "$ref": "#/components/schemas/ModelAssistanceView"
+          },
           "next_question_id": {
             "anyOf": [
               {
@@ -6287,7 +6335,8 @@
           "next_question_id",
           "next_question_text",
           "open_assumptions",
-          "open_questions"
+          "open_questions",
+          "model_assistance"
         ],
         "title": "InterviewView",
         "type": "object"
@@ -7863,6 +7912,45 @@
           "job_id"
         ],
         "title": "MissionSummary",
+        "type": "object"
+      },
+      "ModelAssistanceView": {
+        "additionalProperties": false,
+        "description": "Whether this host asks a model for assumptions, and which one.",
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Model"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Provider"
+          }
+        },
+        "required": [
+          "configured"
+        ],
+        "title": "ModelAssistanceView",
         "type": "object"
       },
       "NetworkEgress": {

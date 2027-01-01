@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+from functools import partial
 from typing import Any
 
 from ..blueprint import compose_blueprint, compose_integration_plan
@@ -25,6 +26,7 @@ from ..contracts import (
     SfxArtifactRecord,
     SfxContractModel,
 )
+from ..discovery.assumptions import assist_turn
 from ..discovery.interview import confirm_assumption, edit_record, next_question, start_discovery, submit_answer
 from ..discovery.ports import DiscoveryRecords
 from ..dossier.export import DossierExportService
@@ -241,7 +243,7 @@ def _intake_sources(ports: SfxPorts, command: c.IntakeSourcesCommand, context: S
 
 
 def _discovery_turn(ports: SfxPorts, command: c.DiscoveryTurnCommand, context: SfxRequestContext) -> SfxResult:
-    """The deterministic interview; a model-assisted turn is not composed."""
+    """The deterministic interview; a composed model adds assumptions a person has to confirm."""
     scope = scope_of(context, command.workspace_id)
     interview_scope = scope
     stored = bound(ports.discovery_records, "discovery records")
@@ -267,7 +269,8 @@ def _discovery_turn(ports: SfxPorts, command: c.DiscoveryTurnCommand, context: S
             raise SfxError("sfx.persistence.not_found", "discovery has not started")
         if command.question_id is None:
             raise SfxError("sfx.validation.failed", "an answer names its question", pointer="/question_id")
-        record = submit_answer(
+        turn = partial(
+            submit_answer,
             interview_scope,
             problem,
             record,
@@ -277,6 +280,15 @@ def _discovery_turn(ports: SfxPorts, command: c.DiscoveryTurnCommand, context: S
             answered_by=actor_of(context),
             created_at=ports.clock().isoformat(),
         )
+        asked = next_question(interview_scope, problem, record)
+        # Refuses what may not be answered before any model sees it.
+        record = turn()
+        answer = command.answer
+        if ports.discovery_model is not None and asked is not None and answer is not None and answer.strip():
+            outcome = assist_turn(
+                ports.discovery_model, problem, asked, answer, run_id=f"{artifact_id}@{record.version}"
+            )
+            record = turn(assumptions=outcome.assumptions, model_use=outcome.use)
     return keep_discovery(ports, stored, progress, scope, problem, record, "sfx.discovery_turn")
 
 

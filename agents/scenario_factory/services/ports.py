@@ -16,6 +16,7 @@ from intergrax.collaborative_work.repository import (
     WorkItemRepository,
     WorkspaceMembershipRepository,
 )
+from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 
 from ..blueprint import SandboxBudgets, ScenarioApprovalService
 from ..contracts import PrincipalRef
@@ -62,6 +63,8 @@ class SfxPorts:
     evaluation: ScenarioEvaluationService | None = None
     agentic: AgenticEngineeringAdapter | None = None
     discovery_records: StoredDiscoveryRecords | None = None
+    #: The model that proposes assumptions from an answer; ``None``: discovery asks its fixed questions only.
+    discovery_model: LLMAdapter | None = None
     #: Delegated submission in the name of one caller; off unless the host enables it.
     delegated: Callable[[PrincipalRef], DelegatedEngineeringAdapter] | None = None
     #: Resolves the platform evidence a run report names.

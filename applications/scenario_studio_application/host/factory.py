@@ -30,6 +30,7 @@ from intergrax.integrations.contracts.identity_provider import IdentityProviderB
 
 from scenario_studio_application.host.composition import StudioResources, compose_ports
 from scenario_studio_application.host.identity import IdentityProviderJwtVerifier, build_harness_auth
+from scenario_studio_application.host.language_model import NOT_CONFIGURED, resolve_discovery_model
 from scenario_studio_application.host.malware import MICROSOFT_DEFENDER, build_malware_scanner
 from scenario_studio_application.host.mcp_address import McpMountPathMiddleware
 from scenario_studio_application.host.resources import build_host_resources
@@ -84,12 +85,15 @@ def create_scenario_studio_application(
     environment = manifest.environment
     if environment is None:
         raise RuntimeError("the scenario_studio manifest declares no environment")
+    discovery_model = resolve_discovery_model(environment, tenant_id=tenant_id)
+    if discovery_model is None:
+        _LOGGER.warning("scenario studio not configured: %s", NOT_CONFIGURED)
     runtime = build_harness_host_runtime(
         manifest,
         environment,
         settings=settings,
         # Binds tool wiring and the execution gate. ``tenant_id`` would also bind memory and RAG,
-        # which resolves the profile's LLM provider; this host serves neither and calls no model.
+        # which this host does not serve; its one model use, discovery, resolves its own adapter.
         execution_tenant_id=tenant_id,
         sandbox_session_tenant_id=tenant_id,
         use_in_memory_trace=True,
@@ -145,6 +149,7 @@ def create_scenario_studio_application(
         sandbox_authority_level=settings.sandbox_authority_level,
         measurement_repo_root=settings.measurement_repo_root,
         malware_scanner=malware_scanner,
+        discovery_model=discovery_model,
     )
     layer = build_service_layer(ports)
     register_sfx_routes(app, layer, harness_auth, host_tenant_id=tenant_id)

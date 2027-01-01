@@ -116,6 +116,42 @@
               "INFERRED_CONFIRMED",
               "INFERRED_UNCONFIRMED"
             ]
+          },
+          "model_use": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "provider",
+                  "model",
+                  "outcome"
+                ],
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "model": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "outcome": {
+                    "enum": [
+                      "PROPOSED",
+                      "INVALID_REPLY",
+                      "FAILED"
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional (SFS-W1-05, OD-SFX-31). The model asked for assumptions in this turn; omitted when none was asked."
           }
         }
       },
