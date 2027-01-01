@@ -8,6 +8,7 @@ file and recomputes it; for that the raw run stays with its custodian.
 
 from __future__ import annotations
 
+from enum import StrEnum
 from pathlib import Path
 from typing import Literal
 
@@ -17,7 +18,7 @@ from benchmarks.intelligence_x.harness.profile import Environment, RunProfile
 from benchmarks.intelligence_x.schema import ResourceLimits, StrictModel
 from benchmarks.intelligence_x.vocabulary import Family, Population
 from intergrax.contracts.canonical_payload_hash import stable_payload_hash
-from pydantic import Field
+from pydantic import Field, model_validator
 
 PLAN_FILE = "plan.json"
 RECEIPTS_FILE = "receipts.jsonl"
@@ -26,6 +27,11 @@ MAX_RECEIPTS_BYTES = 256_000_000
 
 class LedgerError(Exception):
     """The run files are missing, altered or incomplete."""
+
+
+class SystemUnderTest(StrEnum):
+    BASELINE = "baseline"
+    TARGET = "target"
 
 
 class PlannedTrial(StrictModel):
@@ -48,10 +54,26 @@ class RunPlan(StrictModel):
     profile: RunProfile
     environment: Environment
     trials: tuple[PlannedTrial, ...]
+    system: SystemUnderTest = SystemUnderTest.BASELINE
+    thresholds_ref: str | None = None
+
+    @model_validator(mode="after")
+    def _thresholds_locked_first(self) -> RunPlan:
+        if self.thresholds_ref is not None and not self.thresholds_ref.strip():
+            raise ValueError("a thresholds lock reference must not be blank")
+        if self.system is SystemUnderTest.TARGET and self.profile.live and self.thresholds_ref is None:
+            raise ValueError("a live target run needs a thresholds lock reference")
+        return self
 
     @property
     def plan_hash(self) -> str:
-        return stable_payload_hash(self.model_dump(mode="json"))
+        # Fields at their default are left out, so earlier run files keep their hash.
+        unset: set[str] = set()
+        if self.system is SystemUnderTest.BASELINE:
+            unset.add("system")
+        if self.thresholds_ref is None:
+            unset.add("thresholds_ref")
+        return stable_payload_hash(self.model_dump(mode="json", exclude=unset))
 
 
 class TrialReceipt(StrictModel):

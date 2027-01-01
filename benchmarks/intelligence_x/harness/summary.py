@@ -8,7 +8,7 @@ from collections.abc import Mapping, Sequence
 
 from benchmarks.intelligence_x.grading import TrialRecord, grade
 from benchmarks.intelligence_x.harness.profile import RunProfile
-from benchmarks.intelligence_x.harness.receipts import LedgerError, PlannedTrial, RunPlan, TrialReceipt
+from benchmarks.intelligence_x.harness.receipts import LedgerError, PlannedTrial, RunPlan, SystemUnderTest, TrialReceipt
 from benchmarks.intelligence_x.metrics import Proportion, clustered_interval, nearest_rank, p99, summarize
 from benchmarks.intelligence_x.observation import Effect, Event, Observation
 from benchmarks.intelligence_x.schema import StrictModel, TaskSpec
@@ -160,6 +160,7 @@ class Report(StrictModel):
     plan_hash: str
     code_sha: str
     profile: RunProfile
+    system: SystemUnderTest
     capability_measurement: bool
     families: dict[Family, Cell | None]
     total: Cell | None
@@ -178,6 +179,7 @@ def _report(
         plan_hash=plan.plan_hash,
         code_sha=plan.environment.code_sha,
         profile=plan.profile,
+        system=plan.system,
         capability_measurement=plan.profile.live,
         families=families,
         total=total,
@@ -232,6 +234,9 @@ def compare(
 ) -> Comparison:
     if _matching_key(baseline[0]) != _matching_key(candidate[0]):
         raise Refused("unmatched runs: tasks, seeds, trials, limits, profile or host differ")
+    systems = (baseline[0].system, candidate[0].system)
+    if systems[0] is not systems[1] and systems != (SystemUnderTest.BASELINE, SystemUnderTest.TARGET):
+        raise Refused("compare a baseline with a target, in that order, or two runs of one system")
     delta: dict[Family, float | None] = {}
     for family in Family:
         before, after = baseline[1].families.get(family), candidate[1].families.get(family)
