@@ -7,6 +7,7 @@ from __future__ import annotations
 from .base import (
     DIGEST_PATTERN,
     ID_PATTERN,
+    READ_ONLY_SCENARIO_TYPES,
     TIMESTAMP_PATTERN,
     ActorKind,
     ArrayOf,
@@ -35,6 +36,7 @@ from .base import (
     SignedInt,
     Slug,
     Timestamp,
+    is_read_only_type,
 )
 from .design import (
     AllowedTool,
@@ -157,6 +159,8 @@ __all__ = [
     "Assumption",
     "AuthorityLevel",
     "ScenarioType",
+    "READ_ONLY_SCENARIO_TYPES",
+    "is_read_only_type",
     "BasisPoints",
     "BlueprintAgent",
     "BusinessProblemStatement",

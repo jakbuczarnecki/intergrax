@@ -82,8 +82,16 @@ ActorKind = Literal["HUMAN", "AGENT", "SYSTEM"]
 DataClassification = Literal["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]
 Door = Literal["STUDIO", "CLI", "MCP", "IDE"]
 AuthorityLevel = Literal["L0", "L1", "L2"]
-#: A stated scenario type; a record without one is of the ordinary process type (SFP-S8-01).
-ScenarioType = Literal["diagnostic"]
+#: A stated scenario type; a record without one is of the ordinary process type (SFP-S8-01, SFP-S10-04).
+ScenarioType = Literal["diagnostic", "measuring"]
+#: The types that examine and change nothing. Every rule about a type asks ``is_read_only_type``.
+READ_ONLY_SCENARIO_TYPES: frozenset[str] = frozenset({"diagnostic", "measuring"})
+
+
+def is_read_only_type(scenario_type: ScenarioType | None) -> bool:
+    return scenario_type in READ_ONLY_SCENARIO_TYPES
+
+
 EngineeringMode = Literal["DETERMINISTIC_SCAFFOLD", "AGENTIC_ENGINEERING"]
 LifecycleState = Literal[
     "DRAFT",

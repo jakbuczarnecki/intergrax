@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""The read-only policy of a ``diagnostic`` scenario (SFP-S8-01).
+"""The read-only policy of the read-only scenario types (SFP-S8-01 ``diagnostic``, SFP-S10-04 ``measuring``).
 
 The policy is a platform side-effect authorization port that answers DENY to every request. The
 platform asks that port before any side-effecting tool, and the governed write path before any
@@ -20,13 +20,16 @@ from intergrax.contracts.meaningful_side_effect_authorization import (
 )
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 
-from ..contracts import ScenarioType
+from ..contracts import ScenarioType, is_read_only_type
 
 READ_ONLY_RULE_ID = "sfx.diagnostic.read_only"
 
 
 class ReadOnlyScenarioPolicy:
     """Authorizes no side effect at all; there is no inner port it could defer to."""
+
+    def __init__(self, scenario_type: ScenarioType = "diagnostic") -> None:
+        self._scenario_type = scenario_type
 
     def authorize(
         self,
@@ -37,8 +40,8 @@ class ReadOnlyScenarioPolicy:
     ) -> MeaningfulSideEffectAuthorizationResult:
         decision = PolicyDecision(
             action=PolicyAction.DENY,
-            reason="a diagnostic scenario examines and changes nothing",
-            policy_rule_id=READ_ONLY_RULE_ID,
+            reason=f"a {self._scenario_type} scenario examines and changes nothing",
+            policy_rule_id=f"sfx.{self._scenario_type}.read_only",
         )
         composition = PolicyCompositionResult(decision=decision, collaborative_authority=decision)
         return MeaningfulSideEffectAuthorizationResult(
@@ -55,6 +58,6 @@ def scenario_authorization(
     scenario_type: ScenarioType | None, authorization: MeaningfulSideEffectAuthorizationPort
 ) -> MeaningfulSideEffectAuthorizationPort:
     """The port a runtime of this scenario composes its write channels with."""
-    if scenario_type == "diagnostic":
-        return ReadOnlyScenarioPolicy()
+    if scenario_type is not None and is_read_only_type(scenario_type):
+        return ReadOnlyScenarioPolicy(scenario_type)
     return authorization

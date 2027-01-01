@@ -192,6 +192,7 @@ LEVEL_FREE_SCHEMAS: Final[frozenset[str]] = frozenset(
         "sfx.lifecycle_query.v1",
         "sfx.lifecycle_stream.v1",
         "sfx.metric_declaration_list_view.v1",
+        "sfx.measurement_plan.v1",
         "sfx.mission_command.v1",
         "sfx.mission_list_view.v1",
         "sfx.mission_record.v1",

@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 from intergrax.integrations.contracts.document_store import DocumentStore
 
+from agents.scenario_factory.canonical import canonical_json_bytes
 from agents.scenario_factory.contracts import PackageIdentity
 from agents.scenario_factory.deployment import (
     DeploymentRecord,
@@ -17,6 +18,7 @@ from agents.scenario_factory.deployment import (
     RollbackTarget,
     ScheduleSpec,
 )
+from agents.scenario_factory.measurement.errors import MeasurementRefused
 from agents.scenario_factory.persistence import SfxScope, SfxScopeViolation, sfx_artifact_id
 from agents.scenario_factory.tests.deployment.support import (
     DEPLOYMENT,
@@ -195,3 +197,20 @@ def test_the_record_is_written_by_the_deployment_service_only(deployed: World) -
 
     with pytest.raises(SfxScopeViolation, match="reserved"):
         deployed.backend.records.append(SCOPE, forged)
+
+
+def test_nothing_is_deployed_or_composed_without_the_approved_measurement_plan(world: World) -> None:
+    with pytest.raises(MeasurementRefused) as caught:
+        world.service.deploy(SCOPE, world.order(plan_approval=None), deployed_by=PERSON)
+
+    assert caught.value.code == "sfx.measurement.approval_missing"
+    assert world.composed_versions() == []
+    with pytest.raises(DeploymentRefused):
+        world.service.current(SCOPE, SCENARIO, DEPLOYMENT)
+
+
+def test_the_record_names_the_plan_version_of_the_launch(world: World) -> None:
+    record, _ = world.service.deploy(SCOPE, world.order(), deployed_by=PERSON)
+
+    assert record.measurement_plan == world.plan.artifact_ref()
+    assert b"measurement_plan" not in canonical_json_bytes(record.model_copy(update={"measurement_plan": None}))

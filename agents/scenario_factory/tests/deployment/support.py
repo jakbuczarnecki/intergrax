@@ -33,7 +33,10 @@ from agents.scenario_factory.deployment import (
     StartPlan,
 )
 from agents.scenario_factory.engineering import generated_tree_digest
+from agents.scenario_factory.measurement.contracts import MeasurementPlan
+from agents.scenario_factory.measurement.service import LaunchGate, MeasurementPlanService
 from agents.scenario_factory.persistence import SfxScope
+from agents.scenario_factory.tests.measurement.support import AnyApproval, approval_of, terms
 from agents.scenario_factory.tests.persistence.support import SCENARIO, SCOPE, WORK_ITEM, Backend
 
 DEPLOYMENT = "dep-1"
@@ -212,6 +215,9 @@ class World:
         self.new = self.packages.deliver("1.1.0")
         self.decisions.issue("decision-old", self.old)
         self.decisions.issue("decision-new", self.new)
+        self.plan: MeasurementPlan = MeasurementPlanService(records=self.backend.records, clock=self.clock).propose(
+            SCOPE, work_item_id=WORK_ITEM, scenario_id=SCENARIO, terms=terms(), created_by=PERSON
+        )
         self.restart()
 
     def restart(self) -> None:
@@ -225,7 +231,11 @@ class World:
             document_store=lambda _tenant: InMemoryDocumentStore(),
         )
         self.service = DeploymentService(
-            records=self.backend.records, gate=self.gate, composer=composer, clock=self.clock
+            records=self.backend.records,
+            gate=self.gate,
+            composer=composer,
+            launch_gate=LaunchGate(records=self.backend.records, approvals=AnyApproval()),
+            clock=self.clock,
         )
         self.starter = self.new_starter()
 
@@ -247,6 +257,7 @@ class World:
             "environment_class": "LAB",
             "package": self.new,
             "decision_id": "decision-new",
+            "plan_approval": approval_of(self.plan),
             "rollback": RollbackTarget(package=self.old, decision_id="decision-old"),
             "start": plan(),
         }

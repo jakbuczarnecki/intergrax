@@ -10,7 +10,8 @@ from datetime import datetime
 
 from pydantic import ValidationError
 
-from ..contracts import PackageIdentity, PrincipalRef
+from ..contracts import PackageIdentity, PrincipalRef, ScenarioApprovalRef
+from ..measurement.service import LaunchGate
 from ..persistence.artifacts import SfxArtifactStore
 from ..persistence.scope import DEPLOYMENT_RECORD_KIND, SfxScope, sfx_artifact_id
 from .admission import AdmissionGate
@@ -30,6 +31,8 @@ class DeploymentOrder:
     decision_id: str
     rollback: RollbackTarget
     start: StartPlan
+    #: The human approval of the current measurement plan (SFP-S10-04).
+    plan_approval: ScenarioApprovalRef | None = None
 
 
 def read_deployment(
@@ -51,11 +54,13 @@ class DeploymentService:
         records: SfxArtifactStore,
         gate: AdmissionGate,
         composer: ScenarioComposer,
+        launch_gate: LaunchGate,
         clock: Callable[[], datetime],
     ) -> None:
         self._records = records
         self._gate = gate
         self._composer = composer
+        self._launch_gate = launch_gate
         self._clock = clock
 
     def deploy(
@@ -74,6 +79,7 @@ class DeploymentService:
         )
         self._admit(scope, order.rollback.decision_id, order.environment_class, order.rollback.package)
         self._composer.verified_root(scope, order.rollback.package)
+        measurement_plan = self._launch_gate.require(scope, order.scenario_id, order.plan_approval)
         artifact_id = sfx_artifact_id(order.scenario_id, DEPLOYMENT_RECORD_KIND, order.deployment_id)
         number = self._records.current_version_number(scope, artifact_id)
         try:
@@ -97,6 +103,7 @@ class DeploymentService:
                 ),
                 rollback=order.rollback,
                 start=order.start,
+                measurement_plan=measurement_plan,
             )
         except ValidationError as error:
             first = error.errors()[0]

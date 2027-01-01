@@ -15,6 +15,7 @@ from ..contracts import (
     CapabilityResolutionReport,
     PrincipalRef,
     ScenarioBlueprint,
+    is_read_only_type,
 )
 from ..resolution import specification_requirement_ids
 from .errors import BlueprintError
@@ -52,10 +53,10 @@ def compose_blueprint(
             "the report does not cover exactly the specification requirements",
             code="sfx.blueprint.incomplete_report",
         )
-    if specification.scenario_type == "diagnostic" and any(tool.side_effect == "WRITE" for tool in tools):
+    if is_read_only_type(specification.scenario_type) and any(tool.side_effect == "WRITE" for tool in tools):
         raise BlueprintError(
-            "a diagnostic scenario allows no WRITE tool; remove it from the allowlist",
-            code="sfx.blueprint.diagnostic_write_tool",
+            f"a {specification.scenario_type} scenario allows no WRITE tool; remove it from the allowlist",
+            code=f"sfx.blueprint.{specification.scenario_type}_write_tool",
         )
     if specification.authority_level_requested not in _AUTHORITY_LEVELS:
         raise BlueprintError("authority above L2 is refused", code="sfx.blueprint.authority")

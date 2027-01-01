@@ -31,6 +31,7 @@ from .base import (
     SignedInt,
     Slug,
     bounded,
+    is_read_only_type,
     matching,
     sorted_set,
 )
@@ -114,8 +115,10 @@ class ScenarioBlueprint(SfxArtifactRecord):
 
     @model_validator(mode="after")
     def _diagnostic_has_no_write_tool(self) -> ScenarioBlueprint:
-        if self.scenario_type == "diagnostic" and any(tool.side_effect == "WRITE" for tool in self.tool_allowlist):
-            raise ValueError("sfx.blueprint.diagnostic_write_tool: a diagnostic scenario allows no WRITE tool")
+        if is_read_only_type(self.scenario_type) and any(tool.side_effect == "WRITE" for tool in self.tool_allowlist):
+            raise ValueError(
+                f"sfx.blueprint.{self.scenario_type}_write_tool: a {self.scenario_type} scenario allows no WRITE tool"
+            )
         return self
 
     @model_serializer(mode="wrap")

@@ -49,6 +49,7 @@ from ..contracts import (
     SfxArtifactRecord,
     WorkArtifactVersionLocator,
 )
+from ..measurement.contracts import MeasurementPlan
 from ..persistence.approval_subject import ApprovalSubject, RecordedRejection, approval_proposal
 from ..specification.semantic_mapping import SemanticMapping
 from .errors import ApprovalError
@@ -58,6 +59,7 @@ _APPROVABLE: dict[str, type[SfxArtifactRecord]] = {
     "SANDBOX_CERTIFICATION": ScenarioQualificationRecord,
     "DOSSIER_EXPORT": ScenarioAdmissionDossier,
     "SEMANTIC_MAPPING_APPROVAL": SemanticMapping,
+    "MEASUREMENT_PLAN_APPROVAL": MeasurementPlan,
 }
 
 
