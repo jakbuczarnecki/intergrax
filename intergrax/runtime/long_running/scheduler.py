@@ -64,6 +64,8 @@ DEFAULT_SCHEDULER_LEASE_SECONDS = 300.0
 DEFAULT_MAX_CLAIM_RELEASE_ATTEMPTS = 5
 RELEASE_CAP_REACHED_LOG_CODE = "scheduled_resume_release_cap_reached"
 TIMEOUT_LEDGER_PREFIX = "timeout:"
+# How many due rows the start report of a tenant-bound scheduler looks at.
+_FOREIGN_DUE_REPORT_LIMIT = 1000
 SCHEDULED_RESUME_LEDGER_PREFIX = "scheduled_resume:"
 
 
@@ -123,6 +125,7 @@ class LongRunningScheduler:
         self._owner_id = owner_id or f"scheduler-{uuid4().hex[:12]}"
         self._running = False
         self._loop_task: asyncio.Task | None = None
+        self._foreign_due_reported = False
 
     @property
     def poll_interval_seconds(self) -> float:
@@ -143,7 +146,31 @@ class LongRunningScheduler:
         if self._running:
             return
         self._running = True
+        self._report_foreign_due_rows()
         self._loop_task = asyncio.create_task(self._run_loop())
+
+    def _report_foreign_due_rows(self) -> None:
+        """Log once how many due rows a tenant-bound scheduler leaves alone: a count, no row content."""
+        if self._host_tenant_id is None or self._schedule_store is None or self._foreign_due_reported:
+            return
+        self._foreign_due_reported = True
+        try:
+            due = self._schedule_store.list_due(
+                before_utc_iso=SystemTimeProvider.utc_now().isoformat(),
+                limit=_FOREIGN_DUE_REPORT_LIMIT,
+            )
+        except Exception as exc:
+            # A report only: the scheduler starts without it.
+            logger.warning("due rows outside the host tenant could not be counted: %s", type(exc).__name__)
+            return
+        foreign = sum(1 for entry in due if self._is_foreign(entry.tenant_id))
+        if foreign:
+            logger.warning(
+                "scheduled_resume_due_outside_host_tenant: %s%d due scheduled resumes of other tenants stay "
+                "PENDING; this scheduler does not run them",
+                "at least " if len(due) >= _FOREIGN_DUE_REPORT_LIMIT else "",
+                foreign,
+            )
 
     async def stop(self) -> None:
         self._running = False

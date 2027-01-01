@@ -335,3 +335,49 @@ def test_a_plain_consumer_keeps_the_read_without_a_settle_step() -> None:
     _drain(_worker(harness, _Plain()))
 
     assert harness.kv.status("t1") == "SUCCEEDED"
+
+
+def _stored(harness: _Harness, tenant_id: str) -> bytes | None:
+    return harness.kv.data.get((tenant_id, "task:t1:status"))
+
+
+@pytest.mark.parametrize("tenant_id", [f"{_TENANT} ", "  ", ""], ids=["padded", "blank", "empty"])
+def test_a_named_task_with_an_unusable_tenant_is_never_acknowledged_without_a_status(tenant_id: str) -> None:
+    harness = _Harness()
+    queue = _Queue(_message(tenant_id=tenant_id))
+    failures = [True]
+    harness.kv.fail_set = lambda key, value: bool(failures) and failures.pop()
+
+    _drain(_worker(harness, queue))
+
+    assert queue.log == ["release", "ack"]
+    assert _stored(harness, tenant_id) in (b"SUCCEEDED", b"FAILED")
+
+
+def test_a_covered_tenant_spelled_with_padding_is_recorded_failed_without_running() -> None:
+    padded = f"{_TENANT} "
+    harness = _Harness()
+    queue = _Queue(_message(tenant_id=padded))
+    coverage = TenantCoverage(host_tenant_id=_TENANT, tenant_ids=frozenset({_TENANT}))
+    failures = [True]
+    harness.kv.fail_set = lambda key, value: bool(failures) and failures.pop()
+
+    _drain(_worker(harness, queue, tenant_coverage=coverage))
+
+    assert queue.log == ["release", "ack"]
+    assert harness.calls == []
+    assert _stored(harness, padded) == b"FAILED"
+    assert b"field tenant_id" in harness.kv.data[(padded, "task:t1:result")]
+
+
+def test_an_uncovered_tenant_spelled_with_padding_is_refused_on_record() -> None:
+    harness = _Harness()
+    queue = _Queue(_message(tenant_id="other "))
+    coverage = TenantCoverage(host_tenant_id="host", tenant_ids=frozenset({"host"}))
+
+    _drain(_worker(harness, queue, tenant_coverage=coverage))
+
+    assert queue.log == ["ack"]
+    assert harness.calls == []
+    assert any(tenant == "host" and key.startswith("refused-record:") for tenant, key in harness.kv.data)
+    assert _stored(harness, "other ") is None
