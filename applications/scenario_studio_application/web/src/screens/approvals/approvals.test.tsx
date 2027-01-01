@@ -16,6 +16,7 @@ import {
 } from "../shared/testing/host";
 import type { RuleCheck } from "../shared/rules";
 import type { ApprovalPackage, Decision } from "../shared/types";
+import { answerKindWords, words } from "../shared/words";
 
 afterEach(() => {
   cleanup();
@@ -324,6 +325,50 @@ describe("approval inbox (SCR-08)", () => {
     expect(connections.textContent).not.toContain("INBOUND");
     const unconfirmed = within(screen.getByRole("region", { name: "Not confirmed by anybody" }));
     expect(unconfirmed.getByText(/Supplier list \(the scenario only reads from it\)/)).toBeTruthy();
+  });
+
+  it("names the answer kind, the case kind and the results in words", async () => {
+    host({
+      read_approval_package: () =>
+        pack({
+          unconfirmed_turns: [
+            {
+              turn_index: 1,
+              question_id: "q.business_rules",
+              question_text: "Which rules apply?",
+              answer_kind: "ANSWERED",
+              answer_text_untrusted: "Within 2 percent",
+              answered_by: anna,
+              model_use: null,
+            },
+          ],
+          test_plan: {
+            test_cases: [
+              {
+                test_id: "T1",
+                kind: "NEGATIVE",
+                description: "A wrong amount",
+                expected_outcome: "Rejected",
+                expected_handling: "AUTOMATIC",
+                criterion_ids: [],
+              },
+            ],
+            eval_suites: [],
+          } as unknown as NonNullable<ApprovalPackage["test_plan"]>,
+          last_verdict: {
+            run_id: "run-7",
+            overall: "FAIL",
+            criteria: [{ criterion_id: "AC-1", result: "FAIL", evidence_refs: [] }],
+          } as unknown as NonNullable<ApprovalPackage["last_verdict"]>,
+        }),
+    });
+    open(detail);
+
+    await waitFor(() =>
+      expect(document.body.textContent).toContain(`answer not confirmed (${answerKindWords("ANSWERED")})`));
+    expect(document.body.textContent).toContain(`${words("NEGATIVE")}: A wrong amount`);
+    expect(document.body.textContent).toContain(`Run run-7: ${words("FAIL")}`);
+    expect(document.body.textContent).not.toMatch(/ANSWERED|NEGATIVE|\bFAIL\b/);
   });
 
   it("never says that everything is confirmed", async () => {

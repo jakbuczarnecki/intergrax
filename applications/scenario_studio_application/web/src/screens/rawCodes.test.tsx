@@ -48,6 +48,15 @@ const lifecycle: Handlers = {
     specification_validations: [],
   }),
   list_approvals: () => ({ approvals: [], next_after_binding_id: null }),
+  resume_session: () => ({
+    current_stage: "UNDERSTAND",
+    created_at: "2026-12-01T10:00:00.000000Z",
+    created_by: { actor_kind: "HUMAN", principal_id: "anna" },
+    door: "STUDIO",
+    pending_question_ids: [],
+    resume_cursor: null,
+    active_artifact_refs: [],
+  }),
 };
 
 const held = [
@@ -68,7 +77,7 @@ describe("the main screens", () => {
   it.each([
     ["/", /No title yet/],
     ["/help", /What the status of a step means/],
-    ["/scenarios/inv", /Resume this scenario/],
+    ["/scenarios/inv", /from Scenario Studio/],
     ["/scenarios/inv/describe", /The problem as recorded/],
     ["/scenarios/inv/discover", /Assumed by the system/],
     ["/scenarios/inv/build", /No build job yet/],

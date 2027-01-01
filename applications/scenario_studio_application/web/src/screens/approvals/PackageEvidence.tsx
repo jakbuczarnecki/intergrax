@@ -116,8 +116,8 @@ export function Connections({ reviewed }: { reviewed: Reviewed }) {
 /** The part of the design a change belongs to, in the words of the summary; a key without words stays as stored. */
 function changedPart(section: string, key: string): string {
   const [kind = "", ...id] = key.split(":");
-  const words = section === "goal" ? (id.length > 0 ? ENTRY[kind] : partName(key)) : undefined;
-  return words ? [words, id.join(":")].join(" ").trim() : `${section} ${key}`;
+  const named = section === "goal" ? (id.length > 0 ? ENTRY[kind] : partName(key)) : undefined;
+  return named ? [named, id.join(":")].join(" ").trim() : `${section} ${key}`;
 }
 
 export function Changes({ reviewed }: { reviewed: Reviewed }) {
