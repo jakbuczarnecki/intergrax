@@ -8,13 +8,18 @@ decided. Every other row stays open
 unless it cites the 2026-12-14 approval or the delegated decisions of 2026-12-27 in [`AHS_W2_06_AND_ROOT_FANOUT_ACCEPTANCE_RECORD.md`](../ahe_w2/AHS_W2_06_AND_ROOT_FANOUT_ACCEPTANCE_RECORD.md). An open value takes effect only when it is written into the protocol
 body and approved. The protocol is not frozen and no run is authorized.
 
+On 2027-01-01 the model and the price table pin changed (no Anthropic API key is available); the superseded rows are
+kept below as history.
+
 ## Pins (section 6)
 
 | Pin | Who decides | Recommended | Reason | Cost of leaving it open |
 |---|---|---|---|---|
-| Model id and revision (**DECIDED** 2026-12-27; protocol section 6 and "Approval and freeze") | Architect; a new vendor is reserved to the Operator | Chosen, candidate 1: provider `claude`, model id `claude-haiku-4-5-20251001`, revision `20251001`. Not chosen: candidate 2, described under "Model candidates" | Both are dated ids with a priced route. `gpt-4.1-mini`, recommended before, shuts down on 2027-01-14 with its dated snapshots | None; recorded |
+| Model id and revision (**DECIDED** 2027-01-01 by the campaign orchestrator under the Operator's delegation; protocol sections 6, 6.3 and "Approval and freeze") | Campaign orchestrator under delegation; a new vendor is reserved to the Operator | Provider `ollama` (already integrated), model id `llama3.1:8b`, revision `sha256:46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e`, `num_ctx` 16384, Ollama server 0.40.26 | The Operator stated that no Anthropic API key is available and ordered a workaround that needs none; the Operator did not choose the model | Limits: protocol section 6.4 |
+| Model id and revision (**SUPERSEDED 2027-01-01**, decided 2026-12-27; protocol section 6 and "Approval and freeze") | Architect; a new vendor is reserved to the Operator | Chosen, candidate 1: provider `claude`, model id `claude-haiku-4-5-20251001`, revision `20251001`. Not chosen: candidate 2, described under "Model candidates" | Both are dated ids with a priced route. `gpt-4.1-mini`, recommended before, shuts down on 2027-01-14 with its dated snapshots | None; recorded |
 | Temperature, output tokens | Architect | 0 and 4096 (already approved, 2026-12-14) | Keep the approval | None; it only needs to be in the body |
-| Price table pin (**DECIDED** 2026-12-27; protocol section 6 and "Approval and freeze") | Architect | `configs/pricing/model_price_table.json`, `price_ref` `INTERGRAX-MODEL-PRICES-v4-2026-12-26`, digest `8d786cbfdd89bdad15662a821d1a9d6ead128e89e38d65a9789bb683bd92d405`; row `claude:claude-haiku-4-5-20251001` 0.001 / 0.005 USD per 1k (candidate 2: `openai:gpt-5.4-mini-2026-03-17` 0.00075 / 0.0045) | The product pin the accounting owner already enforces | None; recorded |
+| Price table pin (**DECIDED** 2027-01-01 by the campaign orchestrator under the Operator's delegation; protocol sections 5.4, 6 and "Approval and freeze") | Campaign orchestrator under delegation | `scripts/qualification/ahe_w7/lab_reference_price_table.json`, `price_ref` `AHE-W7-LAB-NOTIONAL-2027-01-01-llama3.1-8b (notional LAB reference rates, not a vendor price)`, digest `436c29892ddd9df1f24907ce662621cdd03afda7a639b93af161e3eac2c42372`; row `llama3.1:8b` 0.001 / 0.005 notional units per 1k, not money | A local model has no vendor price and must not count as free; the product table is unchanged | No monetary benefit can be claimed |
+| Price table pin (**SUPERSEDED 2027-01-01**, decided 2026-12-27; protocol section 6 and "Approval and freeze") | Architect | `configs/pricing/model_price_table.json`, `price_ref` `INTERGRAX-MODEL-PRICES-v4-2026-12-26`, digest `8d786cbfdd89bdad15662a821d1a9d6ead128e89e38d65a9789bb683bd92d405`; row `claude:claude-haiku-4-5-20251001` 0.001 / 0.005 USD per 1k (candidate 2: `openai:gpt-5.4-mini-2026-03-17` 0.00075 / 0.0045) | The product pin the accounting owner already enforces | None; recorded |
 | Dataset digests (acquisition, search, holdout) (**FILLED** 2026-12-27; protocol section 6 and "Approval and freeze"; a record of fact, not an approval of the tasks) | Custodian supplies, Architect records | Filled from `W7_HOLDOUT_CUSTODY_RECORD.md`: acquisition `sha256:ec73ae865d135ec582ba39075720af44cf7172acee3515eb91e8b1e39ff8ada4`, search `sha256:0e643744c61436d9de3284b8389c1b162ea306c7ea2d382fbdb43997d4c1326a`, holdout `sha256:c97c055176c8579b49030ce6a8b8b3a5048003bd8dbc4e5222999ac3b7f09b7b` | Same digest code as the run; acquisition and search recomputed with `ahe_w7 validate`, holdout published by the custodian and recomputed at the release | None; recorded. Known weaknesses: section 5 of the custody record |
 | Run-order seed (**DECIDED** 2026-12-27; protocol section 6 and "Approval and freeze") | Architect | 7001 | Any recorded constant; fixed before the holdout exists to anyone who runs it | Arm order could be chosen after seeing data |
 | Bootstrap seed (**DECIDED** 2026-12-27; protocol section 6 and "Approval and freeze") | Architect | 20260701 | The value the dossier code already uses; the campaign refuses another one | Intervals not reproducible from the record |
@@ -38,10 +43,10 @@ body and approved. The protocol is not frozen and no run is authorized.
 | Measure on the present surfaces, or admit a further surface first (protocol section 4 rule 4) (**DECIDED** 2026-12-27; protocol section 4 rule 4 and "Approval and freeze") | Architect | Chosen: measure the present surfaces. Not chosen: admit a further surface first. Known consequence: T3 is almost certainly not met | Measure now: T3 has an expected difference of zero when both searching arms select `last_wins` (a blind draw contains it with probability 34/35), and T2 reflects the output format on exact-match tasks. Admit a surface first: a separate admission decision (AHS-W5-03), implementation work and a new protocol digest before any measurement | None; recorded |
 | Root execution per scenario (AHS-XP-01 record) (**DECIDED** 2026-12-27 under delegation, **conditional, not yet in force**; [`AHS_W2_06_AND_ROOT_FANOUT_ACCEPTANCE_RECORD.md`](../ahe_w2/AHS_W2_06_AND_ROOT_FANOUT_ACCEPTANCE_RECORD.md)) | Execution owner; decided by the campaign orchestrator under the Operator's delegation, the Operator not asked | Accepted (LAB): separate roots, no child work | Repairs of B-1 and B-2 merged by `e774774a36`; in force from the moment `ahe-integration` contains that merge | No measured run until then |
 | Acceptance of AHS-W2-06 (**DECIDED** 2026-12-27 under delegation; same record) | Campaign orchestrator under the Operator's delegation, the Operator not asked | Accepted (LAB) with the listed findings | Review verdict PASS_WITH_FINDINGS, no tests run by the reviewer | None; recorded. Attestation of effective model settings stays open with the Execution owner |
-| Skipped Claude usage-pricing test (`test_ahs_w7_lab_host_path.py:388`), a step before the freeze | Campaign orchestrator | Run it with the `llm-anthropic` extra before the freeze | It was skipped in the final run of the repairs: the `anthropic` package was missing | Pricing of the Claude adapter usage stays unverified |
+| Skipped Claude usage-pricing test (`test_ahs_w7_lab_host_path.py`), formerly a step before the freeze (**SUPERSEDED 2027-01-01**) | Campaign orchestrator | No longer a step: the measured model is not served by the Claude adapter, so its usage pricing is not part of the measured path. Replaced by a live check of the local path (digest check, warm-up, one execution, measured usage priced by the notional table) before the freeze | Live check owed; not run by the code change | Usage reporting and cost pricing of the local path stay unverified live |
 | Task class names (section 1) (**SETTLED** 2026-12-14: the approval recorded in protocol "Approval and freeze" covers every value marked PROPOSED, including the names) | Architect | `multi_step_workflow`, `tool_selection`, `policy_constrained_action` | The approved names written as tags; the class-fit check on search only still applies | A class that fails the check is replaced before freezing |
 
-## Model candidates (**DECIDED** 2026-12-27: candidate 1)
+## Model candidates (history; decided 2026-12-27: candidate 1; **SUPERSEDED 2027-01-01**)
 
 Candidate 1 is chosen (protocol section "Approval and freeze"); candidate 2 is the option not chosen. Vendor pages were read on 2026-12-26; no live call was made.
 
@@ -57,7 +62,13 @@ OpenAI deprecations page (https://developers.openai.com/api/docs/deprecations): 
 
 ## Spend arithmetic
 
-Caps are unchanged: 311 USD and 63 M tokens.
+From 2027-01-01 the caps are 311 notional weighted token units (not money) and 63 M tokens. The notional rates equal the
+input and output figures of candidate 1, so all 63 M tokens would be 63 units at the input rate and 315 units at the
+output rate; the 311 cap stops such a run first and the partial result is reported.
+
+### History, superseded 2027-01-01
+
+Caps were 311 USD and 63 M tokens.
 
 | All 63 M tokens at | Candidate 1 | Candidate 2 |
 |---|---|---|
@@ -65,3 +76,21 @@ Caps are unchanged: 311 USD and 63 M tokens.
 | output rate (worst case) | 315 USD | 283.50 USD |
 
 The worst case of candidate 1 exceeds the 311 USD cap by 4 USD. The cap then stops the run before the token cap is reached, and the partial result is reported. For candidate 2 the token cap is reached first.
+
+## Class-fit probe of the local model (pre-freeze, not measured evidence)
+
+Search partition only; the holdout was not read. Direct calls to the model server that approximate the three plan
+prompts, not the canonical path; `num_ctx` 8192 (the pin is 16384), temperature 0, one pass.
+
+| Class | Exact match |
+|---|---|
+| `multi_step_workflow` | 1 of 10 |
+| `tool_selection` | 5 of 10 |
+| `policy_constrained_action` | 3 of 10 |
+| All | 9 of 30 |
+
+Per three-call execution: mean 1 496 tokens and 10.9 s, maximum 9 068 tokens (one analyst call stopped at the 4 096
+output limit).
+
+Consequence: `multi_step_workflow` is close to the floor, so the study has little power to show a difference in that
+class.

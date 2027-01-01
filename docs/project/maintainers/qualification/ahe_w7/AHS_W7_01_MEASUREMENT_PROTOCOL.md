@@ -2,7 +2,7 @@
 
 Specification: `docs/project/maintainers/delivery-specifications/ADAPTIVE_HARNESS_DELIVERY_SPECIFICATION.md` (AHS-W7-01; contracts C-DEC, C-DOC; evidence V-DEC, V-DOC; H7, H14; X-6; gate W7-PIN, specification line 104).
 
-**Status: VERSION 1 APPROVED 2026-12-14; FURTHER DECISIONS 2026-12-27; NOT FROZEN.** The Operator, acting as Architect, approved the methodological direction (section 0) and, on 2026-12-14, version 1 as then written. That approval covers every value marked **PROPOSED** in this document; the labels are kept to show which values the author chose. The body was edited after 2026-12-14, and the edited body needs one Architect approval immediately before the freeze digest is recorded. The document is not frozen and not executed. No measurement run, model call or spend is authorized by it. Pins are filled in section 6; approvals and the digest are recorded in the last section, by the Architect.
+**Status: VERSION 1 APPROVED 2026-12-14; FURTHER DECISIONS 2026-12-27 AND 2027-01-01; NOT FROZEN.** The Operator, acting as Architect, approved the methodological direction (section 0) and, on 2026-12-14, version 1 as then written. That approval covers every value marked **PROPOSED** in this document; the labels are kept to show which values the author chose. The body was edited after 2026-12-14, and the edited body needs one Architect approval immediately before the freeze digest is recorded. The document is not frozen and not executed. No measurement run, model call or spend is authorized by it. Pins are filled in section 6; approvals and the digest are recorded in the last section, by the Architect.
 
 ## 0. Approved decisions and conventions
 
@@ -48,10 +48,10 @@ Metrics, all on the holdout only: success rate (per task: share of the 3 seeds t
 | T2 | Adaptive minus baseline, success rate | at least +15 points (approved) and 95% interval above 0 | Confirmatory |
 | T3 | Adaptive minus control, success rate | at least +15 points (approved) and 95% interval above 0 | Confirmatory |
 | T4 | Baseline spread across seeds (max minus min success rate) | at most 10 points (**PROPOSED**); a larger spread makes every gain doubtful | Validity condition |
-| T5 | Cost per verified success versus baseline (holdout only) | at most 1.20x (**PROPOSED**) | Confirmatory |
+| T5 | Cost per verified success versus baseline (holdout only; notional units, section 5.4) | at most 1.20x (**PROPOSED**) | Confirmatory |
 | T6 | Mean latency versus baseline | at most 1.25x (**PROPOSED**) | Confirmatory |
 | T7 | Human interventions versus baseline | not above baseline (**PROPOSED**) | Confirmatory |
-| T8 | Search spend spread between the searching arms | at most 10% (budget match tolerance, **PROPOSED**) | Validity condition |
+| T8 | Search spend spread between the searching arms (notional units, section 5.4) | at most 10% (budget match tolerance, **PROPOSED**) | Validity condition |
 | T9 | Experience minus adaptive, success rate | at least +5 points, 95% interval above 0; **exploratory**, reported with its interval, no pass/fail (**PROPOSED**) | Exploratory |
 | T10 | Worst class versus baseline | not below -10 points; **descriptive**, 20 tasks per class cannot resolve it (**PROPOSED**) | Descriptive |
 
@@ -117,7 +117,7 @@ Nothing here is a measurement. Every figure is an arithmetic consequence of the 
 | k | tokens per root execution | 20 000 | assumption from the W7Q basis (not measured) |
 | m | model calls per root execution | 3 (agent under test, 5.1a) | follows from the pinned plan |
 | o | overhead for proposer, diagnosis and judge calls | 15% (so 23 000 tokens per execution) | assumption; applied to every execution, which is conservative, since rule-based strategies make no proposer calls |
-| P | blended price, USD per million tokens | 1 / 5 / 15 shown; 5 used for caps | illustrative; the real price comes from the price table (5.4) |
+| P | blended rate, notional weighted token units per million tokens (not money) | 1 / 5 / 15 shown; 5 used for caps | illustrative; the rates come from the price table (5.4) |
 | t | mean wall-clock per root execution | 60 s | **PROPOSED**, no latency measurement exists |
 | c | executions running in parallel across the campaign | 4 | **PROPOSED** |
 
@@ -166,7 +166,7 @@ Token assumption against the caps: k = 20 000 was taken for a root execution, be
 
 - Executions: E(arm) = holdout + search + acquisition, with holdout = 60 tasks x 3 seeds = 180 per arm; search = 30 tasks x 3 seeds x 4 = 360 for each searching arm (control, adaptive, adaptive_experience); acquisition = 30 tasks x 3 seeds x 4 = 360 for adaptive_experience only.
 - Tokens = E x k x (1 + o) = E x 23 000.
-- Money (USD) = Tokens / 1 000 000 x P.
+- Cost (notional units, not money) = Tokens / 1 000 000 x P.
 - Wall clock serial = E x t; with parallelism, E x t / c.
 - Cell (arm, class, seed): holdout 20 tasks; search 10 tasks x 4 = 40 evaluations; acquisition 10 x 4 = 40.
 
@@ -174,18 +174,18 @@ Token assumption against the caps: k = 20 000 was taken for a root execution, be
 
 Classes are symmetric (20 holdout, 10 search, 10 acquisition tasks each) and seeds are symmetric, so every (class, seed) cell of an arm is identical.
 
-| Arm | Executions per (class, seed) cell | Tokens | USD at P=5 | Serial time | Time at c=4 |
+| Arm | Executions per (class, seed) cell | Tokens | Units at P=5 | Serial time | Time at c=4 |
 |---|---|---|---|---|---|
 | baseline | 20 | 0.46 M | 2.30 | 20 min | 5 min |
 | control | 20 + 40 = 60 | 1.38 M | 6.90 | 60 min | 15 min |
 | adaptive | 20 + 40 = 60 | 1.38 M | 6.90 | 60 min | 15 min |
 | adaptive_experience | 20 + 40 + 40 = 100 | 2.30 M | 11.50 | 100 min | 25 min |
 
-Per arm and seed (3 classes) multiply by 3: baseline 60 executions, 1.38 M tokens, USD 6.90, 1 h; control and adaptive 180, 4.14 M, USD 20.70, 3 h; adaptive_experience 300, 6.90 M, USD 34.50, 5 h.
+Per arm and seed (3 classes) multiply by 3: baseline 60 executions, 1.38 M tokens, 6.90 units, 1 h; control and adaptive 180, 4.14 M, 20.70 units, 3 h; adaptive_experience 300, 6.90 M, 34.50 units, 5 h.
 
 Per arm over 3 seeds (multiply by 9):
 
-| Arm | Executions | Tokens | USD at P=5 | Serial time | Time at c=4 |
+| Arm | Executions | Tokens | Units at P=5 | Serial time | Time at c=4 |
 |---|---|---|---|---|---|
 | baseline | 180 | 4.14 M | 20.70 | 3 h | 0.75 h |
 | control | 540 | 12.42 M | 62.10 | 9 h | 2.25 h |
@@ -193,9 +193,9 @@ Per arm over 3 seeds (multiply by 9):
 | adaptive_experience | 900 | 20.70 M | 103.50 | 15 h | 3.75 h |
 | **Total** | **2 160** | **49.68 M** | **248.40** | **36 h** | **9 h** |
 
-Per seed (all arms, 3 classes): 720 executions, 16.56 M tokens, USD 82.80, 12 h serial, 3 h at c=4. Per class (all arms, 3 seeds): the same, 720 / 16.56 M / USD 82.80 / 12 h / 3 h. Cross-check: 2 160 executions equals 3 seeds x 3 classes x (20 + 60 + 60 + 100).
+Per seed (all arms, 3 classes): 720 executions, 16.56 M tokens, 82.80 units, 12 h serial, 3 h at c=4. Per class (all arms, 3 seeds): the same, 720 / 16.56 M / 82.80 units / 12 h / 3 h. Cross-check: 2 160 executions equals 3 seeds x 3 classes x (20 + 60 + 60 + 100).
 
-Sensitivity of the total (USD): P = 1: 49.68; P = 5: 248.40; P = 15: 745.20. Wall clock at c=4 for t = 30 / 60 / 180 s: 4.5 / 9 / 27 h (180 s exceeds the 24 h cap). Tokens scale linearly with k: 30 000 tokens per execution gives 74.5 M (above the cap). Real k, t and the model's price are unknown until a measured pilot of the pinned configuration exists; the caps below stop the campaign rather than extend it.
+Sensitivity of the total (notional units): P = 1: 49.68; P = 5: 248.40; P = 15: 745.20. Wall clock at c=4 for t = 30 / 60 / 180 s: 4.5 / 9 / 27 h (180 s exceeds the 24 h cap). Tokens scale linearly with k: 30 000 tokens per execution gives 74.5 M (above the cap). Real k and t are unknown until a measured pilot of the pinned configuration exists; the caps below stop the campaign rather than extend it.
 
 ### 5.4 Price source (AHS-XP-02)
 
@@ -203,8 +203,8 @@ The price source is the Execution-owned, versioned price table of AHS-XP-02. It 
 
 - Loader and format: `intergrax/runtime/execution/budget/price_table.py` (`load_price_table`, `FilePriceSource`). A JSON file with `schema_version`, `price_ref` (version id), `models` (`input_per_1k`, `output_per_1k`) and `digest` (sha256 over the canonical content). A digest mismatch, an invalid schema or a mismatch with the pinned digest is refused; an unpriced model blocks admission and its cost is `not_measurable`.
 - Owner record: `docs/project/maintainers/qualification/ahe_xp/AHS_XP_02_AGGREGATE_ACCOUNTING_RECORD.md` (section 5, price table pin). Configuration: `INTERGRAX_PRICE_TABLE` (file) and `INTERGRAX_PRICE_TABLE_DIGEST` (pin). Test fixture only: `tests/fixtures/ahs_xp_02/example_price_table.json`.
-- The production table is pinned in section 6 (repository path, `price_ref` and digest). Section 5.3 dollar figures use the blended P and stay illustrative.
-- At run time money is derived from canonical usage priced by that table, never from the blended P above.
+- The table of this protocol is pinned in section 6 (repository path, `price_ref` and digest). It is a LAB reference table with notional rates for the local model (0.001 input, 0.005 output per 1 000 tokens): the rates are chosen weights, not a price, and have no vendor source. It does not price the model as free. Section 5.3 figures use the blended P and stay illustrative.
+- At run time cost is derived from canonical usage priced by that table, never from the blended P above. Every amount derived from it (sections 2, 5.3, 5.5, T5, T8, caps, campaign evidence and dossier) is in notional weighted token units, not USD and not money. The accounting price table of the measuring process (`INTERGRAX_PRICE_TABLE`, `INTERGRAX_PRICE_TABLE_DIGEST`, `INTERGRAX_PRICE_TABLE_LAB_OVERRIDE=1`) must be the same table; a run whose two tables differ is refused.
 
 ### 5.5 Hard caps
 
@@ -214,12 +214,12 @@ Caps equal the 5.3 total at P=5 plus a 25% margin, rounded up (all **PROPOSED**)
 |---|---|
 | Root executions | 2 700 (2 160 x 1.25) |
 | Tokens | 63 M (49.68 M x 1.25 = 62.1 M) |
-| Money | 311 USD (assumes a blended price of at most 5 USD per million tokens; a dearer model needs a new protocol version) |
+| Cost | 311 notional units, not USD (assumes a blended rate of at most 5 units per million tokens; a dearer table needs a new protocol version; all 63 M tokens at the output rate would be 315 units, so this cap can stop the run first) |
 | Wall clock | 24 h (at c=4 the estimate is 9 h) |
 
 Enforcement: ADAS admission refuses past the aggregate execution, token, monetary and deadline limits when usage is known; the dossier checks the caps after the fact (`BudgetCaps`). Reaching a cap stops the campaign; the partial result is reported, not extended.
 
-Per-execution ceiling (decided 2026-12-27): 23 000 tokens per root execution. It is the campaign manifest field `execution_token_ceiling` (`scripts/qualification/ahe_w7/campaign.py`), not a field of `Protocol` or one of the caps above. The campaign reserves every planned execution at this bound before it runs, with a money bound of the same tokens at the dearer of the input and output price (0.115 USD for the pinned model); consumption that is not measured stays charged at the bound. A holdout run has the ceiling as its token budget with abort enforcement. A search is granted its planned executions x 23 000 tokens, and ADAS splits the grant so that one execution gets at most 23 000. 2 700 x 23 000 = 62.1 M tokens stays under the 63 M cap.
+Per-execution ceiling (decided 2026-12-27): 23 000 tokens per root execution. It is the campaign manifest field `execution_token_ceiling` (`scripts/qualification/ahe_w7/campaign.py`), not a field of `Protocol` or one of the caps above. The campaign reserves every planned execution at this bound before it runs, with a money bound of the same tokens at the dearer of the input and output price (0.115 notional units for the pinned table); consumption that is not measured stays charged at the bound. A holdout run has the ceiling as its token budget with abort enforcement. A search is granted its planned executions x 23 000 tokens, and ADAS splits the grant so that one execution gets at most 23 000. 2 700 x 23 000 = 62.1 M tokens stays under the 63 M cap.
 
 ## 6. Pins
 
@@ -228,9 +228,12 @@ The Architect approves only a protocol whose pins are filled (the tooling's `fre
 | Pin | Value |
 |---|---|
 | Code SHA under measurement (W7-PIN) | UNSET (policy 6.1) |
-| Model id, revision | provider `claude`, model id `claude-haiku-4-5-20251001`, revision `20251001` (policy 6.3) |
+| Model id, revision | provider `ollama`, model id `llama3.1:8b`, revision `sha256:46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e` (policy 6.3) |
+| Context window per request (`num_ctx`) | 16384 |
+| Model server | Ollama 0.40.26 on a loopback address, the measuring computer itself |
+| Warm-up | one unmeasured call before the first measured execution of each process, excluded from latency and spend |
 | Temperature, maximum output tokens | 0 and 4096 (**PROPOSED**) |
-| Price table (AHS-XP-02) | path `configs/pricing/model_price_table.json`; `price_ref` `INTERGRAX-MODEL-PRICES-v4-2026-12-26`; digest `8d786cbfdd89bdad15662a821d1a9d6ead128e89e38d65a9789bb683bd92d405`; format and loader in 5.4 |
+| Price table (AHS-XP-02) | path `scripts/qualification/ahe_w7/lab_reference_price_table.json`; `price_ref` `AHE-W7-LAB-NOTIONAL-2027-01-01-llama3.1-8b (notional LAB reference rates, not a vendor price)`; digest `436c29892ddd9df1f24907ce662621cdd03afda7a639b93af161e3eac2c42372`; notional rates, not money; format and loader in 5.4 |
 | Dataset digests: acquisition, search, holdout | `sha256:ec73ae865d135ec582ba39075720af44cf7172acee3515eb91e8b1e39ff8ada4`, `sha256:0e643744c61436d9de3284b8389c1b162ea306c7ea2d382fbdb43997d4c1326a`, `sha256:c97c055176c8579b49030ce6a8b8b3a5048003bd8dbc4e5222999ac3b7f09b7b` (supplied by the custodian, section 7; the holdout digest is published by the custodian and is recomputed at the release) |
 | Caps | section 5.5 (approved 2026-12-14) |
 | Tokens per root execution ceiling (campaign manifest) | 23 000 (5.5) |
@@ -255,6 +258,19 @@ The Architect approves only a protocol whose pins are filled (the tooling's `fre
 ### 6.3 Model pin (**PROPOSED**)
 
 One model from a provider that is already integrated; no new vendor is selected here (new vendors are reserved to the Operator). The pin records the exact provider model id including its dated revision (no floating alias), temperature, maximum output tokens, and any other sampling setting left at a stated value. The model id must be present in the price table of 5.4, otherwise its cost is `not_measurable` and admission blocks. A model deprecation or a revision change during the campaign is a product-level change: new protocol version.
+
+For a locally served model (provider `ollama`) the revision is the full content digest of the model, `sha256:` and 64 hex characters, in place of a dated revision. The LAB host verifies against the running server, on a loopback address only, that the tag resolves to exactly that digest when it composes the host and when a campaign or scenario run opens or resumes; an absent model, another digest or an unreachable server refuses. Each request carries `num_ctx` 16384; a call whose estimated prompt plus output limit does not fit is not sent and fails explicitly, and a server token count beyond the window is also a failure. The estimate has a margin but is not a proof that the server never shortens a prompt. The server version is recorded by hand at the run; the code does not verify it.
+
+The warm-up call loads the model before the first measured execution (a first call after a load took about 99 s in a pre-freeze check, a later one 2.5 s; neither is a measurement of this protocol). It is journaled as unmeasured and excluded from latency and spend.
+
+### 6.4 Limits of a local model
+
+- Results hold only for this local quantized 8B model on one laptop GPU.
+- Latency is local: it includes no network and no vendor effects. The wall-clock assumptions t and c of 5.1 were not derived for one local server.
+- No monetary benefit can be claimed: the cost figures are notional units.
+- Gains of the experience or adaptive arms say nothing about Haiku or any hosted model.
+- Temperature is 0 and no sampling seed is sent, so repeated runs are not guaranteed to give equal outputs.
+- The dossier (section 8) must state these limits.
 
 ## 7. Independent evaluator and holdout custodian (W7D-8, W7-PIN)
 
@@ -317,10 +333,10 @@ The Architect is asked to approve exactly the following. Items 1 to 7 are the co
 3. Thresholds T1 and T4 to T10 as listed, with T9 exploratory and T10 descriptive (section 2).
 4. Statistics: paired class-stratified bootstrap, 10 000 resamples, 95% two-sided, intersection-union without correction for T2 and T3, no interim analysis (section 3).
 5. Control form: blind uniform draw from the admitted space at equal budget, with the limitation of the 7-alternative space accepted (section 4).
-6. Cost basis and caps: the assumptions of 5.1 (k, o, t, c), the estimate of 5.3, and caps of 2 700 executions, 63 M tokens, 311 USD and 24 h (5.5).
+6. Cost basis and caps: the assumptions of 5.1 (k, o, t, c), the estimate of 5.3, and caps of 2 700 executions, 63 M tokens, 311 notional units and 24 h (5.5).
 7. The pin policies: code SHA (6.1), digest computation (6.2), model pin structure with temperature 0 and 4096 output tokens (6.3), seeds 101, 102, 103, and the role requirements of section 7.
-8. The session id and the independence statement of the independent evaluator (to be supplied; the custodian's statement is recorded in `W7_HOLDOUT_CUSTODY_RECORD.md`). The holders of both roles are decided (2026-12-27, section 7), as are the model id and revision (2026-12-27, section 6); new vendors are reserved to the Operator.
-9. The W7-PIN SHA, once available (the three dataset digests are filled and the price table pin was decided 2026-12-27, section 6). Freezing waits for the SHA; the digest is then computed by the procedure of 6.2.
+8. The session id and the independence statement of the independent evaluator (to be supplied; the custodian's statement is recorded in `W7_HOLDOUT_CUSTODY_RECORD.md`). The holders of both roles are decided (2026-12-27, section 7), as are the model id and revision (2027-01-01 under delegation, section 6); new vendors are reserved to the Operator.
+9. The W7-PIN SHA, once available (the three dataset digests are filled and the price table pin was decided 2027-01-01 under delegation, section 6). Freezing waits for the SHA; the digest is then computed by the procedure of 6.2.
 
 Approval of this document does not authorize any measurement run, model call or spend.
 
@@ -338,7 +354,7 @@ Not done by this approval, and why (sections 6.2 and 9):
 - No measurement run, model call or spend is authorized beyond the approved cap, and the cap authorizes nothing until the pins are filled and the digest is recorded. This approval is not a measurement result and supports no claim of section 8.
 - Any change to the body is a new protocol version with a new approval (section 9).
 
-Decision record, 2026-12-27. The Operator (also acting as Architect) was asked, in English rendering: "Do you accept Haiku 4.5 and variant A (measure the present scope, almost certain result 'benefit not shown'), or do you prefer variant B (a further adaptable setting first)?" The answer, in English rendering: "Haiku and variant A".
+Decision record, 2026-12-27 (**superseded 2027-01-01** as to the model and the price table pin; kept as history). The Operator (also acting as Architect) was asked, in English rendering: "Do you accept Haiku 4.5 and variant A (measure the present scope, almost certain result 'benefit not shown'), or do you prefer variant B (a further adaptable setting first)?" The answer, in English rendering: "Haiku and variant A".
 
 - Decided: the model is Haiku 4.5 (section 6: provider `claude`, model id `claude-haiku-4-5-20251001`, revision `20251001`), and the present surfaces are measured without admitting a further surface first (section 4 rule 4). The price table pin of section 6 records the product table that prices this model; its row in the table below is filled.
 - This overtakes, for the model and the price table pin only, the statements of the 2026-12-14 record that they stay open and that the table keeps its `PLACEHOLDER` values. That record is kept as history.
@@ -382,6 +398,8 @@ Factual entry, 2026-12-27 (after the repairs). Not a decision and not an approva
 
 Decision entry, 2026-12-27 (under delegation, search-time tolerance). This is a decision of the campaign orchestrator under the Operator's delegation of 2026-12-27; it is not the Operator's own words and not an approval by the Operator or the Architect. Decided: the search-time cost and latency ratio is 0.20. The search evaluation flagged any rise of cost or latency, however small, as a regression, so measurement noise could decide a selection (AHS-W3-05). The evaluator now takes comparison thresholds, sealed evidence records them, and the LAB host passes a cost and latency ratio of 0.20. Body edited: section 5.1a states the tolerance and its known limitation. The search-time tolerance is new; no criterion T1 to T10, cap, seed, count, arm or statistic changed. Nothing has been measured, no digest is computed, and the protocol stays version 1, NOT FROZEN.
 
+Decision entry, 2027-01-01. Fact and order: the Operator stated that no Anthropic API key is available and ordered a workaround that needs none. This supersedes the model choice of 2026-12-27. Decided by the campaign orchestrator under the Operator's delegation of 2026-12-27 (the Operator did not choose these values): provider `ollama`, model id `llama3.1:8b`, revision `sha256:46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e`, `num_ctx` 16384 per request, Ollama server 0.40.26, and the notional rates of the LAB reference table (`price_ref` `AHE-W7-LAB-NOTIONAL-2027-01-01-llama3.1-8b (notional LAB reference rates, not a vendor price)`, digest `436c29892ddd9df1f24907ce662621cdd03afda7a639b93af161e3eac2c42372`). Temperature 0 and 4096 output tokens are unchanged. Body edited: section 2 (T5, T8 units), sections 5.1 to 5.5 (notional units), 6, 6.3, 6.4 and the approval request. The cap numbers are unchanged: 311 (now notional units, not USD) and 63 M tokens. No threshold, statistic, arm, seed or count changed. Nothing has been measured, no digest is computed, the code SHA and the evaluator stay `UNSET`, and the protocol stays version 1, NOT FROZEN. Nothing is authorized to run.
+
 Digest. The protocol digest is the SHA-256 of the protocol body: the exact bytes of this file from its first byte up to, and excluding, the line `## Approval and freeze` (UTF-8, LF line endings). The digest is computed after the pins of section 6 are filled and is recorded here by the Architect. Verification command (prints the digest of the body of a file):
 
 ```text
@@ -396,7 +414,8 @@ The machine `Protocol` in `scripts/qualification/ahe_w7/protocol.py` has its own
 | Document digest (SHA-256 of the body above this section) | `PLACEHOLDER: not computed, to be recorded at approval` |
 | Tooling `Protocol.digest` | `PLACEHOLDER: not computed` |
 | Code SHA under measurement (W7-PIN) | `PLACEHOLDER` |
-| Price table `price_ref` and digest | `INTERGRAX-MODEL-PRICES-v4-2026-12-26`, `8d786cbfdd89bdad15662a821d1a9d6ead128e89e38d65a9789bb683bd92d405` |
+| Price table `price_ref` and digest (2026-12-27, **superseded 2027-01-01**) | `INTERGRAX-MODEL-PRICES-v4-2026-12-26`, `8d786cbfdd89bdad15662a821d1a9d6ead128e89e38d65a9789bb683bd92d405` |
+| Model and price table pin, 2027-01-01 (orchestrator under delegation; no Anthropic API key available) | `ollama` `llama3.1:8b` `sha256:46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e`, `num_ctx` 16384; `AHE-W7-LAB-NOTIONAL-2027-01-01-llama3.1-8b (notional LAB reference rates, not a vendor price)`, `436c29892ddd9df1f24907ce662621cdd03afda7a639b93af161e3eac2c42372` |
 | Approving authority | Operator, also acting as Architect (version 1 and caps approved 2026-12-14; freeze still pending) |
 | Date and reference of approval | 2026-12-14, Operator statement "Accept recommendations" (version 1 and caps only; the freeze is recorded with the digest) |
 | Binding commit of this document | `PLACEHOLDER` |

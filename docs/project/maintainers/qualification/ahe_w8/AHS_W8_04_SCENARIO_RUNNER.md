@@ -16,23 +16,59 @@ separate command for a person other than the requester, and it promotes nothing 
 
 ## Commands
 
-Run from a clean checkout of the named commit. The provider API key comes from the environment only.
+Run from a clean checkout of the named commit. A hosted provider's API key comes from the environment only; the local
+provider needs none.
 
 ```text
 uv run python -m scripts.qualification.ahe_w8 scenario-run \
   --out <empty directory> --seed <int> --code-sha <HEAD sha> \
   --model <dated model id> --model-revision <its dated suffix, e.g. 20251001> \
-  --max-spend <USD cap> --consent-db <consent sqlite> --consent-ref <consent ref>
+  --max-spend <spend cap in the price table's unit> --consent-db <consent sqlite> --consent-ref <consent ref>
 
 uv run python -m scripts.qualification.ahe_w8 scenario-approve \
   --out <run directory> --approver-id <person>
 ```
 
 Optional: `--provider` (openai), `--temperature` (0), `--max-output-tokens` (512),
-`--token-ceiling` (23000), `--max-hours` (4). Exit code 1 means the run halted, 2 means refused.
+`--token-ceiling` (23000), `--max-hours` (4), `--price-table` and `--price-table-digest` (the product table). Exit code 1 means the run halted, 2 means refused.
+
+## Local run without a vendor key
+
+Model pins of the W7 protocol (section 6, NOT FROZEN): provider `ollama`, model `llama3.1:8b`, revision
+`sha256:46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e`, temperature 0, output limit 4096, `num_ctx`
+16384, Ollama server 0.40.26 on this computer.
+
+Environment:
+
+| Variable | Value |
+|---|---|
+| `INTERGRAX_ENV` | `dev` (LAB marker) |
+| `INTERGRAX_ADAS_LAB` | `1` (LAB marker) |
+| `INTERGRAX_PRICE_TABLE` | `scripts/qualification/ahe_w7/lab_reference_price_table.json` |
+| `INTERGRAX_PRICE_TABLE_DIGEST` | `436c29892ddd9df1f24907ce662621cdd03afda7a639b93af161e3eac2c42372` |
+| `INTERGRAX_PRICE_TABLE_LAB_OVERRIDE` | `1` |
+| `OLLAMA_HOST` | unset, or a loopback address |
+
+```text
+uv run --extra llm-ollama python -m scripts.qualification.ahe_w8 scenario-run \
+  --out <empty directory> --seed <int> --code-sha <HEAD sha> \
+  --provider ollama --model llama3.1:8b \
+  --model-revision sha256:46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e \
+  --temperature 0 --max-output-tokens 4096 \
+  --price-table scripts/qualification/ahe_w7/lab_reference_price_table.json \
+  --price-table-digest 436c29892ddd9df1f24907ce662621cdd03afda7a639b93af161e3eac2c42372 \
+  --max-spend <notional units> --consent-db <consent sqlite> --consent-ref <consent ref>
+```
+
+The host verifies the model digest against the server when it is composed and when the run opens, and sends one
+unmeasured warm-up call that is excluded from latency and spend. Spending is in notional weighted token units, not
+money; the report and the journal say so. The results hold only for this local model.
+
+## Execution plan and spend
 
 A run without retries plans 120 executions: 36 per search and 48 for the measurement. Each is
-reserved at `token-ceiling` times the higher token price before it starts, and the run stops when
+reserved at `token-ceiling` times the higher token price before it starts (0.115 notional units with the local table
+and the default ceiling, 13.8 for 120 executions), and the run stops when
 the next reservation would pass `--max-spend`.
 The report gives measured spending only when every started search and task attempt has a recorded
 cost, abnormally ended searches included; any lost, unfinished or unpriced one makes it unknown.
