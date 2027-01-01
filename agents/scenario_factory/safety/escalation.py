@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import ast
 import re
+from collections import Counter
 
 from intergrax.runtime.architecture.agent_lifecycle_bypass_ast import collect_agent_registry_lifecycle_violations
 
@@ -79,8 +80,15 @@ _DYNAMIC_MODULES = frozenset(
 #: They reach a member by its name in a text, evaluate one, or start a process.
 _DYNAMIC_MEMBERS = frozenset(
     {"attrgetter", "methodcaller", "get_field", "get_type_hints", "ForwardRef", "create_model", "TypeAdapter",
-     "make_dataclass", "ProcessPoolExecutor"}
+     "make_dataclass", "new_class", "ProcessPoolExecutor"}
 )  # fmt: skip
+#: The settings of a data model decide when its annotations are read, so they have to be written out.
+_SETTINGS = "model_config"
+_SETTINGS_TYPES = frozenset(
+    {"pydantic.ConfigDict", "pydantic.config.ConfigDict", "pydantic_settings.SettingsConfigDict"}
+)
+#: What pydantic keeps on a class: the names its annotations are read with, and its settings under another name.
+_PYDANTIC_STATE = "__pydantic_"
 #: ``case int(x)`` binds the value itself. A position of any other class reads an attribute the pattern does not name.
 _PLAIN_TYPES = frozenset(
     {"bool", "bytearray", "bytes", "dict", "float", "frozenset", "int", "list", "set", "str", "tuple"}
@@ -126,7 +134,8 @@ class _ModuleRules:
         self.types = types
         self.tree = tree
         self.bindings = import_bindings(tree)
-        self.bound = {name for _, name, _ in name_bindings(tree)}
+        self.times_bound = Counter(name for _, name, _ in name_bindings(tree))
+        self.bound = set(self.times_bound)
         self.annotations = annotation_nodes(tree)
         self.callees = call_functions(tree)
         self.parents = {id(child): node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
@@ -142,6 +151,7 @@ class _ModuleRules:
                 Finding(code=_PREFIX + "agent_registry", path=self.path, line=violation.line, detail=violation.message)
             )
         self._imports()
+        self._settings()
         for node in ast.walk(self.tree):
             if isinstance(node, (ast.Name, ast.Attribute)):
                 self._reference(node)
@@ -164,6 +174,44 @@ class _ModuleRules:
         for line, name in rebound_platform_names(self.tree, _TRUSTED_NAMES):
             self.reject(ast.Pass(lineno=line), "platform_name", f"{name} is not the one of the platform")
         return self.findings
+
+    def _settings(self) -> None:
+        """``model_config`` is only bound, in a class, to settings written out in place; nothing reads or changes it."""
+        written_out: set[int] = set()
+        for node in ast.walk(self.tree):
+            if isinstance(node, ast.ClassDef):
+                if any(keyword.arg is None for keyword in node.keywords):
+                    self.reject(node, "dynamic_code", "the arguments of a class are not written out")
+                for statement in node.body:
+                    targets = statement.targets if isinstance(statement, ast.Assign) else []
+                    if isinstance(statement, ast.AnnAssign):
+                        targets = [statement.target]
+                    if isinstance(statement, (ast.Assign, ast.AnnAssign)) and self._is_written_out(statement.value):
+                        written_out.update(id(target) for target in targets if isinstance(target, ast.Name))
+            elif isinstance(node, ast.Call) and qualified(node.func, self.bindings).startswith("pydantic."):
+                given = [keyword.value for keyword in node.keywords if keyword.arg == "config"]
+                if qualified(node.func, self.bindings).endswith(".with_config"):
+                    given.extend(node.args)
+                if not all(self._is_written_out(value) for value in given):
+                    self.reject(node, "dynamic_code", "the settings of a data model are not written out")
+        for node in ast.walk(self.tree):
+            name = node.id if isinstance(node, ast.Name) else node.attr if isinstance(node, ast.Attribute) else ""
+            if name == _SETTINGS and id(node) not in written_out and isinstance(node, ast.expr):
+                self.reject(node, "dynamic_code", f"{_SETTINGS} is not written out in its class")
+            elif isinstance(node, ast.Constant) and node.value == _SETTINGS:
+                self.reject(node, "dynamic_code", f"names {_SETTINGS} in a text")
+        if self.times_bound[_SETTINGS] > len(written_out):
+            for line, name, _ in name_bindings(self.tree):
+                if name == _SETTINGS:
+                    self.reject(ast.Pass(lineno=line), "dynamic_code", f"{_SETTINGS} is not written out in its class")
+
+    def _is_written_out(self, value: ast.expr | None) -> bool:
+        if isinstance(value, ast.Dict):
+            return all(isinstance(key, ast.Constant) for key in value.keys)
+        if not isinstance(value, ast.Call) or value.args or any(keyword.arg is None for keyword in value.keywords):
+            return False
+        name = dotted(value.func).partition(".")[0]
+        return qualified(value.func, self.bindings) in _SETTINGS_TYPES and self.times_bound[name] == 1
 
     def _class_pattern(self, node: ast.MatchClass) -> None:
         """``case object(os=found)`` reads the attribute ``os``."""
@@ -202,6 +250,8 @@ class _ModuleRules:
     def _reference(self, node: ast.Name | ast.Attribute) -> None:
         if isinstance(node, ast.Name) and node.id in _DYNAMIC_NAMES:
             self.reject(node, "dynamic_code", f"uses {node.id}")
+        if (node.id if isinstance(node, ast.Name) else node.attr).startswith(_PYDANTIC_STATE):
+            self.reject(node, "dynamic_code", "uses what pydantic keeps on a class")
         if isinstance(node, ast.Attribute) and node.attr in _DYNAMIC_ATTRIBUTES:
             self.reject(node, "dynamic_code", f"uses {node.attr}")
         name = qualified(node, self.bindings)
@@ -263,8 +313,8 @@ class _ModuleRules:
         if attr == "model_copy":
             self._model_copy(node)
         if name.rsplit(".", 1)[-1] in _REBUILDS or attr in _REBUILDS:
-            if any(keyword.arg != "raise_errors" for keyword in node.keywords):
-                self.reject(node, "dynamic_code", f"{name or attr} takes raise_errors only")
+            if any(keyword.arg not in ("raise_errors", "force") for keyword in node.keywords):
+                self.reject(node, "dynamic_code", f"{name or attr} takes raise_errors and force only")
         for keyword in node.keywords:
             if keyword.arg == "_types_namespace":
                 self.reject(node, "dynamic_code", "gives the names of a type another meaning")

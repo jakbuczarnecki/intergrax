@@ -11,6 +11,7 @@ interface Input {
 }
 
 const names: Names = { rules: { R1: "Rule one", R2: "Rule two", R3: "Rule three" }, tools: "Tools", speed: "Speed" };
+const tell = (_part: string, value: unknown) => (Array.isArray(value) ? value.join(", ") : String(value));
 const before: Input = { rules: { R1: "a", R2: "b", R3: "c" }, tools: ["x"], speed: "1" };
 
 describe("input carried over to a newer version", () => {
@@ -29,22 +30,50 @@ describe("input carried over to a newer version", () => {
     const now = { rules: { R1: "newer", R2: "b" }, tools: ["y"], speed: "1" };
     const later = { rules: { R1: "Rule one", R2: "Another rule" }, tools: "Tools", speed: "Speed" };
 
-    const { value, carried } = carryOver({ input: before, names }, mine, { input: now, names: later });
+    const { value, carried } = carryOver({ input: before, names }, mine, { input: now, names: later }, { tell });
     expect(value).toEqual({ rules: { R1: "mine", R2: "mine too" }, tools: ["x", "z"], speed: "1" });
     expect(carried).toEqual([
-      { name: "Rule one", kind: "BOTH", text: "newer" },
-      { name: "Another rule", kind: "RENAMED", text: "Rule two" },
-      { name: "Rule three", kind: "GONE", text: "lost" },
-      { name: "Tools", kind: "BOTH", text: "" },
+      { at: "rules/R1", name: "Rule one", kind: "BOTH", text: "newer" },
+      { at: "rules/R2", name: "Another rule", kind: "RENAMED", text: "Rule two" },
+      { at: "rules/R3", name: "Rule three", kind: "GONE", text: "lost" },
+      { at: "tools", name: "Tools", kind: "BOTH", text: "y" },
     ]);
 
     render(<CarriedOver carried={carried} />);
     expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "Rule one (the newer version says: newer)",
-      "Tools",
+      "Tools (the newer version says: y)",
       "Another rule (it was: Rule two)",
-      "Rule three (you wrote: lost)",
+      "Rule three (you had: lost)",
     ]);
+  });
+
+  it("keeps telling what an earlier change of version told, as long as the input stands", () => {
+    const own = (rules: Record<string, string>) => ({ rules, tools: ["x"], speed: "1" });
+    const at = (rules: Record<string, string>, words: Record<string, string>) => ({
+      input: own(rules),
+      names: { ...names, rules: words },
+    });
+    const second = at({ R1: "newer", R2: "b" }, { R1: "Rule one", R2: "Another rule" });
+    const first = carryOver({ input: before, names }, own({ R1: "mine", R2: "mine too", R3: "lost" }), second);
+    expect(first.carried.map((item) => item.kind)).toEqual(["BOTH", "RENAMED", "GONE"]);
+
+    const third = at({ R1: "newest", R2: "b" }, { R1: "Rule one", R2: "Yet another rule" });
+    const next = carryOver(second, first.value, third, { earlier: first.carried });
+    expect(next.value.rules).toEqual({ R1: "mine", R2: "mine too" });
+    expect(next.carried).toEqual([
+      { at: "rules/R3", name: "Rule three", kind: "GONE", text: "lost" },
+      { at: "rules/R1", name: "Rule one", kind: "BOTH", text: "newest" },
+      { at: "rules/R2", name: "Yet another rule", kind: "RENAMED", text: "Rule two" },
+    ]);
+
+    // Nothing but the version moved: the person still replaces what somebody else wrote.
+    const again = carryOver(third, next.value, third, { earlier: next.carried });
+    expect(again.carried).toEqual(next.carried);
+
+    // The person took the other text over, so there is nothing to tell about it any more.
+    const given = carryOver(third, own({ R1: "newest", R2: "b" }), third, { earlier: next.carried });
+    expect(given.carried.map((item) => item.at)).toEqual(["rules/R3"]);
   });
 
   it("reports nothing where both wrote the same", () => {

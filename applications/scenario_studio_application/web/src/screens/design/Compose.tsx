@@ -3,7 +3,7 @@
 import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
 import { CarriedOver, carryOver, type Carried, type Names } from "../common-c/CarriedOver";
-import { useDraft } from "../common-c/drafts";
+import { useDraft, useDraftStored } from "../common-c/drafts";
 import { orReload, requireCurrent } from "../common-c/reads";
 import type { Blueprint, Resolution, Specification } from "../common-c/types";
 import type { Schemas } from "../shared/api";
@@ -59,6 +59,41 @@ const HOW = [
   ["REUSE_WITH_CONFIGURATION", "Use an existing part with settings"],
   ["EXTEND", "Extend an existing part"],
 ] as const;
+
+const KIND = [
+  ["agent", "Agent"],
+  ["skill", "Skill"],
+  ["tool", "Tool"],
+] as const;
+
+const EFFECT = [
+  ["NONE", "Changes nothing and reads nothing outside"],
+  ["READ", "Reads"],
+  ["WRITE", "Writes"],
+] as const;
+
+const labelOf = (options: readonly (readonly [string, string])[], key: string) =>
+  options.find(([at]) => at === key)?.[1] ?? key;
+
+/** One part of the form in words. */
+function told(part: string, value: unknown): string {
+  if (part === "agents") {
+    return (value as Agent[]).map((item) => `${item.id}: ${item.role}, ${item.stage}`).join("; ") || "none";
+  }
+  if (part === "tools") {
+    return (value as Tool[]).map((item) => `${item.id}: ${labelOf(EFFECT, item.effect)}`).join("; ") || "none";
+  }
+  const claim = (value as Claim | undefined) ?? NONE;
+  const how = claim.how ? labelOf(HOW, claim.how) : "Not decided";
+  if (!reuses(claim)) {
+    return how;
+  }
+  const name = [claim.kind ? labelOf(KIND, claim.kind) : "", claim.name.trim()].filter(Boolean).join(" ");
+  const settings = claim.how === "REUSE_WITH_CONFIGURATION" ? claim.settings.trim() : "";
+  return [how, name, claim.source.trim() && `source ${claim.source.trim()}`, settings && `settings ${settings}`]
+    .filter(Boolean)
+    .join("; ");
+}
 
 /** A later version starts from what the previous design and its capability report say; a first one from nothing. */
 function start(specification: Specification, previous: { blueprint: Blueprint; report: Resolution } | null): Form {
@@ -158,6 +193,7 @@ export function Compose({
   const scope = useScope(scenarioId);
   const now = start(specification, previous);
   const [form, setForm, forget] = useDraft<Form>(`compose ${scenarioId}`, now, { unsaved: true });
+  const formStored = useDraftStored<Form>(`compose ${scenarioId}`);
   const stale = form.base.specification !== now.base.specification || form.base.design !== now.base.design;
   const action = useAction();
   const rows = [...statementsOf(specification)];
@@ -173,7 +209,7 @@ export function Compose({
     });
   const keep = () => {
     const mine = { claims: form.claims, agents: form.agents, tools: form.tools };
-    const { value, carried } = carryOver(form.from, mine, now.from);
+    const { value, carried } = carryOver(form.from, mine, now.from, { tell: told, earlier: form.carried });
     setForm({ ...now, ...value, carried });
   };
   const unnamed = rows.some(([id]) => reuses(claim(id)) && !(claim(id).kind && claim(id).name.trim()));
@@ -202,12 +238,7 @@ export function Compose({
               <Select
                 label={`Kind of part: ${text}`}
                 value={claim(id).kind}
-                options={[
-                  ["", "Choose"],
-                  ["agent", "Agent"],
-                  ["skill", "Skill"],
-                  ["tool", "Tool"],
-                ]}
+                options={[["", "Choose"], ...KIND]}
                 onChange={(kind) => change(id, { kind: kind as Kind })}
               />
               <TextField label={`Name of the part: ${text}`} value={claim(id).name} onChange={(name) => change(id, { name })} />
@@ -269,11 +300,7 @@ export function Compose({
             <Select
               label={`Tool ${index + 1}: effect`}
               value={tool.effect}
-              options={[
-                ["NONE", "Changes nothing and reads nothing outside"],
-                ["READ", "Reads"],
-                ["WRITE", "Writes"],
-              ]}
+              options={EFFECT}
               onChange={(effect) => set({ effect: effect as Effect })}
             />
             <Button onClick={() => setForm({ ...form, tools: form.tools.filter((_, at) => at !== index) })}>
@@ -331,7 +358,7 @@ export function Compose({
               },
               { workspace: scope.workspace },
             );
-            forget();
+            formStored(form);
             onPublished();
             return `Design version ${record.version} is published. It needs approval.`;
           }))

@@ -183,3 +183,7 @@ def test_targets_set_by_hand_are_shown_next_to_the_answer(ref1, human, now):
     assert (notice.pointer, notice.code) == ("/non_functional", "sfx.spec.targets_set_by_hand")
     answer = next(fact.statement for fact in record.inferred_facts if fact.fact_id == "group:non_functional")
     assert notice.message.endswith(answer)
+
+    document["non_functional"]["latency_p95_target_ms"] = None
+    codes = [item.code for item in specification_notices(document, problem=problem, discovery=record)]
+    assert codes == ["sfx.spec.targets_not_set", "sfx.spec.targets_set_by_hand"]

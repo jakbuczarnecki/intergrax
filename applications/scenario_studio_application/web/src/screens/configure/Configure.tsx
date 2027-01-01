@@ -8,7 +8,7 @@ import { Field } from "../../components/Field";
 import { StatusChip } from "../../components/StatusChip";
 import { stepPath } from "../../shell/steps";
 import { CarriedOver, carryOver, type Carried, type Names } from "../common-c/CarriedOver";
-import { useDraft } from "../common-c/drafts";
+import { useDraft, useDraftStored } from "../common-c/drafts";
 import { ActionResult, NeedsWorkspace, Ready, useAction, VersionLine } from "../common-c/parts";
 import { latestRef, orReload, readLatest, readVersion, requireCurrent } from "../common-c/reads";
 import { useScenario } from "../common-c/scenario";
@@ -32,6 +32,8 @@ interface Row {
   adapter: string;
   secretName: string;
   secretRef: string;
+  /** What is stored with the adapter and not shown in the form. No input: only so that a change of it is noticed. */
+  stored: string;
 }
 
 interface Draft {
@@ -44,10 +46,39 @@ interface Draft {
   carried?: Carried[];
 }
 
-const EMPTY: Row = { kind: "", adapter: "", secretName: "", secretRef: "" };
+const EMPTY: Row = { kind: "", adapter: "", secretName: "", secretRef: "", stored: "" };
 
 function rowOf(setup: IntegrationSetup | undefined): Row {
-  return setup ? { ...EMPTY, kind: setup.kind, adapter: setup.adapter_ref } : EMPTY;
+  if (!setup) {
+    return EMPTY;
+  }
+  const stored = [
+    ...setup.secret_refs.map((binding) => `secret reference ${binding.name}: ${binding.secret_ref}`),
+    ...Object.entries(setup.settings)
+      .sort(([left], [right]) => (left < right ? -1 : 1))
+      .map(([name, value]) => `setting ${name}: ${value}`),
+  ].join(", ");
+  return { ...EMPTY, kind: setup.kind, adapter: setup.adapter_ref, stored };
+}
+
+const isReference = (text: string) => text.startsWith("secretref:");
+
+/** A row in words. A secret typed by mistake is never repeated. */
+function told(row: Row): string {
+  const secret =
+    row.secretName === "" && row.secretRef === ""
+      ? ""
+      : isReference(row.secretRef)
+        ? `secret reference ${row.secretName}: ${row.secretRef}`
+        : "a secret field without a valid reference";
+  return [
+    row.kind ? KINDS[row.kind] : "not connected",
+    row.adapter.trim() ? `adapter ${row.adapter.trim()}` : "",
+    secret,
+    row.stored ? `stored with it: ${row.stored}` : "",
+  ]
+    .filter(Boolean)
+    .join("; ");
 }
 
 function Connection({ purpose, setup }: { purpose: string; setup: IntegrationSetup | undefined }) {
@@ -112,6 +143,7 @@ function Settings({
     },
     names: { rows: Object.fromEntries(required.map((item) => [item.integration_id, item.purpose])) },
   };
+  const draftStored = useDraftStored<Draft>(`plan:${scenarioId}`);
   const [draft, setDraft, clear, unsaved] = useDraft<Draft>(`plan:${scenarioId}`, {
     base: now,
     from: current,
@@ -123,13 +155,24 @@ function Settings({
   const row = (id: string) => rows[id] ?? rowOf(stored(id));
   const set = (id: string, patch: Partial<Row>) => setDraft({ ...draft, rows: { ...rows, [id]: { ...row(id), ...patch } } });
   const keep = () => {
-    const { value, carried } = carryOver(draft.from, { rows }, current);
-    setDraft({ base: now, from: current, rows: value.rows, carried });
+    const newer = current.input.rows;
+    // The same adapter with no reference typed keeps what is stored with it, so it says the same as the newer row.
+    const mine = Object.entries(rows).map(([id, own]) => {
+      const at = newer[id];
+      const same = at && own.kind === at.kind && own.adapter.trim() === at.adapter && !own.secretName && !own.secretRef;
+      return [id, same ? at : own] as const;
+    });
+    const { value, carried } = carryOver(draft.from, { rows: Object.fromEntries(mine) }, current, {
+      tell: (_part, row) => told(row as Row),
+      earlier: draft.carried,
+    });
+    const kept = Object.entries(value.rows).map(([id, own]) => [id, { ...own, stored: newer[id]?.stored ?? "" }]);
+    setDraft({ base: now, from: current, rows: Object.fromEntries(kept), carried });
   };
   const incomplete = required.some((item) => !row(item.integration_id).kind || !row(item.integration_id).adapter.trim());
   const notReference = required.some((item) => {
     const value = row(item.integration_id).secretRef;
-    return value !== "" && !value.startsWith("secretref:");
+    return value !== "" && !isReference(value);
   });
   const halfSecret = required.some((item) => {
     const choice = row(item.integration_id);
@@ -190,7 +233,7 @@ function Settings({
         },
         { workspace: door.workspace },
       );
-      clear();
+      draftStored(draft);
       onStored(record);
       return "The connection settings were saved.";
     };

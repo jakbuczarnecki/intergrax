@@ -71,6 +71,8 @@ export function Decide({ door, pack, action, decided }: Props) {
           rows={4}
           maxLength={LIMIT}
           value={reason}
+          // The decision is final, so text written while it is being sent would belong to nothing.
+          readOnly={action.busy}
           onChange={(event) => {
             setReason(event.target.value);
             setAsked(undefined);

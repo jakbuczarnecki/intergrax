@@ -7,21 +7,21 @@ code, PDF literal strings), HTML/XML references, percent encoding, decoded JSON 
 member names, and two-byte text with its zero bytes removed.
 
 The credential formats an exported package may not hold are refused here too. A package refuses more: any
-value of four characters beside five of the names, also in a data model.
+value of four characters beside five of the names, also in a data model or on the line below a comment.
 
-The search is a bounded help, not a proof that no secret is there. It knows the credential formats listed in
-the code and a value written beside one of the credential names listed there (``=``, ``:``, a call with a
-quoted value, an XML element), given to a command or in a ``.netrc`` line. A quoted value is read to its
-closing quote or the first blank, any other to the next blank, quote or semicolon. The value may also stand in a
-list, or below its name after at most two empty lines: quoted, in an element, alone on an indented line, or as the
-first item of a list with dashes. An address with a user name and a password is found too. Not recognised, so that the
-author stays responsible for them: another vendor's format, another name, a password in plain words ("the
-password is blue", "password: blue"), a value cut by a blank before it looks like a credential, a value that is
-written like a placeholder (``<value>``, ``{value}``) or like a name in code, a table column of passwords, a
-later item of a list with dashes, a value whose name stands elsewhere (``name: password, value: ...``) and the
-password of an address that starts like a port (``user:8080/...@host``). Some harmless texts are refused, for instance
-"bearer" before one long joined word, ``f(password=value2)``, or an address with an ``@`` mention at the start of
-the next line.
+The search is a bounded help, not a proof that no secret is there. It knows the credential formats listed in the
+code and a value written beside one of the credential names listed there (``=``, ``:``, a call with a quoted value,
+an XML element), given to a command or in a ``.netrc`` line. A quoted value is read to its closing quote or the
+first blank, any other to the next blank, quote or semicolon. The value may also stand in a list, or below its name
+after at most two empty lines and a comment of at most 512 characters: quoted, in an element, alone on an indented
+line, or as the first item of a list with dashes, also of up to three nested ones. An address with a user name and a
+password is found too. Not recognised, so that the author stays responsible for them: another vendor's format,
+another name, a password in plain words ("the password is blue", "password: blue"), a value cut by a blank before it
+looks like a credential, a value that is written like a placeholder (``<value>``, ``{value}``) or like a name in
+code, a table column of passwords, a later item of a list with dashes, a value whose name stands elsewhere (``name:
+password, value: ...``) and the password of an address that starts like a port (``user:8080/...@host``). Some
+harmless texts are refused, for instance "bearer" before one long joined word, ``f(password=value2)``, or an address
+with an ``@`` mention at the start of the next line.
 """
 
 from __future__ import annotations
@@ -135,32 +135,43 @@ _NAME = (
 )
 #: A value on the next line, in brackets or in a list: password = ("hunter2x"), "password": ["", "hunter2x"].
 #: A longer list is read from the parsed JSON document.
-#: The line may end with a comment, and empty lines may follow it.
-_LINE_BREAK = r"(?:[ \t]*(?:#[^\r\n]{0,128})?\r?\n){1,3}"
-_LIST_MARK = r"-[ \t]{1,8}"
+#: The line may end with a comment, and empty lines may follow it. A run of blanks is never given back: it is read
+#: again by what follows it, which would take quadratic time.
+_LINE_BREAK = r"(?:[ \t]*+(?:#[^\r\n]{0,512}+)?\r?\n){1,3}"
+_LIST_MARK = r"(?:-[ \t]{1,8}){1,3}"
 _OPENED = (
-    rf"[ \t]*(?:{_LINE_BREAK}[ \t]{{0,64}}(?:{_LIST_MARK})?)?"
+    rf"[ \t]*+(?:{_LINE_BREAK}[ \t]{{0,64}}(?:{_LIST_MARK})?)?"
     r"(?:(?:[(\[][ \t\r\n]{0,64}){1,3}(?:[\"'][^\"'\r\n]{0,32}[\"'][ \t]{0,8},[ \t\r\n]{0,64}){0,4})?"
 )
 _EQUALS_VALUE = (
-    r"=[ \t]*(?:" + _MARKS + _PLACEHOLDER + _CODE + _CHAR + r"{4,}|={0,2}" + _OPENED + _quoted("equals", 4)
+    r"=[ \t]*+(?:" + _MARKS + _PLACEHOLDER + _CODE + _CHAR + r"{4,}|={0,2}" + _OPENED + _quoted("equals", 4)
     + "|" + _PLACEHOLDER + _EXPRESSION + _OPEN_MIXED + _OPEN_CHAR + "{6,})"
 )  # fmt: skip
 #: password: str = "hunter2x"
-_TYPED_VALUE = r":[ \t]*[A-Za-z_][\w.\[\]| ]{0,64}=" + _OPENED + _quoted("typed", 4)
+_TYPED_VALUE = r":[ \t]*+[A-Za-z_][\w.\[\]| ]{0,64}=" + _OPENED + _quoted("typed", 4)
 #: setPassword("hunter2x")
 _CALL_VALUE = r"\(" + _OPENED + _quoted("call", 6, mixed=_DIGIT)
 _MIXED_VALUE = _PLACEHOLDER + _DESCRIPTION + r"(?:[0-9]{6,}|" + _MIXED + _CHAR + r"{6,})"
 #: YAML: the value alone on the line below its name, also as a block or a list item. A list may stand unindented.
-_NEXT_LINE = rf"[ \t]*(?:[|>][-+0-9]{{0,2}})?{_LINE_BREAK}(?:[ \t]{{1,64}}(?:{_LIST_MARK})?|{_LIST_MARK})"
-_LINE_END = r"(?<!:)[ \t]*(?:#[^\r\n]{0,128})?(?:[\r\n]|\Z)"
+_NEXT_LINE = rf"[ \t]*+(?:[|>][-+0-9]{{0,2}})?{_LINE_BREAK}(?:[ \t]{{1,64}}(?:{_LIST_MARK})?|{_LIST_MARK})"
+_LINE_END = r"(?<!:)[ \t]*+(?:#[^\r\n]{0,512}+)?(?:[\r\n]|\Z)"
 _NEXT_LINE_VALUE = (
-    _NEXT_LINE + _PLACEHOLDER + _DESCRIPTION + _EXPRESSION + _OPEN_MIXED + _OPEN_CHAR + r"{6,256}" + _LINE_END
+    _NEXT_LINE
+    + _PLACEHOLDER
+    + _DESCRIPTION
+    + _EXPRESSION
+    + "(?:[0-9]{6}"
+    + _OPEN_CHAR
+    + "{0,250}|"
+    + _OPEN_MIXED
+    + _OPEN_CHAR
+    + "{6,256})"
+    + _LINE_END
 )
 _COLON_VALUE = (
-    r"(?::=?|[=-]>)(?:" + _MARKS + r"[ \t]*" + _MARKS + _MIXED_VALUE
+    r"(?::=?|[=-]>)(?:" + _MARKS + r"[ \t]*+" + _MARKS + _MIXED_VALUE
     + "|" + _OPENED + _quoted("colon", 6, mixed=_DIGIT_OR_SIGN, rules=_DESCRIPTION)
-    + r"|[ \t]*" + _PLACEHOLDER + _DESCRIPTION + _EXPRESSION + _OPEN_MIXED + _OPEN_CHAR + "{6,}"
+    + r"|[ \t]*+" + _PLACEHOLDER + _DESCRIPTION + _EXPRESSION + _OPEN_MIXED + _OPEN_CHAR + "{6,}"
     + "|" + _NEXT_LINE_VALUE + ")"
 )  # fmt: skip
 #: <password>changeme</password>, <entry key="password">hunter2x</entry>, <password><![CDATA[hunter2x]]></password>

@@ -1,12 +1,12 @@
 // SCR-04 Understand: every statement can be confirmed or corrected; each change is a new version.
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import type { OperationBody } from "../../api/client";
 import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
 import { StatusChip } from "../../components/StatusChip";
 import { stepPath } from "../../shell/steps";
-import { useDraft } from "../common-c/drafts";
+import { useDraft, useDraftStored } from "../common-c/drafts";
 import { Preview } from "../common-c/Preview";
 import { ActionResult, NeedsWorkspace, Ready, useAction, VersionLine, type Action } from "../common-c/parts";
 import { orReload, readLatest, requireCurrent, type Door } from "../common-c/reads";
@@ -120,6 +120,11 @@ function Editor({
     interview,
     entries: toEntries(field, specification),
   });
+  const draftStored = useDraftStored<FieldDraft>(draftKey(specification, field));
+  const shownDraft = useRef(draft);
+  useEffect(() => {
+    shownDraft.current = draft;
+  }, [draft]);
   const { entries } = draft;
   const changedElsewhere = draft.base !== stored;
   const newerAnswers = !changedElsewhere && draft.interview?.facts !== interview?.facts;
@@ -139,7 +144,13 @@ function Editor({
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!blocked) {
-      save(field, fromEntries(field, entries), `${field.label}: the correction was saved as a new version.`, discard);
+      save(field, fromEntries(field, entries), `${field.label}: the correction was saved as a new version.`, () => {
+        draftStored(draft);
+        // Input written while this was being saved stays on the screen.
+        if (shownDraft.current === draft) {
+          close();
+        }
+      });
     }
   }
 
@@ -213,7 +224,9 @@ function Editor({
         <Button onClick={() => setEntries([...entries, newEntry(field)])}>Add an entry</Button>
       ) : null}
       {changedElsewhere ? (
-        <p role="alert">This part changed after you started editing. Discard your changes and edit the new version.</p>
+        <p role="alert">
+          This part has a newer version than the one you started from. Discard your changes and edit the new version.
+        </p>
       ) : null}
       <p>
         A saved version is final: it cannot be changed or taken back. You can always save a further correction as a new
@@ -489,7 +502,15 @@ function Compose({
         then be corrected, and each correction is a new version.
       </p>
       <Field label="Short technical name" hint="Lower-case letters, digits and underscores, for example invoice_check.">
-        {(control) => <input {...control} type="text" value={slug} onChange={(event) => setSlug(event.target.value)} />}
+        {(control) => (
+          <input
+            {...control}
+            type="text"
+            value={slug}
+            readOnly={action.busy}
+            onChange={(event) => setSlug(event.target.value)}
+          />
+        )}
       </Field>
       <Preview door={door} scenarioId={discovery.scenario_id} slug={slug.trim()} edits={null} />
       <Button type="submit" disabledReason={slug.trim() && !action.busy ? undefined : "Enter a short technical name."}>

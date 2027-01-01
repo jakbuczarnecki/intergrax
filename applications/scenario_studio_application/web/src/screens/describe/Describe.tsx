@@ -85,17 +85,30 @@ export function OpenScenarioForm({ fixedId, onOpened }: { fixedId?: string; onOp
     });
   }
 
+  // The description is stored once; text written while it is being stored would belong to nothing.
   const text = (name: keyof typeof EMPTY, label: string, hint?: string) => (
     <Field label={label} {...(hint ? { hint } : {})}>
       {(control) => (
-        <input {...control} type="text" value={draft[name]} onChange={(event) => set({ [name]: event.target.value })} />
+        <input
+          {...control}
+          type="text"
+          value={draft[name]}
+          readOnly={action.busy}
+          onChange={(event) => set({ [name]: event.target.value })}
+        />
       )}
     </Field>
   );
   const area = (name: keyof typeof EMPTY, label: string, hint: string) => (
     <Field label={label} hint={hint}>
       {(control) => (
-        <textarea {...control} rows={4} value={draft[name]} onChange={(event) => set({ [name]: event.target.value })} />
+        <textarea
+          {...control}
+          rows={4}
+          value={draft[name]}
+          readOnly={action.busy}
+          onChange={(event) => set({ [name]: event.target.value })}
+        />
       )}
     </Field>
   );
@@ -126,6 +139,7 @@ export function OpenScenarioForm({ fixedId, onOpened }: { fixedId?: string; onOp
           <select
             {...control}
             value={draft.classification}
+            disabled={action.busy}
             onChange={(event) => set({ classification: event.target.value as typeof draft.classification })}
           >
             {CLASSIFICATIONS.map((item) => (

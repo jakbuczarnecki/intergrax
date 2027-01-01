@@ -138,6 +138,7 @@ describe("Improve and versions", () => {
         { rule_id: "R2", statement: "No tax number, no payment", deterministic: true },
       ],
     });
+    type("Cases per day", "200");
     click("Save as a new version");
     await screen.findByText(/Saving is blocked/);
 
@@ -151,11 +152,39 @@ describe("Improve and versions", () => {
     expect(sent?.["expected_version"]).toBe(2);
     expect(sent?.["edits"]).toEqual({
       objective: "Route invoices",
+      non_functional: { latency_p95_target_ms: null, volume_per_day: 200 },
       business_rules: [
         { rule_id: "R1", statement: "Over 3000 goes to a person", deterministic: true },
         { rule_id: "R2", statement: "No tax number, no payment", deterministic: true },
       ],
     });
+  });
+
+  it("keeps what the person wrote on while the version was being saved", async () => {
+    let current = specification();
+    let finish = () => {};
+    const stored = new Promise<void>((resolve) => (finish = resolve));
+    const next = specification({
+      version: 2,
+      canonical_digest: digest("c"),
+      business_rules: [{ rule_id: "R1", statement: "Over 3000 goes to a person", deterministic: true }],
+    });
+    renderSignedIn(<Improve scenarioId="REF-1" />, {
+      ...handlers(() => current),
+      store_specification: () =>
+        stored.then(() => {
+          current = next;
+          return next;
+        }),
+    });
+    await screen.findByLabelText(RULE);
+    type(RULE, "Over 3000 goes to a person");
+    click("Save as a new version");
+    type(RULE, "Over 3000 goes to the owner");
+    finish();
+
+    expect(await screen.findByText(/has a newer version than the one you started from/)).toBeTruthy();
+    expect(screen.getByDisplayValue("Over 3000 goes to the owner")).toBeTruthy();
   });
 
   it("takes in newer interview answers only after the person decided so, and keeps the input", async () => {

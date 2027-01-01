@@ -69,6 +69,10 @@ class _Scope:
     in_function: bool = False
     #: The line of the class whose body it is; 0 for a class made in a function.
     class_line: int | None = None
+    #: The line on which the statement of that class stands, also in a function.
+    line: int = 0
+    #: The line from which a name of this function or class is surely there.
+    ready: dict[str, int] = field(default_factory=dict)
 
     def find(self, name: str) -> list[_Binding]:
         """Every binding of the name in this scope and the ones around it."""
@@ -112,6 +116,8 @@ class _Module:
     bound: dict[str, list[_Binding]] = field(default_factory=dict)
     #: The line from which a name of the module is surely there.
     ready: dict[str, int] = field(default_factory=dict)
+    #: Names that are taken away somewhere, so none of them is surely there.
+    deleted: set[str] = field(default_factory=set)
 
     def bind(self, name: str, binding: _Binding, scope: _Scope) -> None:
         self.bound.setdefault(name, []).append(binding)
@@ -123,18 +129,24 @@ class _Module:
         self.bind(name, _Binding(_Kind.UNKNOWN, scope), scope)
 
     def read(self, tree: ast.Module) -> None:
-        for statement in tree.body:
-            for name in _names_bound_by(statement):
-                self.ready.setdefault(name, statement.lineno)
         for node in ast.walk(tree):
             if isinstance(node, (ast.Global, ast.Nonlocal)):
                 self.outer_names.update(node.names)
             elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Del):
-                self.ready.pop(node.id, None)
+                self.deleted.add(node.id)
+        self.ready = self._surely_bound(tree.body)
         pending: list[tuple[ast.AST, _Scope]] = [(tree, self.scope)]
         while pending:
             node, scope = pending.pop()
             pending.extend(self._visit(node, scope))
+
+    def _surely_bound(self, statements: list[ast.stmt]) -> dict[str, int]:
+        ready: dict[str, int] = {}
+        for statement in statements:
+            for name in _names_bound_by(statement):
+                if name not in self.deleted:
+                    ready.setdefault(name, statement.lineno)
+        return ready
 
     def _visit(self, node: ast.AST, scope: _Scope) -> Iterator[tuple[ast.AST, _Scope]]:
         """Record what the node binds and annotates; what is left to read is returned with its scope."""
@@ -231,7 +243,7 @@ class _Module:
 
     def _function(self, node: _FunctionNode, scope: _Scope) -> Iterator[tuple[ast.AST, _Scope]]:
         outer = self._type_variables(node.type_params, scope)
-        body = _Scope(outer, in_function=True)
+        body = _Scope(outer, in_function=True, ready=self._surely_bound(node.body))
         self.bind(node.name, _Binding(_Kind.FUNCTION, outer, definition=node), scope)
         for argument in self._parameters(node.args, body):
             if argument.annotation is not None:
@@ -244,7 +256,13 @@ class _Module:
 
     def _class(self, node: ast.ClassDef, scope: _Scope) -> Iterator[tuple[ast.AST, _Scope]]:
         outer = self._type_variables(node.type_params, scope)
-        body = _Scope(outer, in_function=scope.in_function, class_line=0 if scope.in_function else node.lineno)
+        body = _Scope(
+            outer,
+            in_function=scope.in_function,
+            class_line=0 if scope.in_function else node.lineno,
+            line=node.lineno,
+            ready=self._surely_bound(node.body),
+        )
         self.bind(node.name, _Binding(_Kind.CLASS, outer, definition=node, body=body), scope)
         for base in node.bases:
             if isinstance(base, ast.Subscript):
@@ -459,13 +477,21 @@ class PackageTypes:
         """The name is surely bound when the class is made, so the class is complete from the start."""
         if not part.in_text and part.scope.root() is not module.scope:
             return True
-        scope: _Scope = part.scope if part.scope.root() is module.scope else home
-        bindings = scope.find(name)
-        if not bindings:
+        scope: _Scope | None = part.scope if part.scope.root() is module.scope else home
+        while scope is not None and name not in scope.names:
+            scope = scope.parent
+        if scope is None:
             return name in _BUILTINS
-        if len(bindings) > len(module.scope.names.get(name, ())):
+        if scope is module.scope:
+            return module.ready.get(name, sys.maxsize) <= (home.class_line or 0)
+        if all(binding.kind is _Kind.TYPE_VARIABLE for binding in scope.names[name]):
             return True
-        return module.ready.get(name, sys.maxsize) <= (home.class_line or 0)
+        if scope is home:
+            return name in scope.ready
+        # A text is read with the names of the block the class stands in, and with none of a block further out.
+        outer = home.parent
+        direct = outer is not None and not outer.names and scope is outer.parent
+        return direct and scope.ready.get(name, sys.maxsize) <= home.line
 
     def _anywhere(self, name: str, line: int) -> Iterator[_Part]:
         """The name as every place of the package that binds it understands it."""

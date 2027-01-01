@@ -5,13 +5,15 @@ type Part = unknown;
 
 /** One part of the input whose fate the person has to know. */
 export interface Carried {
+  /** The part and entry it speaks of; the name may be worded otherwise later. */
+  at: string;
   name: string;
   /**
    * BOTH: the newer version changed it too, the input stands. RENAMED: the newer version words it otherwise, the input
    * stands. GONE: the newer version does not hold it any more.
    */
   kind: "BOTH" | "RENAMED" | "GONE";
-  /** BOTH: the newer text. RENAMED: the earlier name. GONE: the input. Empty when it is no plain text. */
+  /** BOTH: what the newer version holds. RENAMED: the earlier name. GONE: the input. */
   text: string;
 }
 
@@ -26,34 +28,42 @@ const nameIn = (names: Names, part: string, entry?: string): string | undefined 
 const same = (left: Part, right: Part) => JSON.stringify(left) === JSON.stringify(right);
 const isRecord = (value: Part): value is Record<string, Part> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-const plain = (value: Part) => (typeof value === "string" ? value : "");
+/** Says in words what a part holds, for the value the person does not see in the form. */
+export type Tell = (part: string, value: unknown) => string;
+
+const plain: Tell = (_part, value) => (typeof value === "string" ? value.trim() || "nothing" : "");
 
 /**
  * What the person changed since `before` stays, everything else takes the value of `now`. A record is taken entry by
  * entry and each entry as a whole, so no entry mixes two authors. An entry without a name in the newer version is not
- * there any more.
+ * there any more. `earlier` is what an earlier change of version already told about this input: it still holds as long
+ * as the input stands, and input that was left out stays readable.
  */
 export function carryOver<T extends object>(
   before: { input: T; names: Names },
   mine: T,
   now: { input: T; names: Names },
+  { tell = plain, earlier = [] }: { tell?: Tell | undefined; earlier?: Carried[] | undefined } = {},
 ): { value: T; carried: Carried[] } {
-  const carried: Carried[] = [];
+  const carried = earlier.filter((item) => item.kind === "GONE");
+  const told = (at: string, kind: Carried["kind"]) => earlier.find((item) => item.at === at && item.kind === kind);
   const pick = (was: Part, own: Part, newer: Part, part: string, entry?: string): Part => {
+    const at = entry === undefined ? part : `${part}/${entry}`;
     const name = nameIn(now.names, part, entry);
-    const earlier = nameIn(before.names, part, entry);
+    const started = nameIn(before.names, part, entry);
+    const first = told(at, "RENAMED")?.text ?? started;
     if (same(own, was)) {
       return newer;
     }
     if (name === undefined) {
-      carried.push({ name: earlier ?? entry ?? part, kind: "GONE", text: plain(own) });
+      carried.push({ at, name: started ?? entry ?? part, kind: "GONE", text: tell(part, own) });
       return newer;
     }
-    if (earlier !== undefined && earlier !== name) {
-      carried.push({ name, kind: "RENAMED", text: earlier });
+    if (first !== undefined && first !== name) {
+      carried.push({ at, name, kind: "RENAMED", text: first });
     }
-    if (!same(newer, was) && !same(newer, own)) {
-      carried.push({ name, kind: "BOTH", text: plain(newer) });
+    if (!same(newer, own) && (!same(newer, was) || told(at, "BOTH"))) {
+      carried.push({ at, name, kind: "BOTH", text: tell(part, newer) });
     }
     return own;
   };
@@ -79,7 +89,7 @@ export function carryOver<T extends object>(
 const KINDS = [
   ["BOTH", "The newer version changed these too. Your input is used instead; check that this is intended:", "the newer version says"],
   ["RENAMED", "The newer version words these otherwise. Your input is kept; check that it still fits:", "it was"],
-  ["GONE", "The newer version does not hold these any more. Your input for them is left out:", "you wrote"],
+  ["GONE", "A newer version did not hold these any more. Your input for them is left out:", "you had"],
 ] as const;
 
 /** Stays on the screen with the input, until it is saved or discarded. */

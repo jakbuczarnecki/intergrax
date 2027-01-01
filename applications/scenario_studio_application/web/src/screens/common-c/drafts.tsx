@@ -73,6 +73,12 @@ export function useDraft<T>(key: string, initial: T, { unsaved = true }: { unsav
   return [value, set, clear, values.has(key)] as const;
 }
 
+/** Drops a draft once it was stored, unless the person wrote on while it was being stored. */
+export function useDraftStored<T>(key: string) {
+  const change = useDraftChange<T>(key);
+  return useCallback((sent: T) => change((current) => (current === sent ? undefined : current)), [change]);
+}
+
 /** Changes one draft as it is when the change happens, for work that ends after the screen was drawn. */
 export function useDraftChange<T>(key: string) {
   const { change } = useStore();

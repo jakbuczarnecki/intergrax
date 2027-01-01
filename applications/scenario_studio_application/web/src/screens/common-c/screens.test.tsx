@@ -23,12 +23,12 @@ afterEach(() => {
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 
 /** A host on which, once `saved.newer` is set, somebody else has stored version 2 of one record. */
-function hostWithNewer(kind: string, saved: { newer: boolean }): Handlers {
+function hostWithNewer(kind: string, saved: { newer: boolean }, content: Record<string, unknown> = {}): Handlers {
   const base = scenarioHost(undefined, { store_integration_plan: () => ({ ...plan, version: 3 }) });
   const isNewer = (body: Record<string, unknown>) => saved.newer && String(body["artifact_id"]).endsWith(`:${kind}`);
   const version = kind === "discovery" ? 3 : 2;
   const facts = [...discovery.inferred_facts, { fact_id: "group:actors", statement: "Auditor", source: "ANSWERED", confidence_bp: null }];
-  const newer = { version, canonical_digest: digest("7"), ...(kind === "discovery" ? { inferred_facts: facts } : {}) };
+  const newer = { version, canonical_digest: digest("7"), ...(kind === "discovery" ? { inferred_facts: facts } : {}), ...content };
   return {
     ...base,
     list_artifacts: (body) => {
@@ -376,6 +376,40 @@ describe("SCR-03 interview", () => {
     expect(calls.find((call) => call.operation === "edit_discovery")?.body["set_facts"]).toEqual({
       "assume:1-1": "VAT is 8 percent",
     });
+  });
+
+  it("keeps a correction that was written on while it was stored, and one that was passed over", async () => {
+    let finish = () => {};
+    const stored = new Promise<void>((resolve) => (finish = resolve));
+    let assumptions = discovery.inferred_facts;
+    const calls = serve(
+      scenarioHost(["problem-statement", "discovery"], {
+        ...draftState,
+        read_interview: () => interview(assumptions),
+        confirm_assumption: () => ({}),
+        edit_discovery: () => stored,
+      }),
+    );
+    open("/scenarios/inv/discover");
+    fireEvent.change(await screen.findByLabelText("Or write what is right"), { target: { value: "VAT is 8" } });
+    click(/This is right/);
+    expect(await screen.findByText(/What you wrote was not stored; it is kept here/)).toBeTruthy();
+    expect((screen.getByLabelText("Or write what is right") as HTMLTextAreaElement).value).toBe("VAT is 8");
+
+    click("Save the correction");
+    fireEvent.change(screen.getByLabelText("Or write what is right"), { target: { value: "VAT is 8 percent" } });
+    assumptions = [];
+    finish();
+
+    const left = within(await screen.findByRole("region", { name: "Correction that was not stored" }));
+    expect(left.getByText("VAT is 8 percent")).toBeTruthy();
+    expect(left.getByText(/an assumption that is not open now/)).toBeTruthy();
+    expect(calls.find((call) => call.operation === "edit_discovery")?.body["set_facts"]).toEqual({
+      "assume:1-1": "VAT is 8",
+    });
+    fireEvent.click(left.getByRole("button", { name: "Discard this text" }));
+    expect(screen.queryByText("VAT is 8 percent")).toBeNull();
+    expect(leavingIsSafe()).toBe(true);
   });
 
   it("keeps the assumption when the service refuses", async () => {
@@ -851,6 +885,55 @@ describe("SCR-05 design form", () => {
     expect(sent?.["claims"]).toContainEqual(expect.objectContaining({ resolution: "NEW_REQUIRED" }));
   });
 
+  it("names a claim and tools that somebody else decided meanwhile, in words", async () => {
+    const saved = { newer: false };
+    const base = hostWithNewer("blueprint", saved, {
+      tool_allowlist: [{ tool_id: "tool:core:rules.check", side_effect: "READ" }],
+    });
+    serve({
+      ...base,
+      read_version: (body) => {
+        const record = base["read_version"]?.(body) as Record<string, unknown> | undefined;
+        const other = { requirement_id: "BR-001", capability_id: "tool:core:rules.check", resolution: "EXTEND" };
+        return saved.newer && record && "resolutions" in record ? { ...record, resolutions: [other] } : record;
+      },
+    });
+    open("/scenarios/inv/design");
+    fireEvent.change(await screen.findByLabelText("How is it met: Unknown supplier is rejected"), {
+      target: { value: "NEW_REQUIRED" },
+    });
+    click("Add a tool");
+    fireEvent.change(screen.getByLabelText("Tool 1: ID"), { target: { value: "mine" } });
+    saved.newer = true;
+    await comeBackTo("Design");
+    fireEvent.click(await screen.findByRole("button", { name: "Keep my input and use the newer version" }));
+
+    expect(
+      screen.getByText(
+        "Unknown supplier is rejected (the newer version says: Extend an existing part; Tool rules.check; source core)",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText("Tools (the newer version says: tool:core:rules.check: Reads)")).toBeTruthy();
+  });
+
+  it("keeps what the person wrote on while the design was being published", async () => {
+    let finish = () => {};
+    const stored = new Promise<void>((resolve) => (finish = resolve));
+    serve(
+      scenarioHost(["problem-statement", "discovery", "specification"], {
+        store_blueprint: () => stored.then(() => ({ version: 1 })),
+      }),
+    );
+    open("/scenarios/inv/design");
+    fireEvent.change(await screen.findByLabelText("How is it met: Booked invoice"), { target: { value: "NEW_REQUIRED" } });
+    click(/^Publish the design version/);
+    fireEvent.change(screen.getByLabelText("How is it met: Amount differs"), { target: { value: "NEW_REQUIRED" } });
+    finish();
+
+    expect(await screen.findByText("Design version 1 is published. It needs approval.")).toBeTruthy();
+    expect((screen.getByLabelText("How is it met: Amount differs") as HTMLSelectElement).value).toBe("NEW_REQUIRED");
+  });
+
   it("starts a later version from the previous design", async () => {
     serve(scenarioHost());
     open("/scenarios/inv/design");
@@ -1029,6 +1112,73 @@ describe("SCR-06 configure", () => {
     const sent = calls.find((call) => call.operation === "store_integration_plan")?.body;
     expect(sent?.["expected_version"]).toBe(2);
     expect(sent?.["integrations"]).toMatchObject([{ adapter_ref: "my-fixture" }]);
+  });
+
+  it.each([
+    ["other-fixture", ""],
+    ["mail-fixture", "secretref:lab/mine"],
+  ])("names what somebody else stored with the connection meanwhile: %s %s", async (adapter, reference) => {
+    const saved = { newer: false };
+    const theirs = { name: "mail_ref", secret_ref: "secretref:lab/theirs" };
+    const calls = serve(
+      hostWithNewer("integration-plan", saved, {
+        integrations: [{ ...plan.integrations[0], settings: { folder: "in" }, secret_refs: [theirs] }],
+      }),
+    );
+    open("/scenarios/inv/configure");
+    fireEvent.change(await screen.findByLabelText("Adapter name"), { target: { value: adapter } });
+    if (reference) {
+      fireEvent.change(screen.getByLabelText("Secret reference name (optional)"), { target: { value: "mail_ref" } });
+      fireEvent.change(screen.getByLabelText("Secret reference (optional)"), { target: { value: reference } });
+    }
+    saved.newer = true;
+    await comeBackTo("Configure");
+    fireEvent.click(await screen.findByRole("button", { name: "Keep my input and use the newer version" }));
+
+    expect(
+      screen.getByText(
+        /adapter mail-fixture; stored with it: secret reference mail_ref: secretref:lab\/theirs, setting folder: in\)$/,
+      ),
+    ).toBeTruthy();
+    click("Save connections");
+    await waitFor(() => expect(calls.some((call) => call.operation === "store_integration_plan")).toBe(true));
+  });
+
+  it("takes the newer settings where the person named the same adapter and nothing else", async () => {
+    const saved = { newer: false };
+    const theirs = [{ name: "mail_ref", secret_ref: "secretref:lab/theirs" }];
+    const calls = serve(
+      hostWithNewer("integration-plan", saved, {
+        integrations: [{ ...plan.integrations[0], adapter_ref: "my-fixture", secret_refs: theirs }],
+      }),
+    );
+    open("/scenarios/inv/configure");
+    fireEvent.change(await screen.findByLabelText("Adapter name"), { target: { value: "my-fixture " } });
+    saved.newer = true;
+    await comeBackTo("Configure");
+    fireEvent.click(await screen.findByRole("button", { name: "Keep my input and use the newer version" }));
+
+    expect(screen.queryByText(/the newer version says/)).toBeNull();
+    click("Save connections");
+    await waitFor(() => expect(calls.some((call) => call.operation === "store_integration_plan")).toBe(true));
+    expect(calls.find((call) => call.operation === "store_integration_plan")?.body["integrations"]).toMatchObject([
+      { adapter_ref: "my-fixture", secret_refs: theirs },
+    ]);
+  });
+
+  it("keeps what the person wrote on while the connections were being saved", async () => {
+    let finish = () => {};
+    const stored = new Promise<void>((resolve) => (finish = resolve));
+    serve(scenarioHost(undefined, { store_integration_plan: () => stored.then(() => ({ ...plan, version: 2 })) }));
+    open("/scenarios/inv/configure");
+    fireEvent.change(await screen.findByLabelText("Adapter name"), { target: { value: "first" } });
+    click("Save connections");
+    await waitFor(() => expect(screen.getByText("Working…")).toBeTruthy());
+    fireEvent.change(screen.getByLabelText("Adapter name"), { target: { value: "second" } });
+    finish();
+
+    expect(await screen.findByText(/The design or the connection settings changed after you started/)).toBeTruthy();
+    expect((screen.getByLabelText("Adapter name") as HTMLInputElement).value).toBe("second");
   });
 
   it("marks an unbound system as the open choice and saves for the current design", async () => {

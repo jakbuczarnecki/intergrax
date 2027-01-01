@@ -32,6 +32,12 @@ _OTHER_ARCHIVE_MAGICS = (
 )
 #: How far behind the start of decoded text the short mark of an archive is looked for.
 _GLUED_BYTES = 64
+#: Marks too long to stand in an image by chance; of gzip and bzip2 with more of the header than their short mark.
+_ARCHIVE_ANYWHERE = re.compile(
+    rb"PK\x03\x04|\xfd7zXZ\x00|7z\xbc\xaf\x27\x1c|Rar!\x1a\x07|\x28\xb5\x2f\xfd|BZh[1-9]1AY&SY"
+    rb"|\x1f\x8b\x08[\x00-\x1f].{4}[\x00\x02\x04][\x00-\x0d\xff]",
+    re.DOTALL,
+)
 #: Readers accept the header this far into a file.
 _PDF_HEADER_WINDOW = 1024
 _PDF_HEADER = re.compile(rb"%PDF-\d")
@@ -116,19 +122,14 @@ def _holds_container(decoded: bytes) -> bool:
         is_archive(decoded)
         or decoded.startswith(PDF_MAGIC)
         or is_displaced_pdf(decoded)
-        # Four bytes do not stand in an image by chance; the shorter marks are looked for at the start only.
-        or ZIP_MAGICS[0] in decoded
+        or _ARCHIVE_ANYWHERE.search(decoded) is not None
+        # The shorter marks are looked for at the start only.
         or any(magic in decoded[:_GLUED_BYTES] for magic in _OTHER_ARCHIVE_MAGICS)
     )
 
 
 def _refuse_container(content: bytes) -> None:
-    if (
-        is_archive(content[:512])
-        or content.startswith(PDF_MAGIC)
-        or is_displaced_pdf(content)
-        or zipfile.is_zipfile(io.BytesIO(content))
-    ):
+    if _holds_container(content) or zipfile.is_zipfile(io.BytesIO(content)):
         raise Undecodable("a document or an archive stands inside the document")
 
 

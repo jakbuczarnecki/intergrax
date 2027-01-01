@@ -72,7 +72,8 @@ def specification_notices(
                 f"no target is set for {words}, although the answer was: {answer}",
             )
         )
-    elif answer and _by_hand(document, "non_functional"):
+    by_hand = isinstance(targets, Mapping) and any(value is not None for value in targets.values())
+    if answer and by_hand and _by_hand(document, "non_functional"):
         # Numbers cannot be compared with an answer in words, and a later answer does not change them.
         notices.append(
             ValidationIssue(

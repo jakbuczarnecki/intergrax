@@ -179,6 +179,81 @@ ESCALATIONS = {
         "from pydantic import BaseModel\nclass A(BaseModel):\n    model_config = {'defer_build': True}",
         "dynamic_code",
     ),
+    "build_put_off_by_expanded_settings": (
+        "from pydantic import BaseModel, ConfigDict\n"
+        "class A(BaseModel):\n    model_config = ConfigDict(**{'defer_' + 'build': True})",
+        "dynamic_code",
+    ),
+    "build_put_off_by_a_made_key": (
+        "from pydantic import BaseModel, ConfigDict\n"
+        "class A(BaseModel):\n    model_config = {'defer_' + 'build': True}",
+        "dynamic_code",
+    ),
+    "build_put_off_by_settings_of_a_name": (
+        "from pydantic import BaseModel, ConfigDict\n"
+        "def f(s):\n    class A(BaseModel):\n        model_config = s\n    return A",
+        "dynamic_code",
+    ),
+    "build_put_off_by_class_arguments": (
+        "from pydantic import BaseModel, ConfigDict\n"
+        "def f(s):\n    class A(BaseModel, **s):\n        x: int\n    return A",
+        "dynamic_code",
+    ),
+    "settings_changed_later": (
+        "from pydantic import BaseModel, ConfigDict\ndef f(a, s):\n    a.model_config.update(s)",
+        "dynamic_code",
+    ),
+    "settings_bound_by_a_loop": (
+        "from pydantic import BaseModel, ConfigDict\n"
+        "def f(all_of):\n    class A(BaseModel):\n"
+        "        for model_config in all_of:\n            pass\n    return A",
+        "dynamic_code",
+    ),
+    "settings_bound_by_an_import": (
+        "class A:\n    from agents.matcher import domain as model_config",
+        "dynamic_code",
+    ),
+    "settings_named_in_a_text": (
+        "def f(names, s):\n    names['model_config'] = s",
+        "dynamic_code",
+    ),
+    "settings_of_a_dataclass": (
+        "from pydantic.dataclasses import dataclass\n"
+        "def f(s):\n    @dataclass(config=s)\n    class A:\n        x: int\n    return A",
+        "dynamic_code",
+    ),
+    "settings_through_an_own_function": (
+        "from pydantic import BaseModel, ConfigDict\n"
+        "def ConfigDict(extra):\n    return extra\n"
+        "class A(BaseModel):\n    model_config = ConfigDict(extra=1)",
+        "dynamic_code",
+    ),
+    "names_of_a_class_written": (
+        "def f(a, names):\n    a.__pydantic_parent_namespace__ = names",
+        "dynamic_code",
+    ),
+    "type_made_by_new_class": (
+        "import types\ndef f(body):\n    return types.new_class('A', (), {}, body)",
+        "dynamic_code",
+    ),
+    "annotation_bound_after_its_class_in_a_function": (
+        "from pydantic import BaseModel\n"
+        "def make():\n    class A(BaseModel):\n        x: 'T'\n    class T:\n        pass\n    return A\n"
+        "def g():\n    T = 'eval(1)'\n    return make()(x=T)",
+        "dynamic_code",
+    ),
+    "annotation_bound_further_out": (
+        "from pydantic import BaseModel\n"
+        "def make():\n    class T:\n        pass\n    def inner():\n        class A(BaseModel):\n            x: 'T'\n"
+        "        return A\n    return inner()\ndef g():\n    T = 'eval(1)'\n    return make()(x=T)",
+        "dynamic_code",
+    ),
+    "annotation_bound_sometimes_in_a_function": (
+        "from pydantic import BaseModel\n"
+        "def make(flag):\n    if flag:\n        T = int\n    class A(BaseModel):\n        x: 'T'\n    return A\n"
+        "def g():\n    T = 'eval(1)'\n    return make(False)(x=T)",
+        "dynamic_code",
+    ),
     "annotation_bound_nowhere": ("class A:\n    x: 'Missing'", "dynamic_code"),
     "annotation_bound_where_it_is_used_first": (
         "from pydantic import BaseModel\nclass A(BaseModel):\n    x: 'T'\n"
@@ -344,6 +419,12 @@ def test_an_annotation_is_followed_into_another_module(tmp_path: Path) -> None:
         "N = NamedTuple('N', [('a', int)])\nclass A:\n    x: T\n    y: N\n",
         "from pydantic import BaseModel\nclass A(BaseModel):\n    x: 'B | None' = None\n"
         "class B(BaseModel):\n    y: int = 1\nA.model_rebuild()\n",
+        "from pydantic import BaseModel, ConfigDict\nclass A(BaseModel):\n"
+        "    model_config = ConfigDict(extra='forbid', frozen=True)\n    x: 'B'\n"
+        "class B(BaseModel):\n    model_config = {'extra': 'forbid'}\nA.model_rebuild(force=True)\n",
+        "from pydantic import BaseModel\ndef make() -> type[BaseModel]:\n    class T:\n        pass\n"
+        "    class A(BaseModel):\n        x: 'T'\n    return A\n"
+        "def other() -> str:\n    T = 'a b'\n    return T\n",
         "class Outer:\n    class Inner:\n        pass\n    item: Inner\n"
         "def f(x: Outer.Inner, y: 'Outer.Inner') -> None:\n    pass\n",
     ],

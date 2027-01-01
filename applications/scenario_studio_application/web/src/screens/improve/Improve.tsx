@@ -15,7 +15,7 @@ import {
   type Scope,
 } from "../shared/api";
 import { CarriedOver, carryOver, type Carried, type Names } from "../common-c/CarriedOver";
-import { useDraft } from "../common-c/drafts";
+import { useDraft, useDraftStored } from "../common-c/drafts";
 import { KnownFailures, Preview } from "../common-c/Preview";
 import { orReload } from "../common-c/reads";
 import {
@@ -117,6 +117,14 @@ function draftOf(spec: Spec, interview: InterviewState | null): Draft {
   return { version: spec.version, base: spec.canonical_digest, interview, from: { input, names }, ...input };
 }
 
+/** One field in words. */
+function told(part: string, value: unknown): string {
+  if (typeof value === "boolean") {
+    return value ? "a person must approve" : "no approval needed";
+  }
+  return String(value).trim() || (part === "rules" ? "nothing" : "no target");
+}
+
 const inputIn = ({ rules, decisions, latency, volume }: Input): Input => ({ rules, decisions, latency, volume });
 
 function inputOf(spec: Spec): Input {
@@ -177,6 +185,7 @@ function Editor({
   onSaved: () => void;
 }) {
   const [stored, setDraft, discard, dirty] = useDraft<Draft>(`rules ${scope.scenarioId}`, draftOf(spec, interview));
+  const draftStored = useDraftStored<Draft>(`rules ${scope.scenarioId}`);
   const [saved, setSaved] = useState<{ version: number; digest: string; changes: string[] }>();
   const action = useAction();
   const stale = dirty && stored.base !== spec.canonical_digest;
@@ -189,7 +198,10 @@ function Editor({
   function keep() {
     // The interview stays the one the person saw: newer answers are a decision of their own.
     const now = draftOf(spec, stored.interview);
-    const { value, carried } = carryOver(stored.from, inputIn(stored), now.from);
+    const { value, carried } = carryOver(stored.from, inputIn(stored), now.from, {
+      tell: told,
+      earlier: stored.carried,
+    });
     setDraft({ ...now, ...value, carried });
   }
 
@@ -232,7 +244,7 @@ function Editor({
           .filter((rule) => before[rule.rule_id] !== rule.statement)
           .map((rule) => `${rule.rule_id}: "${before[rule.rule_id] ?? "new"}" became "${rule.statement}"`),
       });
-      discard();
+      draftStored(stored);
       onSaved();
       return `Saved as specification version ${record.version}.`;
     });
@@ -300,7 +312,7 @@ function Editor({
       {stale ? (
         <>
           <Banner tone="danger">
-            The specification changed elsewhere: you started from another version than the current one. Saving is blocked.
+            The specification has a newer version than the one you started from. Saving is blocked.
           </Banner>
           <Button onClick={keep}>Keep my input and use the newer version</Button>
           <Button onClick={discard}>Discard my input and show the current version</Button>

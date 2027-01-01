@@ -5,8 +5,11 @@
 from __future__ import annotations
 
 import base64
+import bz2
+import gzip
 import io
 import json
+import lzma
 import zipfile
 import zlib
 
@@ -228,6 +231,14 @@ def test_credential_inside_content_fails() -> None:
         '<entry key="pass' + 'word"><![CDATA[\nhunter2x\n]]></entry>',
         '{"pass' + 'word": ["", "hunter2x"]}',
         "pass" + 'word = ["", "hunter2x"]',
+        "pass" + "word:\n  84629173",
+        "pass" + "word:\n  - 84629173\n",
+        "pass" + "word: # " + "set by the owner of the test base " * 8 + "\n  hunter2x",
+        "pass" + "word:\n  hunter2x  # " + "changed by the owner of the test base " * 8,
+        "pass" + "word:\n  - - hunter2x",
+        "pass" + 'word:\n- - - "hunter2x"',
+        "pass" + "word:" + " " * 300 + "hunter2x",
+        "pass" + "word =" + "\t" * 300 + '"hunter2x"',
     ],
 )
 def test_a_credential_written_in_running_text_fails(text: str) -> None:
@@ -247,6 +258,7 @@ def test_a_credential_behind_other_values_of_a_json_list_fails() -> None:
         "Password: minimum 12 characters, changed every 90 days.",
         "password:\n  min_length8: 4\n  type: string\napi_key:\nitem10 is next\n",
         "password:\n  - string\n  - at least 8 characters\n",
+        "password:\n  100000 requests of a user\n",
         "Password:\n  8 to 64 characters\nEncryption key:\n  AES-256\n",
         "password:\n  varchar(64)\npassword: |\n  ${DB_PASSWORD}\n",
         "See http://localhost:8080/a@b, https://{host}:{port}/a@b, https://shop.example.test\nreader@example.test",
@@ -402,6 +414,39 @@ def test_the_search_for_credentials_stays_linear(unit: str) -> None:
     assert min(seconds(1024 * 1024) for _ in range(2)) < 8 * small + 0.5
 
 
+@pytest.mark.parametrize(
+    "filler", [" ", "\t", "\n", "\r\n", " \n", "#", "# \n", "-", "- ", "\n- ", "[", "(", '"', "'", "0", "<"]
+)
+def test_a_long_run_behind_a_name_is_read_once(filler: str) -> None:
+    """What stands behind a name is given back to no other rule; a run of blanks took quadratic time once."""
+    from time import perf_counter
+
+    from agents.scenario_factory.intake.secrets import content_holds_secret
+    from agents.scenario_factory.reporting.verify_bundle import leak_findings
+
+    names = (
+        "password:",
+        "password =",
+        "password: str =",
+        "setPassword(",
+        "password=>",
+        "DB_TOKEN=",
+        "password:\n  a1b2c3",
+    )
+
+    def seconds(size: int) -> float:
+        run = filler * (size // len(filler))
+        started = perf_counter()
+        for name in names:
+            content = (name + run + "x").encode()
+            content_holds_secret(content)
+            leak_findings(content)
+        return perf_counter() - started
+
+    small = seconds(16 * 1024)
+    assert min(seconds(96 * 1024) for _ in range(2)) < 12 * small + 0.5
+
+
 def _pdf(filters: bytes, body: bytes) -> bytes:
     return b"%PDF-1.7\n1 0 obj\n<< " + filters + b" >>\nstream\n" + body + b"\nendstream\nendobj\n"
 
@@ -466,6 +511,12 @@ def test_a_document_inside_a_document_is_quarantined() -> None:
         _pdf(b"/Length 1", b"x"),
         b"\n" + _pdf(b"/Length 1", b"x"),
         b"\x1f\x8b\x08\0",
+        b"note " * 40 + gzip.compress(b"a"),
+        b"note " * 40 + bz2.compress(b"a"),
+        b"note " * 40 + lzma.compress(b"a"),
+        b"note " * 40 + b"7z\xbc\xaf\x27\x1c\x00\x04",
+        b"note " * 40 + b"Rar!\x1a\x07\x01\x00",
+        b"note " * 40 + b"\x28\xb5\x2f\xfd\x04\x00",
     ):
         for content in (
             _pdf(b"/Type /EmbeddedFile /Filter /FlateDecode", zlib.compress(inner)),

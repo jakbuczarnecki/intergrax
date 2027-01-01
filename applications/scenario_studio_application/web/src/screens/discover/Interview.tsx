@@ -55,10 +55,19 @@ function Transcript({ record }: { record: Discovery }) {
 
 type Settle = (operation: "confirm_assumption" | "edit_discovery", fact: Fact, text: string | null) => void;
 
+interface AssumptionProps {
+  fact: Fact;
+  /** What the person wrote instead; nothing when they wrote nothing. */
+  written: string | undefined;
+  write: (text: string | undefined) => void;
+  busy: boolean;
+  settle: Settle;
+}
+
 /** One assumption: right as it is, or put right in the person's own words. */
-function Assumption({ fact, busy, settle }: { fact: Fact; busy: boolean; settle: Settle }) {
-  const [text, setText, clear] = useDraft(`assumption:${fact.fact_id}:${fact.statement}`, fact.statement);
-  const changed = text.trim() !== "" && text.trim() !== fact.statement;
+function Assumption({ fact, written, write, busy, settle }: AssumptionProps) {
+  const text = written ?? fact.statement;
+  const changed = differs(text, fact.statement);
   const wait = busy ? "Wait for the running action." : undefined;
   return (
     <li>
@@ -67,21 +76,21 @@ function Assumption({ fact, busy, settle }: { fact: Fact; busy: boolean; settle:
         This is right <span className="visually-hidden">({fact.statement})</span>
       </Button>
       <Field label="Or write what is right">
-        {(control) => <textarea {...control} rows={2} value={text} onChange={(event) => setText(event.target.value)} />}
+        {(control) => <textarea {...control} rows={2} value={text} onChange={(event) => write(event.target.value)} />}
       </Field>
       <Button
         disabledReason={wait ?? (changed ? undefined : "Change the text first.")}
-        onClick={() => settle("edit_discovery", fact, text.trim())}
+        onClick={() => settle("edit_discovery", fact, text)}
       >
         Save the correction
       </Button>
-      {changed ? <Button onClick={clear}>Undo my change</Button> : null}
+      {changed ? <Button onClick={() => write(undefined)}>Undo my change</Button> : null}
     </li>
   );
 }
 
-/** What a person wrote for a question and has not stored, by the question as it was shown. */
-type Answers = Record<string, { asked: string; text: string }>;
+/** What a person wrote and has not stored, by the question or the assumption as it was shown. */
+type Written = Record<string, { asked: string; text: string }>;
 
 interface Question {
   id: string;
@@ -90,17 +99,51 @@ interface Question {
 
 /** An id alone is not enough: the same id is asked again with other words once its goal changed. */
 const keyOf = (question: Question) => `${question.id}\n${question.text}`;
+const asShown = (fact: Fact): Question => ({ id: fact.fact_id, text: fact.statement });
 
-/** Text whose question closed or was reworded meanwhile, or was skipped. */
-function LeftOver({ asked, text, discard }: { asked: string; text: string; discard: () => void }) {
+/** Whether the person wrote something else than what the assumption says. */
+const differs = (text: string, statement: string) => text.trim() !== "" && text.trim() !== statement;
+
+interface LeftOverProps {
+  about: "question" | "assumption";
+  asked: string;
+  text: string;
+  discard: () => void;
+}
+
+/** Text whose question or assumption closed or was reworded meanwhile, or was passed over. */
+function LeftOver({ about, asked, text, discard }: LeftOverProps) {
   return (
-    <section aria-label="Answer that was not stored" className="statement-group">
-      <p>You wrote this for a question that is not open now, or not in these words. It was not stored.</p>
+    <section
+      aria-label={about === "question" ? "Answer that was not stored" : "Correction that was not stored"}
+      className="statement-group"
+    >
+      <p>
+        You wrote this for {about === "question" ? "a question" : "an assumption"} that is not open now, or not in these
+        words. It was not stored.
+      </p>
       <p>{asked}</p>
       <p className="user-text">{text}</p>
       <Button onClick={discard}>Discard this text</Button>
     </section>
   );
+}
+
+/** The unsaved text of one list; each change applies to the texts as they are at that moment. */
+function useWritten(key: string) {
+  const [texts] = useDraft<Written>(key, {});
+  const change = useDraftChange<Written>(key);
+  const write = (question: Question, text: string) =>
+    change((current) => ({ ...current, [keyOf(question)]: { asked: question.text, text } }));
+  /** Drops one text; with `only`, not when the person wrote on meanwhile. */
+  const discard = (at: string, only?: string) =>
+    change((current = {}) => {
+      const rest = Object.fromEntries(
+        Object.entries(current).filter(([item, left]) => item !== at || (only !== undefined && left.text !== only)),
+      );
+      return Object.keys(rest).length > 0 ? rest : undefined;
+    });
+  return { texts, write, discard };
 }
 
 export function Interview() {
@@ -123,23 +166,9 @@ export function Interview() {
   const interview = useLoad(artifacts ? load : undefined);
   // The answer of the last turn stands until the stored interview is read again.
   const [turn, setTurn] = useState<Turn | null>(null);
-  const [answers] = useDraft<Answers>(`answer:${scenarioId}`, {});
-  const changeAnswers = useDraftChange<Answers>(`answer:${scenarioId}`);
+  const { texts: answers, write, discard } = useWritten(`answer:${scenarioId}`);
+  const corrections = useWritten(`assumption:${scenarioId}`);
   const action = useAction();
-
-  function write(question: Question, text: string) {
-    changeAnswers((current) => ({ ...current, [keyOf(question)]: { asked: question.text, text } }));
-  }
-
-  /** Drops one text; with `only`, not when the person wrote on meanwhile. */
-  function discard(key: string, only?: string) {
-    changeAnswers((current = {}) => {
-      const rest = Object.fromEntries(
-        Object.entries(current).filter(([at, left]) => at !== key || (only !== undefined && left.text !== only)),
-      );
-      return Object.keys(rest).length > 0 ? rest : undefined;
-    });
-  }
 
   function send(question: Question | null, answer: string | null) {
     const typed = question !== null && Boolean(answers[keyOf(question)]?.text.trim());
@@ -182,6 +211,8 @@ export function Interview() {
   }
 
   function settle(operation: "confirm_assumption" | "edit_discovery", fact: Fact, text: string | null) {
+    const key = keyOf(asShown(fact));
+    const passedOver = text === null && differs(corrections.texts[key]?.text ?? "", fact.statement);
     action.run(() =>
       orReload(reload, async () => {
         const at = { workspace_id: door.workspace, scenario_id: scenarioId };
@@ -190,13 +221,21 @@ export function Interview() {
         } else {
           await door.client.call(
             operation,
-            { ...at, open_questions: null, remove_facts: [], set_facts: { [fact.fact_id]: text ?? "" } },
+            { ...at, open_questions: null, remove_facts: [], set_facts: { [fact.fact_id]: (text ?? "").trim() } },
             { workspace: door.workspace },
           );
         }
         setTurn(null);
+        if (text !== null) {
+          corrections.discard(key, text);
+        }
         reload();
-        return text === null ? "The assumption was confirmed." : "The assumption was corrected.";
+        if (text !== null) {
+          return "The assumption was corrected.";
+        }
+        return passedOver
+          ? "The assumption was confirmed. What you wrote was not stored; it is kept here."
+          : "The assumption was confirmed.";
       }),
     );
   }
@@ -210,6 +249,7 @@ export function Interview() {
       : null;
     const answer = (open && answers[keyOf(open)]?.text) ?? "";
     const finished = latest !== null && !open;
+    const assumed = new Set(stored.open_assumptions.map((fact) => keyOf(asShown(fact))));
     return (
       <>
         {latest ? (
@@ -226,7 +266,18 @@ export function Interview() {
         ) : null}
         {Object.entries(answers).map(([key, left]) =>
           !(open && key === keyOf(open)) && left.text.trim() ? (
-            <LeftOver key={key} asked={left.asked} text={left.text} discard={() => discard(key)} />
+            <LeftOver key={key} about="question" asked={left.asked} text={left.text} discard={() => discard(key)} />
+          ) : null,
+        )}
+        {Object.entries(corrections.texts).map(([key, left]) =>
+          !assumed.has(key) && differs(left.text, left.asked) ? (
+            <LeftOver
+              key={key}
+              about="assumption"
+              asked={left.asked}
+              text={left.text}
+              discard={() => corrections.discard(key)}
+            />
           ) : null,
         )}
         {open ? (
@@ -268,7 +319,18 @@ export function Interview() {
                 <h2>Assumed by the system, not confirmed</h2>
                 <ul>
                   {stored.open_assumptions.map((fact) => (
-                    <Assumption key={`${fact.fact_id} ${fact.statement}`} fact={fact} busy={action.busy} settle={settle} />
+                    <Assumption
+                      key={keyOf(asShown(fact))}
+                      fact={fact}
+                      written={corrections.texts[keyOf(asShown(fact))]?.text}
+                      write={(text) =>
+                        text === undefined || text === fact.statement
+                          ? corrections.discard(keyOf(asShown(fact)))
+                          : corrections.write(asShown(fact), text)
+                      }
+                      busy={action.busy}
+                      settle={settle}
+                    />
                   ))}
                 </ul>
               </section>

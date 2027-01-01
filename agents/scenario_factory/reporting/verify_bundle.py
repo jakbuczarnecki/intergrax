@@ -98,8 +98,8 @@ _SECRETS = tuple(
         rf"(?m:^)[ \t]*(?:\#[ \t]*)?(?:export[ \t]+)?{_SECRET_VARIABLE}=[ \t]*[\"']?[^\s\"'$<{{]{{4,}}",
         rf"{_SECRET_VARIABLE}[ \t]*=[ \t]*(?:[(\[]\s{{0,64}}){{0,3}}[\"']?{_MIXED_VALUE}",
         r"\b(?P<field>password|passwd|client_secret|api[_-]?key|access[_-]?token)\b(?:[\"']?\s*[:=]\s*"
-        # A comment after the name, then the mark of a list item.
-        r"(?:\#[^\r\n]{0,128}[\r\n]\s{0,64})?(?:-\s{1,8})?"
+        # A comment after the name, then the marks of a list item.
+        r"(?:\#[^\r\n]{0,512}[\r\n]\s{0,64})?(?:-\s{1,8}){0,3}"
         r"(?:(?:[(\[]\s{0,64}){1,3}(?:[\"'][^\"'\r\n]{0,32}[\"']\s{0,8},\s{0,64}){0,4})?"
         r"(?:[\"'][^\s\"']{4,}|[^\s\"',}]{4,})"
         # <password>changeme</password>, <entry key="password">hunter2x</entry>
@@ -119,7 +119,9 @@ _ABSOLUTE_PATHS = tuple(
 _PORT = (
     r"(?:(?:6553[0-5]|655[0-2][0-9]|65[0-4][0-9]{2}|6[0-4][0-9]{3}|[1-5]?[0-9]{1,4})"
     r"|(?:\$?\{[^{}\s@]{1,64}\}|\{\{[^{}\s@]{1,64}\}\}|<[^<>\s@]{1,64}>|\[[^\[\]\s@]{1,64}\]|%?\([^()\s@]{1,64}\)[ds]?"
-    r"|%\w{1,64}%){1,3}|\$?(?i:\w{0,32}port\w{0,32}))(?=[/?#])"
+    r"|%[0-9]{0,2}[ds]"
+    r"|%\w{1,64}%){1,3}"
+    r"|\$?(?:(?i:(?:[a-z0-9]{1,32}_){0,4}port(?:_[a-z0-9]{1,32}){0,2})|[a-z]{1,32}Port))(?=[/?#])"
 )
 #: A user name and a password may hold characters that otherwise end an address in a text.
 _URL = re.compile(
