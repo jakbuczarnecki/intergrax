@@ -1,6 +1,6 @@
 // The right rail of UX section 2: why the step is where it is, what to correct, its evidence and its version.
 import { Button } from "../components/Button";
-import { ErrorPanel } from "../components/ErrorPanel";
+import { ErrorPanel } from "../screens/shared/ErrorPanel";
 import { StatusChip } from "../components/StatusChip";
 import { useScenario } from "../screens/shared/scenario";
 import { when } from "../screens/shared/words";

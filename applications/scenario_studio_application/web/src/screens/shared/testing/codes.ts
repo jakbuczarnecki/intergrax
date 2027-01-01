@@ -51,7 +51,10 @@ export function shownCodes(): string[] {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const found: string[] = [];
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    if (!node.parentElement?.closest("code, details, .badge")) {
+    if (node.parentElement?.closest("code") && !node.parentElement.closest("details, .badge, .muted")) {
+      // IDs and fingerprints stand in the open as code; a code of the service only in brackets after its words.
+      found.push(...[(node.textContent ?? "").trim()].filter((text) => RAW.has(text) || text.startsWith("sfx.")));
+    } else if (!node.parentElement?.closest("code, details, .badge")) {
       // The label of the sandbox is a fixed wording in capitals, not a code.
       const text = (node.textContent ?? "").replaceAll("NOT PRODUCTION", "");
       found.push(

@@ -5,7 +5,7 @@ import { StatusChip } from "../../components/StatusChip";
 import { Banner } from "../../components/Banner";
 import { Button } from "../../components/Button";
 import { Digest } from "../../components/Digest";
-import { ErrorPanel } from "../../components/ErrorPanel";
+import { ErrorPanel } from "./ErrorPanel";
 import { LoadingState } from "../../components/states";
 import { useScenarioIfAny } from "./scenario";
 import type { VersionRef } from "./api";

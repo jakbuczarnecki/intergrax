@@ -14,6 +14,7 @@ import {
   summary,
   type Handlers,
 } from "./shared/testing/host";
+import { kindWords } from "./shared/words";
 
 afterEach(() => {
   cleanup();
@@ -1126,7 +1127,7 @@ describe("SCR-05 a later design version", () => {
     });
     click(/^Publish the design version/);
 
-    expect(await screen.findByText(new RegExp(`The ${kind} changed after this page was loaded`))).toBeTruthy();
+    expect(await screen.findByText(new RegExp(`The ${kindWords(kind).toLowerCase()} changed after this page was loaded`))).toBeTruthy();
     expect(calls.some((call) => call.operation === "store_blueprint")).toBe(false);
   });
 });
@@ -1224,7 +1225,7 @@ describe("SCR-06 configure", () => {
     await screen.findByLabelText("Adapter name");
     click("Save connections");
 
-    expect(await screen.findByText(/The integration plan changed after this page was loaded/)).toBeTruthy();
+    expect(await screen.findByText(/The connection settings changed after this page was loaded/)).toBeTruthy();
     expect(calls.some((call) => call.operation === "store_integration_plan")).toBe(false);
   });
 

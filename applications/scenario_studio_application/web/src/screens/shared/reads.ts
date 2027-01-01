@@ -1,6 +1,7 @@
 // The read operations of API v1 that the screens share. No rule of the domain is applied here.
 import type { SfxClient } from "../../api/client";
 import { SfxError } from "../../api/errors";
+import { kindWords } from "./words";
 import type { ArtifactRef, ArtifactSummary, ScenarioSummary, VersionSummary } from "./types";
 
 export interface Door {
@@ -109,7 +110,7 @@ export async function requireCurrent(door: Door, scenarioId: string, kind: strin
   if (current !== digest) {
     throw new SfxError(
       "client.stale_version",
-      `The ${kind.replaceAll("-", " ")} changed after this page was loaded. This attempt saved nothing. The newest version is shown now: check it, then try again.`,
+      `The ${kindWords(kind).toLowerCase()} changed after this page was loaded. This attempt saved nothing. The newest version is shown now: check it, then try again.`,
       409,
     );
   }

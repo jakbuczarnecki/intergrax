@@ -1,3 +1,4 @@
+import { shownCodes } from "../shared/testing/codes";
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { digest, installDom, lifecycle, renderSignedIn, store } from "../testHarness";
@@ -44,6 +45,28 @@ describe("Timeline", () => {
 
     expect((await screen.findAllByText("<img src=x onerror=alert(1)>")).length).toBeGreaterThan(0);
     expect(document.querySelector("img")).toBeNull();
+  });
+
+  it("says in words what a check of the summary found", async () => {
+    renderSignedIn(<Timeline scenarioId="REF-1" />, {
+      ...store({ "sfx:REF-1:problem-statement": problem }),
+      lifecycle_read: () => ({
+        events: [lifecycle],
+        specification_validations: [
+          {
+            specification_version: 1,
+            version: 1,
+            result: "INVALID",
+            findings: [{ code: "sfx.spec.no_goal", pointer: "/acceptance_criteria" }],
+          },
+        ],
+      }),
+      list_approvals: () => ({ approvals: [], next_after_binding_id: null }),
+    });
+
+    expect(await screen.findByText("No goal is stated")).toBeTruthy();
+    expect(screen.getByText("sfx.spec.no_goal").closest("details")).toBeTruthy();
+    expect(shownCodes()).toEqual([]);
   });
 
   it("says there is no record", async () => {

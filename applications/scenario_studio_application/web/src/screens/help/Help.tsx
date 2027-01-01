@@ -3,7 +3,7 @@ import { useCallback } from "react";
 import { DescriptionList, Term } from "../../components/DescriptionList";
 import { useSession } from "../../auth/session";
 import { Button } from "../../components/Button";
-import { ErrorPanel } from "../../components/ErrorPanel";
+import { ErrorPanel } from "../shared/ErrorPanel";
 import { LoadingState } from "../../components/states";
 import { StepStatusChip } from "../shared/ScenarioState";
 import type { StepStatus } from "../shared/steps";

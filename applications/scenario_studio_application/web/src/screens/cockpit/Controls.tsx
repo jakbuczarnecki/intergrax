@@ -38,7 +38,9 @@ const CONTROLS = [
 
 function answered(status: MissionStatus): string {
   const state = MISSION_STATE[status.state]?.label ?? status.state;
-  return `The server answered: ${state}${status.reason ? `. Recorded reason: ${say(status.reason)}` : ""}.`;
+  // Without a stop code a person wrote the reason, so it is repeated as it is.
+  const reason = status.reason && status.stop_code ? say(status.reason) : status.reason;
+  return `The server answered: ${state}${reason ? `. Recorded reason: ${reason}` : ""}.`;
 }
 
 function Control({

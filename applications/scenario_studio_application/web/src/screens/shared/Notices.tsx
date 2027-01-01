@@ -3,7 +3,6 @@ import { Banner } from "../../components/Banner";
 import { PART } from "./summaryParts";
 import type { Notice } from "./types";
 import { ServerCode } from "./ServerCode";
-import { serverText } from "./serverCodes";
 
 const FIELDS: Record<string, string> = {
   "sfx.spec.targets_not_set": PART.non_functional,
@@ -30,7 +29,7 @@ export function Notices({ notices }: { notices: Notice[] | null }) {
       <ul aria-label="Differences from the interview answers">
         {notices.map((notice) => (
           <li key={`${notice.pointer} ${notice.code}`} className="user-text">
-            {FIELDS[notice.code] ?? <ServerCode value={notice.code} />}: {serverText(notice.message)}{" "}
+            {FIELDS[notice.code] ?? <ServerCode value={notice.code} />}: {notice.message}{" "}
             <span className="muted">(at {notice.pointer || "the whole summary"})</span>
           </li>
         ))}

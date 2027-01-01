@@ -1,5 +1,7 @@
-import type { SfxError } from "../api/errors";
-import { Banner } from "./Banner";
+import type { SfxError } from "../../api/errors";
+import { Banner } from "../../components/Banner";
+import { Disclosure } from "../../components/Disclosure";
+import { errorText } from "./serverCodes";
 
 /** What the user can do, by UX section 6.11; the server message says what happened. */
 function advice(error: SfxError): string {
@@ -22,15 +24,15 @@ function advice(error: SfxError): string {
 }
 
 export function ErrorPanel({ error }: { error: SfxError }) {
+  const said = errorText(error.message);
   return (
     <Banner tone="danger">
       <p>
-        <strong>{error.message}</strong>
+        <strong>{said}</strong>
       </p>
       <p>{advice(error)}</p>
       {error.status === 401 ? <a href="#sign-in-again">Go to the sign-in</a> : null}
-      <details>
-        <summary>Details</summary>
+      <Disclosure summary="Details">
         <p>
           Code <code>{error.code}</code>
           {error.pointer ? (
@@ -39,7 +41,12 @@ export function ErrorPanel({ error }: { error: SfxError }) {
             </>
           ) : null}
         </p>
-      </details>
+        {said === error.message ? null : (
+          <p>
+            The service wrote: <code>{error.message}</code>
+          </p>
+        )}
+      </Disclosure>
     </Banner>
   );
 }

@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from agents.scenario_factory.blueprint.errors import ApprovalError
@@ -69,7 +71,7 @@ def test_the_declared_scope_is_a_wall_against_wider_use(world: World) -> None:
         {"data_origin": "CUSTOMER"},
     ],
 )
-def test_a_wider_or_other_use_needs_qualification_again(world: World, changes: dict[str, object]) -> None:
+def test_a_wider_or_other_use_needs_qualification_again(world: World, changes: dict[str, Any]) -> None:
     _sources(world)
     qualification = world.qualified(SCOPE, "alpha")
 
@@ -77,7 +79,7 @@ def test_a_wider_or_other_use_needs_qualification_again(world: World, changes: d
 
 
 @pytest.mark.parametrize("kind", [{"product": "Other ERP"}, {"classification": "RESTRICTED"}])
-def test_another_system_or_data_class_is_another_use(world: World, kind: dict[str, str]) -> None:
+def test_another_system_or_data_class_is_another_use(world: World, kind: dict[str, Any]) -> None:
     _sources(world)
     qualification = world.qualified(SCOPE, "alpha")
     own = world.inventory(SCOPE, "beta", **kind)

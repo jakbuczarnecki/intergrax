@@ -14,7 +14,7 @@ import { useAction } from "../shared/hooks";
 import { ActionFeedback, Tech } from "../shared/parts";
 import { CHECK_IDS, checkStatusWords, words, type CheckId } from "../shared/words";
 import { listRuns, type RunIds } from "../shared/runIds";
-import { serverText } from "../shared/serverCodes";
+import { limitationText } from "../shared/serverCodes";
 
 type Status = Schemas["QualificationCheck"]["status"];
 type Qualification = Schemas["ScenarioQualificationRecord"];
@@ -216,7 +216,7 @@ export function Certify({ scope, record, onCertified }: { scope: Scope; record: 
             <ul>
               {record.limitations.map((text) => (
                 <li key={text} className="user-text">
-                  {serverText(text)}
+                  {limitationText(text)}
                 </li>
               ))}
             </ul>

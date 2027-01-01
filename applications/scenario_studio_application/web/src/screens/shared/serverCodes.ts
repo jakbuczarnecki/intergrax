@@ -66,6 +66,15 @@ const CODES: Readonly<Record<string, string>> = {
   "sfx.execution.budget": "The limit of the run was used up",
   "sfx.execution.policy_refused": "A policy refused it",
   "sfx.execution.environment_error": "The environment of the run failed",
+  // What the check of a summary found.
+  "sfx.spec.field_missing": "A needed field is missing",
+  "sfx.spec.field_unknown": "A field is not known",
+  "sfx.spec.value_invalid": "A value is not valid",
+  "sfx.spec.digest_mismatch": "The summary does not match its fingerprint",
+  "sfx.spec.no_goal": "No goal is stated",
+  "sfx.spec.goal_without_acceptance_truth": "A goal has no success check",
+  "sfx.spec.acceptance_truth_not_measurable": "A success check cannot be measured",
+  "sfx.spec.discovery_ref_mismatch": "The summary names another interview record",
   // What a record says it does not show.
   "sfx.limitation.sef_contract_not_published": "The contract of the engineering service is not published",
   "sfx.limitation.evidence_bundle_digest_not_recomputed": "The fingerprint of the build evidence was not computed again",
@@ -169,13 +178,25 @@ const PHRASES: ReadonlyArray<[RegExp, string]> = [
   [/\bPASS\b/g, "passing"],
 ];
 
+/** A code in capitals inside a sentence, such as `SANDBOX_TESTED`, `APPROVED` or `HO-2`. */
+const IN_CAPITALS = /\b[A-Z][A-Z0-9]*(?:[_-][A-Z0-9]+)*\b/g;
+
+/** The words of a code are a label of their own, so they stand in quotes inside the sentence. */
+const capitalsInWords = (text: string) =>
+  text.replace(IN_CAPITALS, (code) => {
+    const said = wordsIfAny(code);
+    return said ? `"${said}"` : code;
+  });
+
 /** A sentence the service wrote, with the codes inside it said in words. Never for what a person wrote. */
 export function serverText(sentence: string): string {
   return (
     codeWords(sentence) ??
-    PHRASES.reduce(
-      (text, [found, replacement]) => text.replace(found, replacement),
-      sentence.replace(/\bsfx\.limitation\.[a-z_]+/g, (code) => own(CODES, code) ?? code),
+    capitalsInWords(
+      PHRASES.reduce(
+        (text, [found, replacement]) => text.replace(found, replacement),
+        sentence.replace(/\bsfx\.limitation\.[a-z_]+/g, (code) => own(CODES, code) ?? code),
+      ),
     )
   );
 }
@@ -208,6 +229,28 @@ const PART_NAMES: Readonly<Record<string, string>> = {
 
 /** The name of a part of a dossier. */
 export const partWords = (part: string) => own(PART_NAMES, part) ?? "A part these screens cannot name";
+
+/** The lines a record of limitations gets from the service; every other line a person may have typed. */
+const SERVICE_LIMITATION = [
+  /^Checks nobody stated a result for: [A-Z0-9_, -]+\.$/,
+  /^DETERMINISTIC_SCAFFOLD: /,
+  /^Run \S+ did not pass completely: outcome [A-Z_]+, \d+ of \d+ tests not passed\.$/,
+  /^sfx\.limitation\.[a-z_]+$/,
+  /^gap\[[a-z_]+\]: /,
+];
+
+/** One known limitation: in words when the service wrote it, otherwise exactly as a person typed it. */
+export const limitationText = (line: string) =>
+  SERVICE_LIMITATION.some((written) => written.test(line)) ? serverText(line) : line;
+
+/** The headline of a refusal: without the code in front and with the names of the service said in words. */
+export function errorText(message: string): string {
+  const said = serverText(message.replace(/^sfx(?:\.[a-z_]+)+: /, "")).replace(
+    /\b[a-z]+(?:_[a-z0-9]+)+\b/g,
+    (name) => own(PART_NAMES, name)?.toLowerCase() ?? name.replaceAll("_", " "),
+  );
+  return NAMES.reduce((text, [found, replacement]) => text.replace(found, replacement), said);
+}
 
 /** Why a part of a dossier is missing; the service may end the sentence with the name of another part. */
 export function missingReason(reason: string): string {

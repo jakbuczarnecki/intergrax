@@ -4,7 +4,7 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RAW, SENT, shownCodes } from "./shared/testing/codes";
 import { open, problem, ref, scenarioHost, serve, type Handlers } from "./shared/testing/host";
-import { contractCodes } from "./shared/words";
+import { CHECK_IDS, contractCodes } from "./shared/words";
 
 const lifecycle: Handlers = {
   lifecycle_read: () => ({
@@ -88,7 +88,7 @@ function certified(): Handlers {
       ...problem,
       checks: [{ check_id: "TEST_PLAN", status: "PASS", evidence_ref: "sfx:inv:safety-report:v1" }],
       implementer: { actor_kind: "HUMAN", principal_id: "anna" },
-      limitations: [],
+      limitations: [`Checks nobody stated a result for: ${CHECK_IDS.join(", ")}.`],
       qualification_level: "SANDBOX_TESTED",
       verdict: "PASS",
       verifier: null,
@@ -98,7 +98,11 @@ function certified(): Handlers {
       admission_owner_ref: null,
       canonical_artifacts: [],
       engineering_evidence_bundle_digest: null,
-      known_limitations: [],
+      known_limitations: [
+        `Checks nobody stated a result for: ${CHECK_IDS.join(", ")}.`,
+        "Run run-1 did not pass completely: outcome FAILED, 2 of 5 tests not passed.",
+        "DETERMINISTIC_SCAFFOLD: factory determinism and conformance only; no business logic is certified.",
+      ],
       package: { package_id: "inv", package_version: "0.1.0", package_checksum: `sha256:${"7".repeat(64)}` },
       qualification_record_refs: [],
       required_integrations_for_prod_q: [],

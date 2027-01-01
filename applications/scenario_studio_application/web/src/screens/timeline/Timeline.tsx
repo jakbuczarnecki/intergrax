@@ -96,9 +96,12 @@ export function Timeline({ scenarioId }: { scenarioId: string }) {
                   { header: "Result", cell: (row) => (row.result === "VALID" ? "Valid" : "Invalid") },
                   { header: "Findings", cell: (row) =>
                     row.findings.map((f) => (
-                      <p key={`${f.code} ${f.pointer}`}>
-                        <code>{f.code}</code> at <code>{f.pointer}</code>
-                      </p>
+                      <div key={`${f.code} ${f.pointer}`}>
+                        <ServerCode value={f.code} />
+                        <Tech>
+                          <code>{f.code}</code> at <code>{f.pointer}</code>
+                        </Tech>
+                      </div>
                     )),
                   },
                 ]}

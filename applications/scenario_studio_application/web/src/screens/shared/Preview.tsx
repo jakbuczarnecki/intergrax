@@ -4,7 +4,7 @@ import type { OperationBody } from "../../api/client";
 import type { components } from "../../api/schema.gen";
 import { Banner } from "../../components/Banner";
 import { Button } from "../../components/Button";
-import { ErrorPanel } from "../../components/ErrorPanel";
+import { ErrorPanel } from "./ErrorPanel";
 import { Fields } from "./record";
 import { Notices } from "./Notices";
 import { ActionFeedback, Tech, OldContent } from "./parts";

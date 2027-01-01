@@ -348,6 +348,19 @@ describe("what the page shows", () => {
     );
   });
 
+  test.each(["cost", "scope", "Holiday", "deadline"])("the reason %s that a person gave stays as it was typed", async (reason) => {
+    open({
+      mission_status: () => status({ state: "PAUSED", stop_code: null, reason }),
+      mission_pause: () => status({ state: "PAUSED", stop_code: null, reason }),
+    });
+    expect(await within(await part("Mission state")).findByText(new RegExp(`Recorded reason: ${reason}`))).toBeTruthy();
+    await loaded();
+    type("Reason (required): pause the mission", reason);
+    click("Pause the mission");
+    click("Yes, pause it");
+    expect(await screen.findByText(`The server answered: Paused. Recorded reason: ${reason}.`)).toBeTruthy();
+  });
+
   test("a stopped mission", async () => {
     open({ mission_status: () => status({ state: "STOPPED", reason: "Wrong goal" }) });
     expect(await screen.findByText("Stopped for good")).toBeTruthy();
@@ -763,7 +776,7 @@ describe("declaring the measures", () => {
 describe("the codes the server writes for a mission", () => {
   test.each([
     ["STOPPED", "STOP-SAFE", "safety_gates_rejected,security_regression", "grant_refused:no_grant"],
-    ["ESCALATED", null, "state_unreadable:safety_verdict", "state_unreadable:grant_state"],
+    ["ESCALATED", "STOP-SAFE", "state_unreadable:safety_verdict", "state_unreadable:grant_state"],
     ["BOUND_REACHED", "STOP-STAGNATE", "no_metric_delta", "max_iterations"],
     ["STOPPED", "STOP-REVOKE", "grant_revoked", "grant_expired"],
   ] as const)("%s %s is said in words", async (state, stopCode, reason, reasonCode) => {

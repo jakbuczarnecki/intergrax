@@ -17,6 +17,7 @@ from intergrax.runtime.vendor_knowledge.tenant_connections import (
 )
 
 from agents.scenario_factory import contracts as c
+from agents.scenario_factory.contracts.base import DataClassification
 from agents.scenario_factory.deployment.contracts import DeploymentRecord
 from agents.scenario_factory.execution.connection_records import ConnectionQualification
 from agents.scenario_factory.persistence import SfxScope, sfx_artifact_id
@@ -112,7 +113,12 @@ class World:
         return record
 
     def inventory(
-        self, scope: SfxScope, scenario_id: str, *, product: str = "ERP 7", classification: str = "CONFIDENTIAL"
+        self,
+        scope: SfxScope,
+        scenario_id: str,
+        *,
+        product: str = "ERP 7",
+        classification: DataClassification = "CONFIDENTIAL",
     ) -> SystemInventory:
         system = CustomerSystem(
             system_id="erp",

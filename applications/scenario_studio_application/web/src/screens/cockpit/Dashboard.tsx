@@ -25,7 +25,7 @@ export function StateBadge({ status }: { status: MissionStatus }) {
         ) : null}
         {status.reason ? (
           <>
-            Recorded reason: <ServerCode value={status.reason} personMayWrite />
+            Recorded reason: {status.stop_code ? <ServerCode value={status.reason} /> : status.reason}
           </>
         ) : (
           "No reason is recorded."
@@ -38,7 +38,7 @@ export function StateBadge({ status }: { status: MissionStatus }) {
             { header: "State", cell: (row) => MISSION_STATE[row.state]?.label ?? say(row.state) },
             { header: "Since", cell: (row) => `${when(row.raised_at)} by ${row.requested_by}` },
             { header: "Why", cell: (row) => (
-              row.reason_code === row.state ? "No code recorded" : <ServerCode value={row.reason_code} personMayWrite />
+              row.reason_code === row.state ? "No code recorded" : <ServerCode value={row.reason_code} />
             ) },
             {
               header: "Until",

@@ -28,7 +28,7 @@ const qualification = {
   implementer: { actor_kind: "HUMAN", principal_id: "anna" },
   verifier: null,
   checks: [{ check_id: "HO-1", status: "PASS", evidence_ref: null }],
-  limitations: ["Checks nobody stated a result for: HO-2."],
+  limitations: ["Checks nobody stated a result for: HO-2, TEST_PLAN.", "PASS only with APPROVED data, see blueprint"],
 };
 
 const host = (extra: Handlers, records: Record<string, unknown> = {}): Handlers => ({
@@ -75,7 +75,11 @@ describe("Qualification", () => {
     await screen.findByRole("button", { name: /^Certify in the sandbox/ });
     click("Certify in the sandbox");
     expect(screen.getByText(digest("7"))).toBeTruthy();
-    expect(screen.getByText("Checks nobody stated a result for: HO-2.")).toBeTruthy();
+    expect(
+      screen.getByText('Checks nobody stated a result for: "A person submitted the engineering request", "Test plan".'),
+    ).toBeTruthy();
+    // What a person typed is repeated as typed.
+    expect(screen.getByText("PASS only with APPROVED data, see blueprint")).toBeTruthy();
     expect(button("Certify version 1").getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(screen.getByRole("checkbox"));
     click("Certify version 1");

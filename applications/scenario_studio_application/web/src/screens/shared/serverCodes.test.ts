@@ -1,6 +1,7 @@
 // The codes the Python writers put into plain string fields; the contract does not list them, so they are listed here.
 import { describe, expect, it } from "vitest";
-import { codeText, codeWords, missingReason, partWords, serverText, UNKNOWN_CODE } from "./serverCodes";
+import { codeText, codeWords, errorText, limitationText, missingReason, partWords, serverText, UNKNOWN_CODE } from "./serverCodes";
+import { CHECK_IDS } from "./words";
 
 const WRITTEN = [
   // evaluation/evaluator.py
@@ -26,6 +27,34 @@ const WRITTEN = [
     .map((what) => `state_unreadable:${what}`),
   ..."no_grant mission tenant digest clock not_activated use_settled use_unknown".split(" ").map((why) => `grant_refused:${why}`),
 ];
+
+describe("the headline of a refusal", () => {
+  it.each([
+    ["sfx.spec.goal_without_acceptance_truth: stated goal 1 has no acceptance truth", "stated goal 1 has no acceptance truth"],
+    ["certification is of the current SANDBOX_TESTED record", 'certification is of the current "Tested in the sandbox" record'],
+    ["the sandbox_certification of the blueprint is missing", "the certification in the sandbox of the design is missing"],
+    ["The API refused the token", "The API refused the token"],
+    ["A result exists already.", "A result exists already."],
+  ])("%s", (written, said) => {
+    expect(errorText(written)).toBe(said);
+  });
+});
+
+describe("a known limitation", () => {
+  it("is in words when the service wrote it", () => {
+    expect(limitationText(`Checks nobody stated a result for: ${CHECK_IDS.join(", ")}.`)).not.toMatch(/HO-|_|SAST/);
+    expect(limitationText("Run run-1 did not pass completely: outcome FAILED, 2 of 5 tests not passed.")).toBe(
+      'Run run-1 did not pass completely: outcome "Failed", 2 of 5 tests not passed.',
+    );
+  });
+
+  it.each(["scope", "PASS for NEW_REQUIRED", "Synthetic data only", "Run 3 of the pilot: FAILED"])(
+    "%s stays as a person typed it",
+    (typed) => {
+      expect(limitationText(typed)).toBe(typed);
+    },
+  );
+});
 
 describe("the codes the server writes", () => {
   it.each(WRITTEN)("%s has words", (code) => {

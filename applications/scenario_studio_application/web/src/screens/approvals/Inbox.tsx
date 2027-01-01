@@ -4,7 +4,7 @@ import { Link, useParams } from "react-router";
 import { useSession } from "../../auth/session";
 import { Digest } from "../../components/Digest";
 import { ActionFeedback, NeedsWorkspace, Load } from "../shared/parts";
-import { useAction, useLatest } from "../shared/hooks";
+import { useAction, useLatest, type Loaded } from "../shared/hooks";
 import { listScenarios, type Door } from "../shared/reads";
 import { levelWords, when, who } from "../shared/words";
 import { Decide } from "./Decide";
@@ -20,7 +20,7 @@ function useDoor(): Door {
 type TitleOf = (scenarioId: string) => string;
 
 /** The title of a scenario; its ID while the titles are not read, or when they cannot be. */
-function useTitles(door: Door): TitleOf {
+function useTitles(door: Door): { titles: Loaded<Map<string, string | null>>; titleOf: TitleOf } {
   const load = useCallback(async () => {
     const titles = new Map<string, string | null>();
     let after: string | null = null;
@@ -31,13 +31,26 @@ function useTitles(door: Door): TitleOf {
     } while (after);
     return titles;
   }, [door]);
-  const { data } = useLatest(door.workspace ? load : undefined);
-  return (scenarioId) => (data?.has(scenarioId) ? (data.get(scenarioId) ?? "No title yet") : scenarioId);
+  const titles = useLatest(door.workspace ? load : undefined);
+  const { data } = titles;
+  return {
+    titles,
+    titleOf: (scenarioId) => (data?.has(scenarioId) ? (data.get(scenarioId) ?? "No title yet") : scenarioId),
+  };
+}
+
+/** Says when the titles on the page are old or could not be read; the IDs stand in for them. */
+function TitlesNotice({ titles }: { titles: Loaded<Map<string, string | null>> }) {
+  return titles.stale ? (
+    <Load state={titles} label="the scenario titles">
+      {() => null}
+    </Load>
+  ) : null;
 }
 
 export function Inbox() {
   const door = useDoor();
-  const titleOf = useTitles(door);
+  const { titles, titleOf } = useTitles(door);
   if (!door.workspace) {
     return <NeedsWorkspace />;
   }
@@ -45,6 +58,7 @@ export function Inbox() {
     <section aria-label="Approval inbox">
       <h1>Approval inbox</h1>
       <p>Sandbox only. Each version is decided on its own, by a person who wrote no part of it.</p>
+      <TitlesNotice titles={titles} />
       <Waiting door={door} titleOf={titleOf} />
       <Decided door={door} titleOf={titleOf} />
     </section>
@@ -150,7 +164,7 @@ export function ApprovalDetail() {
 function Detail({ door, scenarioId, version }: { door: Door; scenarioId: string; version: number }) {
   const load = useCallback(() => readReviewed(door, scenarioId, version), [door, scenarioId, version]);
   const loaded = useLatest(load);
-  const titleOf = useTitles(door);
+  const { titles, titleOf } = useTitles(door);
   const action = useAction();
   return (
     <section aria-label="Approval request">
@@ -163,6 +177,7 @@ function Detail({ door, scenarioId, version }: { door: Door; scenarioId: string;
       <p>
         <Link to="/approvals">Back to the approval inbox</Link>
       </p>
+      <TitlesNotice titles={titles} />
       <Load retry={false} state={loaded} label="the approval package">
         {(reviewed: Reviewed) => (
           <>
