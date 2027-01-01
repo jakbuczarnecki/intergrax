@@ -12,12 +12,12 @@ This record observes state. It opens no gate and claims no PASS. The [progress r
 
 | Condition | State | What is prepared | What is missing | Who |
 |---|---|---|---|---|
-| ARCH-FREEZE CLOSED | NOT MET | none possible in SFX | Formal closure. `FREEZE_CERTIFICATION_SHA` is still `TBD` in the [freeze ladder](../ARCH_FREEZE_SHA_LADDER.md) | ARCH-FREEZE, Operator |
+| ARCH-FREEZE CLOSED | MET 2027-01-01 | [Closure publication](../arch_freeze_program/w8_records/AFS_W8_06_CLOSURE_PUBLICATION.md), with declared residuals | Checks at the closure SHA (AFS-W8-08) | ARCH-FREEZE |
 | ADR-SFX-001..006 Accepted (OD-SFX-06) | DECIDED 2026-12-13 | [OD-SFX-06](operator_decisions/OD-SFX-06.md): Accepted as amended | Check at the gate that the freeze changed nothing they rely on | Gate authority |
 | OD-SFX-05, OD-SFX-09, OD-SFX-14 | DECIDED 2026-12-13 | [05](operator_decisions/OD-SFX-05.md), [09](operator_decisions/OD-SFX-09.md), [14](operator_decisions/OD-SFX-14.md) | Same check | Gate authority |
-| Inventory re-pinned at `FREEZE_CERTIFICATION_SHA` | NOT MET | Drift measured (section 5) | The SHA does not exist yet | SFX, after the certification SHA |
+| Inventory re-pinned at `FREEZE_CERTIFICATION_SHA` | Pinned 2027-01-01 (r3), not signed | [Re-pin record](SFX_CAPABILITY_INVENTORY_REPIN_RECORD.md) | The Operator's confirmation ([evaluation](SFX_GATE_ENTRY_EVALUATION.md)) | Operator |
 | GEN set sealed | Digest recorded | [Seal record](SFX_GEN_SET_SEAL.md) | See PF-4 | Operator |
-| PF-3 settled | SETTLED 2026-12-30 (`SIMULATED`) | [Walkthrough 4](SFX_IDE_TOOLKIT_V0_WALKTHROUGH.md#pf-3-walkthrough-4-simulated-2026-12-30) of the published toolkit v0, accepted with findings; [OD-SFX-26](operator_decisions/OD-SFX-26.md) | None; the findings are work of SFX-U28 | SFX, independent sessions |
+| PF-3 settled | SETTLED 2026-12-30 (`SIMULATED`) | [Walkthrough 4](SFX_IDE_TOOLKIT_V0_WALKTHROUGH.md#pf-3-walkthrough-4-simulated-2026-12-30) of the published toolkit v0, accepted with findings; [OD-SFX-26](operator_decisions/OD-SFX-26.md) | The Operator's confirmation ([evaluation](SFX_GATE_ENTRY_EVALUATION.md)); the findings are work of SFX-U28 | Operator; SFX, independent sessions |
 | PF-4 settled | SETTLED 2026-12-27 | [OD-SFX-23](operator_decisions/OD-SFX-23.md), `SFX-GEN-SEAL-02` | None; section 4 is kept as the earlier checklist | Operator |
 
 A separate gate, not part of the list above, also holds back SFX-U01..U37:
