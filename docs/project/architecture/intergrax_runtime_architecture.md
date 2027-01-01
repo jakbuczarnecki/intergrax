@@ -7,7 +7,7 @@
 **Target:** [`../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md`](../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md)
 **Strategy:** [`../technical/guides/INTERGRAX_DEVELOPMENT_STRATEGY.md`](../technical/guides/INTERGRAX_DEVELOPMENT_STRATEGY.md)
 **Features:** [`../capabilities/README.md`](../capabilities/README.md)
-**Strategic cross-domain capability (architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; runtime qualification not established):** [`../capabilities/architecture/INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — Enterprise Foundation → Integrax Intelligence → Product & Application Ecosystem. Logical composition layer only; Tier-0–Tier-3 physical architecture unchanged.
+**Strategic cross-domain capability (architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; runtime qualification not established):** [`../capabilities/architecture/INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) - Enterprise Foundation → Integrax Intelligence → Product & Application Ecosystem. Logical composition layer only; Tier-0–Tier-3 physical architecture unchanged.
  - cross-layer capability docs that coordinate multiple domain pairs without replacing domain ownership.
 **Invariants:** [`../technical/guides/SYSTEM_INVARIANTS.md`](../technical/guides/SYSTEM_INVARIANTS.md) - cross-layer MUST/MUST NOT rules + `SYS-INV-*` index (P2-ARCH-01)
 **Maturity:** [`../technical/guides/MATURITY_TAXONOMY.md`](../technical/guides/MATURITY_TAXONOMY.md) - four-axis A/I/P/E vocabulary; legacy L3/L4/L5 mapping (P2-ARCH-02). Maturity labels elsewhere in this hub are summaries only; authoritative production readiness claims require four-axis A/I/P/E statements in the owning architecture/plan pair.
@@ -38,7 +38,7 @@ Current feature pairs:
 |---------|--------------|------|
 | `TOKEN_OPTIMIZATION` | [`../capabilities/architecture/TOKEN_OPTIMIZATION.md`](../capabilities/architecture/TOKEN_OPTIMIZATION.md) | [`../capabilities/plan/TOKEN_OPTIMIZATION.md`](../capabilities/plan/TOKEN_OPTIMIZATION.md) |
 | `LANGCHAIN_INDEPENDENCE` | [`../capabilities/architecture/LANGCHAIN_INDEPENDENCE.md`](../capabilities/architecture/LANGCHAIN_INDEPENDENCE.md) | [`../capabilities/plan/LANGCHAIN_INDEPENDENCE.md`](../capabilities/plan/LANGCHAIN_INDEPENDENCE.md) |
-| `INTEGRAX_INTELLIGENCE` | [`../capabilities/architecture/INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) | [`../capabilities/plan/INTEGRAX_INTELLIGENCE.md`](../capabilities/plan/INTEGRAX_INTELLIGENCE.md) | **Architecture ratified (OD-INTELLIGENCE-01)** — `INTELLIGENCE-X`; historical master plan [`INTELLIGENCE-X-MASTER-PLAN.md`](../../../governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md) is reference only; execution scope comes from a delivery specification (core, Delivery specifications) |
+| `INTEGRAX_INTELLIGENCE` | [`../capabilities/architecture/INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) | [`../capabilities/plan/INTEGRAX_INTELLIGENCE.md`](../capabilities/plan/INTEGRAX_INTELLIGENCE.md) | **Architecture ratified (OD-INTELLIGENCE-01)** - `INTELLIGENCE-X`; historical master plan [`INTELLIGENCE-X-MASTER-PLAN.md`](../../../governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md) is reference only; execution scope comes from a delivery specification (core, Delivery specifications) |
 | `ARTIFACT_LIFECYCLE` | [`../capabilities/architecture/ARTIFACT_LIFECYCLE.md`](../capabilities/architecture/ARTIFACT_LIFECYCLE.md) | [`../capabilities/plan/ARTIFACT_LIFECYCLE.md`](../capabilities/plan/ARTIFACT_LIFECYCLE.md) |
 
 ---
@@ -64,7 +64,7 @@ Current feature pairs:
 | 15 | `MODALITY` | [`MODALITY.md`](MODALITY.md) | [`../maintainers/plans/MODALITY.md`](../maintainers/plans/MODALITY.md) |
 | 16 | `OBSERVABILITY` | [`OBSERVABILITY.md`](OBSERVABILITY.md) | [`../maintainers/plans/OBSERVABILITY.md`](../maintainers/plans/OBSERVABILITY.md) |
 | 17 | `RELIABILITY_FAILURE_AND_HITL` | [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md) | [`../maintainers/plans/RELIABILITY_FAILURE_AND_HITL.md`](../maintainers/plans/RELIABILITY_FAILURE_AND_HITL.md) |
-| 18 | `CRITIC_VERIFICATION` *(LEGACY / HISTORICAL reference — canonical decision authority: [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md))* | [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) | [`../maintainers/plans/CRITIC_VERIFICATION.md`](../maintainers/plans/CRITIC_VERIFICATION.md) - retained for history; not current decision authority |
+| 18 | `CRITIC_VERIFICATION` *(LEGACY / HISTORICAL reference - canonical decision authority: [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md))* | [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) | [`../maintainers/plans/CRITIC_VERIFICATION.md`](../maintainers/plans/CRITIC_VERIFICATION.md) - retained for history; not current decision authority |
 | 19 | `ADAPTIVE_HARNESS_INTELLIGENCE` | [`ADAPTIVE_HARNESS_INTELLIGENCE.md`](ADAPTIVE_HARNESS_INTELLIGENCE.md) | [`../maintainers/plans/ADAPTIVE_HARNESS_INTELLIGENCE.md`](../maintainers/plans/ADAPTIVE_HARNESS_INTELLIGENCE.md) |
 | 20 | `ELASTIC_CAPACITY_AND_SCALING` | [`ELASTIC_CAPACITY_AND_SCALING.md`](ELASTIC_CAPACITY_AND_SCALING.md) | [`../maintainers/plans/ELASTIC_CAPACITY_AND_SCALING.md`](../maintainers/plans/ELASTIC_CAPACITY_AND_SCALING.md) |
 | 21 | `EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE` | [`EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) | [`../maintainers/plans/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](../maintainers/plans/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) |
@@ -120,7 +120,7 @@ Every canonical architecture artifact is classified **exactly once**. Do not pro
 | [`DECISION_VERIFICATION.md`](DECISION_VERIFICATION.md) | Verification pipeline canon - subordinate verification hub |
 | [`DECISION_DELIBERATION.md`](DECISION_DELIBERATION.md) | Deliberation / council canon - subordinate deliberation hub |
 
-**LEGACY / HISTORICAL** (primary-24 row #18 only — not current decision authority): [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) ↔ [`../maintainers/plans/CRITIC_VERIFICATION.md`](../maintainers/plans/CRITIC_VERIFICATION.md). **Canonical:** [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md) (Execution-hosted semantic capability; Council = `DecisionStrategy`).
+**LEGACY / HISTORICAL** (primary-24 row #18 only - not current decision authority): [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) ↔ [`../maintainers/plans/CRITIC_VERIFICATION.md`](../maintainers/plans/CRITIC_VERIFICATION.md). **Canonical:** [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md) (Execution-hosted semantic capability; Council = `DecisionStrategy`).
 
 **Cross-layer index:** [`SYSTEM_INVARIANTS.md`](../technical/guides/SYSTEM_INVARIANTS.md) - compact `SYS-INV-*` authority; domain pairs remain semantic owners. **Remediation:** **CLA-CANON-TOPOLOGY-INTEGRITY** in [`PLATFORM_FOUNDATION` plan](../maintainers/plans/PLATFORM_FOUNDATION.md) - **ACCEPTED / PLANNED** only.
 
@@ -166,7 +166,7 @@ Execution: [`UNIFIED_EXECUTION_ARCHITECTURE.md`](UNIFIED_EXECUTION_ARCHITECTURE.
 
 ## Agent in the harness environment
 
-> **Execution boundary note (HARNESS-Y1):** Diagrams below describe **current harness wiring** on orchestrated lab paths (UnifiedTaskRunner → NexusLoop). Cross-domain consumers **MUST** depend on Execution-owned contracts and the public execution boundary per [UEA](UNIFIED_EXECUTION_ARCHITECTURE.md) — Nexus is a **private** orchestration implementation, not a public integration surface.
+> **Execution boundary note (HARNESS-Y1):** Diagrams below describe **current harness wiring** on orchestrated lab paths (UnifiedTaskRunner → NexusLoop). Cross-domain consumers **MUST** depend on Execution-owned contracts and the public execution boundary per [UEA](UNIFIED_EXECUTION_ARCHITECTURE.md) - Nexus is a **private** orchestration implementation, not a public integration surface.
 
 **Hub summary for architects, researchers, and AI crawlers** - full canon in [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](AGENT_CONTRACTS_AND_ASSEMBLY.md) §13–§40 · plan [Phase ACP](../maintainers/plans/AGENT_CONTRACTS_AND_ASSEMBLY.md).
 

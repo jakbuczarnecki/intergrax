@@ -1,10 +1,10 @@
-# Central Diagnostic Engine — Preventive Intelligence Governance (R6-Q)
+# Central Diagnostic Engine - Preventive Intelligence Governance (R6-Q)
 
 **Task:** `DIAGNOSTIC-ENGINE-PREVENTIVE-INTELLIGENCE-ENTERPRISE-HARDENING-R6-Q`
 
 **Status:** Architecture frozen (enterprise governance envelope)
 
-**Invariant:** `PREVENTION_IS_NOT_REMEDIATION` — recommendations never hold execution authority.
+**Invariant:** `PREVENTION_IS_NOT_REMEDIATION` - recommendations never hold execution authority.
 
 ---
 
@@ -12,11 +12,11 @@
 
 `PreventiveSafetyAssessment` (`intergrax/contracts/preventive/safety.py`):
 
-- `execution_allowed` is **always** `false` — rejected at construction if `true`.
+- `execution_allowed` is **always** `false` - rejected at construction if `true`.
 - `requires_human_review`, `risk_level`, `governance_status` surface operator obligations.
 - Parallel guard on `PreventiveRecommendationGovernance.execution_allowed`.
 
-Preventive language is advisory: *„Na podstawie dowodów rekomendujemy sprawdzenie X”* — never autonomous remediation.
+Preventive language is advisory: *„Na podstawie dowodów rekomendujemy sprawdzenie X”* - never autonomous remediation.
 
 ---
 

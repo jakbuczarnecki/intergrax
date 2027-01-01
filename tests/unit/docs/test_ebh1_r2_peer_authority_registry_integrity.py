@@ -1,11 +1,10 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-1-R2 — mechanical integrity gates for EAC-1 peer authority register."""
+"""EBH-1-R2 - mechanical integrity gates for EAC-1 peer authority register."""
 
 from __future__ import annotations
 
 import pytest
-
 from tests.unit.docs._ebh_eac1_peer_authority_registry_support import (
     canonical_owner_is_singular,
     parse_declared_peer_authority_count,
@@ -30,31 +29,26 @@ def test_peer_authority_registry_declared_count_matches_table() -> None:
     rows = parse_peer_authority_register()
     actual = len(rows)
     declared = parse_declared_peer_authority_count()
-    assert declared == actual, (
-        f"declared CURRENT_PEER_AUTHORITY_COUNT={declared} != table rows={actual}"
-    )
+    assert declared == actual, f"declared CURRENT_PEER_AUTHORITY_COUNT={declared} != table rows={actual}"
 
 
 def test_peer_authority_registry_has_unique_authority_types() -> None:
     names = peer_authority_type_names(parse_peer_authority_register())
     assert len(names) == len(set(names)), (
-        f"duplicate peer authority types: "
-        f"{sorted(n for n in names if names.count(n) > 1)}"
+        f"duplicate peer authority types: {sorted(n for n in names if names.count(n) > 1)}"
     )
 
 
 def test_peer_authority_registry_has_single_canonical_owner_per_type() -> None:
     rows = parse_peer_authority_register()
     missing = [
-        r.authority_type
-        for r in rows
-        if not r.canonical_owner.strip() or r.canonical_owner.strip() in {"—", "-", "NONE"}
+        r.authority_type for r in rows if not r.canonical_owner.strip() or r.canonical_owner.strip() in {"-", "NONE"}
     ]
     ambiguous = [
         r.authority_type
         for r in rows
         if r.canonical_owner.strip()
-        and r.canonical_owner.strip() not in {"—", "-", "NONE"}
+        and r.canonical_owner.strip() not in {"-", "NONE"}
         and not canonical_owner_is_singular(r.canonical_owner)
     ]
     assert not missing, f"peer rows with missing canonical owner: {missing}"

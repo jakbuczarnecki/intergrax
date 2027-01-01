@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-1-R3 — derived §5.2 authority metrics vs §4.1 register + R2 evidence provenance."""
+"""EBH-1-R3 - derived §5.2 authority metrics vs §4.1 register + R2 evidence provenance."""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ import re
 from pathlib import Path
 
 import pytest
-
 from tests.unit.docs._ebh_eac1_peer_authority_registry_support import (
     _COVERAGE_COMPETING_KEY,
     _COVERAGE_PEER_TYPES_KEY,

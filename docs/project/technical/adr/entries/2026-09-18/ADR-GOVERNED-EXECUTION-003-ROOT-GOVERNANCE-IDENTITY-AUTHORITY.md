@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | Proposed (design complete — OBS-DIAG-RECERT-P2C-R0A-ADR1) |
+| **Status** | Proposed (design complete - OBS-DIAG-RECERT-P2C-R0A-ADR1) |
 | **Date** | 2026-09-18 |
 | **Design SHA** | `ba0e37f8b07f4e96a55749cf1c302b2c5da752b4` |
 | **Trigger** | Commit `0d8fc977c8287f4ce6159f1a8ae6d8783ee27164` (DG-001 P3 functional restore; trust-boundary defect) |
@@ -29,7 +29,7 @@ Task (payload)
   → PRE_MODEL Governance (require / validate projection)
 ```
 
-Parallel harness path (`execute_root_task` in `orchestration.py`) uses the same helpers and `task.tenant_id` for tenant — **not** a host admission product.
+Parallel harness path (`execute_root_task` in `orchestration.py`) uses the same helpers and `task.tenant_id` for tenant - **not** a host admission product.
 
 UAEP path (`_runtime_request_identity` in `uaep_step_bridge.py`) can synthesize `RequestIdentity(tenant_id=…"default")` when `canonical_identity` is absent; `resolve_agentic_pre_model_scope` (`pre_model_principal.py`) may mint a **new** `ActiveExecutionGovernanceIdentity` from request projection when no active identity exists and `production_mode` is false.
 
@@ -49,15 +49,15 @@ Any caller that can set `Task.metadata["workspace_id"]`, `Task.user_id`, or `Tas
 
 | Contract / type | Owner | Trusted by type alone? | Reusable for root authority? |
 |-----------------|-------|------------------------|-----------------------------|
-| `RequestIdentity` (`intergrax/contracts/agent_run.py`) | Contracts / ACP | **No** — doc says authenticated principal, but any layer may construct it | **Partial** — tenant + principal mapping; **no workspace** |
-| `TaskEnvelope.canonical_identity` | Contracts intake | **No** — optional on envelope | Projection + host composition input |
+| `RequestIdentity` (`intergrax/contracts/agent_run.py`) | Contracts / ACP | **No** - doc says authenticated principal, but any layer may construct it | **Partial** - tenant + principal mapping; **no workspace** |
+| `TaskEnvelope.canonical_identity` | Contracts intake | **No** - optional on envelope | Projection + host composition input |
 | `Task` / `RuntimeRequest` | Execution payload | **No** | Projection only |
-| `RootExecutionLaunchRequest` | Contracts (GR-2-R3) | **No** — validates non-empty strings, not auth provenance | **Carrier** after host supplies admitted identity |
-| `CanonicalExecutionIntakeRequest` | Contracts | **No** — doc: after trusted **authority** admission (ParentExecutionAuthority), not identity admission | **Carrier** into `RootExecutionContext` |
+| `RootExecutionLaunchRequest` | Contracts (GR-2-R3) | **No** - validates non-empty strings, not auth provenance | **Carrier** after host supplies admitted identity |
+| `CanonicalExecutionIntakeRequest` | Contracts | **No** - doc: after trusted **authority** admission (ParentExecutionAuthority), not identity admission | **Carrier** into `RootExecutionContext` |
 | `RootExecutionAuthorityAdmissionService` | Runtime/Governance | Mints trusted `ParentExecutionAuthority` only | Policy on launch triple; does not authenticate identity source |
-| `ResolvedWorkerPrincipal` | Contracts (Autonomous Work) | **No** — binding-resolved coordinates | **Pattern** for admitted triple (worker path already correct) |
-| `ActiveExecutionGovernanceIdentity` | Runtime (GR-10) | **Yes** — only when bound from admitted input | Runtime carrier; not a host input contract |
-| `validate_governance_identity_projection` | Runtime Governance | N/A | **Yes** — trusted vs projection |
+| `ResolvedWorkerPrincipal` | Contracts (Autonomous Work) | **No** - binding-resolved coordinates | **Pattern** for admitted triple (worker path already correct) |
+| `ActiveExecutionGovernanceIdentity` | Runtime (GR-10) | **Yes** - only when bound from admitted input | Runtime carrier; not a host input contract |
+| `validate_governance_identity_projection` | Runtime Governance | N/A | **Yes** - trusted vs projection |
 
 ### Bind / reset lifecycle
 
@@ -86,7 +86,7 @@ External IdP / session auth
         ↓
 Host adapter (HTTP, CLI, worker binding, lab harness injector)
         ↓
-Admitted root governance identity (typed contract — see Decision)
+Admitted root governance identity (typed contract - see Decision)
         ↓
 RootExecutionLaunchRequest / harness-equivalent explicit parameter
         ↓
@@ -115,11 +115,11 @@ PASS or FAIL-CLOSED
 
 | Mode | Behavior |
 |------|----------|
-| Agent step **inside** admitted root execution | **A** — `ActiveExecutionGovernanceIdentity` remains authoritative; `RuntimeRequest` / `RequestIdentity` are projection validated via `resolve_agentic_pre_model_scope` / `require_orchestration_pre_model_governance_scope` |
+| Agent step **inside** admitted root execution | **A** - `ActiveExecutionGovernanceIdentity` remains authoritative; `RuntimeRequest` / `RequestIdentity` are projection validated via `resolve_agentic_pre_model_scope` / `require_orchestration_pre_model_governance_scope` |
 | **Standalone** agentic execution (no active root) | Requires explicit admitted identity at host boundary; `production_mode=True` → fail closed (already enforced); lab/tests → explicit typed injection (`testing_support.inference_governance_wiring`), **not** `_runtime_request_identity` synthesis |
 | `_runtime_request_identity` fallback | **REMOVE FROM AUTHORITY PATH** in R1; keep only for non-governed diagnostics or delete synthesis of `"default"` |
 
-`production_mode` semantics: when true, governed paths **must** have authoritative governance identity (active bind or explicit admitted input) — fail closed.
+`production_mode` semantics: when true, governed paths **must** have authoritative governance identity (active bind or explicit admitted input) - fail closed.
 
 ## Child execution
 
@@ -131,15 +131,15 @@ Platform may run execution without PRE_MODEL governance. In that case: **do not 
 
 ## Options
 
-### Option A — Reuse `RequestIdentity` as authority input
+### Option A - Reuse `RequestIdentity` as authority input
 
 Map `RequestIdentity` + host-supplied `workspace_id` at launch composition.
 
-### Option B — New atomic admitted governance identity contract
+### Option B - New atomic admitted governance identity contract
 
 Immutable `AdmittedRootGovernanceIdentity` (tenant, workspace, principal) in `intergrax/contracts/…`, constructible only at host/admission boundaries.
 
-### Option C — Promote existing admission carrier (`ResolvedWorkerPrincipal` / launch intake)
+### Option C - Promote existing admission carrier (`ResolvedWorkerPrincipal` / launch intake)
 
 Generalize worker-resolved triple to platform-neutral admitted identity; thread through `RootExecutionLaunchRequest` / `CanonicalExecutionIntakeRequest`; stop deriving from `Task` inside Execution.
 
@@ -147,11 +147,11 @@ Generalize worker-resolved triple to platform-neutral admitted identity; thread 
 
 | Criterion | A | B | C |
 |-----------|---|---|---|
-| authority correctness | Weak — type not admission-marked | Strong | Strong |
+| authority correctness | Weak - type not admission-marked | Strong | Strong |
 | reuse existing contracts | High | Medium | High (worker pattern exists) |
 | public API impact | Low | Medium | Medium (replace loose strings) |
 | migration cost | Low short-term; high risk | Medium | Medium |
-| testability | Poor — easy to forge | Good | Good |
+| testability | Poor - easy to forge | Good | Good |
 | pluginability | Host maps to RequestIdentity | Host maps to admitted type | Same as B |
 | multi-host support | Adequate with discipline | Good | Good |
 | duplicate truth risk | High (Task + RequestIdentity) | Low | Low |
@@ -184,9 +184,9 @@ Same as trust boundary diagram. `execute_root_task` gains required `admitted_gov
 
 | Helper | Disposition |
 |--------|-------------|
-| `host_workspace_id` | **KEEP AS PROJECTION/EVIDENCE** — diagnostics, OBS facts, projection validation input; **REMOVE FROM AUTHORITY PATH** |
+| `host_workspace_id` | **KEEP AS PROJECTION/EVIDENCE** - diagnostics, OBS facts, projection validation input; **REMOVE FROM AUTHORITY PATH** |
 | `host_principal_id` | **KEEP AS PROJECTION/EVIDENCE**; **REMOVE FROM AUTHORITY PATH** |
-| `_runtime_request_identity` | **RESTRICT** — no `"default"` / metadata synthesis for governed paths; **REMOVE FROM AUTHORITY PATH** for PRE_MODEL |
+| `_runtime_request_identity` | **RESTRICT** - no `"default"` / metadata synthesis for governed paths; **REMOVE FROM AUTHORITY PATH** for PRE_MODEL |
 
 ## Failure semantics
 
@@ -206,7 +206,7 @@ Same as trust boundary diagram. `execute_root_task` gains required `admitted_gov
 | Tests using `host_*` for authority | Replace with `testing_support` / explicit admitted fixtures |
 | UAEP | Active identity authoritative in-root; remove non-production mint from request-only path |
 
-**Call-site counts (design SHA):** production launch — `host_task.py` (1), `worker_execution_dispatch.py` (1); harness — `execute_root_task` via `unified_task_runner.py` (1) + unit tests (4 modules).
+**Call-site counts (design SHA):** production launch - `host_task.py` (1), `worker_execution_dispatch.py` (1); harness - `execute_root_task` via `unified_task_runner.py` (1) + unit tests (4 modules).
 
 ## Architecture gate (future)
 

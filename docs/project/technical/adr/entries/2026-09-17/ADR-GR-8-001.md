@@ -1,4 +1,4 @@
-﻿# ADR-GR-8-001 — Canonical Governance Evidence Public Contract and Persistence Boundary
+﻿# ADR-GR-8-001 - Canonical Governance Evidence Public Contract and Persistence Boundary
 
 | Field | Value |
 | ----- | ----- |
@@ -23,7 +23,7 @@ Public Governance Evidence API exists without a dedicated ADR that freezes contr
 
 **Accept and freeze** existing contracts in `intergrax/contracts/governed_execution_governance_evidence.py` and persistence boundary in `intergrax/runtime/governance/governance_evidence_*.py` **without runtime semantic changes.**
 
-GR-8 after this ADR: **CANDIDATE CLOSED — PUBLIC CONTRACT FROZEN** (independent final audit before **CLOSED**).
+GR-8 after this ADR: **CANDIDATE CLOSED - PUBLIC CONTRACT FROZEN** (independent final audit before **CLOSED**).
 
 ## Public contracts
 
@@ -63,7 +63,7 @@ flowchart TD
 
 **Port MUST NOT** return `PolicyDecision`, return `PolicyAction` as authorization, or mutate Governance decisions.
 
-Outcome fields: `persisted`, `evidence_id`, `error_code` — acknowledgment only.
+Outcome fields: `persisted`, `evidence_id`, `error_code` - acknowledgment only.
 
 ## Failure semantics
 
@@ -72,7 +72,7 @@ Persistence failure does not modify an already-made Governance decision (ALLOW/D
 This ADR does **not** freeze global ordering “evidence before every side effect” unless another SSOT defines it.
 
 
-## GR-8-001-AMENDMENT-ESCALATE (2026-09-21) — V1 additive PolicyAction.ESCALATE
+## GR-8-001-AMENDMENT-ESCALATE (2026-09-21) - V1 additive PolicyAction.ESCALATE
 
 **Classification:** additive-compatible evolution of governed_execution_governance_decision_fact.v1 (no new schema version).
 
@@ -93,7 +93,7 @@ This ADR does **not** freeze global ordering “evidence before every side effec
 - V1: `governed_execution_governance_decision_fact.v1`
 - Breaking change → new schema version; V1 meaning preserved for backward compatibility.
 
-Policy provenance: `policy_bundle_id`, `policy_bundle_version`, `policy_bundle_digest`, `policy_rule_id` — partial bundle identity invalid.
+Policy provenance: `policy_bundle_id`, `policy_bundle_version`, `policy_bundle_digest`, `policy_rule_id` - partial bundle identity invalid.
 
 `DecisionGovernanceMaterialRef | None` = reference only. `human_review_evidence_ref` = correlation only. `request_digest` = `sha256:` provenance.
 
@@ -103,7 +103,7 @@ Policy provenance: `policy_bundle_id`, `policy_bundle_version`, `policy_bundle_d
 
 Always required on fact: `tenant_id`, `workspace_id`, `principal_id`.
 
-Optional on fact: `task_id`, `run_id`, `attempt_id`, `execution_id` — governance fact may exist before full Execution identity.
+Optional on fact: `task_id`, `run_id`, `attempt_id`, `execution_id` - governance fact may exist before full Execution identity.
 
 `RuntimeEventGovernanceEvidencePersistence` requires full four-ID correlation; otherwise `GovernanceEvidenceIncompleteCorrelation`.
 

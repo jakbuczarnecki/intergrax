@@ -76,7 +76,7 @@ Decision System
 └ implementation plan ............ maintainers/plans/DECISION_*.md
 ```
 
-[`CRITIC_VERIFICATION.md`](../architecture/CRITIC_VERIFICATION.md) = **HISTORICAL** migration snapshot only — canonical decision semantics live under **Decision System** (Execution-hosted); not current decision authority.
+[`CRITIC_VERIFICATION.md`](../architecture/CRITIC_VERIFICATION.md) = **HISTORICAL** migration snapshot only - canonical decision semantics live under **Decision System** (Execution-hosted); not current decision authority.
 
 ---
 

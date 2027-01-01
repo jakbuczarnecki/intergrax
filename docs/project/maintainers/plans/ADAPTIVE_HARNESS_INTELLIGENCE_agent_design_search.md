@@ -219,11 +219,11 @@ implementation plan top-level file and satellite
 
 ### AHI-ADAS-10 - Contracts and candidate archive
 
-Status: **Delivered (W1-B01-P, configuration-only LAB profile)** — formal acceptance **NOT_CLOSED**; independent review pending.
+Status: **Delivered (W1-B01-P, configuration-only LAB profile)** - formal acceptance **NOT_CLOSED**; independent review pending.
 
-Product evidence (separated): **seven-file independent qualification** @ `88b85392559783666c97878d6b620de7dc66517f`; **historical development integration event** @ `d20a3eac1616115878421b658006b0d9433dd035` (**T-IGX-093-B**, PR **#814**) — distinct from formal W1-B01 acceptance. Obligations **AHI-ADAS-10.1–10.14** individually bound in the ADAS plan satellite and AHE roadmap satellite. Independent acceptance **PENDING**; **F-AHE-08** formal reconciliation **NOT_CLOSED**.
+Product evidence (separated): **seven-file independent qualification** @ `88b85392559783666c97878d6b620de7dc66517f`; **historical development integration event** @ `d20a3eac1616115878421b658006b0d9433dd035` (**T-IGX-093-B**, PR **#814**) - distinct from formal W1-B01 acceptance. Obligations **AHI-ADAS-10.1–10.14** individually bound in the ADAS plan satellite and AHE roadmap satellite. Independent acceptance **PENDING**; **F-AHE-08** formal reconciliation **NOT_CLOSED**.
 
-Deliverables (seven qualified paths — see AHE satellite for blob manifest):
+Deliverables (seven qualified paths - see AHE satellite for blob manifest):
 
 ```text
 intergrax/runtime/adaptive/agent_design_search/{__init__,contracts,archive,sqlite_archive}.py
@@ -233,7 +233,7 @@ tests/unit/runtime/adaptive/agent_design_search/test_{contracts,archive,sqlite_a
 Gates (scoped product evidence):
 
 ```text
-pytest (three focused modules) — **359 passed @ `88b85392559783666c97878d6b620de7dc66517f` — REPORTED / NOT_INDEPENDENTLY_VERIFIED** (T-IGX-093-B); not re-run in W1-B01-D docs receipt
+pytest (three focused modules) - **359 passed @ `88b85392559783666c97878d6b620de7dc66517f` - REPORTED / NOT_INDEPENDENTLY_VERIFIED** (T-IGX-093-B); not re-run in W1-B01-D docs receipt
 ```
 
 Non-goals unchanged: scaffold bridge, evaluation runner, MAS, promotion (AHI-ADAS-20+).

@@ -8,10 +8,10 @@ This guide covers **adding or replacing a UserProfile (or other) memory store pr
 ## Principles
 
 - Platform code depends on **contracts**, not vendor SDKs.
-- **Persistence** is reached through providers/materialization — not `if mongodb` in domain services.
+- **Persistence** is reached through providers/materialization - not `if mongodb` in domain services.
 - `installed` ≠ `discovered` ≠ `qualified` ≠ `production-wired`.
 
-## Step-by-step — new UserProfile provider
+## Step-by-step - new UserProfile provider
 
 ### 1. Implement contract
 
@@ -32,9 +32,9 @@ Resolution: `materialize_user_profile_store` / `resolve_memory_platform_wiring`.
 
 Run host qualification suite (`provider_qualification/runner.py`):
 
-- **Contract** checks — required methods and types
-- **Behavioral** checks — semantic parity with reference
-- **Durable** checks — use SQLite harness pattern for real reopen; in-memory-only recreation is **not** durable proof
+- **Contract** checks - required methods and types
+- **Behavioral** checks - semantic parity with reference
+- **Durable** checks - use SQLite harness pattern for real reopen; in-memory-only recreation is **not** durable proof
 
 External Mongo/document integrations may exist for wiring experiments; **MEM-ENT-15 did not certify full external vendor durable E2E**.
 
@@ -42,7 +42,7 @@ External Mongo/document integrations may exist for wiring experiments; **MEM-ENT
 
 - Canonical mutations go through `UserProfileManager`, not direct store access from Tier-3 features.
 - After primary write, **projections** run via `UserProfileMemoryLifecycleCoordinator`.
-- Projection failure leaves canonical committed — reconcile later.
+- Projection failure leaves canonical committed - reconcile later.
 
 ### 6. Durability evidence
 
@@ -65,11 +65,11 @@ Set on `MemoryProfile`:
 - `procedural_memory_store_plugin_id`
 - `long_horizon_memory_store_plugin_id`
 
-Only flags that exist in `sub_profiles.MemoryProfile` are valid — do not invent config keys.
+Only flags that exist in `sub_profiles.MemoryProfile` are valid - do not invent config keys.
 
 ## Composition owner
 
-`intergrax/applications/_shared/memory_wiring.py` — `resolve_memory_platform_wiring`, `MemoryPlatformWiring`.
+`intergrax/applications/_shared/memory_wiring.py` - `resolve_memory_platform_wiring`, `MemoryPlatformWiring`.
 
 Strict mode: `assert_strict_memory_bootstrap_acceptable` fails closed on plugin admission errors.
 

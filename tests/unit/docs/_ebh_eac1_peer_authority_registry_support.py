@@ -92,7 +92,7 @@ def _parse_table(section: str) -> list[list[str]]:
         return []
     rows: list[list[str]] = []
     for line in lines:
-        if re.search(r"\|\s*[-:]+", line):
+        if re.fullmatch(r"\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?", line.strip()):
             continue
         cells = [_strip_md(part) for part in line.split("|")[1:-1]]
         if not any(cells):
@@ -160,7 +160,7 @@ def parse_deprecated_authority_labels(text: str | None = None) -> frozenset[str]
 
 def canonical_owner_is_singular(owner: str) -> bool:
     cleaned = owner.strip()
-    if not cleaned or cleaned in {"—", "-", "NONE"}:
+    if not cleaned or cleaned in {"-", "NONE"}:
         return False
     if _AMBIGUOUS_OWNER_RE.match(cleaned):
         return False
@@ -191,14 +191,14 @@ def count_peer_types_with_single_canonical_owner(rows: list[PeerAuthorityRow]) -
         1
         for row in rows
         if row.canonical_owner.strip()
-        and row.canonical_owner.strip() not in {"—", "-", "NONE"}
+        and row.canonical_owner.strip() not in {"-", "NONE"}
         and canonical_owner_is_singular(row.canonical_owner)
     )
 
 
 def _competing_peer_owner_is_second_canonical(cell: str) -> bool:
     cleaned = cell.strip()
-    if not cleaned or cleaned in {"—", "-"}:
+    if not cleaned or cleaned in {"-"}:
         return False
     upper = cleaned.upper()
     if upper == "NONE" or upper.startswith("NONE "):

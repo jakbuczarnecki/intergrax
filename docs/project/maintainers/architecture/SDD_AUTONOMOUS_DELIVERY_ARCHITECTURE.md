@@ -1,11 +1,11 @@
-# INTEGRAX SDD — Autonomous Delivery Architecture
+# INTEGRAX SDD - Autonomous Delivery Architecture
 
 **Document ID:** SDD-ARCH-001  
 **Revision:** 2.0-R2  
-**Status:** CANONICAL TARGET ARCHITECTURE — OPERATOR-ACCEPTED DESIGN; IMPLEMENTATION AND QUALIFICATION OPEN  
+**Status:** CANONICAL TARGET ARCHITECTURE - OPERATOR-ACCEPTED DESIGN; IMPLEMENTATION AND QUALIFICATION OPEN  
 **Established:** 2026-12-02  
 **Scope:** Repository-level software delivery, DevOS integration and model-independent agent orchestration  
-**Companion:** [SDD Autonomous Delivery — Implementation Roadmap](../plans/SDD_AUTONOMOUS_DELIVERY_ROADMAP.md)  
+**Companion:** [SDD Autonomous Delivery - Implementation Roadmap](../plans/SDD_AUTONOMOUS_DELIVERY_ROADMAP.md)  
 **Observed reference:** development @ `e4afbac9693cdf584b4f8a7d098865d57d7d20a5` / tree `616e9f8f7df3d98edb10f2bb77a805a1cd215cfa`; File Exchange v1.4.2.
 
 ---

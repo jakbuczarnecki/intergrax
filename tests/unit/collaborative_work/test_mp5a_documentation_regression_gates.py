@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-5A — documentation regression gates for ContextView ownership freeze."""
+"""MP-5A - documentation regression gates for ContextView ownership freeze."""
 
 from __future__ import annotations
 
@@ -17,16 +17,7 @@ _COLLAB_ARCH = _REPO_ROOT / "docs" / "project" / "architecture" / "COLLABORATIVE
 _COLLAB_PLAN = _REPO_ROOT / "docs" / "project" / "maintainers" / "plans" / "COLLABORATIVE_WORK.md"
 _MP_ARCH = _REPO_ROOT / "docs" / "project" / "capabilities" / "architecture" / "MULTIPLAYER_AI.md"
 _MP_PLAN = _REPO_ROOT / "docs" / "project" / "capabilities" / "plan" / "MULTIPLAYER_AI.md"
-_ADR_MP006 = (
-    _REPO_ROOT
-    / "docs"
-    / "project"
-    / "technical"
-    / "adr"
-    / "entries"
-    / "2026-09-17"
-    / "ADR-MP-006.md"
-)
+_ADR_MP006 = _REPO_ROOT / "docs" / "project" / "technical" / "adr" / "entries" / "2026-09-17" / "ADR-MP-006.md"
 
 _STATUS_DOCS: dict[str, Path] = {
     "collaborative_work_architecture": _COLLAB_ARCH,
@@ -36,8 +27,8 @@ _STATUS_DOCS: dict[str, Path] = {
 }
 
 _REQUIRED_MARKERS = (
-    "MP-5A — APPROVED / CLOSED",
-    "MP-5 ownership — FROZEN",
+    "MP-5A - APPROVED / CLOSED",
+    "MP-5 ownership - FROZEN",
     "ADR-MP-006",
 )
 
@@ -84,6 +75,4 @@ def test_mp5a_no_forbidden_ownership_drift_in_mp5_section() -> None:
     mp6_start = text.find("### MP-6", mp5_start)
     mp5_block = text[mp5_start:mp6_start] if mp6_start > mp5_start else text[mp5_start : mp5_start + 2500]
     for pattern in _FORBIDDEN:
-        assert pattern.search(mp5_block) is None, (
-            f"forbidden drift in MP-5 block: {pattern.pattern}"
-        )
+        assert pattern.search(mp5_block) is None, f"forbidden drift in MP-5 block: {pattern.pattern}"

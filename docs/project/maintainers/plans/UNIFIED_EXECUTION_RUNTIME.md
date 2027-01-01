@@ -20,9 +20,9 @@
 - UAEP is **agent-specific**; Nexus is **not** required for direct inference or ordinary agentic execution
 - UER coordinates Governance/Budget/Observability/Checkpoint; does not own their authorities
 
-**Frozen core (CERTIFIED — do not replan as open core work):** per UER hub — `ExecutionId`, root `ExecutionRuntime`, `ExecutionBoundary`, `StrategyExecutionRouter`, `RuntimeEvent.execution_id`, child Execution admission, certified recovery/checkpoint semantics on approved Execution boundaries.
+**Frozen core (CERTIFIED - do not replan as open core work):** per UER hub - `ExecutionId`, root `ExecutionRuntime`, `ExecutionBoundary`, `StrategyExecutionRouter`, `RuntimeEvent.execution_id`, child Execution admission, certified recovery/checkpoint semantics on approved Execution boundaries.
 
-**Open work (consumer / adoption only — PARTIAL):** legacy harness routing convergence (`UnifiedTaskRunner` / residual Nexus-shaped paths); five-ID evidence on every observability export/journal surface; background `TaskHandler` dispatch vs universal `execution.execute` admission ([`BACKGROUND_TASKS.md`](../../architecture/BACKGROUND_TASKS.md) **HARNESS-Y3**); subtree cancellation and pause/resume adoption; hierarchical budget on residual paths; external queue provider integrations.
+**Open work (consumer / adoption only - PARTIAL):** legacy harness routing convergence (`UnifiedTaskRunner` / residual Nexus-shaped paths); five-ID evidence on every observability export/journal surface; background `TaskHandler` dispatch vs universal `execution.execute` admission ([`BACKGROUND_TASKS.md`](../../architecture/BACKGROUND_TASKS.md) **HARNESS-Y3**); subtree cancellation and pause/resume adoption; hierarchical budget on residual paths; external queue provider integrations.
 
 **Not future core:** implement `ExecutionId`, finish `ExecutionRuntime`, introduce `ExecutionBoundary`, or make Nexus mandatory for all execution strategies (Nexus = orchestration strategy only).
 

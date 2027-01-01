@@ -1,8 +1,8 @@
-# NPSC-5B/R3 — Nexus Fan-Out Contract Requirement
+# NPSC-5B/R3 - Nexus Fan-Out Contract Requirement
 
-**Status:** `R4 CANONICAL ADAPTER IMPLEMENTED` — NPSC-5B final qualification may proceed
+**Status:** `R4 CANONICAL ADAPTER IMPLEMENTED` - NPSC-5B final qualification may proceed
 
-**Series:** NPSC-5B — Bounded Multi-Agent Fan-Out / Fan-In
+**Series:** NPSC-5B - Bounded Multi-Agent Fan-Out / Fan-In
 
 **Branch:** `development`
 
@@ -52,7 +52,7 @@ R2 removed the Agent Distribution `asyncio.Semaphore` scheduler but introduced a
 | `dict` + `asyncio.Lock` outcome side-channel | Process-local orchestration state masquerading as contract |
 | `graph_node_id` + `fanout-slot-` prefix protocol | Magic metadata identity mapping |
 
-R2 **appears** to route through `ExecutionWorkPort` + `ORCHESTRATION`, but the orchestration backend is `FanOutTopologyOrchestrator` — not the canonical `NexusLoop` / `OrchestrationExecutor` host wired at composition root (`build_host_task_execution`).
+R2 **appears** to route through `ExecutionWorkPort` + `ORCHESTRATION`, but the orchestration backend is `FanOutTopologyOrchestrator` - not the canonical `NexusLoop` / `OrchestrationExecutor` host wired at composition root (`build_host_task_execution`).
 
 ---
 
@@ -60,13 +60,13 @@ R2 **appears** to route through `ExecutionWorkPort` + `ORCHESTRATION`, but the o
 
 | Surface | Owner | Sufficient for NPSC fan-out? |
 | ------- | ----- | ---------------------------- |
-| `ExecutionWorkPort` + `ChildExecutionWorkPort` | Execution | **Partial** — child submission seam exists |
-| `StrategyExecutionRouter` + `ExecutionCapability.ORCHESTRATION` | Execution | **Partial** — strategy routing exists |
-| `OrchestrationExecutor` → `NexusOrchestrationPort.handle_task` | Execution → Nexus | **No** — bound to pre-materialized `Task`; no dynamic topology submission |
-| `NexusLoop` (canonical host) | Nexus | **Partial** — owns registry, engine, budget, lifecycle; entry is classify → plan → graph, not typed topology injection |
-| `GraphExecutor` (on `NexusLoop`) | Nexus | **Partial** — bounded scheduling + `ChildExecutionRunner` per node; not a public submission API; agent-centric node model |
-| `FanOutRequest` / `FanOutResult` | Agent Distribution | **Yes** — semantic contracts are correct and retained |
-| `MultiAgentCoordinationService` | Agent Distribution | **Yes** — per-slot specialist resolution owner |
+| `ExecutionWorkPort` + `ChildExecutionWorkPort` | Execution | **Partial** - child submission seam exists |
+| `StrategyExecutionRouter` + `ExecutionCapability.ORCHESTRATION` | Execution | **Partial** - strategy routing exists |
+| `OrchestrationExecutor` → `NexusOrchestrationPort.handle_task` | Execution → Nexus | **No** - bound to pre-materialized `Task`; no dynamic topology submission |
+| `NexusLoop` (canonical host) | Nexus | **Partial** - owns registry, engine, budget, lifecycle; entry is classify → plan → graph, not typed topology injection |
+| `GraphExecutor` (on `NexusLoop`) | Nexus | **Partial** - bounded scheduling + `ChildExecutionRunner` per node; not a public submission API; agent-centric node model |
+| `FanOutRequest` / `FanOutResult` | Agent Distribution | **Yes** - semantic contracts are correct and retained |
+| `MultiAgentCoordinationService` | Agent Distribution | **Yes** - per-slot specialist resolution owner |
 
 ---
 
@@ -102,7 +102,7 @@ OrchestrationTopologySubmissionPort.submit(
 ) -> OrchestrationExecutionHandle
 ```
 
-**Current gap:** `OrchestrationExecutor.execute(task)` requires a bound `Task` and delegates to `NexusLoop.handle_task` — full intake/planning pipeline. No port accepts a caller-supplied dynamic topology with slot payloads.
+**Current gap:** `OrchestrationExecutor.execute(task)` requires a bound `Task` and delegates to `NexusLoop.handle_task` - full intake/planning pipeline. No port accepts a caller-supplied dynamic topology with slot payloads.
 
 ### 4.2 Typed orchestration slot identity
 
@@ -163,7 +163,7 @@ orchestration node
 
 ### 4.5 Canonical host injection at composition root
 
-Fan-out composition must receive the **existing** canonical orchestration host (`NexusLoop` / wired `OrchestrationExecutor` / host `GraphExecutor`) from composition root — not mint a parallel instance.
+Fan-out composition must receive the **existing** canonical orchestration host (`NexusLoop` / wired `OrchestrationExecutor` / host `GraphExecutor`) from composition root - not mint a parallel instance.
 
 **Current gap:** `build_fan_out_orchestration_work_port(coordination)` constructs `FanOutTopologyOrchestrator` with local registry/engine/executor.
 
@@ -188,14 +188,14 @@ without fail-fast sibling cancellation (unless explicitly configured by orchestr
 
 | ID | Question | Answer |
 | -- | -------- | ------ |
-| F1 | Canonical Nexus host exists? | **YES** — `NexusLoop` via `build_host_task_execution` / `OrchestrationExecutor` |
-| F2 | Typed dynamic topology submission API? | **NO** — `OrchestrationExecutor` is task-bound only |
-| F3 | Child Execution per slot on canonical path? | **PARTIAL** — canonical `GraphExecutor` uses `ChildExecutionRunner`; R2 bypasses canonical host |
-| F4 | Specialist resolution without concrete agent ID? | **NO on R2 path** — synthetic proxy agents; canonical path requires registry lookup by agent_id |
-| F5 | Typed slot identity? | **NO** — R2 uses `fanout-slot-` metadata protocol |
-| F6 | Typed per-slot outcome? | **NO** — R2 uses mutable side-channel |
-| F7 | `max_concurrency` via canonical scheduler? | **NO on R2 path** — local `GraphExecutor(max_parallel_nodes=...)` |
-| F8 | Identity / tenant propagation? | **NO on R2 path** — synthetic tenant/user/task |
+| F1 | Canonical Nexus host exists? | **YES** - `NexusLoop` via `build_host_task_execution` / `OrchestrationExecutor` |
+| F2 | Typed dynamic topology submission API? | **NO** - `OrchestrationExecutor` is task-bound only |
+| F3 | Child Execution per slot on canonical path? | **PARTIAL** - canonical `GraphExecutor` uses `ChildExecutionRunner`; R2 bypasses canonical host |
+| F4 | Specialist resolution without concrete agent ID? | **NO on R2 path** - synthetic proxy agents; canonical path requires registry lookup by agent_id |
+| F5 | Typed slot identity? | **NO** - R2 uses `fanout-slot-` metadata protocol |
+| F6 | Typed per-slot outcome? | **NO** - R2 uses mutable side-channel |
+| F7 | `max_concurrency` via canonical scheduler? | **NO on R2 path** - local `GraphExecutor(max_parallel_nodes=...)` |
+| F8 | Identity / tenant propagation? | **NO on R2 path** - synthetic tenant/user/task |
 | F9 | Budget concurrency safety? | **YES on canonical `ChildExecutionRunner` path** (`InMemoryExecutionBudgetLedger` lock); **NOT exercised by R2 slot path** |
 | F10 | Partial failure without fail-fast? | **PARTIAL in R2** (per-slot catch) but via invalid architecture; **NO on canonical contract** |
 
@@ -221,7 +221,7 @@ DECISION SYSTEM CHANGE REQUIRED: NO
 ## 8. NPSC blocked until
 
 1. Execution / Nexus delivers minimal contracts in §4.
-2. Composition root wires `FanOutOrchestrationPort` to canonical host — no local `GraphExecutor` / `AgentRegistry` / `AgentEngine`.
+2. Composition root wires `FanOutOrchestrationPort` to canonical host - no local `GraphExecutor` / `AgentRegistry` / `AgentEngine`.
 3. R3 architecture gates pass on the full fan-out composition surface (not only `bounded_multi_agent_fanout.py`).
 4. R2 correction target `multi_agent_fanout_orchestration.py` is removed or reduced to thin typed adapter only.
 
@@ -229,7 +229,7 @@ DECISION SYSTEM CHANGE REQUIRED: NO
 
 ## 9. Recommended owner session
 
-**Execution / Nexus** — shared contract design and implementation.
+**Execution / Nexus** - shared contract design and implementation.
 
 NPSC session resumes after contract delivery for adapter wiring and gate qualification.
 

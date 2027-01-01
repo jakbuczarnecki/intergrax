@@ -4,14 +4,14 @@ Intergrax is source-available under the Intergrax Evaluation and Collaboration L
 See LICENSE for permitted evaluation, collaboration, and contribution use.
 -->
 
-# Enterprise Reliability Layer — Implementation Plan
+# Enterprise Reliability Layer - Implementation Plan
 
 **Architecture (1:1):** [`architecture/ENTERPRISE_RELIABILITY_LAYER.md`](../../architecture/ENTERPRISE_RELIABILITY_LAYER.md)  
 **Subordinate architecture hubs:** [`UNCERTAINTY_MANAGEMENT.md`](../../architecture/UNCERTAINTY_MANAGEMENT.md) · [`RECONCILIATION.md`](../../architecture/RECONCILIATION.md) · [`EXTERNAL_EFFECT_CONTRACTS.md`](../../architecture/EXTERNAL_EFFECT_CONTRACTS.md) · [`RECOVERY_AND_COMPENSATION.md`](../../architecture/RECOVERY_AND_COMPENSATION.md)  
 **Hub:** [`intergrax_runtime_architecture.md`](../../architecture/intergrax_runtime_architecture.md)  
 **Strategy:** [`guides/INTERGRAX_DEVELOPMENT_STRATEGY.md`](../../technical/guides/INTERGRAX_DEVELOPMENT_STRATEGY.md)
 
-> When implementing ERL, read **only** the architecture hub, subordinate hubs, and this plan for the domain—unless a phase row explicitly cites a neighbor domain.
+> When implementing ERL, read **only** the architecture hub, subordinate hubs, and this plan for the domain-unless a phase row explicitly cites a neighbor domain.
 
 **Document type:** Implementation roadmap and technical execution plan (**not** runtime delivery).  
 **Architecture maturity:** TARGET (implemented slice exists: `intergrax/runtime/enterprise_reliability/` 29 py, `intergrax/contracts/enterprise_reliability/` 38 py, `tests/unit/runtime/enterprise_reliability/` 18 py per [`ENTERPRISE_RELIABILITY_LAYER.md`](../../architecture/ENTERPRISE_RELIABILITY_LAYER.md); full six-phase ERL remains target architecture; no certification claimed).  
@@ -49,7 +49,7 @@ See LICENSE for permitted evaluation, collaboration, and contribution use.
 
 ### Why ERL is implemented
 
-Enterprise integrations routinely produce **ambiguous outcomes**: timeouts, partial responses, async acceptance, and temporary disagreement between APIs and systems of record. If the platform maps every ambiguity to success or failure—or retries mutations without evidence—workflows **double-charge**, **duplicate shipments**, and **orphan** business state. Applications then rebuild the same polling, runbooks, and compensations in isolation.
+Enterprise integrations routinely produce **ambiguous outcomes**: timeouts, partial responses, async acceptance, and temporary disagreement between APIs and systems of record. If the platform maps every ambiguity to success or failure-or retries mutations without evidence-workflows **double-charge**, **duplicate shipments**, and **orphan** business state. Applications then rebuild the same polling, runbooks, and compensations in isolation.
 
 **Enterprise systems often know that something happened, but do not immediately know what exactly happened. ERL creates a safe process for discovering the truth.**
 
@@ -60,11 +60,11 @@ ERL is implemented to:
 - **reuse** one platform reliability model across tools and integrations;
 - produce **audit-grade evidence** of uncertainty admission, reconciliation, and resolution.
 
-ERL does **not** execute business logic. It **protects execution correctness** when external reality is slow, ambiguous, or unreachable—coordinated with Unified Execution Runtime (UER), Reliability, Governance, and Observability without replacing them.
+ERL does **not** execute business logic. It **protects execution correctness** when external reality is slow, ambiguous, or unreachable-coordinated with Unified Execution Runtime (UER), Reliability, Governance, and Observability without replacing them.
 
 ### Target outcome for implementers
 
-Future engineers can deliver ERL **incrementally**: each phase adds a coherent platform capability with explicit boundaries, existing integration points, and validation gates—**no** second runtime, **no** bypass of UER lifecycle, **no** duplicate retry or compensation ownership.
+Future engineers can deliver ERL **incrementally**: each phase adds a coherent platform capability with explicit boundaries, existing integration points, and validation gates-**no** second runtime, **no** bypass of UER lifecycle, **no** duplicate retry or compensation ownership.
 
 ---
 
@@ -74,13 +74,13 @@ These principles are **mandatory** for every ERL delivery slice.
 
 | Principle | Meaning for ERL |
 | --------- | ---------------- |
-| **Reusable components** | UNKNOWN handling, reconciliation orchestration, and contract evaluation are platform mechanisms—not per-application loops. |
+| **Reusable components** | UNKNOWN handling, reconciliation orchestration, and contract evaluation are platform mechanisms-not per-application loops. |
 | **Full abstraction** | Provider-specific status APIs and feeds live behind Integrations; ERL orchestrates **when** and **how often** to verify, not wire formats. |
 | **Modular architecture** | Uncertainty, contracts, reconciliation, and recovery compose; phases may ship separately if boundaries and contracts are honored. |
-| **Plugin-friendly design** | Reconcile strategies and effect declarations attach to **integration/tool definitions** at configuration time—[`INTEGRATIONS.md`](../../architecture/INTEGRATIONS.md) · [`TOOLS.md`](../../architecture/TOOLS.md). |
-| **Strong contracts** | SUCCESS, FAILURE, UNKNOWN, effect dimensions, and evidence requirements are explicit—[`EXTERNAL_EFFECT_CONTRACTS.md`](../../architecture/EXTERNAL_EFFECT_CONTRACTS.md). |
-| **No duplicated logic** | Retry taxonomy (R0–R4), compensation queue execution, and HITL interrupt paths remain **Reliability / UER**—ERL adds uncertainty-before-classification, not parallel retry engines. |
-| **No bypassing existing platform mechanisms** | Pause/resume, identity, journal events, governance authorization, and integration transport use canonical domains—see §4. |
+| **Plugin-friendly design** | Reconcile strategies and effect declarations attach to **integration/tool definitions** at configuration time-[`INTEGRATIONS.md`](../../architecture/INTEGRATIONS.md) · [`TOOLS.md`](../../architecture/TOOLS.md). |
+| **Strong contracts** | SUCCESS, FAILURE, UNKNOWN, effect dimensions, and evidence requirements are explicit-[`EXTERNAL_EFFECT_CONTRACTS.md`](../../architecture/EXTERNAL_EFFECT_CONTRACTS.md). |
+| **No duplicated logic** | Retry taxonomy (R0–R4), compensation queue execution, and HITL interrupt paths remain **Reliability / UER**-ERL adds uncertainty-before-classification, not parallel retry engines. |
+| **No bypassing existing platform mechanisms** | Pause/resume, identity, journal events, governance authorization, and integration transport use canonical domains-see §4. |
 | **Production-grade quality** | Bounded reconcile, fail-closed gating, durable evidence, and architecture tests before public proof routes. |
 
 **Anti-patterns (forbidden):**
@@ -88,7 +88,7 @@ These principles are **mandatory** for every ERL delivery slice.
 - `timeout` ⇒ automatic FAILURE or blind retry of mutating calls.
 - Agent-local infinite polling or compensation without declared contracts.
 - A standalone “ERL runtime” that schedules workflow topology (Nexus owns orchestration topology).
-- Embedding operational truth resolution inside Decision System semantic decisions—[`DECISION_SYSTEM.md`](../../architecture/DECISION_SYSTEM.md).
+- Embedding operational truth resolution inside Decision System semantic decisions-[`DECISION_SYSTEM.md`](../../architecture/DECISION_SYSTEM.md).
 
 ---
 
@@ -96,7 +96,7 @@ These principles are **mandatory** for every ERL delivery slice.
 
 Phases are **logical capability blocks**, not micro-tasks. Complete phases in order unless a later phase’s **prerequisites** row explicitly allows parallel work (e.g. contract schema design alongside Phase 1 semantics).
 
-### Phase 1 — Unknown State Foundation
+### Phase 1 - Unknown State Foundation
 
 **Goal:** Introduce controlled handling of uncertain execution outcomes.
 
@@ -106,31 +106,31 @@ Phases are **logical capability blocks**, not micro-tasks. Complete phases in or
 | ------ | ------- |
 | **Capabilities delivered** | UNKNOWN admission; lifecycle (admission → containment → resolution hook → terminalization); distinction from Reliability failure classes; gating signal to block risky dependents. |
 | **Architecture authority** | [`UNCERTAINTY_MANAGEMENT.md`](../../architecture/UNCERTAINTY_MANAGEMENT.md) |
-| **Prerequisites** | UER pause/resume semantics understood and callable for gated executions—[`UNIFIED_EXECUTION_RUNTIME.md`](../../architecture/UNIFIED_EXECUTION_RUNTIME.md) § Lifecycle. |
-| **Integration points** | ERL classifies evidence → requests UER **pause** or equivalent gate; Observability emits UNKNOWN-entered and gating facts—[`OBSERVABILITY.md`](../../architecture/OBSERVABILITY.md). |
+| **Prerequisites** | UER pause/resume semantics understood and callable for gated executions-[`UNIFIED_EXECUTION_RUNTIME.md`](../../architecture/UNIFIED_EXECUTION_RUNTIME.md) § Lifecycle. |
+| **Integration points** | ERL classifies evidence → requests UER **pause** or equivalent gate; Observability emits UNKNOWN-entered and gating facts-[`OBSERVABILITY.md`](../../architecture/OBSERVABILITY.md). |
 | **Out of scope** | Provider-specific reconcile adapters; compensation execution; new retry layers. |
 | **Phase exit criteria** | UNKNOWN is representable in execution/evidence model; downstream risky steps cannot proceed on inference alone; Reliability does not auto-map UNKNOWN to `DEPENDENCY_ERROR` + mutation retry without contract. |
 
 ---
 
-### Phase 2 — External Effect Contracts
+### Phase 2 - External Effect Contracts
 
 **Goal:** Allow integrations and tools to declare safety properties for external operations.
 
-**Business meaning:** The platform knows which operations can be safely verified or repeated—and which must never be blindly retried.
+**Business meaning:** The platform knows which operations can be safely verified or repeated-and which must never be blindly retried.
 
 | Aspect | Content |
 | ------ | ------- |
 | **Capabilities delivered** | Contract dimensions (effect class, idempotency, ambiguity signals, reconcile strategies, compensation pairs, autonomy ceiling, evidence requirements); contract lookup at external-invoke boundary; contract-driven UNKNOWN vs terminal behavior. |
 | **Architecture authority** | [`EXTERNAL_EFFECT_CONTRACTS.md`](../../architecture/EXTERNAL_EFFECT_CONTRACTS.md) |
-| **Prerequisites** | Phase 1 UNKNOWN semantics; Tools/Integrations configuration surfaces—[`TOOLS.md`](../../architecture/TOOLS.md) · [`INTEGRATIONS.md`](../../architecture/INTEGRATIONS.md). |
-| **Integration points** | Tool/integration invoke path resolves contract before/after evidence evaluation; Governance constrains what contracts allow per tenant—[`GOVERNED_EXECUTION.md`](../../architecture/GOVERNED_EXECUTION.md). |
+| **Prerequisites** | Phase 1 UNKNOWN semantics; Tools/Integrations configuration surfaces-[`TOOLS.md`](../../architecture/TOOLS.md) · [`INTEGRATIONS.md`](../../architecture/INTEGRATIONS.md). |
+| **Integration points** | Tool/integration invoke path resolves contract before/after evidence evaluation; Governance constrains what contracts allow per tenant-[`GOVERNED_EXECUTION.md`](../../architecture/GOVERNED_EXECUTION.md). |
 | **Out of scope** | Implementing every provider adapter; business policy definitions (Governance/product). |
 | **Phase exit criteria** | At least one reference mutating tool and one read-style probe declare contracts; UNKNOWN + non-idempotent paths enforce reconcile-only or escalate per contract rules. |
 
 ---
 
-### Phase 3 — Reconciliation Framework
+### Phase 3 - Reconciliation Framework
 
 **Goal:** Create a universal mechanism for checking external reality before deciding the next step.
 
@@ -141,30 +141,30 @@ Phases are **logical capability blocks**, not micro-tasks. Complete phases in or
 | **Capabilities delivered** | Reconciliation orchestration (strategy selection from contract, bounded attempts, backoff, evidence capture); mapping external evidence to continue / compensate / escalate recommendations. |
 | **Architecture authority** | [`RECONCILIATION.md`](../../architecture/RECONCILIATION.md) |
 | **Prerequisites** | Phase 2 contracts with declared reconcile strategies; Integration boundary for read-only probes. |
-| **Integration points** | Provider adapters implement **how** to read status; ERL owns **when** to reconcile and **how many** attempts; correlation keys tied to Execution identity—[`UNIFIED_EXECUTION_ARCHITECTURE.md`](../../architecture/UNIFIED_EXECUTION_ARCHITECTURE.md). |
+| **Integration points** | Provider adapters implement **how** to read status; ERL owns **when** to reconcile and **how many** attempts; correlation keys tied to Execution identity-[`UNIFIED_EXECUTION_ARCHITECTURE.md`](../../architecture/UNIFIED_EXECUTION_ARCHITECTURE.md). |
 | **Out of scope** | Replacing Nexus scheduling; mutating retries disguised as reconciliation. |
 | **Phase exit criteria** | End-to-end UNKNOWN → reconcile → resolved SUCCESS or FAILURE for a reference integration; inconclusive reconcile escalates per bounded policy; reconcile attempts on Observability spine. |
 
 ---
 
-### Phase 4 — Recovery Integration
+### Phase 4 - Recovery Integration
 
 **Goal:** Connect uncertainty resolution with existing recovery mechanisms.
 
-**Business meaning:** After knowing the truth (or accepting governed escalation), the workflow continues safely—or compensates, stops, or involves a human.
+**Business meaning:** After knowing the truth (or accepting governed escalation), the workflow continues safely-or compensates, stops, or involves a human.
 
 | Aspect | Content |
 | ------ | ------- |
 | **Capabilities delivered** | Continue, compensate, escalate, and HITL paths **after** UNKNOWN resolution; orchestration with UER resume and Reliability compensation queue; governance authorization for consequential continue/compensate. |
 | **Architecture authority** | [`RECOVERY_AND_COMPENSATION.md`](../../architecture/RECOVERY_AND_COMPENSATION.md) |
-| **Prerequisites** | Phases 1–3; Reliability compensation queue and HITL spine—[`RELIABILITY_FAILURE_AND_HITL.md`](../../architecture/RELIABILITY_FAILURE_AND_HITL.md). |
+| **Prerequisites** | Phases 1–3; Reliability compensation queue and HITL spine-[`RELIABILITY_FAILURE_AND_HITL.md`](../../architecture/RELIABILITY_FAILURE_AND_HITL.md). |
 | **Integration points** | ERL **recommends** recovery choice; Reliability **executes** bounded retry/degrade/compensation enqueue; UER **applies** pause/resume/cancel; Governance **authorizes** high-risk continue/compensate; HITL presents evidence bundle. |
 | **Out of scope** | New ContinuationRuntime or duplicate HITL store; semantic decision quality (Decision System). |
 | **Phase exit criteria** | Reference scenario (e.g. payment UNKNOWN → reconcile paid → resume fulfillment) completes without double mutation; compensate path uses declared compensation operations with their own effect contracts. |
 
 ---
 
-### Phase 5 — Audit Evidence and Cross-Capability Convergence
+### Phase 5 - Audit Evidence and Cross-Capability Convergence
 
 **Goal:** Make uncertainty and resolution inspectable for operators and auditors; converge ERL facts on the canonical journal model.
 
@@ -174,17 +174,17 @@ Phases are **logical capability blocks**, not micro-tasks. Complete phases in or
 | ------ | ------- |
 | **Capabilities delivered** | Canonical semantic events (UNKNOWN entered, gated steps, reconcile attempts/outcomes, resolution, recovery choice); lineage links to Task/Run/Attempt/Execution identity; alignment with existing Reliability/Observability evidence patterns. |
 | **Architecture authority** | [`ENTERPRISE_RELIABILITY_LAYER.md`](../../architecture/ENTERPRISE_RELIABILITY_LAYER.md) § Main capabilities · Audit Evidence |
-| **Prerequisites** | Phases 1–4 functional on reference paths; Observability five-ID convergence on execution-scoped events—[`OBSERVABILITY.md`](../../architecture/OBSERVABILITY.md). |
+| **Prerequisites** | Phases 1–4 functional on reference paths; Observability five-ID convergence on execution-scoped events-[`OBSERVABILITY.md`](../../architecture/OBSERVABILITY.md). |
 | **Integration points** | ERL emits facts; Observability persists/indexes; no private ERL-only journal that bypasses `RuntimeEvent` spine. |
 | **Phase exit criteria** | Auditor questions in [`UNCERTAINTY_MANAGEMENT.md`](../../architecture/UNCERTAINTY_MANAGEMENT.md) § Audit and observability answerable from persisted evidence on reference flows. |
 
 ---
 
-### Phase 6 — Enterprise Qualification and Showcase
+### Phase 6 - Enterprise Qualification and Showcase
 
 **Goal:** Demonstrate an enterprise-safe end-to-end scenario under architecture and proof discipline.
 
-**Business meaning:** Stakeholders can trust a documented cross-system workflow (e.g. order → payment UNKNOWN → reconcile → fulfill) as a **qualified** platform capability—not a demo-only fork.
+**Business meaning:** Stakeholders can trust a documented cross-system workflow (e.g. order → payment UNKNOWN → reconcile → fulfill) as a **qualified** platform capability-not a demo-only fork.
 
 | Aspect | Content |
 | ------ | ------- |
@@ -212,7 +212,7 @@ flowchart LR
 
 | Parallel-safe work (with care) | Must not start before |
 | ------------------------------ | --------------------- |
-| Contract schema/design reviews | — |
+| Contract schema/design reviews | - |
 | Integration adapter stubs for **read-only** reconcile | Phase 2 strategy declarations exist |
 | Observability event naming design | Phase 1 UNKNOWN semantics frozen |
 | Qualification scenario authoring (draft) | Phase 4 recovery paths defined |
@@ -309,7 +309,7 @@ Clear ownership prevents overlapping responsibilities and architectural regressi
 
 **Does not own:**
 
-- Final external truth, unbounded retry loops, or compensation business rules outside platform contracts—[`AGENT_CONTRACTS_AND_ASSEMBLY.md`](../../architecture/AGENT_CONTRACTS_AND_ASSEMBLY.md).
+- Final external truth, unbounded retry loops, or compensation business rules outside platform contracts-[`AGENT_CONTRACTS_AND_ASSEMBLY.md`](../../architecture/AGENT_CONTRACTS_AND_ASSEMBLY.md).
 
 ### Decision System
 
@@ -336,7 +336,7 @@ ERL implementation **depends on** existing platform components documented in the
 | **Observability** | Durable `RuntimeEvent` / journal spine for UNKNOWN and reconcile evidence | [`OBSERVABILITY.md`](../../architecture/OBSERVABILITY.md) |
 | **Integrations** | Authoritative read paths and provider adapters for reconciliation | [`INTEGRATIONS.md`](../../architecture/INTEGRATIONS.md) |
 | **Tools** | External side-effect invocations participating in effect contracts | [`TOOLS.md`](../../architecture/TOOLS.md) |
-| **Decision System** | Boundary only—semantic decisions remain separate from external effect truth | [`DECISION_SYSTEM.md`](../../architecture/DECISION_SYSTEM.md) |
+| **Decision System** | Boundary only-semantic decisions remain separate from external effect truth | [`DECISION_SYSTEM.md`](../../architecture/DECISION_SYSTEM.md) |
 
 **Convergence dependencies (neighbor gaps, not ERL inventions):**
 
@@ -353,7 +353,7 @@ ERL implementation **depends on** existing platform components documented in the
 
 ## 6. Integration points
 
-Summary of **touchpoints** implementers must wire—without bypassing owners in §4.
+Summary of **touchpoints** implementers must wire-without bypassing owners in §4.
 
 | Touchpoint | Direction | Contract |
 | ---------- | --------- | -------- |
@@ -363,7 +363,7 @@ Summary of **touchpoints** implementers must wire—without bypassing owners in 
 | **Resolution** | ERL → UER + Reliability | Resolve UNKNOWN; resume or enqueue compensation via Reliability paths |
 | **Authorization** | ERL → Governance | Continue/compensate above autonomy ceiling or policy-sensitive effects |
 | **Escalation** | ERL → Reliability/HITL | Inconclusive reconcile → canonical interrupt with evidence bundle |
-| **Evidence** | ERL → Observability | Semantic lifecycle facts; Observability persists—no duplicate store |
+| **Evidence** | ERL → Observability | Semantic lifecycle facts; Observability persists-no duplicate store |
 | **Agent intent** | Agents → Runtime | Business ids and intent only; no agent-owned reconcile loops |
 
 ```text
@@ -382,11 +382,11 @@ Invoke → Contract → Execute (Integrations) → Evidence
 | **Duplicate responsibility** | ERL reimplements retry engines, HITL stores, or Nexus scheduling | Strict §4 ownership; ERL orchestrates and recommends; Reliability executes retries/compensation; UER owns pause/resume |
 | **Hidden coupling** | Provider-specific logic leaks into ERL core | Reconcile **adapters** in Integrations; ERL only orchestrates declared strategies |
 | **Bypassing runtime** | Applications or agents resume/shipment without UER after UNKNOWN | All continue paths require UER resume and explicit ungate; no agent-local “assume success” |
-| **Unsafe retries** | UNKNOWN triggers mutation retry without idempotency | Contract-driven rules—non-idempotent UNKNOWN → reconcile-only or escalate—[`RELIABILITY_FAILURE_AND_HITL.md`](../../architecture/RELIABILITY_FAILURE_AND_HITL.md) § Side-effect retry safety |
+| **Unsafe retries** | UNKNOWN triggers mutation retry without idempotency | Contract-driven rules-non-idempotent UNKNOWN → reconcile-only or escalate-[`RELIABILITY_FAILURE_AND_HITL.md`](../../architecture/RELIABILITY_FAILURE_AND_HITL.md) § Side-effect retry safety |
 | **Uncontrolled provider-specific logic** | Each agent polls payment APIs differently | Central reconciliation orchestration; bounded attempts; evidence on spine |
 | **UNKNOWN collapsed to FAILURE** | Operators lose stuck-order safety; double mutations | Phase 1 exit criteria; tests for timeout ≠ FAILURE without evidence |
 | **Governance bypass** | Auto-continue high-risk effects after reconcile | Governance gate on consequential continue/compensate per contract and policy |
-| **Shadow journal** | ERL persists truth outside Observability | Phase 5—facts on `RuntimeEvent` spine only |
+| **Shadow journal** | ERL persists truth outside Observability | Phase 5-facts on `RuntimeEvent` spine only |
 | **Semantic vs operational confusion** | Decision System asked to “decide if payment succeeded” | Keep operational truth in ERL; Decision System for semantic quality only |
 | **Architecture drift** | Implementation invents APIs not in hubs | Changes require architecture doc update before code merge; this plan updated in same PR |
 
@@ -398,7 +398,7 @@ Future implementation is verified **without** substituting ad hoc manual runbook
 
 ### Architecture tests
 
-- **Boundary tests:** ERL modules do not import orchestration topology owners against tier rules; no `ContinuationRuntime`-style bypass—align with UER anti-god-object rules.
+- **Boundary tests:** ERL modules do not import orchestration topology owners against tier rules; no `ContinuationRuntime`-style bypass-align with UER anti-god-object rules.
 - **Ownership tests:** Mutation retry paths cannot be invoked from ERL without delegating to Reliability contract surfaces.
 - **State semantics:** UNKNOWN is distinct from FAILURE in classification tables and emitted events.
 
@@ -439,7 +439,7 @@ Future implementation is verified **without** substituting ad hoc manual runbook
 
 ### Proof and qualification discipline
 
-- No public “ERL proof route” until Phases 1–5 gates pass for the claimed scope—consistent with architecture **Current maturity**.
+- No public “ERL proof route” until Phases 1–5 gates pass for the claimed scope-consistent with architecture **Current maturity**.
 - Regressions in neighbor domains (UER pause identity, Reliability compensation) block ERL qualification closeout.
 
 ---
@@ -464,4 +464,4 @@ Future implementation is verified **without** substituting ad hoc manual runbook
 | [`RECOVERY_AND_COMPENSATION.md`](../../architecture/RECOVERY_AND_COMPENSATION.md) | Phase 4 |
 | [`RELIABILITY_FAILURE_AND_HITL.md`](../../architecture/RELIABILITY_FAILURE_AND_HITL.md) | Retry, HITL, compensation queue |
 | [`UNIFIED_EXECUTION_RUNTIME.md`](../../architecture/UNIFIED_EXECUTION_RUNTIME.md) | Pause/resume, identity |
-| Maintainer plan (Reliability): [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md) | Coordination only—do not duplicate retry roadmap |
+| Maintainer plan (Reliability): [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md) | Coordination only-do not duplicate retry roadmap |

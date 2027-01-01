@@ -972,7 +972,7 @@ Canonical artifact compatibility identity: `tenant_id`, `context_scope_id`, `art
 
 Metadata-only reusable artifact record: `artifact_id`, `lookup_key`, `artifact_content_hash`, `created_at`, `created_by_executor`, `validation` (`ArtifactValidationSummary`), `status`, `invalidation_reason`, `supersedes_artifact_id`, `receipt_ref`, `safe_metadata`. No raw payload. Persisted by Memory/Session catalog (**CTX-UCL-2**); created by Token Optimization only on `CREATE_ARTIFACT`.
 
-### 9.10a MP-5F-B3 — scoped lifecycle reference read (**CLOSED** — enterprise workspace-scoped read)
+### 9.10a MP-5F-B3 - scoped lifecycle reference read (**CLOSED** - enterprise workspace-scoped read)
 
 **Ownership:** UCL owns artifact lifecycle, revisions, validity and durability. **Canonical workspace ownership** lives on `UclArtifactOwnership` / `UclArtifactOwnershipScope` attached to `ReusableOptimizationArtifact` (not on `ArtifactLookupKey`). Workspace authorization must use persisted ownership, not `context_scope_id`.
 
@@ -984,7 +984,7 @@ Metadata-only reusable artifact record: `artifact_id`, `lookup_key`, `artifact_c
 
 **Anti-substitution:** ContextView ≠ UCL artifact. ContextView does not replace UCL lifecycle. MP-5 does not determine active revision.
 
-**Public surface:** `UclReferenceReadPort` / `UclReferenceReadScope` / `UclOptimizationArtifactCanonicalRef` in `intergrax/ucl/contracts/ucl_reference_read.py`. Default scoped catalog projection (no payload hydration): `DefaultUclReferenceReader` over `OptimizationArtifactScopedReferenceCatalog`. **MP-5F-B5:** `DefaultUclContextSource` bridges async read via injected `ContextViewAsyncReferenceReadRunner` at composition root (`context_view_source_wiring.py`) — adapters translate only.
+**Public surface:** `UclReferenceReadPort` / `UclReferenceReadScope` / `UclOptimizationArtifactCanonicalRef` in `intergrax/ucl/contracts/ucl_reference_read.py`. Default scoped catalog projection (no payload hydration): `DefaultUclReferenceReader` over `OptimizationArtifactScopedReferenceCatalog`. **MP-5F-B5:** `DefaultUclContextSource` bridges async read via injected `ContextViewAsyncReferenceReadRunner` at composition root (`context_view_source_wiring.py`) - adapters translate only.
 
 ### 9.11 `ModelCallExecutionScope`
 
@@ -1392,4 +1392,4 @@ Remediation tracked as **UCL-GOVERNED-REVIEW-INTEGRITY** (findings 01–02), **U
 
 ---
 
-**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) - horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.

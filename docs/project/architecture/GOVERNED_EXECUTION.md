@@ -25,7 +25,7 @@ Primary audience: Principal / Staff engineers, architects, CTOs, security and go
 
 > **Note (EQO-A remediation draft, as of 2026-11-16):** the sentence above records the GOV-FINAL-1 state and is kept as written. Since then the roadmap records two scoped closures that touch this plane. **GOV-X1** (Governance Authority Boundary Recertification) is closed at `27af801bec916165dab85019c07cf43d18e18551` (roadmap stage table row `GOV-X1`, ledger row `GOV-X1-FINAL`); the roadmap limits it to that scope: not full Governance+Execution E2E and not global FRZ closure. **GOV-X2** (Governance + Execution E2E certification) is closed with final code baseline `b233c61b123464726124dc02daaee21f55d3b856` and qualification evidence `e2d7a40b291c658677cc6d981183e20957c7cf0e` (roadmap stage table row `GOV-X2`, ledger row `GOV-X2`). The freeze checklist records FRZ-GOV-01..10 as PASS on that basis.
 >
-> Scope that stays open: (1) the freeze checklist (read at `origin/development` `7960ae7f6`) records FRZ-TYP-01..06 as OPEN and FRZ-TRC-01..12 and FRZ-TEN-01..12 as PASS; this note restates none of those rows as its own claim; (2) the GOVERNANCE-FINAL certification record cited at the end of this document concluded `NOT CERTIFIED — ENTERPRISE BLOCKERS REMAIN` at its audited SHA, and the roadmap carries no GOVERNANCE-FINAL row, so this document still makes no Governance-Plane-wide enterprise certification claim; (3) the per-mechanism "Enterprise CLOSED?" cells of table C below were not re-derived by this note. This note does not decide whether GOV-X1 and GOV-X2 supersede the GOVERNANCE-FINAL record; that is a roadmap-owner decision.
+> Scope that stays open: (1) the freeze checklist (read at `origin/development` `7960ae7f6`) records FRZ-TYP-01..06 as OPEN and FRZ-TRC-01..12 and FRZ-TEN-01..12 as PASS; this note restates none of those rows as its own claim; (2) the GOVERNANCE-FINAL certification record cited at the end of this document concluded `NOT CERTIFIED - ENTERPRISE BLOCKERS REMAIN` at its audited SHA, and the roadmap carries no GOVERNANCE-FINAL row, so this document still makes no Governance-Plane-wide enterprise certification claim; (3) the per-mechanism "Enterprise CLOSED?" cells of table C below were not re-derived by this note. This note does not decide whether GOV-X1 and GOV-X2 supersede the GOVERNANCE-FINAL record; that is a roadmap-owner decision.
 
 ---
 
@@ -41,7 +41,7 @@ Read this section before the historical G-stage narrative. **Target architecture
 
 ### A. Enterprise architecture target
 
-Unchanged platform intent: contract-first evaluation at named **Governance Evaluation Points**; **Governance** answers permission; **Execution Runtime** owns lifecycle; **Reliability** owns post-admission uncertainty; **Decision System** owns decision truth (integration via GR-6 material, not governance substitution). **CONTROL_PLANE_MUTATION** is a required taxonomy extension distinct from **MEANINGFUL_SIDE_EFFECT** (GR-10 execution-plane governance covers identity, MSE, execution policy, continuation/HITL — not control-plane mutation). **Historical (pre–GR-12-A2):** platform live coverage was **GAP** until domain executors shared one authority context. **Current:** shared CLA-04 control-plane governance spine is **implemented**; core canonical paths are **qualified**; G3B platform row remains **GAP** until residual paths and final GR-12 qualification close. Full target invariants: UEA-INV-021, ADR-GOVERNED-EXECUTION-001/002, Protocol v2.2 / control-plane sections below.
+Unchanged platform intent: contract-first evaluation at named **Governance Evaluation Points**; **Governance** answers permission; **Execution Runtime** owns lifecycle; **Reliability** owns post-admission uncertainty; **Decision System** owns decision truth (integration via GR-6 material, not governance substitution). **CONTROL_PLANE_MUTATION** is a required taxonomy extension distinct from **MEANINGFUL_SIDE_EFFECT** (GR-10 execution-plane governance covers identity, MSE, execution policy, continuation/HITL - not control-plane mutation). **Historical (pre–GR-12-A2):** platform live coverage was **GAP** until domain executors shared one authority context. **Current:** shared CLA-04 control-plane governance spine is **implemented**; core canonical paths are **qualified**; G3B platform row remains **GAP** until residual paths and final GR-12 qualification close. Full target invariants: UEA-INV-021, ADR-GOVERNED-EXECUTION-001/002, Protocol v2.2 / control-plane sections below.
 
 ### B. Implemented enterprise-certified mechanisms
 
@@ -49,7 +49,7 @@ Unchanged platform intent: contract-first evaluation at named **Governance Evalu
 
 > **Note (EQO-A remediation draft, as of 2026-11-16):** "None at Governance-Plane-wide scope" is the GOV-FINAL-1 statement. Scoped certifications recorded by the roadmap since then are GOV-X1 (authority boundary only) and GOV-X2 (Governance + Execution E2E; FRZ-GOV-01..10 and FRZ-EXE-01..07 primary closure); see the note under the GOV-FINAL-1 reconciliation line above. Neither is restated here as a Governance-Plane-wide enterprise certification.
 
-### C. Implemented — qualification open
+### C. Implemented - qualification open
 
 | Mechanism | Code / contract anchor | Qualification evidence (non-exhaustive) | Enterprise CLOSED? |
 | --------- | ------------------------ | --------------------------------------- | ------------------ |
@@ -63,32 +63,32 @@ Unchanged platform intent: contract-first evaluation at named **Governance Evalu
 
 ### D. Remaining platform gaps (explicit)
 
-- **Governance Evidence (GR-8):** public contract **frozen** — [ADR-GR-8-001](../technical/adr/entries/2026-09-17/ADR-GR-8-001.md); spine **CANDIDATE CLOSED — PUBLIC CONTRACT FROZEN** (independent final audit before CLOSED); **evaluation-point adoption** (AGENT_DECISION, INTERRUPT, PRE_MODEL, TOOL*, PRE_OUTPUT, POST_RUN, CONTROL_PLANE_MUTATION, fresh post-human re-evaluation) remains **open** under **GR-10 / GR-13**.
-- **Strategy coverage (GR-10):** **FINAL CLOSED within formally defined GR-10 scope** (typed matrix §9 + `tests/qualification/governance/strategy/`; SSOT `GR10_*_FORMAL_CLOSURE` in `catalog.py`; **GR-10-R7** residual matrix requalification retained as qualification artifact). **INFERENCE:** **CLOSED** — PRE_MODEL **QUALIFIED** on `InferenceExecutor` structured path (**GR-10-R2-C1/R1** — [ADR-GR-10-001](../technical/adr/entries/2026-09-18/ADR-GR-10-001.md)); root admission **NOT_APPLICABLE** (**GR-10-R4**); Inner Governance **NOT_APPLICABLE** (**GR-10-R5**); Governance Evidence **QUALIFIED** (**GR-10-R6 / R6-R1**); remaining INFERENCE blockers **NONE**. **ORCHESTRATION:** **FINAL CLOSED** — R8–R15 qualification slices; per-GEP GR-8 fact adoption **DEFERRED_TO_GR13** where typed ([ADR-GR-10-003](../technical/adr/entries/2026-09-21/ADR-GR-10-003-gr10-gr13-governance-evidence-certification-scope.md)). **AGENTIC:** **FINAL CLOSED** — P-UAEP canonical ([ADR-GR-10-004](../technical/adr/entries/2026-09-21/ADR-GR-10-004-agentic-execution-model-uaep-canonical.md)); `acp.session.v1` explicit opt-in only; Governance Evidence capability **PARTIAL** (mandatory spine qualified; per-GEP facts **GR-13**). **Next governance milestone:** **GR-12** control-plane mutation (not GR-10 scope).
-- **Control-plane mutation (GR-12):** **CLOSED** — independent exact-SHA audit accepted @ `03dde6c68a37ac0a8fe19cc5bcf683da8a3afc06` (semantic qualification baseline `b706c2c72a900575ec360b7f217c97a3656c71b9`). GOV_FINAL_4 scenario **CP** = **QUALIFIED** within GR-12 scope. Not an extension of `MeaningfulSideEffectRequest`.
+- **Governance Evidence (GR-8):** public contract **frozen** - [ADR-GR-8-001](../technical/adr/entries/2026-09-17/ADR-GR-8-001.md); spine **CANDIDATE CLOSED - PUBLIC CONTRACT FROZEN** (independent final audit before CLOSED); **evaluation-point adoption** (AGENT_DECISION, INTERRUPT, PRE_MODEL, TOOL*, PRE_OUTPUT, POST_RUN, CONTROL_PLANE_MUTATION, fresh post-human re-evaluation) remains **open** under **GR-10 / GR-13**.
+- **Strategy coverage (GR-10):** **FINAL CLOSED within formally defined GR-10 scope** (typed matrix §9 + `tests/qualification/governance/strategy/`; SSOT `GR10_*_FORMAL_CLOSURE` in `catalog.py`; **GR-10-R7** residual matrix requalification retained as qualification artifact). **INFERENCE:** **CLOSED** - PRE_MODEL **QUALIFIED** on `InferenceExecutor` structured path (**GR-10-R2-C1/R1** - [ADR-GR-10-001](../technical/adr/entries/2026-09-18/ADR-GR-10-001.md)); root admission **NOT_APPLICABLE** (**GR-10-R4**); Inner Governance **NOT_APPLICABLE** (**GR-10-R5**); Governance Evidence **QUALIFIED** (**GR-10-R6 / R6-R1**); remaining INFERENCE blockers **NONE**. **ORCHESTRATION:** **FINAL CLOSED** - R8–R15 qualification slices; per-GEP GR-8 fact adoption **DEFERRED_TO_GR13** where typed ([ADR-GR-10-003](../technical/adr/entries/2026-09-21/ADR-GR-10-003-gr10-gr13-governance-evidence-certification-scope.md)). **AGENTIC:** **FINAL CLOSED** - P-UAEP canonical ([ADR-GR-10-004](../technical/adr/entries/2026-09-21/ADR-GR-10-004-agentic-execution-model-uaep-canonical.md)); `acp.session.v1` explicit opt-in only; Governance Evidence capability **PARTIAL** (mandatory spine qualified; per-GEP facts **GR-13**). **Next governance milestone:** **GR-12** control-plane mutation (not GR-10 scope).
+- **Control-plane mutation (GR-12):** **CLOSED** - independent exact-SHA audit accepted @ `03dde6c68a37ac0a8fe19cc5bcf683da8a3afc06` (semantic qualification baseline `b706c2c72a900575ec360b7f217c97a3656c71b9`). GOV_FINAL_4 scenario **CP** = **QUALIFIED** within GR-12 scope. Not an extension of `MeaningfulSideEffectRequest`.
 - **Plugin enterprise certification (GR-11):** **READY FOR AUDIT** (GOV-X1 child). **GR-13** open.
   - Note (EQO-A remediation draft, as of 2026-11-16): the roadmap ledger lists a GR-11 audit row at `4e5878f538521ef2bc7e080599574e23d8821a5a` (`GOV-X1-GR11`) and a GR-13 audit row at `df0855e724430a3b4e58f757ec14ddcac4164d29` (`GOV-X1-GR13`), each described as a GOV-X1 parent contribution only. The READY FOR AUDIT / open wording above and in the GR-12 status block is the GOV-FINAL-1 state; the ledger rows are the roadmap's statements and are not restated here as verification by this document.
-- **Transitional Task/Nexus coupling** on some pause bridges — Execution owns lifecycle target; port integration incomplete on non-orchestration strategies.
-- **Human APPROVED ≠ Governance ALLOW** — fresh DENY still applies; resume requires scoped authorization (see HITL section).
+- **Transitional Task/Nexus coupling** on some pause bridges - Execution owns lifecycle target; port integration incomplete on non-orchestration strategies.
+- **Human APPROVED ≠ Governance ALLOW** - fresh DENY still applies; resume requires scoped authorization (see HITL section).
 
 ### GR-12 CURRENT STATUS (GR-12-DOC-R1)
 
 ```text
 GR-12 CURRENT STATUS
 
-A1 — CLOSED
-A2 — FINAL CLOSED
-A3 — FINAL CLOSED
-A4 classification — CLOSED
+A1 - CLOSED
+A2 - FINAL CLOSED
+A3 - FINAL CLOSED
+A4 classification - CLOSED
 
-Catalog — QUALIFIED
-Vector — QUALIFIED
-Memory — NOT_APPLICABLE at GR-12 CP layer (ADR GR-12-A4-R3); R3-R1 CLOSED with GR-12
+Catalog - QUALIFIED
+Vector - QUALIFIED
+Memory - NOT_APPLICABLE at GR-12 CP layer (ADR GR-12-A4-R3); R3-R1 CLOSED with GR-12
 
-GR-12 overall — CLOSED (independent audit @ 03dde6c68a37ac0a8fe19cc5bcf683da8a3afc06)
-Semantic baseline — b706c2c72a900575ec360b7f217c97a3656c71b9
-GR-11 — READY FOR AUDIT (Governance plugin extensibility)
-GOV_FINAL_4 CP — QUALIFIED within GR-12 scope (historical session row was GAP)
+GR-12 overall - CLOSED (independent audit @ 03dde6c68a37ac0a8fe19cc5bcf683da8a3afc06)
+Semantic baseline - b706c2c72a900575ec360b7f217c97a3656c71b9
+GR-11 - READY FOR AUDIT (Governance plugin extensibility)
+GOV_FINAL_4 CP - QUALIFIED within GR-12 scope (historical session row was GAP)
 ```
 
 **Canonical control-plane model (unchanged target):** shared **CONTROL_PLANE_MUTATION** authority context → canonical **CLA-04** authorization boundary → **domain owner** executes its own mutation. No universal mutation executor, no global `GovernanceEngine`, no second permission engine.
@@ -100,13 +100,13 @@ GOV_FINAL_4 CP — QUALIFIED within GR-12 scope (historical session row was GAP)
 | `CP-MEM-SPECIALIZED-MUTATION` | NOT_APPLICABLE (execution/background domain writes) | **NOT_APPLICABLE** (ADR GR-12-A4-R3) |
 | `CP-BOOT-PLUGIN-REGISTER` | NOT_APPLICABLE | **NOT_APPLICABLE** (startup/bootstrap registry population ≠ live governed hot reload) |
 
-**Catalog — QUALIFIED (GR-12-A4-R1-R1-R1):** `CatalogHotReloadService`, CLA-04 request construction, deterministic state digest, candidate catalog materialization, CAS primitive, no automatic reload during composition, external evaluator injection, fail-closed decisions, authoritative `CatalogRevision` SSOT, ABA protection, explicit per-invocation `RequestIdentity`, atomic live `register_integration` duplicate check under canonical catalog lock.
+**Catalog - QUALIFIED (GR-12-A4-R1-R1-R1):** `CatalogHotReloadService`, CLA-04 request construction, deterministic state digest, candidate catalog materialization, CAS primitive, no automatic reload during composition, external evaluator injection, fail-closed decisions, authoritative `CatalogRevision` SSOT, ABA protection, explicit per-invocation `RequestIdentity`, atomic live `register_integration` duplicate check under canonical catalog lock.
 
-**Approved catalog revision decisions (embedded; no new ADR in DOC-R1):** (1) `CatalogRevision` describes entire canonical Integration Catalog state; (2) state + generation + digest + lock share one internal owner in Integration Registry; (3) hot reload uses explicit `RequestIdentity` per invocation; (4) `CatalogHotReloadService` orchestrates only — mutation owner remains Integration Registry.
+**Approved catalog revision decisions (embedded; no new ADR in DOC-R1):** (1) `CatalogRevision` describes entire canonical Integration Catalog state; (2) state + generation + digest + lock share one internal owner in Integration Registry; (3) hot reload uses explicit `RequestIdentity` per invocation; (4) `CatalogHotReloadService` orchestrates only - mutation owner remains Integration Registry.
 
-**Memory boundary (GR-12-A4-R3):** production memory mutations are **execution/background** domain writes under `MemorySecurityGovernanceService` — **GR-12 NOT_APPLICABLE** for current surfaces; **no** CLA-04 on execution paths; revisit if live operator memory API is introduced. ADR: [ADR-GR-12-MEMORY-SPECIALIZED-GOVERNANCE-BOUNDARY](../maintainers/architecture/ADR/ADR-GR-12-MEMORY-SPECIALIZED-GOVERNANCE-BOUNDARY.md).
+**Memory boundary (GR-12-A4-R3):** production memory mutations are **execution/background** domain writes under `MemorySecurityGovernanceService` - **GR-12 NOT_APPLICABLE** for current surfaces; **no** CLA-04 on execution paths; revisit if live operator memory API is introduced. ADR: [ADR-GR-12-MEMORY-SPECIALIZED-GOVERNANCE-BOUNDARY](../maintainers/architecture/ADR/ADR-GR-12-MEMORY-SPECIALIZED-GOVERNANCE-BOUNDARY.md).
 
-**Vector — QUALIFIED (GR-12-A4-R2-R1):** live operator `VectorIndexAdminService` + CLA-04 `vector_index.prepare`, configuration revision digest, post-authorization stale re-read; `VectorIndexAdministration` port unchanged; bootstrap `prepare_index` callers outside live CP scope. ADR: [ADR-GR-12-VECTOR-ADMIN-CONTROL-PLANE-BOUNDARY](../maintainers/architecture/ADR/ADR-GR-12-VECTOR-ADMIN-CONTROL-PLANE-BOUNDARY.md).
+**Vector - QUALIFIED (GR-12-A4-R2-R1):** live operator `VectorIndexAdminService` + CLA-04 `vector_index.prepare`, configuration revision digest, post-authorization stale re-read; `VectorIndexAdministration` port unchanged; bootstrap `prepare_index` callers outside live CP scope. ADR: [ADR-GR-12-VECTOR-ADMIN-CONTROL-PLANE-BOUNDARY](../maintainers/architecture/ADR/ADR-GR-12-VECTOR-ADMIN-CONTROL-PLANE-BOUNDARY.md).
 
 **GR-10:** **FINAL CLOSED** within formally defined GR-10 scope (unchanged).
 
@@ -114,7 +114,7 @@ GOV_FINAL_4 CP — QUALIFIED within GR-12 scope (historical session row was GAP)
 
 ## Visual Architecture Layer (GOV-FINAL-3)
 
-**Purpose:** diffable, contract-first diagrams for the **current** Governance Plane — ownership, ports, fail-closed paths, strategy coverage honesty, and open gaps. **Not** a second SSOT; extends this file only. Decision depth: [`DECISION_APPROVAL_GOVERNANCE.md`](DECISION_APPROVAL_GOVERNANCE.md). Reliability depth: [`ENTERPRISE_RELIABILITY_LAYER.md`](ENTERPRISE_RELIABILITY_LAYER.md). Gap ledger: [`GOVERNANCE_ARCHITECTURE_REBASE_GAP_LEDGER.md`](../maintainers/qualification/GOVERNANCE_ARCHITECTURE_REBASE_GAP_LEDGER.md). HITL continuation: [ADR-GR-5-001](../technical/adr/entries/2026-09-15/ADR-GR-5-001.md).
+**Purpose:** diffable, contract-first diagrams for the **current** Governance Plane - ownership, ports, fail-closed paths, strategy coverage honesty, and open gaps. **Not** a second SSOT; extends this file only. Decision depth: [`DECISION_APPROVAL_GOVERNANCE.md`](DECISION_APPROVAL_GOVERNANCE.md). Reliability depth: [`ENTERPRISE_RELIABILITY_LAYER.md`](ENTERPRISE_RELIABILITY_LAYER.md). Gap ledger: [`GOVERNANCE_ARCHITECTURE_REBASE_GAP_LEDGER.md`](../maintainers/qualification/GOVERNANCE_ARCHITECTURE_REBASE_GAP_LEDGER.md). HITL continuation: [ADR-GR-5-001](../technical/adr/entries/2026-09-15/ADR-GR-5-001.md).
 
 **Mini-audit rule (per diagram):** every node maps to a contract, port, or documented gap; ownership arrows match code-truth tables in § Governance implementation truth; **TARGET** labels are never drawn as live **COVERED**.
 
@@ -125,10 +125,10 @@ GOV_FINAL_4 CP — QUALIFIED within GR-12 scope (historical session row was GAP)
 | **COVERED** | Fail-closed enforcement demonstrated on named production-class paths (not platform-wide enterprise claim). |
 | **PARTIAL** | Mechanism exists; strategy, host, or qualification scope incomplete. |
 | **GAP** | Required capability missing or taxonomy-only. |
-| **TARGET** | Documented future architecture — not current live enforcement. |
+| **TARGET** | Documented future architecture - not current live enforcement. |
 | **NOT_APPLICABLE** | Strategy or evaluation point legitimately out of scope for that row. |
 
-### 1. Governance Plane — visual entry map
+### 1. Governance Plane - visual entry map
 
 | # | Topic | Diagram below |
 | - | ----- | ------------- |
@@ -147,35 +147,35 @@ GOV_FINAL_4 CP — QUALIFIED within GR-12 scope (historical session row was GAP)
 
 ### 2. Governance ownership map (Diagram #1)
 
-**Question answered:** Who owns which *kind* of truth — without a single “god engine”?
+**Question answered:** Who owns which *kind* of truth - without a single “god engine”?
 
 ```mermaid
 flowchart TB
-  subgraph DS["Decision System — owns decision truth"]
+  subgraph DS["Decision System - owns decision truth"]
     DM[Decision material / approval evidence]
   end
-  subgraph GP["Governance Plane — owns permission"]
+  subgraph GP["Governance Plane - owns permission"]
     GOV[ALLOW / DENY / REQUIRE_HUMAN]
   end
-  subgraph HR["Human Review / HITL — owns human judgment evidence"]
+  subgraph HR["Human Review / HITL - owns human judgment evidence"]
     HJ[Human decision / approval record]
   end
-  subgraph EX["Execution Runtime — owns lifecycle"]
+  subgraph EX["Execution Runtime - owns lifecycle"]
     LC[pause / wait / resume / terminate]
-    subgraph NEX["Nexus — internal orchestration only"]
+    subgraph NEX["Nexus - internal orchestration only"]
       ORCH[step loop / harness composition]
     end
   end
-  subgraph RL["Reliability — owns post-admission uncertainty"]
+  subgraph RL["Reliability - owns post-admission uncertainty"]
     UNK[UNKNOWN / repeat / reconcile / recovery]
   end
-  subgraph EV["Evidence Plane — records facts"]
+  subgraph EV["Evidence Plane - records facts"]
     FACT[RuntimeEvent / correlated facts]
   end
-  subgraph DG["Diagnostics — interprets evidence"]
+  subgraph DG["Diagnostics - interprets evidence"]
     DIAG[reconstruction / analysis]
   end
-  subgraph DE["Domain executors — own authorized mutations"]
+  subgraph DE["Domain executors - own authorized mutations"]
     MUT[activation / AHI / plugins / domain state]
   end
   DS -->|material when required| GP
@@ -224,8 +224,8 @@ flowchart TD
   CW --> MSE[MeaningfulSideEffectAuthorizationBoundary]
   MSE --> OUT{Outcome}
   OUT -->|ALLOW| ONCE[Execute exactly once]
-  OUT -->|DENY| STOP[DENY — stop]
-  OUT -->|REQUIRE_HUMAN| CONT[Continuation path — §6]
+  OUT -->|DENY| STOP[DENY - stop]
+  OUT -->|REQUIRE_HUMAN| CONT[Continuation path - §6]
 ```
 
 Provider / domain dispatch occurs **only** after **ALLOW** (GR-3 / GR-6 composition).
@@ -264,11 +264,11 @@ flowchart TD
   RH[Governance REQUIRE_HUMAN] --> GCR[GovernedContinuationRequest]
   GCR --> ECP[ExecutionContinuationPort]
   ECP --> PAUSE[Canonical PAUSE / WAITING]
-  PAUSE --> HRR[Human Review — request / waiting for human]
+  PAUSE --> HRR[Human Review - request / waiting for human]
   HRR --> HRRES[Human result evidence]
   HRRES --> FRESH[Fresh Governance evaluation]
-  FRESH -->|ALLOW| RES[Execution resume — scoped continuation]
-  FRESH -->|DENY| BLOCK[Remain blocked — no execution]
+  FRESH -->|ALLOW| RES[Execution resume - scoped continuation]
+  FRESH -->|DENY| BLOCK[Remain blocked - no execution]
   HRRES -.->|Human APPROVED ≠ automatic Governance ALLOW| FRESH
   FRESH -.->|Human APPROVED + fresh Governance DENY = no resume| BLOCK
   ECP -.->|Execution owns pause / wait / resume lifecycle| PAUSE
@@ -294,7 +294,7 @@ flowchart LR
   RLC -.->|Reliability| Q2[WHAT HAPPENED / SAFE NEXT?]
 ```
 
-**UNKNOWN** is Reliability semantics — not a Governance evaluation failure. Depth: [`ENTERPRISE_RELIABILITY_LAYER.md`](ENTERPRISE_RELIABILITY_LAYER.md).
+**UNKNOWN** is Reliability semantics - not a Governance evaluation failure. Depth: [`ENTERPRISE_RELIABILITY_LAYER.md`](ENTERPRISE_RELIABILITY_LAYER.md).
 
 ### 8. Fail-closed negative paths (Diagram #7)
 
@@ -302,7 +302,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  subgraph FC["Fail-closed — Governance / authorization"]
+  subgraph FC["Fail-closed - Governance / authorization"]
     E1[Missing active Execution] --> D1[DENY]
     E2[Missing required Decision provenance] --> D2[DENY]
     E3[Policy evaluation failure] --> D3[DENY]
@@ -341,9 +341,9 @@ flowchart LR
 | Continuation (GR-5 port) | NOT_APPLICABLE | QUALIFIED | PARTIAL |
 | Reliability boundary (GR-7) | NOT_APPLICABLE | QUALIFIED | PARTIAL |
 | Governance Evidence (GR-8) | QUALIFIED | PARTIAL | PARTIAL |
-| Control-plane mutation | NOT_APPLICABLE (execution spine) | NOT_APPLICABLE | NOT_APPLICABLE — **GR-12 IN PROGRESS** (G3B platform row **GAP**) |
+| Control-plane mutation | NOT_APPLICABLE (execution spine) | NOT_APPLICABLE | NOT_APPLICABLE - **GR-12 IN PROGRESS** (G3B platform row **GAP**) |
 
-GR-10 qualification suite (`tests/qualification/governance/strategy/`) encodes this matrix; status **PARTIAL** — independent audit required before CLOSED.
+GR-10 qualification suite (`tests/qualification/governance/strategy/`) encodes this matrix; status **PARTIAL** - independent audit required before CLOSED.
 
 ### 10. Evidence / Diagnostics (Diagram #9)
 
@@ -360,13 +360,13 @@ flowchart TD
   DIAG -.->|Diagnostics ≠ authority| X[No ALLOW/DENY substitution]
 ```
 
-**Governance Evidence spine (GR-8):** typed ``GovernanceDecisionEvidenceFact`` projected through ``GovernanceEvidencePersistencePort`` (default: ``RuntimeEvent`` + ``EvidencePersistencePort`` when five-ID correlation is present). **CANDIDATE CLOSED — awaiting independent GitHub audit.** Evidence does not return or alter ``PolicyDecision``; persistence failure does not flip DENY/REQUIRE_HUMAN into ALLOW.
+**Governance Evidence spine (GR-8):** typed ``GovernanceDecisionEvidenceFact`` projected through ``GovernanceEvidencePersistencePort`` (default: ``RuntimeEvent`` + ``EvidencePersistencePort`` when five-ID correlation is present). **CANDIDATE CLOSED - awaiting independent GitHub audit.** Evidence does not return or alter ``PolicyDecision``; persistence failure does not flip DENY/REQUIRE_HUMAN into ALLOW.
 
 **INFERENCE PRE_MODEL (GR-10-R6 / R6-R1):** legal governed structured inference is composed via ``build_governed_inference_executor`` with a **required** replaceable ``GovernanceEvidencePersistencePort`` (``InferenceExecutor`` itself stays evidence-neutral). ``GovernanceDecisionEvidenceFact.decision`` records the **source** ``PolicyDecision`` from ``PolicyEngine.evaluate_pre_llm``; effective fail-closed runtime may synthesize DENY for unsupported PRE_MODEL actions (REQUIRE_HUMAN, ESCALATE, MODIFY) without rewriting the fact. ESCALATE/MODIFY emit **no** GR-8 fact (frozen fact builder accepts ALLOW/DENY/REQUIRE_HUMAN only).
 
-**Scope honesty:** GR-8 closure applies to **evidence infrastructure** (immutable fact contract, pluginable persistence port, default durable adapter, root admission + meaningful-side-effect emission). **Evaluation-point adoption coverage** across all GEP rows in §G3B is **not** GR-8 — residual wiring and strategy qualification are owned by **GR-10** and **GR-13**.
+**Scope honesty:** GR-8 closure applies to **evidence infrastructure** (immutable fact contract, pluginable persistence port, default durable adapter, root admission + meaningful-side-effect emission). **Evaluation-point adoption coverage** across all GEP rows in §G3B is **not** GR-8 - residual wiring and strategy qualification are owned by **GR-10** and **GR-13**.
 
-**GR-10 vs GR-13 certification (ADR-GR-10-003):** GR-10 strategy qualification may mark the **Governance Evidence** capability **QUALIFIED** when mandatory orchestration paths in `GR10_ORCHESTRATION_GOVERNANCE_EVIDENCE_INVENTORY` are **QUALIFIED** (root admission, MSE, inner-guard DENY spine, decision-bound / post-HITL correlation). Per-GEP GR-8 fact adoption for applicable policy GEPs (e.g. PRE_MODEL, TOOL_PLAN_OR_ACCESS, TOOL_INVOCATION_POLICY, PRE_OUTPUT, POST_RUN) is typed **`DEFERRED_TO_GR13`** — not `NOT_APPLICABLE`. GR-13 owns the full per-GEP proof matrix. SSOT: `GR10_ORCHESTRATION_GEP_SEMANTICS` + `GR13_ORCHESTRATION_GOVERNANCE_EVIDENCE_DEFERRED` in `tests/qualification/governance/strategy/catalog.py`.
+**GR-10 vs GR-13 certification (ADR-GR-10-003):** GR-10 strategy qualification may mark the **Governance Evidence** capability **QUALIFIED** when mandatory orchestration paths in `GR10_ORCHESTRATION_GOVERNANCE_EVIDENCE_INVENTORY` are **QUALIFIED** (root admission, MSE, inner-guard DENY spine, decision-bound / post-HITL correlation). Per-GEP GR-8 fact adoption for applicable policy GEPs (e.g. PRE_MODEL, TOOL_PLAN_OR_ACCESS, TOOL_INVOCATION_POLICY, PRE_OUTPUT, POST_RUN) is typed **`DEFERRED_TO_GR13`** - not `NOT_APPLICABLE`. GR-13 owns the full per-GEP proof matrix. SSOT: `GR10_ORCHESTRATION_GEP_SEMANTICS` + `GR13_ORCHESTRATION_GOVERNANCE_EVIDENCE_DEFERRED` in `tests/qualification/governance/strategy/catalog.py`.
 
 ```text
 Governance evaluation → PolicyDecision (authority)
@@ -376,23 +376,23 @@ Governance evaluation → PolicyDecision (authority)
   → reconstruction / diagnostics (non-authoritative)
 ```
 
-### 11. Control-plane mutation — TARGET only (Diagram #10)
+### 11. Control-plane mutation - TARGET only (Diagram #10)
 
 **Question answered:** What is the *target* model for platform mutations (not live unified enforcement)?
 
 ```mermaid
 flowchart TD
-  SGC[TARGET: shared governance context] --> DA[Domain executor — agent activation / rollback]
-  SGC --> AHI[Domain executor — AHI mutation]
-  SGC --> CAP[Domain executor — capacity mutation]
-  SGC --> PLG[Domain executor — plugin activation]
-  SGC --> LTC[Domain executor — live task control]
+  SGC[TARGET: shared governance context] --> DA[Domain executor - agent activation / rollback]
+  SGC --> AHI[Domain executor - AHI mutation]
+  SGC --> CAP[Domain executor - capacity mutation]
+  SGC --> PLG[Domain executor - plugin activation]
+  SGC --> LTC[Domain executor - live task control]
   SGC -.->|no central universal mutation executor| NOGOD[Not a platform god-engine]
 ```
 
-**G3B platform row:** **CONTROL_PLANE_MUTATION** remains **GAP** until final GR-12 closure (architecture honesty gate). **GR-12 program:** **IN PROGRESS** — shared CLA-04 spine wired; core paths qualified; catalog **QUALIFIED**; not platform-wide **COVERED**; enterprise qualification not claimed.
+**G3B platform row:** **CONTROL_PLANE_MUTATION** remains **GAP** until final GR-12 closure (architecture honesty gate). **GR-12 program:** **IN PROGRESS** - shared CLA-04 spine wired; core paths qualified; catalog **QUALIFIED**; not platform-wide **COVERED**; enterprise qualification not claimed.
 
-### 12. Pluginability — contract → composition → implementation (Diagram #11)
+### 12. Pluginability - contract → composition → implementation (Diagram #11)
 
 **Question answered:** How may hosts replace governance *mechanisms* without moving semantic ownership?
 
@@ -414,34 +414,34 @@ flowchart LR
 | `RuntimePolicyEngine` / catalog evaluators | Governance | Policy evaluation at GEPs |
 | `MeaningfulSideEffectAuthorizationBoundary` | Governance | MSE ALLOW/DENY/REQUIRE_HUMAN |
 
-Concrete providers are **not** platform authority — only ports and composed boundaries are.
+Concrete providers are **not** platform authority - only ports and composed boundaries are.
 
 ### Architecture boundary table (visual companion)
 
 | Boundary | Owner | Contract | Replaceable? | Concrete implementation allowed in core? |
 | -------- | ----- | -------- | -----------: | ---------------------------------------: |
-| Root Execution admission | Governance plane | `RuntimeExecutionPolicyAdmissionPort` | Yes (host wiring) | Yes — gated launcher / MODEL C1 adapters |
-| Inner operation guard | Governance + Execution | `CanonicalInnerExecutionGuardPort` | Yes | Yes — composition modules |
-| Meaningful side effect authorization | Governance | `MeaningfulSideEffectAuthorizationBoundary` | Policy/gate injection | Yes — default boundary in policy runtime |
+| Root Execution admission | Governance plane | `RuntimeExecutionPolicyAdmissionPort` | Yes (host wiring) | Yes - gated launcher / MODEL C1 adapters |
+| Inner operation guard | Governance + Execution | `CanonicalInnerExecutionGuardPort` | Yes | Yes - composition modules |
+| Meaningful side effect authorization | Governance | `MeaningfulSideEffectAuthorizationBoundary` | Policy/gate injection | Yes - default boundary in policy runtime |
 | Decision material at MSE | Decision + Governance | `DecisionRequirementPolicy`, `DecisionGovernanceMaterialRef` | Host policies | Coordinator in Execution Engine |
-| HITL continuation | Execution Runtime | `ExecutionContinuationPort`, `GovernedContinuationRequest` | Yes | Yes — UER integration |
-| Live policy evaluation | Governance | `RuntimePolicyEngine`, `DeclarativePolicyEnforcer` | Handlers/plugins via catalog | Yes — core evaluators |
-| Post-admission provider outcomes | Reliability | `ProviderInvocation`, `ProviderInvocationStore` | Store backend | Yes — ERL contracts |
-| Control-plane mutations (GR-12) | Domain executors + CLA-04 boundary | `ControlPlaneMutationAuthorizationBoundary` — **IN PROGRESS** (G3B **GAP**) | Per domain | Domain-owned executors only |
-| Governance evidence emission | Governance → Evidence | `GovernanceEvidencePersistencePort`, `GovernanceDecisionEvidenceFact` | `RuntimeEventGovernanceEvidencePersistence` | **CANDIDATE CLOSED (GR-8)** — independent audit pending |
+| HITL continuation | Execution Runtime | `ExecutionContinuationPort`, `GovernedContinuationRequest` | Yes | Yes - UER integration |
+| Live policy evaluation | Governance | `RuntimePolicyEngine`, `DeclarativePolicyEnforcer` | Handlers/plugins via catalog | Yes - core evaluators |
+| Post-admission provider outcomes | Reliability | `ProviderInvocation`, `ProviderInvocationStore` | Store backend | Yes - ERL contracts |
+| Control-plane mutations (GR-12) | Domain executors + CLA-04 boundary | `ControlPlaneMutationAuthorizationBoundary` - **IN PROGRESS** (G3B **GAP**) | Per domain | Domain-owned executors only |
+| Governance evidence emission | Governance → Evidence | `GovernanceEvidencePersistencePort`, `GovernanceDecisionEvidenceFact` | `RuntimeEventGovernanceEvidencePersistence` | **CANDIDATE CLOSED (GR-8)** - independent audit pending |
 
 ### 13. Current gaps shown in this visual layer
 
 | Gap | Visual status |
 | --- | ------------- |
-| GR-8 Governance Evidence integration | CANDIDATE CLOSED in §10 — awaiting independent audit |
+| GR-8 Governance Evidence integration | CANDIDATE CLOSED in §10 - awaiting independent audit |
 | GR-10 Strategy coverage qualification | **FINAL CLOSED** within formally defined GR-10 scope |
-| GR-11 Plugin enterprise certification | Pluginability §12 — qual open (after GR-12) |
-| GR-12 Control-plane mutation | §11 + § GR-12 CURRENT STATUS — **IN PROGRESS** (G3B **GAP** until final qualification) |
-| GR-13 Full proof matrix | Not claimed — see maintainer plan |
+| GR-11 Plugin enterprise certification | Pluginability §12 - qual open (after GR-12) |
+| GR-12 Control-plane mutation | §11 + § GR-12 CURRENT STATUS - **IN PROGRESS** (G3B **GAP** until final qualification) |
+| GR-13 Full proof matrix | Not claimed - see maintainer plan |
 | GR-14 LKW integration | Planned |
 | GR-15 Governance UX / app contract | Planned |
-| GR-16 Enterprise qualification & claims | Planned — no full-plane enterprise claim |
+| GR-16 Enterprise qualification & claims | Planned - no full-plane enterprise claim |
 | Transitional HITL / Task–Nexus bridge coupling | §6 limitation note |
 
 ---
@@ -638,7 +638,7 @@ Conceptual boundary classes in the governance plane model. These are **inner eva
 | **Meaningful external side effect** | Authorization for effects that leave the bounded runtime |
 | **Output** | Pre-output policy bridges where wired |
 | **Replay / post-run governance** | Post-run evaluation, metrics, and guard mechanisms |
-| **Control-plane mutation** | Authorization/evidence for state-changing control-plane operations (activation, rollback, capacity, live task control, plugin/config admission) — CLA-04 spine **implemented** on core paths; **GR-12 IN PROGRESS**; G3B platform row **GAP** until final qualification |
+| **Control-plane mutation** | Authorization/evidence for state-changing control-plane operations (activation, rollback, capacity, live task control, plugin/config admission) - CLA-04 spine **implemented** on core paths; **GR-12 IN PROGRESS**; G3B platform row **GAP** until final qualification |
 
 These classes describe **where policy may apply** in the platform model. **Current implementation coverage varies by boundary.** Do not infer a uniform evaluation-point API or complete platform-wide coverage from this list.
 
@@ -682,16 +682,16 @@ Not closed by this core: `RuntimePolicyBundle.domain_fragments` hardening, `Mean
 
 ### G3B - Governance Evaluation Point execution coverage (GOV-FINAL-1)
 
-Status vocabulary: **COVERED** (wired enforcement on demonstrated production-class paths), **PARTIAL**, **GAP**, **NOT_APPLICABLE**. **COVERED** requires a fail-closed enforcement path — not merely an interface. **ENTERPRISE** is not used here; see § Governance implementation truth.
+Status vocabulary: **COVERED** (wired enforcement on demonstrated production-class paths), **PARTIAL**, **GAP**, **NOT_APPLICABLE**. **COVERED** requires a fail-closed enforcement path - not merely an interface. **ENTERPRISE** is not used here; see § Governance implementation truth.
 
 | Evaluation point | Status | Canonical owner | Canonical contract / port | Enforcement boundary | Strategy coverage | Enterprise qualification | Remaining limitation |
 | ---------------- | ------ | --------------- | ------------------------- | -------------------- | ----------------- | ------------------------ | -------------------- |
 | **ROOT_EXECUTION_ADMISSION** | **PARTIAL** | Governance plane | `RuntimeExecutionPolicyAdmissionPort` | Root launcher + MODEL C1 AST gates before root Execution | ORCHESTRATION/AGENTIC/INFERENCE entry paths gated in qualification suite; legacy harness entries explicitly classified | GR-2-R3 tests; independent audit pending | Not every historical launcher path enterprise-qualified |
-| **AGENT_DECISION** | **COVERED** | Governance | `RuntimePolicyEngine.evaluate_decision` | `UAEPExecutor` / interrupt handler — `GovernanceResolution.should_block_execution` | **AGENTIC** primary; INFERENCE N/A | UAEP regression gates | Custom hosts outside UAEP unqualified |
+| **AGENT_DECISION** | **COVERED** | Governance | `RuntimePolicyEngine.evaluate_decision` | `UAEPExecutor` / interrupt handler - `GovernanceResolution.should_block_execution` | **AGENTIC** primary; INFERENCE N/A | UAEP regression gates | Custom hosts outside UAEP unqualified |
 | **INTERRUPT** | **COVERED** | Governance | `RuntimePolicyEngine.evaluate_interrupt` | `ExecutionInterruptHandler` on UAEP **AGENTIC** paths | **AGENTIC** primary; **ORCHESTRATION** topology uses cancellation lifecycle (not INTERRUPT GEP) | Interrupt + HITL bridge tests | Inference-only runs typically N/A; GR-10-R15 ORCHESTRATION N/A |
-| **PRE_MODEL** | **PARTIAL** → **QUALIFIED (INFERENCE identity)** | Governance | `PolicyEngine.evaluate_pre_llm` (`principal_id` required — [ADR-GR-10-001](../technical/adr/entries/2026-09-18/ADR-GR-10-001.md); **GR-10-R2-C1** contract revision) | `PlanningRunner`, `PolicyEnforcingLLMRouter`, `enforce_pre_model_before_structured_inference` | **ORCHESTRATION**, **AGENTIC** (ACP); **INFERENCE** | Planning/agent/inference LLM gates; **GR-10-R2-R1** removes lineage/Evidence/Task principal fallbacks; live triple from `ActiveExecutionGovernanceIdentity` | Architecture identity source: `principal_id` + optional roster `agent_id` per ADR; projection consistency checks only; Evidence/Diagnostics do not supply principal; direct adapter bypass = host gap |
+| **PRE_MODEL** | **PARTIAL** → **QUALIFIED (INFERENCE identity)** | Governance | `PolicyEngine.evaluate_pre_llm` (`principal_id` required - [ADR-GR-10-001](../technical/adr/entries/2026-09-18/ADR-GR-10-001.md); **GR-10-R2-C1** contract revision) | `PlanningRunner`, `PolicyEnforcingLLMRouter`, `enforce_pre_model_before_structured_inference` | **ORCHESTRATION**, **AGENTIC** (ACP); **INFERENCE** | Planning/agent/inference LLM gates; **GR-10-R2-R1** removes lineage/Evidence/Task principal fallbacks; live triple from `ActiveExecutionGovernanceIdentity` | Architecture identity source: `principal_id` + optional roster `agent_id` per ADR; projection consistency checks only; Evidence/Diagnostics do not supply principal; direct adapter bypass = host gap |
 | **TOOL_PLAN_OR_ACCESS** | **COVERED** | Governance | `ToolAccessPolicy` / bundle scope | `tool_runtime.execute_plan` | **ORCHESTRATION** | Tool runtime authority closure tests | Planners outside `tool_runtime` unqualified |
-| **TOOL_INVOCATION_AUTHORIZATION** | **COVERED** | Governance + tool runtime | `RuntimeToolInvoker` authorization gate | Pre-handler in `RuntimeToolInvoker` | **ORCHESTRATION**, **AGENTIC** | `test_tool_runtime_authority_closure` | — |
+| **TOOL_INVOCATION_AUTHORIZATION** | **COVERED** | Governance + tool runtime | `RuntimeToolInvoker` authorization gate | Pre-handler in `RuntimeToolInvoker` | **ORCHESTRATION**, **AGENTIC** | `test_tool_runtime_authority_closure` | - |
 | **TOOL_INVOCATION_POLICY** | **COVERED** | Governance | `DeclarativePolicyEnforcer` | `RuntimeToolInvoker` before handler | **ORCHESTRATION**, **AGENTIC** | Declarative policy regression | REQUIRE_HITL tool path host-qualified |
 | **MEANINGFUL_SIDE_EFFECT** | **PARTIAL** | Governance | `MeaningfulSideEffectAuthorizationBoundary`, `DecisionRequirementPolicy` (GR-6) | `authorize` / `authorize_and_execute`; provider dispatch only after authorization | External Work + collaborative-work production compositions; not all strategies | GR-1 identity **CLOSED**; GR-6 host suites; GR-3 inner guard | Not every effect path injected; inner-op (A) caller discipline still open on some adapters |
 | **PRE_OUTPUT** | **COVERED** | Governance | `PolicyEngine.evaluate_pre_output` | Harness terminal / Nexus finish paths | **ORCHESTRATION**, **AGENTIC** harness | Kernel/Nexus post-check tests | Non-terminal steps by design |
@@ -702,11 +702,11 @@ Status vocabulary: **COVERED** (wired enforcement on demonstrated production-cla
 
 | Governance capability | INFERENCE | AGENTIC | ORCHESTRATION |
 | --------------------- | --------- | ------- | ------------- |
-| Root admission (GR-2) | NOT_APPLICABLE (GR-10-R4 — no independent production root; internal `StrategyExecutionRouter` delegate only) | QUALIFIED (`HostTaskExecution` + launcher) | QUALIFIED (same host path) |
-| Inner guard / MSE spine (GR-3) | NOT_APPLICABLE (GR-10-R5 — no MSE/tool inner spine; PRE_MODEL is Policy evaluation row) | PARTIAL | PARTIAL (primary proofs) |
+| Root admission (GR-2) | NOT_APPLICABLE (GR-10-R4 - no independent production root; internal `StrategyExecutionRouter` delegate only) | QUALIFIED (`HostTaskExecution` + launcher) | QUALIFIED (same host path) |
+| Inner guard / MSE spine (GR-3) | NOT_APPLICABLE (GR-10-R5 - no MSE/tool inner spine; PRE_MODEL is Policy evaluation row) | PARTIAL | PARTIAL (primary proofs) |
 | Tool invoke policy | NOT_APPLICABLE | COVERED | COVERED |
 | Decision-required MSE (GR-6) | NOT_APPLICABLE | QUALIFIED (MP-4R7 / governed contractor) | PARTIAL (External Work host) |
-| HITL continuation port (GR-5) | NOT_APPLICABLE (no strategy-path REQUIRE_HUMAN) | QUALIFIED (MP-4R7) | QUALIFIED (GR-10-R11 — MSE HITL gate + governed continuation) |
+| HITL continuation port (GR-5) | NOT_APPLICABLE (no strategy-path REQUIRE_HUMAN) | QUALIFIED (MP-4R7) | QUALIFIED (GR-10-R11 - MSE HITL gate + governed continuation) |
 | Provider reliability boundary (GR-7) | NOT_APPLICABLE (not a GR-7 external effect) | QUALIFIED (governed contractor GR-7) | PARTIAL (External Work) |
 
 ### Decision → Governance (GR-6 result model)
@@ -715,15 +715,15 @@ Governance **authorizes** consequential effects; Decision System supplies **mate
 
 - **`DecisionRequirementPolicy`** classifies whether Decision provenance is required per action/kind.
 - **`DecisionGovernanceMaterialRef`** binds decision subject, canonical action identity, and resource scope (GR-6-ARCH / GR-6-RS1).
-- **`authorize_and_execute_decision_bound_side_effect`** (Execution Engine) sequences decision material with **`authorize_and_execute`** — Governance evaluation remains in the boundary; provider invocation runs only after authorization (fail-closed).
+- **`authorize_and_execute_decision_bound_side_effect`** (Execution Engine) sequences decision material with **`authorize_and_execute`** - Governance evaluation remains in the boundary; provider invocation runs only after authorization (fail-closed).
 - Production composition: governed contractor host wires policy + collaborative governance (`GR-6-WIRE`, `GR-6-CW1`, `GR-6-R2`); dynamic clock (GR-6-T1).
 - **GR-10-R10-R2 (orchestration MSE):** each strict production Tier-3 host owns `DecisionRequirementPolicy` semantics in `host/orchestration_decision_requirement_policy.py` (or equivalent) and injects it into `build_harness_host_runtime(..., orchestration_decision_requirement_policy=...)`. Generic harness runtime does not invent domain rules; missing policy with `execution_mode=strict` fails closed at production MSE composition (GR-10-R10-R1). Product scaffolds emit the same seam.
 
-Full Decision / Approval integration SSOT: [`DECISION_APPROVAL_GOVERNANCE.md`](DECISION_APPROVAL_GOVERNANCE.md). Task history: gap ledger — not duplicated here.
+Full Decision / Approval integration SSOT: [`DECISION_APPROVAL_GOVERNANCE.md`](DECISION_APPROVAL_GOVERNANCE.md). Task history: gap ledger - not duplicated here.
 
 ### External effect / Reliability boundary (GR-7 result model)
 
-**Reliability ≠ Governance authority.** Governance decides whether an effect may execute; **Enterprise Reliability Layer** manages durable intent/outcome (`ProviderInvocation`), **SUCCESS / FAILED / UNKNOWN**, repeat eligibility, reconciliation probes, controlled recovery, HITL escalation for ambiguity, and **reliability evidence** projections (GR-7-A8) — without substituting ALLOW/DENY.
+**Reliability ≠ Governance authority.** Governance decides whether an effect may execute; **Enterprise Reliability Layer** manages durable intent/outcome (`ProviderInvocation`), **SUCCESS / FAILED / UNKNOWN**, repeat eligibility, reconciliation probes, controlled recovery, HITL escalation for ambiguity, and **reliability evidence** projections (GR-7-A8) - without substituting ALLOW/DENY.
 
 Logical effect identity is distinct from physical provider invocation; recovery/repeat ports are governed and fail-closed. Depth: [`ENTERPRISE_RELIABILITY_LAYER.md`](ENTERPRISE_RELIABILITY_LAYER.md). **GR-7 reliability evidence ≠ platform-wide Governance Evidence (GR-8).**
 
@@ -735,10 +735,10 @@ Intergrax has **one canonical HITL system**. **Governance owns permission semant
 
 **Non-negotiable semantics (GR-5 / MP-4 aligned):**
 
-- **Human APPROVED ≠ automatic Governance ALLOW** — post-human governance re-evaluation can still DENY.
+- **Human APPROVED ≠ automatic Governance ALLOW** - post-human governance re-evaluation can still DENY.
 - Human approval cannot bypass a fresh **DENY**.
 - **Resume requires valid scoped authorization** (grant / continuation contract), not merely stored approval evidence.
-- Some production bridges remain **transitional** for **Continuation** (Task-shaped pause materialization) — GR-10-R12; **ORCHESTRATION HITL** permission boundary is **QUALIFIED** (GR-10-R11).
+- Some production bridges remain **transitional** for **Continuation** (Task-shaped pause materialization) - GR-10-R12; **ORCHESTRATION HITL** permission boundary is **QUALIFIED** (GR-10-R11).
 
 `REQUIRE_HUMAN` connects conceptually to:
 
@@ -893,7 +893,7 @@ Owner boundaries stay with each module and domain pair. This table is an orienta
 
 ## Protocol v2.2 policy/governance target invariants (2026-08-18)
 
-Accepted [`POLICY_GOVERNANCE`](../../audit_results/2026-08-18/POLICY_GOVERNANCE.md) findings **01–05** (layer audited 2026-08-19). **Target state** unchanged. **GR-0 / H9.2C (2026-09):** PG-FIX-A–D **mechanisms are implemented** on current `development` with targeted verification tests; **enterprise CLOSED** and platform-wide qualification are **not** claimed — see [`GOVERNANCE_ARCHITECTURE_REBASE_GAP_LEDGER.md`](../maintainers/qualification/GOVERNANCE_ARCHITECTURE_REBASE_GAP_LEDGER.md) and maintainer plan PG-FIX status table. Audit persistence alone did not implement remediation.
+Accepted [`POLICY_GOVERNANCE`](../../audit_results/2026-08-18/POLICY_GOVERNANCE.md) findings **01–05** (layer audited 2026-08-19). **Target state** unchanged. **GR-0 / H9.2C (2026-09):** PG-FIX-A–D **mechanisms are implemented** on current `development` with targeted verification tests; **enterprise CLOSED** and platform-wide qualification are **not** claimed - see [`GOVERNANCE_ARCHITECTURE_REBASE_GAP_LEDGER.md`](../maintainers/qualification/GOVERNANCE_ARCHITECTURE_REBASE_GAP_LEDGER.md) and maintainer plan PG-FIX status table. Audit persistence alone did not implement remediation.
 
 1. **One canonical meaningful-side-effect authorization spine** - product adapters may adapt domain requests but must not own an independent policy semantics path (**PG-FIX-A**).
 2. **Composable effective authorization** - principal/effective authority, tenant/workspace, resource, external target, effect kind, operation/action, and exact side-effect scope id/digest (**PG-FIX-A**).
@@ -907,7 +907,7 @@ Remediation blocks: **PG-FIX-A**, **PG-FIX-B**, **PG-FIX-C**, **PG-FIX-D** in [`
 
 ## Protocol v2 control-plane mutation target invariants (2026-08-18)
 
-Accepted Protocol v2 audit layer [`CROSS_LAYER_ARCHITECTURE`](../../audit_results/2026-08-18/CROSS_LAYER_ARCHITECTURE.md) (**FAIL**, CLA-04). **Target state** - remediation **ACCEPTED / PLANNED**. **Historical:** audit persistence task AUDIT-20260818-CROSS-LAYER-ARCHITECTURE-PERSIST did not implement CLA-04. **Current (GR-12-FINAL):** shared CLA-04 control-plane boundary and mandatory composition are **implemented** on named paths; closed-world catalog is **QUALIFIED**; **GR-12 overall READY FOR AUDIT** — independent exact-SHA acceptance required before **CLOSED**; GOV_FINAL_4 **CP** row remains **GAP**.
+Accepted Protocol v2 audit layer [`CROSS_LAYER_ARCHITECTURE`](../../audit_results/2026-08-18/CROSS_LAYER_ARCHITECTURE.md) (**FAIL**, CLA-04). **Target state** - remediation **ACCEPTED / PLANNED**. **Historical:** audit persistence task AUDIT-20260818-CROSS-LAYER-ARCHITECTURE-PERSIST did not implement CLA-04. **Current (GR-12-FINAL):** shared CLA-04 control-plane boundary and mandatory composition are **implemented** on named paths; closed-world catalog is **QUALIFIED**; **GR-12 overall READY FOR AUDIT** - independent exact-SHA acceptance required before **CLOSED**; GOV_FINAL_4 **CP** row remains **GAP**.
 
 1. **CONTROL_PLANE_MUTATION evaluation class** - extend Governance Evaluation Point taxonomy with state-changing control-plane mutations distinct from in-run tool/side-effect and post-run governance paths.
 2. **Minimum shared authority context** - principal; tenant/scope; resource identity; current revision/state; requested target revision/state; risk; approval evidence; mutation/idempotency identity.
@@ -922,7 +922,7 @@ Remediation: **CLA-CONTROL-PLANE-GOVERNANCE-INTEGRITY** in [`plan/GOVERNED_EXECU
 
 | Capability | Relationship |
 | ---------- | ------------- |
-| **Decision System** | Decides **what the system concluded** (`ACCEPTED` / `REJECTED` / `UNRESOLVED`) — **canonical decision authority**; **separate from** execution authorization; see [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md) · historical Critic snapshot: [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) |
+| **Decision System** | Decides **what the system concluded** (`ACCEPTED` / `REJECTED` / `UNRESOLVED`) - **canonical decision authority**; **separate from** execution authorization; see [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md) · historical Critic snapshot: [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) |
 | **Governed Execution** | Controls **what execution may proceed** under configured policy |
 | **Observability & Auditability** | Records and reconstructs **what happened** - complementary, not interchangeable |
 | **Token Optimization** | Optimizes selected context / prompt paths **under policy** |
@@ -990,6 +990,6 @@ Semantic gates (no snapshot / line-number coupling) in `tests/unit/runtime/archi
 
 **GOV-FINAL-4 (E2E qualification matrix):** enterprise proof catalog and scenario/failure matrices live in [`maintainers/qualification/GOVERNANCE_FINAL_E2E_QUALIFICATION.md`](../maintainers/qualification/GOVERNANCE_FINAL_E2E_QUALIFICATION.md); executable evidence under `tests/qualification/governance/` with doc gates in `test_gov_final_4_documentation_regression_gates.py`. **Full Governance Plane enterprise certification is not claimed.**
 
-**GOVERNANCE-FINAL (enterprise certification decision):** final certification record — [`maintainers/qualification/GOVERNANCE_FINAL_ENTERPRISE_CERTIFICATION.md`](../maintainers/qualification/GOVERNANCE_FINAL_ENTERPRISE_CERTIFICATION.md) (audited SHA, test re-run, **NOT CERTIFIED — ENTERPRISE BLOCKERS REMAIN** on latest audit). Does not replace this architecture SSOT.
+**GOVERNANCE-FINAL (enterprise certification decision):** final certification record - [`maintainers/qualification/GOVERNANCE_FINAL_ENTERPRISE_CERTIFICATION.md`](../maintainers/qualification/GOVERNANCE_FINAL_ENTERPRISE_CERTIFICATION.md) (audited SHA, test re-run, **NOT CERTIFIED - ENTERPRISE BLOCKERS REMAIN** on latest audit). Does not replace this architecture SSOT.
 
-**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) - horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.

@@ -1,8 +1,8 @@
-# Execution Engine — Security Boundary & Threat Model (EE-B3-A)
+# Execution Engine - Security Boundary & Threat Model (EE-B3-A)
 
 **Status:** Frozen certification baseline (audit-first).  
 **Scope:** Execution identity, authority, tenant isolation, governance, admission, child execution, tools/side effects, retry/recovery, resource abuse boundaries.  
-**Out of scope (parallel NPSC-5F session):** `causal_evidence*`, `export_boundary`, `background_execution/**`, NPSC-5F fingerprints/resignoff — findings only, no modification in EE-B3-A.
+**Out of scope (parallel NPSC-5F session):** `causal_evidence*`, `export_boundary`, `background_execution/**`, NPSC-5F fingerprints/resignoff - findings only, no modification in EE-B3-A.
 
 ## 1. Protected assets
 
@@ -99,7 +99,7 @@ NPSC semantic delegation does not grant execution permission scopes; Collaborati
 | Physical / coordination delegation | `physical_delegation_governance`, `multi_agent_coordination_governance` | Typed requests |
 | Side-effect policy | Declarative enforcer + `require_meaningful_side_effect_authorization` | `RuntimeToolInvoker` |
 
-**Policy failure:** Engine and governance adapters default to **DENY / REQUIRE_HUMAN** — not silent ALLOW.
+**Policy failure:** Engine and governance adapters default to **DENY / REQUIRE_HUMAN** - not silent ALLOW.
 
 **Policy spoofing:** Untrusted callers cannot supply authoritative `EvaluatedPolicyDecision`; decisions are produced only inside `RuntimePolicyEngine` / governance evaluators with bundle binding.
 
@@ -123,7 +123,7 @@ No anonymous child: lineage admission hook binds parent/child IDs.
 
 ## 10. Tool & side-effect authorization
 
-`RuntimeToolInvoker` (Nexus-owned) enforces declarative policy, meaningful side-effect authorization, sandbox isolation gate, dependency concurrency admission, and registry-resolved tools — not arbitrary import paths.
+`RuntimeToolInvoker` (Nexus-owned) enforces declarative policy, meaningful side-effect authorization, sandbox isolation gate, dependency concurrency admission, and registry-resolved tools - not arbitrary import paths.
 
 Direct `ToolExecutor` in Nexus is constructed inside runtime context and invoked through the invoker wrapper on supported paths.
 
@@ -146,8 +146,8 @@ CPU/memory/task explosion, retry storms, fan-out: **EE-B1.2** (capacity admissio
 | Pattern | Location | Classification |
 | ------- | -------- | -------------- |
 | `eval`/`exec` in user code guard | `codecraft/orchestrator` | Gated codecraft path; rejects eval in snippets |
-| `subprocess` | `sandbox/session`, token proof scripts | Sandbox / proof — not canonical execution bypass |
-| `importlib` / `__import__` on execution path | Not found under `runtime/execution` | — |
+| `subprocess` | `sandbox/session`, token proof scripts | Sandbox / proof - not canonical execution bypass |
+| `importlib` / `__import__` on execution path | Not found under `runtime/execution` | - |
 | `execute_hybrid_retrieval` | Named API (not Python `exec`) | INFO |
 
 ## 14. Security owner matrix
@@ -170,8 +170,8 @@ CPU/memory/task explosion, retry storms, fan-out: **EE-B1.2** (capacity admissio
 | Threat | Asset | Attack path | Control | Residual | Severity |
 | ------ | ----- | ----------- | ------- | -------- | -------- |
 | Identity spoofing | Run/attempt/exec IDs | Forged wire IDs | `validate_*` + mint allowlist | Low if codecs used | LOW |
-| Cross-tenant resume | Checkpoint | Tenant B reads tenant A checkpoint | `REJECT_TENANT` | None on canonical resume | — |
-| Authority escalation | Child execution | Request extra scopes | Parent ∩ requested; error on overreach | None | — |
+| Cross-tenant resume | Checkpoint | Tenant B reads tenant A checkpoint | `REJECT_TENANT` | None on canonical resume | - |
+| Authority escalation | Child execution | Request extra scopes | Parent ∩ requested; error on overreach | None | - |
 | Governance bypass | Side effect | Direct tool without policy | Invoker + registry path | Test adapters only | LOW |
 | Confused deputy | Provider creds | Low-priv caller triggers high-priv tool | Policy + execution context required | Adapter misconfig | MEDIUM (ops) |
 | Retry tenant confusion | Lifecycle | Wrong `tenant_id` param | Key isolation; coordinator binds task | Mis-wired caller | LOW (integration) |
@@ -184,7 +184,7 @@ No **CRITICAL** or **HIGH** open findings on supported production execution path
 
 | ID | Path | Supported production? | Impact | Decision |
 | -- | ---- | --------------------: | ------ | -------- |
-| B0 | P0 central inventory | Yes | Any bypass | **0 bypass** — frozen |
+| B0 | P0 central inventory | Yes | Any bypass | **0 bypass** - frozen |
 | B1 | `ExecutionRuntime.execute` without hooks | No | Full bypass | Not supported wiring |
 | B2 | Raw `ToolExecutor` from application | No | Side effect | Nexus/context wiring required |
 | B3 | `AllowingRuntimeExecutionPolicyAdmission` | Test only | Policy ALLOW | Not production default |

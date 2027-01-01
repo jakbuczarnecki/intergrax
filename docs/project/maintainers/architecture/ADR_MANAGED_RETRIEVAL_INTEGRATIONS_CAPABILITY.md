@@ -73,9 +73,9 @@ Generic Integrations core does not assume OpenAI. Without profile binding,
 
 | Alt | Reason |
 |---|---|
-| A. Use `VectorStore` | Wrong semantics — raw vectors vs provider-managed hosted retrieval |
-| B. Use `DocumentStore` | Wrong semantics — application persistence vs hosted provider lifecycle |
-| C. Use `SearchProvider` | Wrong semantics — web/enterprise search vs managed document retrieval |
+| A. Use `VectorStore` | Wrong semantics - raw vectors vs provider-managed hosted retrieval |
+| B. Use `DocumentStore` | Wrong semantics - application persistence vs hosted provider lifecycle |
+| C. Use `SearchProvider` | Wrong semantics - web/enterprise search vs managed document retrieval |
 | D. Special OpenAI materialization helper | Bypassed catalog; removed |
 | E. Second managed-retrieval registry | Violates single catalog authority |
 | F. Tool directly creates provider | Violates DI and provider neutrality |

@@ -6,7 +6,7 @@
 | **Date** | 2026-09-20 |
 | **Deciders** | Platform architecture · Execution Engine ownership |
 | **Baseline HEAD** | `3dc68c32e2fdd7710d47dba6135e7a2bba964851` (`development`) |
-| **R5 block lineage** | `358593fd6324cf4682eee9092ae0efac62ea2a2d` (HARNESS-01-R5 BLOCKED — architecture decision required) |
+| **R5 block lineage** | `358593fd6324cf4682eee9092ae0efac62ea2a2d` (HARNESS-01-R5 BLOCKED - architecture decision required) |
 | **Related** | [`UNIFIED_EXECUTION_ARCHITECTURE.md`](../../../architecture/UNIFIED_EXECUTION_ARCHITECTURE.md) · [`EXECUTION_ENGINE.md`](../../../maintainers/architecture/EXECUTION_ENGINE.md) · ADR-TOOL-003 · ADR-AGENT-002 · NPSC-3C |
 | **Supersedes (boundary interpretation)** | HARNESS-01-R4 path-by-path inventory legality for non-EE zones; any reading that `runtime/*` ≡ Execution Engine; any public Nexus facade proposal |
 | **Does not reopen** | HARNESS-02 lifecycle authority · frozen Execution Engine identity/deadline/cancellation semantics · TR-01 · SESSION-01 · CE-02 domain ownership |
@@ -34,8 +34,8 @@ Semantic groups of the 168 external importers (class-level; not a permanent allo
 
 | Semantic class | Approx. role today |
 |----------------|--------------------|
-| Host composition | `applications/*/host/**`, `intergrax/applications/_shared/**` — builds/wires `NexusLoop` |
-| Agent / UAEP | `intergrax/agents/**` — `RuntimeRequest` / `RuntimeContext` / `RuntimeAnswer` |
+| Host composition | `applications/*/host/**`, `intergrax/applications/_shared/**` - builds/wires `NexusLoop` |
+| Agent / UAEP | `intergrax/agents/**` - `RuntimeRequest` / `RuntimeContext` / `RuntimeAnswer` |
 | Tools / websearch | tool providers + invocation helpers |
 | Context | CE providers reading `ContextProviderContext.runtime` |
 | RAG / LLM / integrations | provider adapters touching Nexus config/session |
@@ -49,9 +49,9 @@ R4 classified many of these as `LEGAL` or `DEBT` under a broad “platform runti
 ## Problem
 
 1. **Nexus leaks as a de-facto public API** through host factories (`build_nexus_loop_from_environment` → `NexusLoop`), Agent/UAEP types, tool guides, and provider imports.
-2. **Owner-zone ambiguity** — unclear whether `runtime/task`, `runtime/wiring`, `applications/_shared`, and `applications/*/host` may legally import Nexus.
-3. **R4 error** — treating `runtime/*` as automatically Execution Engine.
-4. **Host ≠ EE** — composition root may wire EE but must not expose Nexus implementation types to applications.
+2. **Owner-zone ambiguity** - unclear whether `runtime/task`, `runtime/wiring`, `applications/_shared`, and `applications/*/host` may legally import Nexus.
+3. **R4 error** - treating `runtime/*` as automatically Execution Engine.
+4. **Host ≠ EE** - composition root may wire EE but must not expose Nexus implementation types to applications.
 5. **Public guides instruct Nexus imports** (e.g. `TOOL_INVOCATION_PATTERN_AUTHOR_GUIDE.md`) while neutral Tools contracts already exist.
 6. **`ContextProviderContext.runtime: Any | None`** masks known coupling (`base_messages`).
 7. Path-by-path inventory of ~190 files cannot be the final qualification model.
@@ -73,7 +73,7 @@ R4 classified many of these as `LEGAL` or `DEBT` under a broad “platform runti
 
 ## Decision
 
-### D0 — Hard invariant
+### D0 - Hard invariant
 
 ```text
 Nexus = private/internal orchestration implementation inside Execution Engine
@@ -97,7 +97,7 @@ Nexus private internals (runtime/nexus/**)
 
 Never: external/domain layer → Nexus.
 
-### D1 — Execution Engine owner zones (freeze)
+### D1 - Execution Engine owner zones (freeze)
 
 **Conservative preferred model (accepted):**
 
@@ -129,16 +129,16 @@ Never: external/domain layer → Nexus.
 
 **Composition-time exception (temporary, Wave 6):** designated EE composition modules under `intergrax/applications/_shared/` (and EE-owned factory modules under `runtime/execution/`) may construct Nexus **internally**. They must expose only execution-semantic results. Application hosts must not import Nexus.
 
-### D2 — Canonical host entry
+### D2 - Canonical host entry
 
 | Concern | Decision |
 |---------|----------|
-| Composition-time construction | Target public name: **`build_execution_engine(...)`** (or existing semantic equivalent living under EE/composition ownership). Current `build_nexus_loop_from_environment(...)` is **Nexus-named debt** — rename/wrap in R5 Wave 6; do **not** implement in this ADR task. |
+| Composition-time construction | Target public name: **`build_execution_engine(...)`** (or existing semantic equivalent living under EE/composition ownership). Current `build_nexus_loop_from_environment(...)` is **Nexus-named debt** - rename/wrap in R5 Wave 6; do **not** implement in this ADR task. |
 | Composition responsibility | Build RuntimeConfig-derived EE graph; wire governance/budget/observability; **construct Nexus privately**; return execution-semantic handle. |
-| Composition inputs | `ApplicationEnvironmentProfile`, registry reads, optional stores/adapters already accepted by host composition — typed; no `Any` for known seams. |
+| Composition inputs | `ApplicationEnvironmentProfile`, registry reads, optional stores/adapters already accepted by host composition - typed; no `Any` for known seams. |
 | Composition outputs | **Must not** return `NexusLoop` to application hosts. |
-| Canonical runtime execution entry | Existing **`HostTaskExecutionPort`** (`intergrax.runtime.execution.host_task`) — reuse. |
-| Supporting EE coordination | Existing **`ExecutionBoundary`**, **`ExecutionRuntime`**, **`Execution`** facade — reuse; do **not** invent `ExecutionEngineFacade` unless a later ADR proves `HostTaskExecutionPort` insufficient. |
+| Canonical runtime execution entry | Existing **`HostTaskExecutionPort`** (`intergrax.runtime.execution.host_task`) - reuse. |
+| Supporting EE coordination | Existing **`ExecutionBoundary`**, **`ExecutionRuntime`**, **`Execution`** facade - reuse; do **not** invent `ExecutionEngineFacade` unless a later ADR proves `HostTaskExecutionPort` insufficient. |
 | NexusLoop escape | **Forbidden** on public host/application surfaces after Wave 6 exit. |
 
 Build-time vs run-time:
@@ -148,31 +148,31 @@ composition-time: build_execution_engine / shared composition → EE handle
 run-time:         HostTaskExecutionPort.execute(...) / ExecutionBoundary.execute(...)
 ```
 
-### D3 — Agent / UAEP execution boundary
+### D3 - Agent / UAEP execution boundary
 
 | Piece | Decision |
 |-------|----------|
 | Principle | **Agent ≠ Execution Engine**. Agents must not consume Nexus implementation API. |
 | Request | Prefer existing **`AgentRunRequest`** / identity + options already in `intergrax.contracts.agent_run` (tenant/principal, objective/input, execution options, capability overrides). EE adapter maps to internal `RuntimeRequest`. **Do not** publish `PublicRuntimeRequest`. |
-| Context | Agents receive **neutral projection / typed capability ports / immutable execution scope** — not full Nexus `RuntimeContext`. Materialization owned by EE (`AgentRuntimeContextMaterializer` lives under `runtime/execution`). |
+| Context | Agents receive **neutral projection / typed capability ports / immutable execution scope** - not full Nexus `RuntimeContext`. Materialization owned by EE (`AgentRuntimeContextMaterializer` lives under `runtime/execution`). |
 | Result | Canonical public: **`AgentExecutionResult`** and/or **`AgentRunResult`**. Nexus `RuntimeAnswer` stays internal; mapping remains EE-owned (`runtime_answer_mapping` target: EE-internal). |
 | Adapter owner | `intergrax/runtime/execution/**` (EE). |
 
-### D4 — Context provider runtime dependency
+### D4 - Context provider runtime dependency
 
 `ContextProviderContext.runtime: Any | None` is **rejected** as final design.
 
 Observed production need (builtin providers): **`base_messages`** only.
 
-Target (R5 Wave 2/5 contract change — designed here, not implemented in ADR2):
+Target (R5 Wave 2/5 contract change - designed here, not implemented in ADR2):
 
 - Replace `Any` with a **minimal typed Protocol** owned by Context/CE contracts (or a tiny EE-facing assembly port re-exported into CE without Nexus types), exposing only required assembly fields (at minimum read-only `base_messages: Sequence[ChatMessage]`), **or** move `base_messages` into `ContextProviderContext.sources` and **remove** `runtime`.
 - No god-object “ContextExecutionRuntimeDependencies”.
 - No `object` / `dict[str, Any]` for this known semantic.
 
-### D5 — Tool invocation pattern public API
+### D5 - Tool invocation pattern public API
 
-Canonical public extension surface (already exists — **freeze as sole public ABI**):
+Canonical public extension surface (already exists - **freeze as sole public ABI**):
 
 ```text
 intergrax.tools.invocation_pattern
@@ -185,7 +185,7 @@ intergrax.tools.invocation_pattern
 
 Nexus may adapt these internally (`runtime/nexus/tools/**`). Author guides and examples **must not** import `intergrax.runtime.nexus.*`. Criterion for R5 Wave 1 exit.
 
-### D6–D10 — Domain extension boundaries
+### D6–D10 - Domain extension boundaries
 
 | Domain | Ownership | Public contract direction | Nexus visibility |
 |--------|-----------|---------------------------|------------------|
@@ -195,18 +195,18 @@ Nexus may adapt these internally (`runtime/nexus/tools/**`). Author guides and e
 | Integrations | Integrations domain | provider/domain contracts | No Nexus persistence/session imports |
 | WebSearch | Capability/provider | search contracts | Not Nexus implementation |
 
-### D11 — Host composition object
+### D11 - Host composition object
 
 Reuse existing:
 
 - `ApplicationEnvironmentProfile`
 - `ApplicationBuildContext` (where already composition-facing)
 - **`HostTaskExecutionPort`** as canonical run-time execution entry
-- `ExecutionBoundary` / `ExecutionRuntime` as EE coordination — not new public facades
+- `ExecutionBoundary` / `ExecutionRuntime` as EE coordination - not new public facades
 
 Do **not** create `ExecutionEngineFacade` without proven gap.
 
-### D12 — Compatibility policy
+### D12 - Compatibility policy
 
 | Path / surface | Fate |
 |----------------|------|
@@ -219,7 +219,7 @@ Do **not** create `ExecutionEngineFacade` without proven gap.
 
 Compat imports: temporary, internal-only, undocumented as public ABI, **removed before HARNESS-01 final closure**. Final closure **must not** leave public compat Nexus paths.
 
-### D13 — Owner-zone gate (final qualification)
+### D13 - Owner-zone gate (final qualification)
 
 Prefer zone rules over path-by-path allowlists.
 
@@ -228,7 +228,7 @@ Final importer classes:
 | Class | Meaning |
 |-------|---------|
 | `EE_INTERNAL` | Path under declared EE owner zones (`execution/**`, `nexus/**`) |
-| `TEST_ONLY` | `tests/**` / explicit test support — never production ABI |
+| `TEST_ONLY` | `tests/**` / explicit test support - never production ABI |
 | `VIOLATION` | Everything else importing Nexus |
 
 Fail-closed:
@@ -240,7 +240,7 @@ unknown external importer → FAIL
 
 **`DEBT` is not an acceptable final state.** R4/R5 transitional inventory may keep temporary classifications only until Wave 8 replaces them with the owner-zone gate.
 
-### D14 — Indirect / transitive Nexus exposure
+### D14 - Indirect / transitive Nexus exposure
 
 Direct import count = 0 is necessary but not sufficient.
 
@@ -252,19 +252,19 @@ Forbidden example: `agents.foo` → public `InternalProtocol` → `RuntimeContex
 
 Require a **public signature gate** on public extension surfaces: annotations, imports, and re-exports must be Nexus-free.
 
-### D15 — Pluginability
+### D15 - Pluginability
 
 Each extension point: contract-defined, replaceable, runtime-selectable where appropriate, core-patch-free, **Nexus-free**.
 
-Platform plugins coordinate discovery/package identity/admission/compatibility/lifecycle — they do **not** seize Tools/RAG/Memory/Execution semantics. No universal plugin megacontract.
+Platform plugins coordinate discovery/package identity/admission/compatibility/lifecycle - they do **not** seize Tools/RAG/Memory/Execution semantics. No universal plugin megacontract.
 
-### D16 — Failure semantics
+### D16 - Failure semantics
 
 Boundary adapters expose **typed** public errors/results. Raw Nexus exceptions must not cross public API.
 
-### D17 — Lifecycle (HARNESS-02 intact)
+### D17 - Lifecycle (HARNESS-02 intact)
 
-Public boundary preserves: run identity, attempt identity, deadline, cancellation, recovery, checkpoint, governance, evidence — **without reminting authority**.
+Public boundary preserves: run identity, attempt identity, deadline, cancellation, recovery, checkpoint, governance, evidence - **without reminting authority**.
 
 - Execution Engine = sole execution authority
 - Nexus does not mint root identity
@@ -272,17 +272,17 @@ Public boundary preserves: run identity, attempt identity, deadline, cancellatio
 - Agent does not mint a second authority
 - No second Execution Engine / host runtime / agent runtime authority
 
-### D18 — Observability
+### D18 - Observability
 
 Nexus internal telemetry may map to canonical `RuntimeEvent` / Evidence / execution reconstruction via EE adapters. Observability consumers must not require public Nexus types.
 
-### D19 — Testability
+### D19 - Testability
 
 External custom implementations (Agent, Tool, ToolInvocationPattern, ContextProvider, RAG, LLM, Integration) must be unit-testable **without** importing `intergrax.runtime.nexus.*`.
 
-### D20 — Migration strategy (R5 resume)
+### D20 - Migration strategy (R5 resume)
 
-Incremental waves — no big-bang rewrite. Each wave: typed contracts, tests green, no bypass, no new public Nexus.
+Incremental waves - no big-bang rewrite. Each wave: typed contracts, tests green, no bypass, no new public Nexus.
 
 | Wave | Scope | Preconditions | Changes | Qualification | Rollback constraints |
 | ---- | ----- | ------------- | ------- | ------------- | -------------------- |
@@ -330,13 +330,13 @@ Wave order may be adjusted only if dependency analysis proves a safer partial or
 | LLM adapter | LLM adapter contracts | Yes | Required |
 | Integration | Integration provider contracts | Yes | Required |
 | Platform plugin package | Platform plugin admission/lifecycle | Yes | Required |
-| NexusLoop / RuntimeContext / RuntimeAnswer | — | — | **Not public** |
+| NexusLoop / RuntimeContext / RuntimeAnswer | - | - | **Not public** |
 
 ---
 
 ## Hard contract rules
 
-Platform public/extension surfaces operate on: Protocol, ABC, immutable typed dataclass, typed result/error contracts, domain service definitions — **not** concrete Nexus types.
+Platform public/extension surfaces operate on: Protocol, ABC, immutable typed dataclass, typed result/error contracts, domain service definitions - **not** concrete Nexus types.
 
 Forbidden escape hatches: `Any` for known semantics; `object` for known semantics; reflection (`getattr`/`setattr`/`hasattr`) as contract substitute; service locator; global registry as coupling escape; private-field cross-layer coupling; test-only production hooks; second EE/host/agent authority.
 

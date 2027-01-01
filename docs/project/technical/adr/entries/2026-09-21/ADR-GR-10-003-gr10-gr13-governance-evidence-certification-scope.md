@@ -1,4 +1,4 @@
-﻿# ADR-GR-10-003 — GR-10 vs GR-13 Governance Evidence certification scope
+﻿# ADR-GR-10-003 - GR-10 vs GR-13 Governance Evidence certification scope
 
 | Field | Value |
 | ----- | ----- |

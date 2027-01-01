@@ -1,4 +1,4 @@
-# Execution Engine — Ownership & Boundary Certification Model (EE-A1)
+# Execution Engine - Ownership & Boundary Certification Model (EE-A1)
 
 **Classification:** `MAINTAINER_CERTIFICATION`  
 **Status:** `CERTIFIED` (audit EE-A1 on `development`)  
@@ -59,7 +59,7 @@ RuntimeToolInvoker --> Tool gateway --> Provider / integration adapter
 
 **Background / queue (EP-06, EP-07):** broker worker → `execute_logical_task` → handler admitted via `BackgroundExecutionIdentity` → same runtime stack when handler performs execution work.
 
-**Human continuation (EP-18):** governed grant clears HITL gate; resume re-enters canonical execution via `LongRunningCoordinator` / checkpoint contracts — no parallel lifecycle owner.
+**Human continuation (EP-18):** governed grant clears HITL gate; resume re-enters canonical execution via `LongRunningCoordinator` / checkpoint contracts - no parallel lifecycle owner.
 
 ---
 
@@ -128,16 +128,16 @@ Evidence --> trigger execution or change authority
 
 | ID | Severity | Status |
 | --- | --- | --- |
-| BY-01 | P1 | Closed U4 — delegated subtask via `ChildExecutionPort` |
-| BY-02 | P0 | Closed U2 — compensation via `CompensationSideEffectExecutionPort` |
+| BY-01 | P1 | Closed U4 - delegated subtask via `ChildExecutionPort` |
+| BY-02 | P0 | Closed U2 - compensation via `CompensationSideEffectExecutionPort` |
 
 ### Non-production legacy paths (not certification failures)
 
 | ID | Location | Risk |
 | --- | --- | --- |
-| EP-17 | `WorkStageCapabilityLoop` (tests / catalog only) | P3 — not imported from tier-3 apps |
-| EP-20 | `intergrax/experiments/workflow.py` — direct `UnifiedTaskRunner` | P3 — lab only |
-| EP-21 | `eval/nexus_eval_runner.py` | P3 — eval only |
+| EP-17 | `WorkStageCapabilityLoop` (tests / catalog only) | P3 - not imported from tier-3 apps |
+| EP-20 | `intergrax/experiments/workflow.py` - direct `UnifiedTaskRunner` | P3 - lab only |
+| EP-21 | `eval/nexus_eval_runner.py` | P3 - eval only |
 
 ### Architectural coupling risks (not execution bypasses)
 
@@ -154,7 +154,7 @@ Evidence --> trigger execution or change authority
 1. **New production entrypoint** → add EP row to P0 inventory + architecture gate before merge.
 2. **New child execution surface** → only via `ChildExecutionRunner` import allowlist (frozen gate).
 3. **New tool side effect** → register in catalog; invoke only through `RuntimeToolInvoker` with governance + authority chain.
-4. **No new lifecycle owner** — extend `ExecutionRuntime` hooks/admission, do not fork runners in `applications/` or `agents/`.
+4. **No new lifecycle owner** - extend `ExecutionRuntime` hooks/admission, do not fork runners in `applications/` or `agents/`.
 
 ---
 
@@ -206,11 +206,11 @@ Durable runtime journal ownership: **`RuntimeEventPersistence`** (with integrity
 
 | Scheduler | Role | Execution bypass? |
 | --- | --- | --- |
-| `LongRunningScheduler` | Durable long-running task ledger / resume | **No** — calls host execution |
-| Nexus `GraphExecutor` | Orchestration step scheduling inside run | **No** — under active execution |
-| `CapacityScheduler` | Capacity / admission governance | **No** — not agent task scheduler |
-| `VendorKnowledgeSyncScheduler` | Vendor KB sync jobs | **No** — domain sync, not UAEP execution |
-| `AdaptationScheduler` | Adaptive runtime tuning | **No** — not execution lifecycle |
+| `LongRunningScheduler` | Durable long-running task ledger / resume | **No** - calls host execution |
+| Nexus `GraphExecutor` | Orchestration step scheduling inside run | **No** - under active execution |
+| `CapacityScheduler` | Capacity / admission governance | **No** - not agent task scheduler |
+| `VendorKnowledgeSyncScheduler` | Vendor KB sync jobs | **No** - domain sync, not UAEP execution |
+| `AdaptationScheduler` | Adaptive runtime tuning | **No** - not execution lifecycle |
 
 **Verdict:** one **orchestration** scheduler (Nexus graph) and one **long-running resume** scheduler; no separate agent/worker/recovery execution schedulers that bypass `ExecutionRuntime`.
 

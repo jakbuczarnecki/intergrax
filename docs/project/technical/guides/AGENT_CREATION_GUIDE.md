@@ -83,7 +83,7 @@ Tier-3  applications/        Host wiring only (no lifecycle ownership)
 Agent Distribution    = lifecycle authority (install, bind, revision, activation)
 Execution (Tier-1)    = public execution boundary for Tier-3 consumers
 AgentRegistry         = derived runtime projection (read-only at serving boundary)
-Nexus (Tier-1)        = internal orchestration strategy/runtime — not Tier-3 public API
+Nexus (Tier-1)        = internal orchestration strategy/runtime - not Tier-3 public API
 Agents (Tier-2)       = domain logic (decisions, prompts, tools, workflows)
 Applications (Tier-3) = host composition (manifest, routes, integrations)
 ```
@@ -96,7 +96,7 @@ When you create an agent you work **only** on Tier-2:
 | prompts, tools, outputs | lifecycle, tracing, memory |
 | `AgentContract`, `on_next_step` + typed state | checkpointing, retries, HITL, graphs |
 
-**Integration rule:** agent packages integrate through **Agent Distribution lifecycle** and Tier-3 `AgentBinding` roster entries — never through local `AgentRegistry.register()` on production, lab, product, or scenario serving paths. Unit tests may use `agent.run()` only.
+**Integration rule:** agent packages integrate through **Agent Distribution lifecycle** and Tier-3 `AgentBinding` roster entries - never through local `AgentRegistry.register()` on production, lab, product, or scenario serving paths. Unit tests may use `agent.run()` only.
 
 ### Author terminology canon (single entry - ACP-CLOSE-PAT-3)
 
@@ -248,7 +248,7 @@ Never import Nexus runtime steps from agent code.
 
 ## Step 4 - Integrate the agent (lifecycle + host roster)
 
-**Canonical rule:** production, lab, product, and scenario hosts **do not** own agent lifecycle. Agents enter runtime through **Agent Distribution** (catalog → install → bind → revision → materialization → activation → **registry projection** → **Execution**). Tier-3 hosts consume `AgentRegistryRead` and `HostTaskExecutionPort` — they never construct mutable `AgentRegistry` instances or call `registry.register()` for serving paths.
+**Canonical rule:** production, lab, product, and scenario hosts **do not** own agent lifecycle. Agents enter runtime through **Agent Distribution** (catalog → install → bind → revision → materialization → activation → **registry projection** → **Execution**). Tier-3 hosts consume `AgentRegistryRead` and `HostTaskExecutionPort` - they never construct mutable `AgentRegistry` instances or call `registry.register()` for serving paths.
 
 **Unit-test / isolated authoring** is the only context where you exercise an agent without the distribution lifecycle:
 
@@ -275,7 +275,7 @@ Canon: [`AGENT_DISTRIBUTION.md`](../../architecture/AGENT_DISTRIBUTION.md) · [`
 | Context | When to use | Canonical path |
 |---------|-------------|----------------|
 | **A - Smoke test** | Fastest first run; CI for the agent package | `agent.run(AgentRunRequest(...))` in `agents/<slug>/tests` (generated) |
-| **B - Script / notebook** | Offline experiments only — **not** production quickstart | `agent.run()`; notebooks are historical/non-canonical unless refreshed |
+| **B - Script / notebook** | Offline experiments only - **not** production quickstart | `agent.run()`; notebooks are historical/non-canonical unless refreshed |
 | **C - Lab application** | HTTP experimentation via scaffolded lab host | `AgentBinding.mount(...)` in manifest → revision-bound host factory → `host_execution.execute(...)` |
 | **D - Product application** | Existing or new product host | Same lifecycle as C; production uses reference composition + activation |
 | **E - Dedicated application (scaffold)** | New deployable host (env, Docker, HTTP API) | `python -m intergrax.scaffold new-application` → § [Step 4E](#e--dedicated-application-scaffold) |
@@ -284,7 +284,7 @@ Canon: [`AGENT_DISTRIBUTION.md`](../../architecture/AGENT_DISTRIBUTION.md) · [`
 | Context | When to use | Where to register |
 |---------|-------------|-------------------|
 | **A - Smoke test** | Fastest first run; CI for the agent | Already in `agents/<slug>/tests` (generated) |
-| **B - Script / notebook** | Offline experiments only | `agent.run(AgentRunRequest(...))` — not lifecycle registration |
+| **B - Script / notebook** | Offline experiments only | `agent.run(AgentRunRequest(...))` - not lifecycle registration |
 | **C - Lab application** | HTTP experimentation via `/v1/lab/run` | `applications/lab_application/manifest.py` + `host/wiring.py` |
 | **D - Product application** | Existing product host (Legal, Research, …) | `applications/<product>/manifest.py` + `host/wiring.py` |
 | **E - Dedicated application (scaffold)** | New deployable host (env, Docker, HTTP API) | `python -m intergrax.scaffold new-application` → § [Step 4E](#e--dedicated-application-scaffold) |
@@ -301,17 +301,17 @@ The agent must satisfy lifecycle governance gates tracked in implementation plan
 
 Use this guide for creation workflow, and use Phase V governance streams for production lifecycle readiness.
 
-There is **no auto-discovery**. Lab/product/scenario hosts require explicit `AgentBinding.mount` entries and Agent Distribution lifecycle materialization — not ad-hoc `registry.register()`.
+There is **no auto-discovery**. Lab/product/scenario hosts require explicit `AgentBinding.mount` entries and Agent Distribution lifecycle materialization - not ad-hoc `registry.register()`.
 
 ### A - Smoke test (recommended first run)
 
-Generated by scaffold — no Tier-3 host required:
+Generated by scaffold - no Tier-3 host required:
 
 ```bash
 uv run pytest agents/document_automation/tests -q
 ```
 
-The generated test calls `await agent.run(AgentRunRequest(...))` — **not** `AgentRegistry()` or `NexusLoop`.
+The generated test calls `await agent.run(AgentRunRequest(...))` - **not** `AgentRegistry()` or `NexusLoop`.
 
 ### B - Script or notebook (historical / offline only)
 
@@ -343,7 +343,7 @@ Notebook templates under `agents/<slug>/notebooks/` are **historical experiments
 
 **Step C.1 - Add agent to lab roster**
 
-Edit `applications/<lab_pkg>/manifest.py` (and `host/agent_builders.py` when the agent needs a custom factory). The canonical lab host factory materializes **registry projection** and **Execution** — do **not** call `registry.register()` by hand.
+Edit `applications/<lab_pkg>/manifest.py` (and `host/agent_builders.py` when the agent needs a custom factory). The canonical lab host factory materializes **registry projection** and **Execution** - do **not** call `registry.register()` by hand.
 
 Example binding:
 
@@ -398,7 +398,7 @@ Manual / reference pattern:
 2. Define roster in `applications/<product>/manifest.py` - `AgentBinding.mount(AgentClass, factory=...)`
 3. Implement factories in `host/agent_factories.py` or `host/agent_builders.py`
 4. In `host/wiring.py` - `build_application_registry(manifest, ctx, builders=...)`
-5. In `host/factory.py` - materialized registry projection → canonical **Execution** (internal Nexus orchestration is composed by the platform host — not wired by Tier-3 authors)
+5. In `host/factory.py` - materialized registry projection → canonical **Execution** (internal Nexus orchestration is composed by the platform host - not wired by Tier-3 authors)
 
 **Usage guides (define / invoke / run):**
 
@@ -798,7 +798,7 @@ Result metadata includes `shadow_workspace_id` or `sandbox_session_id`.
 
 **Full orchestration map:** [Appendix I](#appendix-i--orchestration-control-plane) (control plane, contracts, hooks, customization).
 
-Register multiple agents through **Agent Distribution** and manifest `AgentBinding` entries, then execute via the public **Execution** boundary (`HostTaskExecutionPort` / `execution.execute`). The host materializes roster projection and selects orchestration strategy; **Nexus** remains internal Tier-1 orchestration — application authors do not construct `NexusLoop` or call `handle_task` directly.
+Register multiple agents through **Agent Distribution** and manifest `AgentBinding` entries, then execute via the public **Execution** boundary (`HostTaskExecutionPort` / `execution.execute`). The host materializes roster projection and selects orchestration strategy; **Nexus** remains internal Tier-1 orchestration - application authors do not construct `NexusLoop` or call `handle_task` directly.
 
 ```python
 # Tier-3 application host (conceptual)
@@ -812,7 +812,7 @@ result = await host_execution.execute(
 )
 ```
 
-Agents share context via `SharedTaskContext` and `MemoryView` through the selected orchestration strategy — not via ad-hoc agent-to-agent calls in `agents/`.
+Agents share context via `SharedTaskContext` and `MemoryView` through the selected orchestration strategy - not via ad-hoc agent-to-agent calls in `agents/`.
 
 **Declarative topology (Tier-3):** `AgentGraph` fluent builder → `ApplicationGraphSpec` on `ApplicationEnvironmentProfile.graph_spec` (roster validation, DX round-trip). Runtime bridge via `GraphSpecSeedingPlanner` when the task has no pre-built plan id - see Appendix I §I.4.
 
@@ -957,7 +957,7 @@ register_default_integrations()
 integrations = wire_lab_integrations(settings=settings, db_path=trace_db_path)
 
 # Tier-3 host factory composes Execution + internal Nexus from environment profile.
-# Authors pass integration adapters via ApplicationEnvironmentProfile / host wiring —
+# Authors pass integration adapters via ApplicationEnvironmentProfile / host wiring -
 # do not construct NexusLoop in application routes or agent packages.
 app = create_lab_application(settings=settings, db_path=trace_db_path)  # FastAPI; lab_application/host/factory.py
 ```
@@ -1420,7 +1420,7 @@ Audit procedure (historical; these audit guides are no longer in the tree): `HAR
 ---
 
 ## Appendix I - Orchestration control plane
-> **Stage 17 terminology (appendices I–O):** **Execution** = public application execution boundary (`HostTaskExecutionPort` / `execution.execute`). **Nexus** = internal Tier-1 orchestration runtime (not a Tier-3 integration quickstart). **Agent Distribution** = lifecycle authority (install → bind → revision → materialization → activation). **AgentRegistry** = derived runtime projection (`AgentRegistryRead`) — not an author registration API.
+> **Stage 17 terminology (appendices I–O):** **Execution** = public application execution boundary (`HostTaskExecutionPort` / `execution.execute`). **Nexus** = internal Tier-1 orchestration runtime (not a Tier-3 integration quickstart). **Agent Distribution** = lifecycle authority (install → bind → revision → materialization → activation). **AgentRegistry** = derived runtime projection (`AgentRegistryRead`) - not an author registration API.
 
 
 
@@ -1602,7 +1602,7 @@ Audit procedure (historical; these audit guides are no longer in the tree): `HAR
 ---
 
 ## Appendix J - Tools & skills control plane
-> **Stage 17 terminology (appendices I–O):** **Execution** = public application execution boundary (`HostTaskExecutionPort` / `execution.execute`). **Nexus** = internal Tier-1 orchestration runtime (not a Tier-3 integration quickstart). **Agent Distribution** = lifecycle authority (install → bind → revision → materialization → activation). **AgentRegistry** = derived runtime projection (`AgentRegistryRead`) — not an author registration API.
+> **Stage 17 terminology (appendices I–O):** **Execution** = public application execution boundary (`HostTaskExecutionPort` / `execution.execute`). **Nexus** = internal Tier-1 orchestration runtime (not a Tier-3 integration quickstart). **Agent Distribution** = lifecycle authority (install → bind → revision → materialization → activation). **AgentRegistry** = derived runtime projection (`AgentRegistryRead`) - not an author registration API.
 
 
 
@@ -1723,7 +1723,7 @@ Audit procedure (historical; these audit guides are no longer in the tree): `HAR
 ---
 
 ## Appendix K - Integration & RAG control plane
-> **Stage 17 terminology (appendices I–O):** **Execution** = public application execution boundary (`HostTaskExecutionPort` / `execution.execute`). **Nexus** = internal Tier-1 orchestration runtime (not a Tier-3 integration quickstart). **Agent Distribution** = lifecycle authority (install → bind → revision → materialization → activation). **AgentRegistry** = derived runtime projection (`AgentRegistryRead`) — not an author registration API.
+> **Stage 17 terminology (appendices I–O):** **Execution** = public application execution boundary (`HostTaskExecutionPort` / `execution.execute`). **Nexus** = internal Tier-1 orchestration runtime (not a Tier-3 integration quickstart). **Agent Distribution** = lifecycle authority (install → bind → revision → materialization → activation). **AgentRegistry** = derived runtime projection (`AgentRegistryRead`) - not an author registration API.
 
 
 
@@ -1834,7 +1834,7 @@ Audit procedure (historical; these audit guides are no longer in the tree): `HAR
 ---
 
 ## Appendix L - Context engineering control plane
-> **Stage 17 terminology (appendices I–O):** **Execution** = public application execution boundary (`HostTaskExecutionPort` / `execution.execute`). **Nexus** = internal Tier-1 orchestration runtime (not a Tier-3 integration quickstart). **Agent Distribution** = lifecycle authority (install → bind → revision → materialization → activation). **AgentRegistry** = derived runtime projection (`AgentRegistryRead`) — not an author registration API.
+> **Stage 17 terminology (appendices I–O):** **Execution** = public application execution boundary (`HostTaskExecutionPort` / `execution.execute`). **Nexus** = internal Tier-1 orchestration runtime (not a Tier-3 integration quickstart). **Agent Distribution** = lifecycle authority (install → bind → revision → materialization → activation). **AgentRegistry** = derived runtime projection (`AgentRegistryRead`) - not an author registration API.
 
 
 
@@ -1922,7 +1922,7 @@ Audit procedure (historical; these audit guides are no longer in the tree): `HAR
 ---
 
 ## Appendix M - Prompt registry control plane
-> **Stage 17 terminology (appendices I–O):** **Execution** = public application execution boundary (`HostTaskExecutionPort` / `execution.execute`). **Nexus** = internal Tier-1 orchestration runtime (not a Tier-3 integration quickstart). **Agent Distribution** = lifecycle authority (install → bind → revision → materialization → activation). **AgentRegistry** = derived runtime projection (`AgentRegistryRead`) — not an author registration API.
+> **Stage 17 terminology (appendices I–O):** **Execution** = public application execution boundary (`HostTaskExecutionPort` / `execution.execute`). **Nexus** = internal Tier-1 orchestration runtime (not a Tier-3 integration quickstart). **Agent Distribution** = lifecycle authority (install → bind → revision → materialization → activation). **AgentRegistry** = derived runtime projection (`AgentRegistryRead`) - not an author registration API.
 
 
 
@@ -2001,7 +2001,7 @@ Audit procedure (historical; these audit guides are no longer in the tree): `HAR
 ---
 
 ## Appendix N - Agent assembly control plane
-> **Stage 17 terminology (appendices I–O):** **Execution** = public application execution boundary (`HostTaskExecutionPort` / `execution.execute`). **Nexus** = internal Tier-1 orchestration runtime (not a Tier-3 integration quickstart). **Agent Distribution** = lifecycle authority (install → bind → revision → materialization → activation). **AgentRegistry** = derived runtime projection (`AgentRegistryRead`) — not an author registration API.
+> **Stage 17 terminology (appendices I–O):** **Execution** = public application execution boundary (`HostTaskExecutionPort` / `execution.execute`). **Nexus** = internal Tier-1 orchestration runtime (not a Tier-3 integration quickstart). **Agent Distribution** = lifecycle authority (install → bind → revision → materialization → activation). **AgentRegistry** = derived runtime projection (`AgentRegistryRead`) - not an author registration API.
 
 
 
@@ -2087,7 +2087,7 @@ Audit procedure (historical; these audit guides are no longer in the tree): `HAR
 ---
 
 ## Appendix O - Registry architecture control plane
-> **Stage 17 terminology (appendices I–O):** **Execution** = public application execution boundary (`HostTaskExecutionPort` / `execution.execute`). **Nexus** = internal Tier-1 orchestration runtime (not a Tier-3 integration quickstart). **Agent Distribution** = lifecycle authority (install → bind → revision → materialization → activation). **AgentRegistry** = derived runtime projection (`AgentRegistryRead`) — not an author registration API.
+> **Stage 17 terminology (appendices I–O):** **Execution** = public application execution boundary (`HostTaskExecutionPort` / `execution.execute`). **Nexus** = internal Tier-1 orchestration runtime (not a Tier-3 integration quickstart). **Agent Distribution** = lifecycle authority (install → bind → revision → materialization → activation). **AgentRegistry** = derived runtime projection (`AgentRegistryRead`) - not an author registration API.
 
 
 

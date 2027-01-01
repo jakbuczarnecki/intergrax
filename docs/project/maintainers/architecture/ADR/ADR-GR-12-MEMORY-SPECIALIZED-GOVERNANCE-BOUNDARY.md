@@ -2,9 +2,9 @@
 
 | Field | Value |
 | ----- | ----- |
-| **Status** | Accepted — GR-12-A4-R3 |
+| **Status** | Accepted - GR-12-A4-R3 |
 | **Date** | 2026-09-22 |
-| **Task** | `GR-12-A4-R3 — Specialized Memory Governance ADR` |
+| **Task** | `GR-12-A4-R3 - Specialized Memory Governance ADR` |
 
 ---
 
@@ -41,15 +41,15 @@ Operations enum includes `REMEMBER`, `RECALL`, `PROMOTE`, `SUPERSEDE`, `DELETE`,
 
 | Mutation | Entry point | Context | Governance | GR-12 CP applicability |
 | -------- | ----------- | ------- | ---------- | ------------------------ |
-| User profile remember / supersede / delete | `default_memory_control_plane` | A — execution | `MemorySecurityGovernanceService` via `_enforce_governance` | **Not applicable** |
-| Long-horizon compact / promote | `long_horizon_memory_service` | B — background lifecycle (execution-triggered) | `enforce_specialized_memory_mutation` | **Not applicable** |
-| Procedure remember / supersede / deprecate / delete | `procedural_memory_service` | A — execution | `enforce_specialized_memory_mutation` | **Not applicable** |
-| Entity projection / relation index writes | `entity_memory_indexing` | A — execution | `enforce_specialized_memory_mutation` | **Not applicable** |
-| Procedure projection indexing | `procedural_memory_indexing` | A — execution | `enforce_specialized_memory_mutation` | **Not applicable** |
-| Recall / disclosure filters | `entity_temporal_memory_service`, `procedural_memory_service`, `default_memory_reference_reader` | A — execution (read) | `filter_recall_candidates` / disclosure helpers | **Not applicable** (not mutation) |
-| Live operator admin memory API | *(none in `intergrax.applications` production)* | C — would be operator | *Not implemented* | **Applicable only when introduced** |
+| User profile remember / supersede / delete | `default_memory_control_plane` | A - execution | `MemorySecurityGovernanceService` via `_enforce_governance` | **Not applicable** |
+| Long-horizon compact / promote | `long_horizon_memory_service` | B - background lifecycle (execution-triggered) | `enforce_specialized_memory_mutation` | **Not applicable** |
+| Procedure remember / supersede / deprecate / delete | `procedural_memory_service` | A - execution | `enforce_specialized_memory_mutation` | **Not applicable** |
+| Entity projection / relation index writes | `entity_memory_indexing` | A - execution | `enforce_specialized_memory_mutation` | **Not applicable** |
+| Procedure projection indexing | `procedural_memory_indexing` | A - execution | `enforce_specialized_memory_mutation` | **Not applicable** |
+| Recall / disclosure filters | `entity_temporal_memory_service`, `procedural_memory_service`, `default_memory_reference_reader` | A - execution (read) | `filter_recall_candidates` / disclosure helpers | **Not applicable** (not mutation) |
+| Live operator admin memory API | *(none in `intergrax.applications` production)* | C - would be operator | *Not implemented* | **Applicable only when introduced** |
 
-**Bypass note (in scope):** `summary_compressor` compacts text without store mutation. `session_turn_index_service` may delete vector index entries — vector data-plane, not memory governance authority. No production **live operator** memory mutation endpoint/CLI was found.
+**Bypass note (in scope):** `summary_compressor` compacts text without store mutation. `session_turn_index_service` may delete vector index entries - vector data-plane, not memory governance authority. No production **live operator** memory mutation endpoint/CLI was found.
 
 ---
 
@@ -57,12 +57,12 @@ Operations enum includes `REMEMBER`, `RECALL`, `PROMOTE`, `SUPERSEDE`, `DELETE`,
 
 | Caller | Execution | Background | Operator | Bootstrap | Notes |
 | ------ | --------- | ---------- | -------- | --------- | ----- |
-| `default_memory_control_plane` | yes | — | — | — | Execution `RequestIdentity` |
-| `long_horizon_memory_service` | yes | yes | — | — | Compaction during agent runs |
-| `procedural_memory_service` | yes | — | — | — | |
-| `entity_memory_indexing` | yes | — | — | — | Projection from LTM entries |
-| `procedural_memory_indexing` | yes | — | — | — | |
-| Applications wiring | — | — | — | compose | Injects `MemorySecurityGovernanceService`, no admin API |
+| `default_memory_control_plane` | yes | - | - | - | Execution `RequestIdentity` |
+| `long_horizon_memory_service` | yes | yes | - | - | Compaction during agent runs |
+| `procedural_memory_service` | yes | - | - | - | |
+| `entity_memory_indexing` | yes | - | - | - | Projection from LTM entries |
+| `procedural_memory_indexing` | yes | - | - | - | |
+| Applications wiring | - | - | - | compose | Injects `MemorySecurityGovernanceService`, no admin API |
 
 ---
 
@@ -77,7 +77,7 @@ Operations enum includes `REMEMBER`, `RECALL`, `PROMOTE`, `SUPERSEDE`, `DELETE`,
 | Evidence | `MemoryGovernanceDecision` + memory diagnostics emitters (**not** GR-8 fact in R3) |
 | Mutation execution | Domain store ports (`upsert_*`, `delete_*`, control plane capabilities) |
 
-**Canonical authority (production today):** `MemorySecurityGovernanceService` — **not** CLA-04.
+**Canonical authority (production today):** `MemorySecurityGovernanceService` - **not** CLA-04.
 
 ---
 
@@ -87,7 +87,7 @@ Operations enum includes `REMEMBER`, `RECALL`, `PROMOTE`, `SUPERSEDE`, `DELETE`,
 - **Scope:** `MemoryControlScopeRef` with `MemoryControlPlaneScope` (tenant + user binding); entity scopes require `user_id` for mutation (`memory_control_scope_from_entity_scope`).
 - **Resource:** `MemoryGovernanceTarget` / record snapshots (`memory_id`, `revision`, `kind`, optional scope).
 - **Subject vs actor:** Memory records carry provenance/trust/governance metadata; policies may distinguish trust escalation and cross-scope (`CROSS_SCOPE` reason).
-- **Shared / agent memory:** Scoped via control scope refs and entity scope — not flattened to “tenant only”.
+- **Shared / agent memory:** Scoped via control scope refs and entity scope - not flattened to “tenant only”.
 
 ---
 
@@ -111,7 +111,7 @@ Operations enum includes `REMEMBER`, `RECALL`, `PROMOTE`, `SUPERSEDE`, `DELETE`,
 | ------------- | ------------------- |
 | Execution / data-plane memory writes | **NOT_APPLICABLE** |
 | Background lifecycle (compaction/promotion during runs) | **NOT_APPLICABLE** |
-| Live operator administrative memory mutation | **No surface today**; when added → **APPLICABLE** with **single** authority (memory validation → CLA-04 adapter pattern — **not** dual ALLOW) |
+| Live operator administrative memory mutation | **No surface today**; when added → **APPLICABLE** with **single** authority (memory validation → CLA-04 adapter pattern - **not** dual ALLOW) |
 
 Catalog path `CP-MEM-SPECIALIZED-MUTATION` is reclassified to **NOT_APPLICABLE** for GR-12 (consequential **data** mutations ≠ live control-plane configuration/operator-visible platform authority changes).
 
@@ -135,7 +135,7 @@ Memory-native governance remains **authoritative** for all current mutation path
 1. **Canonical permission authority (production):** `MemorySecurityGovernanceService.evaluate` → `MemoryGovernanceDecision` → domain owner executes store mutation.
 2. **CLA-04:** **not** used on current production memory mutation paths; **not** required to “qualify” execution writes.
 3. **GR-12 CP-MEM:** **NOT_APPLICABLE** for current inventory; **revisit** when a live operator memory mutation API is introduced.
-4. **Next bounded task:** `GR-12-A4-R3-R1 — Memory Specialized Governance Qualification` (prove enterprise invariants; no runtime adapter in R3).
+4. **Next bounded task:** `GR-12-A4-R3-R1 - Memory Specialized Governance Qualification` (prove enterprise invariants; no runtime adapter in R3).
 5. **GR-12 overall** remains **IN PROGRESS** until R3-R1 and final GR-12 certification.
 
 ---
@@ -184,6 +184,6 @@ Memory policy contracts remain in `intergrax.memory.contracts`. Runtime CLA-04 b
 
 ## Next bounded task
 
-**GR-12-A4-R3-R1 — Memory Specialized Governance Qualification** — prove pluginability, fail-closed, scope binding, and single-authority invariants on production mutation surfaces documented above.
+**GR-12-A4-R3-R1 - Memory Specialized Governance Qualification** - prove pluginability, fail-closed, scope binding, and single-authority invariants on production mutation surfaces documented above.
 
 Qualification SSOT: `tests/qualification/governance/gr12/gr12_a4_r3_memory_architecture_decision.py`.

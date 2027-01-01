@@ -1,10 +1,10 @@
-# ADR-EBH-7 — INTERNAL: PROD-Q colocated runtime adapter isinstance gate
+# ADR-EBH-7 - INTERNAL: PROD-Q colocated runtime adapter isinstance gate
 
 | Field | Value |
 | --- | --- |
 | **Status** | Ratified @ operator EBH-7 terminal authorization (`fd3bc0104`) |
 | **Concern** | `prodq.colocated_runtime_adapter_isinstance` |
-| **Classification** | `INTERNAL IMPLEMENTATION — EXTENSIBILITY NOT CLAIMED` |
+| **Classification** | `INTERNAL IMPLEMENTATION - EXTENSIBILITY NOT CLAIMED` |
 
 ## Context
 

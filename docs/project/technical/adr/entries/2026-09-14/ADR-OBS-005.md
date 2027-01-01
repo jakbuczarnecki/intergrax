@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | Accepted — Implemented (P1B-R3 / P1B-R3-R1); OTLP wire typing remains partial per OBS-EXPORT-TRANSPORT-CONTRACT-D1 |
+| **Status** | Accepted - Implemented (P1B-R3 / P1B-R3-R1); OTLP wire typing remains partial per OBS-EXPORT-TRANSPORT-CONTRACT-D1 |
 | **Date** | 2026-09-14 (revised D1-R2) |
 | **Deciders** | Platform observability / VPI platform evolution |
 | **Related** | `intergrax/contracts/event_delivery.py` · ADR-OBS-001 · VPI-PLATFORM-EVOLUTION-P1B-D1 · P1B-D1-R1 · P1B-D1-R2 · P1B-R3 · **P1B-R3-D1** · OBS-EXPORT-TRANSPORT-CONTRACT-D1 |
@@ -16,7 +16,7 @@ P1B wired stage signals through `RuntimeEventBus` → optional `EventSinkPort`. 
 | ID | Blocker |
 |----|---------|
 | **A** | `BoundedEventSink` uses `isinstance(..., RuntimeEventExportSink)` and a non-port `source_event` side channel instead of a vendor-neutral contract. |
-| **B** | `CriticalEventDeliveryError` is forbidden on external `EventSinkPort` plugins but permitted on `BoundedEventSink` — violates one behavioral contract per port. |
+| **B** | `CriticalEventDeliveryError` is forbidden on external `EventSinkPort` plugins but permitted on `BoundedEventSink` - violates one behavioral contract per port. |
 | **C** | `EventExportSinkPort.export(event: object)` is not an enterprise-complete transport contract. |
 
 VPI / Scenario 3 must use this platform path without bespoke side channels; gaps are fixed here, not in scenario code.
@@ -79,32 +79,32 @@ flowchart LR
 2. `RuntimeEventBus._deliver_through_event_sink` does not handle `EventDeliveryBoundaryError` (unchanged from D1).
 3. **A:** Side channel (`source_event`, `deliver_bounded`, isinstance) couples core buffering to one bridge class.
 4. **B:** Split rules for `CriticalEventDeliveryError` across bus and `BoundedEventSink`.
-5. **C:** Export transport accepts `object` — no structure, invariants, or plugin expectations.
+5. **C:** Export transport accepts `object` - no structure, invariants, or plugin expectations.
 6. **D:** Two stores for `event_id` / `kind` invite illegal or drifted envelopes unless construction is constrained.
 7. **E:** Bus reaction rules are not injectable without editing `RuntimeEventBus`.
 8. **F:** Legacy `deliver_bounded` seam still documented as tolerable dead code.
 
-## Decision 1 — Plugin boundary (D1-R1): Option C (enriched neutral envelope at producer)
+## Decision 1 - Plugin boundary (D1-R1): Option C (enriched neutral envelope at producer)
 
 Evaluated:
 
 | Option | Verdict |
 |--------|---------|
-| **A** — widen `EventSinkPort.publish` with parallel envelope parameters | Rejected: duplicates `DeliverableEvent`; encourages ad-hoc parameters per caller. |
-| **B** — second port (source-aware delivery) | Rejected: forces composition root and bus to know stack shape; duplicates buffering entry semantics. |
-| **C** — embed required export data in the neutral model **before** any sink | **Accepted** — one `EventSinkPort` call shape; `BoundedEventSink` stays a pure decorator; any downstream `EventSinkPort` (including export bridge) is substitutable. |
+| **A** - widen `EventSinkPort.publish` with parallel envelope parameters | Rejected: duplicates `DeliverableEvent`; encourages ad-hoc parameters per caller. |
+| **B** - second port (source-aware delivery) | Rejected: forces composition root and bus to know stack shape; duplicates buffering entry semantics. |
+| **C** - embed required export data in the neutral model **before** any sink | **Accepted** - one `EventSinkPort` call shape; `BoundedEventSink` stays a pure decorator; any downstream `EventSinkPort` (including export bridge) is substitutable. |
 
-### Contract changes (P1B-R3 — design only here)
+### Contract changes (P1B-R3 - design only here)
 
 1. Add **`ObservabilityExportPayload`** to `intergrax/contracts/event_delivery.py` (frozen dataclass): vendor-neutral, redacted-by-default fields required for observability export (**canonical** `event_id`, `kind`, correlation ids, safe attribute bag, `schema_version`). **No** `RuntimeEvent` type on the port surface.
 2. Reshape **`DeliverableEvent`** to **single source of truth** for identity/kind:
    - **Stored fields:** `export_payload: ObservabilityExportPayload` and `sequence: int` (bounded-buffer ordering only).
-   - **No** independent stored `event_id` / `kind` on the envelope. P1B-R3 may expose `event_id` and `kind` as read-only delegating accessors (`deliverable.event_id` → `deliverable.export_payload.event_id`) for stable call sites — not a second mutable source.
+   - **No** independent stored `event_id` / `kind` on the envelope. P1B-R3 may expose `event_id` and `kind` as read-only delegating accessors (`deliverable.event_id` → `deliverable.export_payload.event_id`) for stable call sites - not a second mutable source.
    - **Illegal inconsistent construction** is prevented by a **single public factory** in contracts, e.g. `make_deliverable_event(export_payload, *, sequence=0) -> DeliverableEvent`. Producers and tests must use this factory (or a runtime helper that delegates to it). Ad-hoc construction that could diverge payload vs envelope is **not** part of the supported public API.
-3. **Producer ownership:** `runtime_event_to_deliverable` (runtime module) is the **only** place that reads `RuntimeEvent`. It builds `ObservabilityExportPayload` first, then `make_deliverable_event(...)`. `RuntimeEventBus` always calls `sink.publish(deliverable, priority=...)` — **no** `isinstance` on sink implementation, **no** extra keyword arguments.
-4. **Consumer ownership:** `BoundedEventSink` drain loop calls only `downstream.publish(item.event, priority=..., deadline=None)`. `RuntimeEventExportSink` reads `deliverable.export_payload` only. Plugins **must not** synchronize duplicate identity fields — there are none to sync.
+3. **Producer ownership:** `runtime_event_to_deliverable` (runtime module) is the **only** place that reads `RuntimeEvent`. It builds `ObservabilityExportPayload` first, then `make_deliverable_event(...)`. `RuntimeEventBus` always calls `sink.publish(deliverable, priority=...)` - **no** `isinstance` on sink implementation, **no** extra keyword arguments.
+4. **Consumer ownership:** `BoundedEventSink` drain loop calls only `downstream.publish(item.event, priority=..., deadline=None)`. `RuntimeEventExportSink` reads `deliverable.export_payload` only. Plugins **must not** synchronize duplicate identity fields - there are none to sync.
 
-### Decision 1b — Data ownership (D1-R2)
+### Decision 1b - Data ownership (D1-R2)
 
 | Field / concern | Canonical owner | Notes |
 |-----------------|-----------------|-------|
@@ -112,7 +112,7 @@ Evaluated:
 | `sequence` | `DeliverableEvent` | Transport ordering for bounded delivery; not a second identity |
 | Envelope accessors `event_id` / `kind` | Delegation to `export_payload` | Ergonomics only; no separate storage |
 
-**Transport duplication:** If a future wire format requires repeating identity outside the payload blob, the **same factory** must populate both from one `ObservabilityExportPayload` instance in one call — consumers still treat payload as canonical; wire duplicates are encoder concerns, not a second platform truth for plugins.
+**Transport duplication:** If a future wire format requires repeating identity outside the payload blob, the **same factory** must populate both from one `ObservabilityExportPayload` instance in one call - consumers still treat payload as canonical; wire duplicates are encoder concerns, not a second platform truth for plugins.
 
 ### Re-use note (no scope creep)
 
@@ -122,13 +122,13 @@ Runtime tier already defines **`ObservabilityExportEnvelope`** (`export_boundary
 
 External plugins implement `EventSinkPort` and/or `EventExportSinkPort` using only `intergrax/contracts/*`. They never import `RuntimeEventExportSink`, never call `deliver_bounded` (removed in R3), and never depend on buffer internals.
 
-## Decision 2 — Failure taxonomy on `EventSinkPort` (D1, retained)
+## Decision 2 - Failure taxonomy on `EventSinkPort` (D1, retained)
 
 Adopt **Option A**: `EventDeliveryFailureKind` (`TRANSPORT`, `UNAVAILABLE`, `SINK_INTERNAL`) and `EventDeliveryBoundaryError` in `intergrax/contracts/event_delivery.py`.
 
-Rejected: Option B (hierarchy without distinct policy), Option C (result-only — cannot express broken mechanism vs policy outcome).
+Rejected: Option B (hierarchy without distinct policy), Option C (result-only - cannot express broken mechanism vs policy outcome).
 
-## Decision 3 — `CriticalEventDeliveryError` ownership (D1-R1)
+## Decision 3 - `CriticalEventDeliveryError` ownership (D1-R1)
 
 **Single behavioral contract:** every `EventSinkPort` implementation (including `BoundedEventSink` and `RuntimeEventExportSink`) behaves identically:
 
@@ -145,20 +145,20 @@ Including buffer saturation: `BoundedEventSink` returns `REJECTED` for `CRITICAL
 
 `BEST_EFFORT` / `IMPORTANT`: bus tolerates or records per existing disposition rules; boundary errors on `BEST_EFFORT` do not fail the execution plane.
 
-## Decision 3b — Delivery failure reaction policy (D1-R2)
+## Decision 3b - Delivery failure reaction policy (D1-R2)
 
 `RuntimeEventBus` remains the **sole** component that may **raise** `CriticalEventDeliveryError`. Reaction rules must not be permanently hardcoded in the bus implementation body; they must be supplied by a **minimal injectable strategy** without `isinstance` on sink classes.
 
 ### Re-use first
 
-- **`EventDeliveryPolicy`** (buffer capacity, important wait timeout) — **unchanged**; it is not a failure-reaction policy. Do not overload it.
+- **`EventDeliveryPolicy`** (buffer capacity, important wait timeout) - **unchanged**; it is not a failure-reaction policy. Do not overload it.
 - No policy registry, no plugin framework, no governance catalog in P1B-R3.
 
 ### New minimal contract (`intergrax/contracts/event_delivery.py`)
 
 | Type | Role |
 |------|------|
-| `EventDeliveryReaction` (`StrEnum`) | `CONTINUE` — execution plane proceeds (metrics/logging as today); `FAIL_EXECUTION` — bus must fail closed |
+| `EventDeliveryReaction` (`StrEnum`) | `CONTINUE` - execution plane proceeds (metrics/logging as today); `FAIL_EXECUTION` - bus must fail closed |
 | `EventSinkDeliveryReactionPort` (`Protocol`) | `reaction_for_result(priority, result: EventDeliveryResult) -> EventDeliveryReaction`; `reaction_for_boundary_error(priority, error: EventDeliveryBoundaryError) -> EventDeliveryReaction` |
 | `EnterpriseDefaultEventSinkDeliveryReaction` | Frozen default strategy matching current enterprise bus behavior (drop-in when injection omitted) |
 
@@ -172,7 +172,7 @@ Including buffer saturation: `BoundedEventSink` returns `REJECTED` for `CRITICAL
 | **PI-2** | Strategies return `EventDeliveryReaction` only; they **never** raise `CriticalEventDeliveryError`. |
 | **PI-3** | For `EventPriority.CRITICAL`, `EventDeliveryResult` disposition `DROPPED` or `REJECTED` → effective reaction is always `FAIL_EXECUTION` (bus enforces floor if strategy returns `CONTINUE`). |
 | **PI-4** | For `EventPriority.CRITICAL`, any `EventDeliveryBoundaryError` from `EventSinkPort.publish` / `close` → effective reaction is always `FAIL_EXECUTION` (bus enforces floor). |
-| **PI-5** | Every `EventSinkPort` implementation (including `BoundedEventSink`, `RuntimeEventExportSink`) — unchanged port behavior from Decision 3. |
+| **PI-5** | Every `EventSinkPort` implementation (including `BoundedEventSink`, `RuntimeEventExportSink`) - unchanged port behavior from Decision 3. |
 
 ### Configurable strategy surface (examples)
 
@@ -190,26 +190,26 @@ Bus mapping: `FAIL_EXECUTION` → raise `CriticalEventDeliveryError` (with `Even
 
 | Situation | Who detects | Public result / error | Who decides execution impact |
 |-----------|-------------|------------------------|------------------------------|
-| Normal accept | Any `EventSinkPort` | `ACCEPTED` | Bus — continue |
-| Policy drop (best effort) | Any `EventSinkPort` | `DROPPED` | Bus — tolerate |
-| Policy reject | Any `EventSinkPort` | `REJECTED` | Bus — CRITICAL → `CriticalEventDeliveryError`; else metrics |
-| Policy defer | Any `EventSinkPort` | `DEFERRED` | Bus — continue |
+| Normal accept | Any `EventSinkPort` | `ACCEPTED` | Bus - continue |
+| Policy drop (best effort) | Any `EventSinkPort` | `DROPPED` | Bus - tolerate |
+| Policy reject | Any `EventSinkPort` | `REJECTED` | Bus - CRITICAL → `CriticalEventDeliveryError`; else metrics |
+| Policy defer | Any `EventSinkPort` | `DEFERRED` | Bus - continue |
 | Buffer full (CRITICAL) | `BoundedEventSink` | `REJECTED` | Bus → `CriticalEventDeliveryError` |
-| Buffer full (BEST_EFFORT) | `BoundedEventSink` | `DROPPED` | Bus — tolerate |
+| Buffer full (BEST_EFFORT) | `BoundedEventSink` | `DROPPED` | Bus - tolerate |
 | Sink closed with pending CRITICAL | `BoundedEventSink` | `REJECTED` | Bus → `CriticalEventDeliveryError` |
-| Downstream `EventSinkPort` unavailable / internal | Plugin or bridge | `EventDeliveryBoundaryError` | Bus — policy by priority |
+| Downstream `EventSinkPort` unavailable / internal | Plugin or bridge | `EventDeliveryBoundaryError` | Bus - policy by priority |
 | Vendor transport failure | `EventExportSinkPort` plugin | `ExportError` / `OtlpTransportError` (not bus) | `RuntimeEventExportSink` → `EventDeliveryResult` (`DROPPED` or `REJECTED`) |
 | CRITICAL + bad disposition after export bridge | `RuntimeEventExportSink` | `REJECTED` / `DROPPED` | Bus → `CriticalEventDeliveryError` if CRITICAL |
 | CRITICAL + boundary at `EventSinkPort` | Any `EventSinkPort` | `EventDeliveryBoundaryError` | Bus → `CriticalEventDeliveryError` |
-| BEST_EFFORT + boundary at `EventSinkPort` | Any `EventSinkPort` | `EventDeliveryBoundaryError` | Bus — tolerate + metrics |
+| BEST_EFFORT + boundary at `EventSinkPort` | Any `EventSinkPort` | `EventDeliveryBoundaryError` | Bus - tolerate + metrics |
 
-## Decision 4 — `EventExportSinkPort.export(event: object)` (D1-R1)
+## Decision 4 - `EventExportSinkPort.export(event: object)` (D1-R1)
 
-**Path 1 — fix in P1B-R3 (required for enterprise-complete delivery boundary).**
+**Path 1 - fix in P1B-R3 (required for enterprise-complete delivery boundary).**
 
 `EventExportSinkPort` must accept **`ObservabilityExportPayload`** (same type embedded in `DeliverableEvent`). `object`, `dict[str, Any]`, reflection, and `RuntimeEvent` on the port are **forbidden** at end of R3.
 
-`OtlpTransportPort.export(event: object)` remains **separate contract debt** — formal design task **OBS-EXPORT-TRANSPORT-CONTRACT-D1** (see below); R3 may narrow the bridge adapter only — not a substitute for fixing `EventExportSinkPort`.
+`OtlpTransportPort.export(event: object)` remains **separate contract debt** - formal design task **OBS-EXPORT-TRANSPORT-CONTRACT-D1** (see below); R3 may narrow the bridge adapter only - not a substitute for fixing `EventExportSinkPort`.
 
 ### Export layer vs delivery boundary
 
@@ -225,7 +225,7 @@ Bus mapping: `FAIL_EXECUTION` → raise `CriticalEventDeliveryError` (with `Even
 
 ## Lifecycle
 
-`publish` + `close` remain sufficient — no change.
+`publish` + `close` remain sufficient - no change.
 
 ## Concern ownership (summary)
 
@@ -240,7 +240,7 @@ Bus mapping: `FAIL_EXECUTION` → raise `CriticalEventDeliveryError` (with `Even
 | `EventSinkDeliveryReactionPort` implementation | Injectable; default `EnterpriseDefaultEventSinkDeliveryReaction` |
 | Vendor translation | Export / sink plugins |
 | Buffering semantics | `BoundedEventSink` (as plain `EventSinkPort`) |
-| Retry | FUTURE — not `EventSinkPort` |
+| Retry | FUTURE - not `EventSinkPort` |
 | Persistence | Evidence subsystem |
 | Business reaction (VPI) | `ApplicationExecutionStageSignalEmissionError` |
 
@@ -260,15 +260,15 @@ Bus mapping: `FAIL_EXECUTION` → raise `CriticalEventDeliveryError` (with `Even
 - Retry framework, plugin registry governance, Kafka, full OTLP stack rewrite.
 - Promoting full `ObservabilityExportEnvelope` Pydantic model to contracts.
 - Scenario 3 business logic; Data Pack; RRF.
-- Full OTLP transport typing — **OBS-EXPORT-TRANSPORT-CONTRACT-D1** only (not P1B-R3 scope beyond bridge isolation).
+- Full OTLP transport typing - **OBS-EXPORT-TRANSPORT-CONTRACT-D1** only (not P1B-R3 scope beyond bridge isolation).
 
-**Legacy removal (R3 implementation — mandatory, no dead-code retention):**
+**Legacy removal (R3 implementation - mandatory, no dead-code retention):**
 
-- `BoundedEventSink.publish(..., source_event=...)` — **delete**.
-- `RuntimeEventBus` `isinstance(sink, BoundedEventSink)` — **delete**.
-- `RuntimeEventExportSink.deliver_bounded` — **delete** (not private, not deprecated shim).
+- `BoundedEventSink.publish(..., source_event=...)` - **delete**.
+- `RuntimeEventBus` `isinstance(sink, BoundedEventSink)` - **delete**.
+- `RuntimeEventExportSink.deliver_bounded` - **delete** (not private, not deprecated shim).
 
-**Production consumer audit (pre-R3):** `deliver_bounded` is referenced only from `BoundedEventSink` drain (`bounded_event_sink.py`) and from `RuntimeEventExportSink` itself. No composition root, application, or agent calls it directly. After R3, drain uses `downstream.publish(deliverable, priority=..., deadline=None)` only — same as every other `EventSinkPort` decorator.
+**Production consumer audit (pre-R3):** `deliver_bounded` is referenced only from `BoundedEventSink` drain (`bounded_event_sink.py`) and from `RuntimeEventExportSink` itself. No composition root, application, or agent calls it directly. After R3, drain uses `downstream.publish(deliverable, priority=..., deadline=None)` only - same as every other `EventSinkPort` decorator.
 
 If any additional caller appears during R3 implementation, migrate it to `publish` in the same change set; do not retain `deliver_bounded`.
 
@@ -321,7 +321,7 @@ Tier boundaries preserved (`intergrax/` does not import `applications/` or `agen
 | 5 | Who raises `CriticalEventDeliveryError` | `RuntimeEventBus` only |
 | 6 | Vendor failure contained | YES (`ExportError` / boundary error) |
 | 7 | Failure contract typed | YES (`EventDeliveryBoundaryError`, `ExportError`) |
-| 8 | `EventExportSinkPort` `object` decided | YES — Path 1 in P1B-R3 |
+| 8 | `EventExportSinkPort` `object` decided | YES - Path 1 in P1B-R3 |
 | 9 | Persistence vs observability delivery separate | YES |
 | 10 | Scenario-neutral | YES |
 | 11 | Scenario 3 uses platform mechanism | YES (no side channel) |
@@ -334,11 +334,11 @@ Tier boundaries preserved (`intergrax/` does not import `applications/` or `agen
 | 18 | OTLP `object` debt owned | YES (OBS-EXPORT-TRANSPORT-CONTRACT-D1) |
 
 
-**Verdict:** Design PASS for P1B-R3 entry (D1-R2) — pending independent GitHub audit of this revision.
+**Verdict:** Design PASS for P1B-R3 entry (D1-R2) - pending independent GitHub audit of this revision.
 
 ---
 
-## Decision 5 — Bounded delivery completion & failure semantics (P1B-R3-D1)
+## Decision 5 - Bounded delivery completion & failure semantics (P1B-R3-D1)
 
 | Field | Value |
 |-------|-------|
@@ -347,7 +347,7 @@ Tier boundaries preserved (`intergrax/` does not import `applications/` or `agen
 | **Blocks** | P1B-R3-R1 implementation correction |
 | **Does not implement** | Runtime changes, Scenario 3 hooks, retry, DLQ |
 
-### D1 context — audit gap (post P1B-R3 @ `29d6dd660cc45d954c9490faef0cb926652bd7a8`)
+### D1 context - audit gap (post P1B-R3 @ `29d6dd660cc45d954c9490faef0cb926652bd7a8`)
 
 Production wiring (`runtime_event_delivery_wiring.py`) exposes **`BoundedEventSink`** as the bus-facing `EventSinkPort`. That sink returns `ACCEPTED` when an item is **enqueued**, while `RuntimeEventBus` applies the CRITICAL floor to the **synchronous** `publish()` return only. Downstream export outcomes in `RuntimeEventExportSink` occur later in the drain worker and are **not** visible to the bus. `BoundedEventSink._drain_loop` does not normalize downstream exceptions; an unexpected raise can **terminate the worker** while the bus already observed `ACCEPTED` for CRITICAL events.
 
@@ -380,7 +380,7 @@ flowchart TB
   health -.->|unhealthy| sink
 ```
 
-### Problem A — single meaning of `ACCEPTED`
+### Problem A - single meaning of `ACCEPTED`
 
 **Decision:** `EventDeliveryDisposition.ACCEPTED` on `EventSinkPort.publish()` means:
 
@@ -388,7 +388,7 @@ flowchart TB
 
 Every `EventSinkPort` implementation MUST use the same rule: read obligation from injected **`EventDeliveryObligationPolicyPort`** (or equivalent constructor-injected policy). Implementations MUST NOT invent private interpretations (no `isinstance`, no per-class semantics).
 
-### Problem B — admission vs completion (explicit, not hidden)
+### Problem B - admission vs completion (explicit, not hidden)
 
 Two lifecycle stages exist; they MUST NOT be conflated inside buffer implementations.
 
@@ -397,24 +397,24 @@ Two lifecycle stages exist; they MUST NOT be conflated inside buffer implementat
 | **Admission** | Event accepted into the sink’s controlled delivery mechanism (e.g. bounded queue). |
 | **Completion** | Required downstream work for this priority/obligations has finished with a terminal disposition at the sink’s **completion boundary** (for the default stack: export bridge finished `EventExportSinkPort.export` for that payload). |
 
-**Contract shape (P1B-R3-R1 — design only here):**
+**Contract shape (P1B-R3-R1 - design only here):**
 
 | Type | Role |
 |------|------|
-| `EventDeliveryObligation` (`StrEnum`) | `ADMISSION` · `COMPLETION` — what `publish()` must achieve before returning `ACCEPTED` |
+| `EventDeliveryObligation` (`StrEnum`) | `ADMISSION` · `COMPLETION` - what `publish()` must achieve before returning `ACCEPTED` |
 | `EventDeliveryObligationPolicyPort` (`Protocol`) | `obligation_for(priority: EventPriority) -> EventDeliveryObligation` |
 | `EnterpriseDefaultEventDeliveryObligationPolicy` | `CRITICAL` → `COMPLETION`; `IMPORTANT` / `BEST_EFFORT` → `ADMISSION` (baseline) |
-| `EventDeliveryResult` (extended) | Adds `obligation: EventDeliveryObligation` — documents which obligation was evaluated to produce this result |
+| `EventDeliveryResult` (extended) | Adds `obligation: EventDeliveryObligation` - documents which obligation was evaluated to produce this result |
 
 `EventDeliveryResult` remains the **single synchronous return** from `publish()`. For `COMPLETION` obligations, `ACCEPTED`/`REJECTED`/`DROPPED`/`DEFERRED` describe **completion-stage** outcomes. For `ADMISSION` obligations, the same dispositions describe **admission-stage** outcomes; completion may still fail later.
 
 **No second parallel “publish completion” API** unless a future ADR adds one; late completion for `ADMISSION` priorities uses the observer below (minimal Model C).
 
-### Problem C — CRITICAL guarantee (selected model)
+### Problem C - CRITICAL guarantee (selected model)
 
 #### Model comparison (enterprise)
 
-| Criterion | A — admission only | B — sync completion (all priorities) | C — obligation policy + late-failure observer (selected) |
+| Criterion | A - admission only | B - sync completion (all priorities) | C - obligation policy + late-failure observer (selected) |
 |-----------|-------------------|--------------------------------------|----------------------------------------------------------|
 | Execution latency | Excellent | Poor for BEST_EFFORT | CRITICAL bounded wait; others low |
 | Backpressure | Simple | Propagates to producers | CRITICAL wait uses queue + deadline; BE drops |
@@ -431,13 +431,13 @@ Two lifecycle stages exist; they MUST NOT be conflated inside buffer implementat
 | Scenario 3 needs | Fails real export guarantee | Satisfies | Satisfies via platform path |
 | Future vendors | OK | OK | OK |
 
-**Selected model:** **C (minimal)** — priority-conditioned **obligation policy** on the existing `publish()` contract, plus a **post-admission failure observer** for priorities that stop at `ADMISSION`. Not a general receipt/future framework.
+**Selected model:** **C (minimal)** - priority-conditioned **obligation policy** on the existing `publish()` contract, plus a **post-admission failure observer** for priorities that stop at `ADMISSION`. Not a general receipt/future framework.
 
 **CRITICAL guarantee (one sentence):** For `EventPriority.CRITICAL`, `publish()` MUST NOT return `ACCEPTED` until `EventDeliveryObligation.COMPLETION` is satisfied through the configured sink chain (default production stack: export bridge terminal disposition), subject to the caller `deadline`; admission-only `ACCEPTED` for CRITICAL is **forbidden**.
 
 **Refines Decision 3 / PI-3 / PI-4:** PI-3 and PI-4 apply to the **terminal disposition returned by `publish()` for the configured obligation**. Post-admission failures apply only when obligation was `ADMISSION` (non-CRITICAL default).
 
-### Problem D — failure after admission (`ADMISSION` obligation)
+### Problem D - failure after admission (`ADMISSION` obligation)
 
 When obligation is `ADMISSION` and `publish()` returned `ACCEPTED`, downstream may still fail in a worker.
 
@@ -449,26 +449,26 @@ When obligation is `ADMISSION` and `publish()` returned `ACCEPTED`, downstream m
 
 For `COMPLETION` obligation (CRITICAL), late failure MUST NOT occur after `ACCEPTED`; the worker must surface failure as the synchronous `publish()` result (`REJECTED` / `DROPPED`) or `EventDeliveryBoundaryError` before returning.
 
-### Problem E — worker resilience (`BoundedEventSink`)
+### Problem E - worker resilience (`BoundedEventSink`)
 
 | Rule | Design |
 |------|--------|
 | Legal downstream outcomes | `EventDeliveryResult` or `EventDeliveryBoundaryError` from downstream `publish`; no raw vendor exceptions |
 | Exception in drain loop | Catch, normalize to late-failure observer + metrics; **do not** exit loop for per-event failures |
 | Terminal worker failure | Only after unrecoverable subsystem errors (e.g. repeated internal invariant violation); set `EventSinkHealthPort` to `UNHEALTHY` |
-| Subsequent `publish` while unhealthy | `REJECTED` or `EventDeliveryBoundaryError(SINK_UNAVAILABLE)` — never silent `ACCEPTED` |
+| Subsequent `publish` while unhealthy | `REJECTED` or `EventDeliveryBoundaryError(SINK_UNAVAILABLE)` - never silent `ACCEPTED` |
 | `close()` | See shutdown below; drain thread must not die on single-event export failure |
 
-**Enterprise invariant (new):** **PI-7** — A single event failure MUST NOT silently terminate the delivery worker.
+**Enterprise invariant (new):** **PI-7** - A single event failure MUST NOT silently terminate the delivery worker.
 
-### Problem F — `CriticalEventDeliveryError` causal chain
+### Problem F - `CriticalEventDeliveryError` causal chain
 
 When the bus raises `CriticalEventDeliveryError` because `EventDeliveryBoundaryError` escaped `publish()`:
 
 - MUST set `raise CriticalEventDeliveryError(...) from boundary_error`.
 - MUST NOT attach raw vendor exceptions; export bridge MUST normalize vendor faults to `EventDeliveryBoundaryError` or `EventDeliveryResult` before the bus boundary.
 
-### Problem G — controlled vs unexpected export failure
+### Problem G - controlled vs unexpected export failure
 
 `RuntimeEventExportSink` (and export plugins) MUST distinguish:
 
@@ -494,7 +494,7 @@ Concrete sinks MUST NOT hardcode CRITICAL blocking; they consult obligation poli
 |---------|--------|
 | Buffer capacity / IMPORTANT wait | `EventDeliveryPolicy` + `ApplicationEnvironmentProfile` (existing) |
 | CRITICAL completion max wait | **Follow-up:** profile field `bounded_event_delivery_critical_completion_timeout_seconds` capped by governance (design task **OBS-DELIVERY-GOV-BOUNDS-D1**, not implemented here) |
-| Allowed obligation overrides | Non-CRITICAL only; **PI-8** — `CRITICAL` obligation MUST remain `COMPLETION` (non-overridable) |
+| Allowed obligation overrides | Non-CRITICAL only; **PI-8** - `CRITICAL` obligation MUST remain `COMPLETION` (non-overridable) |
 
 ### Diagnostics (minimal contract states)
 
@@ -506,8 +506,8 @@ Expose via observer + health + existing `InternalDeliveryMetrics` (no new backen
 
 | Question | Decision |
 |----------|----------|
-| Drain pending? | **Yes** — bounded sink enqueues shutdown sentinel; worker drains until empty or **drain deadline** |
-| Downstream failures during drain | Normalize per Problem G; CRITICAL pending items that fail completion → fail `close()` with `EventDeliveryBoundaryError` or composition-root error type (not `CriticalEventDeliveryError` — bus already finished) |
+| Drain pending? | **Yes** - bounded sink enqueues shutdown sentinel; worker drains until empty or **drain deadline** |
+| Downstream failures during drain | Normalize per Problem G; CRITICAL pending items that fail completion → fail `close()` with `EventDeliveryBoundaryError` or composition-root error type (not `CriticalEventDeliveryError` - bus already finished) |
 | CRITICAL still pending | Must be driven to `COMPLETION` outcome or explicit failure before worker exit |
 | `close()` failure owner | Composition root / lifecycle (`close_application_runtime_event_delivery`); logs + health `UNHEALTHY` |
 | Deadline | `EventDeliveryPolicy` extension or profile: `drain_timeout_seconds` (follow-up field in R1) |
@@ -529,8 +529,8 @@ Retry belongs **after** export normalization (export plugin or future reliabilit
 | `EventDeliveryPolicy` | Reuse for buffer; extend for drain/critical caps in R1 |
 | `EventSinkDeliveryReactionPort` | Reuse |
 | `InternalDeliveryMetrics` | Reuse for late failures |
-| Evidence `ProofReceipt` / wake-up receipts | **Not** reused — different domain (§21) |
-| New receipt framework | **Rejected** — observer + obligation on `publish()` suffices |
+| Evidence `ProofReceipt` / wake-up receipts | **Not** reused - different domain (§21) |
+| New receipt framework | **Rejected** - observer + obligation on `publish()` suffices |
 
 ### Required ownership matrix
 
@@ -576,7 +576,7 @@ Effective outcome = execution plane (`RuntimeEventBus`) after invariants.
 | `EventDeliveryPostAdmissionFailureObserverPort` | Late failure signal for `ADMISSION` obligations | YES |
 | `EventSinkHealthPort` | Subsystem availability after terminal worker failure | YES |
 | `EventExportSinkPort` | Transport export / flush / close | YES |
-| Completion receipt / future API | **Not needed** — obligation on `publish()` + observer |
+| Completion receipt / future API | **Not needed** - obligation on `publish()` + observer |
 
 ### Platform invariants (additions)
 
@@ -588,7 +588,7 @@ Effective outcome = execution plane (`RuntimeEventBus`) after invariants.
 | **PI-9** | Unexpected export/plugin defects MUST surface as `EventDeliveryBoundaryError(INTERNAL_ERROR)`, not as policy `REJECTED`/`DROPPED`. |
 | **PI-10** | `CriticalEventDeliveryError` MUST chain `EventDeliveryBoundaryError` via `__cause__` when applicable. |
 
-### P1B-R3-R1 migration notes (implementation — out of scope for D1)
+### P1B-R3-R1 migration notes (implementation - out of scope for D1)
 
 - Extend contracts (`EventDeliveryObligation*`, observer, health).
 - `BoundedEventSink`: obligation-aware `publish`; resilient drain; health.
@@ -619,7 +619,7 @@ Effective outcome = execution plane (`RuntimeEventBus`) after invariants.
 | 17 | No gratuitous framework | YES |
 | 18 | Design-only scope | YES |
 
-**Verdict:** Design **PASS** for P1B-R3-D1 — pending independent GitHub audit; unblocks P1B-R3-R1 planning.
+**Verdict:** Design **PASS** for P1B-R3-D1 - pending independent GitHub audit; unblocks P1B-R3-R1 planning.
 
 ### Findings / follow-ups (out of scope)
 
@@ -630,7 +630,7 @@ Effective outcome = execution plane (`RuntimeEventBus`) after invariants.
 | ERL | Retry / uncertainty recovery integration with export (separate reliability layer) |
 
 
-## Follow-up design task — OBS-EXPORT-TRANSPORT-CONTRACT-D1
+## Follow-up design task - OBS-EXPORT-TRANSPORT-CONTRACT-D1
 
 | Field | Value |
 |-------|-------|
@@ -640,7 +640,7 @@ Effective outcome = execution plane (`RuntimeEventBus`) after invariants.
 | **Blocks** | Marking the **full** observability export path (delivery + OTLP wire) as enterprise-complete |
 | **Does not block** | P1B-R3 implementation when this ADR's isolation holds |
 
-**P1B-R3 isolation (required for unblock):** Typed `EventExportSinkPort.export(ObservabilityExportPayload)` and `RuntimeEventExportSink` must confine `object` to the OTLP adapter seam only — `RuntimeEventBus` and `EventSinkPort` plugins never accept or forward untyped export blobs. Until OBS-EXPORT-TRANSPORT-CONTRACT-D1 closes, documentation and qualification must state: **enterprise-complete delivery boundary** (P1B-R3) ≠ **enterprise-complete OTLP transport contract**.
+**P1B-R3 isolation (required for unblock):** Typed `EventExportSinkPort.export(ObservabilityExportPayload)` and `RuntimeEventExportSink` must confine `object` to the OTLP adapter seam only - `RuntimeEventBus` and `EventSinkPort` plugins never accept or forward untyped export blobs. Until OBS-EXPORT-TRANSPORT-CONTRACT-D1 closes, documentation and qualification must state: **enterprise-complete delivery boundary** (P1B-R3) ≠ **enterprise-complete OTLP transport contract**.
 
 Related inventory: `docs/project/maintainers/qualification/ENTERPRISE_EXECUTION_SCALE_RESILIENCE_W5_E_OTLP_TRANSPORT_INVENTORY.md`, ADR_ENTERPRISE_OTLP_TRANSPORT_ADAPTER.
 ## Implementation status
@@ -655,6 +655,6 @@ Reconciled against `development` @ `a669e15e413a1ff9556ba33318560636286d823f`. I
 | `EventSinkDeliveryReactionPort` + default reaction | `EnterpriseDefaultEventSinkDeliveryReaction`, `RuntimeEventBus` | `test_bounded_delivery_completion_p1b_r3_r1.py` |
 | `CriticalEventDeliveryError` bus-only | `RuntimeEventBus` | P1B-R3-R1 completion tests |
 | W5 production composition wiring | `env_wiring.event_delivery` | `test_enterprise_scale_resilience_w5_b2_composition_wiring.py`, `test_enterprise_scale_resilience_w5_c_event_export.py` |
-| OTLP typed export at bridge | `EventExportSinkPort.export(ObservabilityExportPayload)` | P4 OTLP application E2E (DIAG); OTLP transport `object` seam — **partial** (OBS-EXPORT-TRANSPORT-CONTRACT-D1) |
+| OTLP typed export at bridge | `EventExportSinkPort.export(ObservabilityExportPayload)` | P4 OTLP application E2E (DIAG); OTLP transport `object` seam - **partial** (OBS-EXPORT-TRANSPORT-CONTRACT-D1) |
 
 **Partial / follow-up:** OBS-EXPORT-TRANSPORT-CONTRACT-D1 (OTLP wire carrier typing) does not invalidate Plane B delivery closure documented in W5-A historical inventory supersession.

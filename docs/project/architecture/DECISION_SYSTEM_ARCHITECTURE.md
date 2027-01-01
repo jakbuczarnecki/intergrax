@@ -1,8 +1,8 @@
-# Decision System — Enterprise Architecture Reference (L1–L18)
+# Decision System - Enterprise Architecture Reference (L1–L18)
 
 **Status:** Reference documentation aligned to repository code as of the DS-E2E-15J closeout track.  
 **Audience:** Enterprise architects, principal engineers, qualification integrators.  
-**Scope:** Describes **existing** architecture only — no target-state invention.
+**Scope:** Describes **existing** architecture only - no target-state invention.
 
 > [!IMPORTANT]
 > **Two complementary surfaces (do not conflate):**
@@ -26,7 +26,7 @@ It answers: *How does Intergrax qualify, choose, control, execute, observe, impr
 
 **Main responsibility:** Separate **recommendation**, **governance disposition**, **execution**, and **lifecycle/evolution** concerns; bind every stage to **typed contracts**, **provider plugins**, and **immutable audit metadata**.
 
-**Platform lifecycle** (authoritative outcomes for a decision scope) is hosted by Execution — see [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md). **L6–L7** in the matrix mirror that separation at the E2E qualification layer; wiring to full Execution is via injectable providers, not hard-coded coupling inside layer engines.
+**Platform lifecycle** (authoritative outcomes for a decision scope) is hosted by Execution - see [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md). **L6–L7** in the matrix mirror that separation at the E2E qualification layer; wiring to full Execution is via injectable providers, not hard-coded coupling inside layer engines.
 
 ---
 
@@ -68,7 +68,7 @@ Engines orchestrate injected providers; they do **not** embed domain policy bran
 +-----------------------------+
 ```
 
-**Platform Decision plugins** (strategies, verification stages, artifact kinds) use Platform Plugin discovery and `intergrax/runtime/decision_plugin_composition.py` — explicit `discover_entry_points=True`, fail-closed admission.
+**Platform Decision plugins** (strategies, verification stages, artifact kinds) use Platform Plugin discovery and `intergrax/runtime/decision_plugin_composition.py` - explicit `discover_entry_points=True`, fail-closed admission.
 
 **L1–L18 matrix plugins** are **constructor-injected** Python `Protocol` implementations (see per-layer `protocol.py`). No matrix engine imports plugin discovery.
 
@@ -83,7 +83,7 @@ Engines orchestrate injected providers; they do **not** embed domain policy bran
 - **Sources:** `source_references`, `data_source_refs`, qualification outcome IDs, governance decision IDs.
 - **References:** task IDs (`DS-E2E-15J-L*`), `provider_id` / `provider_version`, policy IDs.
 - **Versioning:** per-layer `*_VERSION` constants in `contracts.py`.
-- **Evidence:** audit metadata dataclasses; assurance validators check lineage — no silent mutation.
+- **Evidence:** audit metadata dataclasses; assurance validators check lineage - no silent mutation.
 
 ---
 
@@ -121,7 +121,7 @@ flowchart TB
 
 **Code root:** `testing_support/decision_e2e/model_matrix/<layer_package>/` (L2–L18 packages). **L1** additionally spans `testing_support/decision_e2e/local_qualification_session/`, `controlled_alignment/`, `natural_alignment/`, and `qualification_execution_pipeline.py`.
 
-**Platform anchor (lifecycle authority):** `intergrax/runtime/decision_flow.py` composes canonical contracts — orthogonal but composable with L6–L7 providers.
+**Platform anchor (lifecycle authority):** `intergrax/runtime/decision_flow.py` composes canonical contracts - orthogonal but composable with L6–L7 providers.
 
 ---
 
@@ -131,7 +131,7 @@ Convention for each layer: **package** = primary module path; **task id** = stab
 
 ---
 
-### L1 — Qualification
+### L1 - Qualification
 
 > Kwalifikuje modele i scenariusze zachowania w kontrolowanych kohortach, emitując dowody do dalszych warstw.
 
@@ -153,7 +153,7 @@ Convention for each layer: **package** = primary module path; **task id** = stab
 
 ---
 
-### L2 — Cross-Model Behavioral Analysis
+### L2 - Cross-Model Behavioral Analysis
 
 > Porównuje wyniki kwalifikacji bez ponownego wykonywania testów.
 
@@ -162,12 +162,12 @@ Convention for each layer: **package** = primary module path; **task id** = stab
 **Wejścia:** `CrossModelBehavioralAnalysisRequest` (`ModelQualificationOutcome` rows).  
 **Wyjścia:** `BehavioralComparisonResult`.  
 **Punkty rozszerzeń:** `BehaviorAnalyzer` (`protocol.py`).  
-**Granice:** `cross_model_behavioral_analysis/` — see [README](../../../testing_support/decision_e2e/model_matrix/cross_model_behavioral_analysis/README.md).  
+**Granice:** `cross_model_behavioral_analysis/` - see [README](../../../testing_support/decision_e2e/model_matrix/cross_model_behavioral_analysis/README.md).  
 **Task id:** `DS-E2E-15J-L2.CROSS-MODEL-BEHAVIORAL-ANALYSIS`.
 
 ---
 
-### L3 — Model Capability Baseline
+### L3 - Model Capability Baseline
 
 > Buduje faktyczne profile zdolności z kwalifikacji i opcjonalnej analizy L2.
 
@@ -181,7 +181,7 @@ Convention for each layer: **package** = primary module path; **task id** = stab
 
 ---
 
-### L4 — Model Selection Recommendation
+### L4 - Model Selection Recommendation
 
 > Rekomenduje model na podstawie profili L3 i wymagań zadania.
 
@@ -195,9 +195,9 @@ Convention for each layer: **package** = primary module path; **task id** = stab
 
 ---
 
-### L5 — Governance-Controlled Model Routing
+### L5 - Governance-Controlled Model Routing
 
-> Ocenia rekomendację L4 względem polityk — **nie wybiera** modelu.
+> Ocenia rekomendację L4 względem polityk - **nie wybiera** modelu.
 
 **Odpowiedzialność:** `GovernanceEvaluationEngine` + `PolicyEvaluator` plugins.  
 **Czego NIE robi:** Nie orchestruje wykonania; nie zastępuje platform Policy Engine dla ogólnego runtime.  
@@ -207,27 +207,27 @@ Convention for each layer: **package** = primary module path; **task id** = stab
 **Granice:** `governance_controlled_model_routing/`.  
 **Task id:** `DS-E2E-15J-L5.GOVERNANCE-CONTROLLED-MODEL-ROUTING`.
 
-**Platform parallel:** `intergrax/contracts/decision_authorization.py` (`DecisionGovernancePolicyContext`) — used by `decision_flow.py`, not imported by L5 engine.
+**Platform parallel:** `intergrax/contracts/decision_authorization.py` (`DecisionGovernancePolicyContext`) - used by `decision_flow.py`, not imported by L5 engine.
 
 ---
 
-### L6 — Production Decision Orchestration
+### L6 - Production Decision Orchestration
 
 > Koordynuje selekcję, governance i wykonanie jako sekwencję audytowalnych etapów.
 
-**Odpowiedzialność:** `DecisionOrchestrator` — `DecisionSelectionProvider`, `GovernanceDecisionProvider`, `ExecutionProvider`.  
+**Odpowiedzialność:** `DecisionOrchestrator` - `DecisionSelectionProvider`, `GovernanceDecisionProvider`, `ExecutionProvider`.  
 **Czego NIE robi:** Nie implementuje logiki polityk ani strategii selekcji wewnątrz orchestratora.  
 **Wejścia:** `DecisionOrchestrationRequest`.  
 **Wyjścia:** `DecisionOrchestrationResult`, lifecycle metadata stages.  
 **Punkty rozszerzeń:** `production_decision_orchestration/protocol.py`; domyślne mostki: `EngineBackedSelectionProvider`, `EngineBackedGovernanceProvider`, `RecordingExecutionProvider` (`default_providers.py`).  
-**Granice:** Domyślny execution provider **rejestruje referencję** — pełne Execution wymaga własnego `ExecutionProvider` lub platformowego `ExecutionRuntime` (nie `RecordingExecutionProvider` na ścieżce sukcesu canonical).  
+**Granice:** Domyślny execution provider **rejestruje referencję** - pełne Execution wymaga własnego `ExecutionProvider` lub platformowego `ExecutionRuntime` (nie `RecordingExecutionProvider` na ścieżce sukcesu canonical).  
 **Task id:** `DS-E2E-15J-L6` (`ORCHESTRATION_TASK_ID`).
 
-**Platform parallel:** `intergrax/runtime/decision_flow.py` — pełny gate lifecycle platformy. **Canonical Docker proof:** `testing_support/decision_e2e/canonical_docker_execution.py` (`DS-E2E-15J-CANONICAL-EXECUTION-DOCKER-E2E-QUALIFICATION`).
+**Platform parallel:** `intergrax/runtime/decision_flow.py` - pełny gate lifecycle platformy. **Canonical Docker proof:** `testing_support/decision_e2e/canonical_docker_execution.py` (`DS-E2E-15J-CANONICAL-EXECUTION-DOCKER-E2E-QUALIFICATION`).
 
 ---
 
-### L7 — Enterprise Decision Lifecycle
+### L7 - Enterprise Decision Lifecycle
 
 > Utrzymuje rekord i przejścia stanów decyzji enterprise z audytem.
 
@@ -241,9 +241,9 @@ Convention for each layer: **package** = primary module path; **task id** = stab
 
 ---
 
-### L8 — Decision Observability and Analytics
+### L8 - Decision Observability and Analytics
 
-> Metryki i raporty nad historią decyzji i lifecycle — bez mutacji stanu.
+> Metryki i raporty nad historią decyzji i lifecycle - bez mutacji stanu.
 
 **Odpowiedzialność:** `DecisionObservabilityEngine` + metrics/reporter providers.  
 **Czego NIE robi:** Nie zastępuje platform Observability spine dla całego runtime.  
@@ -255,9 +255,9 @@ Convention for each layer: **package** = primary module path; **task id** = stab
 
 ---
 
-### L9 — Decision Optimization Learning Loop
+### L9 - Decision Optimization Learning Loop
 
-> Wykrywa wzorce i sugeruje optymalizacje — **tylko sugestie**.
+> Wykrywa wzorce i sugeruje optymalizacje - **tylko sugestie**.
 
 **Odpowiedzialność:** `DecisionOptimizationEngine` + insight generators / pattern detectors.  
 **Czego NIE robi:** Nie stosuje zmian produkcyjnych automatycznie.  
@@ -269,7 +269,7 @@ Convention for each layer: **package** = primary module path; **task id** = stab
 
 ---
 
-### L10 — Adaptive Decision Intelligence
+### L10 - Adaptive Decision Intelligence
 
 > Doradcza inteligencja nad kontekstem decyzyjnym i historią.
 
@@ -283,7 +283,7 @@ Convention for each layer: **package** = primary module path; **task id** = stab
 
 ---
 
-### L11 — Autonomous Decision Evolution
+### L11 - Autonomous Decision Evolution
 
 > Formułuje **kontrolowane propozycje** ewolucji decyzji i eksperymentów.
 
@@ -297,11 +297,11 @@ Convention for each layer: **package** = primary module path; **task id** = stab
 
 ---
 
-### L12 — Enterprise Self-Improvement Governance
+### L12 - Enterprise Self-Improvement Governance
 
 > **Decyduje** o dopuszczeniu ewolucji (approve / reject / review / more evidence).
 
-**Odpowiedzialność:** `SelfImprovementGovernanceEngine` — policy evaluators, risk evaluators, optional approval provider.  
+**Odpowiedzialność:** `SelfImprovementGovernanceEngine` - policy evaluators, risk evaluators, optional approval provider.  
 **Czego NIE robi:** Nie wykonuje adaptacji; nie zastępuje L17 (kontrola procesu) ani L18 (assurance).  
 **Wejścia:** `SelfImprovementGovernanceRequest`, `EvolutionRiskContext`, policy refs.  
 **Wyjścia:** `SelfImprovementGovernanceDecision`, `SelfImprovementGovernanceStatus`.  
@@ -311,7 +311,7 @@ Convention for each layer: **package** = primary module path; **task id** = stab
 
 ---
 
-### L13 — Controlled Enterprise Adaptation
+### L13 - Controlled Enterprise Adaptation
 
 > Stosuje **zatwierdzone** ewolucje z dowodem governance.
 
@@ -325,7 +325,7 @@ Convention for each layer: **package** = primary module path; **task id** = stab
 
 ---
 
-### L14 — Enterprise Evolution Operations
+### L14 - Enterprise Evolution Operations
 
 > Monitoruje i administruje **zatwierdzone** adaptacje w operacji.
 
@@ -339,11 +339,11 @@ Convention for each layer: **package** = primary module path; **task id** = stab
 
 ---
 
-### L15 — Enterprise Evolution Intelligence
+### L15 - Enterprise Evolution Intelligence
 
-> Analiza historii adaptacji — **tylko odczyt**.
+> Analiza historii adaptacji - **tylko odczyt**.
 
-**Odpowiedzialność:** `EnterpriseEvolutionIntelligenceEngine` — analyzers, metrics, insights, recommendations.  
+**Odpowiedzialność:** `EnterpriseEvolutionIntelligenceEngine` - analyzers, metrics, insights, recommendations.  
 **Czego NIE robi:** Nie wykonuje adaptacji; nie zatwierdza governance.  
 **Wejścia:** Kontekst intelligence, źródła danych ewolucji.  
 **Wyjścia:** `EnterpriseEvolutionIntelligenceResult`.  
@@ -353,11 +353,11 @@ Convention for each layer: **package** = primary module path; **task id** = stab
 
 ---
 
-### L16 — Enterprise Evolution Strategy
+### L16 - Enterprise Evolution Strategy
 
 > Analizuje możliwe kierunki rozwoju systemu.
 
-**Odpowiedzialność:** `EnterpriseEvolutionStrategyEngine` — strategy/scenario/impact/recommendation providers.  
+**Odpowiedzialność:** `EnterpriseEvolutionStrategyEngine` - strategy/scenario/impact/recommendation providers.  
 **Czego NIE robi:** **Nie** wybiera automatycznie strategii; **nie** mutuje runtime.  
 **Wejścia:** `EvolutionStrategyContext`, `EvolutionStrategyDataSourceRef`.  
 **Wyjścia:** `EvolutionStrategyResult`, `EvolutionStrategicRecommendation`.  
@@ -367,11 +367,11 @@ Convention for each layer: **package** = primary module path; **task id** = stab
 
 ---
 
-### L17 — Enterprise Evolution Governance Framework
+### L17 - Enterprise Evolution Governance Framework
 
-> **Koordynuje i kontroluje proces** governance ewolucji — bez wydawania approval L12.
+> **Koordynuje i kontroluje proces** governance ewolucji - bez wydawania approval L12.
 
-**Odpowiedzialność:** `EnterpriseEvolutionGovernanceFrameworkEngine` — lifecycle governance, policy plugins, technical consistency controls.  
+**Odpowiedzialność:** `EnterpriseEvolutionGovernanceFrameworkEngine` - lifecycle governance, policy plugins, technical consistency controls.  
 **Czego NIE robi:** Nie zastępuje decyzji L12; nie wykonuje L13.  
 **Wejścia:** `EvolutionGovernanceFrameworkContext` (m.in. wyniki L15/L16).  
 **Wyjścia:** `EvolutionGovernanceFrameworkResult`, issues ze severity.  
@@ -381,11 +381,11 @@ Convention for each layer: **package** = primary module path; **task id** = stab
 
 ---
 
-### L18 — Enterprise Evolution Assurance
+### L18 - Enterprise Evolution Assurance
 
-> **Waliduje jakość procesu** ewolucji — read-only assurance.
+> **Waliduje jakość procesu** ewolucji - read-only assurance.
 
-**Odpowiedzialność:** `EnterpriseEvolutionAssuranceEngine` — quality, compliance, evidence validators.  
+**Odpowiedzialność:** `EnterpriseEvolutionAssuranceEngine` - quality, compliance, evidence validators.  
 **Czego NIE robi:** Nie approve/reject ewolucji; nie mutuje stanu.  
 **Wejścia:** `EvolutionAssuranceContext` (artefakty L11–L17).  
 **Wyjścia:** `EvolutionAssuranceResult`, `EvolutionAssuranceFinding`.  
@@ -437,13 +437,13 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  O[Observation — L8/L14 health & history]
-  I[Intelligence — L10/L15]
-  S[Strategy — L16]
-  G[Governance — L12 decides / L17 coordinates]
-  A[Adaptation — L13]
-  OPS[Operations — L14]
-  AS[Assurance — L18]
+  O[Observation - L8/L14 health & history]
+  I[Intelligence - L10/L15]
+  S[Strategy - L16]
+  G[Governance - L12 decides / L17 coordinates]
+  A[Adaptation - L13]
+  OPS[Operations - L14]
+  AS[Assurance - L18]
 
   O --> I --> S --> G --> A --> OPS --> AS
   G -.->|L17 process control| G
@@ -452,7 +452,7 @@ flowchart TD
 
 - **L11** dostarcza propozycje przed **L12**.
 - **L17** ocenia kompletność procesu i spójność techniczną **po** intelligence/strategy.
-- **L18** zamyka pętlę jakościowo — bez wykonania zmian.
+- **L18** zamyka pętlę jakościowo - bez wykonania zmian.
 
 ---
 
@@ -463,7 +463,7 @@ Engine (frozen orchestration)
    |
    | reads/writes only typed contracts
    v
-protocol.py  —  Provider Protocols
+protocol.py  -  Provider Protocols
    |
    v
 *_providers.py / policies.py / strategies.py
@@ -495,8 +495,8 @@ protocol.py  —  Provider Protocols
 | Layer | Verb | Responsibility |
 | ----- | ---- | ---------------- |
 | **L12** | **decides** | Whether a self-improvement / evolution request is approved, rejected, needs review, or needs more evidence (`SelfImprovementGovernanceStatus`). |
-| **L17** | **coordinates** | Whether the **evolution governance process** is complete, consistent, and policy-aligned — issues without substituting L12 approval. |
-| **L18** | **validates** | Whether evidence, lifecycle completeness, and framework alignment meet assurance thresholds — findings only. |
+| **L17** | **coordinates** | Whether the **evolution governance process** is complete, consistent, and policy-aligned - issues without substituting L12 approval. |
+| **L18** | **validates** | Whether evidence, lifecycle completeness, and framework alignment meet assurance thresholds - findings only. |
 
 ```text
 L12: APPROVED / REJECTED / REQUIRES_REVIEW  → gates L13
@@ -534,7 +534,7 @@ L18: ASSURED / GAPS_FOUND                   → audit & quality sign-off
 
 1. **Define or extend contracts** in `contracts.py` (request/result, task id, version).
 2. **Declare a `Protocol`** in `protocol.py` with stable `provider_id` / `provider_version` where applicable.
-3. **Implement provider** in `*_providers.py` (or sibling module) — no engine edits.
+3. **Implement provider** in `*_providers.py` (or sibling module) - no engine edits.
 4. **Wire via DI:** pass provider tuple into `*Engine(...)` or `default_*_engine()` factory at application/proof root.
 5. **Add tests** under `tests/unit/testing_support/decision_e2e/model_matrix/` (existing pattern).
 6. **Preserve audit:** populate audit metadata; reference source IDs from upstream layers.
@@ -545,7 +545,7 @@ Follow [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md) plugin section and [`PLATFORM_
 
 ---
 
-## 11. Architectural notes (code review — not fixed in this doc)
+## 11. Architectural notes (code review - not fixed in this doc)
 
 | Observation | Location | Impact | Recommendation |
 | ----------- | -------- | ------ | -------------- |
@@ -572,7 +572,7 @@ Follow [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md) plugin section and [`PLATFORM_
 
 ## 13. Operational enablement (integration boundary)
 
-**Task:** `DS-E2E-15J-DECISION-SYSTEM-OPERATIONAL-ENABLEMENT`. This section describes **existing** production operations for the **Decision System Integration Boundary** — reference L7 artifacts mapped to platform lifecycle contracts. It does **not** add a second runtime, execution lifecycle, or platform-wide observability stack.
+**Task:** `DS-E2E-15J-DECISION-SYSTEM-OPERATIONAL-ENABLEMENT`. This section describes **existing** production operations for the **Decision System Integration Boundary** - reference L7 artifacts mapped to platform lifecycle contracts. It does **not** add a second runtime, execution lifecycle, or platform-wide observability stack.
 
 ### 13.1 Configuration model
 
@@ -589,7 +589,7 @@ DecisionSystemIntegrationFactory
 DecisionSystemIntegrationEngine
 ```
 
-- **Production defaults:** `production_decision_integration_composition_provider()` and `production_decision_system_integration()` — recording audit, plugin admission, lifecycle adapter plugins injected at the root only.
+- **Production defaults:** `production_decision_integration_composition_provider()` and `production_decision_system_integration()` - recording audit, plugin admission, lifecycle adapter plugins injected at the root only.
 - **Environment separation:** hosts pass `audit_sink`, `plugin_admission_provider`, and optional custom `DecisionIntegrationCompositionProvider`; the engine has no environment variables or hidden singletons.
 - **Platform Decision plugins** (strategies, verifiers, artifact kinds) remain composed via `decision_plugin_composition.py`; integration boundary composition is a **separate** explicit root (`compose_decision_system_integration_from_platform()`).
 
@@ -605,7 +605,7 @@ Integration answers operational reconstruction at the **mapping** boundary:
 | Adapter / provider id + version | `DecisionAdapterMetadata` (`adapter_id`, `adapter_version`, `mapping_version`) |
 | Integration outcome | `DecisionIntegrationStatus` + `detail` |
 | Audit stamp | `RecordingDecisionIntegrationAuditProvider` → `DecisionIntegrationAuditEnvelope` (`provider_metadata`, full `DecisionIntegrationAuditRecord`) |
-| Correlation to Execution | Platform lifecycle observability and diagnostics use `DecisionExecutionCorrelationRecord` / `DecisionContextProvider` — **Execution** owns execution telemetry; Decision publishes decision identity and audit evidence only |
+| Correlation to Execution | Platform lifecycle observability and diagnostics use `DecisionExecutionCorrelationRecord` / `DecisionContextProvider` - **Execution** owns execution telemetry; Decision publishes decision identity and audit evidence only |
 
 No per-module loggers inside integration contracts; audit flows **Contract → `DecisionIntegrationAuditProvider` → `DecisionAuditSink`**.
 
@@ -613,7 +613,7 @@ No per-module loggers inside integration contracts; audit flows **Contract → `
 
 - **Decision integration:** append-only audit envelopes (decision reference, adapter metadata, status).
 - **Execution Engine:** runtime metrics, traces, checkpoint telemetry ([`OBSERVABILITY.md`](OBSERVABILITY.md)).
-- **Unified operations:** correlate via shared execution / decision identity fields — do not add a second trace or metrics backend inside `intergrax/contracts/decision/integration/`.
+- **Unified operations:** correlate via shared execution / decision identity fields - do not add a second trace or metrics backend inside `intergrax/contracts/decision/integration/`.
 
 ### 13.4 Change management
 
@@ -646,14 +646,14 @@ Identity: `DecisionIntegrationPluginIdentifiable.integration_plugin_descriptor()
 
 | Scenario | Behavior |
 | -------- | -------- |
-| Missing adapter | `DecisionIntegrationStatus.FAILED`, explicit detail — no silent fallback |
+| Missing adapter | `DecisionIntegrationStatus.FAILED`, explicit detail - no silent fallback |
 | Plugin admission deny | Adapters filtered out → same FAILED path when none remain |
 | Adapter exception | FAILED + `adapter_execution_error:*` + audit when enabled |
 | Invalid composition wiring | `TypeError` at provider construction (fail at startup / assembly) |
 
 ### 13.7 Security and governance operations
 
-Operational tools must not call Execution directly to bypass Decision or governance. Integration boundary performs **lifecycle reference mapping only** — it does not execute Nexus side effects or authorize runtime operations. Admission and platform plugin manifest binding remain fail-closed at their respective composition roots.
+Operational tools must not call Execution directly to bypass Decision or governance. Integration boundary performs **lifecycle reference mapping only** - it does not execute Nexus side effects or authorize runtime operations. Admission and platform plugin manifest binding remain fail-closed at their respective composition roots.
 
 ### 13.8 Proof tests (operational enablement)
 
@@ -681,7 +681,7 @@ Operational tools must not call Execution directly to bypass Decision or governa
 | Layer | Qualification evidence |
 | ----- | ---------------------- |
 | Decision → contract mapping | `test_decision_system_production_qualification.py` · integration boundary tests |
-| Governance gate | L6 `DecisionOrchestrator` — ALLOW / BLOCK / REQUIRE_APPROVAL |
+| Governance gate | L6 `DecisionOrchestrator` - ALLOW / BLOCK / REQUIRE_APPROVAL |
 | Execution boundary | Integration composition root excludes `intergrax.runtime.execution`; NPSC-5C/R3 decision→execution E2E gate |
 | Lifecycle correlation | L6 `DecisionOrchestrationLifecycleMetadata`; platform `DecisionExecutionCorrelationRecord` (DIAG R4) |
 | Evidence chain | Integration audit envelopes + execution result references |
@@ -709,7 +709,7 @@ Report: [`maintainers/qualification/DS-E2E-15J-DOCKER-E2E-SYSTEM-QUALIFICATION.m
 ### 14.3 Docker E2E system qualification closure
 
 **Task:** `DS-E2E-15J-DOCKER-E2E-SYSTEM-QUALIFICATION-CLOSURE`  
-**Combined status:** Decision System + Canonical Execution Engine — **Docker E2E System Qualification = QUALIFIED** (both proof planes; see Final closure section in the system qualification report).
+**Combined status:** Decision System + Canonical Execution Engine - **Docker E2E System Qualification = QUALIFIED** (both proof planes; see Final closure section in the system qualification report).
 
 ---
 

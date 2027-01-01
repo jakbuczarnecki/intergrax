@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-FINAL-1 — Multiplayer SSOT maturity + visual architecture documentation gates."""
+"""MP-FINAL-1 - Multiplayer SSOT maturity + visual architecture documentation gates."""
 
 from __future__ import annotations
 
@@ -13,9 +13,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
-_MP_ARCH = (
-    _REPO_ROOT / "docs" / "project" / "capabilities" / "architecture" / "MULTIPLAYER_AI.md"
-)
+_MP_ARCH = _REPO_ROOT / "docs" / "project" / "capabilities" / "architecture" / "MULTIPLAYER_AI.md"
 _MP_PLAN = _REPO_ROOT / "docs" / "project" / "capabilities" / "plan" / "MULTIPLAYER_AI.md"
 _CW_ARCH = _REPO_ROOT / "docs" / "project" / "architecture" / "COLLABORATIVE_WORK.md"
 _ROADMAP = _REPO_ROOT / "docs" / "project" / "overview" / "ROADMAP.md"
@@ -26,9 +24,9 @@ _REQUIRED_STATUS_MARKERS_ARCH = (
     "Current Enterprise Maturity Boundary",
     "ENTERPRISE CORE IMPLEMENTED",
     "CAPABILITY EXPANSION PLANNED",
-    "MP-5 — ENTERPRISE CERTIFIED / CLOSED",
-    "MP-6 — ENTERPRISE CERTIFIED / CLOSED",
-    "MP-7 — ENTERPRISE BOUNDARY CERTIFIED / CLOSED",
+    "MP-5 - ENTERPRISE CERTIFIED / CLOSED",
+    "MP-6 - ENTERPRISE CERTIFIED / CLOSED",
+    "MP-7 - ENTERPRISE BOUNDARY CERTIFIED / CLOSED",
     "Multiplayer Tier-3 consumability boundary certified",
     "PLANNED / NOT STARTED",
     "Operability / Diagnostics Boundary",
@@ -37,8 +35,8 @@ _REQUIRED_STATUS_MARKERS_ARCH = (
 )
 
 _REQUIRED_STATUS_MARKERS_PLAN = (
-    "MP-5 — ENTERPRISE CERTIFIED / CLOSED",
-    "MP-6 — ENTERPRISE CERTIFIED / CLOSED",
+    "MP-5 - ENTERPRISE CERTIFIED / CLOSED",
+    "MP-6 - ENTERPRISE CERTIFIED / CLOSED",
     "ENTERPRISE BOUNDARY CERTIFIED / CLOSED",
     "PLANNED / NOT STARTED",
     "MP-FINAL-1",
@@ -46,14 +44,14 @@ _REQUIRED_STATUS_MARKERS_PLAN = (
 )
 
 _REQUIRED_DIAGRAM_HEADINGS = (
-    "### Diagram 1 — Capability ownership map",
-    "### Diagram 2 — Layer / dependency architecture",
-    "### Diagram 3 — Authority / mutation path",
-    "### Diagram 4 — Shared work lifecycle relation",
-    "### Diagram 5 — ContextView composition",
-    "### Diagram 6 — Collaborative Activity",
-    "### Diagram 7 — Tier-3 consumption / MP-7",
-    "### Diagram 8 — Capability maturity",
+    "### Diagram 1 - Capability ownership map",
+    "### Diagram 2 - Layer / dependency architecture",
+    "### Diagram 3 - Authority / mutation path",
+    "### Diagram 4 - Shared work lifecycle relation",
+    "### Diagram 5 - ContextView composition",
+    "### Diagram 6 - Collaborative Activity",
+    "### Diagram 7 - Tier-3 consumption / MP-7",
+    "### Diagram 8 - Capability maturity",
 )
 
 _REQUIRED_LINKS = (
@@ -76,13 +74,11 @@ _STALE_CURRENT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ),
     (
         "MP-5F NEXT as current",
-        re.compile(r"\*\*MP-5F — NEXT\*\*"),
+        re.compile(r"\*\*MP-5F - NEXT\*\*"),
     ),
     (
         "runtime proof not established (misleading)",
-        re.compile(
-            r"[Mm]ultiplayer[^\n]{0,160}runtime proof[^\n]{0,40}not (?:yet )?established"
-        ),
+        re.compile(r"[Mm]ultiplayer[^\n]{0,160}runtime proof[^\n]{0,40}not (?:yet )?established"),
     ),
 )
 
@@ -162,9 +158,7 @@ def test_mp7_semantics_not_lkw_adoption_complete() -> None:
     assert "not** LKW Multiplayer product adoption complete" in text
     for match in re.finditer(r"LKW Multiplayer (?:product )?adoption complete", text):
         window = text[max(0, match.start() - 40) : match.end() + 80]
-        assert re.search(r"(?i)\bnot\b|\bfalse\b", window), (
-            f"unnegated adoption-complete claim: {window!r}"
-        )
+        assert re.search(r"(?i)\bnot\b|\bfalse\b", window), f"unnegated adoption-complete claim: {window!r}"
 
 
 def test_required_certification_and_adr_links() -> None:
@@ -217,7 +211,7 @@ def _diagram_block(text: str, heading: str) -> str:
 
 def test_diagram7_canonical_composition_flow() -> None:
     """Diagram 7 must show host composition → port → Tier-3, not reverse."""
-    block = _diagram_block(_read(_MP_ARCH), "### Diagram 7 — Tier-3 consumption / MP-7")
+    block = _diagram_block(_read(_MP_ARCH), "### Diagram 7 - Tier-3 consumption / MP-7")
     for marker in (
         "Host composition",
         "MeaningfulSideEffectAuthorizationPort",
@@ -238,7 +232,7 @@ def test_diagram7_canonical_composition_flow() -> None:
 
 
 def test_diagram2_dependency_direction_not_forbidden_edge() -> None:
-    block = _diagram_block(_read(_MP_ARCH), "### Diagram 2 — Layer / dependency architecture")
+    block = _diagram_block(_read(_MP_ARCH), "### Diagram 2 - Layer / dependency architecture")
     assert "CONS --> PUB" in block
     assert "COMP2 --> PUB" in block or "DOM --> PUB" in block
     assert "must not import upward" not in block

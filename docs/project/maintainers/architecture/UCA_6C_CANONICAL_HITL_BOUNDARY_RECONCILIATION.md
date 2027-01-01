@@ -1,4 +1,4 @@
-# UCA-6C-ARCH-R1 — Canonical HITL Boundary & Surgical Reconciliation Plan
+# UCA-6C-ARCH-R1 - Canonical HITL Boundary & Surgical Reconciliation Plan
 
 **Classification:** META_ARCHITECTURE / RECONCILIATION (not a new domain pair)  
 **Task:** UCA-6C-ARCH-R1  
@@ -118,7 +118,7 @@ CapabilityQualification != ProviderQualification != Governance Authorization
 
 **Acquisition:** no direct registry mutation found in `intergrax/capability_acquisition/` (coordination only). Direct registry mutation would be a **BLOCKER**.
 
-**CodeCraft path:** `CodeCraft → execution-bound public contract → ToolRuntime → code.exec → sandbox` — **KEEP**.
+**CodeCraft path:** `CodeCraft → execution-bound public contract → ToolRuntime → code.exec → sandbox` - **KEEP**.
 
 ---
 
@@ -127,13 +127,13 @@ CapabilityQualification != ProviderQualification != Governance Authorization
 | Field / semantic | ToolInvocationGovernanceApprovalEvidence | DeclarativeHitlApprovalGrant | GovernedContinuationApprovalGrant | Duplicate? |
 |------------------|------------------------------------------|------------------------------|-----------------------------------|------------|
 | Grant / evidence id | `evidence_ref` | `grant_id` | `grant_id` | Parallel transport id; different minting authority |
-| Tool invoke correlation | `invocation_scope_id` | `invocation_scope_id` | — (uses `side_effect_scope_id`) | TIGAE ↔ DHA grant: **same HITL tool scope**; GCG: **continuation scope** |
+| Tool invoke correlation | `invocation_scope_id` | `invocation_scope_id` | - (uses `side_effect_scope_id`) | TIGAE ↔ DHA grant: **same HITL tool scope**; GCG: **continuation scope** |
 | Execution binding | task/run/step (strings) | task/run/step | typed TaskId/RunId/AttemptId/**ExecutionId** | GCG binds **paused execution**; TIGAE/DHA bind **tool invocation** |
-| Tool/agent | `tool_id`, `agent_id` | same | — | Tool HITL only |
+| Tool/agent | `tool_id`, `agent_id` | same | - | Tool HITL only |
 | Human workflow | `human_request_id`, `pause_id`, `approved_at` | same | same family | Shared HITL store semantics for tool path |
 | Policy rules | `matched_rule_ids`, `policy_provenance_digest` | same | policy bundle fields on GCG | Overlap on tool path only |
-| Tenant | `tenant_id` | — (tenant on request) | — | TIGAE carrier only |
-| Continuation request | — | — | `continuation_request_id`, `operation_id` | GCG-only |
+| Tenant | `tenant_id` | - (tenant on request) | - | TIGAE carrier only |
+| Continuation request | - | - | `continuation_request_id`, `operation_id` | GCG-only |
 | Authority | Neutral **transport** from DHA grant; **not** an approval authority | **Authoritative** post-APPROVE tool grant | **Authoritative** post-APPROVE continuation grant | **Do not merge** into UniversalApprovalGrant |
 
 **`invocation_scope_id` correlation:** already canonical on `DeclarativeHitlPendingApproval`, `DeclarativeHitlApprovalGrant`, and `ToolExecutionRequest.declarative_hitl_invocation_scope_id`. No replacement design.
@@ -144,11 +144,11 @@ CapabilityQualification != ProviderQualification != Governance Authorization
 
 | File / symbol | Current role | Problem? | Verdict | Reason | Future action (R6) |
 |---------------|--------------|----------|---------|--------|-------------------|
-| `WorkerQualifiedCapabilityResumeRequest.governance_approval_evidence` | AW ingress optional pre-approval | Yes — pre-authorizes future tool | **REMOVE** | AW must not know future tool approval | Drop field + validation; coordinator stops forwarding |
+| `WorkerQualifiedCapabilityResumeRequest.governance_approval_evidence` | AW ingress optional pre-approval | Yes - pre-authorizes future tool | **REMOVE** | AW must not know future tool approval | Drop field + validation; coordinator stops forwarding |
 | `WorkerQualifiedCapabilityExecutionRequest.governance_approval_evidence` | Handoff to EE dispatch | Yes | **REMOVE** | Same | Drop field; adapter stops mapping |
 | `QualifiedCapabilityExecutionDispatchRequest.governance_approval_evidence` | EE ingress | Yes | **REMOVE** | Pre-loaded approval at admission | Drop field; dispatch service stops copying to intake |
 | `QualifiedCapabilityExecutionIntakePayload.governance_approval_evidence` | Runtime payload | Yes | **REMOVE** | Carries AW approval into boundary | Drop field; delegate/handler stop passing |
-| `derive_qualified_capability_governance_step_id` | Pre-execution step id | Yes — predicts step before invoke | **REMOVE** | Conflicts with invoke-time governance | Delete or restrict to tests only if needed short-term |
+| `derive_qualified_capability_governance_step_id` | Pre-execution step id | Yes - predicts step before invoke | **REMOVE** | Conflicts with invoke-time governance | Delete or restrict to tests only if needed short-term |
 | `derive_qualified_capability_governance_invocation_scope_id` | Pre-execution scope | Yes | **REMOVE** | Same | Same |
 | `validate_governance_approval_evidence_for_execution_request` | Validates pre-derived scope | Yes | **REMOVE** | Encodes pre-approval model | Remove with fields |
 | `WorkerQualifiedCapabilityExecutionResult.execution_id` | Outcome from EE | No | **KEEP** | EE-minted identity returned to AW | Keep as read-only outcome |
@@ -168,17 +168,17 @@ CapabilityQualification != ProviderQualification != Governance Authorization
 | `worker_qualified_capability_resume_ports.py` | Port surface | If mirrors contracts | **REWIRE** | Align with contract removal | R6 |
 | `test_uca6c_r5_r5_end_to_end_approval_evidence_propagation.py` | Proves AW→EE propagation | Encodes anti-pattern | **REMOVE/REWIRE** | Replace with canonical HITL E2E | R6 |
 | `test_uca6c_r5_r2_strict_governance_composition.py` (approval fixtures) | Pre-load evidence | Drift | **REWIRE** | Test governance at ToolRuntime only | R6 |
-| `execution_identity.py` / `identity_authority.py` | Identity core | Frozen | **DO NOT TOUCH** | Certified | — |
+| `execution_identity.py` / `identity_authority.py` | Identity core | Frozen | **DO NOT TOUCH** | Certified | - |
 | `execution_continuation.py` / continuation runtime | HITL pause/resume | Frozen | **DO NOT TOUCH** | Canonical | Reuse in R6 E2E |
-| `declarative_hitl.py` / `governed_continuation_grant.py` | Grants | Frozen | **DO NOT TOUCH** | Canonical | — |
-| `QualifiedCapabilityExecutionDispatchService` root launch | Canonical admission | No | **KEEP** | Correct EE ingress | — |
-| `nexus_execution_bound_catalog_tool_invoker.py` | ToolRuntime impl | Internal | **KEEP** | Mandatory boundary | — |
-| Capability acquisition / qualification packages | Coordinate / qualify | Ownership OK | **KEEP** | No lifecycle takeover observed | — |
-| `RootExecutionLaunchRequest` / global intake contracts | Platform admission | Not UCA consumer bug | **DO NOT TOUCH** | §21 scope | — |
+| `declarative_hitl.py` / `governed_continuation_grant.py` | Grants | Frozen | **DO NOT TOUCH** | Canonical | - |
+| `QualifiedCapabilityExecutionDispatchService` root launch | Canonical admission | No | **KEEP** | Correct EE ingress | - |
+| `nexus_execution_bound_catalog_tool_invoker.py` | ToolRuntime impl | Internal | **KEEP** | Mandatory boundary | - |
+| Capability acquisition / qualification packages | Coordinate / qualify | Ownership OK | **KEEP** | No lifecycle takeover observed | - |
+| `RootExecutionLaunchRequest` / global intake contracts | Platform admission | Not UCA consumer bug | **DO NOT TOUCH** | §21 scope | - |
 
 ---
 
-## 7. `governance_approval_evidence` — per-layer answer
+## 7. `governance_approval_evidence` - per-layer answer
 
 | Location | Why layer would need future approval? | ARCH-R1 answer |
 |----------|--------------------------------------|----------------|
@@ -194,7 +194,7 @@ CapabilityQualification != ProviderQualification != Governance Authorization
 
 | Symbol | Direction | Verdict |
 |--------|-----------|---------|
-| `WorkerQualifiedCapabilityResumeRequest.execution_id` | Consumer ingress | **REMOVED** at `62c533a3c` — do not reintroduce |
+| `WorkerQualifiedCapabilityResumeRequest.execution_id` | Consumer ingress | **REMOVED** at `62c533a3c` - do not reintroduce |
 | `WorkerQualifiedCapabilityExecutionRequest.execution_id` | Consumer ingress | **REMOVED** at `62c533a3c` |
 | `QualifiedCapabilityExecutionDispatchRequest.execution_id` | Consumer ingress | **REMOVED** at `62c533a3c` |
 | `WorkerQualifiedCapabilityExecutionResult.execution_id` | EE → AW outcome | **KEEP** (platform minted) |
@@ -247,7 +247,7 @@ Tests may import Nexus tool invoker fixtures; permanent gates should forbid **pr
 
 **Optional follow-up (not blocking R6 if invoke still needs carrier)**
 
-- Re-evaluate `intergrax/contracts/tool_invocation_governance_approval_evidence.py` after AW fields removed — expect **KEEP** for ToolRuntime.
+- Re-evaluate `intergrax/contracts/tool_invocation_governance_approval_evidence.py` after AW fields removed - expect **KEEP** for ToolRuntime.
 
 ---
 
@@ -311,7 +311,7 @@ If this cannot run without changing frozen HITL core → **ARCHITECTURAL DECISIO
 - Execution Engine owns root admission  
 - HITL binds current already-admitted Execution  
 
-### Permanent architecture gates (§38) — future CI
+### Permanent architecture gates (§38) - future CI
 
 - UCA core must not import Nexus  
 - AW must not import Nexus  
@@ -328,11 +328,11 @@ If this cannot run without changing frozen HITL core → **ARCHITECTURAL DECISIO
 
 ## 13. Documentation plan
 
-**Governed Capability Fulfillment META_ARCHITECTURE (`GOVERNED_CAPABILITY_FULFILLMENT.md`):** **YES** — after R6 lands, freeze cross-domain ownership using §4 matrix and GCF-INV-*; this reconciliation doc is the precursor, not the long-term hub.
+**Governed Capability Fulfillment META_ARCHITECTURE (`GOVERNED_CAPABILITY_FULFILLMENT.md`):** **YES** - after R6 lands, freeze cross-domain ownership using §4 matrix and GCF-INV-*; this reconciliation doc is the precursor, not the long-term hub.
 
 **Terminology:** `WorkerQualifiedCapabilityResume` risks confusion with execution resume → add clarification in AUTONOMOUS_WORK satellite / this meta doc; **no rename** in R6 unless operator accepts migration cost.
 
-**Doc drift (out of UCA scope):** pause/resume **same ExecutionId** vs resume segment **fresh root ExecutionId** in architecture docs (`RELIABILITY_FAILURE_AND_HITL.md`, `DECISION_APPROVAL_GOVERNANCE.md`) — **DO NOT MODIFY** in R6.
+**Doc drift (out of UCA scope):** pause/resume **same ExecutionId** vs resume segment **fresh root ExecutionId** in architecture docs (`RELIABILITY_FAILURE_AND_HITL.md`, `DECISION_APPROVAL_GOVERNANCE.md`) - **DO NOT MODIFY** in R6.
 
 ---
 
@@ -344,7 +344,7 @@ If this cannot run without changing frozen HITL core → **ARCHITECTURAL DECISIO
 | Whether `derive_qualified_capability_governance_step_id` remains for non-HITL correlation | **REMOVE** with pre-approval; step_id at invoke should come from execution step context |
 | Full E2E harness without touching frozen EE tests | Validate in R6; no ADR required if removal-only |
 
-**ARCHITECTURAL DECISION REQUIRED?** **NO** for scoped R6 — correction is removal, rewiring existing public contracts, and test replacement without changing frozen owners.
+**ARCHITECTURAL DECISION REQUIRED?** **NO** for scoped R6 - correction is removal, rewiring existing public contracts, and test replacement without changing frozen owners.
 
 ---
 
@@ -373,11 +373,11 @@ If this cannot run without changing frozen HITL core → **ARCHITECTURAL DECISIO
 | Question | Answer |
 |----------|--------|
 | One canonical capability fulfillment flow? | **YES** (target restored by R6) |
-| Second execution / HITL / governance / identity / lifecycle / discovery / tool-runtime authority introduced? | **YES** (temporary drift via AW pre-approval — to be removed in R6) |
+| Second execution / HITL / governance / identity / lifecycle / discovery / tool-runtime authority introduced? | **YES** (temporary drift via AW pre-approval - to be removed in R6) |
 | Contract-first and provider-neutral? | **YES** |
 
 Drift is **identified and scoped for removal**; not expanded in ARCH-R1.
 
 ---
 
-**UCA-6C-ARCH-R1 — Canonical HITL Boundary & Surgical Reconciliation Plan**
+**UCA-6C-ARCH-R1 - Canonical HITL Boundary & Surgical Reconciliation Plan**

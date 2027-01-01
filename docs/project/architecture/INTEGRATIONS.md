@@ -175,7 +175,7 @@ flowchart TB
 
 Runtime/provider discovery through reflection, module scanning, class scanning, factory-name inference, sample instantiation, or vendor-specific generic-registry logic is **FORBIDDEN**.
 
-The canonical Integration Catalog is the **single authoritative discovery source**. Any downstream discovery surface — including `registry_v2` — is a **derived projection**, never a second authority.
+The canonical Integration Catalog is the **single authoritative discovery source**. Any downstream discovery surface - including `registry_v2` - is a **derived projection**, never a second authority.
 
 **Author guide:** [`EXTENSION_AUTHOR_GUIDE.md`](../technical/guides/EXTENSION_AUTHOR_GUIDE.md) §2 · Integration provider authoring · **Category contracts:** [`PROVIDER_CATEGORY_CONTRACTS.md`](../maintainers/plans/PROVIDER_CATEGORY_CONTRACTS.md)
 
@@ -240,7 +240,7 @@ External plugins follow the same contract path via `register_integration_plugin(
 
 #### Provider-owned contract truth
 
-Provider-specific discovery metadata **MUST** live in the provider package — typically `contract_spec.py`.
+Provider-specific discovery metadata **MUST** live in the provider package - typically `contract_spec.py`.
 
 A typed provider **MUST** explicitly declare its `IntegrationContractSpec` via `declare_integration_contract(...)`. At minimum the declaration owns:
 
@@ -253,13 +253,13 @@ Not every field must differ per provider; the invariant is **explicit ownership*
 
 `register.py` **MUST** pass `contract_specs=CONTRACT_SPECS` to `register_from_manifest(...)`.
 
-**Static provider-owned imports** inside `contract_spec.py` / `register.py` (for example `from ...integration import FooIntegration`) are explicit wiring — **not** reflection-based discovery.
+**Static provider-owned imports** inside `contract_spec.py` / `register.py` (for example `from ...integration import FooIntegration`) are explicit wiring - **not** reflection-based discovery.
 
 #### Multi-category providers
 
 The unit of contract discovery is **`(provider_id, category)`**, not provider slug alone.
 
-A provider implementing multiple categories **MUST** publish one explicit contract spec per category. Example: `slack` as `notification_channel` and `conversation_channel` — two packages, two `CONTRACT_SPECS`, two catalog rows; do **not** merge semantically distinct categories into one generic vendor declaration.
+A provider implementing multiple categories **MUST** publish one explicit contract spec per category. Example: `slack` as `notification_channel` and `conversation_channel` - two packages, two `CONTRACT_SPECS`, two catalog rows; do **not** merge semantically distinct categories into one generic vendor declaration.
 
 #### Fail-closed rule
 
@@ -323,7 +323,7 @@ IntegrationProfile
   → Integration instance
 ```
 
-**INTEGRATIONS-3B** (explicit registry-backed runtime binding) is **planned** — not shipped. Do not assume `registry_v2` replaces `IntegrationProfile` + catalog factories until 3B lands.
+**INTEGRATIONS-3B** (explicit registry-backed runtime binding) is **planned** - not shipped. Do not assume `registry_v2` replaces `IntegrationProfile` + catalog factories until 3B lands.
 
 #### Architectural litmus tests
 
@@ -339,7 +339,7 @@ Any future typed Integration category **MUST** use the same architecture: catego
 After **P2-003-C**, reflective `contract_capture` is **removed**. All canonical typed provider/category rows **MUST** publish provider-owned explicit `IntegrationContractSpec` metadata at `register_from_manifest(..., contract_specs=...)`. Typed category membership derives from `PROVIDER_CATEGORY_CONTRACT_REGISTRY`; missing explicit specs **fail closed** globally (built-ins, external plugins, future categories).
 
 - `managed_retrieval` and `llm_guardrail` are normal category-gated typed categories (no staged provider exceptions).
-- `registry_v2` projects all explicit catalog specs — no deferred exclusion lists.
+- `registry_v2` projects all explicit catalog specs - no deferred exclusion lists.
 
 See [`INTEGRATION_REGISTRY_CANONICAL_AUTHORITY.md`](../maintainers/architecture/INTEGRATION_REGISTRY_CANONICAL_AUTHORITY.md).
 
@@ -411,7 +411,7 @@ Canonical package layout under `intergrax/integrations/providers/<category>/<slu
 | Manifest | `IntegrationManifest` |
 | Register | `register_integration_plugin()` · EP group `intergrax.integrations` |
 | Enablement | Host `IntegrationProfile` slot + secrets - import/discovery ≠ automatic runtime enablement |
-| Registry v2 | **Derived** read model from catalog `contract_specs` — not a registration authority; third-party drop-in registry binding **not** automatic |
+| Registry v2 | **Derived** read model from catalog `contract_specs` - not a registration authority; third-party drop-in registry binding **not** automatic |
 
 ```text
 external IntegrationPlugin
@@ -794,7 +794,7 @@ Derived, contract-aware **read model** over canonical catalog entries. **Does no
 - expose deterministic list/get inspection,
 - build immutable snapshots via `build_contract_registry_snapshot()`.
 
-Normative discovery rules: [Provider discovery contract (canonical)](#provider-discovery-contract-canonical--p2-003-doc). Built-in shipped providers **MUST** publish provider-owned explicit `IntegrationContractSpec` declarations at `register_from_manifest(..., contract_specs=...)`. Transitional `contract_capture` remains only until **P2-003-C** removes it — **not** an extension point. External plugins **MUST** pass explicit `contract_specs` when exposing typed platform contracts.
+Normative discovery rules: [Provider discovery contract (canonical)](#provider-discovery-contract-canonical--p2-003-doc). Built-in shipped providers **MUST** publish provider-owned explicit `IntegrationContractSpec` declarations at `register_from_manifest(..., contract_specs=...)`. Transitional `contract_capture` remains only until **P2-003-C** removes it - **not** an extension point. External plugins **MUST** pass explicit `contract_specs` when exposing typed platform contracts.
 
 **Deferred from projection completeness:** nine `llm_guardrail` slugs until package normalization (INTEGRATIONS-2F).
 
@@ -857,14 +857,14 @@ Secret **persistence** (`SecretsStore`) and secret **brokering** are separate co
 
 | Layer | Role |
 | --- | --- |
-| `CredentialRef` | Opaque secret identity — never material |
+| `CredentialRef` | Opaque secret identity - never material |
 | `SecretsStore` + `SecretsStoreCredentialResolver` | Legacy/general late resolution (tenant scope) |
 | `CredentialUseGrant` + `CredentialUseScope` | Immutable, secret-free time-bounded authority (`expires_at`) |
 | `CredentialScopeAdmissionPort` | Governance/admission seam (constructor-injected; fail closed when unavailable) |
 | `ScopedCredentialBroker` | Validates grant/scope dimensions, admits, then resolves immediately before use |
 | `CredentialUseEvidence` | Safe audit correlation (no secret material) |
 
-Scoped broker enforces **tenant**, **execution**, **operation/purpose**, **integration identity**, and **target host scope** (`NetworkEgressAllowlist` from sandbox contract) before `SecretsStore.get_secret()`. `CredentialRef` locates secrets; it does **not** authorize use. Future A2 adapters receive `credential_ref` + grant/scope reference only — resolution stays on the integration/runtime side. Nexus is **not** a credential authority.
+Scoped broker enforces **tenant**, **execution**, **operation/purpose**, **integration identity**, and **target host scope** (`NetworkEgressAllowlist` from sandbox contract) before `SecretsStore.get_secret()`. `CredentialRef` locates secrets; it does **not** authorize use. Future A2 adapters receive `credential_ref` + grant/scope reference only - resolution stays on the integration/runtime side. Nexus is **not** a credential authority.
 
 #### Runtime resolution
 

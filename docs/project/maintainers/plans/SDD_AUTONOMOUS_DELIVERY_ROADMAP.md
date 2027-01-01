@@ -1,8 +1,8 @@
-# INTEGRAX SDD — Autonomous Delivery Implementation Roadmap
+# INTEGRAX SDD - Autonomous Delivery Implementation Roadmap
 
 **Document ID:** SDD-ROADMAP-001  
 **Revision:** 2.0-R2  
-**Status:** CANONICAL IMPLEMENTATION ROADMAP — DESIGN ACCEPTED; EXECUTION SUBJECT TO APPLICABLE AUTHORITY  
+**Status:** CANONICAL IMPLEMENTATION ROADMAP - DESIGN ACCEPTED; EXECUTION SUBJECT TO APPLICABLE AUTHORITY  
 **Established:** 2026-12-02  
 **Architecture:** [SDD Autonomous Delivery Architecture](../architecture/SDD_AUTONOMOUS_DELIVERY_ARCHITECTURE.md)  
 **Observed reference:** development @ `e4afbac9693cdf584b4f8a7d098865d57d7d20a5` / tree `616e9f8f7df3d98edb10f2bb77a805a1cd215cfa`.  
@@ -68,14 +68,14 @@ flowchart TB
 
 | Wave | Packages | Exit milestone | Initial state |
 |---|---|---|---|
-| F1 | RCV-00 + RCV-10 feasibility | M1a baseline, authority and actual host capability facts | OPEN — NEXT |
+| F1 | RCV-00 + RCV-10 feasibility | M1a baseline, authority and actual host capability facts | OPEN - NEXT |
 | F2 | RCV-01 + RCV-06A | M1 stable qualified runtime and cert design resolution | OPEN |
 | F3 | RCV-02/03/04/05 + early RCV-07 | M2 trusted core + empirical real product trial | OPEN |
 | F4 | RCV-06B + RCV-07/08 | M3 first fully accepted real capability | OPEN |
 | F5 | RCV-09/10 + RCV-06C if required | M4 debt settled, consecutive automated deliveries and valid final policy | OPEN |
 | F6 | RCV-11 | M5 four accepted capabilities and end-to-end negative tests | OPEN |
 
-### 2.1 R2 targeted corrections — delivery focus, not a new implementation wave
+### 2.1 R2 targeted corrections - delivery focus, not a new implementation wave
 
 | Correction | Existing package binding | Required observable outcome |
 |---|---|---|
@@ -107,9 +107,9 @@ Dependencies describe acceptance, not prohibition on parallel read-only design o
 
 ---
 
-# 4. F1 — Recovery Foundation
+# 4. F1 - Recovery Foundation
 
-## RCV-00 — Baseline Recovery & Implementation Authority
+## RCV-00 - Baseline Recovery & Implementation Authority
 
 **Priority:** P0. **Architecture:** INV-02, 04, 14, 16, 17.  
 **Outcome:** one verifiable baseline, preserved active work, one owner per shared blocker, explicit recovery authority and acceptance routes.
@@ -140,9 +140,9 @@ These are starting points, not new register schemas or blanket permission to edi
 
 ---
 
-# 5. F2 — Runtime Recovery and Qualification Design
+# 5. F2 - Runtime Recovery and Qualification Design
 
-## RCV-01 — Agent Runtime & Workspace Recovery
+## RCV-01 - Agent Runtime & Workspace Recovery
 
 **Priority:** P0. **Architecture:** INV-04, 06, 15, 16.  
 **Outcome:** real executable/testable environments and consistent adapters, with six additional Governance Fast regressions eliminated.
@@ -178,7 +178,7 @@ Relevant tests include test_agent_env_sync.py, test_claude_surface_unchanged.py,
 
 **Exit gate M1:** six regressions pass, runtime and verifier actually execute required probes on qualified environments, ownership/environment checks pass, no bypass. Mark untested configurations explicitly. F2 closes after RCV-06A resolves certification design path, not after changing certification.
 
-## RCV-06A — Early certification design (F2.05–F2.06)
+## RCV-06A - Early certification design (F2.05–F2.06)
 
 **Priority:** P0. **Architecture:** INV-07, 13, 14.
 
@@ -188,11 +188,11 @@ Classify actual historical failures by root cause. Treat restriction of ACT-N11 
 
 ---
 
-# 6. F3 — Integrated Delivery Core and Early Product Pilot
+# 6. F3 - Integrated Delivery Core and Early Product Pilot
 
 Four packages are one activation compatibility unit; each has separate testable implementation steps. Use existing checker/guard/CI structure. Do not invent permanent workflow engine.
 
-## RCV-02 — Unified Executable Specification Contract
+## RCV-02 - Unified Executable Specification Contract
 
 **Priority:** P0. **Architecture:** INV-01, 02, 03.  
 **Outcome:** new malformed, unauthorized or mechanically contradictory assignments denied before dispatch, while correct authorized specification executable.
@@ -208,7 +208,7 @@ Four packages are one activation compatibility unit; each has separate testable 
 
 **Exit:** architecture section 5 implemented and tested; positive new SPEC issued/read through qualified runtime, negative and contradictory SPEC cannot be dispatched through managed path. Parser does not claim semantic feasibility for arbitrary prose.
 
-## RCV-03 — Trusted Evidence & Independent Verification
+## RCV-03 - Trusted Evidence & Independent Verification
 
 **Priority:** P0. **Architecture:** INV-03, 06, 07, 10.  
 **Outcome:** independent technical acceptance requires actual accessible observations tied to candidate, not model JSON.
@@ -223,7 +223,7 @@ Four packages are one activation compatibility unit; each has separate testable 
 
 **Exit:** evidence consistency and provenance checked from actual source; local-only log/ID not accepted as independently verified when remote access mandatory. Formal independence governed separately.
 
-## RCV-04 — Unified Publication Guard & Parallel Execution
+## RCV-04 - Unified Publication Guard & Parallel Execution
 
 **Priority:** P0. **Architecture:** INV-02, 03, 04, 08, 09, 14.  
 **Outcome:** invalid product update denied before managed publication; valid authorized update admitted from owned isolated workspace.
@@ -238,7 +238,7 @@ Four packages are one activation compatibility unit; each has separate testable 
 
 **Exit:** same tests for Cursor and Codex, actual Git update behavior, positive/negative managed route qualification; server-wide protection not asserted absent authorized remote controls. Minimal F3 exclusion must be in place before pilot can use new route. Do not defer essential race protection to F5.
 
-## RCV-05 — CI, Report & Acceptance Lifecycle
+## RCV-05 - CI, Report & Acceptance Lifecycle
 
 **Priority:** P0. **Architecture:** INV-10, 11, 12, 16.  
 **Outcome:** no circular report/CI obligations, no false COMPLETE, recoverable post-publication failure.
@@ -254,7 +254,7 @@ Four packages are one activation compatibility unit; each has separate testable 
 
 **Exit M2-core:** all four packages' required core controls pass together. No new contract exposed to runtime without matching parser, guard, evidence and acceptance semantics. F3 pilot remains within actual allowed route.
 
-## F3.08 — Early real product pilot (RCV-07 early witness)
+## F3.08 - Early real product pilot (RCV-07 early witness)
 
 Select a real still-open authorized capability, not dummy change or re-execution of accepted feature. EC R04 lifecycle repair is example if still open and authorized; otherwise choose highest-value finishable outcome from active domain. Record exact canonical requirement and acceptance authority. Use new coherent core only when activated; if authority or CI prevents push, use authorized isolated implementation and independent witnesses and record actual stop. Do not circumvent current gates.
 
@@ -268,9 +268,9 @@ Select a real still-open authorized capability, not dummy change or re-execution
 
 ---
 
-# 7. F4 — First Accepted Delivery
+# 7. F4 - First Accepted Delivery
 
-## RCV-06B — Continuous Qualification Recovery
+## RCV-06B - Continuous Qualification Recovery
 
 **Priority:** P0. **Architecture:** INV-07, 13, 14.  
 **Outcome:** legitimate product delivery can pass all required CI without inheriting historical certification.
@@ -285,7 +285,7 @@ Select a real still-open authorized capability, not dummy change or re-execution
 
 Test both legitimate unrelated authorized product evolution and stale/tampered certification. Product change must not gain old certificate; material policy change requires requalification; relevant stage change invalidates old scoped verdict. No mechanical rebind of old audit SHA, no deleted ACT-N11 protection without authorized equivalent, no regression assertions edited merely to turn green.
 
-## RCV-07 — Autonomous Executor Completion Loop
+## RCV-07 - Autonomous Executor Completion Loop
 
 **Priority:** P0. **Architecture:** INV-05, 06, 16.  
 **Steps F4.03–F4.04:**
@@ -297,7 +297,7 @@ Test both legitimate unrelated authorized product evolution and stale/tampered c
 
 **Exit:** actual FAIL → correction → re-verification → PASS → authorized product delivery and acceptance without routine operator instruction. Test real blocker path too. Do not deliberately introduce unsafe product regression into development for qualification; use isolated candidate/witness fixtures when injecting faults.
 
-## RCV-08 — Autonomous Coordinator & Roadmap Progress
+## RCV-08 - Autonomous Coordinator & Roadmap Progress
 
 **Priority:** P1, required for F4. **Architecture:** INV-12, 17, 18.
 
@@ -313,9 +313,9 @@ Test both legitimate unrelated authorized product evolution and stale/tampered c
 
 ---
 
-# 8. F5 — Debt Settlement and Autonomous Scaling
+# 8. F5 - Debt Settlement and Autonomous Scaling
 
-## RCV-09 — Existing Delivery Debt Settlement
+## RCV-09 - Existing Delivery Debt Settlement
 
 **Priority:** P1. **Architecture:** INV-12, 16, 17.  
 **Step F5.01:** Refresh actual state and reconcile earlier open changes. Historical recovery scope includes AF-0005–0007, EC-0004–0006, II-0003–0004 and AHE-0002–0003; follow current successors and actual remote history. Local audit identified eleven AHE OD-AHE-08 inventory failures and three REPLAY-X mechanical exit failures. Revalidate current status; do not attribute automatically to IIAC.
@@ -324,7 +324,7 @@ For each existing candidate identify exact spec, authorization, product commits,
 
 **Exit:** every previously published candidate has verifiable disposition (accepted, corrective work completed or open with exact blocker/owner/resume condition); no concealed debt; mandatory blockers relevant to final qualification actually resolved.
 
-## RCV-10 — Actual Autonomous Handoff
+## RCV-10 - Actual Autonomous Handoff
 
 **Priority:** P1; A5 feasibility P0 in F1. **Architecture:** INV-04, 09, 15, 16.  
 **Outcome:** full real automatic handoff, not simulated autonomy.
@@ -339,7 +339,7 @@ For each existing candidate identify exact spec, authorization, product commits,
 
 If ChatGPT interface cannot receive automatic result events or launch eligible execution, choose authorized suitable host/API. Do not claim A5 from existence of files/mock process. Single host profile must not be advertised as distributed multi-host support. Full A5 necessary for final program closure even if bounded A1-A4 delivery already useful.
 
-## RCV-06C — Final policy qualification (F5.07)
+## RCV-06C - Final policy qualification (F5.07)
 
 Review all changes since RCV-06B, including dispatcher, adapters, hooks and CI, against actual material governance definition and held-path restrictions. If any change invalidates prior policy qualification, complete required authorized independent re-audit and activation on actual final material set before F6. If no reactivation required, record exact reason and evidence of unchanged material scope. Do not assume interim certification survives later changes.
 
@@ -347,7 +347,7 @@ Review all changes since RCV-06B, including dispatcher, adapters, hooks and CI, 
 
 ---
 
-# 9. F6 — Production Delivery Qualification (RCV-11)
+# 9. F6 - Production Delivery Qualification (RCV-11)
 
 **Priority:** P0 final program gate. **Architecture:** all invariants.
 
@@ -499,9 +499,9 @@ All numeric efficiency thresholds are proposed optimization targets until empiri
 
 | Assessment | Evidence |
 |---|---|
-| SDD-Q1 — Technical | Existing mandatory RCV and test matrix controls qualified, including INV-19–21 interface behavior where applicable |
-| SDD-Q2 — Product | Four real accepted capabilities, one per roadmap; required independent proof, CI and A5 demonstration |
-| SDD-Q3 — Operational | Declared consecutive 20-task observation reconciled, reliability checked, measured efficiency assessed and remaining limitations explicit |
+| SDD-Q1 - Technical | Existing mandatory RCV and test matrix controls qualified, including INV-19–21 interface behavior where applicable |
+| SDD-Q2 - Product | Four real accepted capabilities, one per roadmap; required independent proof, CI and A5 demonstration |
+| SDD-Q3 - Operational | Declared consecutive 20-task observation reconciled, reliability checked, measured efficiency assessed and remaining limitations explicit |
 
 These are local SDD qualification levels, not INTEGRAX certification gate identifiers. Normal authorized product delivery may resume as soon as its actual prerequisites are satisfied; do not wait for Q2 or Q3 simply to start the next lawful task. An interim lean-first success is not a full target verdict. No final operational-efficiency claim without sufficient measured evidence. Any later binding target or additional implementation scope follows the existing approval process.
 

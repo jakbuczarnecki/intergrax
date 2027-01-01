@@ -4,7 +4,7 @@
 |-------|-------|
 | **Status** | Accepted |
 | **Date** | 2026-09-22 |
-| **Reconciled** | 2026-09-22 (UCA-6C-ADR1-R1 — EBCI boundary reconciliation with ADR-HARNESS-003) |
+| **Reconciled** | 2026-09-22 (UCA-6C-ADR1-R1 - EBCI boundary reconciliation with ADR-HARNESS-003) |
 | **Deciders** | Execution Engine / UCA-6C architecture |
 | **Related** | ADR-GR-5-001 · ADR-HARNESS-001 · ADR-HARNESS-003 · ADR-PLATFORM-PLUGIN-001 · UCA-6C-ARCH-R2 |
 
@@ -18,7 +18,7 @@ The platform already owns declarative-tool HITL (bridge → pending → `Declara
 
 ## 2. Problem
 
-Specialized consumers (UCA-6C CodeCraft; future siblings) need mandatory ToolRuntime, canonical HITL for the exact protected invocation, and stable domain L2 typing — without AW/UCA pre-approval transport, without leaking Nexus, RuntimeState, continuation ports, or canonical HITL grants to consumers.
+Specialized consumers (UCA-6C CodeCraft; future siblings) need mandatory ToolRuntime, canonical HITL for the exact protected invocation, and stable domain L2 typing - without AW/UCA pre-approval transport, without leaking Nexus, RuntimeState, continuation ports, or canonical HITL grants to consumers.
 
 Current L3 `NexusExecutionBoundCatalogToolInvoker` bypasses `raise_hitl_pause_from_tool_invocation` and enables parallel AW pre-approval via `ToolInvocationGovernanceApprovalEvidence` with non-bridge `uca6c-scope:*` ids.
 
@@ -46,7 +46,7 @@ Nexus internal only; frozen `ExecutionContinuationPort` and identity minting; no
 
 **Decision (R1):** Keep **`ExecutionBoundCatalogToolInvoker`** as the canonical **domain/platform L2** consumer surface for catalog `code.exec`. Move continuation awareness to an **EE-owned L3 continuation host** that delegates to the **same canonical bridge path** as `catalog_dispatch` (not a second orchestration stack).
 
-**Reject** introducing `ExecutionBoundContinuationAwareToolInvocationPort` (or any equivalent) as a **new universal domain L2** consumer API — that would violate HARNESS-003 (“common invariant ≠ common megacontract”).
+**Reject** introducing `ExecutionBoundContinuationAwareToolInvocationPort` (or any equivalent) as a **new universal domain L2** consumer API - that would violate HARNESS-003 (“common invariant ≠ common megacontract”).
 
 Optional **public Execution composition** contracts (B2) are **not required** for UCA-6C: the composition owner is already `ExecutionRuntime` / qualified-capability dispatch; the seam is **L3-internal** unless a future ADR defines a host-only composition port that is explicitly **not** a tool consumer API.
 
@@ -55,7 +55,7 @@ Optional **public Execution composition** contracts (B2) are **not required** fo
 | Option | Description | HARNESS-003 | Verdict |
 |--------|-------------|-------------|---------|
 | **B1** | Existing L2 + EE-internal continuation-aware L3 adapter/host → bridge → ToolRuntime | Compatible | **Accept** |
-| **B2** | B1 + public EE composition seam (host-only, not CodeCraft tool API) | Compatible if host-only | **Defer** — not needed for UCA-6C R6 |
+| **B2** | B1 + public EE composition seam (host-only, not CodeCraft tool API) | Compatible if host-only | **Defer** - not needed for UCA-6C R6 |
 | **B3** | New generic EE consumer-facing continuation invoker (L2) | Conflicts with frozen L2 taxonomy | **Reject** |
 | A | L2 as-is without bridge integration | No canonical HITL | Reject |
 | C | UCA/CodeCraft local bridge + AW pre-approval | Second HITL transport | Reject |
@@ -65,15 +65,15 @@ Optional **public Execution composition** contracts (B2) are **not required** fo
 
 ## 8. Decision
 
-**Option B1** — Execution Engine owns continuation-aware integration **behind** `ExecutionBoundCatalogToolInvoker`:
+**Option B1** - Execution Engine owns continuation-aware integration **behind** `ExecutionBoundCatalogToolInvoker`:
 
 ```text
 CodeCraft / UCA composition
-    → ExecutionBoundCatalogToolInvoker                    [L2 — frozen consumer surface]
-    → EE continuation-aware catalog host (L3 adapter)   [new R6 — EE-internal only]
+    → ExecutionBoundCatalogToolInvoker                    [L2 - frozen consumer surface]
+    → EE continuation-aware catalog host (L3 adapter)   [new R6 - EE-internal only]
     → canonical declarative HITL bridge (catalog_dispatch semantics)
-    → ExecutionContinuationPort (on REQUIRE_HITL — EE only)
-    → RuntimeToolInvoker                                  [L3 — ToolRuntime]
+    → ExecutionContinuationPort (on REQUIRE_HITL - EE only)
+    → RuntimeToolInvoker                                  [L3 - ToolRuntime]
 ```
 
 - **No** new universal L2 port for CodeCraft/UCA.
@@ -90,7 +90,7 @@ CodeCraft / UCA composition
 - **Does not** import Nexus; **does not** accept `DeclarativeHitlApprovalGrant`.
 - **Target (R6):** remove `ToolInvocationGovernanceApprovalEvidence` from `ExecutionBoundCatalogToolInvokeRequest` (see §13).
 
-**Sync semantics:** L2 `invoke()` remains `ToolExecutionResult` — no typed suspend outcome. On `REQUIRE_HITL`, the **EE L3 host** (invoked from within active `ExecutionRuntime`) integrates with the canonical bridge and `ExecutionContinuationPort`: active Execution pauses, stack unwinds; **reconstruction owner is EE**, which re-enters the L3 host after resume with grant read from continuation state — not from the consumer request. CodeCraft/UCA **must not** own pause, resume, or continuation advancement.
+**Sync semantics:** L2 `invoke()` remains `ToolExecutionResult` - no typed suspend outcome. On `REQUIRE_HITL`, the **EE L3 host** (invoked from within active `ExecutionRuntime`) integrates with the canonical bridge and `ExecutionContinuationPort`: active Execution pauses, stack unwinds; **reconstruction owner is EE**, which re-enters the L3 host after resume with grant read from continuation state - not from the consumer request. CodeCraft/UCA **must not** own pause, resume, or continuation advancement.
 
 Whether the outer qualified-capability handler appears to “block until tool completes” is an **EE orchestration** concern; consumers **must not** observe `CONTINUATION_REQUIRED` as an L2 result type.
 
@@ -100,7 +100,7 @@ Whether the outer qualified-capability handler appears to “block until tool co
 
 **Must not:** mint identity; be public API; create a new HITL owner or approval store; expose Nexus types to consumers.
 
-**Classification:** `L3 / EE internal orchestration seam` — **not** `public Execution composition contract` for UCA-6C (unless B2 is opened in a future ADR for non-tool hosts).
+**Classification:** `L3 / EE internal orchestration seam` - **not** `public Execution composition contract` for UCA-6C (unless B2 is opened in a future ADR for non-tool hosts).
 
 ## 10. Identity and grants (frozen targets)
 
@@ -125,7 +125,7 @@ AW → qualified capability dispatch [EE]
   → EE: ExecutionContinuationPort pause (same Execution)
   → human approves → EE restores grant internally
   → EE reconstructs invocation → bridge → ToolRuntime → MSE → backend
-  → L2 returns ToolExecutionResult (success/failure/rejection — not continuation token)
+  → L2 returns ToolExecutionResult (success/failure/rejection - not continuation token)
 ```
 
 Consumer does **not** transport approval. Post-approve: policy re-eval, fresh MSE, then backend (no reuse of stale MSE allow).
@@ -136,21 +136,21 @@ Consumer does **not** transport approval. Post-approve: policy re-eval, fresh MS
 
 ## 13. TIGAE (`ToolInvocationGovernanceApprovalEvidence`)
 
-**Final verdict for UCA-6C production path:** **REMOVE** — no AW/UCA ingress, no L2 generic approval carrier, no `governance_approval_evidence` on catalog invoke request after R6.
+**Final verdict for UCA-6C production path:** **REMOVE** - no AW/UCA ingress, no L2 generic approval carrier, no `governance_approval_evidence` on catalog invoke request after R6.
 
-**Contract retention:** Today `ToolInvocationGovernanceApprovalEvidence` remains referenced from `WorkerQualifiedCapabilityResume` and related AW paths — **not** canonical `ExecutionContinuation.resume`. That is **out of UCA-6C canonical HITL** and must not be conflated with bridge grants. R6 removes UCA/catalog pre-approval and the grant↔DTO↔grant round-trip in `NexusExecutionBoundCatalogToolInvoker`; **full contract deletion** is a follow-on only if no independent legitimate production consumer remains after AW worker path migration (design-only in R1; do not delete in R1).
+**Contract retention:** Today `ToolInvocationGovernanceApprovalEvidence` remains referenced from `WorkerQualifiedCapabilityResume` and related AW paths - **not** canonical `ExecutionContinuation.resume`. That is **out of UCA-6C canonical HITL** and must not be conflated with bridge grants. R6 removes UCA/catalog pre-approval and the grant↔DTO↔grant round-trip in `NexusExecutionBoundCatalogToolInvoker`; **full contract deletion** is a follow-on only if no independent legitimate production consumer remains after AW worker path migration (design-only in R1; do not delete in R1).
 
 **R6 cleanup candidates (design):** `derive_qualified_capability_governance_step_id`, `derive_qualified_capability_governance_invocation_scope_id`, `validate_governance_approval_evidence_for_execution_request` when no non-preapproval use remains.
 
 ## 14. CodeCraft local authorization
 
-**KEEP** as **craft/session artifact eligibility** (`resolve_codecraft_exec_authorization`) — not platform policy approval for `code.exec`. ToolRuntime governance owns policy/MSE.
+**KEEP** as **craft/session artifact eligibility** (`resolve_codecraft_exec_authorization`) - not platform policy approval for `code.exec`. ToolRuntime governance owns policy/MSE.
 
-**Terminology debt:** CodeCraft `pending_hitl` where it is **not** canonical HITL — document only; no refactor in R1.
+**Terminology debt:** CodeCraft `pending_hitl` where it is **not** canonical HITL - document only; no refactor in R1.
 
 ## 15. Catalog binding
 
-`CatalogDeclarativeRunBinding.declarative_hitl_grant` — L3 internal compatibility only; not a consumer transport surface.
+`CatalogDeclarativeRunBinding.declarative_hitl_grant` - L3 internal compatibility only; not a consumer transport surface.
 
 ## 16. ADR-HARNESS-003 compatibility matrix
 
@@ -174,7 +174,7 @@ Consumer does **not** transport approval. Post-approve: policy re-eval, fresh MS
 
 | ADR1 statement | Keep | Change | Remove | Reason |
 |----------------|-----:|-------:|-------:|--------|
-| Option B — EE owns continuation integration | ✓ | | | Aligns with HARNESS-003 when L3-scoped |
+| Option B - EE owns continuation integration | ✓ | | | Aligns with HARNESS-003 when L3-scoped |
 | `ExecutionBoundContinuationAwareToolInvocationPort` as public contract | | ✓ | ✓ | Becomes L3 host; not universal L2 |
 | Request = tool + four-ID + optional grant | | | ✓ | Catalog L2 scope ≠ EE four-ID binding; no grant on L2 |
 | Outcome `CONTINUATION_REQUIRED` on public port | | | ✓ | Continuation internal to EE |
@@ -183,7 +183,7 @@ Consumer does **not** transport approval. Post-approve: policy re-eval, fresh MS
 | Internal `catalog_dispatch` reuse | ✓ | | | Canonical bridge |
 | EE adapter drives `ExecutionContinuationPort` | ✓ | | | Unchanged owner |
 
-## 18. Implementation phases (R6 — conceptual only)
+## 18. Implementation phases (R6 - conceptual only)
 
 1. **L3** EE continuation-aware catalog host (bridge-aligned).
 2. Rewire default catalog implementation (replace or wrap direct `NexusExecutionBoundCatalogToolInvoker` HITL bypass).
@@ -216,15 +216,15 @@ R6 may start when this reconciliation is accepted on GitHub audit:
 | Identity / continuation frozen | PASS |
 | Canonical `dhr_*` scope | PASS |
 | TIGAE removal from UCA path defined | PASS |
-| Exact invocation reconstruction from existing EE state (UCA-6C-ADR1-R2) | **FAIL** — see §22 |
-| **R6 ready (implementation)** | **NO** — blocked until §22 gap closed or ADR decision |
+| Exact invocation reconstruction from existing EE state (UCA-6C-ADR1-R2) | **FAIL** - see §22 |
+| **R6 ready (implementation)** | **NO** - blocked until §22 gap closed or ADR decision |
 
 ## 21. R6 forbidden scope
 
 Identity authority; `ExecutionContinuationPort` semantics; Governance policy semantics; ToolRuntime core semantics; public Nexus; new HITL subsystem; new grant store; universal L2 invoker; full HARNESS M2–M6 migration in one R6 slice.
 
 
-## 22. UCA-6C-ADR1-R2 — exact invocation reconstruction (state reuse proof)
+## 22. UCA-6C-ADR1-R2 - exact invocation reconstruction (state reuse proof)
 
 **Status:** Proposed addendum (2026-09-22). **Verdict:** existing persisted EE state is **insufficient** for UCA QCE code.exec exact resume without new durable operation materialization or EE work-reentry API (ADR decision required before R6).
 
@@ -232,16 +232,16 @@ Identity authority; `ExecutionContinuationPort` semantics; Governance policy sem
 
 **Owner level:** ToolExecutionRequest (materialized inside EE L3 from ExecutionBoundCatalogToolInvokeRequest). L2 carries the typed catalog scope + CodeExecInput; EE L3 owns bridge, continuation, and exact replay.
 
-PendingExecutionContinuation / continuation_id identify **lifecycle + four-ID only** — not operation payload (see intergrax/contracts/execution_continuation.py).
+PendingExecutionContinuation / continuation_id identify **lifecycle + four-ID only** - not operation payload (see intergrax/contracts/execution_continuation.py).
 
 ### 22.2 QCE vs Task-graph canonical HITL
 
 | Mechanism | Task-graph / catalog_dispatch | UCA QCE path (today) |
 |-----------|--------------------------------|----------------------|
-| declarative_hitl_pending durable | Task checkpoint + governance | **Absent** — no Task host |
-| Tool input for replay | Plan/checkpoint or re-planned PlannedToolCall | **Ephemeral** — CodeCraftSessionManager (in-memory) + per-invoke RuntimeState |
-| ExecutionContinuationPort.resume() work reentry | Task intake / graph executor resumes node | **None** — delegate is single execute() pass |
-| Ingress ledger | N/A | _IngressLedgerEntry — **ingress dedup only** (in-memory) |
+| declarative_hitl_pending durable | Task checkpoint + governance | **Absent** - no Task host |
+| Tool input for replay | Plan/checkpoint or re-planned PlannedToolCall | **Ephemeral** - CodeCraftSessionManager (in-memory) + per-invoke RuntimeState |
+| ExecutionContinuationPort.resume() work reentry | Task intake / graph executor resumes node | **None** - delegate is single execute() pass |
+| Ingress ledger | N/A | _IngressLedgerEntry - **ingress dedup only** (in-memory) |
 
 ### 22.3 FIRST MISSING LINK
 

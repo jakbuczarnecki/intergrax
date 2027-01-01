@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ROADMAP-REPLAY-X mechanical exit criteria — roadmap §3 ROADMAP-REPLAY-X @ W10 closure."""
+"""ROADMAP-REPLAY-X mechanical exit criteria - roadmap §3 ROADMAP-REPLAY-X @ W10 closure."""
 
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ def test_replay_x_closed_in_roadmap() -> None:
         encoding="utf-8"
     )
     assert ROADMAP_REPLAY_X_INDEPENDENT_ACCEPTANCE_BASELINE_SHA in roadmap
-    assert "CLOSED — INDEPENDENTLY ACCEPTED (SCOPED)" in roadmap
+    assert "CLOSED - INDEPENDENTLY ACCEPTED (SCOPED)" in roadmap
     assert "OD-REPLAYX-08" in roadmap
 
 
@@ -119,12 +119,12 @@ def test_replay_x_operator_closure_recorded() -> None:
     dossier = (
         _REPO_ROOT / "docs/project/maintainers/qualification/ROADMAP_REPLAY_X_PARENT_IMPLEMENTATION_DOSSIER.md"
     ).read_text(encoding="utf-8")
-    assert "CLOSED — INDEPENDENTLY ACCEPTED (SCOPED)" in dossier
+    assert "CLOSED \u2014 INDEPENDENTLY ACCEPTED (SCOPED)" in dossier
     pass_rec = (
         _REPO_ROOT
         / "docs/project/maintainers/qualification/ROADMAP_REPLAY_X_PROTOCOL_03_INDEPENDENT_AUDIT_PASS_RECORD.md"
     ).read_text(encoding="utf-8")
-    assert "ISSUED — PASS (SCOPED)" in pass_rec
+    assert "ISSUED \u2014 PASS (SCOPED)" in pass_rec
 
 
 def test_replay_x_protocol_03_b6_closed_scoped() -> None:

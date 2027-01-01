@@ -146,7 +146,7 @@ Product need drives platform work. **Token Optimization** remains a **Featured p
 
 See the [Token Optimization guide](../capabilities/token_optimization/README.md) for its bounded proof and limitations.
 
-**Multiplayer AI** is a **strategic platform capability** with an **implemented enterprise core** (MP-1…MP-7 closed in their certified scopes — including platform/core slice proof and application consumability boundary). **MP-8** (external-agent interoperability) and **MP-9** (advanced product-facing collaboration UX) remain **PLANNED / NOT STARTED**. Full product-facing Multiplayer capability E2E including MP-8 / MP-9 is **not established**. Canonical maturity: [Multiplayer AI architecture — Current Enterprise Maturity Boundary](../capabilities/architecture/MULTIPLAYER_AI.md#current-enterprise-maturity-boundary).
+**Multiplayer AI** is a **strategic platform capability** with an **implemented enterprise core** (MP-1…MP-7 closed in their certified scopes - including platform/core slice proof and application consumability boundary). **MP-8** (external-agent interoperability) and **MP-9** (advanced product-facing collaboration UX) remain **PLANNED / NOT STARTED**. Full product-facing Multiplayer capability E2E including MP-8 / MP-9 is **not established**. Canonical maturity: [Multiplayer AI architecture - Current Enterprise Maturity Boundary](../capabilities/architecture/MULTIPLAYER_AI.md#current-enterprise-maturity-boundary).
 
 See the [Multiplayer AI architecture](../capabilities/architecture/MULTIPLAYER_AI.md) for ownership, contracts, visual architecture, and current boundaries.
 
@@ -156,7 +156,7 @@ See the [Platform Plugins architecture](../architecture/PLATFORM_PLUGINS.md) for
 
 ### Governed Self-Organizing Organization
 
-**Strategic outcome (North Star program — not a shipped capability)**
+**Strategic outcome (North Star program - not a shipped capability)**
 
 Demonstrate that organizational capabilities, responsibilities, and structure can emerge and evolve from mission, constraints, and resources without being fully predefined.
 

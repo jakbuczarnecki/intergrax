@@ -13,9 +13,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 README_PATH = REPO_ROOT / "README.md"
-DOC_PATH = (
-    REPO_ROOT / "docs" / "project" / "capabilities" / "architecture" / "MULTIPLAYER_AI.md"
-)
+DOC_PATH = REPO_ROOT / "docs" / "project" / "capabilities" / "architecture" / "MULTIPLAYER_AI.md"
 
 _PUBLIC_FRONT_BOUNDARY = re.compile(
     r"^## Engineering canon\s*$",
@@ -46,9 +44,7 @@ def _public_front(text: str) -> str:
 def test_readme_links_canonical_architecture_doc() -> None:
     readme_text = _read(README_PATH)
     assert DOC_PATH.is_file()
-    assert (
-        "docs/project/capabilities/architecture/MULTIPLAYER_AI.md" in readme_text
-    )
+    assert "docs/project/capabilities/architecture/MULTIPLAYER_AI.md" in readme_text
     assert "Multiplayer AI" in readme_text
 
 
@@ -64,10 +60,7 @@ def test_public_front_structure() -> None:
     text = _read(DOC_PATH)
     front = _public_front(text)
 
-    assert (
-        _first_heading(text)
-        == "# Multiplayer AI — Multi-layer Feature Architecture"
-    )
+    assert _first_heading(text) == "# Multiplayer AI - Multi-layer Feature Architecture"
     assert "## Why it matters" in front
     assert "## Current Enterprise Maturity Boundary" in front
     assert "## At a glance" in front

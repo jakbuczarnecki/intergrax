@@ -277,7 +277,7 @@ TOKEN-10E-CLOSEOUT-1 → ready for review
 
 ---
 
-### MP-5F-B3 — scoped UCL lifecycle reference read boundary (**CLOSED**)
+### MP-5F-B3 - scoped UCL lifecycle reference read boundary (**CLOSED**)
 
 **Status:** **CLOSED** (B3A ownership + B3B workspace-scoped read). UCL workspace-scoped read uses persisted `UclArtifactOwnership`; `context_scope_id` is independent; legacy unknown ownership is excluded.
 

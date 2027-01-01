@@ -1,11 +1,11 @@
-# Execution Engine — Chaos Engineering & Fault Injection Model (EE-B2)
+# Execution Engine - Chaos Engineering & Fault Injection Model (EE-B2)
 
 **Status:** Qualification baseline on `development` (EE-B2).  
 **Predecessors:** EE-B1.1 failure semantics; EE-B1.2 capacity; EE-B1.3 worker isolation; NPSC-5E recovery; NPSC-5F evidence; W5-H1 observability.
 
 ## 1. Purpose
 
-Prove through **deterministic, controlled fault injection** that the Execution Engine preserves ownership, fail-closed semantics, evidence integrity, capacity correctness, worker isolation, and recovery correctness when subsystems fail — **without** introducing a second reliability runtime.
+Prove through **deterministic, controlled fault injection** that the Execution Engine preserves ownership, fail-closed semantics, evidence integrity, capacity correctness, worker isolation, and recovery correctness when subsystems fail - **without** introducing a second reliability runtime.
 
 ```text
 FAULT INJECTION → typed containment → no ownership bypass → no duplicate execution
@@ -47,8 +47,8 @@ FAULT INJECTION → typed containment → no ownership bypass → no duplicate e
 
 ## 5. Deterministic fault model
 
-- `FailOnCall(call_number=N)` — fail on N-th invocation.
-- `PhaseGate` — block until explicit `release()`.
+- `FailOnCall(call_number=N)` - fail on N-th invocation.
+- `PhaseGate` - block until explicit `release()`.
 - Typed exceptions at ports (worker, dependency, persistence).
 - Compound scenarios document **primary failure**, **secondary failure**, and **terminal authority**.
 

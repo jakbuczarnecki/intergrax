@@ -1,8 +1,8 @@
-# GR-2-R2 — Canonical Root Admission Trust Boundary Architecture
+# GR-2-R2 - Canonical Root Admission Trust Boundary Architecture
 
 **Status:** GR-2-R2-R1 corrected architecture (no runtime implementation)  
 **Audit HEAD (design):** `722143bc37ff4459e126e9118c2e9596fdbbe9db` (`origin/development` baseline for R1)  
-**Verdict:** `ARCHITECTURE_APPROVAL_RECOMMENDED` (candidate — independent audit required before GR-2-R3)  
+**Verdict:** `ARCHITECTURE_APPROVAL_RECOMMENDED` (candidate - independent audit required before GR-2-R3)  
 **Supersedes decision gap:** GR-2-R1 `ARCHITECTURAL_DECISION_REQUIRED` / GOV-GAP-013  
 **Implementation:** GR-2-R3 (next after independent audit of this document)
 
@@ -73,11 +73,11 @@ ExecutionRuntime.execute
 
 **Dependency direction (valid today):**
 
-- Contracts: `execution_intake`, `runtime_execution_admission`, `runtime_execution_policy_admission`, `delegation_authority` — no implementation imports.
+- Contracts: `execution_intake`, `runtime_execution_admission`, `runtime_execution_policy_admission`, `delegation_authority` - no implementation imports.
 - Governance service implements admission ports; AW consumes ports; intake adapter consumes `ExecutionRuntime` only.
 - Execution Engine does **not** import Governance concrete classes.
 
-### 3.2 ASCII — Current (two root paths)
+### 3.2 ASCII - Current (two root paths)
 
 ```text
 Host / Harness / LKW
@@ -99,8 +99,8 @@ Worker (AW)
 | Path | Mechanism | Classification |
 | --- | --- | --- |
 | `HostTaskExecution.execute` → `Execution.execute` → `ExecutionRuntime.execute` | `RootExecutionOptions(authority=resolve_root_parent_execution_authority(task.execution_authority))` | **PUBLIC LEGAL ENTRY** (production host); **bypasses Governance** |
-| Direct `Execution(runtime).execute(..., options=...)` | Any composition root may construct facade + pass arbitrary `ParentExecutionAuthority` | **COMPOSITION-ONLY** today, but **public types** — treated as **latent PUBLIC LEGAL ENTRY** |
-| Direct `ExecutionRuntime.execute(request, root_context)` | Bypasses facade; same authority injection | **INTERNAL ENGINE API** in intent, but **reachable from composition** — **latent bypass** |
+| Direct `Execution(runtime).execute(..., options=...)` | Any composition root may construct facade + pass arbitrary `ParentExecutionAuthority` | **COMPOSITION-ONLY** today, but **public types** - treated as **latent PUBLIC LEGAL ENTRY** |
+| Direct `ExecutionRuntime.execute(request, root_context)` | Bypasses facade; same authority injection | **INTERNAL ENGINE API** in intent, but **reachable from composition** - **latent bypass** |
 | `CanonicalExecutionRuntimeAdapter.dispatch` | Requires `CanonicalExecutionIntakeRequest.trusted_parent_execution_authority` | **COMPOSITION-ONLY** intake; **legal only when preceded by admission** (AW path) |
 | Tests / lab direct runtime wiring | Same as direct runtime | **TEST-ONLY** / **COMPOSITION-ONLY** (must not define production legality) |
 
@@ -115,8 +115,8 @@ Worker (AW)
 | Root execution request (intent, Task, payload) | Application / host adapter |
 | Root Governance decision (ALLOW/DENY/REQUIRE_HUMAN/ESCALATE/UNAVAILABLE) | Governance plane (`RuntimeExecutionPolicyAdmissionPort` + `RootExecutionAuthorityAdmissionPort`) |
 | Policy implementation (enterprise rules) | Composed plugin / `RuntimeExecutionPolicyAdmissionPort` implementation |
-| Admission-provenanced root authority (`ParentExecutionAuthority` on legal path) | **Only** via `RootExecutionAuthorityAdmissionService` after policy ALLOW on certified launcher path (value object remains constructible — see §10) |
-| Root admission sequencing (collaborative evidence → policy → mint → intake) | **Composition** (`RootExecutionLaunchPort` — new GR-2-R3 contract) |
+| Admission-provenanced root authority (`ParentExecutionAuthority` on legal path) | **Only** via `RootExecutionAuthorityAdmissionService` after policy ALLOW on certified launcher path (value object remains constructible - see §10) |
+| Root admission sequencing (collaborative evidence → policy → mint → intake) | **Composition** (`RootExecutionLaunchPort` - new GR-2-R3 contract) |
 | Execution lifecycle / identity | Execution Engine (`ExecutionRuntime`, identity minting) |
 | Execution identity types | Platform contracts (frozen primitives) |
 | Capacity | `ExecutionCapacityAdmissionPort` (orthogonal) |
@@ -129,7 +129,7 @@ Worker (AW)
 
 ## 6. Architecture alternatives
 
-### Option A — Mandatory external canonical intake (recommended)
+### Option A - Mandatory external canonical intake (recommended)
 
 ```text
 All root callers
@@ -141,7 +141,7 @@ All root callers
 
 `ExecutionRuntime` remains Governance-unaware. Bypass closure = **no production-legal API** that accepts caller-supplied root authority without prior admission.
 
-### Option B — Mandatory neutral root-admission hook inside `ExecutionRuntime.execute`
+### Option B - Mandatory neutral root-admission hook inside `ExecutionRuntime.execute`
 
 Conceptual flow:
 
@@ -154,9 +154,9 @@ Application / composition
         → execution body (identity mint, boundary, strategies)
 ```
 
-**Bypass semantics (accurate):** If the hook is **mandatory** and **non-skippable** for every root `execute`, then **direct** `ExecutionRuntime.execute(...)` is **not** an admission bypass — the same code path runs admission before the execution body. Python visibility does not matter; runtime enforcement closes the bypass for any caller that reaches root `execute`.
+**Bypass semantics (accurate):** If the hook is **mandatory** and **non-skippable** for every root `execute`, then **direct** `ExecutionRuntime.execute(...)` is **not** an admission bypass - the same code path runs admission before the execution body. Python visibility does not matter; runtime enforcement closes the bypass for any caller that reaches root `execute`.
 
-**No-bypass strength (runtime-enforced):** **HIGH** — comparable to mandatory intake enforcement inside the engine. Disadvantages are **architectural**, not “callers can skip admission by calling runtime directly.”
+**No-bypass strength (runtime-enforced):** **HIGH** - comparable to mandatory intake enforcement inside the engine. Disadvantages are **architectural**, not “callers can skip admission by calling runtime directly.”
 
 **Rejected (valid trade-offs only):**
 
@@ -171,9 +171,9 @@ Application / composition
 | Plugin failure domain | Missing/timeout/invalid policy → **ExecutionRuntime root start failure** (startup domain) |
 | Single outer trust boundary story | Weaker than one explicit public launcher + demoted engine API for enterprise auditability |
 
-**Not a valid rejection reason:** “Direct `ExecutionRuntime.execute` remains bypass” — **false** when admission is mandatory inside `execute`.
+**Not a valid rejection reason:** “Direct `ExecutionRuntime.execute` remains bypass” - **false** when admission is mandatory inside `execute`.
 
-### Option C — Sealed root launcher only (refinement of A)
+### Option C - Sealed root launcher only (refinement of A)
 
 Same as A, but one named contract `RootExecutionLaunchPort` wraps admission + intake so host, AW, and future inference-only hosts share one entry. AW `WorkerExecutionDispatchService` delegates to launcher after AW-local collaborative gates.
 
@@ -183,7 +183,7 @@ Same as A, but one named contract `RootExecutionLaunchPort` wraps admission + in
 
 Option C does **not** rely on Python making `ExecutionRuntime` uncallable. Internal APIs remain **technically callable**; production legality is enforced separately.
 
-**Chosen model: MODEL C1 — STRUCTURAL REPOSITORY ENFORCEMENT (architecture gates)**
+**Chosen model: MODEL C1 - STRUCTURAL REPOSITORY ENFORCEMENT (architecture gates)**
 
 ```text
 RootExecutionLaunchPort = only PUBLIC LEGAL PRODUCTION root start contract
@@ -198,7 +198,7 @@ Mandatory CI architecture gates = security enforcement (not documentation advice
 
 A root execution bypass must be **detectable deterministically before merge/deployment**. P0 bypass closure is **MANDATORY**; there is no “optional hardening if tests are insufficient.”
 
-**Not selected for Option C:** MODEL C2 (runtime trust proof / unforgeable admission artifact) — provenance-by-path plus gates is sufficient without new cryptographic proof types; intake already requires launcher-composed trusted authority flow (see §10).
+**Not selected for Option C:** MODEL C2 (runtime trust proof / unforgeable admission artifact) - provenance-by-path plus gates is sufficient without new cryptographic proof types; intake already requires launcher-composed trusted authority flow (see §10).
 
 **Trust assumption:** Platform production source in `intergrax/**`, `agents/**`, `applications/**`, `platform_proofs/**` is trusted repository code. Untrusted extensions interact only through admitted plugin contracts (`RuntimeExecutionPolicyAdmissionPort`). Arbitrary malicious Python outside the repository is out of scope unless plugin sandboxing applies.
 
@@ -233,7 +233,7 @@ INFERENCE / AGENTIC / ORCHESTRATION callers
         │
         ▼
 ┌───────────────────────────────────────┐
-│  LEGAL ROOT ENTRY: RootExecutionLaunchPort │  (contracts — composition)
+│  LEGAL ROOT ENTRY: RootExecutionLaunchPort │  (contracts - composition)
 └───────────────────────────────────────┘
         │ 1. build RootExecutionAuthorityAdmissionRequest (strategy-neutral)
         ▼
@@ -245,7 +245,7 @@ RootExecutionAuthorityAdmissionPort.authorize
         ▼
 CanonicalExecutionIntakePort.dispatch
         ▼
-ExecutionRuntime.execute   (engine — no Governance impl)
+ExecutionRuntime.execute   (engine - no Governance impl)
         ▼
 ExecutionBoundary → strategies
 ```
@@ -259,10 +259,10 @@ ExecutionBoundary → strategies
 | `WorkerExecutionDispatchService` | AW orchestration shell; **reuses launcher** after AW collaborative admission (no duplicate mint path) |
 | `CanonicalExecutionIntakePort` | **Mandatory legal intake into engine** (trusted authority → runtime); not AW-only |
 | `Execution` facade | **INTERNAL / composition-only** for root starts (host migrates to launcher) |
-| `ExecutionRuntime.execute` | **Internal engine API** — root starts only via intake adapter in production |
+| `ExecutionRuntime.execute` | **Internal engine API** - root starts only via intake adapter in production |
 | `CanonicalExecutionRuntimeAdapter` | **Composition-only** bridge intake → runtime |
-| `ExecutionAdmissionHook` | **EXECUTION VALIDATION** (lineage, hooks) — **not** Governance |
-| `ExecutionCapacityAdmissionPort` | **CAPACITY** — orthogonal, may deny after admission |
+| `ExecutionAdmissionHook` | **EXECUTION VALIDATION** (lineage, hooks) - **not** Governance |
+| `ExecutionCapacityAdmissionPort` | **CAPACITY** - orthogonal, may deny after admission |
 
 ### 8.3 Why Option C (after corrected Option B analysis)
 
@@ -279,7 +279,7 @@ ExecutionBoundary → strategies
 | Property | Decision |
 | --- | --- |
 | **Contract** | `RootExecutionLaunchPort` in `intergrax/contracts/` |
-| **Default implementation** | `DefaultRootExecutionLauncher` in `intergrax/runtime/governance/` (thin orchestrator — **no** policy engine, retry, HITL runtime, or evidence store) |
+| **Default implementation** | `DefaultRootExecutionLauncher` in `intergrax/runtime/governance/` (thin orchestrator - **no** policy engine, retry, HITL runtime, or evidence store) |
 | **Dependencies** | **Only** `RootExecutionAuthorityAdmissionPort` + `CanonicalExecutionIntakePort` (ports, not concrete services) |
 | **Not allowed** | Launcher executing business work; god-object lifecycle ownership |
 
@@ -293,9 +293,9 @@ Application/bootstrap wires port implementations; launcher does not import Nexus
 | --- | --- | --- | --- | --- | --- | --- |
 | `RootExecutionLaunchPort` | **New** | Platform contracts | Single legal root start | Host, AW (post-collab), apps | Composition module | N/A (additive) |
 | `RootExecutionAuthorityAdmissionPort` | Existing | Governance | Mint trusted root authority | Launcher | `RootExecutionAuthorityAdmissionService` | **Extend request** for strategy-neutral host/inference (non-breaking if additive fields) |
-| `RuntimeExecutionPolicyAdmissionPort` | Existing | Governance | Policy ALLOW/DENY | Admission service | Plugin / default engine | **Non-breaking** — new `execution_operation` values |
+| `RuntimeExecutionPolicyAdmissionPort` | Existing | Governance | Policy ALLOW/DENY | Admission service | Plugin / default engine | **Non-breaking** - new `execution_operation` values |
 | `CanonicalExecutionIntakePort` | Existing | Runtime intake | Trusted authority → runtime | Launcher | `CanonicalExecutionRuntimeAdapter` | **Non-breaking** |
-| `Execution` / public `execute` | Existing | Runtime | Developer facade | — | Demote from legal root | **Breaking for direct callers** (internal re-export) |
+| `Execution` / public `execute` | Existing | Runtime | Developer facade | - | Demote from legal root | **Breaking for direct callers** (internal re-export) |
 
 **Fail-closed:** Launcher **must not** call intake unless admission disposition is `ALLOWED`. Missing `RuntimeExecutionPolicyAdmissionPort` implementation → `UNAVAILABLE` → no start (existing `Denying` / `Unavailable` adapters).
 
@@ -307,7 +307,7 @@ Application/bootstrap wires port implementations; launcher does not import Nexus
 
 | Concept | Meaning |
 | --- | --- |
-| `ParentExecutionAuthority` | Platform **value object** (scopes, narrowing) — **constructible** in Python today (`ParentExecutionAuthority.scoped(...)`, etc.) |
+| `ParentExecutionAuthority` | Platform **value object** (scopes, narrowing) - **constructible** in Python today (`ParentExecutionAuthority.scoped(...)`, etc.) |
 | **Trusted production root authority** | Authority whose **provenance** is certified: produced only on the launcher → `RootExecutionAuthorityAdmissionPort` → ALLOW path and passed to intake by the launcher |
 
 Do **not** claim “mint monopoly,” “cryptographically trusted,” or “unforgeable” for the value type alone. Use **admission-provenanced authority** for trust on the legal production path.
@@ -327,12 +327,12 @@ RootExecutionLaunchPort
 ### 10.3 Anti-forgery rules (MANDATORY for R3)
 
 1. **Legal API:** Production code may start root Execution **only** through `RootExecutionLaunchPort` (not by passing caller-built authority into `Execution` / `ExecutionRuntime` / intake).
-2. **Admission service:** Only `RootExecutionAuthorityAdmissionService` (via port) produces `RootExecutionAuthorityAdmissionResult.trusted_parent_execution_authority` after policy ALLOW — this is the **certified mint on the legal path**, not a claim that the value type is unconstructible elsewhere.
+2. **Admission service:** Only `RootExecutionAuthorityAdmissionService` (via port) produces `RootExecutionAuthorityAdmissionResult.trusted_parent_execution_authority` after policy ALLOW - this is the **certified mint on the legal path**, not a claim that the value type is unconstructible elsewhere.
 3. **Intake coupling:** `CanonicalExecutionIntakePort` remains **mandatory internal engine intake** (trusted authority → runtime). Production modules outside the allowlist **must not** build `CanonicalExecutionIntakeRequest` for root starts.
 4. **Authority gate:** Production code outside allowlist **must not** use `resolve_root_parent_execution_authority(task.execution_authority)` (or equivalent) to supply root `ParentExecutionAuthority` for a production root start.
 5. **Architecture gates:** Any forbidden import/construction/invocation is a **deterministic CI failure** (§20).
 
-**Forgery question (target state):** Can production code construct `ParentExecutionAuthority`? **YES** (type is constructible). Can it **legally** start production root Execution with a self-built authority? **NO** — no legal API accepts it; direct internal calls are **gate violations**.
+**Forgery question (target state):** Can production code construct `ParentExecutionAuthority`? **YES** (type is constructible). Can it **legally** start production root Execution with a self-built authority? **NO** - no legal API accepts it; direct internal calls are **gate violations**.
 
 **Do not** pluginize `TaskId` / `RunId` / `AttemptId` / `ExecutionId` (Execution Engine remains identity owner).
 
@@ -406,10 +406,10 @@ ExecutionRuntime (Execution Engine)
 | --- | --- |
 | `RootExecutionLaunchPort` | **THE ONLY PUBLIC LEGAL PRODUCTION ROOT START CONTRACT** |
 | `CanonicalExecutionIntakePort` | **Mandatory internal engine intake** (legal only as launcher downstream; not a second public root entry) |
-| `HostTaskExecutionPort` / `HostTaskExecution` | **HOST ADAPTER** — delegates to `RootExecutionLaunchPort`; **must not** independently mint root authority |
+| `HostTaskExecutionPort` / `HostTaskExecution` | **HOST ADAPTER** - delegates to `RootExecutionLaunchPort`; **must not** independently mint root authority |
 | `WorkerExecutionDispatchService` | AW pre-admission / collaborative evidence → **generic `RootExecutionLaunchPort`**; no parallel canonical root start |
 | `Execution` facade (root start) | **INTERNAL / ENGINE COMPOSITION FACADE** for root starts |
-| `ExecutionRuntime.execute` (root) | **INTERNAL ENGINE API** — root starts only via `CanonicalExecutionRuntimeAdapter` in production allowlist |
+| `ExecutionRuntime.execute` (root) | **INTERNAL ENGINE API** - root starts only via `CanonicalExecutionRuntimeAdapter` in production allowlist |
 
 **LEGAL ROOT ENTRY (post R3):** `RootExecutionLaunchPort.launch(...)` (exact request type defined in R3-1).
 
@@ -427,8 +427,8 @@ ExecutionRuntime (Execution Engine)
 | Component | May initiate root after R3? |
 | --- | --- |
 | `HostTaskExecution` | **Yes**, only via injected `RootExecutionLaunchPort` |
-| `Execution` | **No** (legal root) — internal to launcher/intake wiring |
-| `ExecutionRuntime` | **No** (legal root) — intake only |
+| `Execution` | **No** (legal root) - internal to launcher/intake wiring |
+| `ExecutionRuntime` | **No** (legal root) - intake only |
 | `CanonicalExecutionRuntimeAdapter` | **Yes**, as intake implementor (not for apps to call directly) |
 
 ---
@@ -444,7 +444,7 @@ ExecutionRuntime (Execution Engine)
 | `RootExecutionOptions` from application | **UNTRUSTED** unless produced inside launcher |
 | Execution request payload | **EXECUTION INPUT** |
 
-**Child executions:** `ExecutionAuthorityPolicy` narrows from active parent authority — **unchanged**.
+**Child executions:** `ExecutionAuthorityPolicy` narrows from active parent authority - **unchanged**.
 
 **Lineage:** Root remains `parent_execution_id = None`; no fake parent for authorization.
 
@@ -455,10 +455,10 @@ ExecutionRuntime (Execution Engine)
 | Case | Admission |
 | --- | --- |
 | Fresh root execution | **Full** root admission required |
-| Same-execution HITL resume (GR-5 continuation) | **Not** a new root Execution — **no repeat** root Governance admission if frozen lifecycle defines continuation; launcher not invoked for resume-only path |
+| Same-execution HITL resume (GR-5 continuation) | **Not** a new root Execution - **no repeat** root Governance admission if frozen lifecycle defines continuation; launcher not invoked for resume-only path |
 | New `AttemptId` (retry) | **Fresh** root admission (security-first default) unless GR-7/recovery contract proves reuse |
-| Checkpoint resume with same execution identity | **Continuation** — admission preserved; interact with `RecoveryAdmissionPort` separately (not merged into Governance) |
-| Recovery / external effects | GR-7 — **interaction only**; do not merge into root admission |
+| Checkpoint resume with same execution identity | **Continuation** - admission preserved; interact with `RecoveryAdmissionPort` separately (not merged into Governance) |
+| Recovery / external effects | GR-7 - **interaction only**; do not merge into root admission |
 
 **Boundary:** `restore_existing_execution` / active execution resume plans must not be classified as new root without explicit identity mint semantics.
 
@@ -474,7 +474,7 @@ ExecutionRuntime (Execution Engine)
 6. Add qualification tests (§20) and architecture gates.
 7. Remove temporary dual-path milestone in same release train (no “no admission → old path” fallback).
 
-**`WORKER_ROOT_EXECUTION_OPERATION` replacement:** Introduce platform-owned **`RootExecutionOperation`** (or equivalent contract enum) for **authorization operation identity** — distinct from `ExecutionCapability` in `execution_request.py`, which describes **semantic work requirements** (agent/tools/orchestration/streaming), not policy operation keys. Stable values e.g. `root.execution.inference`, `root.execution.agent`, `root.execution.orchestration` in `runtime_execution_policy_admission.py` or `root_execution_operation.py`. Policy rules match on `execution_operation`; launcher maps strategy/host context → operation; admission service **must not** hardcode worker-only default.
+**`WORKER_ROOT_EXECUTION_OPERATION` replacement:** Introduce platform-owned **`RootExecutionOperation`** (or equivalent contract enum) for **authorization operation identity** - distinct from `ExecutionCapability` in `execution_request.py`, which describes **semantic work requirements** (agent/tools/orchestration/streaming), not policy operation keys. Stable values e.g. `root.execution.inference`, `root.execution.agent`, `root.execution.orchestration` in `runtime_execution_policy_admission.py` or `root_execution_operation.py`. Policy rules match on `execution_operation`; launcher maps strategy/host context → operation; admission service **must not** hardcode worker-only default.
 
 ---
 
@@ -490,7 +490,7 @@ ExecutionRuntime (Execution Engine)
 | `intergrax/autonomous_work/worker_execution_dispatch.py` | Delegate to launcher | Dispatch flow | AW tests | **Yes** |
 | `intergrax/applications/_shared/harness_host_runtime.py` | Wire launcher + ports | Composition | App harness | **Yes** |
 | `intergrax/runtime/execution/facade.py` | Export / doc “not legal root” | API surface | Callers | **Yes** |
-| `intergrax/runtime/execution/canonical_intake_adapter.py` | Unlikely logic change | — | Low | No |
+| `intergrax/runtime/execution/canonical_intake_adapter.py` | Unlikely logic change | - | Low | No |
 | `intergrax/runtime/execution/runtime.py` | **Avoid** unless intake enforcement hook | Prefer no change | Freeze | **Prefer no** |
 
 ---
@@ -510,9 +510,9 @@ ExecutionRuntime (Execution Engine)
 | Same-execution resume | No second root admission |
 | New attempt | Fresh admission |
 
-### 20.1 Mandatory architecture gates (GR-2-R3 — security enforcement)
+### 20.1 Mandatory architecture gates (GR-2-R3 - security enforcement)
 
-Gate ownership: **`tests/unit/runtime/architecture/`** (or sibling qualification layer) — platform certification, not runtime.
+Gate ownership: **`tests/unit/runtime/architecture/`** (or sibling qualification layer) - platform certification, not runtime.
 
 | Gate type | Enforces |
 | --- | --- |
@@ -541,7 +541,7 @@ Modules/categories **allowed** to invoke internal root engine APIs or build root
 
 **Explicitly forbidden** for production root start via internal APIs:
 
-- `applications/**` (including `_shared` harness after migration — harness must use launcher)
+- `applications/**` (including `_shared` harness after migration - harness must use launcher)
 - `agents/**`
 - General feature / business modules in `intergrax/**` outside engine + launcher + intake adapter
 - Any module constructing root intake or root authority without going through `RootExecutionLaunchPort`
@@ -568,7 +568,7 @@ Modules/categories **allowed** to invoke internal root engine APIs or build root
 | Rank | Risk |
 | --- | --- |
 | **P0** | Incomplete migration leaves hidden `Execution(...)` callers |
-| **P1** | Sync `RuntimeExecutionPolicyAdmissionPort.evaluate()` blocks on slow external plugins — document timeouts at adapter boundary (GR-11) |
+| **P1** | Sync `RuntimeExecutionPolicyAdmissionPort.evaluate()` blocks on slow external plugins - document timeouts at adapter boundary (GR-11) |
 | **P2** | Dual admission during migration if AW not refactored to launcher |
 
 ---
@@ -628,7 +628,7 @@ Remains **execution validation** (lineage activation, physical hooks). **Not** r
 
 ## 26. Async / sync policy contract
 
-`RuntimeExecutionPolicyAdmissionPort.evaluate()` is **synchronous** today. Acceptable for in-process plugins; **external network policy** should be wrapped in a **composition-layer adapter** (timeout, fail-closed) implementing the same port. Changing to async would require **contract reopening** — defer unless GR-11 proves insufficient.
+`RuntimeExecutionPolicyAdmissionPort.evaluate()` is **synchronous** today. Acceptable for in-process plugins; **external network policy** should be wrapped in a **composition-layer adapter** (timeout, fail-closed) implementing the same port. Changing to async would require **contract reopening** - defer unless GR-11 proves insufficient.
 
 ---
 
@@ -651,10 +651,10 @@ Remains **execution validation** (lineage activation, physical hooks). **Not** r
 
 ## 28. Architectural verdict
 
-**`ARCHITECTURE_APPROVAL_RECOMMENDED`** — GR-2-R2-R1 corrections applied (Option B bypass accuracy, MODEL C1 enforcement, anti-forgery nomenclature, mandatory gates). **Independent audit required** before GR-2-R3 implementation.
+**`ARCHITECTURE_APPROVAL_RECOMMENDED`** - GR-2-R2-R1 corrections applied (Option B bypass accuracy, MODEL C1 enforcement, anti-forgery nomenclature, mandatory gates). **Independent audit required** before GR-2-R3 implementation.
 
 **GR-2-R2-R1 status:** **DONE** (architecture correction only).
 
 ---
 
-*GR-2-R2 design artifact — independent re-audit required before implementation closure.*
+*GR-2-R2 design artifact - independent re-audit required before implementation closure.*

@@ -30,7 +30,7 @@
 | **AttemptId** (retry) | `AttemptLifecycleService` + `mint_retry_attempt_id` |
 | **Child ExecutionId** | `ChildExecutionRunner` → `default_execution_identity_authority.mint_child_execution_identity()` |
 | **TaskId** | Task plane (`Task`, transport bootstrap) |
-| **RequestId / CorrelationId / TraceId / SessionId** | Ingress metadata — may validate into `RunId` at admission, never mint `AttemptId`/`ExecutionId` alone |
+| **RequestId / CorrelationId / TraceId / SessionId** | Ingress metadata - may validate into `RunId` at admission, never mint `AttemptId`/`ExecutionId` alone |
 
 ---
 
@@ -77,7 +77,7 @@ ExecutionBoundary / strategy / evidence
 | `AttemptLifecycleService` retry path | Durable attempt transitions only |
 | Persistence / observability conformance harnesses | Test data fixtures (`*_conformance.py`, `repository_qualification_suite.py`) |
 | `intergrax/experiments/*`, eval harness | Non-production orchestration |
-| `task_run_bridge.new_run_id()` | Deprecated alias delegating to authority — not for HTTP/MCP intake |
+| `task_run_bridge.new_run_id()` | Deprecated alias delegating to authority - not for HTTP/MCP intake |
 | Product ask-run correlation (`ask_*` ids) | Not execution lifecycle |
 
 ---

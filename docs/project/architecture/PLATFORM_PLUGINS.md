@@ -23,7 +23,7 @@ Read this hub in four layers - do not merge them into a single “shipped” hea
 
 **B. Implemented production coordination (roadmap complete).** PLATFORM-PLUGIN-3..9 delivered package-level contracts, shared discovery primitives, config/secrets/DI conventions (PLUGIN-5 **Done**), lifecycle/compatibility/trust/qualification vocabulary, reference external and host-embedded examples, Tier-3 cross-flow host proof, and domain-owned admission/report paths for Security, Policy, Context, and Memory. This is **COMMON PLATFORM COORDINATION + DOMAIN-OWNED CAPABILITY CONTRACTS** - not a universal plugin runtime or single global registry.
 
-**C. Program closeout vs ongoing domain work.** The PLATFORM-PLUGIN-1..9 implementation roadmap is **closed** with verdict **PRODUCTION-GRADE — ROADMAP COMPLETE**; residual Protocol v2 audit findings (§Protocol v2 platform extensibility target invariants) remain **planned, not implemented**. Domain programs continue to own capability behavior independently.
+**C. Program closeout vs ongoing domain work.** The PLATFORM-PLUGIN-1..9 implementation roadmap is **closed** with verdict **PRODUCTION-GRADE - ROADMAP COMPLETE**; residual Protocol v2 audit findings (§Protocol v2 platform extensibility target invariants) remain **planned, not implemented**. Domain programs continue to own capability behavior independently.
 
 > **EQO-A remediation note, as of 2026-11-16:** program closure is not freeze acceptance. The freeze criteria FRZ-PLG-01..08 are OPEN in the freeze checklist (FRZ-PLG-08 has no recorded evidence at baseline); their closure stays with stages `EBH-2*` and `EBH-5` and with PDC domain D1 (plugin discovery owner `intergrax/core/plugins/discovery.py`).
 >
@@ -43,7 +43,7 @@ This does **not** mean every extension surface has identical maturity or univers
 
 **Primary audience:** CTOs, principal/staff engineers, and extension authors evaluating how Intergrax coordinates packages without collapsing domain contracts.
 
-**Related canon:** [`EXTENSION_AUTHOR_GUIDE.md`](../technical/guides/EXTENSION_AUTHOR_GUIDE.md) · [`AGENT_DISTRIBUTION.md`](AGENT_DISTRIBUTION.md) (agent-specific distribution - parallel concern) · [`CAPABILITY_CATALOG_AND_DISCOVERY.md`](CAPABILITY_CATALOG_AND_DISCOVERY.md) (federated capability-level read/discovery — Platform Plugins owns package/plugin coordination)
+**Related canon:** [`EXTENSION_AUTHOR_GUIDE.md`](../technical/guides/EXTENSION_AUTHOR_GUIDE.md) · [`AGENT_DISTRIBUTION.md`](AGENT_DISTRIBUTION.md) (agent-specific distribution - parallel concern) · [`CAPABILITY_CATALOG_AND_DISCOVERY.md`](CAPABILITY_CATALOG_AND_DISCOVERY.md) (federated capability-level read/discovery - Platform Plugins owns package/plugin coordination)
 
 ## At a glance
 
@@ -116,7 +116,7 @@ Runtime
 
 **Isolation guarantee:** a broken external plugin that the application did not declare as a dependency cannot block that application's startup or execute code.
 
-**Requested dependency guarantee:** a declared external plugin is a hard dependency — missing locator, invalid manifest, capability mismatch, or admission denial fails closed for that application.
+**Requested dependency guarantee:** a declared external plugin is a hard dependency - missing locator, invalid manifest, capability mismatch, or admission denial fails closed for that application.
 
 Implementation: `intergrax/runtime/decision_plugin_pre_load.py`, `intergrax/core/plugins/discovery.py::load_entry_point_targets_for_specs`.
 
@@ -559,7 +559,7 @@ A single plugin package **may** expose zero, one, or many capabilities across on
 
 ## 9. Discovery architecture
 
-Platform Plugins coordinates **package/plugin discovery** at the extension boundary. Federated **capability-level** read/discovery across Agent, Skill, and Tool registries is owned by [Capability Catalog & Discovery](CAPABILITY_CATALOG_AND_DISCOVERY.md) — a separate concern; responsibilities are not merged here.
+Platform Plugins coordinates **package/plugin discovery** at the extension boundary. Federated **capability-level** read/discovery across Agent, Skill, and Tool registries is owned by [Capability Catalog & Discovery](CAPABILITY_CATALOG_AND_DISCOVERY.md) - a separate concern; responsibilities are not merged here.
 
 ### 9.1 Target principles
 
@@ -815,7 +815,7 @@ plugin capability (consumes explicit bindings only)
 
 Future isolated execution (subprocess, WASM, remote worker) would be a **separate architecture program** and must not be implied by current loaders.
 
-**Stage 12 assessment (2026-09-07):** Current security posture remains **trusted in-process** — **not sandbox**, **not hostile-code containment**, **not signing-verified supply chain**. Capability Catalog discovery may describe execution posture metadata in future stages but **must not** enforce isolation. Isolation decision authority belongs to host security profile + governance + qualification evidence + domain execution paths — not catalog or marketplace. See [ADR-SEC-002](../technical/adr/entries/2026-09-07/ADR-SEC-002.md).
+**Stage 12 assessment (2026-09-07):** Current security posture remains **trusted in-process** - **not sandbox**, **not hostile-code containment**, **not signing-verified supply chain**. Capability Catalog discovery may describe execution posture metadata in future stages but **must not** enforce isolation. Isolation decision authority belongs to host security profile + governance + qualification evidence + domain execution paths - not catalog or marketplace. See [ADR-SEC-002](../technical/adr/entries/2026-09-07/ADR-SEC-002.md).
 
 **Package loading vs runtime execution:** Entry-point load paths import third-party Python into the host process; manifest validation does not prevent malicious import side effects. Remote Tool execution does not remediate unsafe plugin import if the package was already loaded in-process.
 
