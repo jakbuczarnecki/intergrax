@@ -6,7 +6,7 @@ Use, modification, or distribution without written permission is prohibited.
 
 # Contradiction - PC-4 and the door stored in a record
 
-**DECIDED on 2027-01-01: option A**, recorded in [OD-SFX-28](../operator_decisions/OD-SFX-28.md). This file is the basis of that decision; it is not itself a signature or evidence. The text below is the state before the decision.
+**DECIDED on 2027-01-01: option A**, recorded in [OD-SFX-28](../operator_decisions/OD-SFX-28.md). This file is the basis of that decision; it is not itself a signature or evidence. Code and test paths named below exist on the SFX integration branch (`sfx-integration`) until the product is published. The text below is the state before the decision.
 
 **Question:** does the same operation have to give the same `canonical_digest` through every door, when the record itself states the door?
 

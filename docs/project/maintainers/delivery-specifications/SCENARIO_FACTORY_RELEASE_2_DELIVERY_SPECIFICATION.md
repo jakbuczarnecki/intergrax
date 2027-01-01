@@ -161,6 +161,7 @@ Files, then a read-only connection, then writes through approval. A scenario cli
 | S15, S16, SFP-S13-06..08 | not in the proposal; **added** from the clarified goal (section 1.10) and need the acceptance of the Operator with this document |
 | M5 before M10 | SFP-S14-05 depends on SFS-W6-01; no earlier Release 2 task waits for M5 |
 | Order | development on synthetic data does not wait for a customer; only the tasks marked `customer` in section 3.2 do |
+| Customer input of a `synthetic` task | a `customer` task named after `soft:` is implementation order only; unlike in section 1.8 of Release 1 the acceptance does not wait for it. It is met on a controlled system, in a test tenant or with a test decision, which every record marks as such and which no environment with customer data accepts. The same check on the real system or decision belongs to the acceptance of the `customer` task |
 
 ### 1.10 Goal clarified on 2027-01-01
 
@@ -470,7 +471,7 @@ Total: 72 tasks in 10 stages.
 - **Depends:** soft: SFP-S9-01 (PROD-Q operating, E-3; real account, E-1)
 - **Evidence inputs:** product input SFP-S9-01
 - **Results:** reference per provider and version
-- **Acceptance:** a provider without a valid PROD-Q record cannot enter a `SHADOW`, `PILOT` or `PRODUCTION` blueprint; a changed provider version invalidates the record
+- **Acceptance:** a provider without a valid PROD-Q record cannot enter a `SHADOW`, `PILOT` or `PRODUCTION` blueprint; a changed provider version invalidates the record; a provider built under SFP-S9-07 passes the same check
 - **Evidence:** V-XP
 
 #### SFP-S9-03 Read-only connection
@@ -483,7 +484,7 @@ Total: 72 tasks in 10 stages.
 - **Depends:** SFP-S7-01; soft: SFP-S9-01, SFP-S9-02 (OD-P-01)
 - **Evidence inputs:** product inputs SFP-S9-01, SFP-S9-02
 - **Results:** qualified connection
-- **Acceptance:** the scope is proven by a refused write; no credential occurs in records, logs or errors; a revoked credential stops the run with its cause
+- **Acceptance:** the scope is proven by a refused write; no credential occurs in records, logs or errors; a revoked credential stops the run with its cause; the failure suite of SFP-S9-06 passes on this connection
 - **Evidence:** V-PROD; V-XP on one real system
 
 #### SFP-S9-04 Consumption of automation platforms and MCP servers of the customer
@@ -522,7 +523,7 @@ Total: 72 tasks in 10 stages.
 - **Depends:** SFP-S9-05; soft: SFP-S9-03
 - **Evidence inputs:** product input SFP-S9-03
 - **Results:** suite run per qualified integration
-- **Acceptance:** each failure is detected and handled as declared on every qualified integration; a seeded silent loss is caught
+- **Acceptance:** each failure is detected and handled as declared on every integration qualified at that time, at least one of them on a controlled system with read and write; a seeded silent loss is caught
 - **Evidence:** V-GATE
 
 #### SFP-S9-07 Closing a missing capability
@@ -535,7 +536,7 @@ Total: 72 tasks in 10 stages.
 - **Depends:** SFP-S9-01; scenario-factory/SFS-W2-01; soft: SFP-S9-02
 - **Evidence inputs:** product input SFP-S9-02
 - **Results:** one worked example
-- **Acceptance:** one missing provider is specified, built through the handoff, qualified and only then used
+- **Acceptance:** one missing provider is specified, built through the handoff, qualified on a controlled system and only then used
 - **Evidence:** V-XP
 
 #### SFP-S9-08 Providers for missing categories, on demand
@@ -590,7 +591,7 @@ Total: 72 tasks in 10 stages.
 - **Contracts:** C-PROD, C-RUN; H4, H11
 - **Depends:** SFP-S7-08, SFP-S9-03, SFP-S10-01 (OD-P-01; customer process, E-1)
 - **Results:** shadow run report
-- **Acceptance:** no effect leaves the run; every live case of the period is compared or listed as not compared with a reason
+- **Acceptance:** no effect leaves the run; every live case of the period is compared or listed as not compared with a reason; a new version is compared with the running one in the same way
 - **Evidence:** V-PROD; V-RUN
 
 #### SFP-S10-04 Measurement plan and measuring scenario type
@@ -644,7 +645,7 @@ Total: 72 tasks in 10 stages.
 - **Contracts:** C-XP; H2, H4, H14; OD-SFX-13, OD-P-04
 - **Depends:** scenario-factory/SFS-W5-08; SFP-S10-02 (SCENARIO-READINESS-X and SCENARIO-GATE operating, E-2; OD-SFX-13; OD-P-04)
 - **Results:** recorded admission decision with its scope
-- **Acceptance:** SFX records the decision with issuer, scope and expiry and issues none itself; without a valid decision no state after `ADMISSION_DOSSIER_READY` is reachable
+- **Acceptance:** SFX records the decision with issuer, scope and expiry and issues none itself; without a valid decision no state after `ADMISSION_DOSSIER_READY` is reachable; the real decision, and no test decision, composes the version it names
 - **Evidence:** V-XP; V-GATE (forged and expired decision)
 
 #### SFP-S11-02 Deployment record and production runtime composition
@@ -657,7 +658,7 @@ Total: 72 tasks in 10 stages.
 - **Depends:** SFP-S7-01; soft: SFP-S11-01 (OD-P-05 before any production composition)
 - **Evidence inputs:** product input SFP-S11-01
 - **Results:** deployment record and composed runtime in a test tenant
-- **Acceptance:** only the admitted version, by digest, is composed; the record names the rollback target and the target starts; each of the three ways to start is exercised and a missed or double start is detected
+- **Acceptance:** only the version named by a valid admission decision, by digest, is composed, here with a test decision in a test tenant, and a test decision is refused for every other tenant and environment; the record names the rollback target and the target starts; each of the three ways to start is exercised and a missed or double start is detected
 - **Evidence:** V-PROD
 
 #### SFP-S11-03 Pilot mode
@@ -707,7 +708,7 @@ Total: 72 tasks in 10 stages.
 - **Depends:** SFP-S11-02; soft: SFP-S10-03, SFP-S11-01
 - **Evidence inputs:** product inputs SFP-S10-03, SFP-S11-01
 - **Results:** version change procedure in code
-- **Acceptance:** the running version stays until the new one is admitted; a new version without its own admission cannot start
+- **Acceptance:** the running version stays until the new one is admitted; a new version without its own admission cannot start; shown in a test tenant with test decisions
 - **Evidence:** V-PROD; V-GATE
 
 #### SFP-S11-07 Usage and cost metering per scenario
@@ -828,10 +829,10 @@ Total: 72 tasks in 10 stages.
 - **Scope:** one schema set and one service layer; doors follow each stage; PC-1..PC-6
 - **Requirements:** RP-39
 - **Contracts:** C-PROD, C-GATE; H1, H9
-- **Depends:** scenario-factory/SFS-W4-01; scenario-factory/SFS-W4-02; soft: SFP-S7-01..SFP-S7-06, SFP-S8-01..SFP-S8-06, SFP-S8-08, SFP-S9-01, SFP-S9-03, SFP-S9-05, SFP-S10-01, SFP-S10-04, SFP-S11-01, SFP-S11-02, SFP-S11-05..SFP-S11-08, SFP-S12-01, SFP-S13-06, SFP-S13-08, SFP-S15-02, SFP-S16-01..SFP-S16-04
+- **Depends:** scenario-factory/SFS-W4-01; scenario-factory/SFS-W4-02; soft: SFP-S7-01..SFP-S7-06, SFP-S8-01..SFP-S8-06, SFP-S8-08, SFP-S8-09, SFP-S9-01, SFP-S9-03, SFP-S9-05, SFP-S10-01, SFP-S10-04, SFP-S11-01, SFP-S11-02, SFP-S11-05..SFP-S11-08, SFP-S12-01, SFP-S13-06, SFP-S13-08, SFP-S15-02, SFP-S16-01..SFP-S16-04
 - **Evidence inputs:** product inputs: every ID after soft
 - **Results:** doors and parity suite
-- **Acceptance:** PC-1..PC-6 hold for every new operation with the differences accepted by the Operator for Release 1 and no others
+- **Acceptance:** PC-1..PC-6 hold for every new operation implemented by an accepted task or by a task marked `customer`, the latter on a controlled system or with a test decision, with the differences accepted by the Operator for Release 1 and no others
 - **Evidence:** V-GATE
 
 #### SFP-S13-02 Delivery workflow from first contact to realized value
