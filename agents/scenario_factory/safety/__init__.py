@@ -10,7 +10,7 @@ from .allowlist import (
     VulnerabilityAllowance,
 )
 from .confinement import path_findings
-from .egress import platform_egress_requirement
+from .egress import EgressDenied, platform_egress_requirement, require_egress
 from .engineering_gates import SafetyEngineeringGates, SandboxProfileSource
 from .recorded import (
     RecordedSafetyGates,
@@ -25,6 +25,7 @@ from .tools import SubprocessToolRunner, ToolOutput, ToolRunner
 __all__ = [
     "SCAFFOLD_ALLOWLIST",
     "DependencyAllowance",
+    "EgressDenied",
     "Finding",
     "GateError",
     "GateRequest",
@@ -46,5 +47,6 @@ __all__ = [
     "VulnerabilityAllowance",
     "path_findings",
     "platform_egress_requirement",
+    "require_egress",
     "safety_report_artifact_id",
 ]

@@ -173,3 +173,14 @@ def test_a_stored_report_is_not_given_for_another_candidate(tmp_path: Path) -> N
     with pytest.raises(SfxError) as refused:
         _run_report(ports, command.model_copy(update={"candidate_id": "candidate-9"}), context)
     assert refused.value.code == "sfx.reporting.not_evaluated"
+
+
+@pytest.mark.parametrize("environment_class", ["CUSTOMER_SANDBOX", "SHADOW"])
+def test_a_run_of_a_customer_class_is_not_reported_as_lab(ref1: World, environment_class: str) -> None:
+    fields = ref1.run.model_dump(exclude={"digest"})
+    ref1.run = type(ref1.run).sealed(**{**fields, "environment_class": environment_class})
+
+    with pytest.raises(ReportInputRefused) as refused:
+        ref1.report()
+
+    assert refused.value.code == "sfx.reporting.environment_class"

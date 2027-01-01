@@ -15,6 +15,7 @@ from .profile import (
     SANDBOX_ADAPTER_KINDS,
     SandboxBudgets,
     SandboxL2Profile,
+    TenantEgressAllowlist,
     compose_sandbox_profile,
 )
 
@@ -31,6 +32,7 @@ __all__ = [
     "SandboxBudgets",
     "SandboxL2Profile",
     "ScenarioApprovalService",
+    "TenantEgressAllowlist",
     "artifact_author",
     "blueprint_contributors",
     "compose_blueprint",

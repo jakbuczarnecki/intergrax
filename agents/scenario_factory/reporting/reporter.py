@@ -119,6 +119,11 @@ class ScenarioRunReporter:
         run = request.run
         scope.require(tenant_id=run.tenant_id, workspace_id=run.workspace_id)
         run.verify_digest()
+        if run.environment_class not in (None, "LAB"):
+            raise ReportInputRefused(
+                "sfx.reporting.environment_class",
+                f"the run report states LAB only and this run is {run.environment_class}; it is not reported",
+            )
         try:
             RecordedSandboxRuns(self._records).require_recorded(scope, run)
         except RunRecordRefused as exc:

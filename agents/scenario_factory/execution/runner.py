@@ -376,6 +376,7 @@ class SandboxScenarioRunner:
             test_plan_digest=plan.canonical_digest,
             package_tree_digest=order.package.generated_tree_digest,
             sandbox_profile_digest=order.sandbox_profile.digest,
+            environment_class=order.sandbox_profile.environment_profile,
             result_label=order.result_label,
             code_verdict=final.verdict,
             blocked_reason=final.reason,
