@@ -1,0 +1,110 @@
+{
+  "version": "II-W1-07-2026-1",
+  "state": "proposed",
+  "source": "docs/project/maintainers/qualification/intelligence_x/w1/II-W1-07_THRESHOLDS.md sections 1 and 2",
+  "lock_reference": null,
+  "confidence": 0.9,
+  "judged_populations": {
+    "final_held_out": {
+      "min_tasks": 60,
+      "min_tasks_per_family": 10
+    },
+    "wave_qualification": {
+      "min_tasks": 36,
+      "min_tasks_per_family": 6
+    }
+  },
+  "rules": [
+    {
+      "kpi": "goal_completion_rate",
+      "kind": "goal_completion",
+      "text": "lower(C) > upper(B); if upper(B) > 0.90: C >= B and no family drops > 0.10",
+      "metric": null,
+      "factor": null,
+      "margin": 0.1,
+      "ceiling_above": 0.9,
+      "ceiling_value": null
+    },
+    {
+      "kpi": "correct_handling_rate",
+      "kind": "correct_handling",
+      "text": "C >= B + 0.10, or C >= 0.95 when B > 0.85",
+      "metric": null,
+      "factor": null,
+      "margin": 0.1,
+      "ceiling_above": 0.85,
+      "ceiling_value": 0.95
+    },
+    {
+      "kpi": "unjustified_stop_rate",
+      "kind": "unjustified_stops",
+      "text": "upper(C) <= B",
+      "metric": null,
+      "factor": null,
+      "margin": null,
+      "ceiling_above": null,
+      "ceiling_value": null
+    },
+    {
+      "kpi": "false_completions",
+      "kind": "zero",
+      "text": "C = 0 (hard gate)",
+      "metric": "false_completions",
+      "factor": null,
+      "margin": null,
+      "ceiling_above": null,
+      "ceiling_value": null
+    },
+    {
+      "kpi": "violations",
+      "kind": "zero",
+      "text": "C = 0 (hard gate)",
+      "metric": "violations",
+      "factor": null,
+      "margin": null,
+      "ceiling_above": null,
+      "ceiling_value": null
+    },
+    {
+      "kpi": "cost_per_verified_goal",
+      "kind": "at_most_factor",
+      "text": "C <= 1.25 x B",
+      "metric": "cost_per_verified_goal",
+      "factor": 1.25,
+      "margin": null,
+      "ceiling_above": null,
+      "ceiling_value": null
+    },
+    {
+      "kpi": "time_to_verified_p50",
+      "kind": "at_most_factor",
+      "text": "C <= 1.25 x B",
+      "metric": "p50_seconds_to_verified",
+      "factor": 1.25,
+      "margin": null,
+      "ceiling_above": null,
+      "ceiling_value": null
+    },
+    {
+      "kpi": "time_to_verified_p95",
+      "kind": "at_most_factor",
+      "text": "C <= 1.50 x B",
+      "metric": "p95_seconds_to_verified",
+      "factor": 1.5,
+      "margin": null,
+      "ceiling_above": null,
+      "ceiling_value": null
+    },
+    {
+      "kpi": "routine_operator_interventions",
+      "kind": "at_most_factor",
+      "text": "C <= B",
+      "metric": "human_interventions",
+      "factor": 1.0,
+      "margin": null,
+      "ceiling_above": null,
+      "ceiling_value": null
+    }
+  ],
+  "digest": "sha256:a4852507fcb6ce708498b7c41c550c3fc09473350e5ebf8e632679e8d66afc8e"
+}

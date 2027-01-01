@@ -176,6 +176,13 @@ def _cell(receipts: Sequence[TrialReceipt], *, whole_run: bool = False) -> Cell:
     )
 
 
+class Host(StrictModel):
+    """Where the run ran; a matched comparison needs it from both sides."""
+
+    platform: str
+    machine: str
+
+
 class Report(StrictModel):
     """``families`` holds ``None`` for a family that is absent or suppressed."""
 
@@ -189,6 +196,8 @@ class Report(StrictModel):
     families: dict[Family, Cell | None]
     total: Cell | None
     suppressed: tuple[Family, ...] = ()
+    host: Host | None = None
+    """``None`` in files released before it was recorded: the host is then unknown."""
 
 
 def _report(
@@ -208,6 +217,7 @@ def _report(
         families=families,
         total=total,
         suppressed=suppressed,
+        host=Host(platform=plan.environment.platform, machine=plan.environment.machine),
     )
 
 
@@ -263,9 +273,14 @@ def compare(
     systems = (baseline[0].system, candidate[0].system)
     if systems[0] is not systems[1] and systems != (SystemUnderTest.BASELINE, SystemUnderTest.TARGET):
         raise Refused("compare a baseline with a target, in that order, or two runs of one system")
+    return differences(baseline[1], candidate[1])
+
+
+def differences(baseline: Report, candidate: Report) -> Comparison:
+    """The differences of two reports the caller has already matched."""
     delta: dict[Family, float | None] = {}
     for family in Family:
-        before, after = baseline[1].families.get(family), candidate[1].families.get(family)
+        before, after = baseline.families.get(family), candidate.families.get(family)
         values = (
             None
             if before is None or after is None
@@ -275,7 +290,7 @@ def compare(
             )
         )
         delta[family] = None if values is None or None in values else values[1] - values[0]  # type: ignore[operator]
-    base_total, candidate_total = baseline[1].total, candidate[1].total
+    base_total, candidate_total = baseline.total, candidate.total
     amplification = (
         None
         if base_total is None or candidate_total is None
@@ -285,8 +300,8 @@ def compare(
         )
     )
     return Comparison(
-        baseline=baseline[1],
-        candidate=candidate[1],
+        baseline=baseline,
+        candidate=candidate,
         correct_handling_delta=delta,
         call_amplification=amplification,
     )
