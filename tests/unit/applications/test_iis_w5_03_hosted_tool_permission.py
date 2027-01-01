@@ -147,3 +147,25 @@ async def test_a_proposed_tool_outside_the_planned_ones_is_refused_in_a_run(
     assert bodies["other.write"].ran == 0
     refused = [trace.tool_name for trace in traces if trace.raw_trace.get("refused") == "tool_not_permitted"]
     assert refused == ["second.read", "other.write"]
+
+
+@pytest.mark.asyncio
+async def test_a_tools_request_that_names_no_tool_offers_the_agent_its_permitted_tools(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    stub_environment_llm_adapter(monkeypatch)
+    bodies = {tool_id: _Body() for tool_id in ("first.read", "second.read", "third.read")}
+    planner = _ToolPlanner(("first.read", "third.read"))
+
+    await _run(
+        tmp_path,
+        planner=planner,
+        bodies=bodies,
+        allowed=["first.read", "second.read"],
+        request_tool="nexus.tools",
+        request_input={},
+    )
+
+    assert planner.permitted == [("first.read", "second.read")]
+    assert [body.ran for body in bodies.values()] == [1, 0, 0]

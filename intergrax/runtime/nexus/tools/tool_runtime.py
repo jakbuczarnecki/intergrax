@@ -246,8 +246,23 @@ class ToolRuntime:
                 )
 
                 planner_constraints = catalog_tool_ids(plan.tool_ids)
+                if not incoming_plan.tool_ids:
+                    # A request that names no tool is bounded by the agent's effective set, not by nothing.
+                    granted = effective_allowed
+                    if granted is None and cfg.tool_access_fail_closed:
+                        granted = tuple(cfg.declared_tool_ids or ())
+                    narrowed = ToolInvocationPlan(tool_ids=tuple(granted or ()), use_tools=True)
+                    if scope_policy is not None:
+                        narrowed = ToolAccessPolicy.apply_scope_policy(
+                            narrowed,
+                            scope_policy=scope_policy,
+                            agent_id=state.request.agent_id,
+                        )
+                    if modality_profile is not None:
+                        narrowed = ToolAccessPolicy.apply_modality_profile(narrowed, profile=modality_profile)
+                    planner_constraints = catalog_tool_ids(narrowed.tool_ids)
                 previous_constraints = state.tool_planner_allowed_tool_ids
-                if has_authoritative_scope:
+                if has_authoritative_scope or cfg.tool_access_fail_closed:
                     state.tool_planner_allowed_tool_ids = planner_constraints
                 try:
                     await run_tools_context(state)
