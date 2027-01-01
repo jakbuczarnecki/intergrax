@@ -16,6 +16,7 @@ from intergrax.applications.contracts.build_context import ApplicationBuildConte
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
+from intergrax.contracts.agent_runtime_governance import GovernanceAuditEvent, GovernanceAuditSinkPort
 from intergrax.contracts.execution_identity import require_active_execution_id
 from intergrax.runtime.execution.active_execution_budget import (
     bind_root_execution_budget,
@@ -83,7 +84,7 @@ def _environment(profile: ApplicationProfile, mode: ExecutionMode) -> Applicatio
     return env
 
 
-def _build(profile: ApplicationProfile, mode: ExecutionMode):
+def _build(profile: ApplicationProfile, mode: ExecutionMode, *, audit_sink: GovernanceAuditSinkPort | None = None):
     manifest = ApplicationManifest.lab(
         app_id="afs_w7_05_decl",
         name="AFS W7 05 Decl",
@@ -112,6 +113,7 @@ def _build(profile: ApplicationProfile, mode: ExecutionMode):
         manifest=manifest,
         agent_registry=agent_registry,
         tenant_id=_TENANT,
+        audit_sink=audit_sink,
     )
 
 
@@ -169,3 +171,21 @@ def test_lab_balanced_host_is_unchanged_and_not_governed() -> None:
     assert invoker is not None
     assert invoker.tool_invoker._agent_runtime_governance is None  # type: ignore[attr-defined]
     assert _invoke(invoker, _UNGRANTED_TOOL).status == "success"  # type: ignore[attr-defined]
+
+
+class _RecordingAuditSink:
+    def __init__(self) -> None:
+        self.events: list[GovernanceAuditEvent] = []
+
+    def record(self, event: GovernanceAuditEvent) -> None:
+        self.events.append(event)
+
+
+def test_supplied_audit_sink_receives_the_governance_decisions() -> None:
+    sink = _RecordingAuditSink()
+    invoker = _build(ApplicationProfile.PRODUCT, ExecutionMode.BALANCED, audit_sink=sink)
+    assert invoker is not None
+
+    _invoke(invoker, _UNGRANTED_TOOL)
+
+    assert [event.tool_id for event in sink.events] == [_UNGRANTED_TOOL]

@@ -47,7 +47,8 @@ class QuotaEnforcementDecision(BaseModel):
 
 
 class QuotaGovernanceReport(BaseModel):
-    schema_version: str = "1.0.0"
+    # 2.0.0: a limit without ``scope_kind`` can now deny.
+    schema_version: str = "2.0.0"
     quotas: list[ResourceQuota] = Field(default_factory=list)
     decisions: list[QuotaEnforcementDecision] = Field(default_factory=list)
 

@@ -24,6 +24,19 @@ class GovernanceAuditReadIntegrityError(GovernanceAuditReadError):
 
 
 @runtime_checkable
+class GovernanceAuditEventSource(Protocol):
+    """A bounded audit event holder that says how much of its trail it no longer has."""
+
+    @property
+    def events(self) -> tuple[GovernanceAuditEvent, ...]: ...
+
+    @property
+    def dropped_event_count(self) -> int:
+        """Events no longer in ``events``; above zero the view is incomplete."""
+        ...
+
+
+@runtime_checkable
 class GovernanceAuditReadPort(Protocol):
     """Returns recorded governance decisions for an execution — no re-evaluation."""
 
@@ -40,6 +53,7 @@ class GovernanceAuditReadPort(Protocol):
 
 
 __all__ = [
+    "GovernanceAuditEventSource",
     "GovernanceAuditReadError",
     "GovernanceAuditReadIntegrityError",
     "GovernanceAuditReadPort",

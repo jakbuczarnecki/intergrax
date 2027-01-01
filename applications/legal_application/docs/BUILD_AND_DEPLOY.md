@@ -46,7 +46,7 @@
         | ``calls_per_minute`` (in profile options) | - | Optional LLM rate limit per provider |
         | ``circuit_breaker_threshold`` (in profile options) | - | Optional fail-fast after N errors |
 
-        No provider is chosen by default: with neither ``LEGAL_LLM_PROVIDER`` nor ``INTERGRAX_LLM_PROVIDER`` set, and for an unregistered slug, the host refuses to start. The application dependency project installs the ``llm-ollama`` extra only; another provider needs its extra added there.
+        No provider is chosen by default: with neither ``LEGAL_LLM_PROVIDER`` nor ``INTERGRAX_LLM_PROVIDER`` set, and for an unregistered slug, the host refuses to start. The application dependency project installs the LLM extras ``llm-cohere-native`` and ``llm-ollama`` (all its extras: ``llm-cohere-native``, ``llm-ollama``, ``observability-otlp``, ``rag-langchain-embeddings``, ``vector-qdrant``, ``parsing-docling``); another provider needs its extra added there.
 
         Metrics HTTP (optional): ``register_llm_metrics_routes(app)`` → ``GET /metrics/llm``. See [architecture/LLM_ADAPTERS.md](../../../docs/project/architecture/LLM_ADAPTERS.md).
 
@@ -234,7 +234,7 @@ Compose uses docker/runtime-context/ produced by the same builder (--context-dir
 
 ## Vector store (self-hosted Qdrant, default)
 
-The product integration profile binds `vector_store=qdrant`. The application depends on `Intergrax-ai[llm-ollama,observability-otlp,rag-langchain-embeddings,vector-qdrant]` (the default chat provider, OTLP export, the manifest embedding provider and the vector store) and `docker/docker-compose.yml` runs a local `qdrant` service.
+The product integration profile binds `vector_store=qdrant`. The application depends on `Intergrax-ai[llm-cohere-native,llm-ollama,observability-otlp,rag-langchain-embeddings,vector-qdrant,parsing-docling]` (the Cohere and Ollama providers, OTLP export, the manifest embedding provider, the vector store and document parsing) and `docker/docker-compose.yml` runs a local `qdrant` service.
 
 - `INTERGRAX_QDRANT_TENANT_ID` is required when the host does not pass a tenant; composition is refused without it. Each tenant has its own collection (`<collection>__tenant__<tenant>`).
 - Where compose declares `${INTERGRAX_QDRANT_TENANT_ID}`, it is interpolated from the shell or `--env-file`, not from the service `env_file: ../.env`. Export it first, or run `docker compose --env-file applications/legal_application/.env -f applications/legal_application/docker/docker-compose.yml up --build`.

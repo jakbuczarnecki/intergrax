@@ -8,11 +8,10 @@ from __future__ import annotations
 from intergrax.contracts.agent_runtime_governance import GovernanceAuditEvent
 from intergrax.contracts.execution_identity import ExecutionId
 from intergrax.contracts.governance_audit_read import (
+    GovernanceAuditEventSource,
     GovernanceAuditReadIntegrityError,
-    GovernanceAuditReadPort,
     GovernanceAuditReadTenantBoundaryError,
 )
-from intergrax.runtime.agent_governance.audit import InMemoryGovernanceAuditSink
 
 
 def _normalize_tenant_id(tenant_id: str) -> str:
@@ -23,11 +22,14 @@ def _normalize_tenant_id(tenant_id: str) -> str:
 
 
 class InMemoryGovernanceAuditReadAdapter:
-    """GovernanceAuditReadPort over an injected in-memory audit sink."""
+    """GovernanceAuditReadPort over an injected in-memory audit sink.
+
+    Once the sink has dropped an event every read is refused: which executions lost events is not known.
+    """
 
     def __init__(
         self,
-        sink: InMemoryGovernanceAuditSink,
+        sink: GovernanceAuditEventSource,
         *,
         source_id: str = "governance_audit_memory",
     ) -> None:
@@ -49,7 +51,13 @@ class InMemoryGovernanceAuditReadAdapter:
             raise GovernanceAuditReadIntegrityError("limit must be positive")
         scoped_tenant = _normalize_tenant_id(tenant_id)
         matched: list[GovernanceAuditEvent] = []
-        for event in self._sink.events:
+        events = self._sink.events
+        # Read after the events, so a drop in between is seen.
+        if self._sink.dropped_event_count > 0:
+            raise GovernanceAuditReadIntegrityError(
+                "governance audit trail is incomplete: the sink dropped events",
+            )
+        for event in events:
             if event.execution_id != execution_id:
                 continue
             if event.tenant_id != scoped_tenant:

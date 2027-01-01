@@ -95,13 +95,14 @@ def _invoker(
     boundary: DependencyAttemptExecutionBoundary | None = None,
     retry_safe: bool = True,
     timeout_ms: int = 30_000,
+    backoff_ms: int = 0,
 ) -> RuntimeToolInvoker:
     registry = ToolRegistry()
     _register_tool(
         registry,
         tool_id=_TOOL,
         side_effects=True,
-        retry_policy=ToolRetryPolicy(max_attempts=2),
+        retry_policy=ToolRetryPolicy(max_attempts=2, backoff_ms=backoff_ms),
         side_effect_retry_safety=(
             SideEffectRetrySafety.EXPLICITLY_RETRY_SAFE if retry_safe else SideEffectRetrySafety.NOT_RETRY_SAFE
         ),
@@ -349,18 +350,14 @@ def test_raise_after_a_persisted_and_raised_admission_stays_uncertain(
 # --- deliberate refusals keep their settlement ---------------------------------------------------
 
 
-@pytest.mark.parametrize("stop", ["cancel", "deadline", "admission_denial", "start_suppressed", "concurrency_refusal"])
-def test_deliberate_refusal_before_an_attempt_stays_completed(stop: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    executor = _Executor()
-    ledger = InMemoryIdempotencyStore()
-    boundary = _boundary(admitted=0) if stop == "concurrency_refusal" else None
-    invoker = _invoker(executor, ledger, boundary=boundary)
+def _stop_before_submit(invoker: RuntimeToolInvoker, stop: str, monkeypatch: pytest.MonkeyPatch) -> None:
     if stop == "cancel":
         monkeypatch.setattr(invoker, "_cooperative_cancellation_requested", lambda state: True)
     elif stop == "deadline":
         monkeypatch.setattr(invoker, "_physical_attempt_timeout_after_admission_seconds", lambda contract: 0.0)
-    elif stop == "admission_denial":
-        denial = invoker._tool_result_deadline_exceeded  # noqa: SLF001
+    else:
+        name = "_tool_result_task_cancelled" if stop == "admission_cancel" else "_tool_result_deadline_exceeded"
+        denial = getattr(invoker, name)
 
         def _deny(**kwargs: Any) -> Any:
             if "effect_certainty" not in kwargs:
@@ -368,7 +365,78 @@ def test_deliberate_refusal_before_an_attempt_stays_completed(stop: str, monkeyp
             return denial(**kwargs)
 
         monkeypatch.setattr(invoker, "_protected_work_admission_tool_denial", _deny)
-    elif stop == "start_suppressed":
+
+
+# --- cancel and deadline before the submit release the claim; after it they never do -------------
+
+
+@pytest.mark.parametrize("with_boundary", [False, True], ids=["direct", "boundary"])
+@pytest.mark.parametrize("stop", ["cancel", "deadline", "admission_cancel", "admission_deadline"])
+@pytest.mark.parametrize("store_kind", _STORES)
+def test_cancel_or_deadline_before_submit_releases_and_the_same_key_runs(
+    store_kind: str, stop: str, with_boundary: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    executor = _Executor()
+    ledger = _store(store_kind, tmp_path)
+    invoker = _invoker(executor, ledger, boundary=_boundary() if with_boundary else None)
+    _stop_before_submit(invoker, stop, monkeypatch)
+
+    result = _invoke(invoker, _call_request(claimed=True))
+
+    assert result.success is False
+    assert result.effect_certainty is ToolEffectCertainty.NOT_STARTED
+    assert executor.calls == 0
+    assert _status(ledger) is None
+    monkeypatch.undo()
+    assert _invoke(invoker, _call_request(claimed=True)).success is True
+    assert executor.calls == 1
+    invoker.close()
+
+
+@pytest.mark.parametrize("stop", ["cancel", "deadline", "backoff_cancel"])
+@pytest.mark.parametrize("store_kind", _STORES)
+def test_cancel_or_deadline_after_a_submitted_attempt_is_not_released(
+    store_kind: str, stop: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    executor = _Executor(RuntimeError("retryable"))
+    ledger = _store(store_kind, tmp_path)
+    invoker = _invoker(executor, ledger, backoff_ms=10 if stop == "backoff_cancel" else 0)
+    if stop == "cancel":
+        monkeypatch.setattr(invoker, "_cooperative_cancellation_requested", lambda state: executor.calls > 0)
+    elif stop == "deadline":
+        monkeypatch.setattr(invoker, "_remaining_parent_execution_seconds", lambda: 0.0 if executor.calls > 0 else None)
+    else:
+        checks: list[None] = []
+
+        def _cancelled_during_backoff(state: Any) -> bool:
+            if executor.calls == 0:
+                return False
+            checks.append(None)
+            return len(checks) > 1  # the check at the top of the attempt passes
+
+        monkeypatch.setattr(invoker, "_cooperative_cancellation_requested", _cancelled_during_backoff)
+
+    result = _invoke(invoker, _call_request(claimed=True))
+
+    assert result.success is False
+    assert result.effect_certainty is ToolEffectCertainty.UNCERTAIN
+    assert executor.calls == 1
+    monkeypatch.undo()
+    _assert_refused(invoker, ledger, executor)
+    invoker.close()
+
+
+# --- deliberate refusals keep their settlement ---------------------------------------------------
+
+
+@pytest.mark.parametrize("stop", ["start_suppressed", "concurrency_refusal"])
+def test_deliberate_refusal_before_an_attempt_stays_completed(stop: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    executor = _Executor()
+    ledger = InMemoryIdempotencyStore()
+    boundary = _boundary(admitted=0) if stop == "concurrency_refusal" else None
+    invoker = _invoker(executor, ledger, boundary=boundary)
+    if stop == "start_suppressed":
+        # A suppressed start can come from an operation of this step that is still in doubt: no release.
         _fail_external_operation_build(invoker, monkeypatch, ExternalOperationStartSuppressedError("suppressed"))
 
     result = _invoke(invoker, _call_request(claimed=True))

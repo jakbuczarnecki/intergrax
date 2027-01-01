@@ -69,7 +69,7 @@ _SUBJECT_PRODUCER_INVENTORY: tuple[_SubjectProducerClassification, ...] = (
     _SubjectProducerClassification(
         "llm_hooks.llm_hook_context",
         "tenant_id arg strip-only at build",
-        "absent unless extended by caller (no production caller); denied when request has a tenant",
+        "same as request (the run's own prompt and output)",
         "Security middleware normalizes at enforcement",
         "yes when tenant omitted",
     ),

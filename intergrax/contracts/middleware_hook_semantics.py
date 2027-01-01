@@ -15,6 +15,9 @@ from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.middleware_hook_point import HookPoint
 from intergrax.contracts.structured_json_value import JsonObject
 
+# 2.0.0: ``resource_is_global`` was added, and an empty resource tenant no longer means a shared resource.
+MIDDLEWARE_EXECUTION_SUBJECT_FACET_VERSION = "2.0.0"
+
 
 class MiddlewareExecutionSubjectFacet(BaseModel):
     """Tenant and actor scope for middleware — absence stays explicit (no sentinels)."""
@@ -122,6 +125,7 @@ class MiddlewareHookInvocationContext(Protocol):
 
 
 __all__ = [
+    "MIDDLEWARE_EXECUTION_SUBJECT_FACET_VERSION",
     "ContextBuildHookPayload",
     "DataProtectionHookPayload",
     "DataProtectionRestrictedValue",

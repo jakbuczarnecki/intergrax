@@ -11,6 +11,10 @@ from intergrax.contracts.execution_bound_declarative_tool_invocation import (
     ExecutionBoundDeclarativeToolInvoker,
 )
 
+# Version of the ``bind_run`` call shape. 2.0.0: the caller always passes ``canonical_identity``, so an
+# implementation without that keyword fails at its first run. ``isinstance`` does not check signatures.
+DECLARATIVE_RUN_BINDING_VERSION = "2.0.0"
+
 
 @runtime_checkable
 class DeclarativeToolInvokerWithRunBinding(ExecutionBoundDeclarativeToolInvoker, Protocol):

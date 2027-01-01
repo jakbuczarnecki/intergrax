@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 from intergrax.skills.core.contracts import SkillManifest
 from intergrax.skills.registry import catalog
@@ -84,6 +86,28 @@ def test_bundle_removing_an_earlier_skill_of_its_own_manifest_is_refused(monkeyp
     target = SkillRegistry()
 
     with pytest.raises(SkillBundleManifestViolation, match="owned.skill"):
+        build_registry_from_profile(profile, registry=target)
+
+    assert target.skill_ids() == ["owned.skill"]
+
+
+@pytest.mark.parametrize("interruption", [KeyboardInterrupt, asyncio.CancelledError])
+def test_interrupted_bundle_leaves_the_registry_as_before(
+    interruption: type[BaseException], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def _interrupted(registry: SkillRegistry) -> None:
+        registry.register(_manifest("partial.skill"))
+        registry.unregister("owned.skill")
+        raise interruption
+
+    profile = _catalog_of(
+        monkeypatch,
+        SkillBundleEntry(bundle_id="a_owner", skill_ids=("owned.skill",), register=_own_skill),
+        SkillBundleEntry(bundle_id="b_interrupted", skill_ids=("partial.skill",), register=_interrupted),
+    )
+    target = SkillRegistry()
+
+    with pytest.raises(interruption):
         build_registry_from_profile(profile, registry=target)
 
     assert target.skill_ids() == ["owned.skill"]

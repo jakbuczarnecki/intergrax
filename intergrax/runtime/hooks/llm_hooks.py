@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from intergrax.contracts.execution_phase import ExecutionPhase
@@ -45,7 +45,8 @@ def llm_hook_context(
         agent_id=agent_id,
         step_id=step_id,
         phase=ExecutionPhase.STEP_EXECUTION,
-        subject=MiddlewareExecutionSubjectFacet(tenant_id=tenant),
+        # The prompt and output are the run's own data, so the resource tenant is the request tenant.
+        subject=MiddlewareExecutionSubjectFacet(tenant_id=tenant, resource_tenant_id=tenant),
         payload=LlmInferenceHookPayload(prompt=prompt or None),
         runtime_state=runtime_state,
     )
