@@ -130,7 +130,11 @@ class GovernanceSnapshot(BaseModel):
 
 
 class AgentRunRequest(BaseModel):
-    """Public entry contract for Agent.run() (architecture §29.2)."""
+    """Public entry contract for Agent.run() (architecture §29.2).
+
+    ``canonical_identity`` is runtime-only: it is not a field of the ``agent_run.v1`` wire form and is lost
+    on serialization. A runtime that rebuilds a request must carry the identity again.
+    """
 
     model_config = ConfigDict(extra="forbid")
 

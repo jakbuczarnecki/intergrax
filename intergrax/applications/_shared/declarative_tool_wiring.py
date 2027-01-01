@@ -24,6 +24,7 @@ from intergrax.applications._shared.tool_wiring import ApplicationToolWiring
 from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import ApplicationManifest
+from intergrax.contracts.agent_runtime_governance import GovernanceAuditSinkPort
 from intergrax.contracts.canonical_inner_governance import CanonicalInnerExecutionGuardPort
 from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.contracts.meaningful_side_effect_authorization import (
@@ -116,8 +117,13 @@ def build_declarative_invoker_for_application_host(
     meaningful_side_effect_authorization: MeaningfulSideEffectAuthorizationPort | None = None,
     tool_life_execution_recovery: ApplicationToolLifeExecutionRecoveryWiring | None = None,
     policy_bundle: RuntimePolicyBundle | None = None,
+    audit_sink: GovernanceAuditSinkPort | None = None,
 ) -> CatalogDeclarativeToolInvoker | None:
-    """Compose declarative invoker with strict-mode agent governance (U5 / EP-14)."""
+    """Compose declarative invoker with strict-mode agent governance (U5 / EP-14).
+
+    ``audit_sink`` receives the governance decisions of a fail-closed posture; without it they stay in
+    process memory. A posture without agent governance records none.
+    """
     if not declarative_catalog_tools_enabled(tool_wiring.profile):
         return None
     production_mode = environment.execution_mode.value == "strict"
@@ -131,7 +137,7 @@ def build_declarative_invoker_for_application_host(
             agent_registry=agent_registry,
             rostered_agent_ids=rostered_agent_ids,
         )
-        governance = build_agent_runtime_governance_boundary(capability_grants=grants)
+        governance = build_agent_runtime_governance_boundary(capability_grants=grants, audit_sink=audit_sink)
     admission_configuration = resolve_dependency_concurrency_admission_configuration(
         environment.reliability_profile.dependency_concurrency_admission,
         production_mode=production_mode,

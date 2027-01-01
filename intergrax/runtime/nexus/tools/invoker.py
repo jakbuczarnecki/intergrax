@@ -182,7 +182,7 @@ class TraceEmitter(Protocol):
 class _ExternalEffectBoundary:
     """Tracks whether ToolExecutor may have been entered for post-claim safety."""
 
-    __slots__ = ("admitted_or_submitted", "failed_on_error", "may_have_started", "refused")
+    __slots__ = ("admitted_or_submitted", "failed_on_error", "interrupted", "may_have_started", "refused")
 
     def __init__(self) -> None:
         self.may_have_started = False
@@ -192,6 +192,8 @@ class _ExternalEffectBoundary:
         self.failed_on_error = False
         # Set where attempt authorization refuses: a deliberate refusal keeps its claim.
         self.refused = False
+        # Set where the attempt loop ends on cancellation or on the parent deadline.
+        self.interrupted = False
 
     def effect_possible(self) -> bool:
         return self.admitted_or_submitted or self.may_have_started
@@ -199,6 +201,14 @@ class _ExternalEffectBoundary:
     def releases_claim(self) -> bool:
         """True when nothing was admitted or submitted and no refusal was deliberate."""
         return not (self.effect_possible() or self.refused)
+
+    def releases_claim_of_result(self) -> bool:
+        """A returned failure releases the claim only after an error, overload, cancellation or deadline end.
+
+        A suppressed start or a refused authorization keeps it: a suppressed start can come from an
+        operation of this step that is still in doubt.
+        """
+        return (self.failed_on_error or self.interrupted) and self.releases_claim()
 
     def certainty_without_effect(self) -> ToolEffectCertainty:
         """NOT_STARTED only when no attempt of this invocation was durably admitted or submitted to a worker."""
@@ -543,7 +553,7 @@ class RuntimeToolInvoker:
                     effect_may_have_started=True,
                 )
                 raise
-            if boundary.failed_on_error and boundary.releases_claim():
+            if boundary.releases_claim_of_result():
                 try:
                     coordinator.abandon_pre_effect_with_claim(claim_context=claim_context)
                 except Exception as release_error:
@@ -1567,6 +1577,7 @@ class RuntimeToolInvoker:
 
         for attempt in range(1, attempts + 1):
             if self._cooperative_cancellation_requested(state):
+                effect_boundary.interrupted = True
                 return self._tool_result_task_cancelled(
                     state=state,
                     contract=contract,
@@ -1582,10 +1593,12 @@ class RuntimeToolInvoker:
                 effect_certainty=effect_boundary.certainty_without_effect(),
             )
             if admission_denied is not None:
+                effect_boundary.interrupted = True
                 return admission_denied
             if attempt > 1:
                 remaining_parent = self._remaining_parent_execution_seconds()
                 if remaining_parent is not None and remaining_parent <= 0:
+                    effect_boundary.interrupted = True
                     return self._tool_result_deadline_exceeded(
                         state=state,
                         contract=contract,
@@ -1598,6 +1611,7 @@ class RuntimeToolInvoker:
                     if remaining_parent is not None:
                         backoff_s = min(backoff_s, remaining_parent)
                     if backoff_s <= 0:
+                        effect_boundary.interrupted = True
                         return self._tool_result_deadline_exceeded(
                             state=state,
                             contract=contract,
@@ -1611,6 +1625,7 @@ class RuntimeToolInvoker:
                             should_abort=lambda: self._cooperative_cancellation_requested(state),
                         )
                     except CooperativeCancellationAbort:
+                        effect_boundary.interrupted = True
                         return self._tool_result_task_cancelled(
                             state=state,
                             contract=contract,
@@ -1681,6 +1696,7 @@ class RuntimeToolInvoker:
                 )
 
             except _ToolPhysicalAttemptParentDeadlineExceeded:
+                effect_boundary.interrupted = True
                 return self._tool_result_deadline_exceeded(
                     state=state,
                     contract=contract,

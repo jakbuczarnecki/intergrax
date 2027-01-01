@@ -35,12 +35,12 @@ def build_registry_from_profile(
 def _register_within_manifest(entry: SkillBundleEntry, target: SkillRegistry) -> None:
     """Run a bundle registration; refuse removals and any change beyond its manifest.
 
-    A bundle that raises or is refused leaves the registry as it was before.
+    A bundle that raises, is interrupted or is refused leaves the registry as it was before.
     """
     before = {skill_id: target.get(skill_id) for skill_id in target.skill_ids()}
     try:
         entry.register_bundle(target)
-    except Exception:
+    except BaseException:
         _restore(target, before)
         raise
     beyond = [

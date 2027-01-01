@@ -27,7 +27,8 @@ class TenantFairnessPool(BaseModel):
 class TenantFairnessQuotaPlan(BaseModel):
     """Per-tenant quotas derived from a shared pool."""
 
-    schema_version: str = "1.0.0"
+    # 2.0.0: a limit without ``scope_kind`` can now deny.
+    schema_version: str = "2.0.0"
     quotas: list[ResourceQuota] = Field(default_factory=list)
 
 
