@@ -5,12 +5,10 @@
 from __future__ import annotations
 
 import time
-import uuid
 from dataclasses import dataclass, field
 
 from intergrax.queueing.contracts.task_queue import TaskHandle, TaskRequest, TaskStatus
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
-
 from tests.qualification.dist_scale_x.p2_task_load import (
     P2_TASK_PAYLOAD_BYTES,
     pending_task_count,
@@ -26,6 +24,8 @@ class OverloadStepAccounting:
     sustainable_completed_per_sec: float
     target_offered_per_sec: float
     actual_offered_per_sec: float
+    offering_elapsed_seconds: float = 0.0
+    max_tick_batch: int = 0
     submitted: int = 0
     completed_terminal: int = 0
     failed_terminal: int = 0
@@ -54,15 +54,15 @@ def run_rate_controlled_overload_step(
         actual_offered_per_sec=0.0,
     )
     target_total = max(1, int(round(target_rate * duration_s)))
-    tick_budget = max(1, int(round(duration_s / OVERLOAD_TICK_SECONDS)))
-    base_per_tick = target_total // tick_budget
-    extra_ticks = target_total % tick_budget
-    deadline = time.monotonic() + duration_s
-    tick_index = 0
+    started = time.monotonic()
+    deadline = started + duration_s
     while time.monotonic() < deadline:
-        batch = base_per_tick + (1 if tick_index < extra_ticks else 0)
-        tick_index += 1
-        for _ in range(batch):
+        # A tick lasts the pause plus the queue calls, so plan by elapsed time, not by tick count.
+        due = min(target_total, int((time.monotonic() - started) * target_rate))
+        batch = 0
+        for _ in range(due - accounting.submitted):
+            if time.monotonic() >= deadline:
+                break
             handle = queue.enqueue(
                 TaskRequest(
                     tenant_id=tenant_id,
@@ -73,11 +73,14 @@ def run_rate_controlled_overload_step(
             )
             accounting.handles.append(handle)
             accounting.submitted += 1
+            batch += 1
+        accounting.max_tick_batch = max(accounting.max_tick_batch, batch)
         depth = pending_task_count(queue, tenant_id)
         accounting.depth_samples.append(depth)
         accounting.max_queue_depth = max(accounting.max_queue_depth, depth)
         time.sleep(OVERLOAD_TICK_SECONDS)
-    accounting.actual_offered_per_sec = accounting.submitted / float(duration_s)
+    accounting.offering_elapsed_seconds = time.monotonic() - started
+    accounting.actual_offered_per_sec = accounting.submitted / accounting.offering_elapsed_seconds
     for handle in accounting.handles:
         status = queue.get_status(handle)
         if status is TaskStatus.SUCCEEDED:
