@@ -1,9 +1,9 @@
 // The person who leads a mission names the candidate a delivered job is an attempt of. Every ID that exists is chosen
 // from the lists of the server; only a new attempt gets a name.
+import { useState } from "react";
 import { SelectField } from "../../components/SelectField";
 import { TextArea } from "../../components/TextArea";
 import { TextField } from "../../components/TextField";
-import { useState } from "react";
 import { Button } from "../../components/Button";
 import type { Scope } from "../shared/api";
 import { useAction, useLoad } from "../shared/hooks";

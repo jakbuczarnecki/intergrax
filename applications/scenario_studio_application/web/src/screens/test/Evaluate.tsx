@@ -1,14 +1,14 @@
 // The evaluation of a recorded run against the locked acceptance cases. The service gives them to nobody: they come
 // from this browser or from the file saved when the mission was locked. The service judges whether they are the ones.
-import { FileField } from "../../components/FileField";
 import { useState } from "react";
+import { FileField } from "../../components/FileField";
 import { SfxError } from "../../api/errors";
 import { Button } from "../../components/Button";
 import type { Schemas, Scope } from "../shared/api";
 import { useAction } from "../shared/hooks";
 import { ActionFeedback } from "../shared/parts";
 import { listRuns, type OfRun, type RunIds } from "../shared/runIds";
-import { useStatedCases } from "./PlanTests";
+import { useStatedCases } from "./statedCases";
 
 type Truth = Schemas["AcceptanceTruth"];
 

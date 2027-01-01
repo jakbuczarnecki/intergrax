@@ -1,8 +1,8 @@
 // SCR-05 Design: the stored blueprint, read only, as a canvas and as a list of equal content.
-import { RadioGroup } from "../../components/RadioGroup";
-import { Tech } from "../shared/parts";
 import { useCallback } from "react";
 import { Link } from "react-router";
+import { RadioGroup } from "../../components/RadioGroup";
+import { Tech } from "../shared/parts";
 import { Banner } from "../../components/Banner";
 import { StatusChip } from "../../components/StatusChip";
 import { stepPath } from "../../shell/steps";

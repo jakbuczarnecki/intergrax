@@ -1,6 +1,6 @@
 // Approve or reject one version: a typed reason, then a confirmation that repeats version and digest.
-import { TextArea } from "../../components/TextArea";
 import { useState } from "react";
+import { TextArea } from "../../components/TextArea";
 import { SfxError } from "../../api/errors";
 import { Button } from "../../components/Button";
 import { useDraft } from "../shared/drafts";

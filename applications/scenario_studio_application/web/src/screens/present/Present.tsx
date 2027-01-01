@@ -1,8 +1,8 @@
 // SCR-12: a value estimate from numbers a person states. No money is shown before they are stated.
+import { useState } from "react";
 import { DescriptionList, Term } from "../../components/DescriptionList";
 import { SelectField } from "../../components/SelectField";
 import { TextField } from "../../components/TextField";
-import { useState } from "react";
 import { Button } from "../../components/Button";
 import { StatusChip } from "../../components/StatusChip";
 import { Table } from "../../components/Table";

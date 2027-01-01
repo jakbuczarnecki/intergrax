@@ -7,7 +7,7 @@ import { listArtifacts, ofKind, type Scope } from "../shared/api";
 import { useLoad, useScope } from "../shared/hooks";
 import { Code, Load, ScreenFrame, Tech } from "../shared/parts";
 import { EvidenceLinks, OpenRecord } from "../shared/record";
-import { listApprovals } from "../improve/Improve";
+import { listApprovals } from "../improve/reads";
 
 async function readTimeline(scope: Scope) {
   if (ofKind(await listArtifacts(scope), "lifecycle").length === 0) {

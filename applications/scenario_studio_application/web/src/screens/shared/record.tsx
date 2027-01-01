@@ -1,8 +1,8 @@
 // Shows the content of a stored record, and opens the exact version a reference names.
+import { useState } from "react";
 import { DescriptionList, Term } from "../../components/DescriptionList";
 import { Disclosure } from "../../components/Disclosure";
 import { StatusChip } from "../../components/StatusChip";
-import { useState } from "react";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Digest } from "../../components/Digest";

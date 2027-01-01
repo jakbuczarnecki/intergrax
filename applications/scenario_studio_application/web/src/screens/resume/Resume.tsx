@@ -1,8 +1,8 @@
 // SCR-14 Resume: where the scenario stands, from the lifecycle summary and the saved session.
-import { DescriptionList, Term } from "../../components/DescriptionList";
-import { Tech } from "../shared/parts";
 import { useCallback } from "react";
 import { Link, useParams } from "react-router";
+import { DescriptionList, Term } from "../../components/DescriptionList";
+import { Tech } from "../shared/parts";
 import { SfxError } from "../../api/errors";
 import { Banner } from "../../components/Banner";
 import { EmptyState } from "../../components/states";

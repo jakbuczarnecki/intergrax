@@ -1,150 +1,34 @@
 // SCR-05 Design: a property form over the design. A person says which platform part, if any, meets each need; the
 // service resolves those claims against the capability catalog and publishes a design version. No free wiring.
+
 import { SelectField } from "../../components/SelectField";
 import { TextField } from "../../components/TextField";
 import { Button } from "../../components/Button";
-import { CarriedOver, carryOver, type Carried, type Names } from "../shared/CarriedOver";
+import { CarriedOver, carryOver } from "../shared/CarriedOver";
 import { useDraft, useDraftStored } from "../shared/drafts";
 import { orReload, requireCurrent } from "../shared/reads";
 import type { Blueprint, Resolution, Specification } from "../shared/types";
-import type { Schemas } from "../shared/api";
 import { useAction, useScope } from "../shared/hooks";
 import { ActionFeedback, Tech } from "../shared/parts";
 import { statementsOf } from "./model";
-
-type How = "" | Schemas["CapabilityClaim"]["resolution"];
-type Kind = "" | Schemas["CapabilityKind"];
-type Stage = Schemas["BlueprintAgent"]["lifecycle_state"];
-type Effect = Schemas["AllowedTool"]["side_effect"];
-
-interface Claim {
-  how: How;
-  kind: Kind;
-  name: string;
-  source: string;
-  settings: string;
-  evidence: string | null;
-}
-
-interface Agent {
-  id: string;
-  role: string;
-  stage: Stage;
-}
-
-interface Tool {
-  id: string;
-  effect: Effect;
-}
-
-interface Input {
-  claims: Record<string, Claim>;
-  agents: Agent[];
-  tools: Tool[];
-}
-
-interface Form extends Input {
-  /** The versions of the summary and the design the person started from. */
-  base: { specification: number; design: number };
-  /** The input as it was then. */
-  from: { input: Input; names: Names };
-  /** Set when the person took the input over to a newer version. */
-  carried?: Carried[];
-}
-
-const NONE: Claim = { how: "", kind: "", name: "", source: "", settings: "", evidence: null };
-
-const HOW = [
-  ["NEW_REQUIRED", "New code has to be written"],
-  ["REUSE_AS_IS", "Use an existing part as it is"],
-  ["REUSE_WITH_CONFIGURATION", "Use an existing part with settings"],
-  ["EXTEND", "Extend an existing part"],
-] as const;
-
-const KIND = [
-  ["agent", "Agent"],
-  ["skill", "Skill"],
-  ["tool", "Tool"],
-] as const;
-
-const EFFECT = [
-  ["NONE", "Changes nothing and reads nothing outside"],
-  ["READ", "Reads"],
-  ["WRITE", "Writes"],
-] as const;
-
-const labelOf = (options: readonly (readonly [string, string])[], key: string) =>
-  options.find(([at]) => at === key)?.[1] ?? key;
-
-/** One part of the form in words. */
-function told(part: string, value: unknown): string {
-  if (part === "agents") {
-    return (value as Agent[]).map((item) => `${item.id}: ${item.role}, ${item.stage}`).join("; ") || "none";
-  }
-  if (part === "tools") {
-    return (value as Tool[]).map((item) => `${item.id}: ${labelOf(EFFECT, item.effect)}`).join("; ") || "none";
-  }
-  const claim = (value as Claim | undefined) ?? NONE;
-  const how = claim.how ? labelOf(HOW, claim.how) : "Not decided";
-  if (!reuses(claim)) {
-    return how;
-  }
-  const name = [claim.kind ? labelOf(KIND, claim.kind) : "", claim.name.trim()].filter(Boolean).join(" ");
-  const settings = claim.how === "REUSE_WITH_CONFIGURATION" ? claim.settings.trim() : "";
-  return [how, name, claim.source.trim() && `source ${claim.source.trim()}`, settings && `settings ${settings}`]
-    .filter(Boolean)
-    .join("; ");
-}
-
-/** A later version starts from what the previous design and its capability report say; a first one from nothing. */
-function start(specification: Specification, previous: { blueprint: Blueprint; report: Resolution } | null): Form {
-  const base = { specification: specification.version, design: previous?.blueprint.version ?? 0 };
-  const input = inputOf(previous);
-  const names = { claims: Object.fromEntries(statementsOf(specification)), agents: "Agents", tools: "Tools" };
-  return { base, from: { input, names }, ...input };
-}
-
-function inputOf(previous: { blueprint: Blueprint; report: Resolution } | null): Input {
-  if (!previous) {
-    return { claims: {}, agents: [], tools: [] };
-  }
-  const { blueprint, report } = previous;
-  const claims: Record<string, Claim> = {};
-  for (const row of report.resolutions) {
-    if (row.resolution === "UNRESOLVED") {
-      continue;
-    }
-    const [kind = "", source = "", ...name] = row.capability_id?.split(":") ?? [];
-    claims[row.requirement_id] = {
-      how: row.resolution as How,
-      kind: kind as Kind,
-      source,
-      name: name.join(":"),
-      settings:
-        blueprint.capability_bindings.find((item) => item.requirement_id === row.requirement_id)?.configuration_ref ?? "",
-      evidence: row.evidence_ref,
-    };
-  }
-  return {
-    claims,
-    agents: blueprint.agents.map((item) => ({ id: item.agent_id, role: item.role, stage: item.lifecycle_state })),
-    tools: blueprint.tool_allowlist.map((item) => ({ id: item.tool_id, effect: item.side_effect })),
-  };
-}
-
-const reuses = (claim: Claim) => claim.how !== "" && claim.how !== "NEW_REQUIRED";
-
-function claimBody(requirement: string, claim: Claim): Schemas["CapabilityClaim"] {
-  const reused = reuses(claim);
-  return {
-    requirement_id: requirement,
-    resolution: claim.how as Schemas["CapabilityClaim"]["resolution"],
-    kind: reused && claim.kind ? claim.kind : null,
-    logical_id: reused ? claim.name.trim() || null : null,
-    source_id: reused ? claim.source.trim() || null : null,
-    evidence_ref: claim.evidence,
-  };
-}
+import {
+  NONE,
+  HOW,
+  KIND,
+  EFFECT,
+  told,
+  start,
+  reuses,
+  claimBody,
+  type How,
+  type Kind,
+  type Stage,
+  type Effect,
+  type Claim,
+  type Agent,
+  type Tool,
+  type Form,
+} from "./composeModel";
 
 export function Compose({
   scenarioId,

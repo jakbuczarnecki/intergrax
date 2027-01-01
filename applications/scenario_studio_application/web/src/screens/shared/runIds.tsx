@@ -1,7 +1,7 @@
 // The evaluated run a screen works on, chosen from the lists of the server; kept per scenario.
+import type { ReactNode } from "react";
 import { SelectField, type Option } from "../../components/SelectField";
 import { TextField } from "../../components/TextField";
-import type { ReactNode } from "react";
 import { when, missionPhase, words } from "./words";
 import { useDraft } from "./drafts";
 import type { Schemas, Scope } from "./api";

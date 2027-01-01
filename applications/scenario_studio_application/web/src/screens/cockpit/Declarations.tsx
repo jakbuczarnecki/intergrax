@@ -1,6 +1,6 @@
 // The measures of a mission: what is declared, and the form that declares them once. No value is preset or suggested.
-import { TextField } from "../../components/TextField";
 import { useState } from "react";
+import { TextField } from "../../components/TextField";
 import { Button } from "../../components/Button";
 import { Digest } from "../../components/Digest";
 import { Table } from "../../components/Table";

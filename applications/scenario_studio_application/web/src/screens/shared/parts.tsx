@@ -1,7 +1,7 @@
-import { Disclosure } from "../../components/Disclosure";
-import { StatusChip } from "../../components/StatusChip";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router";
+import { Disclosure } from "../../components/Disclosure";
+import { StatusChip } from "../../components/StatusChip";
 import { Banner } from "../../components/Banner";
 import { Button } from "../../components/Button";
 import { Digest } from "../../components/Digest";

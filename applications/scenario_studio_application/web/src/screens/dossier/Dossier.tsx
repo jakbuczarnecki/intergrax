@@ -1,48 +1,32 @@
 // SCR-15: qualification records, the admission dossier and its export.
-import { Checkbox } from "../../components/Checkbox";
-import { TextArea } from "../../components/TextArea";
+
 import { useState } from "react";
 import { Button } from "../../components/Button";
-import { Dialog } from "../../components/Dialog";
 import { Digest } from "../../components/Digest";
 import { EmptyState } from "../../components/states";
 import { StatusChip } from "../../components/StatusChip";
 import { Table } from "../../components/Table";
-import {
-  latestOfKind,
-  lifecycleHead,
-  listArtifacts,
-  type Schemas,
-  type Scope,
-  type VersionRef,
-} from "../shared/api";
+import { latestOfKind, lifecycleHead, listArtifacts, type Schemas, type Scope, type VersionRef } from "../shared/api";
 import { useAction, useLoad, useScope } from "../shared/hooks";
-import { ActionFeedback, Code, Load, RefLine, ScreenFrame, Tech } from "../shared/parts";
+import { ActionFeedback, Code, Load, RefLine, ScreenFrame } from "../shared/parts";
 import { EvidenceLinks, OpenRecord } from "../shared/record";
 import { RunChooser, useRunIds, type RunIds } from "../shared/runIds";
 import { makeRunReport } from "../shared/runReport";
 import { Certify, RecordQualification } from "./Qualify";
 import { label, words } from "../shared/words";
+import { Export } from "./ExportDossier";
+import { refOf, type Admission, type Qualification } from "./records";
 
-type Qualification = Schemas["ScenarioQualificationRecord"];
-type Dossier = Schemas["ScenarioAdmissionDossier"];
+
+
 type Missing = Schemas["MissingPart"];
 
 async function readDossier(scope: Scope) {
   const artifacts = await listArtifacts(scope);
   const qualifications = await latestOfKind<Qualification>(scope, artifacts, "qualification");
-  const [dossier] = await latestOfKind<Dossier>(scope, artifacts, "admission-dossier");
+  const [dossier] = await latestOfKind<Admission>(scope, artifacts, "admission-dossier");
   const head = await lifecycleHead(scope, artifacts);
   return { qualifications, dossier, state: head?.to };
-}
-
-function refOf(record: Qualification | Dossier | Schemas["IntegrationSetupPlan"]): VersionRef {
-  return {
-    schema_id: record.schema_version,
-    artifact_id: record.artifact_id,
-    version: record.version,
-    canonical_digest: record.canonical_digest,
-  };
 }
 
 async function assemble(scope: Scope, ids: RunIds, complete: boolean): Promise<Missing[] | { blocked: string }> {
@@ -78,95 +62,7 @@ async function assemble(scope: Scope, ids: RunIds, complete: boolean): Promise<M
   return record.missing;
 }
 
-function Export({ scope, dossier }: { scope: Scope; dossier: Dossier }) {
-  const [asking, setAsking] = useState(false);
-  const [confirmed, setConfirmed] = useState(false);
-  const [reason, setReason] = useState("");
-  const [exported, setExported] = useState<string>();
-  const action = useAction();
-
-  function approveAndExport() {
-    setAsking(false);
-    action.run(async () => {
-      const artifacts = await listArtifacts(scope);
-      const [current] = await latestOfKind<Dossier>(scope, artifacts, "admission-dossier");
-      if (current?.canonical_digest !== dossier.canonical_digest) {
-        return {
-          blocked: `Not approved: the current dossier is not the version you reviewed (version ${dossier.version}). Reload the page and review it again.`,
-        };
-      }
-      const options = { workspace: scope.workspace };
-      const ref = refOf(dossier);
-      const { record: approval } = await scope.client.call(
-        "approve_dossier_export",
-        {
-          workspace_id: scope.workspace,
-          scenario_id: scope.scenarioId,
-          dossier_ref: ref,
-          reviewed_digest: dossier.canonical_digest,
-          reason: reason.trim(),
-          decision_proposal: null,
-        },
-        options,
-      );
-      const request = {
-        schema_version: "sfx.dossier_export_request.v1" as const,
-        workspace_id: scope.workspace,
-        scenario_id: scope.scenarioId,
-        dossier_ref: ref,
-        approval,
-      };
-      const answer = await scope.client.call("dossier_export", request, options);
-      setExported("canonical_json" in answer ? String(answer.canonical_json) : undefined);
-      return `Dossier version ${dossier.version} approved for export and exported.`;
-    });
-  }
-
-  return (
-    <div>
-      <Button
-        authority="L2"
-        onClick={() => {
-          setConfirmed(false);
-          setAsking(true);
-        }}
-      >
-        Approve and export
-      </Button>
-      <p className="muted">Records your approval of exactly this version. The server refuses the person who asked for it.</p>
-      <Dialog open={asking} title="Approve the export of this dossier" onClose={() => setAsking(false)}>
-        <p>
-          Version {dossier.version}, digest <code>{dossier.canonical_digest}</code>
-        </p>
-        <p>Effect: sandbox only. This is not an admission.</p>
-        <TextArea label="Reason" hint="Recorded with your decision; required." maxLength={2000} value={reason} onChange={setReason} />
-        <Checkbox checked={confirmed} onChange={setConfirmed}>
-          {" "}
-          I reviewed this version and I approve its export
-        </Checkbox>
-        <p>
-          <Button
-            disabledReason={
-              !reason.trim() ? "Give a reason first." : confirmed ? undefined : "Tick the confirmation first."
-            }
-            onClick={approveAndExport}
-          >
-            Approve version {dossier.version}
-          </Button>
-        </p>
-      </Dialog>
-      <ActionFeedback action={action} />
-      {exported ? (
-        <Tech>
-          <p>Exported content (canonical form):</p>
-          <pre>{exported}</pre>
-        </Tech>
-      ) : null}
-    </div>
-  );
-}
-
-function DossierView({ scope, dossier }: { scope: Scope; dossier: Dossier }) {
+function DossierView({ scope, dossier }: { scope: Scope; dossier: Admission }) {
   return (
     <div>
       <p>

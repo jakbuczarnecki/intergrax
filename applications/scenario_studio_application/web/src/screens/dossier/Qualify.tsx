@@ -1,10 +1,10 @@
 // The two human acts of sandbox qualification: a person states the checks and the verdict of an evaluated run, and
 // another person certifies exactly the record they reviewed. Studio states no check and no verdict itself.
+import { useState } from "react";
 import { Checkbox } from "../../components/Checkbox";
 import { SelectField } from "../../components/SelectField";
 import { TextArea } from "../../components/TextArea";
 import { TextField } from "../../components/TextField";
-import { useState } from "react";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import type { Schemas, Scope } from "../shared/api";

@@ -1,6 +1,6 @@
 // The Help page: the same step texts the right rail shows, from the same operation.
-import { DescriptionList, Term } from "../../components/DescriptionList";
 import { useCallback } from "react";
+import { DescriptionList, Term } from "../../components/DescriptionList";
 import { useSession } from "../../auth/session";
 import { Button } from "../../components/Button";
 import { ErrorPanel } from "../../components/ErrorPanel";

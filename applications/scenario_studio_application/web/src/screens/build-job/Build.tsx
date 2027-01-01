@@ -1,6 +1,6 @@
 // SCR-09: the engineering job as the server records it, and the actions that move it.
-import { DescriptionList, Term } from "../../components/DescriptionList";
 import { useState } from "react";
+import { DescriptionList, Term } from "../../components/DescriptionList";
 import { GeneratedNotCertifiedBanner } from "../../components/Banner";
 import { Button } from "../../components/Button";
 import { Digest } from "../../components/Digest";
