@@ -211,6 +211,7 @@ dialog {
   display: flex;
   gap: var(--space-3);
   flex: 1;
+  flex-wrap: wrap;
 }
 
 nav a {
