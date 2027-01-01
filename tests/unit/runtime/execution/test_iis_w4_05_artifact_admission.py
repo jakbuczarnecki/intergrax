@@ -23,7 +23,7 @@ from intergrax.runtime.execution.artifact_receipt_composition import artifact_ev
 from intergrax.runtime.nexus.artifacts.context_reference import ArtifactReferenceToken
 from intergrax.runtime.nexus.artifacts.models import Artifact
 from intergrax.runtime.nexus.artifacts.sqlite_artifact_store import SQLiteArtifactStore
-from intergrax.runtime.nexus.orchestration.graph_runner import _evidence_refs_of
+from intergrax.runtime.nexus.orchestration.graph_runner import agent_result_evidence_refs
 from testing_support.builder import (
     canonical_run_id_for_tests,
     canonical_task_id_for_tests,
@@ -93,7 +93,7 @@ def test_a_cited_artifact_of_the_run_reaches_the_council_and_is_admitted(tmp_pat
     store = SQLiteArtifactStore(tmp_path / "artifacts.sqlite")
     token = _stored_token(store)
 
-    refs = _evidence_refs_of(
+    refs = agent_result_evidence_refs(
         _result({"artifact_ref": token.model_dump(mode="json")}, {"artifact_ref": {"tenant_id": "t1"}})
     )
 

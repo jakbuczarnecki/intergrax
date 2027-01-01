@@ -284,7 +284,7 @@ def _position_key[T](payload: T, position_key: Callable[[T], object] | None) -> 
     return payload if position_key is None else position_key(payload)
 
 
-def _same_position(key: object, other: object) -> bool:
+def same_position(key: object, other: object) -> bool:
     """An answer without a key agrees with nothing, itself included."""
     return key is not None and other is not None and bool(key == other)
 
@@ -293,7 +293,7 @@ def _distinct_positions(stances: list[_Stance]) -> list[list[_Stance]]:
     positions: list[list[_Stance]] = []
     for stance in stances:
         for group in positions:
-            if _same_position(group[0].key, stance.key):
+            if same_position(group[0].key, stance.key):
                 group.append(stance)
                 break
         else:
@@ -320,18 +320,18 @@ def _evidence_justification(
     All rounds count, so a later convergence does not erase an earlier contrary position.
     """
     justifying = tuple(
-        sorted({ref for stance in stances if _same_position(stance.key, chosen) for ref in stance.admitted}, key=str),
+        sorted({ref for stance in stances if same_position(stance.key, chosen) for ref in stance.admitted}, key=str),
     )
     positions = _distinct_positions(stances)
     if len(positions) == 1:
-        if not _same_position(positions[0][0].key, chosen):
+        if not same_position(positions[0][0].key, chosen):
             return (), "a synthesis that follows the only position taken"
         return justifying, None
     missing = _missing_evidence(positions)
     if missing is not None:
         return (), missing
     supported = next(group for group in positions if any(stance.admitted for stance in group))
-    if not _same_position(supported[0].key, chosen):
+    if not same_position(supported[0].key, chosen):
         return (), "a synthesis that follows the only position with admissible evidence"
     return justifying, None
 
@@ -378,7 +378,7 @@ def _recorded_disagreement[T](
     notes: list[UnresolvedQuestion] = []
     for stance in stances:
         key = decision_proposal_ref_sort_key(stance.proposal_ref)
-        if stance is not latest[key] and not _same_position(stance.key, latest[key].key):
+        if stance is not latest[key] and not same_position(stance.key, latest[key].key):
             notes.append(
                 unresolved_question(
                     question=(
