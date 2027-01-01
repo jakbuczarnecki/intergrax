@@ -1,5 +1,5 @@
 {
-  "input_revision": "6580e658a9d35bc36ed73186837ac48d21b9bb2d",
+  "input_revision": "2a3876fc03685ae2da429fcc9aa019650d19474c",
   "item": "ECS-S5-42-D",
   "rows": [
     {
@@ -2743,9 +2743,14 @@
           "line": 40,
           "path": "ECS-S2-01/REPIN_22.md",
           "quote": "| rp22-gate |"
+        },
+        {
+          "line": 3,
+          "path": "ECS-S2-01/REPIN_23.md",
+          "quote": "Made by the implementer, not an independent verification"
         }
       ],
-      "settle": "The replay ledger is rowed up to 0486a92e06: ECS-S2-01-RP8 to RP22 followed RP7; the RP22 record (ECS-S2-01/REPIN_22.md) rows the product paths of ECS-S5-42-FIXT, FIXU and DSQ and lists its runs, including the row-head freshness gate. A rowed ledger is not the counter-0 invariant: left is an executed counters run by ECS-S6-01 on the joint revision; ECS-S5-30 (done) keeps B1 OPEN.",
+      "settle": "The replay ledger is rowed up to 0486a92e06: ECS-S2-01-RP8 to RP22 followed RP7; the RP22 record (ECS-S2-01/REPIN_22.md) rows the product paths of ECS-S5-42-FIXT, FIXU and DSQ and lists its runs, including the row-head freshness gate. A rowed ledger is not the counter-0 invariant: left is an executed counters run by ECS-S6-01 on the joint revision; ECS-S5-30 (done) keeps B1 OPEN. RP23 (ECS-S2-01/REPIN_23.md) adds rows up to 0a7392800f; its COMPAT-X and freshness runs are pending.",
       "severity": "MEDIUM",
       "source": {
         "line": 70,
@@ -2769,9 +2774,14 @@
           "line": 40,
           "path": "ECS-S2-01/REPIN_22.md",
           "quote": "| rp22-gate |"
+        },
+        {
+          "line": 3,
+          "path": "ECS-S2-01/REPIN_23.md",
+          "quote": "Made by the implementer, not an independent verification"
         }
       ],
-      "settle": "The replay ledger is rowed up to 0486a92e06: ECS-S2-01-RP8 to RP22 followed RP7; the RP22 record (ECS-S2-01/REPIN_22.md) rows the product paths of ECS-S5-42-FIXT, FIXU and DSQ and lists its runs, including the row-head freshness gate. The zero for the two window paths still needs the per-class replays by the ARCH-FREEZE owner tasks to which ECS-S5-31 (done) bound the surfaces (it ran no replay), consumed by ECS-S6-01. ECS-S5-30 (done) classified the 962 window paths with replay and evidence OPEN (951 paths).",
+      "settle": "The replay ledger is rowed up to 0486a92e06: ECS-S2-01-RP8 to RP22 followed RP7; the RP22 record (ECS-S2-01/REPIN_22.md) rows the product paths of ECS-S5-42-FIXT, FIXU and DSQ and lists its runs, including the row-head freshness gate. The zero for the two window paths still needs the per-class replays by the ARCH-FREEZE owner tasks to which ECS-S5-31 (done) bound the surfaces (it ran no replay), consumed by ECS-S6-01. ECS-S5-30 (done) classified the 962 window paths with replay and evidence OPEN (951 paths). RP23 (ECS-S2-01/REPIN_23.md) adds rows up to 0a7392800f; its COMPAT-X and freshness runs are pending.",
       "severity": "MEDIUM",
       "source": {
         "line": 71,
@@ -2843,9 +2853,14 @@
           "line": 40,
           "path": "ECS-S2-01/REPIN_22.md",
           "quote": "| rp22-gate |"
+        },
+        {
+          "line": 3,
+          "path": "ECS-S2-01/REPIN_23.md",
+          "quote": "Made by the implementer, not an independent verification"
         }
       ],
-      "settle": "ECS-S5-30 (done) records B1 OPEN. The replay ledger is rowed up to 0486a92e06: ECS-S2-01-RP8 to RP22 followed RP7; the RP22 record (ECS-S2-01/REPIN_22.md) rows the product paths of ECS-S5-42-FIXT, FIXU and DSQ and lists its runs, including the row-head freshness gate. Left: counters 0 from an executed run by ECS-S6-01 at the joint revision.",
+      "settle": "ECS-S5-30 (done) records B1 OPEN. The replay ledger is rowed up to 0486a92e06: ECS-S2-01-RP8 to RP22 followed RP7; the RP22 record (ECS-S2-01/REPIN_22.md) rows the product paths of ECS-S5-42-FIXT, FIXU and DSQ and lists its runs, including the row-head freshness gate. Left: counters 0 from an executed run by ECS-S6-01 at the joint revision. RP23 (ECS-S2-01/REPIN_23.md) adds rows up to 0a7392800f; its COMPAT-X and freshness runs are pending.",
       "severity": "UNRATED",
       "source": {
         "line": 9,
@@ -2869,9 +2884,14 @@
           "line": 40,
           "path": "ECS-S2-01/REPIN_22.md",
           "quote": "| rp22-gate |"
+        },
+        {
+          "line": 3,
+          "path": "ECS-S2-01/REPIN_23.md",
+          "quote": "Made by the implementer, not an independent verification"
         }
       ],
-      "settle": "ECS-S5-30 (done) classified the 962 paths (replay and evidence OPEN) and ECS-S5-31 (done) bound surfaces to owner tasks without a run. The replay ledger is rowed up to 0486a92e06: ECS-S2-01-RP8 to RP22 followed RP7; the RP22 record (ECS-S2-01/REPIN_22.md) rows the product paths of ECS-S5-42-FIXT, FIXU and DSQ and lists its runs, including the row-head freshness gate. Left: the per-class replays by the ARCH-FREEZE owner tasks, consumed by ECS-S6-01; no record of such a replay was found.",
+      "settle": "ECS-S5-30 (done) classified the 962 paths (replay and evidence OPEN) and ECS-S5-31 (done) bound surfaces to owner tasks without a run. The replay ledger is rowed up to 0486a92e06: ECS-S2-01-RP8 to RP22 followed RP7; the RP22 record (ECS-S2-01/REPIN_22.md) rows the product paths of ECS-S5-42-FIXT, FIXU and DSQ and lists its runs, including the row-head freshness gate. Left: the per-class replays by the ARCH-FREEZE owner tasks, consumed by ECS-S6-01; no record of such a replay was found. RP23 (ECS-S2-01/REPIN_23.md) adds rows up to 0a7392800f; its COMPAT-X and freshness runs are pending.",
       "severity": "UNRATED",
       "source": {
         "line": 10,
@@ -3240,12 +3260,17 @@
       "commit": "c0c9d75143d93384a1e0c70fa32ef739e0b43a39",
       "group": "curated",
       "id": "MRP-DEFAULT-ALLOW",
-      "note": "OPD-16a (refuse a side-effecting tool when both a rule and an authorization port are missing) is delivered by PR 2018 at the invoker gate, which covers a directly built CatalogDeclarativeToolInvoker; the test test_side_effect_tool_no_rule_names_is_refused_and_executes_nothing was added later (35728f0928) and passed in REG9 (14 of 14 in the file). The declarative enforcer default itself is unchanged, which OPD-16a does not ask. No independent read of the invoker change is recorded.",
+      "note": "OPD-16a (refuse a side-effecting tool when both a rule and an authorization port are missing) is delivered by PR 2018 at the invoker gate, which covers a directly built CatalogDeclarativeToolInvoker; the test test_side_effect_tool_no_rule_names_is_refused_and_executes_nothing was added later (35728f0928) and passed in REG9 (14 of 14 in the file). The declarative enforcer default itself is unchanged, which OPD-16a does not ask. The invoker change was read independently by ECS-S5-42-FAAV (ACCEPTED WITH FINDINGS, no test run there). The refusal holds on the invoker path: a caller of the enforcer itself still gets ALLOW (INVOKER-INV2).",
       "refs": [
         {
           "line": 39,
           "path": "OPERATOR_DECISIONS_2026-12-14.md",
           "quote": "| OPD-16a |"
+        },
+        {
+          "line": 103,
+          "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
+          "quote": "## 3. Tool invoker repair"
         }
       ],
       "severity": "UNRATED",
@@ -3256,7 +3281,7 @@
       },
       "status": "FIXED",
       "test": "tests/unit/agents/persistence/test_catalog_declarative_invoker.py",
-      "title": "The declarative enforcer allows a side-effecting tool that no rule matches; ADR-POLICY-SIDE-EFFECT-001 says fail closed for the other engine"
+      "title": "The declarative enforcer allows a side-effecting tool that no rule matches; ADR-POLICY-SIDE-EFFECT-001 says fail closed for the other engine (repaired on the invoker path)"
     },
     {
       "basis": "Reconstruction no longer fails closed on the cases localized after the verdict: PR 1903 (P14) bundle-less collaborative profile refusals, PR 1908 (P17) enforcement gate tests revived, PR 1913 (P18) collaborative-layer decision evidence; tests in tests/unit/runtime/observability/reconstruction/test_missing_operation_profile_reconstruction.py, test_collaborative_layer_decision_reconstruction.py and tests/unit/collaborative_work/test_enforcement_gate.py. Limit: the LKW proof run test_orchestration_with_fake_providers was not rerun by those PRs. It was measured by PR 2047 (merge 96fc5ba49) after PR 2018 (rows MRP-OPPROFILE and MRP-DEFAULT-ALLOW): 77 passed, exit 0 with a fake provider, offline embeddings and a stubbed trust admission; ExecutionReconstructionIntegrityError was not reproduced and is not shown gone. D5: PR 1949 (P24) registered four more truthfully bundle-less PRE_MODEL decisions (bundleless_policy_decisions.py lines 40 to 43, test_decision_provenance_bundleless.py); it did not rerun the LKW proof run, so the limit above stands.",
@@ -3671,9 +3696,14 @@
           "line": 40,
           "path": "ECS-S2-01/REPIN_22.md",
           "quote": "| rp22-gate |"
+        },
+        {
+          "line": 3,
+          "path": "ECS-S2-01/REPIN_23.md",
+          "quote": "Made by the implementer, not an independent verification"
         }
       ],
-      "settle": "The replay ledger is rowed up to 0486a92e06: ECS-S2-01-RP8 to RP22 followed RP7; the RP22 record (ECS-S2-01/REPIN_22.md) rows the product paths of ECS-S5-42-FIXT, FIXU and DSQ and lists its runs, including the row-head freshness gate. That does not deliver the blockers. B1 and B2: counters 0 from an executed run by ECS-S6-01 on the joint revision and the replays by the ARCH-FREEZE owner tasks; B3: ECS-S6-01 with the ARCH-FREEZE FCS owner; B4: ECS-S5-44 or a separate verifier; B5: the roadmap owner; B6: exact-blocked (row A5-007-B6). No counters-0 run at a current revision exists, and no record of a per-class replay was found (ECS-S5-30 (done) records B1 and B2 OPEN, ECS-S5-31 (done) ran no replay).",
+      "settle": "The replay ledger is rowed up to 0486a92e06: ECS-S2-01-RP8 to RP22 followed RP7; the RP22 record (ECS-S2-01/REPIN_22.md) rows the product paths of ECS-S5-42-FIXT, FIXU and DSQ and lists its runs, including the row-head freshness gate. That does not deliver the blockers. B1 and B2: counters 0 from an executed run by ECS-S6-01 on the joint revision and the replays by the ARCH-FREEZE owner tasks; B3: ECS-S6-01 with the ARCH-FREEZE FCS owner; B4: ECS-S5-44 or a separate verifier; B5: the roadmap owner; B6: exact-blocked (row A5-007-B6). No counters-0 run at a current revision exists, and no record of a per-class replay was found (ECS-S5-30 (done) records B1 and B2 OPEN, ECS-S5-31 (done) ran no replay). RP23 (ECS-S2-01/REPIN_23.md) adds rows up to 0a7392800f; its COMPAT-X and freshness runs are pending.",
       "severity": "HIGH",
       "severity_source": {
         "line": 126,
@@ -4185,7 +4215,7 @@
       "commit": "c0c9d75143d93384a1e0c70fa32ef739e0b43a39",
       "group": "curated",
       "id": "TLXV3-F1",
-      "note": "OPD-16a (refuse a side-effecting tool when both a rule and an authorization port are missing) is delivered by PR 2018 at the invoker gate, which covers a directly built CatalogDeclarativeToolInvoker; the test test_side_effect_tool_no_rule_names_is_refused_and_executes_nothing was added later (35728f0928) and passed in REG9 (14 of 14 in the file). The declarative enforcer default itself is unchanged, which OPD-16a does not ask. No independent read of the invoker change is recorded.",
+      "note": "OPD-16a (refuse a side-effecting tool when both a rule and an authorization port are missing) is delivered by PR 2018 at the invoker gate, which covers a directly built CatalogDeclarativeToolInvoker; the test test_side_effect_tool_no_rule_names_is_refused_and_executes_nothing was added later (35728f0928) and passed in REG9 (14 of 14 in the file). The declarative enforcer default itself is unchanged, which OPD-16a does not ask. The invoker change was read independently by ECS-S5-42-FAAV (ACCEPTED WITH FINDINGS, no test run there). The refusal holds on the invoker path: a caller of the enforcer itself still gets ALLOW (INVOKER-INV2).",
       "refs": [
         {
           "line": 84,
@@ -4196,6 +4226,11 @@
           "line": 39,
           "path": "OPERATOR_DECISIONS_2026-12-14.md",
           "quote": "| OPD-16a |"
+        },
+        {
+          "line": 103,
+          "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
+          "quote": "## 3. Tool invoker repair"
         }
       ],
       "severity": "LOW",
@@ -4206,7 +4241,7 @@
       },
       "status": "FIXED",
       "test": "tests/unit/agents/persistence/test_catalog_declarative_invoker.py",
-      "title": "CatalogDeclarativeToolInvoker.policy_bundle is a public field: built directly with a bundle and no side-effect port, a side-effecting tool that no rule names passes the declarative gate"
+      "title": "CatalogDeclarativeToolInvoker.policy_bundle is a public field: built directly with a bundle and no side-effect port, a side-effecting tool that no rule names passes the declarative gate (repaired on the invoker path)"
     },
     {
       "decision": [
@@ -5859,7 +5894,7 @@
           "quote": "| G3 | INFO |"
         }
       ],
-      "settle": "The local_workspace host owner decides whether a host without authentication may build an identity from body.user_id; OPEN in the RECV3 and RECV4 records.",
+      "settle": "Operator decision (question A22): may a Local Workspace run take its user from the request body? fastapi_router.bind_run_request_identity uses body.user_id when the request context has no user; a verified principal is required only on a fail-closed host with an API key configured. Read again at 2a3876fc03 (REG10): still present.",
       "severity": "LOW",
       "source": {
         "line": 54,
@@ -6014,7 +6049,7 @@
       "group": "curated",
       "id": "TEN3-F5",
       "refs": [],
-      "settle": "The host tenant gate owner (ARCH-FREEZE, OD-AF-86) decides whether a blank host tenant or the non-strict local contractor mode must be refused.",
+      "settle": "Operator decision (question A23). ARCH-FREEZE, the former owner, is closed. Read again at 2a3876fc03 (REG10): still present. refuse_foreign_host_tenant lets every task pass when the host tenant is blank.",
       "severity": "LOW",
       "source": {
         "line": 57,
@@ -6035,7 +6070,7 @@
           "quote": "| F8 | INFO |"
         }
       ],
-      "settle": "Registered and open; no record accepts or repairs them. Owner of the host tenant gate and of the LKW upgrade path decides.",
+      "settle": "Operator decision (question A24). F6: TenantBoundHostTaskExecution.bind still lists fields by hand (read at 2a3876fc03). F8: the resume of an LKW job parked before the service identity change was not re-run here; the independent check's statement stands.",
       "severity": "INFO",
       "source": {
         "line": 58,
@@ -7134,19 +7169,26 @@
       "title": "The LKW two-tenant node passed without the store tenant filter"
     },
     {
+      "commit": "4b0c4ff979eee59417b211e809edbff73846fe69",
       "group": "curated",
       "id": "FIXD-H5",
-      "refs": [],
-      "settle": "Decide whether /ops/dashboard health, unified and governance reads must require a tenant; then add the refusal and its test, or record the host-level aggregates as intended.",
+      "note": "ECS-S5-42-FIXAB: /unified and /governance need a verified tenant; /health stays open. A caller of another tenant is not refused: FIXAB-AB1.",
+      "refs": [
+        {
+          "line": 5,
+          "path": "ECS-S5-42/FIXAB_RECORD.md",
+          "quote": "## FIXD-H5: dashboard reads without a tenant"
+        }
+      ],
       "severity": "INFO",
       "source": {
         "line": 162,
         "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXD.md",
         "quote": "### H5 (INFO"
       },
-      "status": "OPEN_EC",
-      "title": "Dashboard reads are open to an authenticated caller without a tenant",
-      "work": "waits"
+      "status": "FIXED",
+      "test": "tests/unit/applications/test_product_observability_dashboard_routes.py",
+      "title": "Dashboard reads are open to an authenticated caller without a tenant"
     },
     {
       "basis": "The option is off by default; the legal BUILD_AND_DEPLOY.md now says it needs the mcp extra (commit 00a005f899). The extra is not declared and the MCP host was not started.",
@@ -7364,7 +7406,7 @@
       "group": "curated",
       "id": "FIXE-CONTAINER-ENTRY",
       "refs": [],
-      "settle": "Decide which process root owns lifecycle activation in a container; then point each Dockerfile at it and verify the health check with a built image.",
+      "settle": "Operator decision (question A21): which process root activates the lifecycle in a container. Read again at 2a3876fc03 (REG10): still present. Four host/main.py files bind app to StrictProductionAsgiPlaceholder and their Dockerfiles start that app.",
       "severity": "UNRATED",
       "source": {
         "line": 509,
@@ -8124,25 +8166,31 @@
       "work": "waits"
     },
     {
+      "commit": "0fd3deb7a8e1ee80a1e1a794d5e4d29cdb4777b0",
       "group": "curated",
       "id": "FIXO-V6",
+      "note": "ECS-S5-42-FIXAA: a Kafka run id names one submission until purge. Holds for calls that follow one another; a repeat that runs at the same time as the worker is FIXAA-AA1. Related: FIXAA-AA2 to AA5 and AA8. Any registered task name can still be enqueued under a fresh run id. No live Kafka.",
       "refs": [
         {
           "line": 18,
           "path": "ECS-S5-42/FIXQ_RECORD.md",
           "quote": "## V6: a caller enqueues the same run id again"
+        },
+        {
+          "line": 24,
+          "path": "ECS-S5-42/FIXAA_RECORD.md",
+          "quote": "## FIXO-V6: a run id reused on the Kafka queue"
         }
       ],
-      "settle": "Not changed by FIXQ: the file watcher retries a raised enqueue with the same run id, so refusing it would fail every cycle. Waits for a decision on an enqueue contract that serves both.",
       "severity": "LOW",
       "source": {
         "line": 74,
         "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
         "quote": "**V6. LOW |"
       },
-      "status": "OPEN_EC",
-      "title": "Enqueueing an earlier run id again resets a settled task, and the task name is free",
-      "work": "waits"
+      "status": "FIXED",
+      "test": "tests/unit/queueing/test_kafka_run_id_reuse.py",
+      "title": "Enqueueing an earlier run id again resets a settled task, and the task name is free"
     },
     {
       "commit": "947b70e615e41447210949bf89fb77aae7c4287b",
@@ -8256,12 +8304,10 @@
       "title": "A record of a covered non-host tenant still writes a FAILED row under that tenant"
     },
     {
-      "files": [
-        "intergrax/runtime/execution/agent_runtime_context.py",
-        "intergrax/runtime/task/worker_bootstrap.py"
-      ],
+      "commit": "0fd3deb7a8e1ee80a1e1a794d5e4d29cdb4777b0",
       "group": "curated",
       "id": "FIXQ-COVERAGE-BINDING",
+      "note": "ECS-S5-42-FIXAA closed the three open cases: an injected constructor must name tenant_coverage, the worker bootstrap composition takes sweep_tenant_ids with no default, and Nexus composition with an artifact store must name it. What stays is in FIXAA-AA6, FIXAA-AA7 and FIXAA-LIMIT-CONSTRUCTOR. Test doubles only.",
       "refs": [
         {
           "line": 17,
@@ -8277,19 +8323,27 @@
           "line": 11,
           "path": "ECS-S5-42/FIXT_RECORD.md",
           "quote": "| FIXQ-COVERAGE-BINDING | Partly closed."
+        },
+        {
+          "line": 7,
+          "path": "ECS-S5-42/FIXAA_RECORD.md",
+          "quote": "## FIXQ-COVERAGE-BINDING"
+        },
+        {
+          "line": 25,
+          "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
+          "quote": "Worker coverage is repaired, apart from two gaps the record names."
         }
       ],
-      "settle": "Open after FIXT (dacb889b34). Closed by it: the Kafka and RabbitMQ transport bundles and build_transport require tenant_coverage (None is an explicit choice of every tenant), and production Nexus composition with an artifact store requires sweep tenant ids. Still open: (1) an injected Local Workspace constructor with **kwargs can drop tenant_coverage; (2) a host that calls compose_worker_artifact_services itself gets an unrestricted sweep_handler; (3) lab-mode Nexus composition without sweep tenant ids stays unrestricted. Bind them or obtain an Operator decision that accepts them.",
       "severity": "UNRATED",
       "source": {
         "line": 28,
         "path": "ECS-S5-42/FIXQ_RECORD.md",
         "quote": "- The coverage is bound to the default worker constructor"
       },
-      "status": "OPEN_EC",
+      "status": "FIXED",
       "test": "tests/unit/queueing/test_worker_coverage_binding.py",
-      "title": "Some compositions that run broker tasks or the retention sweep still get no tenant coverage or sweep check",
-      "work": "now"
+      "title": "Some compositions that run broker tasks or the retention sweep still get no tenant coverage or sweep check"
     },
     {
       "commit": "947b70e615e41447210949bf89fb77aae7c4287b",
@@ -8542,43 +8596,48 @@
       "title": "The PostgreSQL document store loaded the whole tenant partition for every query (WL-7 diagnosis C5)"
     },
     {
-      "files": [
-        "intergrax/integrations/providers/document_store/cassandra/client.py"
-      ],
+      "commit": "cbf982f5b12888a02298bab20194497b849229aa",
       "group": "curated",
       "id": "DSQ-CASSANDRA-PREFIX",
-      "refs": [],
-      "settle": "The prefix end is prefix + U+FFFF (cassandra/client.py line 217), so a key whose next character is above U+FFFF (or is U+FFFF) is not returned. Use the code point successor as the PostgreSQL store does. Pre-existing; no live Cassandra run.",
+      "note": "ECS-S5-42-FIXY: the prefix end is the code point successor. No live Cassandra. The test gap Y-3 has its own row.",
+      "refs": [
+        {
+          "line": 24,
+          "path": "ECS-S5-42/FIXY_RECORD.md",
+          "quote": "## DSQ-CASSANDRA-PREFIX"
+        }
+      ],
       "severity": "UNRATED",
       "source": {
         "line": 43,
         "path": "ECS-S5-42/DSQ_RECORD.md",
         "quote": "| Cassandra | Keyset read with"
       },
-      "status": "OPEN_EC",
+      "status": "FIXED",
       "test": "tests/unit/integrations/providers/document_store/test_cassandra.py",
-      "title": "A Cassandra prefix query leaves out keys whose character after the prefix is beyond the BMP",
-      "work": "now"
+      "title": "A Cassandra prefix query leaves out keys whose character after the prefix is beyond the BMP"
     },
     {
-      "files": [
-        "intergrax/integrations/_shared/document_store_query_support.py",
-        "intergrax/runtime/execution/lineage/document_store_persistence.py"
-      ],
+      "commit": "cbf982f5b12888a02298bab20194497b849229aa",
       "group": "curated",
       "id": "DSQ-SORT-TIES",
-      "refs": [],
-      "settle": "Pre-existing and unchanged: the cursor holds the sort values of the last row, so the rest of a tie is skipped. Make $row_key the last sort field in the helper or require it. The DSQ record lists no callers; by git grep at this revision lineage/document_store_persistence.py sorts on one data path without $row_key (discovery_position, admission_position, root_execution_id from lineage/persistence.py); whether those values can tie was not checked.",
+      "note": "ECS-S5-42-FIXY: row_key is the last sort key in the shared helper and in MongoDB. No live server. A walk started before the upgrade may repeat or miss rows and must be restarted.",
+      "refs": [
+        {
+          "line": 5,
+          "path": "ECS-S5-42/FIXY_RECORD.md",
+          "quote": "## DSQ-SORT-TIES"
+        }
+      ],
       "severity": "UNRATED",
       "source": {
         "line": 80,
         "path": "ECS-S5-42/DSQ_RECORD.md",
         "quote": "- A sort with ties and no `$row_key` field has no defined order"
       },
-      "status": "OPEN_EC",
-      "test": "tests/unit/integrations/providers/document_store/test_postgresql_query_pushdown.py",
-      "title": "The shared document store query helper can skip tied rows between pages for a sort without a $row_key field",
-      "work": "now"
+      "status": "FIXED",
+      "test": "tests/unit/integrations/providers/document_store/test_sort_ties.py",
+      "title": "The shared document store query helper can skip tied rows between pages for a sort without a $row_key field"
     },
     {
       "commit": "b0ce29fc4a32ac9cc516a4d217126cb2e2a5ab6a",
@@ -8793,7 +8852,7 @@
       "kind": "delivered_fix",
       "refs": [
         {
-          "line": 79,
+          "line": 82,
           "path": "PUBLICATION/MIGRATION_AND_ROLLBACK.md",
           "quote": "A-6.8"
         }
@@ -9060,7 +9119,7 @@
       "kind": "delivered_fix",
       "refs": [
         {
-          "line": 293,
+          "line": 320,
           "path": "PUBLICATION/MIGRATION_AND_ROLLBACK.md",
           "quote": "Audit A lists limits that stay after the upgrade"
         }
@@ -9144,7 +9203,7 @@
       "kind": "delivered_fix",
       "refs": [
         {
-          "line": 114,
+          "line": 133,
           "path": "PUBLICATION/MIGRATION_AND_ROLLBACK.md",
           "quote": "B-M3"
         }
@@ -9166,7 +9225,7 @@
       "owner": "Operator",
       "refs": [
         {
-          "line": 150,
+          "line": 169,
           "path": "PUBLICATION/MIGRATION_AND_ROLLBACK.md",
           "quote": "B-M5"
         }
@@ -9271,8 +9330,14 @@
       ],
       "group": "curated",
       "id": "AUDC-OBS-CONTEXT-HOOK",
-      "refs": [],
-      "settle": "The node fails and no result is used; decide whether the write must follow the after-hook and hold the order with a test.",
+      "refs": [
+        {
+          "line": 27,
+          "path": "ECS-S5-42/FIXAB_RECORD.md",
+          "quote": "## AUDC-OBS-CONTEXT-HOOK: not changed"
+        }
+      ],
+      "settle": "Operator decision (question A16), or the repair after this candidate: not changed by FIXAB. A blocked context build leaves the initialized shared context in task metadata (no node output); no bundle is returned. Proposed repair: write the shared context after the after-hook and test a blocking after-hook.",
       "severity": "UNRATED",
       "source": {
         "line": 64,
@@ -9282,26 +9347,29 @@
       "status": "OPEN_EC",
       "test": "tests/unit/runtime/nexus/context: a blocking after-hook leaves no shared context",
       "title": "A context after-hook blocks only after the shared context was written",
-      "work": "now"
+      "work": "waits"
     },
     {
-      "files": [
-        "scripts/proof/dg001b_r5_qualification_support.py"
-      ],
+      "commit": "4b0c4ff979eee59417b211e809edbff73846fe69",
       "group": "curated",
       "id": "AUDC-OBS-PROOF-TYPEERROR",
-      "refs": [],
-      "settle": "Require the injected failure's own marker, so that a constructor signature mismatch is not counted as the expected failure.",
+      "note": "ECS-S5-42-FIXAB: the evidence reader requires InjectedWorkerConstructionFailure. The DG-001 live proof was not run.",
+      "refs": [
+        {
+          "line": 34,
+          "path": "ECS-S5-42/FIXAB_RECORD.md",
+          "quote": "## AUDC-OBS-PROOF-TYPEERROR"
+        }
+      ],
       "severity": "UNRATED",
       "source": {
         "line": 66,
         "path": "PUBLICATION/INDEPENDENT_AUDIT_C.md",
         "quote": "- **Worker proof evidence.**"
       },
-      "status": "OPEN_EC",
-      "test": "a construction TypeError without the injected marker is not accepted",
-      "title": "The DG-001 proof accepts any TypeError from worker construction as the injected failure",
-      "work": "now"
+      "status": "FIXED",
+      "test": "tests/unit/scripts/proof/test_dg001b_r5_bootstrap_failure_qualification.py",
+      "title": "The DG-001 proof accepts any TypeError from worker construction as the injected failure"
     },
     {
       "group": "curated",
@@ -9476,28 +9544,31 @@
       "unblock": "The Operator records the answer by OPD number."
     },
     {
-      "decision": [],
+      "commit": "4b0c4ff979eee59417b211e809edbff73846fe69",
       "group": "curated",
       "id": "FIXW-LIMIT-PUBLIC",
-      "missing": "Question: accept the stated limit of the audit repair, or order a further repair? Since e58732e398 an unreadable public table is named in a warning. Decision checkpoints left in public are still not checked. Options: (a) accept with an upgrade note; (b) extend the public-schema check to them. Recommendation: (b) if the check stays cheap, otherwise (a).",
-      "owner": "Operator",
+      "note": "ECS-S5-42-FIXAB extended the check to public.decision_checkpoints in the decision store opener (option (b) of former question A3, done as a repair; no Operator answer is recorded or needed). Not covered: direct construction of the persistence class (PGS-DECISION-DIRECT). No live PostgreSQL.",
       "refs": [
         {
           "line": 1,
           "path": "ECS-S5-42/FIXZ_RECORD.md",
           "quote": "W-1"
+        },
+        {
+          "line": 13,
+          "path": "ECS-S5-42/FIXAB_RECORD.md",
+          "quote": "## FIXW-LIMIT-PUBLIC: decision checkpoints left in `public`"
         }
       ],
-      "revision": "6580e658a9d35bc36ed73186837ac48d21b9bb2d",
       "severity": "UNRATED",
       "source": {
         "line": 95,
         "path": "ECS-S5-42/FIXW_RECORD.md",
         "quote": "- Decision checkpoints left in `public` are not checked."
       },
-      "status": "EXACT_BLOCKED",
-      "title": "Decision checkpoints left in public are not checked at open (an unreadable public table now warns)",
-      "unblock": "The Operator records the answer by OPD number."
+      "status": "FIXED",
+      "test": "tests/unit/runtime/long_running/test_postgresql_checkpoint_schema.py",
+      "title": "Decision checkpoints left in public are not checked at open (an unreadable public table now warns)"
     },
     {
       "decision": [],
@@ -9605,24 +9676,26 @@
       "unblock": "The Operator records the answer by OPD number."
     },
     {
-      "files": [
-        "tests/unit/runtime/nexus/tools/test_tool_life_x_batch_a_deadline_hierarchy.py",
-        "tests/unit/runtime/nexus/tools/test_tool_life_x_batch_b_retry_idempotency_unknown_outcome.py"
-      ],
+      "commit": "4b0c4ff979eee59417b211e809edbff73846fe69",
       "group": "curated",
       "id": "FIXX-FLAKY-WALLCLOCK",
-      "refs": [],
-      "settle": "Replace the wall-clock budgets with an injected clock or wider bounds; no baseline run was made.",
+      "note": "ECS-S5-42-FIXAB changed tests only (controlled clocks in both named files). The failure was never reproduced: there is no red run and nothing was proven under the load that produced it.",
+      "refs": [
+        {
+          "line": 41,
+          "path": "ECS-S5-42/FIXAB_RECORD.md",
+          "quote": "## FIXX-FLAKY-WALLCLOCK"
+        }
+      ],
       "severity": "UNRATED",
       "source": {
         "line": 92,
         "path": "ECS-S5-42/FIXX_RECORD.md",
         "quote": "test_queue_wait_bounded_by_remaining_parent_budget"
       },
-      "status": "OPEN_EC",
-      "test": "the two named nodes pass repeatedly under load",
-      "title": "Two TOOL-LIFE-X tests with 150 ms and 60 ms wall-clock budgets failed once and passed on rerun",
-      "work": "now"
+      "status": "FIXED",
+      "test": "tests/unit/runtime/nexus/tools/test_tool_life_x_batch_a_deadline_hierarchy.py",
+      "title": "Two TOOL-LIFE-X tests with 150 ms and 60 ms wall-clock budgets failed once and passed on rerun"
     },
     {
       "commit": "e58732e3983ab9cd878b5f251262dd3005dbb2a1",
@@ -9793,7 +9866,7 @@
       "kind": "delivered_fix",
       "refs": [
         {
-          "line": 217,
+          "line": 236,
           "path": "PUBLICATION/MIGRATION_AND_ROLLBACK.md",
           "quote": "C-M6"
         }
@@ -9895,6 +9968,538 @@
       "status": "EXACT_BLOCKED",
       "title": "Surfaces ENT-AUDIT-X, STATE-X, TRACE-X, TENANT-X and IIAC have no surface verdict at M3",
       "unblock": "The Operator names the post-freeze audit tasks or changes OPD-07; then the result records."
+    },
+    {
+      "group": "curated",
+      "id": "FIXAA-AA1",
+      "refs": [],
+      "settle": "Operator decision (question A12): accept for this candidate, or order the repair before it. The status stays PENDING and purge never takes the task; the handler does not run twice. Repair: compare_and_set on the status write, with a test.",
+      "severity": "MEDIUM",
+      "source": {
+        "line": 31,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
+        "quote": "**AA-1 | MEDIUM |"
+      },
+      "status": "OPEN_EC",
+      "title": "A Kafka enqueue that repeats while the worker finishes can reset a settled task to PENDING",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "FIXAA-AA2",
+      "refs": [],
+      "settle": "Operator decision (question A13): accept for this candidate, or order the repair before it. After a FAILED ingest and a restart from an older checkpoint the file is not ingested until it changes.",
+      "severity": "LOW",
+      "source": {
+        "line": 38,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
+        "quote": "**AA-2 | LOW |"
+      },
+      "status": "OPEN_EC",
+      "title": "The file watcher reports enqueued when the queue returned a settled task and published nothing",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "FIXAA-AA3",
+      "refs": [],
+      "settle": "Later repair after this candidate (code is settled for it): put the fields into the run id or out of the submission digest. Today a changed priority for the same file version is refused on every watcher cycle and logged as enqueue_failed.",
+      "severity": "LOW",
+      "source": {
+        "line": 45,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
+        "quote": "**AA-3 | LOW |"
+      },
+      "status": "OPEN_EC",
+      "title": "The ingest run id leaves out priority, requested_by, reason and correlation_id that the payload carries",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "FIXAA-AA4",
+      "refs": [],
+      "settle": "Later repair after this candidate (code is settled for it): put the generation into the run id or refuse such a bus. Latent: the product passes no message bus there.",
+      "severity": "LOW",
+      "source": {
+        "line": 51,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
+        "quote": "**AA-4 | LOW, latent |"
+      },
+      "status": "OPEN_EC",
+      "title": "Connected-source repair on a Kafka bus would record a new generation as enqueued without publishing",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "FIXAA-AA5",
+      "refs": [],
+      "settle": "Operator decision (question A14): accept for this candidate, or order the repair before it. Keys accumulate past the 5000 row task index; a run id of a crashed enqueue accepts only the same submission.",
+      "severity": "LOW",
+      "source": {
+        "line": 58,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
+        "quote": "**AA-5 | LOW |"
+      },
+      "status": "OPEN_EC",
+      "title": "Some Kafka submission records are never removed (no expiry; trimmed or half-written tasks)",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "FIXAA-AA6",
+      "refs": [],
+      "settle": "Later repair after this candidate (code is settled for it): check the argument first. The composition still fails today.",
+      "severity": "INFO",
+      "source": {
+        "line": 64,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
+        "quote": "**AA-6 | INFO |"
+      },
+      "status": "OPEN_EC",
+      "title": "The worker bootstrap refuses a missing sweep argument only after handing out the unrestricted handler",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "FIXAA-AA7",
+      "refs": [
+        {
+          "line": 17,
+          "path": "ECS-S5-42/FIXAA_RECORD.md",
+          "quote": "Left open: `intergrax.runtime.execution.agent_runtime_context"
+        }
+      ],
+      "settle": "Later repair after this candidate (code is settled for it): bind it or remove the import path; the file is in a frozen baseline.",
+      "severity": "INFO",
+      "source": {
+        "line": 68,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
+        "quote": "**AA-7 | INFO |"
+      },
+      "status": "OPEN_EC",
+      "title": "agent_runtime_context.compose_worker_artifact_services still gives an unrestricted sweep handler",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "FIXAA-AA8",
+      "refs": [],
+      "settle": "Later repair after this candidate (code is settled for it): give the continuation its own run id before a Kafka queue is wired there; today a document-store queue is.",
+      "severity": "INFO",
+      "source": {
+        "line": 71,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
+        "quote": "**AA-8 | INFO |"
+      },
+      "status": "OPEN_EC",
+      "title": "The vendor sync scheduler reuses a run id with another payload, which the Kafka queue refuses",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "FIXAA-LIMIT-CONSTRUCTOR",
+      "refs": [],
+      "settle": "Later repair after this candidate (code is settled for it): a behaviour check of an injected constructor, if such constructors are supported.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 20,
+        "path": "ECS-S5-42/FIXAA_RECORD.md",
+        "quote": "A constructor that names `tenant_coverage` and then ignores it is not detected."
+      },
+      "status": "OPEN_EC",
+      "title": "A worker constructor that names tenant_coverage and ignores it is not detected",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "FIXAB-AB1",
+      "refs": [],
+      "settle": "Operator decision (question A15): accept for this candidate, or order the repair before it. With an identity provider of several tenants, tenant B reads tenant A's totals and flags (no ids or content).",
+      "severity": "LOW",
+      "source": {
+        "line": 84,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
+        "quote": "**AB-1 | LOW |"
+      },
+      "status": "OPEN_EC",
+      "title": "The dashboard resolves the caller's tenant and does not compare it with the host tenant",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "FIXAB-AB2",
+      "refs": [],
+      "settle": "Later repair after this candidate (code is settled for it): refuse instead of warn, if the deployment rule asks for it; today one warning names the risk and the remedy.",
+      "severity": "INFO",
+      "source": {
+        "line": 90,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
+        "quote": "**AB-2 | INFO |"
+      },
+      "status": "OPEN_EC",
+      "title": "An unreadable public table does not stop the opening of the decision or checkpoint store",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "FIXAB-AB3",
+      "refs": [],
+      "settle": "Later repair after this candidate (code is settled for it): change the warning text or its condition.",
+      "severity": "INFO",
+      "source": {
+        "line": 93,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
+        "quote": "**AB-3 | INFO |"
+      },
+      "status": "OPEN_EC",
+      "title": "Acknowledging unread public rows does not silence the unreadable-table warning that asks for it",
+      "work": "waits"
+    },
+    {
+      "basis": "A fact, not a defect: by git grep at 2a3876fc03 open_postgresql_decision_checkpoint_store is defined in runtime/persistence/postgresql_opens.py and called by tests only. A host that builds the persistence class directly is the open question of row PGS-DECISION-DIRECT.",
+      "group": "curated",
+      "id": "FIXAB-AB4",
+      "kind": "no_action",
+      "refs": [],
+      "severity": "INFO",
+      "source": {
+        "line": 97,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
+        "quote": "**AB-4 | INFO |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "The decision store opener has no product caller"
+    },
+    {
+      "group": "curated",
+      "id": "FIXAB-AB5",
+      "refs": [],
+      "settle": "Later repair after this candidate (code is settled for it): refuse a duplicate sort path. Behaviour is unchanged from before; no server was used.",
+      "severity": "INFO",
+      "source": {
+        "line": 100,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
+        "quote": "**AB-5 | INFO |"
+      },
+      "status": "OPEN_EC",
+      "title": "A query that sorts the same path twice is not refused",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "INVOKER-INV1",
+      "refs": [],
+      "settle": "Operator decision (question A17): accept for this candidate, or order the repair before it. An operator sees the exception but no authorization event in the trace. Repair: emit the same event.",
+      "severity": "LOW",
+      "source": {
+        "line": 113,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
+        "quote": "**INV-1 | LOW |"
+      },
+      "status": "OPEN_EC",
+      "title": "Two side-effect refusals of the invoker leave no trace event",
+      "work": "waits"
+    },
+    {
+      "basis": "The review asks only for the wording 'on the invoker path', which rows MRP-DEFAULT-ALLOW and TLXV3-F1 now carry. OPD-16a orders the refusal at the gate and does not ask to change the enforcer default.",
+      "group": "curated",
+      "id": "INVOKER-INV2",
+      "kind": "no_action",
+      "refs": [
+        {
+          "line": 39,
+          "path": "OPERATOR_DECISIONS_2026-12-14.md",
+          "quote": "| OPD-16a |"
+        }
+      ],
+      "severity": "INFO",
+      "source": {
+        "line": 118,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
+        "quote": "**INV-2 | INFO |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "The declarative enforcer itself still allows when no rule matches"
+    },
+    {
+      "group": "curated",
+      "id": "INVOKER-INV3",
+      "refs": [],
+      "settle": "Later repair after this candidate (code is settled for it): a tool qualification check that the declaration is right; a wrongly declared tool is not refused here.",
+      "severity": "INFO",
+      "source": {
+        "line": 122,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
+        "quote": "**INV-3 | INFO |"
+      },
+      "status": "OPEN_EC",
+      "title": "The side-effect refusal depends on the tool's own side_effects declaration",
+      "work": "waits"
+    },
+    {
+      "basis": "Explicit host policy, not a default: declarative_enforcer._rule_applies_to_tool matches a rule with resource id '*' that a host has to write.",
+      "group": "curated",
+      "id": "INVOKER-INV4",
+      "kind": "no_action",
+      "refs": [],
+      "severity": "INFO",
+      "source": {
+        "line": 125,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
+        "quote": "**INV-4 | INFO |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "A wildcard ALLOW rule satisfies the applicable-rule check"
+    },
+    {
+      "basis": "The independent read found no unauthorized path: the redrive relies on the authorization of the preparation step just before it.",
+      "group": "curated",
+      "id": "INVOKER-INV5",
+      "kind": "no_action",
+      "refs": [],
+      "severity": "INFO",
+      "source": {
+        "line": 128,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
+        "quote": "**INV-5 | INFO |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "A redrive without a dependency boundary is authorized once"
+    },
+    {
+      "basis": "Corrected in FIXY_RECORD.md; ECS-S5-42-FAAV section 5 records it CLOSED.",
+      "group": "curated",
+      "id": "FIXY-Y1",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 214,
+          "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
+          "quote": "| Y-1 | CLOSED |"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 50,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXY_FIXZ.md",
+        "quote": "**Y-1 | LOW |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "The FIXY record stated the helper null order backwards"
+    },
+    {
+      "basis": "FIXY_RECORD.md now says repeat or miss and restart; ECS-S5-42-FAAV section 5 records it CLOSED.",
+      "group": "curated",
+      "id": "FIXY-Y2",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 215,
+          "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
+          "quote": "| Y-2 | CLOSED |"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 55,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXY_FIXZ.md",
+        "quote": "**Y-2 | LOW |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "The FIXY record did not say that an old cursor can miss rows"
+    },
+    {
+      "group": "curated",
+      "id": "FIXY-Y3",
+      "refs": [],
+      "settle": "Later repair after this candidate (code is settled for it): add the two cases; the code was read as correct.",
+      "severity": "INFO",
+      "source": {
+        "line": 65,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXY_FIXZ.md",
+        "quote": "**Y-3 | INFO |"
+      },
+      "status": "OPEN_EC",
+      "title": "No Cassandra test combines a prefix without successor or at the surrogate gap with an upper bound",
+      "work": "waits"
+    },
+    {
+      "basis": "The query docstring states the rule since 4b0c4ff979 (text only); ECS-S5-42-FAAV section 5 records it CLOSED.",
+      "group": "curated",
+      "id": "FIXY-Y4",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 216,
+          "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
+          "quote": "| Y-4 | CLOSED |"
+        }
+      ],
+      "severity": "INFO",
+      "source": {
+        "line": 69,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXY_FIXZ.md",
+        "quote": "**Y-4 | INFO |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "The tie rule was missing from the public query contract"
+    },
+    {
+      "commit": "4b0c4ff979eee59417b211e809edbff73846fe69",
+      "group": "curated",
+      "id": "FIXZ-Z1",
+      "refs": [
+        {
+          "line": 217,
+          "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
+          "quote": "| Z-1 | CLOSED |"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 60,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXY_FIXZ.md",
+        "quote": "**Z-1 | LOW |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/runtime/long_running/test_postgresql_checkpoint_schema.py",
+      "title": "The warning for unreadable public tables did not name the risk"
+    },
+    {
+      "group": "curated",
+      "id": "FIXZ-Z2",
+      "refs": [],
+      "settle": "Later repair after this candidate (code is settled for it): check row security or state it in the deployment guidance; not tested against a server.",
+      "severity": "INFO",
+      "source": {
+        "line": 73,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXY_FIXZ.md",
+        "quote": "**Z-2 | INFO |"
+      },
+      "status": "OPEN_EC",
+      "title": "Row level security can hide leftover public rows, so the store opens with no warning",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "FIXZ-Z3",
+      "refs": [],
+      "settle": "Later repair after this candidate (code is settled for it): fetch one row more than the limit. Log noise only.",
+      "severity": "INFO",
+      "source": {
+        "line": 76,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_FIXY_FIXZ.md",
+        "quote": "**Z-3 | INFO |"
+      },
+      "status": "OPEN_EC",
+      "title": "A scheduler due report of exactly 1000 rows says the check was incomplete",
+      "work": "waits"
+    },
+    {
+      "commit": "4b0c4ff979eee59417b211e809edbff73846fe69",
+      "group": "curated",
+      "id": "FIXY-MONGO-NULL",
+      "note": "Proven on a fake that models the server order; no live MongoDB.",
+      "refs": [
+        {
+          "line": 20,
+          "path": "ECS-S5-42/FIXAB_RECORD.md",
+          "quote": "## MongoDB sorted paging with a null or missing sort value"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 69,
+        "path": "ECS-S5-42/FIXY_RECORD.md",
+        "quote": "MongoDB sorted paging with a missing or null sort value"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/integrations/providers/document_store/test_sort_ties.py",
+      "title": "MongoDB sorted paging skipped rows after a null or missing sort value"
+    },
+    {
+      "group": "curated",
+      "id": "FIXAB-LIMIT-BSON-TYPES",
+      "refs": [],
+      "settle": "Later repair after this candidate (code is settled for it): type-aware keyset filter, or state one type per sort path in the contract.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 25,
+        "path": "ECS-S5-42/FIXAB_RECORD.md",
+        "quote": "Different non-null BSON types under one sort path are still not paged completely."
+      },
+      "status": "OPEN_EC",
+      "title": "MongoDB paging is incomplete when one sort path holds different non-null types",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "RP23-PENDING-RUNS",
+      "refs": [],
+      "settle": "Campaign: run COMPAT-X parts 2 and 3, the three files of part 1 that read the reconciliation module and the row-head freshness gate on the pin commit, and record the result. Status at this refresh: running, not claimed.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 67,
+        "path": "ECS-S2-01/REPIN_23.md",
+        "quote": "Pending on `fc63646a55` (the pin commit), not run"
+      },
+      "status": "OPEN_EC",
+      "title": "The RP23 pins are not yet confirmed by a run",
+      "work": "waits"
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "JOINT-Q1",
+      "missing": "Question A18: are local runs and one dispatch of enterprise-audit-nightly.yml within the consent of OPD-131 and OPD-132, and who runs the sets that need Operator mode?",
+      "owner": "Operator",
+      "refs": [],
+      "revision": "2a3876fc03685ae2da429fcc9aa019650d19474c",
+      "severity": "UNRATED",
+      "source": {
+        "line": 154,
+        "path": "ECS-S6-01/JOINT_RUN_PLAN.md",
+        "quote": "- Q1. OPD-131/132 allow ENT-AUDIT"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "No consented CI profile runs ENT-AUDIT, prod_q, broad LKW or DUP-X",
+      "unblock": "The Operator records the answer by OPD number."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "JOINT-Q2",
+      "missing": "Question A19: is the DUP-X matrix the directory tests/qualification/dup_x, and are the ENT-AUDIT semantic checks (no CI job) part of the one ENT-AUDIT run?",
+      "owner": "Operator",
+      "refs": [],
+      "revision": "2a3876fc03685ae2da429fcc9aa019650d19474c",
+      "severity": "UNRATED",
+      "source": {
+        "line": 155,
+        "path": "ECS-S6-01/JOINT_RUN_PLAN.md",
+        "quote": "- Q2. \"DUP-X semantic matrix\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "The meaning of the DUP-X semantic matrix and of the ENT-AUDIT semantic checks is not fixed",
+      "unblock": "The Operator records the answer by OPD number."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "JOINT-Q3",
+      "missing": "Question A20: do these three count at the EC candidate? The existing ruling OD-AF-107 is bound to another SHA.",
+      "owner": "Operator",
+      "refs": [],
+      "revision": "2a3876fc03685ae2da429fcc9aa019650d19474c",
+      "severity": "UNRATED",
+      "source": {
+        "line": 156,
+        "path": "ECS-S6-01/JOINT_RUN_PLAN.md",
+        "quote": "- Q3. Do KR-31"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Whether KR-31, the ext4 node and the F10 pair count against R19 element 2 at the EC candidate",
+      "unblock": "The Operator records the answer by OPD number."
     },
     {
       "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
@@ -11336,6 +11941,8 @@
       "ECS-S5-31/REQUALIFICATION_BINDINGS.md",
       "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
       "ECS-S5-42/DSQ_RECORD.md",
+      "ECS-S5-42/FIXAA_RECORD.md",
+      "ECS-S5-42/FIXAB_RECORD.md",
       "ECS-S5-42/FIXM_RECORD.md",
       "ECS-S5-42/FIXO_RECORD.md",
       "ECS-S5-42/FIXQ_RECORD.md",
@@ -11345,6 +11952,7 @@
       "ECS-S5-42/FIXU_RECORD.md",
       "ECS-S5-42/FIXW_RECORD.md",
       "ECS-S5-42/FIXX_RECORD.md",
+      "ECS-S5-42/FIXY_RECORD.md",
       "ECS-S5-42/FIXZ_RECORD.md",
       "ECS-S5-42/INDEPENDENT_CHECK_FIXD.md",
       "ECS-S5-42/INDEPENDENT_CHECK_FIXF.md",
@@ -11357,7 +11965,9 @@
       "ECS-S5-42/INDEPENDENT_CHECK_SCH2.md",
       "ECS-S5-42/INDEPENDENT_CHECK_TEN3.md",
       "ECS-S5-42/INDEPENDENT_DELTA_D01_TSG.md",
+      "ECS-S5-42/INDEPENDENT_DELTA_FIXAA_FIXAB.md",
       "ECS-S5-42/INDEPENDENT_DELTA_FIXW_FIXX.md",
+      "ECS-S5-42/INDEPENDENT_DELTA_FIXY_FIXZ.md",
       "ECS-S5-42/INDEPENDENT_DELTA_TSH.md",
       "ECS-S5-42/INDEPENDENT_VERDICT_ROWS.md",
       "ECS-S5-42/INDEPENDENT_VERDICT_ROWS_2.md",
@@ -11366,6 +11976,7 @@
       "ECS-S5-42/RABBITMQ_RECONNECT_RECORD.md",
       "ECS-S5-42/RMQ_SETTLEMENT_LIVE_RECORD.md",
       "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
+      "ECS-S6-01/JOINT_RUN_PLAN.md",
       "ECS-S7-04/INDEPENDENT_CHECK_AFCLOSE.md",
       "ECS-X-PRODV/corrections_r5/RECORD.md",
       "OPERATOR_DECISIONS_2026-12-14.md",
@@ -11504,6 +12115,7 @@
       "ECS-S2-01/REPIN_20.md",
       "ECS-S2-01/REPIN_21.md",
       "ECS-S2-01/REPIN_22.md",
+      "ECS-S2-01/REPIN_23.md",
       "ECS-S2-01/REPIN_2_INDEPENDENT_VERDICT.md",
       "ECS-S2-01/REPIN_3.md",
       "ECS-S2-01/REPIN_3_INDEPENDENT_VERDICT.md",
@@ -11538,6 +12150,7 @@
       "ECS-S2-01/PDC_X_EXCLUSION_ID_DELTA.md",
       "ECS-S2-01/REPIN_18.md",
       "ECS-S2-01/REPIN_22.md",
+      "ECS-S2-01/REPIN_23.md",
       "ECS-S2-01/REPIN_5.md",
       "ECS-S2-01/REPIN_6.md",
       "ECS-S2-01/REPIN_7.md",
@@ -11976,7 +12589,7 @@
     "acceptance": {
       "claim": "Producer view only. No clause is claimed as met by this record.",
       "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
-      "clause_1_reason": "55 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_1_reason": "68 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
       "clause_2_reason": "OPEN_EC rows with severity BLOCKER: A2-002",
       "clause_2_zero_ec_owned_unresolved_blocker": "NOT MET",
       "clause_3_independent_verification_recorded": "OPEN",
@@ -11985,28 +12598,22 @@
     "by_severity": {
       "BLOCKER": 2,
       "HIGH": 17,
-      "INFO": 55,
-      "LOW": 134,
-      "MEDIUM": 53,
+      "INFO": 70,
+      "LOW": 143,
+      "MEDIUM": 54,
       "MEDIUM-LOW": 1,
-      "UNRATED": 290
+      "UNRATED": 297
     },
     "by_status": {
-      "DISPOSITIONED": 190,
-      "EXACT_BLOCKED": 96,
-      "FIXED": 211,
-      "OPEN_EC": 55
+      "DISPOSITIONED": 197,
+      "EXACT_BLOCKED": 98,
+      "FIXED": 221,
+      "OPEN_EC": 68
     },
     "ec_owned_unresolved_blocker": [
       "A2-002"
     ],
     "open_ec_now": [
-      "AUDC-OBS-CONTEXT-HOOK",
-      "AUDC-OBS-PROOF-TYPEERROR",
-      "DSQ-CASSANDRA-PREFIX",
-      "DSQ-SORT-TIES",
-      "FIXQ-COVERAGE-BINDING",
-      "FIXX-FLAKY-WALLCLOCK",
       "PGC-CALLER-STATEMENTS"
     ],
     "open_ec_waits": [
@@ -12020,6 +12627,7 @@
       "A5-007-B5",
       "A5-007-F1",
       "A5-007-F2",
+      "AUDC-OBS-CONTEXT-HOOK",
       "B:CF-S5-36-BLOCKERS",
       "B:EQOA-A2-023",
       "B:EQOA-A2-027",
@@ -12032,13 +12640,30 @@
       "CUR-B5",
       "DSX-F3",
       "DSX-F8",
-      "FIXD-H5",
+      "FIXAA-AA1",
+      "FIXAA-AA2",
+      "FIXAA-AA3",
+      "FIXAA-AA4",
+      "FIXAA-AA5",
+      "FIXAA-AA6",
+      "FIXAA-AA7",
+      "FIXAA-AA8",
+      "FIXAA-LIMIT-CONSTRUCTOR",
+      "FIXAB-AB1",
+      "FIXAB-AB2",
+      "FIXAB-AB3",
+      "FIXAB-AB5",
+      "FIXAB-LIMIT-BSON-TYPES",
       "FIXE-CONTAINER-ENTRY",
       "FIXM-F14",
       "FIXM-F16",
       "FIXM-F9",
-      "FIXO-V6",
       "FIXW-LIMIT-NOT-RUN",
+      "FIXY-Y3",
+      "FIXZ-Z2",
+      "FIXZ-Z3",
+      "INVOKER-INV1",
+      "INVOKER-INV3",
       "PGS-DECISION-DIRECT",
       "PUB-DRAFTS-REGENERATE",
       "PUBDEC-1-PHASE",
@@ -12050,6 +12675,7 @@
       "R-REG6-A2029-CITING",
       "R-REG6-FRZ-EVOL",
       "REC-E2-G3",
+      "RP23-PENDING-RUNS",
       "S34V4-10",
       "S34V4-2",
       "S34V4-PHYSICAL",
@@ -12063,8 +12689,8 @@
       "DISPOSITIONED": {
         "BLOCKER": 1,
         "HIGH": 10,
-        "INFO": 30,
-        "LOW": 36,
+        "INFO": 35,
+        "LOW": 38,
         "MEDIUM": 18,
         "MEDIUM-LOW": 1,
         "UNRATED": 94
@@ -12074,25 +12700,25 @@
         "INFO": 3,
         "LOW": 9,
         "MEDIUM": 7,
-        "UNRATED": 76
+        "UNRATED": 78
       },
       "FIXED": {
         "HIGH": 4,
-        "INFO": 18,
-        "LOW": 84,
+        "INFO": 19,
+        "LOW": 86,
         "MEDIUM": 24,
-        "UNRATED": 81
+        "UNRATED": 88
       },
       "OPEN_EC": {
         "BLOCKER": 1,
         "HIGH": 2,
-        "INFO": 4,
-        "LOW": 5,
-        "MEDIUM": 4,
-        "UNRATED": 39
+        "INFO": 13,
+        "LOW": 10,
+        "MEDIUM": 5,
+        "UNRATED": 37
       }
     },
-    "total": 552
+    "total": 584
   },
   "version": 1
 }

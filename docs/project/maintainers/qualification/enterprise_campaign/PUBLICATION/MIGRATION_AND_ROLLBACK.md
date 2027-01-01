@@ -4,7 +4,7 @@ DRAFT for publication. Installer-facing. Nothing here records a test run, a PASS
 
 Sources: `INDEPENDENT_AUDIT_A.md` section 6 (ids `A-6.x`), `INDEPENDENT_AUDIT_B.md` M1-M7 (ids `B-Mx`), `INDEPENDENT_AUDIT_C.md` section 7 (ids `C-Mx`). Statements were checked by reading the code at `d008cb682d` against `G2` `4d605cc0ce`; no step below was executed.
 
-Behaviour delivered by `ECS-S5-42-FIXW` and `ECS-S5-42-FIXX` is not in `d008cb682d`; its sentences were checked against the merged code at `738919d2be`. The texts must be checked again at the final candidate.
+Behaviour delivered by `ECS-S5-42-FIXW` and `ECS-S5-42-FIXX` is not in `d008cb682d`; its sentences were checked against the merged code at `738919d2be`. Behaviour delivered by `ECS-S5-42-FIXY`, `FIXZ`, `FIXAA` and `FIXAB` was added from their records and read in the code at `2a3876fc03`. The texts must be checked again at the final candidate.
 
 "Old" means the `G2` behaviour. "New" means the Enterprise Campaign candidate.
 
@@ -33,7 +33,7 @@ A rollback of a whole group means: restore the group's files to their `G2` versi
 
 - **Old:** a broker failure ended the worker, and redelivery of a failed message had no limit.
 - **New:** delivery is at least once. The worker polls again after connection errors. After 20 redeliveries the task is recorded `FAILED` with an uncertain outcome. The redelivery count is kept for 30 days.
-- **New:** DNS resolution failures are retried like other connection errors.
+- **New:** DNS resolution failures are retried like other connection errors. A refused login or access ends the worker, also when it is raised while a name resolution failure is handled.
 - **Action before the upgrade:** give tasks with external effects an idempotency key, keep handlers shorter than the broker heartbeat, and replace any alarm that relied on the worker process exiting. Review `FAILED` tasks after a store outage of several minutes. The redelivery count belongs to the message body, so identical messages share it.
 - **Rollback:** stop the workers, then revert. The count keys can stay; they expire.
 
@@ -64,14 +64,17 @@ Correction to the audit A text: `G2` already kept delayed tasks in their own ind
 - **Old:** the sweep ran for any tenant named in a task.
 - **New:** a production-mode worker registry with an artifact store refuses to start without `artifact_sweep_tenant_ids`, and the sweep runs only for those tenants. Without production mode the setting is optional.
 - **New:** a padded tenant id in the setting is refused.
-- **Action before the upgrade:** list every tenant whose artifacts must expire, without surrounding spaces.
-- **Rollback:** remove the setting; the sweep is unrestricted again.
+- **New:** worker composition must name the sweep tenants explicitly. `worker_bootstrap.compose_worker_artifact_services` takes `sweep_tenant_ids` with no default, and `build_nexus_task_execution_registry` and `create_nexus_celery_worker_app` with an `artifact_store` refuse a missing argument also in lab mode. `None` is an explicit choice of every tenant.
+- **New:** `agent_runtime_context.compose_worker_artifact_services` is unchanged and still gives an unrestricted sweep handler to a host that imports it.
+- **Action before the upgrade:** affected are hosts and own code that compose a worker. List every tenant whose artifacts must expire, without surrounding spaces, and pass it, or pass `None` on purpose.
+- **Rollback:** remove the setting and the new argument; the sweep is unrestricted again.
 
 ### A-6.7 PostgreSQL schema (`LONG_RUNNING`)
 
 - **Old:** when the configured schema did not exist, the tables were created in `public`.
 - **New:** the schema is created and used. Rows left in `public` are not read. This concerns task checkpoints, terminal records, scheduled resumes, the scheduler ledger and decision checkpoints.
-- **New:** opening the task checkpoint store refuses to start while rows remain in `public` in any of `task_checkpoints`, `task_execution_terminal`, `scheduled_resumes` or `scheduler_ledger`, unless this is explicitly acknowledged with `acknowledge_unread_public_rows=True` in the composition code; there is no environment setting. Decision checkpoints are not part of that check.
+- **New:** opening the task checkpoint store refuses to start while rows remain in `public` in any of `task_checkpoints`, `task_execution_terminal`, `scheduled_resumes` or `scheduler_ledger`, unless this is explicitly acknowledged with `acknowledge_unread_public_rows=True` in the composition code; there is no environment setting.
+- **New:** `open_postgresql_decision_checkpoint_store` refuses to open while `public.decision_checkpoints` has rows and another schema is configured, unless it gets `acknowledge_unread_public_rows=True`. Code that constructs `PostgreSQLDecisionCheckpointPersistence` directly is not checked. Affected are installations with such rows and every composition that opens this store.
 - **New:** an existing `public` table that the role cannot read does not stop the start; one warning names each such table. This was not run against a live PostgreSQL.
 - **Action before the upgrade:** stop all workers and look for these tables in `public`. Create the schema and move each table with `ALTER TABLE public.<table> SET SCHEMA <schema>`. If several tenants shared `public`, copy rows by tenant instead. Move the terminal records too, otherwise finished tasks can run again.
 - **Rollback:** reverting the code is not enough. If the tables were moved into the schema, `G2` finds them there and no step is needed. If they were not moved, stop all workers, merge the new rows into the `public` tables, rename or drop the tables in the schema, and only then start `G2`.
@@ -100,6 +103,22 @@ Correction to the audit A text: only the PostgreSQL document store keeps idle co
 - **New:** when that report is cut off at 1000 due rows and none of them is foreign, a warning says that the check was incomplete.
 - **Action before the upgrade:** run one bound host for each tenant found in the schedule store. Update third-party stores used by a bound host; an unbound host does not need the filter.
 - **Rollback:** revert the code. Rows left `PENDING` become visible again and overdue ones fire at once.
+
+### A-6.11 Kafka run ids (`MESSAGING`)
+
+- **Old:** every enqueue wrote `PENDING` again, also for a settled task, and a run id could be used for another task.
+- **New:** a run id names one submission (task name and payload). Another task name or payload under a used run id raises `ValueError("kafka_task_queue_run_id_reused")`.
+- **New:** a repeat of a settled task, also of a `FAILED` or cancelled one, returns its handle; nothing is written or published. Known limit: a repeat that runs at the same time as the worker finishes can set the status back to `PENDING`.
+- **Action before the upgrade:** affected are all callers of the Kafka task queue. To run a settled task again, use a new run id or purge it with `purge_completed`. Check callers that reuse a run id with a changed payload, such as a changed priority of a manual ingest. A manual ingest without `change_token` is not published again after it settled, also when the file content changed.
+- **Rollback:** `G2` ignores the submission records; a repeat then sets a settled task back to `PENDING` and publishes it again. Stop the producers that repeat run ids before reverting. Tasks settled before the upgrade have no record and any repeat returns them unchanged.
+
+### A-6.12 Order of tied rows and prefix queries (`PERSISTENCE_PROVIDERS`)
+
+- **Old:** tied rows of a sorted query had no defined order and a next page could skip the rest of a tie. MongoDB paging could skip rows after a null or missing sort value. A Cassandra prefix query left out keys whose next character is U+FFFF or above.
+- **New:** tied rows come in ascending `row_key` order, also under a descending sort. MongoDB pages rows with null or missing values. Cassandra returns the keys that were left out. The MongoDB server sort has one more key; index use and sort cost were not measured, and no live server was used.
+- **New:** MongoDB paging is still not complete when one sort path holds different non-null types.
+- **Action before the upgrade:** affected are callers that page sorted queries and callers of Cassandra prefix queries. Finish paged walks, or plan to restart them from the first page: a cursor issued before the upgrade inside a tie can repeat or miss rows. Check consumers of prefix results for the additional keys.
+- **Rollback:** restart walks started on the new code. The old skips and the old prefix bound return. No stored data changes.
 
 ## 3. Local Knowledge Workspace host
 
@@ -150,7 +169,7 @@ Correction to the audit A text: only the PostgreSQL document store keeps idle co
 ### B-M5 `BackgroundWorkerConstructor` (`LKW_HOST`)
 
 - **Old:** called without `tenant_coverage`.
-- **New:** `tenant_coverage` is always passed; a constructor without the parameter fails with `TypeError`.
+- **New:** `tenant_coverage` is always passed, and an injected constructor must name the parameter. One without it, also one that only takes `**kwargs`, is refused with `TypeError` before it is called.
 - **Action before the upgrade:** add the keyword parameter and pass it on to the Kafka worker. Do not accept and ignore it.
 - **Rollback:** a constructor whose parameter defaults to `None` works with both versions.
 - **Deprecation rule:** this is an immediate break of a constructor protocol. The governance policy asks for a deprecation entry or a stated reason. The reason proposed by audit B is that a compatible fallback would run a worker without a tenant limit. Accepting that reason is not decided here.
@@ -285,6 +304,14 @@ Correction to the audit C text: the three checkpoint errors are not `ValueError`
 - **Action before the upgrade:** pass settings through the environment and start Qdrant. Delete old environment files, because they may hold credentials.
 - **Rollback:** group rollback.
 
+### C-M15 Product dashboard reads (no reopen group assigned in the drafts)
+
+- **Old:** `/ops/dashboard/unified` and `/ops/dashboard/governance` answered a caller without a tenant.
+- **New:** both need a verified tenant. A service key without a tenant gets 403 and a call without identity gets 401, also on a host that wires no harness identity. `/ops/dashboard/health` stays open.
+- **New:** a verified tenant that is not the host tenant is not refused.
+- **Action before the upgrade:** affected are dashboards, monitors and scripts that read these two paths. Give them a credential with a tenant.
+- **Rollback:** the two paths answer callers without a tenant again.
+
 `PACKAGING` needs no migration text; images must be rebuilt to contain the new extras and system libraries.
 
 ## 5. Open points
@@ -292,3 +319,4 @@ Correction to the audit C text: the three checkpoint errors are not `ValueError`
 - The repairs of findings W-1 to W-5 and X-1 were tested with fakes only: no live PostgreSQL permission setup and no real broker.
 - Audit A lists limits that stay after the upgrade: one RabbitMQ redelivery count for identical messages, delayed rows in a mixed fleet, and a DynamoDB rollback that exposes expired items. They are stated in A-6.2, A-6.4 and A-6.9.
 - The watcher resubmission path of B-M2 has not been tested.
+- The behaviour of A-6.11, A-6.12, C-M15 and the decision store check of A-6.7 was tested with fakes and unit tests only: no live Kafka, Cassandra, MongoDB, DynamoDB or PostgreSQL.

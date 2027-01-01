@@ -953,3 +953,31 @@ Input revision `6580e658a9d35bc36ed73186837ac48d21b9bb2d`. Producer refresh; no 
 - `OPERATOR_QUESTIONS.md` has three lists: 11 questions before the qualification, 13 for publication or closure, and the items that are not questions.
 - The stale sentences named in the REG8 section were corrected in `PUBLICATION/MIGRATION_AND_ROLLBACK.md`.
 - `DSQ-SORT-TIES` and `DSQ-CASSANDRA-PREFIX` stay `OPEN_EC`: branch `ecs-s5-42-fixy` had no committed `FIXY_RECORD.md` at this refresh.
+
+## ECS-S5-42-REG10 (2027-01-01)
+
+Input revision `2a3876fc03685ae2da429fcc9aa019650d19474c`. Producer refresh; no acceptance and no Operator decision is made here. No product code and no test changed, and no product test was run by this item.
+
+Counts: total 552 to 584; FIXED 211 to 221; DISPOSITIONED 190 to 197; EXACT_BLOCKED 96 to 98; OPEN_EC 55 to 68.
+
+| Rows | Old state | New state | Basis |
+| --- | --- | --- | --- |
+| DSQ-SORT-TIES, DSQ-CASSANDRA-PREFIX | OPEN_EC | FIXED | FIXY, `cbf982f5b1` |
+| FIXQ-COVERAGE-BINDING, FIXO-V6 | OPEN_EC | FIXED | FIXAA, `0fd3deb7a8`; remainders are the FIXAA rows |
+| FIXD-H5, AUDC-OBS-PROOF-TYPEERROR, FIXX-FLAKY-WALLCLOCK | OPEN_EC | FIXED | FIXAB, `4b0c4ff979`; the wallclock repair is tests only and the failure was never reproduced |
+| FIXW-LIMIT-PUBLIC | EXACT_BLOCKED | FIXED | FIXAB, `4b0c4ff979` |
+| FIXZ-Z1, FIXY-MONGO-NULL | new | FIXED | FIXAB, `4b0c4ff979` |
+| FIXY-Y1, FIXY-Y2, FIXY-Y4 | new | DISPOSITIONED | `delivered_fix`; closed by ECS-S5-42-FAAV |
+| FIXAB-AB4, INVOKER-INV2, INVOKER-INV4, INVOKER-INV5 | new | DISPOSITIONED | `no_action`, basis in the row |
+| FIXAA-AA1 to FIXAA-AA8, FIXAA-LIMIT-CONSTRUCTOR, FIXAB-AB1, FIXAB-AB2, FIXAB-AB3, FIXAB-AB5, FIXAB-LIMIT-BSON-TYPES, INVOKER-INV1, INVOKER-INV3, FIXY-Y3, FIXZ-Z2, FIXZ-Z3, RP23-PENDING-RUNS | new | OPEN_EC | not repaired; settle names the Operator decision, the later repair or the campaign run |
+| JOINT-Q1, JOINT-Q2, JOINT-Q3 | new | EXACT_BLOCKED | open questions of `ECS-S6-01/JOINT_RUN_PLAN.md`, owner Operator |
+| MRP-DEFAULT-ALLOW, TLXV3-F1 | FIXED | FIXED | independent read FAAV cited; the refusal holds on the invoker path |
+| A5-007, A5-007-F1, A5-007-F2, A5-007-B1, A5-007-B2 | OPEN_EC | OPEN_EC | RP23 rows added up to `0a7392800f`; its last runs are pending |
+| AUDC-OBS-CONTEXT-HOOK | OPEN_EC | OPEN_EC | not changed by FIXAB; consequence stated, question A16 |
+| FIXE-CONTAINER-ENTRY, REC-E2-G3, TEN3-F5, TEN3-F6-F8 | OPEN_EC | OPEN_EC | read at `2a3876fc03`: present (F8 not re-run); owner is now the Operator |
+
+- FIXW-W1 to FIXW-W5 and FIXX-X1 were already `FIXED` and did not change.
+- `B:CF-S5-36-BLOCKERS` keeps its wording of the ledger state (rowed up to `0486a92e06`); the RP23 addition is on the A5-007 rows.
+- `OPERATOR_QUESTIONS.md`: A3 removed, A12 to A24 added; list A is not answered.
+- `PUBLICATION/MIGRATION_AND_ROLLBACK.md`: behaviour changes of FIXY, FIXZ, FIXAA and FIXAB added; the sentence that decision checkpoints are not checked was corrected. The held-path inventory was not regenerated.
+- Record statements that do not hold: FIXAA_RECORD says a repeat of a settled task writes nothing; the independent review (AA-1) shows a concurrent repeat can reset the status.
