@@ -9,9 +9,9 @@ member names, and two-byte text with its zero bytes removed.
 The formats an exported package may not hold are refused here too, so nothing is accepted that
 a later export has to refuse. The search is a bounded help, not a proof that no secret is there: it
 knows the credential formats listed in the code and a value written beside one of the credential names
-listed there (``=``, ``:``, an XML element). Another vendor's format, another name, a password in plain
-words ("the password is blue", "password: blue"), a table column of passwords and a value whose name
-stands elsewhere are not recognised; the author stays responsible for them.
+listed there (``=``, ``:``, an XML element), given to a command or in a ``.netrc`` line. Another vendor's
+format, another name, a password in plain words ("the password is blue", "password: blue"), a table column
+of passwords and a value whose name stands elsewhere are not recognised; the author stays responsible for them.
 """
 
 from __future__ import annotations
@@ -79,6 +79,8 @@ _CHAR = r"[^\s\"',;}<{(]"
 _MIXED = r"(?=[^\s\"',;}<]{0,256}[0-9$])(?=[^\s\"',;}<]{0,256}[A-Za-z])"
 _NAME = (
     r"(?P<name>password|passwd|passphrase|passcode|client[ _-]?secret"
+    # Polish, German, Spanish and French; a letter outside ASCII is one or two characters here.
+    r"|has(?:l|[^\x00-\x7f]{1,2})o|passwort|kennwort|contrase(?:n|[^\x00-\x7f]{1,2})a|mot de passe"
     r"|(?:api|access|secret|signing|private|encryption|master)[ _-]?key"
     # In running text these are ordinary words ("account key: K-10234"), so only the written name counts.
     r"|(?-i:(?:account|shared|subscription|session|ssh)_key|(?:Account|Shared|Subscription|Session|Ssh)Key"
@@ -112,6 +114,18 @@ _LOOSELY_NAMED_VALUE = re.compile(
     f"{_DESCRIPTION}{_ORDINARY}{_PLACEHOLDER}{_MIXED}{_CHAR}{{8,}}",
     re.IGNORECASE,
 )
+#: "--password hunter2x", "curl -u admin:hunter2x", "machine host login name password hunter2x"
+_COMMAND_VALUE = re.compile(
+    r"(?<![\w-])--(?:password|passwd|passphrase|token|secret|client-secret|api-key|access-key|secret-key|auth-token)"
+    r"[ \t]+" + _MARKS + _PLACEHOLDER + _MIXED + _CHAR + r"{6,}"
+    r"|\bcurl\b[^\r\n]{0,256}?[ \t](?:-u|--user)[ \t=]*" + _MARKS + r"[^\s:\"'$<{]{1,64}:"
+    + _PLACEHOLDER + _CHAR + r"{4,}"
+    r"|\blogin[ \t\r\n]{1,8}[^\s]{1,128}[ \t\r\n]{1,8}password[ \t]{1,8}" + _PLACEHOLDER + _MIXED + _CHAR + r"{6,}",
+    re.IGNORECASE,
+)  # fmt: skip
+#: No pattern above matches a text without one of these; looking for them first is many times faster.
+_HINTS = ("pass", "pwd", "key", "secret", "token", "auth", "bearer", "kennwort", "contrase", "haslo", "curl")
+_LOCAL_LETTER_HINT = re.compile(r"has[^\x00-\x7f]")
 _ESCAPE = re.compile(
     r"\\(?:u([0-9a-fA-F]{4})|U([0-9a-fA-F]{8})|x([0-9a-fA-F]{2})|([0-7]{3})|(\r?\n[ \t]*)|([nrtbf])|([^0-9A-Za-z\r\n]))"
 )
@@ -153,7 +167,12 @@ def _written_secret(text: str) -> bool:
     # Imported here: the reporting package reads its inputs through this module.
     from ..reporting.verify_bundle import credential_format, url_targets
 
-    if credential_format(text) or _NAMED_VALUE.search(text) or _LOOSELY_NAMED_VALUE.search(text):
+    if credential_format(text):
+        return True
+    folded = text.casefold()
+    if (any(hint in folded for hint in _HINTS) or _LOCAL_LETTER_HINT.search(folded)) and any(
+        pattern.search(text) for pattern in (_NAMED_VALUE, _LOOSELY_NAMED_VALUE, _COMMAND_VALUE)
+    ):
         return True
     for authority, rest in url_targets(text):
         if "@" in authority:
@@ -202,7 +221,7 @@ def content_holds_secret(data: bytes) -> bool:
         if _bytes_hold_secret(data):
             return True
     text = data.decode("utf-8", errors="replace").removeprefix("\ufeff")
-    return _text_holds_secret(text) or any(_text_holds_secret(value) for value in _json_strings(text))
+    return _text_holds_secret(text, scanned=data) or any(_text_holds_secret(value) for value in _json_strings(text))
 
 
 def _bytes_hold_secret(data: bytes) -> bool:
@@ -211,9 +230,10 @@ def _bytes_hold_secret(data: bytes) -> bool:
     return scan.found
 
 
-def _text_holds_secret(text: str) -> bool:
+def _text_holds_secret(text: str, *, scanned: bytes = b"") -> bool:
     for _ in range(_DECODE_ROUNDS + 1):
-        if _bytes_hold_secret(text.encode("utf-8", errors="replace")):
+        data = text.encode("utf-8", errors="replace")
+        if data != scanned and _bytes_hold_secret(data):
             return True
         decoded = unquote(html.unescape(_ESCAPE.sub(_unescaped, text)))
         if decoded == text:

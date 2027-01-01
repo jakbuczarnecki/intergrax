@@ -50,6 +50,30 @@ _SECRET_VARIABLE = (
     r"|API_KEY|ACCESS_KEY|PRIVATE_KEY|SIGNING_KEY)[A-Z0-9_]{0,64})"
 )
 _MIXED_VALUE = r"(?=[^\s\"']{0,256}[0-9])(?=[^\s\"']{0,256}[A-Za-z])[A-Za-z0-9/+=_.\-]{8,}"
+# Keys, tokens and webhook addresses that other vendors mark with a fixed beginning.
+_VENDOR_FORMATS = (
+    r"(?-i:(?<![A-Za-z0-9])(?:"
+    r"ASIA[0-9A-Z]{16}\b"
+    r"|xapp-[0-9]-[A-Za-z0-9-]{20,}"
+    r"|ya29\.[A-Za-z0-9_-]{20,}|GOCSPX-[A-Za-z0-9_-]{20,}"
+    r"|whsec_[A-Za-z0-9+/=]{24,}"
+    r"|SG\.[A-Za-z0-9_-]{16,32}\.[A-Za-z0-9_-]{32,}|xkeysib-[a-f0-9]{32,}|key-[a-f0-9]{32}\b"
+    r"|npm_[A-Za-z0-9]{36}|pypi-AgE[A-Za-z0-9_-]{32,}|rubygems_[a-f0-9]{48}|dckr_pat_[A-Za-z0-9_-]{20,}"
+    r"|gl(?:dt|rt|ptt|ft|cbt|soat|agent)-[A-Za-z0-9_-]{20,}"
+    r"|hf_[A-Za-z0-9]{30,}|do[opr]_v1_[a-f0-9]{64}|hv[sbr]\.[A-Za-z0-9_-]{24,}|[A-Za-z0-9]{14}\.atlasv1\.[A-Za-z0-9_-]{32,}"
+    r"|dapi[a-f0-9]{32}|shp(?:at|ca|pa|ss)_[a-fA-F0-9]{32}|sq0(?:atp|csp)-[A-Za-z0-9_-]{22,}"
+    r"|lin_api_[A-Za-z0-9]{32,}|ntn_[A-Za-z0-9]{40,}|figd_[A-Za-z0-9_-]{32,}|PMAK-[a-f0-9]{24}-[a-f0-9]{34}"
+    r"|pul-[a-f0-9]{40}|sbp_[a-f0-9]{40}|NRAK-[A-Z0-9]{27}|glsa_[A-Za-z0-9]{32}_[a-f0-9]{8}|AT[AC]TT3[A-Za-z0-9_=-]{20,}"
+    r"|AGE-SECRET-KEY-1[A-Z0-9]{58}|PuTTY-User-Key-File-[0-9]:"
+    r"|[0-9]{8,10}:AA[A-Za-z0-9_-]{33}(?![A-Za-z0-9_-])"
+    r"|[A-Za-z0-9_~.]{3}8Q~[A-Za-z0-9_~.-]{34}"
+    r"))"
+)
+_WEBHOOKS = (
+    r"(?<![a-z0-9])(?:hooks\.slack\.com/(?:services|workflows|triggers)/[a-z0-9/]{30,}"
+    r"|webhook\.office\.com/webhookb2/[a-z0-9@/-]{30,}"
+    r"|discord(?:app)?\.com/api/webhooks/[0-9]{17,20}/[a-z0-9_-]{60,})"
+)
 _SECRETS = tuple(
     re.compile(pattern, re.IGNORECASE)
     for pattern in (
@@ -65,6 +89,8 @@ _SECRETS = tuple(
         r"(?-i:(?=[A-Za-z0-9+/]{0,256}[a-z0-9+/][A-Z0-9=])[A-Za-z0-9+/]{8,})",
         r"\bxox[abprs]-[A-Za-z0-9-]{10,}",
         r"\bAKIA[0-9A-Z]{16}\b",
+        _VENDOR_FORMATS,
+        _WEBHOOKS,
         r"\bbearer\s+[A-Za-z0-9._\-]{20,}",
         # A JSON web token, found at its second part: the first part has no end a search could be bounded by.
         r"[A-Za-z0-9_-]{8}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}",

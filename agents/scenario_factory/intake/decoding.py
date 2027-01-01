@@ -281,8 +281,9 @@ def _filters(dictionary: bytes) -> list[bytes]:
     keys = len(_FILTER_KEY.findall(dictionary))
     if keys == 0:
         return []
-    match = _FILTER.search(dictionary)
-    if keys > 1 or match is None:
+    # Counted before the search, which takes quadratic time on many keys without an end.
+    match = _FILTER.search(dictionary) if keys == 1 else None
+    if match is None:
         raise Undecodable("the stream filter is given more than once or cannot be read")
     value = match.group(1)
     if not value.startswith(b"/") and _FILTER_LIST.fullmatch(value) is None:
