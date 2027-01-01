@@ -68,7 +68,12 @@ export const useUnsavedInput = () => useStore().dirty;
 export function useDraft<T>(key: string, initial: T, { unsaved = true }: { unsaved?: boolean } = {}) {
   const { values, put, drop } = useStore();
   const value = values.has(key) ? (values.get(key) as T) : initial;
-  const set = useCallback((next: T) => put(key, next, unsaved), [key, put, unsaved]);
+  const startsEmpty = initial === "";
+  const set = useCallback(
+    // A text that was erased again is nothing the person could lose.
+    (next: T) => (startsEmpty && next === "" ? drop(key) : put(key, next, unsaved)),
+    [key, put, drop, unsaved, startsEmpty],
+  );
   const clear = useCallback(() => drop(key), [key, drop]);
   return [value, set, clear, values.has(key)] as const;
 }

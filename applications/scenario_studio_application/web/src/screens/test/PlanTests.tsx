@@ -4,13 +4,13 @@ import { Link } from "react-router";
 import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
 import { stepPath } from "../../shell/steps";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Dialog } from "../../components/Dialog";
 import { listMissions } from "../shared/runIds";
-import { useDraft } from "../common-c/drafts";
+import { useDraft, useDraftChange } from "../common-c/drafts";
 import { readApprovedDesign, readCaller, type ApprovedDesign } from "../shared/authoring";
 import type { Schemas, Scope } from "../shared/api";
-import { useAction, useLoad } from "../shared/hooks";
+import { useAction, useLoad, type Action } from "../shared/hooks";
 import { ActionFeedback, Load, Tech } from "../shared/parts";
 
 type Kind = Schemas["TruthCase"]["kind"];
@@ -54,7 +54,8 @@ const MAIN_KINDS = [
 ] as const;
 const REFUSED_KINDS = MAIN_KINDS.filter(([kind]) => kind === "NEGATIVE" || kind === "SECURITY");
 
-const touched = (entry: CaseEntry) => Boolean(entry.kind || entry.description.trim() || entry.outcome.trim());
+const touched = (entry: CaseEntry) =>
+  Boolean(entry.kind || entry.description.trim() || entry.outcome.trim() || entry.fixture.trim());
 const filled = (entry: CaseEntry) => Boolean(entry.kind && entry.description.trim() && entry.outcome.trim());
 
 const truthCase = (caseId: string, entry: CaseEntry): Schemas["TruthCase"] =>
@@ -108,6 +109,9 @@ function CaseFields({
   );
 }
 
+const nothingToLose = () => false;
+const BEING_SENT = "The cases are being sent.";
+
 interface FormProps {
   scope: Scope;
   design: ApprovedDesign;
@@ -118,7 +122,15 @@ interface FormProps {
 
 function Form({ scope, design, planned, locked, onSent }: FormProps) {
   const [entries, setEntries] = useDraft<Record<string, Entry>>(`test plan ${scope.scenarioId}`, {});
-  const [kept, setStated] = useStatedCases(scope.scenarioId);
+  const [kept, keepStated] = useStatedCases(scope.scenarioId);
+  const settle = useDraftChange<Record<string, Entry>>(`test plan ${scope.scenarioId}`, nothingToLose);
+  const setStated = (truth: Truth) => {
+    keepStated(truth);
+    // The typed cases stay as a start for a later design, but they are stored now.
+    settle((typed) => typed);
+  };
+  // Known to the screen also when the person left it and came back while the cases were on their way.
+  const [sending, setSending, arrived] = useDraft(`sending cases ${scope.scenarioId}`, false, { unsaved: false });
   const [lastLock, setLastLock, forgetLastLock] = useDraft<{ missionId: string; content: string; truth: Truth } | null>(
     `new mission ${scope.scenarioId}`,
     null,
@@ -129,6 +141,27 @@ function Form({ scope, design, planned, locked, onSent }: FormProps) {
   const [confirmed, setConfirmed] = useState(false);
   const planAction = useAction();
   const lockAction = useAction();
+  const elsewhere = sending && !planAction.busy && !lockAction.busy;
+  const waited = useRef(false);
+  const reload = useRef(onSent);
+  useEffect(() => {
+    reload.current = onSent;
+  });
+  useEffect(() => {
+    if (waited.current && !sending) {
+      reload.current();
+    }
+    waited.current = elsewhere;
+  }, [elsewhere, sending]);
+  const send = (action: Action, work: Parameters<Action["run"]>[0]) =>
+    action.run(async () => {
+      setSending(true);
+      try {
+        return await work();
+      } finally {
+        arrived();
+      }
+    });
   const { blueprint, specification, approval, nextPlanVersion } = design;
   const criteria = specification.acceptance_criteria;
   const entry = (id: string) => entries[id] ?? BLANK;
@@ -151,7 +184,7 @@ function Form({ scope, design, planned, locked, onSent }: FormProps) {
     criteria.length === 0
       ? "The summary has no success check."
       : incomplete
-        ? "Fill the main case of every success check."
+        ? "Fill the main case of every success check, and every refused case you started."
         : !refusable
           ? "Add at least one case that must be refused."
           : undefined;
@@ -173,7 +206,7 @@ function Form({ scope, design, planned, locked, onSent }: FormProps) {
 
   function lock() {
     setAsking(false);
-    lockAction.run(async () => {
+    send(lockAction, async () => {
       const sent = truth();
       const content = JSON.stringify([mode, sent]);
       const same = lastLock?.content === content;
@@ -220,7 +253,7 @@ function Form({ scope, design, planned, locked, onSent }: FormProps) {
       ) : (
         criteria.map((item) => (
           // What is typed while the cases are being sent would not be in them.
-          <fieldset key={item.criterion_id} disabled={planAction.busy || lockAction.busy}>
+          <fieldset key={item.criterion_id} disabled={planAction.busy || lockAction.busy || sending}>
             <legend className="user-text">{item.statement}</legend>
             <CaseFields
               title="Main case"
@@ -247,15 +280,16 @@ function Form({ scope, design, planned, locked, onSent }: FormProps) {
           </fieldset>
         ))
       )}
+      {elsewhere ? <p role="status">These cases are being sent. They open again if the service refuses them.</p> : null}
       {planned ? null : (
         <>
           <h3>Make the test plan</h3>
           <p>It is recorded in your name; nothing runs yet.</p>
           <Button
             authority="L1"
-            disabledReason={notReady}
+            disabledReason={elsewhere ? BEING_SENT : notReady}
             onClick={() =>
-              planAction.run(async () => {
+              send(planAction, async () => {
                 const sent = truth();
                 await scope.client.call(
                   "plan_tests",
@@ -314,7 +348,13 @@ function Form({ scope, design, planned, locked, onSent }: FormProps) {
           <Button
             authority="L2"
             disabledReason={
-              notReady ? "State the cases above first." : mode ? undefined : "Choose how the work is led."
+              elsewhere
+                ? BEING_SENT
+                : notReady
+                  ? "State the cases above first."
+                  : mode
+                    ? undefined
+                    : "Choose how the work is led."
             }
             onClick={() => {
               setConfirmed(false);

@@ -208,7 +208,9 @@ export function Compose({
       },
     });
   const keep = () => {
-    const mine = { claims: form.claims, agents: form.agents, tools: form.tools };
+    // A need without a decision has no claim, so a choice taken back is not a change.
+    const claims = Object.fromEntries(Object.entries(form.claims).filter(([, own]) => own.how !== ""));
+    const mine = { claims, agents: form.agents, tools: form.tools };
     const { value, carried } = carryOver(form.from, mine, now.from, { tell: told, earlier: form.carried });
     setForm({ ...now, ...value, carried });
   };

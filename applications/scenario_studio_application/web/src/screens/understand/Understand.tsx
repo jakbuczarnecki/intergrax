@@ -122,6 +122,13 @@ function Editor({
   });
   const draftStored = useDraftStored<FieldDraft>(draftKey(specification, field));
   const latest = useRef({ draft, unsaved });
+  const open = useRef(false);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
   useEffect(() => {
     latest.current = { draft, unsaved };
   }, [draft, unsaved]);
@@ -146,8 +153,8 @@ function Editor({
     if (!blocked) {
       save(field, fromEntries(field, entries), `${field.label}: the correction was saved as a new version.`, () => {
         draftStored(draft);
-        // Input written while this was being saved stays on the screen.
-        if (!latest.current.unsaved || latest.current.draft === draft) {
+        // Input written while this was being saved stays on the screen, and so does an editor opened after this one.
+        if (open.current && (!latest.current.unsaved || latest.current.draft === draft)) {
           close();
         }
       });

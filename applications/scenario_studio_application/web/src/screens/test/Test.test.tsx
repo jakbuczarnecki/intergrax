@@ -1,4 +1,5 @@
 import { screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { Schemas } from "../shared/api";
 import {
@@ -367,6 +368,82 @@ describe("Making the test plan of an approved design", () => {
     const body = calls.find((call) => call.operation === "plan_tests")?.body;
     expect(body).toMatchObject({ approval_ref: "bind-1", planning: { created_by: caller, version: 1 } });
     expect(JSON.stringify(body)).toContain('"case_id":"refused","kind":"NEGATIVE"');
+  });
+
+  it("asks for the rest of a refused case that names only its input", async () => {
+    renderSignedIn(<Test scenarioId="REF-1" />, approvedDesign(false));
+    await screen.findByRole("heading", { name: "Make the test plan" });
+    type("Main case: kind of case", "NEGATIVE");
+    type("Main case: what happens", "A changed bank account");
+    type("Main case: what must come out", "Sent to a person");
+    expect(screen.queryByText(/every refused case you started/)).toBeNull();
+    type("Refused case: released input it uses (optional)", "fixture-1");
+    expect(screen.getAllByText(/every refused case you started/).length).toBeGreaterThan(0);
+  });
+
+  it("keeps the cases closed when the person leaves and returns while they are being sent", async () => {
+    let finish = () => {};
+    const planned = new Promise<void>((resolve) => (finish = resolve));
+    function Screen() {
+      const [away, setAway] = useState(false);
+      return (
+        <>
+          <button onClick={() => setAway(!away)}>Leave or return</button>
+          {away ? null : <Test scenarioId="REF-1" />}
+        </>
+      );
+    }
+    const calls = renderSignedIn(<Screen />, approvedDesign(false, { plan_tests: () => planned.then(() => ({})) }));
+    const leavingIsSafe = () => window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    await screen.findByRole("heading", { name: "Make the test plan" });
+    type("Main case: kind of case", "NEGATIVE");
+    type("Main case: what happens", "A changed bank account");
+    type("Main case: what must come out", "Sent to a person");
+    click("Make the test plan");
+    await waitFor(() => expect(calls.some((call) => call.operation === "plan_tests")).toBe(true));
+    click("Leave or return");
+    click("Leave or return");
+
+    const field = await screen.findByLabelText("Main case: what happens");
+    expect(field.closest("fieldset:disabled")).not.toBeNull();
+    expect(screen.getByText(/These cases are being sent/)).toBeTruthy();
+    expect(leavingIsSafe()).toBe(false);
+    const reads = calls.filter((call) => call.operation === "list_missions").length;
+    finish();
+    expect(await screen.findByText("You already sent the cases; the same ones are sent again.")).toBeTruthy();
+    await waitFor(() => expect(leavingIsSafe()).toBe(true));
+    await waitFor(() =>
+      expect(calls.filter((call) => call.operation === "list_missions").length).toBeGreaterThan(reads),
+    );
+  });
+
+  it("opens the cases again when the service refused them while the person was away", async () => {
+    let finish = () => {};
+    const planned = new Promise<void>((resolve) => (finish = resolve));
+    function Screen() {
+      const [away, setAway] = useState(false);
+      return (
+        <>
+          <button onClick={() => setAway(!away)}>Leave or return</button>
+          {away ? null : <Test scenarioId="REF-1" />}
+        </>
+      );
+    }
+    const refused = () => planned.then(() => refuse("sfx.port.unavailable", "Not reachable.", 503));
+    const calls = renderSignedIn(<Screen />, approvedDesign(false, { plan_tests: refused }));
+    await screen.findByRole("heading", { name: "Make the test plan" });
+    type("Main case: kind of case", "NEGATIVE");
+    type("Main case: what happens", "A changed bank account");
+    type("Main case: what must come out", "Sent to a person");
+    click("Make the test plan");
+    await waitFor(() => expect(calls.some((call) => call.operation === "plan_tests")).toBe(true));
+    click("Leave or return");
+    finish();
+    click("Leave or return");
+
+    const field = async () => (await screen.findByLabelText("Main case: what happens")) as HTMLInputElement;
+    await waitFor(async () => expect((await field()).closest("fieldset:disabled")).toBeNull());
+    expect((await field()).value).toBe("A changed bank account");
   });
 
   it("takes no further text while the cases are being sent", async () => {

@@ -512,6 +512,30 @@ describe("SCR-04 understand", () => {
     await waitFor(() => expect(screen.queryByRole("form", { name: "Edit Rules" })).toBeNull());
   });
 
+  it("leaves an editor open that was opened after the save was sent", async () => {
+    let finish = () => {};
+    const stored = new Promise<void>((resolve) => (finish = resolve));
+    serve(scenarioHost(undefined, { store_specification: () => stored.then(() => specification) }));
+    open("/scenarios/inv/understand");
+    fireEvent.click(await screen.findByRole("button", { name: "This is wrong (Rules 1)" }));
+    click("Save correction");
+    click("Discard changes");
+    fireEvent.click(await screen.findByRole("button", { name: "This is wrong (Rules 1)" }));
+    finish();
+
+    await screen.findByText("Rules: the correction was saved as a new version.");
+    expect(screen.getByRole("form", { name: "Edit Rules" })).toBeTruthy();
+  });
+
+  it("does not take an erased technical name for input that could be lost", async () => {
+    serve(scenarioHost(["problem-statement", "discovery"]));
+    open("/scenarios/inv/understand");
+    fireEvent.change(await screen.findByLabelText("Short technical name"), { target: { value: "invoice_check" } });
+    expect(leavingIsSafe()).toBe(false);
+    fireEvent.change(screen.getByLabelText("Short technical name"), { target: { value: "" } });
+    await waitFor(() => expect(leavingIsSafe()).toBe(true));
+  });
+
   it("sends a box left unchecked in a new rule as no", async () => {
     const calls = serve(
       scenarioHost(undefined, {
@@ -939,6 +963,30 @@ describe("SCR-05 design form", () => {
     expect(screen.getByText("Tools (the newer version says: tool:core:rules.check: Reads)")).toBeTruthy();
   });
 
+  it("does not take a choice that was taken back for a change", async () => {
+    const saved = { newer: false };
+    const base = hostWithNewer("blueprint", saved);
+    serve({
+      ...base,
+      read_version: (body) => {
+        const record = base["read_version"]?.(body) as Record<string, unknown> | undefined;
+        const other = { requirement_id: "BR-001", capability_id: "tool:core:rules.check", resolution: "EXTEND" };
+        return record && "resolutions" in record ? { ...record, resolutions: saved.newer ? [other] : [] } : record;
+      },
+    });
+    open("/scenarios/inv/design");
+    const how = () => screen.getByLabelText("How is it met: Unknown supplier is rejected") as HTMLSelectElement;
+    await screen.findByLabelText("How is it met: Unknown supplier is rejected");
+    fireEvent.change(how(), { target: { value: "NEW_REQUIRED" } });
+    fireEvent.change(how(), { target: { value: "" } });
+    saved.newer = true;
+    await comeBackTo("Design");
+    fireEvent.click(await screen.findByRole("button", { name: "Keep my input and use the newer version" }));
+
+    expect(how().value).toBe("EXTEND");
+    expect(screen.queryByText(/the newer version says/)).toBeNull();
+  });
+
   it("keeps what the person wrote on while the design was being published", async () => {
     let finish = () => {};
     const stored = new Promise<void>((resolve) => (finish = resolve));
@@ -1189,6 +1237,26 @@ describe("SCR-06 configure", () => {
     ).toBeTruthy();
     click("Save connections");
     await waitFor(() => expect(calls.some((call) => call.operation === "store_integration_plan")).toBe(true));
+  });
+
+  it("does not name the stored references of the former adapter with the new one", async () => {
+    const saved = { newer: false };
+    const base = hostWithNewer("integration-plan", saved);
+    const other = { integration_id: "INT-002", purpose: "Archive", direction: "OUTBOUND" };
+    serve({
+      ...base,
+      read_version: (body) => {
+        const record = base["read_version"]?.(body) as Record<string, unknown> | undefined;
+        return saved.newer && record && "integrations_required" in record ? { ...record, integrations_required: [other] } : record;
+      },
+    });
+    open("/scenarios/inv/configure");
+    fireEvent.change(await screen.findByLabelText("Adapter name"), { target: { value: "my-fixture" } });
+    saved.newer = true;
+    await comeBackTo("Configure");
+    fireEvent.click(await screen.findByRole("button", { name: "Keep my input and use the newer version" }));
+
+    expect(screen.getByText(/you had: .*adapter my-fixture\)$/)).toBeTruthy();
   });
 
   it("takes the newer settings where the person named the same adapter and nothing else", async () => {

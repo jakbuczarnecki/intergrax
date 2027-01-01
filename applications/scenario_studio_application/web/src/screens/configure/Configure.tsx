@@ -33,7 +33,8 @@ interface Row {
   secretName: string;
   secretRef: string;
   /** What is stored with the adapter and not shown in the form. No input: only so that a change of it is noticed. */
-  stored: string;
+  references: string;
+  settings: string;
 }
 
 interface Draft {
@@ -46,20 +47,28 @@ interface Draft {
   carried?: Carried[];
 }
 
-const EMPTY: Row = { kind: "", adapter: "", secretName: "", secretRef: "", stored: "" };
+const EMPTY: Row = { kind: "", adapter: "", secretName: "", secretRef: "", references: "", settings: "" };
 
 function rowOf(setup: IntegrationSetup | undefined): Row {
   if (!setup) {
     return EMPTY;
   }
-  const stored = [
-    ...setup.secret_refs.map((binding) => `secret reference ${binding.name}: ${binding.secret_ref}`),
-    ...Object.entries(setup.settings)
-      .sort(([left], [right]) => (left < right ? -1 : 1))
-      .map(([name, value]) => `setting ${name}: ${value}`),
-  ].join(", ");
-  return { ...EMPTY, kind: setup.kind, adapter: setup.adapter_ref, stored };
+  const references = setup.secret_refs.map((binding) => `secret reference ${binding.name}: ${binding.secret_ref}`).join(", ");
+  const settings = Object.entries(setup.settings)
+    .sort(([left], [right]) => (left < right ? -1 : 1))
+    .map(([name, value]) => `setting ${name}: ${value}`)
+    .join(", ");
+  return { ...EMPTY, kind: setup.kind, adapter: setup.adapter_ref, references, settings };
 }
+
+/** What is stored belongs to the adapter it was stored with; a typed reference replaces the stored ones. */
+function storedWith(own: Row, from: Row | undefined): Pick<Row, "references" | "settings"> {
+  const same = from !== undefined && own.kind === from.kind && own.adapter.trim() === from.adapter.trim();
+  const typed = own.secretName !== "" || own.secretRef !== "";
+  return { references: same && !typed ? from.references : "", settings: same ? from.settings : "" };
+}
+
+const storedText = (row: Pick<Row, "references" | "settings">) => [row.references, row.settings].filter(Boolean).join(", ");
 
 const isReference = (text: string) => text.startsWith("secretref:");
 
@@ -75,7 +84,7 @@ function told(row: Row): string {
     row.kind ? KINDS[row.kind] : "not connected",
     row.adapter.trim() ? `adapter ${row.adapter.trim()}` : "",
     secret,
-    row.stored ? `stored with it: ${row.stored}` : "",
+    storedText(row) ? `stored with it: ${storedText(row)}` : "",
   ]
     .filter(Boolean)
     .join("; ");
@@ -160,13 +169,13 @@ function Settings({
     const mine = Object.entries(rows).map(([id, own]) => {
       const at = newer[id];
       const same = at && own.kind === at.kind && own.adapter.trim() === at.adapter && !own.secretName && !own.secretRef;
-      return [id, same ? at : own] as const;
+      return [id, same ? at : { ...own, ...storedWith(own, draft.from.input.rows[id]) }] as const;
     });
     const { value, carried } = carryOver(draft.from, { rows: Object.fromEntries(mine) }, current, {
       tell: (_part, row) => told(row as Row),
       earlier: draft.carried,
     });
-    const kept = Object.entries(value.rows).map(([id, own]) => [id, { ...own, stored: newer[id]?.stored ?? "" }]);
+    const kept = Object.entries(value.rows).map(([id, own]) => [id, { ...own, ...storedWith(own, newer[id]) }]);
     setDraft({ base: now, from: current, rows: Object.fromEntries(kept), carried });
   };
   const incomplete = required.some((item) => !row(item.integration_id).kind || !row(item.integration_id).adapter.trim());
@@ -261,8 +270,7 @@ function Settings({
       )}
       {required.map((item) => {
         const value = row(item.integration_id);
-        const saved = current.input.rows[item.integration_id];
-        const kept = saved?.kind === value.kind && saved.adapter === value.adapter.trim() ? saved.stored : "";
+        const kept = storedText(storedWith({ ...value, secretName: "", secretRef: "" }, current.input.rows[item.integration_id]));
         return (
           <fieldset key={item.integration_id}>
             <legend>{item.purpose}</legend>
