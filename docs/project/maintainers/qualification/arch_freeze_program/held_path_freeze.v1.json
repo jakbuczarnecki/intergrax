@@ -504,7 +504,7 @@
         },
         {
           "path": "scripts/qualification/ahe_w7/__main__.py",
-          "result": "50220e33dd30c532be51d8387e0fca9f3eef9d31"
+          "result": "8da6df625f5c2514fc091f1fe8eb4176d06ea792"
         },
         {
           "path": "scripts/qualification/ahe_w7/authoring.py",
@@ -512,7 +512,7 @@
         },
         {
           "path": "scripts/qualification/ahe_w7/campaign.py",
-          "result": "aee1c65bf13566d6a18b3b7a1b7adaa54c5f78f4"
+          "result": "38ce1818180027aa7a821499830c22a4777d2802"
         },
         {
           "path": "scripts/qualification/ahe_w7/campaign_journal.py",
@@ -552,7 +552,7 @@
         },
         {
           "path": "scripts/qualification/ahe_w7/protocol.py",
-          "result": "f3eb2ba115e6650f03f80bf46aad3c0529c94126"
+          "result": "14c91f43c2d934bb373d71964ee6f5b1f4266c79"
         },
         {
           "path": "scripts/qualification/ahe_w8/__main__.py",
