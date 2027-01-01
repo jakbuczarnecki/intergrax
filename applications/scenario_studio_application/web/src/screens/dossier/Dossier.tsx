@@ -13,7 +13,7 @@ import { EvidenceLinks, OpenRecord } from "../shared/record";
 import { RunChooser, useRunIds, type RunIds } from "../shared/runIds";
 import { makeRunReport } from "../shared/runReport";
 import { Certify, RecordQualification } from "./Qualify";
-import { checkStatusWords, label, words } from "../shared/words";
+import { checkStatusWords, kindWords, label, words } from "../shared/words";
 import { Export } from "./ExportDossier";
 import { versionRef } from "../shared/authoring";
 import { type Admission, type Qualification } from "./records";
@@ -34,7 +34,7 @@ async function assemble(scope: Scope, ids: RunIds, complete: boolean): Promise<M
   const artifacts = await listArtifacts(scope);
   const head = await lifecycleHead(scope, artifacts);
   if (!head) {
-    return { blocked: "The scenario has no lifecycle record." };
+    return { blocked: "The scenario has no history record." };
   }
   const qualifications = await latestOfKind<Qualification>(scope, artifacts, "qualification");
   const [plan] = await latestOfKind<Schemas["IntegrationSetupPlan"]>(scope, artifacts, "integration-plan");
@@ -103,7 +103,11 @@ function DossierView({ scope, dossier }: { scope: Scope; dossier: Admission }) {
       <ul>
         {dossier.canonical_artifacts.map((item) => (
           <li key={`${item.artifact_id}:${item.version}`}>
-            <OpenRecord scenarioId={scope.scenarioId} target={item} name={`Open ${label(item.artifact_id.split(":")[2] ?? "record").toLowerCase()} version ${item.version}`} />{" "}
+            <OpenRecord
+              scenarioId={scope.scenarioId}
+              target={item}
+              name={`Open ${kindWords(item.artifact_id.split(":")[2] ?? "record")} version ${item.version}`}
+            />{" "}
             <RefLine reference={item} />
           </li>
         ))}
@@ -133,7 +137,7 @@ function DossierView({ scope, dossier }: { scope: Scope; dossier: Admission }) {
       <ul>
         {dossier.required_integrations_for_prod_q.map((item) => (
           <li key={item.integration_id}>
-            {item.integration_id} ({item.kind})
+            {item.integration_id} ({words(item.kind)})
           </li>
         ))}
       </ul>

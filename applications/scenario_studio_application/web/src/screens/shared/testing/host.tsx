@@ -234,7 +234,13 @@ export function scenarioHost(kinds: string[] = Object.keys(RECORDS), extra: Hand
     list_versions: (body) => {
       const record = RECORDS[kindOf(body)] as Specification;
       return {
-        versions: [{ artifact_ref: ref(kindOf(body), record.version, record.canonical_digest.at(-1) ?? "0") }],
+        versions: [
+          {
+            artifact_ref: ref(kindOf(body), record.version, record.canonical_digest.at(-1) ?? "0"),
+            created_at: record.created_at,
+            created_by: record.created_by,
+          },
+        ],
         next_after_version: null,
       };
     },

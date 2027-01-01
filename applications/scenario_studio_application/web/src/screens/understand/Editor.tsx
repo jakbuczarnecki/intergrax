@@ -6,7 +6,7 @@ import { Button } from "../../components/Button";
 import { useDraft, useDraftStored } from "../shared/drafts";
 import { Preview } from "../shared/Preview";
 import { type Door } from "../shared/reads";
-import { EDITED_PARTS_STAY, type InterviewState } from "../shared/statements";
+import { ANSWERS_FIRST, InterviewMoved, SAVED_IS_FINAL, type InterviewState } from "../shared/statements";
 import type { Specification } from "../shared/types";
 import { editsFor, fromEntries, newEntry, toEntries, type Entry, type FieldShape, type Member } from "./fields";
 import { draftKey, shown, type Save, type FieldDraft } from "./entries";
@@ -117,7 +117,7 @@ export function Editor({
   const blocked = changedElsewhere
     ? "The stored value changed."
     : newerAnswers
-      ? "Decide first about the newer interview answers."
+      ? ANSWERS_FIRST
       : undefined;
   const setEntries = (next: Entry[]) => setDraft({ ...draft, entries: next });
   const set = (index: number, key: string, value: unknown) =>
@@ -169,25 +169,14 @@ export function Editor({
           This part has a newer version than the one you started from. Discard your changes and edit the new version.
         </p>
       ) : null}
-      <p>
-        A saved version is final: it cannot be changed or taken back. You can always save a further correction as a new
-        version.
-      </p>
+      <p>{SAVED_IS_FINAL}</p>
       <Preview
         door={door}
         scenarioId={specification.scenario_id}
         slug={specification.scenario_slug}
         edits={editsFor(specification, field.name, fromEntries(field, entries))}
       />
-      {newerAnswers ? (
-        <>
-          <p role="alert">
-            The interview changed after you started editing. Preview before you decide: the preview holds the newer
-            answers. {EDITED_PARTS_STAY}
-          </p>
-          <Button onClick={() => setDraft({ ...draft, interview })}>Keep my input and take in the newer answers</Button>
-        </>
-      ) : null}
+      {newerAnswers ? <InterviewMoved onKeep={() => setDraft({ ...draft, interview })} /> : null}
       <Button type="submit" disabledReason={blocked}>
         Save correction
       </Button>

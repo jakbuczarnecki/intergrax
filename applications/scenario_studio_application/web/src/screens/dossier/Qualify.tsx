@@ -25,8 +25,7 @@ const STATUSES = [
 
 const VERDICTS = [
   ["", "Choose"],
-  ["PASS", "Pass"],
-  ["FAIL", "Fail"],
+  ...(["PASS", "FAIL"] as const).map((verdict) => [verdict, words(verdict)] as const),
 ] as const;
 
 interface Stated {
@@ -206,7 +205,7 @@ export function Certify({ scope, record, onCertified }: { scope: Scope; record: 
       </p>
       <Dialog open={asking} title="Certify this qualification" onClose={() => setAsking(false)}>
         <p>
-          Version {record.version} of the qualification, verdict {record.verdict === "PASS" ? "pass" : "fail"},{" "}
+          Version {record.version} of the qualification, verdict {words(record.verdict).toLowerCase()},{" "}
           {record.checks.length} checks stated, built by {record.implementer.principal_id}. Sandbox only; it does not
           certify production.
         </p>

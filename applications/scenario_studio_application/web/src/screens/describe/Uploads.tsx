@@ -11,6 +11,7 @@ import { ActionFeedback } from "../shared/parts";
 import { useAction } from "../shared/hooks";
 import { useScenario } from "../shared/scenario";
 import type { IntakeManifest } from "../shared/types";
+import { SOURCE_KIND } from "../shared/words";
 
 const SCAN: Record<string, { tone: Tone; label: string }> = {
   PENDING: { tone: "info", label: "Scan pending" },
@@ -28,7 +29,6 @@ async function base64(file: File): Promise<string> {
   return btoa(binary);
 }
 
-const KINDS = ["TEXT", "PDF", "CSV", "JSON", "API_SAMPLE", "SYNTHETIC_FIXTURE", "OTHER"];
 
 const USES = [
   ["DISCOVERY_ONLY", "Only to understand the problem"],
@@ -104,7 +104,7 @@ export function Uploads({ onStored }: { onStored: () => void }) {
       <SelectField
         label="Kind of document"
         value={kind}
-        options={KINDS.map((item) => [item, item] as const)}
+        options={Object.entries(SOURCE_KIND)}
         onChange={setKind}
       />
       <SelectField label="Allowed use" value={use} options={USES} onChange={setUse} />

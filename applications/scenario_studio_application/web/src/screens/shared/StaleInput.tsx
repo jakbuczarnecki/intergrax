@@ -17,6 +17,9 @@ interface StaleInputProps {
   carried?: Carried[] | undefined;
 }
 
+/** Why a button that would save over a newer version is not available. */
+export const STALE_REASON = "Your input belongs to an older version.";
+
 export function StaleInput({ stale, children, onKeep, discard, onDiscard, carried }: StaleInputProps) {
   return stale ? (
     <>

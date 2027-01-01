@@ -646,7 +646,7 @@ describe("SCR-04 understand", () => {
     saved.newer = true;
     await comeBackTo("Understand");
 
-    expect(await screen.findByText(/The interview changed after you started editing/)).toBeTruthy();
+    expect(await screen.findByText(/The interview changed after you started\./)).toBeTruthy();
     fireEvent.submit(screen.getByRole("form", { name: "Edit Rules" }));
     expect(calls.some((call) => call.operation === "store_specification")).toBe(false);
 
@@ -1001,7 +1001,8 @@ describe("SCR-05 design form", () => {
 
     expect(
       screen.getByText(
-        "Unknown supplier is rejected (the newer version says: Extend an existing part; Tool rules.check; source core)",
+        "Unknown supplier is rejected (the newer version says: To be extended with new code; " +
+          "Tool rules.check; source core)",
       ),
     ).toBeTruthy();
     expect(screen.getByText("Tools (the newer version says: tool:core:rules.check: Reads)")).toBeTruthy();

@@ -54,6 +54,12 @@ export default tseslint.config(
     "^(\\.\\./(?!\\.\\./|shared/)|\\.\\./\\.\\./(?!api/|auth/|components/))",
     "A screen knows no other screen and no shell; move what both need to screens/shared.",
   ),
+  layer(
+    ["src/screens"],
+    [],
+    "^(\\./(?!shared/)[^/]+/|\\.\\./(?!api/|auth/|components/))",
+    "A file of all screens knows no single screen and no shell.",
+  ),
   {
     files: ["scripts/**/*.mjs"],
     languageOptions: { globals: { process: "readonly", console: "readonly", URL: "readonly" } },

@@ -5,7 +5,7 @@ import { SelectField } from "../../components/SelectField";
 import { TextField } from "../../components/TextField";
 import { Button } from "../../components/Button";
 import { carryOver } from "../shared/CarriedOver";
-import { StaleInput } from "../shared/StaleInput";
+import { STALE_REASON, StaleInput } from "../shared/StaleInput";
 import { useDraft, useDraftStored } from "../shared/drafts";
 import { orReload, requireCurrent } from "../shared/reads";
 import type { Blueprint, Resolution, Specification } from "../shared/types";
@@ -182,7 +182,9 @@ export function Compose({
       <Button
         authority="L1"
         disabledReason={
-          stale ? "Your input belongs to an older version." : unnamed ? "Give the kind and name of every existing part." : unfinished ? "Complete or remove the empty rows." : undefined
+          stale ? STALE_REASON
+            : unnamed ? "Give the kind and name of every existing part."
+            : unfinished ? "Complete or remove the empty rows." : undefined
         }
         onClick={() =>
           action.run(() => orReload(onPublished, async () => {

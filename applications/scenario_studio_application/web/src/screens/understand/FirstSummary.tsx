@@ -6,7 +6,7 @@ import { ActionFeedback } from "../shared/parts";
 import { type Action } from "../shared/hooks";
 import { type Door } from "../shared/reads";
 import type { Discovery } from "../shared/types";
-import { Source } from "./entries";
+import { Source } from "../shared/statements";
 
 export function Compose({
   door,

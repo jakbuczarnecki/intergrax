@@ -190,7 +190,7 @@ function handlers(overrides: Handlers = {}): Handlers {
 
 const open = (overrides: Handlers = {}) => renderSignedIn(<Cockpit scenarioId="REF-1" />, handlers(overrides));
 const part = (name: string) => screen.findByRole("region", { name });
-const loaded = () => screen.findByRole("table", { name: "Acceptance criteria" }, { timeout: 5000 });
+const loaded = () => screen.findByRole("table", { name: "How success is measured" }, { timeout: 5000 });
 
 /** Fills the reason of one control, asks and confirms. */
 function order(name: string, confirm: string) {

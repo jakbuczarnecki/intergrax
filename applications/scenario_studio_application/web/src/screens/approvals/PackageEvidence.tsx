@@ -1,7 +1,7 @@
 import { handlingWords } from "../shared/rules";
 import { Origin, sourceOf } from "../shared/statements";
 import { ENTRY, partName } from "../shared/summaryParts";
-import { choiceWords } from "../shared/words";
+import { choiceWords, words } from "../shared/words";
 import { type Reviewed } from "./reads";
 
 export function Tests({ reviewed }: { reviewed: Reviewed }) {
@@ -24,7 +24,7 @@ export function Tests({ reviewed }: { reviewed: Reviewed }) {
           <ul>
             {plan.test_cases.map((item) => (
               <li key={item.test_id} className="user-text">
-                {item.kind}: {item.description} - expected: {item.expected_outcome}; a person:{" "}
+                {words(item.kind)}: {item.description} - expected: {item.expected_outcome}; a person:{" "}
                 {handlingWords(item.expected_handling)}
               </li>
             ))}
@@ -49,7 +49,7 @@ export function Tests({ reviewed }: { reviewed: Reviewed }) {
       ) : (
         <>
           <p>
-            Run <code>{verdict.run_id}</code>: {verdict.overall}
+            Run <code>{verdict.run_id}</code>: {words(verdict.overall)}
           </p>
           {failed.length === 0 ? (
             <p>No success check of this run failed or stayed open.</p>
@@ -57,7 +57,7 @@ export function Tests({ reviewed }: { reviewed: Reviewed }) {
             <ul>
               {failed.map((item) => (
                 <li key={item.criterion_id} className="user-text">
-                  {item.result}: {statement(item.criterion_id)}
+                  {words(item.result)}: {statement(item.criterion_id)}
                 </li>
               ))}
             </ul>
@@ -94,7 +94,7 @@ export function Connections({ reviewed }: { reviewed: Reviewed }) {
         <ul>
           {plan.integrations.map((item) => (
             <li key={item.integration_id}>
-              {item.adapter_ref} ({item.kind}). Network:{" "}
+              {item.adapter_ref} ({words(item.kind)}). Network:{" "}
               {item.network_egress.mode === "DENY_ALL" ? "no access" : item.network_egress.allowlist.join(", ")}. Secrets
               by reference only:{" "}
               {item.secret_refs.map((secret) => `${secret.name}: ${secret.secret_ref}`).join(", ") || "none"}. Settings:{" "}
@@ -135,7 +135,8 @@ export function Changes({ reviewed }: { reviewed: Reviewed }) {
           <ul>
             {diff.changes.map((change) => (
               <li key={`${change.section} ${change.key}`} className="user-text">
-                {change.change} {changedPart(change.section, change.key)}: {change.before ?? "nothing"} {"->"}{" "}
+                {words(change.change)} {changedPart(change.section, change.key)}:{" "}
+                {change.before ?? "nothing"} {"->"}{" "}
                 {change.after ?? "nothing"}
               </li>
             ))}

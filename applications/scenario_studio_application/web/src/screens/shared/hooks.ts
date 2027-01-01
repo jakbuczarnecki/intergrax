@@ -30,7 +30,7 @@ export interface Loaded<T> {
   data: T | undefined;
   error: SfxError | undefined;
   loading: boolean;
-  /** While the same key is read again: what was shown before. */
+  /** What was read before, while the same key is read again and while an expired token refuses the new read. */
   kept?: T | undefined;
   reload: () => void;
 }
@@ -44,13 +44,21 @@ export function useLoad<T>(key: string, load: () => Promise<T>): Loaded<T> {
   });
   const [turn, setTurn] = useState(0);
   const request = `${turn} ${key}`;
-  const [answer, setAnswer] = useState<{ request: string; key?: string; data?: T; error?: SfxError }>({ request: "" });
+  type Answer = { request: string; key?: string; data?: T | undefined; error?: SfxError };
+  const [answer, setAnswer] = useState<Answer>({ request: "" });
 
   useEffect(() => {
     let current = true;
     loader.current().then(
       (data) => current && setAnswer({ request, key, data }),
-      (error: unknown) => current && setAnswer({ request, error: asSfxError(error) }),
+      (thrown: unknown) => {
+        const error = asSfxError(thrown);
+        // An expired token takes nothing away: what was read stays, marked as not current, until the person signs in.
+        const keep = (old: typeof answer) => (error.status === 401 && old.key === key ? old.data : undefined);
+        if (current) {
+          setAnswer((old) => ({ request, key, error, data: keep(old) }));
+        }
+      },
     );
     return () => {
       current = false;
@@ -60,12 +68,13 @@ export function useLoad<T>(key: string, load: () => Promise<T>): Loaded<T> {
   const reload = useCallback(() => setTurn((value) => value + 1), []);
   const fresh = answer.request === request;
   useReadAfterRenewal(fresh ? answer.error : undefined, reload);
+  const refused = fresh && answer.error !== undefined;
   return {
-    data: fresh ? answer.data : undefined,
+    data: fresh && !refused ? answer.data : undefined,
     error: fresh ? answer.error : undefined,
     loading: !fresh,
     // Only of the same key: the data of another run or version is never shown as this one.
-    kept: !fresh && answer.key === key ? answer.data : undefined,
+    kept: (!fresh || refused) && answer.key === key ? answer.data : undefined,
     reload,
   };
 }

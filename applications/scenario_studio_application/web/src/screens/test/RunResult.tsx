@@ -9,6 +9,7 @@ import { when, words } from "../shared/words";
 import { useLoad } from "../shared/hooks";
 import { Load, Tech } from "../shared/parts";
 import { EvidenceLinks } from "../shared/record";
+import { SUCCESS_CHECK } from "../shared/summaryParts";
 
 /** The criteria in the words of the summary the run was made from; none when the run records no design version. */
 export async function criteriaOfRun(scope: Scope, runId: string): Promise<ReadonlyMap<string, string> | null> {
@@ -114,7 +115,11 @@ function CaseResults({ scenarioId, run, plan }: { scenarioId: string; run: Run; 
                 <>
                   <StatusChip tone={seen.status === "COMPLETED" ? "info" : "danger"} label={words(seen.status)} />
                   {seen.finding ? <p>{words(seen.finding)}</p> : null}
-                  {seen.failure ? <p className="muted">{seen.failure.code}</p> : null}
+                  {seen.failure ? (
+                    <p className="muted">
+                      <code>{seen.failure.code}</code>
+                    </p>
+                  ) : null}
                 </>
               );
             },
@@ -216,31 +221,35 @@ export function BusinessVerdict({ scope, runId, verdict }: { scope: Scope; runId
         </p>
       ) : (
         <Banner tone="danger">
-          Business result: {words(verdict.overall)}. This run is not a success. Check the criteria below before you use it.
+          Business result: {words(verdict.overall)}. This run is not a success.
+          Check the success checks below before you use it.
         </Banner>
       )}
-      <p>Criteria in this evaluation record: {[...counts].map(([result, n]) => `${words(result)} ${n}`).join(", ")}.</p>
-      <Load state={criteria} label="the words of the criteria">
+      <p>Success checks in this evaluation record:{" "}
+      {[...counts].map(([result, n]) => `${words(result)} ${n}`).join(", ")}.</p>
+      <Load state={criteria} label="the words of the success checks">
         {(found) =>
           found ? null : (
             <p>
-              The design version of this run is not recorded, so the criteria are shown by code only. The newest summary may
+              The design version of this run is not recorded, so the success checks are shown by code only.
+              The newest summary may
               word them differently.
             </p>
           )
         }
       </Load>
       <Table
-        caption="Criteria of the evaluation record"
+        caption="Success checks of the evaluation record"
         rows={rows}
         rowKey={(row) => row.criterion_id}
-        emptyText="The record lists no criterion."
+        emptyText="The record lists no success check."
         columns={[
           {
-            header: "Criterion",
+            header: SUCCESS_CHECK,
             cell: (row) => (
               <>
-                {criteria.data ? (criteria.data.get(row.criterion_id) ?? "Not named in the specification") : "Words not shown"}{" "}
+                {criteria.data ? (criteria.data.get(row.criterion_id) ?? "Not named in the summary")
+                  : "Words not shown"}{" "}
                 <code>({row.criterion_id})</code>
               </>
             ),

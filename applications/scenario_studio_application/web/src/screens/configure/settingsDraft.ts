@@ -1,15 +1,8 @@
 import { type Carried, type Names } from "../shared/CarriedOver";
 import type { IntegrationSetup } from "../shared/types";
+import { INTEGRATION_KIND } from "../shared/words";
 
 export type Kind = IntegrationSetup["kind"];
-
-export const KINDS: Record<Kind, string> = {
-  FIXTURE_ADAPTER: "Test fixture: invented data, not a real system",
-  STUB_HTTP: "Test stub: answers like a system, is not one",
-  LOCAL_VECTOR_STORE: "Local search store inside the sandbox",
-  VENDOR_SANDBOX: "A vendor's test system, not the real one",
-  LIVE_VENDOR: "A real system",
-};
 
 /** What Studio offers; the service decides what the sandbox accepts. */
 export const OFFERED: readonly Kind[] = ["FIXTURE_ADAPTER", "STUB_HTTP", "LOCAL_VECTOR_STORE"];
@@ -68,7 +61,7 @@ export function told(row: Row): string {
         ? `a secret reference ${row.secretRef}`
         : "a secret field without a valid reference";
   return [
-    row.kind ? KINDS[row.kind] : "not connected",
+    row.kind ? INTEGRATION_KIND[row.kind] : "not connected",
     row.adapter.trim() ? `adapter ${row.adapter.trim()}` : "",
     secret,
     storedText(row) ? `stored with it: ${storedText(row)}` : "",

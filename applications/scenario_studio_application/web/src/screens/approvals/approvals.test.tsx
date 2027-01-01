@@ -378,7 +378,7 @@ describe("approval inbox (SCR-08)", () => {
     open(detail);
     const changes = await screen.findByRole("region", { name: "Changes since the last approval" });
     for (const name of ["Participant clerk", "Output report", "Volume and speed", "tool tool:lookup"]) {
-      expect(changes.textContent).toContain(`CHANGED ${name}: old -> new`);
+      expect(changes.textContent).toContain(`Changed ${name}: old -> new`);
     }
   });
 
@@ -407,7 +407,7 @@ describe("approval inbox (SCR-08)", () => {
       expect(involved.textContent).toContain(text);
     }
     const who = screen.getByRole("region", { name: "Who may decide" }).textContent;
-    expect(who).toContain("wrote a version of this design or of its specification may not decide it");
+    expect(who).toContain("wrote a version of this design or of its summary may not decide it");
     expect(who).toContain("only answered interview questions may");
   });
 

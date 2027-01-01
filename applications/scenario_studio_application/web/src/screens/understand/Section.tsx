@@ -8,7 +8,8 @@ import { Origin, PartAnswer, sourceOf, type InterviewState, type Sources } from 
 import { ENTRY_ID, UNCONFIRMED } from "../shared/summaryParts";
 import type { Specification } from "../shared/types";
 import { toEntries, type Entry, type FieldShape } from "./fields";
-import { draftKey, Source, type Save, type FieldDraft } from "./entries";
+import { Source } from "../shared/statements";
+import { draftKey, type Save, type FieldDraft } from "./entries";
 import { Statement, Editor } from "./Editor";
 
 export type Statement_ = Sources["statements"][number];

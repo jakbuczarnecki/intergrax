@@ -55,8 +55,53 @@ export const CHECK_IDS = Object.keys(CHECK) as CheckId[];
 
 const ACTOR: Record<Principal["actor_kind"], string> = { HUMAN: "person", SYSTEM: "system", AGENT: "software agent" };
 
+/** How the work of a mission is led: the name of each mode, and the one text that explains it. */
+const MODE = {
+  MANUAL: "Manual",
+  ASSISTED: "Assisted",
+  BOUNDED_AUTONOMOUS: "Bounded autonomous",
+};
+
+export const MODE_MEANS: Readonly<Record<keyof typeof MODE, string>> = {
+  MANUAL: "A person starts every step.",
+  ASSISTED: "The system proposes steps and a person starts them.",
+  BOUNDED_AUTONOMOUS:
+    "Off in this release: the service does not accept this mode, and no automatic mission step is delivered.",
+};
+
+/** What a connected system is replaced by, or not. */
+export const INTEGRATION_KIND: Record<Schemas["IntegrationSetup"]["kind"], string> = {
+  FIXTURE_ADAPTER: "Test fixture: invented data, not a real system",
+  STUB_HTTP: "Test stub: answers like a system, is not one",
+  LOCAL_VECTOR_STORE: "Local search store inside the sandbox",
+  VENDOR_SANDBOX: "A vendor's test system, not the real one",
+  LIVE_VENDOR: "A real system",
+};
+
+/** The kinds of document an upload may be. */
+export const SOURCE_KIND: Readonly<Record<string, string>> = {
+  TEXT: "Plain text",
+  PDF: "PDF",
+  CSV: "CSV",
+  JSON: "JSON",
+  API_SAMPLE: "API sample",
+  SYNTHETIC_FIXTURE: "Synthetic test data",
+  OTHER: "Other",
+};
+
+const ANSWER_KIND: Record<string, string> = {
+  ANSWERED: "answered",
+  SKIPPED: "skipped",
+  INFERRED_CONFIRMED: "inferred statement confirmed",
+  INFERRED_UNCONFIRMED: "inferred statement not confirmed",
+};
+
+export const answerKindWords = (kind: string) => ANSWER_KIND[kind] ?? kind;
+
 const WORDS: Record<string, string> = {
   ...STATE,
+  ...MODE,
+  ...INTEGRATION_KIND,
   ...PROVENANCE,
   ...LEVEL,
   ...CHECK,
@@ -119,7 +164,7 @@ const WORDS: Record<string, string> = {
   CURRENT: "Covers the current version",
   SUPERSEDED: "Covers an older version only",
   UNVERIFIED: "Not confirmed by the decision record",
-  BLUEPRINT_APPROVAL: "Approval of the blueprint",
+  BLUEPRINT_APPROVAL: "Approval of the design",
   SANDBOX_CERTIFICATION: "Sandbox certification",
   DOSSIER_EXPORT: "Approval to export the dossier",
   SANDBOX_ONLY: "Sandbox only",
@@ -138,6 +183,11 @@ const WORDS: Record<string, string> = {
   dependencies: "Dependency check",
   egress_deny: "No outbound network access",
 };
+
+/** Every code of the contract that has words here: none of them belongs in the text a person reads. */
+export const contractCodes = (): string[] => [
+  ...new Set([...Object.keys(WORDS), ...Object.keys(ANSWER_KIND), ...Object.keys(SOURCE_KIND), ...Object.keys(CHOICE)]),
+];
 
 export function words(code: string): string {
   return WORDS[code] ?? code;
@@ -163,6 +213,14 @@ const KIND: Record<string, string> = {
   specification: "summary",
   "capability-resolution": "capability report",
   blueprint: "design",
+  "test-plan": "test plan",
+  "sandbox-run": "sandbox run",
+  "engineering-job": "build job",
+  "safety-report": "safety report",
+  "evaluation-report": "evaluation report",
+  "run-report": "run report",
+  "value-report": "value report",
+  "admission-dossier": "admission dossier",
   "integration-plan": "connection settings",
   "source-intake": "uploaded documents",
   "session-state": "saved session",

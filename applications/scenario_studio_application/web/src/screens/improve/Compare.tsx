@@ -8,7 +8,7 @@ import { useAction } from "../shared/hooks";
 import { ActionFeedback } from "../shared/parts";
 import { Fields } from "../shared/record";
 
-/** The stored text of one side; the server sends a statement of a specification as JSON. */
+/** The stored text of one side; the server sends a statement of a summary as JSON. */
 function Side({ text }: { text: string | null }) {
   if (text === null) {
     return <>not there</>;
@@ -33,7 +33,7 @@ export function Compare({
   versions,
 }: {
   scope: Scope;
-  /** "specification" or "blueprint". */
+  /** "summary" or "design". */
   name: string;
   artifactId: string | undefined;
   versions: number[];

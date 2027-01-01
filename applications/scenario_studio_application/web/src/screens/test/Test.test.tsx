@@ -217,7 +217,7 @@ describe("A run made from an older design", () => {
 
     expect(await screen.findByText(/Words of the run/)).toBeTruthy();
     expect(screen.queryByText(/Newest words/)).toBeNull();
-    expect(screen.getByText(/Not named in the specification/)).toBeTruthy();
+    expect(screen.getByText(/Not named in the summary/)).toBeTruthy();
   });
 
   it("gives no words when the design of the run is not recorded", async () => {

@@ -15,6 +15,7 @@ import { useLatest } from "../shared/hooks";
 import { levelWords } from "../shared/words";
 import { Compose } from "./Compose";
 import { buildModel, type Group } from "./model";
+import { effectWords } from "../shared/designWords";
 
 const LANES = [
   ["in", "Comes in"],
@@ -173,7 +174,7 @@ export function Design() {
                       <p>
                         Tools allowed:{" "}
                         {blueprint.tool_allowlist
-                          .map((tool) => `${tool.tool_id} (${tool.side_effect.toLowerCase()})`)
+                          .map((tool) => `${tool.tool_id} (${effectWords(tool.side_effect)})`)
                           .join(", ") || "none"}
                       </p>
                       <p>Requirement IDs: {model.flatMap((group) => group.nodes.map((node) => node.id)).join(", ")}</p>

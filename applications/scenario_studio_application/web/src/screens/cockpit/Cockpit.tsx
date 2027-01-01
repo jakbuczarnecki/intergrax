@@ -99,7 +99,7 @@ function Criteria({
 }) {
   const state = useLoad(readKey, () => readChecklist(scope, progress));
   return (
-    <Load state={state} label="the acceptance criteria">
+    <Load state={state} label="the success checks">
       {(found) => <AcceptanceChecklist
           data={found}
           champion={progress.mission.champion_candidate_id}
@@ -148,7 +148,7 @@ export function Cockpit({ scenarioId }: { scenarioId: string }) {
               ) : (
                 <NotAvailable
                   what="Mission state and controls"
-                  why="No lifecycle record names the work item, and every mission request must carry it."
+                  why="No history record names the work item, and every mission request must carry it."
                 />
               )}
             </>

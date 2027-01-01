@@ -22,6 +22,8 @@ import {
   type Entry,
 } from "./CaseFields";
 import { useStatedCases, saveCases } from "./statedCases";
+import { SUCCESS_CHECK } from "../shared/summaryParts";
+import { MODE_MEANS, words } from "../shared/words";
 
 type Mode = "MANUAL" | "ASSISTED" | "";
 
@@ -190,7 +192,7 @@ export function Form({ scope, design, planned, locked, onSent }: FormProps) {
             </Disclosure>
             <Tech>
               <p>
-                Criterion <code>{item.criterion_id}</code>
+                {SUCCESS_CHECK} <code>{item.criterion_id}</code>
               </p>
             </Tech>
           </fieldset>
@@ -257,8 +259,9 @@ export function Form({ scope, design, planned, locked, onSent }: FormProps) {
             value={mode}
             options={[
               ["", "Choose"],
-              ["MANUAL", "A person does each step"],
-              ["ASSISTED", "A person leads, an assistant helps"],
+              ...(["MANUAL", "ASSISTED"] as const).map(
+                (item) => [item, `${words(item)}: ${MODE_MEANS[item]}`] as const,
+              ),
             ]}
             onChange={(chosen) => setMode(chosen as Mode)}
           />

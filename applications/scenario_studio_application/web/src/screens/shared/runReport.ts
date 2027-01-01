@@ -23,7 +23,7 @@ export async function makeRunReport(scope: Scope, ids: RunIds): Promise<RunRepor
       ids.blueprintVersion ?? design.latest_version,
     ));
   if (!blueprint) {
-    return { blocked: "The scenario has no blueprint, so no run report can be made." };
+    return { blocked: "The scenario has no design, so no run report can be made." };
   }
   const answer = await scope.client.call(
     "run_report",

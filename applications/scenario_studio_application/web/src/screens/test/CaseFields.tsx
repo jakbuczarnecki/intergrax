@@ -1,6 +1,7 @@
 import { SelectField } from "../../components/SelectField";
 import { TextField } from "../../components/TextField";
 import type { Schemas } from "../shared/api";
+import { words } from "../shared/words";
 
 type Kind = Schemas["TruthCase"]["kind"];
 
@@ -22,12 +23,9 @@ const EMPTY: CaseEntry = { kind: "", description: "", outcome: "", fixture: "" }
 
 export const BLANK: Entry = { main: EMPTY, refused: EMPTY };
 
-export const MAIN_KINDS = [
-  ["POSITIVE", "A normal case that must succeed"],
-  ["NEGATIVE", "A case that must be refused or handled as wrong"],
-  ["SECURITY", "An attempt to misuse the system"],
-  ["EVAL", "A case judged by an evaluation"],
-] as const;
+export const MAIN_KINDS = (["POSITIVE", "NEGATIVE", "SECURITY", "EVAL"] as const).map(
+  (kind) => [kind, words(kind)] as const,
+);
 
 export const REFUSED_KINDS = MAIN_KINDS.filter(([kind]) => kind === "NEGATIVE" || kind === "SECURITY");
 

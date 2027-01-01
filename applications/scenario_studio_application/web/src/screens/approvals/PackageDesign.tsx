@@ -2,7 +2,7 @@ import { Banner } from "../../components/Banner";
 import { NOT_CONFIRMED_MEANS } from "../shared/statements";
 import { EFFECT, REUSE, statementsOf } from "../shared/designWords";
 import { ENTRY_ID, PART_NAMES, partName, UNCONFIRMED } from "../shared/summaryParts";
-import { provenanceWords } from "../shared/words";
+import { answerKindWords, provenanceWords } from "../shared/words";
 import { type Reviewed } from "./reads";
 
 /** What the approval lets the design use; the tools that can change data come first. */
@@ -121,7 +121,8 @@ export function Unconfirmed({ reviewed }: { reviewed: Reviewed }) {
             ))}
             {turns?.map((turn) => (
               <li key={turn.turn_index} className="user-text">
-                Question: {turn.question_text} - answer not confirmed ({turn.answer_kind}): {turn.answer_text_untrusted}
+                Question: {turn.question_text} - answer not confirmed ({answerKindWords(turn.answer_kind)}):{" "}
+                {turn.answer_text_untrusted}
               </li>
             ))}
           </ul>
