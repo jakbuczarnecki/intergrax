@@ -6086,7 +6086,7 @@
             },
             "propertyNames": {
               "not": {
-                "pattern": "^(?!((max|min|total)_)?((input|output|prompt|completion|context|new)_)?tokens$)(?!tokens?_(limit|count|budget)$)(?!([a-z0-9]+_)*token_(url|uri|endpoint)$).*(password|passwd|passphrase|passcode|pwd|secret|token|bearer|credential|(^|_)(auth|pass)[0-9]*$|conn(ection)?_?str(ing)?([^a-z]|$)|(api|access|signing|private|encryption|master|account|shared|subscription|session|ssh)_?key)"
+                "pattern": "^(?!((max|min|total)_)?((input|output|prompt|completion|context|new)_)?tokens$)(?!tokens?_(limit|count|budget)$)(?!([a-z0-9]+_)*token_(url|uri|endpoint)$).*(password|passwd|passphrase|passcode|pwd|secret(?!ar)|token(?!iz)|bearer|credential|(^|_)(auth|pass)([0-9]*|_(prod|production|dev|test|uat|qa|stage|staging|live|old|new|backup|primary|secondary))$|conn(ection)?_?str(ing)?([^a-z]|$)|(api|access|signing|private|encryption|master|account|shared|subscription|session|ssh)_?key(?!word|board))"
               },
               "pattern": "^[a-z][a-z0-9_]*$"
             },
@@ -8419,6 +8419,51 @@
           "message"
         ],
         "title": "PreviewIssue",
+        "type": "object"
+      },
+      "PreviewSpecificationCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "edits": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Edits"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "scenario_slug": {
+            "title": "Scenario Slug",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "scenario_id",
+          "scenario_slug"
+        ],
+        "title": "PreviewSpecificationCommand",
         "type": "object"
       },
       "PreviousRunFailures": {
@@ -13953,12 +13998,40 @@
             "title": "Configuration Refs",
             "type": "object"
           },
+          "expected_version": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expected Version"
+          },
           "scenario_id": {
             "maxLength": 256,
             "minLength": 1,
             "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
             "title": "Scenario Id",
             "type": "string"
+          },
+          "specification_version": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Specification Version"
           },
           "tools": {
             "default": [],
@@ -13989,6 +14062,20 @@
         "properties": {
           "blueprint_ref": {
             "$ref": "#/components/schemas/ArtifactVersionRef"
+          },
+          "expected_version": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expected Version"
           },
           "integrations": {
             "items": {
@@ -14084,6 +14171,20 @@
             ],
             "default": null,
             "title": "Edits"
+          },
+          "expected_version": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expected Version"
           },
           "scenario_id": {
             "maxLength": 256,
@@ -23980,7 +24081,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/StoreSpecificationCommand"
+                "$ref": "#/components/schemas/PreviewSpecificationCommand"
               }
             }
           },

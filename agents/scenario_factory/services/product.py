@@ -392,7 +392,7 @@ def _record_validation(
 
 
 def specification_draft_of(
-    ports: SfxPorts, command: c.StoreSpecificationCommand, context: SfxRequestContext
+    ports: SfxPorts, command: c.PreviewSpecificationCommand, context: SfxRequestContext
 ) -> tuple[SfxScope, BusinessProblemStatement, DiscoveryRecord, dict[str, Any]]:
     """What storing this input would compose from: the same records and the same arguments."""
     scope = scope_of(context, command.workspace_id)
@@ -413,6 +413,17 @@ def specification_draft_of(
     return scope, problem, discovery, arguments
 
 
+def _require_replaced(name: str, stored: SfxArtifactRecord | None, expected: int | None) -> None:
+    """A caller that names the version it worked from replaces that version and no newer one."""
+    current = 0 if stored is None else stored.version
+    if expected is not None and expected != current:
+        raise SfxError(
+            "sfx.persistence.conflict",
+            f"the {name} changed meanwhile: this change was made from version {expected}, the current one is {current}",
+            pointer="/expected_version",
+        )
+
+
 def _store_specification(
     ports: SfxPorts, command: c.StoreSpecificationCommand, context: SfxRequestContext
 ) -> SfxResult:
@@ -423,15 +434,17 @@ def _store_specification(
     if head is not None and head.to == "DRAFT" and next_question(scope, problem, discovery) is not None:
         raise SfxTransitionRejected("discovery is not complete")
     version: int = arguments["version"]
+    stored = records.current(scope, arguments["artifact_id"], BusinessScenarioSpecification)
     try:
         specification = compose_specification(scope, problem, discovery, **arguments)
     except SpecificationInvalidError as error:
+        _require_replaced("specification", stored, command.expected_version)
         _record_validation(ports, context, scope, problem, version, error, None)
         raise
-    stored = records.current(scope, specification.artifact_id, BusinessScenarioSpecification)
     if stored is not None and _same_content(stored, specification):
         specification = stored
     else:
+        _require_replaced("specification", stored, command.expected_version)
         records.append(scope, specification)
     verdict = records.current(scope, validation_artifact_id(command.scenario_id), SpecificationValidationRecord)
     if verdict is None or verdict.specification_digest != specification.canonical_digest:
@@ -456,6 +469,12 @@ def _store_blueprint(ports: SfxPorts, command: c.StoreBlueprintCommand, context:
     scope = scope_of(context, command.workspace_id)
     records = bound(ports.records, "records")
     specification = _current_specification(ports, scope, command.scenario_id)
+    if command.specification_version not in (None, specification.version):
+        raise SfxError(
+            "sfx.persistence.conflict",
+            f"the specification changed meanwhile: it is now at version {specification.version}",
+            pointer="/specification_version",
+        )
     progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context), context.door)
     head = progress.require(
         "SPECIFIED",
@@ -497,6 +516,7 @@ def _store_blueprint(ports: SfxPorts, command: c.StoreBlueprintCommand, context:
     if stored is not None and _same_content(stored, blueprint):
         blueprint = stored
     else:
+        _require_replaced("blueprint", stored, command.expected_version)
         if report is not resolved:
             records.append(scope, report)
         records.append(scope, blueprint)
@@ -574,6 +594,7 @@ def _store_integration_plan(
     )
     if stored is not None and (stored.blueprint_ref, stored.integrations) == (plan.blueprint_ref, plan.integrations):
         return record_result("sfx.store_integration_plan", stored)
+    _require_replaced("integration plan", stored, command.expected_version)
     records.append(scope, plan)
     return record_result("sfx.store_integration_plan", plan)
 

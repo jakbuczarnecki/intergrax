@@ -68,6 +68,8 @@ _IDENTITY = frozenset(
         "evidence_ref",
         "list_name",
         "version",
+        "expected_version",
+        "specification_version",
         "from_version",
         "to_version",
         "workspace_path",

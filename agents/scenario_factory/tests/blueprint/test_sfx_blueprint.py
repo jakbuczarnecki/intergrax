@@ -125,6 +125,9 @@ def test_secret_values_live_vendors_and_open_egress_are_refused(overrides: dict)
         "connection_string",
         "passcode",
         "token_url_secret",
+        "db_pass_prod",
+        "auth_old",
+        "secretary_token",
     ],
 )
 def test_a_setting_named_like_a_credential_is_refused(name: str) -> None:
@@ -138,6 +141,9 @@ def test_a_limit_of_model_tokens_is_an_ordinary_setting() -> None:
         "max_output_tokens": 300,
         "max_tokens": 1200,
         "oauth_token_url": "/token",
+        "secretary_email": "office",
+        "shared_keywords": "invoice",
+        "tokenizer_name": "basic",
         "token_limit": 900,
         "token_url": "/oauth/token",
     }

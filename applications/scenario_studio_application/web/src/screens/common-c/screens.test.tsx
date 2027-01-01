@@ -4,6 +4,7 @@ import {
   discovery,
   digest,
   open,
+  plan,
   ref,
   Refusal,
   scenarioHost,
@@ -20,6 +21,38 @@ afterEach(() => {
 });
 
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+
+/** A host on which, once `saved.newer` is set, somebody else has stored version 2 of one record. */
+function hostWithNewer(kind: string, saved: { newer: boolean }): Handlers {
+  const base = scenarioHost(undefined, { store_integration_plan: () => ({ ...plan, version: 3 }) });
+  const isNewer = (body: Record<string, unknown>) => saved.newer && String(body["artifact_id"]).endsWith(`:${kind}`);
+  const newer = { version: 2, canonical_digest: digest("7") };
+  return {
+    ...base,
+    list_artifacts: (body) => {
+      const answer = base["list_artifacts"]?.(body) as { artifacts: { kind: string }[] };
+      const artifacts = answer.artifacts.map((item) =>
+        saved.newer && item.kind === kind ? { ...item, latest_version: 2 } : item,
+      );
+      return { ...answer, artifacts };
+    },
+    list_versions: (body) =>
+      isNewer(body)
+        ? { versions: [{ artifact_ref: ref(kind, 2, "7") }], next_after_version: null }
+        : base["list_versions"]?.(body),
+    read_version: (body) => {
+      const record = base["read_version"]?.(body) as Record<string, unknown>;
+      return isNewer(body) ? { ...record, ...newer } : record;
+    },
+  };
+}
+
+/** Leaves the scenario and opens the same step again, without signing out. */
+async function comeBackTo(step: string) {
+  fireEvent.click(screen.getByRole("link", { name: "Scenarios" }));
+  fireEvent.click(await screen.findByRole("link", { name: /^Resume/ }));
+  fireEvent.click(await screen.findByRole("link", { name: `Open ${step}` }));
+}
 
 describe("SCR-01 scenario home", () => {
   it("lists the server's scenarios in business words", async () => {
@@ -563,7 +596,27 @@ describe("SCR-05 design form", () => {
       agents: [{ agent_id: "matcher", role: "matches", lifecycle_state: "experimental" }],
       tools: [],
       configuration_refs: {},
+      expected_version: 0,
+      specification_version: 1,
     });
+  });
+
+  it("keeps the input over a visit elsewhere, but not over a newer version", async () => {
+    const saved = { newer: false };
+    const calls = serve(hostWithNewer("specification", saved));
+    open("/scenarios/inv/design");
+    fireEvent.change(await screen.findByLabelText("How is it met: Amount differs"), { target: { value: "NEW_REQUIRED" } });
+    saved.newer = true;
+    await comeBackTo("Design");
+
+    expect(await screen.findByText(/The summary or the design changed after you started/)).toBeTruthy();
+    expect((screen.getByLabelText("How is it met: Amount differs") as HTMLSelectElement).value).toBe("NEW_REQUIRED");
+    fireEvent.click(screen.getByRole("button", { name: /^Publish the design version/ }));
+    expect(calls.some((call) => call.operation === "store_blueprint")).toBe(false);
+
+    click("Discard my input and start from the current version");
+    expect((screen.getByLabelText("How is it met: Amount differs") as HTMLSelectElement).value).toBe("");
+    expect(screen.queryByText(/The summary or the design changed after you started/)).toBeNull();
   });
 
   it("starts a later version from the previous design", async () => {
@@ -706,6 +759,26 @@ describe("SCR-06 configure", () => {
 
     expect(await screen.findByText(/The integration plan changed after this page was loaded/)).toBeTruthy();
     expect(calls.some((call) => call.operation === "store_integration_plan")).toBe(false);
+  });
+
+  it("does not put old input over settings saved elsewhere while the person was on another page", async () => {
+    const saved = { newer: false };
+    const calls = serve(hostWithNewer("integration-plan", saved));
+    open("/scenarios/inv/configure");
+    fireEvent.change(await screen.findByLabelText("Adapter name"), { target: { value: "my-fixture" } });
+    saved.newer = true;
+    await comeBackTo("Configure");
+
+    expect(await screen.findByText(/The design or the connection settings changed after you started/)).toBeTruthy();
+    expect((screen.getByLabelText("Adapter name") as HTMLInputElement).value).toBe("my-fixture");
+    click("Save connections");
+    expect(calls.some((call) => call.operation === "store_integration_plan")).toBe(false);
+
+    click("Discard my input and show the current settings");
+    expect((screen.getByLabelText("Adapter name") as HTMLInputElement).value).toBe("mail-fixture");
+    click("Save connections");
+    await waitFor(() => expect(calls.some((call) => call.operation === "store_integration_plan")).toBe(true));
+    expect(calls.find((call) => call.operation === "store_integration_plan")?.body["expected_version"]).toBe(2);
   });
 
   it("marks an unbound system as the open choice and saves for the current design", async () => {

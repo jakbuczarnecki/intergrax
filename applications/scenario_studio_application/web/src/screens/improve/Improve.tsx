@@ -67,6 +67,8 @@ async function readImprove(scope: Scope) {
 }
 
 interface Draft {
+  /** The version the person started to edit. */
+  version: number;
   /** Digest of the version the person started to edit. */
   base: string;
   rules: Record<string, string>;
@@ -77,6 +79,7 @@ interface Draft {
 
 function draftOf(spec: Spec): Draft {
   return {
+    version: spec.version,
     base: spec.canonical_digest,
     rules: Object.fromEntries(spec.business_rules.map((rule) => [rule.rule_id, rule.statement])),
     decisions: Object.fromEntries(spec.decision_points.map((item) => [item.decision_id, item.requires_human_approval])),
@@ -155,6 +158,7 @@ function Editor({
           workspace_id: scope.workspace,
           scenario_id: scope.scenarioId,
           scenario_slug: spec.scenario_slug,
+          expected_version: draft.version,
           edits: edits as Record<string, Schemas["JsonValue"]>,
         },
         { workspace: scope.workspace },

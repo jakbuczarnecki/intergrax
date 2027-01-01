@@ -19,7 +19,7 @@ from intergrax.runtime.sandbox.contracts import IsolationTierEvidence, SandboxSe
 from ..blueprint.profile import SandboxL2Profile
 from .results import Finding, GateError
 from .snapshot import TreeSnapshot
-from .syntax import dotted, import_bindings, imports, qualified
+from .syntax import attribute_path, dotted, import_bindings, imports, qualified
 
 _PREFIX = "sfx.safety.egress."
 ENFORCEMENT_NOTE = (
@@ -35,6 +35,7 @@ _NETWORK_MODULES = frozenset(
 _AMBIGUOUS_MODULES = frozenset({"http", "requests", "ssl", "websocket", "websockets"})
 _NETWORK_NAMES = (
     "urllib.request",
+    "urllib.robotparser",
     "logging.handlers",
     "logging.config",
     "intergrax.integrations.providers",
@@ -45,8 +46,14 @@ _NETWORK_SYMBOLS = frozenset(
      "create_connection", "create_server", "create_datagram_endpoint", "start_server",
      "HTTPHandler", "SocketHandler", "DatagramHandler", "SMTPHandler", "SysLogHandler"}
 )  # fmt: skip
+#: Packages whose members reach the network: under another name these are no longer seen.
+_NETWORK_PACKAGES = frozenset({"urllib", "logging"})
 _ALLOWED_PRESETS = frozenset({"lab_stack"})
-_REMOTE_URL = re.compile(r"(?i)\b(?:https?|wss?|ftps?)://(?!(?:127\.0\.0\.1|localhost)(?![\w.-]))")
+#: Local only when the whole authority is: "http://localhost@example.test" and "http://localhost:x@..." are not.
+_REMOTE_URL = re.compile(
+    r"(?i)\b(?:https?|wss?|ftps?)://(?!(?:127\.0\.0\.1|localhost)(?::[0-9]{0,5})?(?:[/?#\s\"'`,;)\]}>{$]|\Z))"
+)
+_NETWORK_READS = ((_NETWORK_MODULES - _AMBIGUOUS_MODULES) | _NETWORK_SYMBOLS) | {"urllib"}
 _EGRESS_SETTING = re.compile(r"(?i)egress|allow_?list|_proxy\b")
 _CONFIG_SUFFIXES = (".toml", ".json", ".yaml", ".yml", ".txt", ".env.example", "Dockerfile")
 
@@ -78,6 +85,7 @@ def _profile_findings(profile: SandboxL2Profile) -> list[Finding]:
 def _module_findings(path: str, tree: ast.Module) -> list[Finding]:
     findings: list[Finding] = []
     bindings = import_bindings(tree)
+    members = {id(node.value) for node in ast.walk(tree) if isinstance(node, ast.Attribute)}
     for line, name in imports(tree):
         parts = name.split(".")
         # Any part: "from asyncio.base_events import socket" names the module as well.
@@ -89,10 +97,19 @@ def _module_findings(path: str, tree: ast.Module) -> list[Finding]:
     for node in ast.walk(tree):
         if isinstance(node, ast.Attribute):
             below_import = dotted(node).partition(".")[0] in bindings
-            if (node.attr in _NETWORK_MODULES and (below_import or node.attr not in _AMBIGUOUS_MODULES)) or qualified(
-                node, bindings
-            ) in _NETWORK_NAMES:
+            # "robotparser.urllib.request" reaches the module through another one.
+            reached = (qualified(node, bindings), attribute_path(node))
+            if (
+                node.attr == "urllib"
+                or (node.attr in _NETWORK_MODULES and (below_import or node.attr not in _AMBIGUOUS_MODULES))
+                or any(f".{name}".endswith(f".{network}") for name in reached for network in _NETWORK_NAMES)
+            ):
                 findings.append(_finding("network_import", path, f"reaches the module {node.attr}", node.lineno))
+        if isinstance(node, ast.Name) and bindings.get(node.id) in _NETWORK_PACKAGES and id(node) not in members:
+            findings.append(_finding("network_import", path, f"passes the module {node.id} on", node.lineno))
+        if isinstance(node, ast.MatchClass):
+            for name in _NETWORK_READS.intersection(node.kwd_attrs):
+                findings.append(_finding("network_import", path, f"reads {name} through a pattern", node.cls.lineno))
         if isinstance(node, (ast.Name, ast.Attribute)) and dotted(node).rsplit(".", 1)[-1] in _NETWORK_SYMBOLS:
             findings.append(_finding("network_symbol", path, dotted(node), node.lineno))
         elif isinstance(node, ast.Call) and dotted(node.func).rsplit(".", 1)[-1] == "IntegrationProfile":

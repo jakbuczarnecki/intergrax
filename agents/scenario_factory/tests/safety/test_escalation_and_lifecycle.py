@@ -87,6 +87,20 @@ ESCALATIONS = {
     "inspect_through_module": ("import dataclasses\ndataclasses.inspect.stack()", "dynamic_or_process_module"),
     "frame_globals": ("def f(e):\n    return e.__traceback__.tb_frame.f_globals", "dynamic_code"),
     "module_loader": ("import json\njson.__loader__.load_module('x')", "dynamic_code"),
+    "timeit": ("import timeit\ntimeit.timeit('1')", "dynamic_or_process_module"),
+    "attrgetter": ("import operator\nimport logging\noperator.attrgetter('os.system')(logging)('x')", "dynamic_code"),
+    "attrgetter_from": ("from operator import attrgetter as a", "dynamic_code"),
+    "pattern_module": (
+        "import logging\nmatch logging:\n    case object(os=o):\n        o.system('x')",
+        "dynamic_or_process_module",
+    ),
+    "pattern_member": (
+        "def f(m):\n    match m:\n        case object(system=s):\n            s('x')",
+        "dynamic_or_process_module",
+    ),
+    "annotation_call": ("class A:\n    x: eval('1')", "dynamic_code"),
+    "annotation_text": ("class A:\n    x: \"list[__import__('os').system('x')]\"", "dynamic_code"),
+    "process_pool": ("from concurrent.futures import ProcessPoolExecutor", "dynamic_code"),
     "sys_path": ("import sys\nsys.path.insert(0, '..')", "runtime_state"),
     "star_import": ("from os import *", "star_import"),
     "platform_monkeypatch": (
@@ -139,6 +153,15 @@ def test_reading_a_variable_of_the_environment_has_no_finding(tmp_path: Path) ->
 
 def test_a_field_named_like_a_module_has_no_finding(tmp_path: Path) -> None:
     code = "def f(error, item, page):\n    return error.code, item.inspect(), item.marshal(), page.gc\n"
+    assert _codes(tmp_path, appended(DOMAIN_MODULE, code)) == (set(), set())
+
+
+def test_an_annotation_that_names_a_type_has_no_finding(tmp_path: Path) -> None:
+    code = (
+        "from typing import Annotated, Literal\nfrom pydantic import BaseModel, Field\n"
+        "class Row(BaseModel):\n    kind: Literal['a b', 'c'] = 'c'\n    other: 'Row | None' = None\n"
+        "    size: Annotated[int, Field(ge=1, description='size(x)')] = 1\n"
+    )
     assert _codes(tmp_path, appended(DOMAIN_MODULE, code)) == (set(), set())
 
 

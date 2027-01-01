@@ -509,13 +509,14 @@ export function Understand() {
       return "Confirmed as it stands. No word was changed.";
     });
   }
-  async function store(slug: string, edits: Record<string, unknown> | null) {
+  async function store(slug: string, edits: Record<string, unknown> | null, version: number) {
     const { record } = await door.client.call(
       "store_specification",
       {
         workspace_id: door.workspace,
         scenario_id: scenarioId,
         scenario_slug: slug,
+        expected_version: version,
         edits: edits as OperationBody<"store_specification">["edits"],
       },
       { workspace: door.workspace },
@@ -544,7 +545,7 @@ export function Understand() {
                         action={action}
                         save={(slug) =>
                           action.run(async () => {
-                            await store(slug, null);
+                            await store(slug, null, 0);
                             return "The summary was written.";
                           })
                         }
@@ -566,7 +567,7 @@ export function Understand() {
                       save={(field, value, done, onSaved) =>
                         action.run(async () => {
                           await requireCurrent(door, scenarioId, "specification", specification.canonical_digest);
-                          await store(specification.scenario_slug, editsFor(specification, field.name, value));
+                          await store(specification.scenario_slug, editsFor(specification, field.name, value), specification.version);
                           onSaved?.();
                           return done;
                         })

@@ -7,6 +7,7 @@ The composition and its named test doubles are in ``lifecycle_support``.
 
 from __future__ import annotations
 
+import copy
 from pathlib import Path
 from typing import Any
 
@@ -383,6 +384,57 @@ def test_a_repeated_integration_plan_adds_no_version(studio: Studio) -> None:
     studio.walk_to("BLUEPRINTED")
 
     assert studio.seed_integration_plan() == studio.seed_integration_plan()
+
+
+def test_a_specification_made_from_an_older_version_replaces_nothing(studio: Studio) -> None:
+    studio.walk_to("SPECIFIED")
+    first = studio.specification["version"]
+    edits = {"authority_level_requested": "L2", "title": "The title another person gave"}
+    body = {"scenario_slug": "invoice_validation", "edits": edits, "expected_version": first}
+    studio.on("sfx.store_specification", **body)
+    before = studio.stored()
+
+    late = {**body, "edits": {**edits, "title": "The title of the late one"}}
+    unfinished = {**body, "edits": {**edits, "title": ""}}
+
+    assert studio.refused("sfx.store_specification", scenario_id=SCENARIO, **late) == "sfx.persistence.conflict"
+    assert studio.refused("sfx.store_specification", scenario_id=SCENARIO, **unfinished) != ""
+    assert studio.stored() == before
+    # The same change again, after a lost answer, is answered and not refused.
+    assert studio.on("sfx.store_specification", **body)["version"] == first + 1
+
+
+def test_a_design_made_from_an_older_version_replaces_nothing(studio: Studio) -> None:
+    studio.walk_to("SPECIFIED")
+    body = studio.design_body()
+    specified = studio.specification["version"]
+    first = studio.on("sfx.store_blueprint", **body, expected_version=0, specification_version=specified)
+    before = studio.stored()
+    body["agents"][0]["role"] = "matches and explains"
+
+    late = studio.refused("sfx.store_blueprint", scenario_id=SCENARIO, **body, expected_version=0)
+    other = studio.refused("sfx.store_blueprint", scenario_id=SCENARIO, **body, specification_version=specified + 1)
+
+    assert (late, other) == ("sfx.persistence.conflict", "sfx.persistence.conflict")
+    assert studio.stored() == before
+    assert studio.on("sfx.store_blueprint", **body, expected_version=1)["version"] == first["version"] + 1
+
+
+def test_connection_settings_made_from_an_older_version_replace_nothing(studio: Studio) -> None:
+    studio.walk_to("BLUEPRINTED")
+    body = studio.integration_body()
+    studio.on("sfx.store_integration_plan", **body, expected_version=0)
+    before = studio.stored()
+    changed = copy.deepcopy(body)
+    changed["integrations"][0]["adapter_ref"] = "another-fixture"
+
+    code = studio.refused("sfx.store_integration_plan", scenario_id=SCENARIO, **changed, expected_version=0)
+
+    assert code == "sfx.persistence.conflict"
+    assert studio.stored() == before
+    # A repeated request is answered with what it stored; the newest version can be replaced.
+    assert studio.on("sfx.store_integration_plan", **body, expected_version=0)["version"] == 1
+    assert studio.on("sfx.store_integration_plan", **changed, expected_version=1)["version"] == 2
 
 
 def test_a_refused_integration_plan_never_echoes_the_value(studio: Studio) -> None:

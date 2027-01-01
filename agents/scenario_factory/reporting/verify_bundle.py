@@ -91,13 +91,14 @@ _SECRETS = tuple(
         r"\bAKIA[0-9A-Z]{16}\b",
         _VENDOR_FORMATS,
         _WEBHOOKS,
-        r"\bbearer\s+[A-Za-z0-9._\-]{20,}",
+        r"\bbearer\s+[A-Za-z0-9._~+/=\-]{20,}",
         # A JSON web token, found at its second part: the first part has no end a search could be bounded by.
         r"[A-Za-z0-9_-]{8}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}",
         # An environment variable named as a secret, with a value: a line of a settings file, or a mixed value anywhere.
         rf"(?m:^)[ \t]*(?:\#[ \t]*)?(?:export[ \t]+)?{_SECRET_VARIABLE}=[ \t]*[\"']?[^\s\"'$<{{]{{4,}}",
         rf"{_SECRET_VARIABLE}[ \t]*=[ \t]*[\"']?{_MIXED_VALUE}",
-        r"\b(password|passwd|client_secret|api[_-]?key|access[_-]?token)\b[\"']?\s*[:=]\s*[\"']?[^\s\"',}]{4,}",
+        r"\b(password|passwd|client_secret|api[_-]?key|access[_-]?token)\b[\"']?\s*[:=]\s*"
+        r"(?:[\"'][^\s\"']{4,}|[^\s\"',}]{4,})",
     )
 )
 _ABSOLUTE_PATHS = tuple(

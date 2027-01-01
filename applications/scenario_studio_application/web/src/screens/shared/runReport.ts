@@ -54,14 +54,21 @@ export async function makeRunReport(scope: Scope, ids: RunIds): Promise<RunRepor
   };
 }
 
+export interface ReadRun {
+  run: Schemas["SandboxRunResult"];
+  /** The record was too large, so the service left the outputs of the tested package out. */
+  outputsOmitted: boolean;
+}
+
 /** The record of one run. `sfx.read_version` does not answer for run records; the evidence read does. */
-export async function readRun(scope: Scope, evidenceRef: string): Promise<Schemas["SandboxRunResult"]> {
+export async function readRun(scope: Scope, evidenceRef: string): Promise<ReadRun> {
   const { record } = await scope.client.call(
     "read_evidence",
     { workspace_id: scope.workspace, scenario_id: scope.scenarioId, evidence_ref: evidenceRef },
     { workspace: scope.workspace },
   );
-  return (JSON.parse(record.text_untrusted) as { run: Schemas["SandboxRunResult"] }).run;
+  const { run } = JSON.parse(record.text_untrusted) as { run: Schemas["SandboxRunResult"] };
+  return { run, outputsOmitted: record.outputs_omitted };
 }
 
 /** The plan version the run executed; none when the service does not give it, never the newest one. */
@@ -71,7 +78,7 @@ async function planOfRun(scope: Scope, runId: string): Promise<Schemas["Scenario
     if (!summary) {
       return undefined;
     }
-    const run = await readRun(scope, summary.evidence_ref);
+    const { run } = await readRun(scope, summary.evidence_ref);
     return await readVersion<Schemas["ScenarioTestPlan"]>(scope, run.test_plan_ref.artifact_id, run.test_plan_ref.version);
   } catch (error) {
     // The report is already stored and the descriptions are an extra: a read that fails only leaves them out.

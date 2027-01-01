@@ -30,7 +30,16 @@ from ..contracts import (
     Stakeholder,
     SuccessCriterion,
 )
-from ..contracts.base import ArrayOf, ArtifactVersionRef, NonEmptyArrayOf, Timestamp, bounded, sorted_set
+from ..contracts.base import (
+    ArrayOf,
+    ArtifactVersionRef,
+    NonEmptyArrayOf,
+    NonNegativeInt,
+    PositiveInt,
+    Timestamp,
+    bounded,
+    sorted_set,
+)
 from ..engineering.delegated import DelegatedUse
 from ..error_location import schema_message, schema_pointer
 from ..resolution.resolver import CapabilityClaim
@@ -240,13 +249,26 @@ class EditDiscoveryCommand(ScenarioCommand):
     open_questions: ArrayOf[str] | None = None
 
 
-class StoreSpecificationCommand(ScenarioCommand):
+class ReplacingCommand(ScenarioCommand):
+    """Stores the next version of a record that other people may be changing at the same time."""
+
+    #: The version the caller worked from, 0 when none was stored; a newer one is then never replaced unseen.
+    expected_version: NonNegativeInt | None = None
+
+
+class PreviewSpecificationCommand(ScenarioCommand):
     scenario_slug: str
     #: Manual edits of editable specification fields; the validator judges the result.
     edits: dict[str, JsonValue] | None = None
 
 
-class StoreBlueprintCommand(ScenarioCommand):
+class StoreSpecificationCommand(PreviewSpecificationCommand, ReplacingCommand):
+    pass
+
+
+class StoreBlueprintCommand(ReplacingCommand):
+    #: The specification version the claims were made for; without it they are taken for the current one.
+    specification_version: PositiveInt | None = None
     claims: ArrayOf[CapabilityClaim]
     agents: ArrayOf[BlueprintAgent] = ()
     tools: ArrayOf[AllowedTool] = ()
@@ -260,7 +282,7 @@ class StoreMissionCommand(ScenarioCommand):
     acceptance_truth: AcceptanceTruth
 
 
-class StoreIntegrationPlanCommand(ScenarioCommand):
+class StoreIntegrationPlanCommand(ReplacingCommand):
     #: The plan is of this exact blueprint version, which must be the current one.
     blueprint_ref: ArtifactVersionRef
     integrations: ArrayOf[IntegrationSetup]

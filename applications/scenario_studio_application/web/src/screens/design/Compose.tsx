@@ -36,6 +36,8 @@ interface Tool {
 }
 
 interface Form {
+  /** The versions of the summary and the design the person started from. */
+  base: { specification: number; design: number };
   claims: Record<string, Claim>;
   agents: Agent[];
   tools: Tool[];
@@ -51,9 +53,10 @@ const HOW = [
 ] as const;
 
 /** A later version starts from what the previous design and its capability report say; a first one from nothing. */
-function start(previous: { blueprint: Blueprint; report: Resolution } | null): Form {
+function start(specification: Specification, previous: { blueprint: Blueprint; report: Resolution } | null): Form {
+  const base = { specification: specification.version, design: previous?.blueprint.version ?? 0 };
   if (!previous) {
-    return { claims: {}, agents: [], tools: [] };
+    return { base, claims: {}, agents: [], tools: [] };
   }
   const { blueprint, report } = previous;
   const claims: Record<string, Claim> = {};
@@ -73,6 +76,7 @@ function start(previous: { blueprint: Blueprint; report: Resolution } | null): F
     };
   }
   return {
+    base,
     claims,
     agents: blueprint.agents.map((item) => ({ id: item.agent_id, role: item.role, stage: item.lifecycle_state })),
     tools: blueprint.tool_allowlist.map((item) => ({ id: item.tool_id, effect: item.side_effect })),
@@ -139,8 +143,9 @@ export function Compose({
   onPublished: () => void;
 }) {
   const scope = useScope(scenarioId);
-  const version = previous?.blueprint.version ?? 0;
-  const [form, setForm, forget] = useDraft<Form>(`compose ${scenarioId} ${version}`, start(previous), { unsaved: true });
+  const now = start(specification, previous);
+  const [form, setForm, forget] = useDraft<Form>(`compose ${scenarioId}`, now, { unsaved: true });
+  const stale = form.base.specification !== now.base.specification || form.base.design !== now.base.design;
   const action = useAction();
   const rows = [...statementsOf(specification)];
   const claim = (id: string) => form.claims[id] ?? NONE;
@@ -264,10 +269,19 @@ export function Compose({
         A tool is named by the full ID of a part the design uses, as the Design view lists it under Platform parts used.
       </p>
 
+      {stale ? (
+        <>
+          <p role="alert">
+            The summary or the design changed after you started. Your input is kept, but it cannot be published over the
+            newer version.
+          </p>
+          <Button onClick={forget}>Discard my input and start from the current version</Button>
+        </>
+      ) : null}
       <Button
         authority="L1"
         disabledReason={
-          unnamed ? "Give the kind and name of every existing part." : unfinished ? "Complete or remove the empty rows." : undefined
+          stale ? "Your input belongs to an older version." : unnamed ? "Give the kind and name of every existing part." : unfinished ? "Complete or remove the empty rows." : undefined
         }
         onClick={() =>
           action.run(async () => {
@@ -279,6 +293,8 @@ export function Compose({
               {
                 workspace_id: scope.workspace,
                 scenario_id: scenarioId,
+                expected_version: form.base.design,
+                specification_version: form.base.specification,
                 claims: rows.filter(([id]) => claim(id).how).map(([id]) => claimBody(id, claim(id))),
                 agents: form.agents.map((item) => ({
                   agent_id: item.id.trim(),

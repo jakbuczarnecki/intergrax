@@ -1112,7 +1112,9 @@
         }
       ],
       "configuration_refs": {},
+      "expected_version": 1,
       "scenario_id": "inv",
+      "specification_version": 1,
       "tools": [
         {
           "side_effect": "NONE",
@@ -1133,6 +1135,7 @@
         "schema_id": "sfx.blueprint.v1",
         "version": 1
       },
+      "expected_version": 1,
       "integrations": [
         {
           "adapter_ref": "mail-fixture",
@@ -1212,6 +1215,7 @@
         ],
         "title": "Match invoices"
       },
+      "expected_version": 1,
       "scenario_id": "inv",
       "scenario_slug": "invoice_check",
       "workspace_id": "workspace-a"

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import base64
 import io
+import json
 import zipfile
 import zlib
 
@@ -185,6 +186,23 @@ def test_credential_inside_content_fails() -> None:
         "has" + "lo = Hunter2xyz",
         "Pass" + "wort: Hunter2xyz",
         "contra" + "seña: Hunter2xyz",
+        "pass" + 'word = "P@(9xkL2"',
+        "pass" + 'word = "a,B9xkL2"',
+        "pass" + "word = '{x9(kk'",
+        "pass" + 'word: "P@(9xkL2"',
+        '{"pass' + 'word":"a,B9xkL2"}',
+        "pass" + 'word: "P@sswordX"',
+        "pass" + 'word = r"ab(9xkL2"',
+        "pass" + 'word = ("hunter2x")',
+        "pass" + "word = P@(9xkL2",
+        "pass" + "word: a,B9xkL2",
+        "(pass" + "word=hunter2)",
+        'settings["pass' + 'word"] = "hunter2x"',
+        "setPass" + 'word("hunter2x")',
+        "mysql --pass" + "word a,B9xkL2",
+        "curl -u admin:" + "a,(B9xk https://example.test",
+        "<pass" + "word>a,(B9xk</pass" + "word>",
+        "token: hunter2-blue42",
     ],
 )
 def test_a_credential_written_in_running_text_fails(text: str) -> None:
@@ -221,6 +239,11 @@ def test_a_credential_written_in_running_text_fails(text: str) -> None:
         "Run the tool with --password <value> or --token $TOKEN, never --password in a script.",
         "docker run --user 1000:1000 image; curl --user $USER:$PASS https://example.test",
         "The login page asks for a password twice; key-figures-2026, npm_config_cache, hf_transfer.",
+        "password = config.password\npassword = self.settings.db_password",
+        "SELECT id FROM users WHERE password = :password OR password = @password",
+        'password = os.environ["DB_PASS2"]; password = os.getenv("DB_PASS2"); password = load(name)',
+        'password = "{password}"; password = "<your value>"; token = "${TOKEN2}"; "token": "%TOKEN2%"',
+        "<td>password:</td><td>x1</td>",
     ],
 )
 def test_prose_and_data_models_that_only_name_a_password_pass(text: str) -> None:
@@ -301,6 +324,16 @@ def test_a_setting_that_only_names_a_credential_passes(text: str) -> None:
         "123456789:AA",
         "SG.aaaaaaaaaaaaaaaa.",
         "hasło: a",
+        "password = (",
+        'password="',
+        'password: "a',
+        "password=x(",
+        "password=x,",
+        "password = {",
+        'pass="\\',
+        "token: ab1-",
+        "token = a.a",
+        "\\/",
     ],
 )
 def test_the_search_for_credentials_stays_linear(unit: str) -> None:
@@ -309,12 +342,14 @@ def test_the_search_for_credentials_stays_linear(unit: str) -> None:
     from agents.scenario_factory.intake.secrets import content_holds_secret
 
     def seconds(size: int) -> float:
-        content = (unit * (size // len(unit))).encode()
+        content = (unit * (size // len(unit) + 1))[:size].encode()
         started = perf_counter()
         content_holds_secret(content)
         return perf_counter() - started
 
-    assert seconds(1024 * 1024) < 20
+    # Four times the text takes four times as long; a quadratic search would take sixteen times.
+    small = seconds(256 * 1024)
+    assert min(seconds(1024 * 1024) for _ in range(2)) < 8 * small + 0.5
 
 
 def _pdf(filters: bytes, body: bytes) -> bytes:
@@ -330,6 +365,9 @@ def test_encoded_credential_fails() -> None:
         _pdf(b"/Filter [/ASCII85Decode /FlateDecode]", base64.a85encode(zlib.compress(secret)) + b"~>"),
         _pdf(b"", b"<" + secret.hex().encode() + b"> Tj"),
         b"note: " + base64.b64encode(secret),
+        b"note: " + base64.encodebytes(b"an ordinary beginning of a text " * 4 + secret),
+        json.dumps({"note": base64.encodebytes(b"an ordinary beginning of a text " * 4 + secret).decode()}).encode(),
+        json.dumps({"note": base64.b64encode(b"???>>>" + secret).decode()}).replace("/", "\\/").encode(),
         base64.b64encode(base64.b64encode(secret)),
         zip_bytes({"a.pdf": flate}),
     ):

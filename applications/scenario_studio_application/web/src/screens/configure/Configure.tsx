@@ -33,6 +33,12 @@ interface Row {
   secretRef: string;
 }
 
+interface Draft {
+  /** The versions of the design and the settings the person started from. */
+  base: { design: number; settings: number };
+  rows: Record<string, Row>;
+}
+
 const EMPTY: Row = { kind: "", adapter: "", secretName: "", secretRef: "" };
 
 function rowOf(setup: IntegrationSetup | undefined): Row {
@@ -86,13 +92,15 @@ function Settings({ records, onStored }: { records: Records; onStored: (plan: In
   const { blueprint, specification, plan } = records;
   const required = specification?.integrations_required ?? [];
   const stored = (id: string) => plan?.integrations.find((item) => item.integration_id === id);
-  const [rows, setRows, clear, unsaved] = useDraft<Record<string, Row>>(
-    `plan:${scenarioId}`,
-    Object.fromEntries(required.map((item) => [item.integration_id, rowOf(stored(item.integration_id))])),
-  );
+  const now = { design: blueprint?.version ?? 0, settings: plan?.version ?? 0 };
+  const [{ base, rows }, setDraft, clear, unsaved] = useDraft<Draft>(`plan:${scenarioId}`, {
+    base: now,
+    rows: Object.fromEntries(required.map((item) => [item.integration_id, rowOf(stored(item.integration_id))])),
+  });
+  const stale = base.design !== now.design || base.settings !== now.settings;
   const action = useAction();
   const row = (id: string) => rows[id] ?? rowOf(stored(id));
-  const set = (id: string, patch: Partial<Row>) => setRows({ ...rows, [id]: { ...row(id), ...patch } });
+  const set = (id: string, patch: Partial<Row>) => setDraft({ base, rows: { ...rows, [id]: { ...row(id), ...patch } } });
   const incomplete = required.some((item) => !row(item.integration_id).kind || !row(item.integration_id).adapter.trim());
   const notReference = required.some((item) => {
     const value = row(item.integration_id).secretRef;
@@ -102,7 +110,9 @@ function Settings({ records, onStored }: { records: Records; onStored: (plan: In
     const choice = row(item.integration_id);
     return (choice.secretName === "") !== (choice.secretRef === "");
   });
-  const reason = notReference
+  const reason = stale
+    ? "Your input belongs to an older version."
+    : notReference
     ? "A secret field takes only a reference that starts with secretref: . Never type the secret itself."
     : incomplete
       ? "Choose what each system is connected to and name its adapter."
@@ -146,7 +156,13 @@ function Settings({ records, onStored }: { records: Records; onStored: (plan: In
       });
       const { record } = await door.client.call(
         "store_integration_plan",
-        { workspace_id: door.workspace, scenario_id: scenarioId, blueprint_ref: current, integrations },
+        {
+          workspace_id: door.workspace,
+          scenario_id: scenarioId,
+          blueprint_ref: current,
+          integrations,
+          expected_version: base.settings,
+        },
         { workspace: door.workspace },
       );
       clear();
@@ -162,6 +178,15 @@ function Settings({ records, onStored }: { records: Records; onStored: (plan: In
         A real system cannot be connected in Studio: the sandbox accepts test connections only, and a real one is set up
         outside Studio after admission.
       </p>
+      {stale ? (
+        <>
+          <p role="alert">
+            The design or the connection settings changed after you started. Your input is kept, but it cannot be saved
+            over the newer version.
+          </p>
+          <Button onClick={clear}>Discard my input and show the current settings</Button>
+        </>
+      ) : null}
       {required.map((item) => {
         const value = row(item.integration_id);
         return (

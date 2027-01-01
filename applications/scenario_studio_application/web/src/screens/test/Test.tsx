@@ -84,7 +84,7 @@ function StartedRun({ run, onReload }: { run: Unfinished; onReload: () => void }
   );
 }
 
-function RunResult({ scope, run }: { scope: Scope; run: Run }) {
+function RunResult({ scope, run, outputsOmitted }: { scope: Scope; run: Run; outputsOmitted: boolean }) {
   const { scenarioId } = scope;
   // The plan this run executed; a newer plan may have other cases.
   const ref = run.test_plan_ref;
@@ -104,6 +104,9 @@ function RunResult({ scope, run }: { scope: Scope; run: Run }) {
       <Load state={executed} label="the test plan of this run">
         {(plan) => <CaseResults scenarioId={scenarioId} run={run} plan={plan} />}
       </Load>
+      {outputsOmitted ? (
+        <p>The record is too large to be shown whole: the outputs of the tested package are left out.</p>
+      ) : null}
       <Tech>
         <pre>{JSON.stringify(run.observations, null, 2)}</pre>
       </Tech>
@@ -300,7 +303,7 @@ export function Test({ scenarioId }: { scenarioId: string }) {
   const tests = useLoad(`tests ${scope.workspace} ${scenarioId}`, () => readTests(scope));
   const { ids, setIds, missing } = useRunIds(scenarioId);
   const [job, setJob] = useState("");
-  const [run, setRun] = useState<Run>();
+  const [shown, setShown] = useState<{ run: Run; outputsOmitted: boolean }>();
   const [verdict, setVerdict] = useState<OfRun<Verdict>>();
   const [turn, setTurn] = useState(0);
   const [newRunId, setNewRunId, forgetNewRunId] = useDraft(`new run ${scenarioId}`, freshRunId(), { unsaved: false });
@@ -318,7 +321,7 @@ export function Test({ scenarioId }: { scenarioId: string }) {
           return (
             <>
               <Banner tone="warning">
-                {runs === 0 && !run ? "Not tested yet." : "Sandbox runs are recorded. A recorded run is not a certification."}
+                {runs === 0 && !shown ? "Not tested yet." : "Sandbox runs are recorded. A recorded run is not a certification."}
               </Banner>
               {plan ? (
                 <Table
@@ -376,6 +379,7 @@ export function Test({ scenarioId }: { scenarioId: string }) {
                     // Read again after a refusal too: another door may have started the run.
                     let record: Run;
                     let recorded = false;
+                    let outputsOmitted = false;
                     try {
                       ({ record } = await scope.client
                         .call("run_sandbox", runBody(scope, plan as Plan, chosen, newRunId), options)
@@ -391,10 +395,10 @@ export function Test({ scenarioId }: { scenarioId: string }) {
                       if (!found) {
                         throw error;
                       }
-                      record = await readRun(scope, found.evidence_ref);
+                      ({ run: record, outputsOmitted } = await readRun(scope, found.evidence_ref));
                       recorded = true;
                     }
-                    setRun(record);
+                    setShown({ run: record, outputsOmitted });
                     setVerdict(undefined);
                     setIds({ missionId: "", candidateId: "", runId: record.run_id, blueprintVersion: null });
                     forgetNewRunId();
@@ -426,7 +430,7 @@ export function Test({ scenarioId }: { scenarioId: string }) {
                 </Field>
               </Tech>
               <ActionFeedback action={runAction} />
-              {run ? <RunResult scope={scope} run={run} /> : null}
+              {shown ? <RunResult scope={scope} {...shown} /> : null}
               <Iteration
                 scope={scope}
                 jobs={jobs}

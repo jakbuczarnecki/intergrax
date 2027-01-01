@@ -65,7 +65,10 @@ _NOT_HEX = re.compile(rb"[^0-9A-Fa-f]")
 #: The sample sizes and the most colour components a PNG prediction can be declared with.
 _SAMPLE_BITS = frozenset({1, 2, 4, 8, 16})
 _MAX_COLORS = 32
-_BASE64_RUN = re.compile(rb"[A-Za-z0-9+/_-]{16,}(?:\r?\n[A-Za-z0-9+/_-]+)*")
+#: Lines of one run, also as a JSON string writes them: the line end as ``\n`` and the slash as ``\/``.
+_BASE64_LINE_END = rb"[ \t]*(?:\r?\n|(?:\\r)?\\n)[ \t]*"
+_BASE64_RUN = re.compile(rb"(?:[A-Za-z0-9+/_-]|\\/){16,}(?:" + _BASE64_LINE_END + rb"(?:[A-Za-z0-9+/_-]|\\/)+)*")
+_BASE64_JOINT = re.compile(rb"\s+|\\[rn]|\\(?=/)")
 _FLATE = frozenset({b"FlateDecode", b"Fl"})
 _ASCII_HEX = frozenset({b"ASCIIHexDecode", b"AHx"})
 _ASCII_85 = frozenset({b"ASCII85Decode", b"A85"})
@@ -447,7 +450,7 @@ def _base64(document: bytes, budget: DecodeBudget) -> bytes:
     """Decoded base64 runs, read from each of the four alignments of a run."""
     readings: list[bytes] = []
     for match in _BASE64_RUN.finditer(document):
-        run = b"".join(match.group(0).split()).translate(bytes.maketrans(b"-_", b"+/"))
+        run = _BASE64_JOINT.sub(b"", match.group(0)).translate(bytes.maketrans(b"-_", b"+/"))
         for offset in range(4):
             part = run[offset:]
             decoded = base64.b64decode(part[: len(part) - len(part) % 4])

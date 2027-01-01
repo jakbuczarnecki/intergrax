@@ -6,12 +6,18 @@ Content is also read the way a consumer would read it: backslash escapes (JSON, 
 code, PDF literal strings), HTML/XML references, percent encoding, decoded JSON strings and
 member names, and two-byte text with its zero bytes removed.
 
-The formats an exported package may not hold are refused here too, so nothing is accepted that
-a later export has to refuse. The search is a bounded help, not a proof that no secret is there: it
-knows the credential formats listed in the code and a value written beside one of the credential names
-listed there (``=``, ``:``, an XML element), given to a command or in a ``.netrc`` line. Another vendor's
-format, another name, a password in plain words ("the password is blue", "password: blue"), a table column
-of passwords and a value whose name stands elsewhere are not recognised; the author stays responsible for them.
+The credential formats an exported package may not hold are refused here too. A package refuses more: any
+value of four characters beside five of the names, also in a data model.
+
+The search is a bounded help, not a proof that no secret is there. It knows the credential formats listed in
+the code and a value written beside one of the credential names listed there (``=``, ``:``, a call with a
+quoted value, an XML element), given to a command or in a ``.netrc`` line. A quoted value is read to its
+closing quote or the first blank, any other to the next blank, quote or semicolon. Not recognised, so that the
+author stays responsible for them: another vendor's format, another name, a password in plain words ("the
+password is blue", "password: blue"), a value cut by a blank before it looks like a credential, a value that is
+written like a placeholder (``<value>``, ``{value}``) or like a name in code, a table column of passwords and a
+value whose name stands elsewhere. Some harmless texts are refused, for instance "bearer" before one long
+joined word, or ``f(password=value2)``.
 """
 
 from __future__ import annotations
@@ -60,7 +66,10 @@ _WORD_START = r"(?:(?<![A-Za-z0-9])|(?-i:(?<=[a-z0-9])(?=[A-Z])))"
 #: A variable, a template or a call stands for a value that is kept elsewhere.
 _PLACEHOLDER = (
     r"(?![=<{(]|\$[{(]|\$[A-Za-z_]\w{0,63}[.)\]]?(?:[\s\"',;}]|\Z)|[A-Za-z_]\w{0,63}\([0-9, ]{0,16}\)"
-    r"|(?:true|false|none|null)\b|\*+(?:[\s\"',;}]|\Z))"
+    r"|%[A-Za-z_]\w{0,63}%(?:[\s\"',;}]|\Z)|(?:true|false|none|null)\b|\*+(?:[\s\"',;}]|\Z)"
+    # "config.password", ":db_password": a name that only leads to the value.
+    r"|(?:[:@]|(?:[A-Za-z_]{1,64}\.){1,8})[A-Za-z_]{0,40}(?:pass|pwd|secret|token|key|credential)[A-Za-z_]{0,40}"
+    r"(?:[\s\"',;)}\]]|\Z))"
 )
 #: Quotes, and the marks of bold or code text.
 _MARKS = r"[\"'`*]{0,3}+"
@@ -77,6 +86,39 @@ _DESCRIPTION = (
 )
 _CHAR = r"[^\s\"',;}<{(]"
 _MIXED = r"(?=[^\s\"',;}<]{0,256}[0-9$])(?=[^\s\"',;}<]{0,256}[A-Za-z])"
+#: A value without quotes goes on over brackets and commas, but not over the tag that ends a table cell.
+_OPEN_CHAR = r"(?:[^\s\"'`;<]|<(?![/!]|[A-Za-z][A-Za-z0-9]{0,15}[\s/>]))"
+_OPEN_MIXED = rf"(?={_OPEN_CHAR}{{0,256}}?[0-9$])(?={_OPEN_CHAR}{{0,256}}?[A-Za-z])"
+#: A call or an index in code: os.environ["DB_PASSWORD"], load(name).
+_CODE = r"(?![A-Za-z_][\w.]{0,128}[(\[<](?:[^\s\"'`;]{0,256}[)\]>,](?![\w@#$!])|[\s\"'`;]|\Z))"
+#: What else code and lists write there: the end of an argument list, the next argument, "8-12(...)".
+_EXPRESSION = _CODE + r"(?!\w{1,64}\)+(?:[\s,;:.)\]}{]|\Z)|[\w.]{0,64},[A-Za-z_]\w{0,63}[=:]|[0-9.-]{1,16}\()"
+#: A quoted text that is only a template: "{name}", "${A}-${B}", "<your value>", "%NAME%", "(none)", "****".
+_TEMPLATE = (
+    r"(?:(?:\$?\{\{?[ \t]*[A-Za-z_][^{}\"'`]{0,128}\}\}?|\$\([^()]{0,128}\)|<[^<>\"'`]{0,128}>"
+    r"|%[A-Za-z_]\w{0,63}%|%?\([A-Za-z_ ]{0,64}\)s?|\$[A-Za-z_]\w{0,63}|[A-Za-z_]\w{0,63}\([0-9, ]{0,16}\))"
+    r"[-_./:@]?){1,8}|\*+|true|false|none|null"
+)
+
+
+#: "config.password" in quotes.
+_PLACEHOLDER_NAME = r"(?!(?:[A-Za-z_]{1,64}\.){1,8}[A-Za-z_]{0,40}(?:pass|pwd|secret|token|key)[A-Za-z_]{0,40}[\"'`])"
+
+
+def _quoted(group: str, least: int, *, mixed: str = "", rules: str = "") -> str:
+    """A quoted value, whatever characters it holds; ``mixed`` names what has to stand in it besides a letter."""
+    char = rf"(?:\\[^\s]|(?!(?P={group}))[^\s\\])"
+    looks = rf"(?={char}{{0,256}}?{mixed})(?={char}{{0,256}}?[A-Za-z])" if mixed else ""
+    # r"...", b"..." and the like belong to the quote.
+    return (
+        rf"[A-Za-z]{{0,2}}(?P<{group}>[\"'`])(?!(?:{_TEMPLATE})(?P={group})){_PLACEHOLDER_NAME}"
+        rf"{rules}{looks}{char}{{{least},}}"
+    )
+
+
+_DIGIT = r"[0-9$]"
+#: A digit, or a sign inside a word: "P@sswordX".
+_DIGIT_OR_SIGN = r"(?:[0-9$]|[A-Za-z][@!#%^*+~?][A-Za-z])"
 _NAME = (
     r"(?P<name>password|passwd|passphrase|passcode|client[ _-]?secret"
     # Polish, German, Spanish and French; a letter outside ASCII is one or two characters here.
@@ -87,40 +129,57 @@ _NAME = (
     r"|(?:ACCOUNT|SHARED|SUBSCRIPTION|SESSION|SSH)_KEY)"
     r"|(?:access|auth|refresh|bearer)[ _-]?token|" + _WORD_START + r"pwd|(?-i:(?<=[A-Z0-9]_)PASS))" + _SUFFIX
 )
-_EQUALS_VALUE = r"=[ \t]*" + _MARKS + _PLACEHOLDER + _CHAR + r"{4,}"
+_EQUALS_VALUE = (
+    r"=[ \t]*(?:" + _MARKS + _PLACEHOLDER + _CODE + _CHAR + r"{4,}|={0,2}[ \t(\[]*" + _quoted("equals", 4)
+    + "|" + _PLACEHOLDER + _EXPRESSION + _OPEN_MIXED + _OPEN_CHAR + "{6,})"
+)  # fmt: skip
 #: password: str = "hunter2x"
-_TYPED_VALUE = r":[ \t]*[A-Za-z_][\w.\[\]| ]{0,64}=[ \t]*[\"']" + _PLACEHOLDER + _CHAR + r"{4,}"
+_TYPED_VALUE = r":[ \t]*[A-Za-z_][\w.\[\]| ]{0,64}=[ \t]*" + _quoted("typed", 4)
+#: setPassword("hunter2x")
+_CALL_VALUE = r"\([ \t]*" + _quoted("call", 6, mixed=_DIGIT)
 _MIXED_VALUE = _PLACEHOLDER + _DESCRIPTION + r"(?:[0-9]{6,}|" + _MIXED + _CHAR + r"{6,})"
-_COLON_VALUE = r"(?::=?|[=-]>)" + _MARKS + r"[ \t]*" + _MARKS + _MIXED_VALUE
+_COLON_VALUE = (
+    r"(?::=?|[=-]>)(?:" + _MARKS + r"[ \t]*" + _MARKS + _MIXED_VALUE
+    + r"|[ \t]*" + _quoted("colon", 6, mixed=_DIGIT_OR_SIGN, rules=_DESCRIPTION)
+    + r"|[ \t]*" + _PLACEHOLDER + _DESCRIPTION + _EXPRESSION + _OPEN_MIXED + _OPEN_CHAR + "{6,})"
+)  # fmt: skip
 #: <password>changeme</password>, <entry key="password">hunter2x</entry>, <password><![CDATA[hunter2x]]></password>
 _ELEMENT_END = r"(?:\]\]>)?[ \t]*</"
 _ELEMENT_VALUE = (
     r"[^<>]{0,64}>[ \t]*(?:<!\[CDATA\[)?" + _PLACEHOLDER + r"(?:[^\s<>]{4,256}" + _ELEMENT_END
-    + r"[\w:.-]{0,64}(?P=name)|" + _MIXED + _CHAR + r"{6,256}" + _ELEMENT_END + ")"
+    + r"[\w:.-]{0,64}(?P=name)|(?=[^\s<>]{0,256}?[0-9$])(?=[^\s<>]{0,256}?[A-Za-z])[^\s<>]{6,256}" + _ELEMENT_END + ")"
 )  # fmt: skip
+#: A bracket closes the name in settings["password"] = "hunter2x".
 _NAMED_VALUE = re.compile(
-    f"{_NAME}(?:{_MARKS}[ \\t]*(?:{_EQUALS_VALUE}|{_TYPED_VALUE}|{_COLON_VALUE})|{_ELEMENT_VALUE})", re.IGNORECASE
+    f"{_NAME}(?:{_MARKS}\\]?[ \\t]*(?:{_EQUALS_VALUE}|{_TYPED_VALUE}|{_COLON_VALUE}|{_CALL_VALUE})|{_ELEMENT_VALUE})",
+    re.IGNORECASE,
 )
 # "token = a1b2c3d4": these words also name ordinary things, so the value has to look like a credential.
-# Words joined by a separator, as in "base64-encoded", do not.
-_WORD = r"(?:[A-Za-z]{3,32}[0-9]{0,3}|v[0-9]{1,3})"
-_LOOSE_NAME = _WORD_START + r"(?:token|secret|auth|bearer|pass)" + _SUFFIX
-_ORDINARY = (
-    r"(?!secretref:|oauth|openid|kerberos|[A-Za-z_][\w.]{0,128}[(\[]"
-    r"|" + _WORD + r"(?:[-_./]" + _WORD + r"){1,16}[.)]?(?:[\s\"',;}]|\Z))"
+# Words joined by a separator, as in "base64-encoded", do not, when a digit stands only in a technical term.
+_WORD = (
+    r"(?:base(?:16|32|58|64|85)|saml[12]|oauth[12]|sha(?:1|2|3|224|256|384|512)|md5|aes(?:128|192|256)|utf(?:8|16|32)"
+    r"|x509|[hrep]s(?:256|384|512)|[me]2[me]|2fa|s3|v[0-9]{1,3}|[A-Za-z]{2,32})"
 )
+_LOOSE_NAME = _WORD_START + r"(?:token|secret|auth|bearer|pass)" + _SUFFIX
+_JOINED_WORDS = (
+    r"(?!secretref:|oauth|openid|kerberos|" + _WORD + r"(?:[-_./]" + _WORD + r"){1,16}[.)]?(?:[\s\"',;}]|\Z))"
+)
+_ORDINARY = r"(?![A-Za-z_][\w.]{0,128}[(\[])" + _JOINED_WORDS
 _LOOSELY_NAMED_VALUE = re.compile(
-    f"{_LOOSE_NAME}{_MARKS}[ \\t]*[=:]{_MARKS}[ \\t]*{_MARKS}"
-    f"{_DESCRIPTION}{_ORDINARY}{_PLACEHOLDER}{_MIXED}{_CHAR}{{8,}}",
+    f"{_LOOSE_NAME}{_MARKS}\\]?[ \\t]*[=:](?:{_MARKS}[ \\t]*{_MARKS}"
+    f"{_DESCRIPTION}{_ORDINARY}{_PLACEHOLDER}{_MIXED}{_CHAR}{{8,}}"
+    f"|={{0,2}}[ \\t]*{_quoted('loose', 8, mixed=_DIGIT, rules=_DESCRIPTION + _JOINED_WORDS)}"
+    f"|[ \\t]*{_DESCRIPTION}{_JOINED_WORDS}{_PLACEHOLDER}{_EXPRESSION}{_OPEN_MIXED}{_OPEN_CHAR}{{8,}})",
     re.IGNORECASE,
 )
 #: "--password hunter2x", "curl -u admin:hunter2x", "machine host login name password hunter2x"
 _COMMAND_VALUE = re.compile(
     r"(?<![\w-])--(?:password|passwd|passphrase|token|secret|client-secret|api-key|access-key|secret-key|auth-token)"
-    r"[ \t]+" + _MARKS + _PLACEHOLDER + _MIXED + _CHAR + r"{6,}"
+    r"[ \t]+" + _MARKS + _PLACEHOLDER + _OPEN_MIXED + _OPEN_CHAR + r"{6,}"
     r"|\bcurl\b[^\r\n]{0,256}?[ \t](?:-u|--user)[ \t=]*" + _MARKS + r"[^\s:\"'$<{]{1,64}:"
-    + _PLACEHOLDER + _CHAR + r"{4,}"
-    r"|\blogin[ \t\r\n]{1,8}[^\s]{1,128}[ \t\r\n]{1,8}password[ \t]{1,8}" + _PLACEHOLDER + _MIXED + _CHAR + r"{6,}",
+    + _PLACEHOLDER + _OPEN_CHAR + r"{4,}"
+    r"|\blogin[ \t\r\n]{1,8}[^\s]{1,128}[ \t\r\n]{1,8}password[ \t]{1,8}" + _PLACEHOLDER
+    + _OPEN_MIXED + _OPEN_CHAR + r"{6,}",
     re.IGNORECASE,
 )  # fmt: skip
 #: No pattern above matches a text without one of these; looking for them first is many times faster.

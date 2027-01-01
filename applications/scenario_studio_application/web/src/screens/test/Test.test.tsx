@@ -301,7 +301,7 @@ describe("A run whose first answer was lost", () => {
         String(body.artifact_id).endsWith(":sandbox-run")
           ? refuse("sfx.request.invalid", "This kind is not read by version.", 422)
           : store(records).read_version?.(body),
-      read_evidence: () => ({ text_untrusted: JSON.stringify({ run }) }),
+      read_evidence: () => ({ text_untrusted: JSON.stringify({ run }), outputs_omitted: true }),
       list_sandbox_runs: () => ({
         scenario_id: "REF-1",
         runs: listed ? [recorded] : [],
@@ -319,6 +319,7 @@ describe("A run whose first answer was lost", () => {
     click("Run sandbox tests");
 
     expect(await screen.findByText("This run was already recorded. Its result is shown below.")).toBeTruthy();
+    expect(screen.getByText(/the outputs of the tested package are left out/)).toBeTruthy();
     expect((screen.getByLabelText("ID of the new run") as HTMLInputElement).value).not.toBe("run-again");
     expect(calls.filter((call) => call.operation === "run_sandbox")).toHaveLength(1);
     expect(calls.find((call) => call.operation === "read_evidence")?.body.evidence_ref).toBe(recorded.evidence_ref);

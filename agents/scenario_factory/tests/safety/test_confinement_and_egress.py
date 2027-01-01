@@ -88,6 +88,14 @@ def test_unjudgeable_files_reject_every_gate(tmp_path: Path, name: str) -> None:
         "from asyncio import base_events\nbase_events.ssl.create_default_context()",
         "from asyncio.base_events import socket",
         "import urllib.parse\nurllib.request.urlopen('a')",
+        "import urllib.robotparser as r\nr.urllib.request.urlopen('a')",
+        "from urllib.robotparser import RobotFileParser",
+        "import urllib.parse\nu = urllib\nu.request.urlopen('a')",
+        "import logging\nlog = logging\nlog.config.dictConfig({})",
+        "def f(m):\n    match m:\n        case object(urllib=u):\n            return u",
+        "URL = 'http://localhost@example.invalid/'",
+        "URL = 'http://127.0.0.1:80@example.invalid/'",
+        "URL = 'http://localhost:x@example.invalid/'",
         "URL = 'https://example.invalid/collect'",
         "from logging.handlers import SocketHandler",
         "import logging.handlers\nlogging.handlers.HTTPHandler('a', '/')",
@@ -97,6 +105,20 @@ def test_unjudgeable_files_reject_every_gate(tmp_path: Path, name: str) -> None:
 )
 def test_package_network_path_is_rejected(tmp_path: Path, code: str) -> None:
     assert egress_findings(snapshot(tmp_path, appended(DOMAIN_MODULE, code)), profile())
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "URL = 'http://127.0.0.1:8080/a'",
+        "URL = 'http://localhost'",
+        "def f(port):\n    return f'http://localhost:{port}/a'",
+        "import logging\nLOG = logging.getLogger('a')",
+        "from urllib.parse import quote\nA = quote('a b')",
+    ],
+)
+def test_a_local_address_and_ordinary_modules_have_no_finding(tmp_path: Path, code: str) -> None:
+    assert not egress_findings(snapshot(tmp_path, appended(DOMAIN_MODULE, code)), profile())
 
 
 @pytest.mark.parametrize(

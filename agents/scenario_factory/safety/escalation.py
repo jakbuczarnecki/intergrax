@@ -16,7 +16,7 @@ from intergrax.runtime.architecture.agent_lifecycle_bypass_ast import collect_ag
 
 from .results import Finding
 from .snapshot import TreeSnapshot
-from .syntax import annotation_nodes, call_functions, dotted, import_bindings, imports, qualified
+from .syntax import annotation_nodes, annotation_texts, call_functions, dotted, import_bindings, imports, qualified
 
 _PREFIX = "sfx.safety.escalation."
 
@@ -56,8 +56,14 @@ _DYNAMIC_ATTRIBUTES = frozenset(
 _DYNAMIC_MODULES = frozenset(
     {"importlib", "builtins", "ctypes", "pickle", "marshal", "shelve", "runpy", "code", "codeop", "pkgutil",
      "inspect", "gc", "subprocess", "multiprocessing", "pty", "cffi", "winreg", "_winapi",
-     "nt", "posix", "_posixsubprocess", "_multiprocessing", "_ctypes", "_imp", "_pickle"}
+     "nt", "posix", "_posixsubprocess", "_multiprocessing", "_ctypes", "_imp", "_pickle",
+     # These run a text or a function of another module as code.
+     "timeit", "cProfile", "profile", "trace", "doctest", "pdb", "bdb", "pydoc", "zipimport", "rlcompleter"}
 )  # fmt: skip
+#: They reach a member by its name in a text, evaluate one, or start a process.
+_DYNAMIC_MEMBERS = frozenset({"attrgetter", "methodcaller", "get_field", "get_type_hints", "ProcessPoolExecutor"})
+#: Members of ``os`` that start a process; a class pattern can name them as well.
+_PROCESS_MEMBERS = re.compile(r"system|popen|startfile|fork\w*|exec[lv]\w*|spawn[lv]\w*|posix_spawn\w*")
 _PROCESS_CALLS = re.compile(
     r"^(?:os\.(?:system|popen|startfile|fork\w*|putenv|unsetenv|exec\w+|spawn\w+|posix_spawn\w*)"
     r"|asyncio\.(?:(?:subprocess|base_subprocess|windows_utils|windows_events|unix_events)\b.*"
@@ -69,8 +75,8 @@ _PROCESS_METHODS = frozenset(
 )
 #: Under another name their members are no longer seen.
 _NAMED_MODULES = frozenset({"os", "sys", "asyncio"})
-#: Modules that other modules import, so they can be reached as ``logging.os``; ``code`` is a common field.
-_REACHED_MODULES = (_DYNAMIC_MODULES | _NAMED_MODULES) - {"code"}
+#: Modules that other modules import, so they can be reached as ``logging.os``; the last three are common fields.
+_REACHED_MODULES = (_DYNAMIC_MODULES | _NAMED_MODULES) - {"code", "profile", "trace"}
 #: Ordinary names of a field or a method too: these count below an imported name only.
 _AMBIGUOUS_MODULES = frozenset({"inspect", "marshal", "gc"})
 _ENVIRON = frozenset({"os.environ", "os.environb"})
@@ -110,7 +116,7 @@ class _ModuleRules:
             )
         self._imports()
         for node in ast.walk(self.tree):
-            if isinstance(node, (ast.Name, ast.Attribute)) and id(node) not in self.annotations:
+            if isinstance(node, (ast.Name, ast.Attribute)):
                 self._reference(node)
             if isinstance(node, ast.Call):
                 self._call(node)
@@ -120,7 +126,20 @@ class _ModuleRules:
                 self.reject(node, "protected_field_name", f"names the protected field {node.value}")
             elif isinstance(node, ast.ImportFrom) and any(alias.name == "*" for alias in node.names):
                 self.reject(node, "star_import", "a star import hides what is bound")
+            elif isinstance(node, ast.MatchClass):
+                self._class_pattern(node)
+        for line, text in annotation_texts(self.tree):
+            if any(isinstance(part, ast.Call) for part in ast.walk(text)):
+                self.reject(ast.Pass(lineno=line), "dynamic_code", "calls a function in the text of an annotation")
         return self.findings
+
+    def _class_pattern(self, node: ast.MatchClass) -> None:
+        """``case object(os=found)`` reads the attribute ``os``."""
+        for name in node.kwd_attrs:
+            if name in _REACHED_MODULES | _DYNAMIC_ATTRIBUTES | _DYNAMIC_MEMBERS | _PROCESS_METHODS or (
+                _PROCESS_MEMBERS.fullmatch(name)
+            ):
+                self.reject(node.cls, "dynamic_or_process_module", f"reads {name} through a pattern")
 
     def _imports(self) -> None:
         for line, name in imports(self.tree):
@@ -137,6 +156,8 @@ class _ModuleRules:
                     self.reject(node, "dynamic_or_process_module", f"imports {part} through {name}")
             if _PROCESS_CALLS.match(name):
                 self.reject(node, "process", f"imports {name}")
+            if parts[-1] in _DYNAMIC_MEMBERS:
+                self.reject(node, "dynamic_code", f"imports {name}")
             if name in ("sys.modules", "sys.path", "os.environ"):
                 self.reject(node, "runtime_state", f"imports {name}")
 
@@ -153,6 +174,8 @@ class _ModuleRules:
         last = name.rsplit(".", 1)[-1] or (node.attr if isinstance(node, ast.Attribute) else "")
         if _PROCESS_CALLS.match(name) or last in _PROCESS_METHODS:
             self.reject(node, "process", f"uses {name or last}")
+        if last in _DYNAMIC_MEMBERS:
+            self.reject(node, "dynamic_code", f"uses {last}")
         parent = self.parents.get(id(node))
         if name in ("sys.modules", "sys.path"):
             self.reject(node, "runtime_state", f"uses {name}")
@@ -161,6 +184,9 @@ class _ModuleRules:
                 self.reject(node, "runtime_state", f"passes the module {name} on")
         if name in _ENVIRON and not self._reads_environ(node, parent):
             self.reject(node, "environment_variables", f"uses {name} other than to read a variable")
+        # A type may be named in an annotation; what runs code may not, for an annotation is evaluated.
+        if id(node) in self.annotations:
+            return
         if _PROTECTED_SYMBOLS.fullmatch(last) or last in _PROTECTED_ENUMS:
             self.reject(node, "protected_symbol", f"uses {last}")
         if last == "PRODUCTION":

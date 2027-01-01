@@ -116,9 +116,10 @@ _SETTING_KEY_PATTERN = r"^[a-z][a-z0-9_]*$"
 _SECRET_KEY_PATTERN = (
     r"^(?!((max|min|total)_)?((input|output|prompt|completion|context|new)_)?tokens$)(?!tokens?_(limit|count|budget)$)"
     r"(?!([a-z0-9]+_)*token_(url|uri|endpoint)$)"
-    r".*(password|passwd|passphrase|passcode|pwd|secret|token|bearer|credential|(^|_)(auth|pass)[0-9]*$"
+    r".*(password|passwd|passphrase|passcode|pwd|secret(?!ar)|token(?!iz)|bearer|credential"
+    r"|(^|_)(auth|pass)([0-9]*|_(prod|production|dev|test|uat|qa|stage|staging|live|old|new|backup|primary|secondary))$"
     r"|conn(ection)?_?str(ing)?([^a-z]|$)"
-    r"|(api|access|signing|private|encryption|master|account|shared|subscription|session|ssh)_?key)"
+    r"|(api|access|signing|private|encryption|master|account|shared|subscription|session|ssh)_?key(?!word|board))"
 )
 SettingValue = str | SignedInt | bool
 _SETTINGS_SCHEMA = {

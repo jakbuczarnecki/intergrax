@@ -392,7 +392,7 @@ def _interviewed(invoke: Invoke, door: str) -> None:
 
 def _to_specify(invoke: Invoke, door: str) -> dict[str, Any]:
     _interviewed(invoke, door)
-    return sample("sfx.store_specification", door)  # type: ignore[arg-type]
+    return {**sample("sfx.store_specification", door), "expected_version": 0}  # type: ignore[arg-type]
 
 
 def _to_preview(invoke: Invoke, door: str) -> dict[str, Any]:
@@ -780,7 +780,8 @@ def _job(studio: studio_support.Studio) -> dict[str, Any]:
 def _seed_blueprint(studio: studio_support.Studio) -> dict[str, Any]:
     studio.walk_to("SPECIFIED")
     studio.mission()
-    return _named(studio.design_body())
+    versions = {"expected_version": 0, "specification_version": studio.specification["version"]}
+    return _named({**studio.design_body(), **versions})
 
 
 def _seed_approval(studio: studio_support.Studio) -> dict[str, Any]:
@@ -856,7 +857,7 @@ def _seed_certification(studio: studio_support.Studio) -> dict[str, Any]:
 
 def _seed_integration_plan(studio: studio_support.Studio) -> dict[str, Any]:
     studio.walk_to("APPROVED")
-    return _named(studio.integration_body())
+    return _named({**studio.integration_body(), "expected_version": 0})
 
 
 def _seed_dossier(studio: studio_support.Studio) -> dict[str, Any]:

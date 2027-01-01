@@ -182,7 +182,7 @@ def _draft_links(
 
 
 def _preview_specification(
-    ports: SfxPorts, command: c.StoreSpecificationCommand, context: SfxRequestContext
+    ports: SfxPorts, command: c.PreviewSpecificationCommand, context: SfxRequestContext
 ) -> SfxResult:
     scope, problem, discovery, arguments = specification_draft_of(ports, command, context)
     document = draft_specification(scope, problem, discovery, **arguments)
@@ -274,7 +274,7 @@ INTERVIEW_READ_OPERATIONS: Final[tuple[Operation, ...]] = (
     command_operation("sfx.confirm_statement", "L1", ConfirmStatementCommand, _confirm_statement),
     command_operation("sfx.read_interview", "L0", c.ScenarioCommand, _read_interview, writes=False),
     command_operation(
-        "sfx.preview_specification", "L0", c.StoreSpecificationCommand, _preview_specification, writes=False
+        "sfx.preview_specification", "L0", c.PreviewSpecificationCommand, _preview_specification, writes=False
     ),
     command_operation(
         "sfx.read_statement_sources", "L0", ReadStatementSourcesCommand, _read_statement_sources, writes=False

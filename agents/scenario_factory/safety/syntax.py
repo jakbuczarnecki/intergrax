@@ -20,6 +20,17 @@ def dotted(expr: ast.AST) -> str:
     return ".".join(reversed(parts))
 
 
+def attribute_path(expr: ast.Attribute) -> str:
+    """Like ``dotted``, with ``?`` for a beginning that is no name: ``f().a.b`` is ``?.a.b``."""
+    parts: list[str] = []
+    node: ast.expr = expr
+    while isinstance(node, ast.Attribute):
+        parts.append(node.attr)
+        node = node.value
+    parts.append(node.id if isinstance(node, ast.Name) else "?")
+    return ".".join(reversed(parts))
+
+
 def import_bindings(tree: ast.AST) -> dict[str, str]:
     """Local name to the fully qualified name it was imported as."""
     bindings: dict[str, str] = {}
@@ -67,6 +78,24 @@ def annotation_nodes(tree: ast.AST) -> set[int]:
         if annotation is not None:
             found.update(id(child) for child in ast.walk(annotation))
     return found
+
+
+def annotation_texts(tree: ast.AST) -> Iterator[tuple[int, ast.expr]]:
+    """``(line, expression)`` of every annotation written as a string; type readers evaluate such a text."""
+    inside = annotation_nodes(tree)
+    # The arguments of Field(...) inside Annotated[...] are values, not types.
+    values = {
+        id(child)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call) and id(node) in inside
+        for child in ast.walk(node)
+    }
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) in inside - values:
+            try:
+                yield node.lineno, ast.parse(node.value.strip(), mode="eval").body
+            except (SyntaxError, ValueError):
+                continue
 
 
 def call_functions(tree: ast.AST) -> set[int]:
