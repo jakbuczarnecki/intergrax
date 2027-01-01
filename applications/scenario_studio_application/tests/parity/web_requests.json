@@ -1205,6 +1205,7 @@
     "method": "POST",
     "path": "/v1/sfx/store_specification?workspace=workspace-a",
     "body": {
+      "discovery_version": 2,
       "edits": {
         "business_rules": [
           {

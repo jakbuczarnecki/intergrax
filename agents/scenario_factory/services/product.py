@@ -428,6 +428,12 @@ def _store_specification(
     ports: SfxPorts, command: c.StoreSpecificationCommand, context: SfxRequestContext
 ) -> SfxResult:
     scope, problem, discovery, arguments = specification_draft_of(ports, command, context)
+    if command.discovery_version not in (None, discovery.version):
+        raise SfxError(
+            "sfx.persistence.conflict",
+            f"the interview changed meanwhile: it is now at version {discovery.version}",
+            pointer="/discovery_version",
+        )
     records = bound(ports.records, "records")
     progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context), context.door)
     head = progress.head()

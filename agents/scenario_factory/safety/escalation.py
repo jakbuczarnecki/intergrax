@@ -16,7 +16,17 @@ from intergrax.runtime.architecture.agent_lifecycle_bypass_ast import collect_ag
 
 from .results import Finding
 from .snapshot import TreeSnapshot
-from .syntax import annotation_nodes, annotation_texts, call_functions, dotted, import_bindings, imports, qualified
+from .syntax import (
+    annotation_faults,
+    annotation_nodes,
+    call_functions,
+    dotted,
+    import_bindings,
+    imports,
+    name_bindings,
+    qualified,
+    rebound_platform_names,
+)
 
 _PREFIX = "sfx.safety.escalation."
 
@@ -61,7 +71,13 @@ _DYNAMIC_MODULES = frozenset(
      "timeit", "cProfile", "profile", "trace", "doctest", "pdb", "bdb", "pydoc", "zipimport", "rlcompleter"}
 )  # fmt: skip
 #: They reach a member by its name in a text, evaluate one, or start a process.
-_DYNAMIC_MEMBERS = frozenset({"attrgetter", "methodcaller", "get_field", "get_type_hints", "ProcessPoolExecutor"})
+_DYNAMIC_MEMBERS = frozenset(
+    {"attrgetter", "methodcaller", "get_field", "get_type_hints", "ForwardRef", "create_model", "ProcessPoolExecutor"}
+)
+#: ``case int(x)`` binds the value itself. A position of any other class reads an attribute the pattern does not name.
+_PLAIN_TYPES = frozenset(
+    {"bool", "bytearray", "bytes", "dict", "float", "frozenset", "int", "list", "set", "str", "tuple"}
+)
 #: Members of ``os`` that start a process; a class pattern can name them as well.
 _PROCESS_MEMBERS = re.compile(r"system|popen|startfile|fork\w*|exec[lv]\w*|spawn[lv]\w*|posix_spawn\w*")
 _PROCESS_CALLS = re.compile(
@@ -84,6 +100,8 @@ _ENVIRON_READS = frozenset({"get", "keys", "values", "items", "copy"})
 
 # The only factories the platform scaffold uses; every other use of these types is refused.
 _ALLOWED_FACTORIES = {"ApplicationEnvironmentProfile": "lab_defaults", "ApplicationManifest": "lab"}
+#: An exception is made for these names, so each of them has to be the symbol of the platform.
+_TRUSTED_NAMES = frozenset({"AgentLifecycleState", "AgentExecutionMode", *_ALLOWED_FACTORIES})
 
 
 def _is_allowed_state(expr: ast.expr) -> bool:
@@ -100,6 +118,7 @@ class _ModuleRules:
         self.path = path
         self.tree = tree
         self.bindings = import_bindings(tree)
+        self.bound = {name for _, name, _ in name_bindings(tree)}
         self.annotations = annotation_nodes(tree)
         self.callees = call_functions(tree)
         self.parents = {id(child): node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
@@ -128,13 +147,16 @@ class _ModuleRules:
                 self.reject(node, "star_import", "a star import hides what is bound")
             elif isinstance(node, ast.MatchClass):
                 self._class_pattern(node)
-        for line, text in annotation_texts(self.tree):
-            if any(isinstance(part, ast.Call) for part in ast.walk(text)):
-                self.reject(ast.Pass(lineno=line), "dynamic_code", "calls a function in the text of an annotation")
+        for line, fault in annotation_faults(self.tree):
+            self.reject(ast.Pass(lineno=line), "dynamic_code", fault)
+        for line, name in rebound_platform_names(self.tree, _TRUSTED_NAMES):
+            self.reject(ast.Pass(lineno=line), "platform_name", f"{name} is not the one of the platform")
         return self.findings
 
     def _class_pattern(self, node: ast.MatchClass) -> None:
         """``case object(os=found)`` reads the attribute ``os``."""
+        if node.patterns and dotted(node.cls) not in _PLAIN_TYPES - self.bound:
+            self.reject(node.cls, "dynamic_code", "a pattern reads an attribute by its position, without its name")
         for name in node.kwd_attrs:
             if name in _REACHED_MODULES | _DYNAMIC_ATTRIBUTES | _DYNAMIC_MEMBERS | _PROCESS_METHODS or (
                 _PROCESS_MEMBERS.fullmatch(name)

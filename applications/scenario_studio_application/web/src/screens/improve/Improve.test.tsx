@@ -122,6 +122,38 @@ describe("Improve and versions", () => {
     expect(calls.some((call) => call.operation === "store_specification")).toBe(false);
   });
 
+  it("takes in newer interview answers only after the person decided so, and keeps the input", async () => {
+    let interview = 1;
+    const reads = handlers(() => specification());
+    const artifacts = () => ({
+      artifacts: [
+        { artifact_id: "sfx:REF-1:specification", kind: "specification", latest_version: 1 },
+        { artifact_id: "sfx:REF-1:discovery", kind: "discovery", latest_version: interview },
+      ],
+      next_after_id: null,
+    });
+    const calls = renderSignedIn(
+      <Improve scenarioId="REF-1" />,
+      { ...reads, list_artifacts: artifacts, store_specification: () => specification({ version: 2 }) },
+    );
+    await screen.findByLabelText(RULE);
+    expect(screen.queryByText(/The interview changed after this summary/)).toBeNull();
+    type(RULE, "Over 3000 goes to a person");
+    interview = 2;
+
+    click("Save as a new version");
+    expect(await screen.findByText(/Not saved: the interview changed since you started/)).toBeTruthy();
+    expect(calls.some((call) => call.operation === "store_specification")).toBe(false);
+    expect(screen.getByDisplayValue("Over 3000 goes to a person")).toBeTruthy();
+
+    expect(await screen.findByText(/The interview changed after this summary/)).toBeTruthy();
+    click("Keep my input and take in the newer answers");
+    click("Save as a new version");
+
+    expect(await screen.findByText("Saved as specification version 2.")).toBeTruthy();
+    expect(calls.find((call) => call.operation === "store_specification")?.body["discovery_version"]).toBe(2);
+  });
+
   it("names the cases that failed before, next to the save, and previews without storing", async () => {
     const calls = renderSignedIn(<Improve scenarioId="REF-1" />, {
       ...handlers(() => specification()),

@@ -70,6 +70,7 @@ _IDENTITY = frozenset(
         "version",
         "expected_version",
         "specification_version",
+        "discovery_version",
         "from_version",
         "to_version",
         "workspace_path",

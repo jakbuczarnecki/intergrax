@@ -16,7 +16,7 @@ import {
 } from "../shared/api";
 import { useDraft } from "../common-c/drafts";
 import { KnownFailures, Preview } from "../common-c/Preview";
-import { OriginMark, Origin, readSources, sourceOf, type Sources } from "../common-c/statements";
+import { NewerInterview, OriginMark, Origin, readSources, sourceOf, type Sources } from "../common-c/statements";
 import { when } from "../common-c/words";
 import { useAction, useLoad, useScope } from "../shared/hooks";
 import { ActionFeedback, Code, Load, ScreenFrame } from "../shared/parts";
@@ -41,9 +41,15 @@ export async function listApprovals({ client, workspace, scenarioId }: Scope): P
   return found;
 }
 
-async function latestSpec(scope: Scope): Promise<Spec | undefined> {
-  const [spec] = await latestOfKind<Spec>(scope, await listArtifacts(scope), "specification");
-  return spec;
+/** The version number of the interview as it is stored now, `null` when there is none. */
+function interviewVersion(artifacts: Awaited<ReturnType<typeof listArtifacts>>): number | null {
+  return ofKind(artifacts, "discovery")[0]?.latest_version ?? null;
+}
+
+async function latestBase(scope: Scope): Promise<{ digest: string | undefined; interview: number | null }> {
+  const artifacts = await listArtifacts(scope);
+  const [spec] = await latestOfKind<Spec>(scope, artifacts, "specification");
+  return { digest: spec?.canonical_digest, interview: interviewVersion(artifacts) };
 }
 
 async function readImprove(scope: Scope) {
@@ -60,6 +66,7 @@ async function readImprove(scope: Scope) {
   const [spec] = await latestOfKind<Spec>(scope, artifacts, "specification");
   return {
     spec,
+    interview: interviewVersion(artifacts),
     sources: spec ? await readSources(scope, scope.scenarioId, spec.version, spec.discovery_record_ref) : null,
     versions,
     approvals: await listApprovals(scope),
@@ -71,16 +78,19 @@ interface Draft {
   version: number;
   /** Digest of the version the person started to edit. */
   base: string;
+  /** The interview version the person saw when they started; saving takes the interview in again. */
+  interview: number | null;
   rules: Record<string, string>;
   decisions: Record<string, boolean>;
   latency: string;
   volume: string;
 }
 
-function draftOf(spec: Spec): Draft {
+function draftOf(spec: Spec, interview: number | null): Draft {
   return {
     version: spec.version,
     base: spec.canonical_digest,
+    interview,
     rules: Object.fromEntries(spec.business_rules.map((rule) => [rule.rule_id, rule.statement])),
     decisions: Object.fromEntries(spec.decision_points.map((item) => [item.decision_id, item.requires_human_approval])),
     latency: String(spec.non_functional.latency_p95_target_ms ?? ""),
@@ -90,7 +100,7 @@ function draftOf(spec: Spec): Draft {
 
 /** The fields the person changed, and every earlier manual edit, which the server would otherwise drop. */
 function editsOf(spec: Spec, draft: Draft): Record<string, unknown> {
-  const before = draftOf(spec);
+  const before = draftOf(spec, draft.interview);
   const edits: Record<string, unknown> = {};
   for (const [field, provenance] of Object.entries(spec.field_provenance)) {
     if (provenance === "MANUAL_EDIT") {
@@ -126,30 +136,40 @@ function Provenance({ spec, field }: { spec: Spec; field: string }) {
 function Editor({
   scope,
   spec,
+  interview,
   sources,
   onSaved,
 }: {
   scope: Scope;
   spec: Spec;
+  interview: number | null;
   sources: Sources;
   onSaved: () => void;
 }) {
-  const [stored, setDraft, discard, dirty] = useDraft<Draft>(`rules ${scope.scenarioId}`, draftOf(spec));
+  const [stored, setDraft, discard, dirty] = useDraft<Draft>(`rules ${scope.scenarioId}`, draftOf(spec, interview));
   const [saved, setSaved] = useState<{ version: number; digest: string; changes: string[] }>();
   const action = useAction();
   const stale = dirty && stored.base !== spec.canonical_digest;
-  const draft = dirty ? stored : draftOf(spec);
+  const moved = dirty && !stale && stored.interview !== interview;
+  const draft = dirty ? stored : draftOf(spec, interview);
   const edits = editsOf(spec, draft);
-  const changed = dirty && JSON.stringify(draft) !== JSON.stringify(draftOf(spec));
+  const changed = dirty && JSON.stringify(draft) !== JSON.stringify(draftOf(spec, draft.interview));
   const numbers = [draft.latency, draft.volume].every((value) => /^\d*$/.test(value.trim()));
 
   function save() {
     action.run(async () => {
-      const current = await latestSpec(scope);
-      if (current?.canonical_digest !== draft.base) {
+      const current = await latestBase(scope);
+      if (current.digest !== draft.base) {
         return {
           blocked:
             "Not saved: the specification changed elsewhere since you started. Your input is kept. Reload and compare before you save.",
+        };
+      }
+      if (current.interview !== draft.interview) {
+        onSaved();
+        return {
+          blocked:
+            "Not saved: the interview changed since you started. Your input is kept. Decide above whether to take in the newer answers.",
         };
       }
       const { record } = await scope.client.call(
@@ -159,11 +179,12 @@ function Editor({
           scenario_id: scope.scenarioId,
           scenario_slug: spec.scenario_slug,
           expected_version: draft.version,
+          discovery_version: draft.interview,
           edits: edits as Record<string, Schemas["JsonValue"]>,
         },
         { workspace: scope.workspace },
       );
-      const before = draftOf(spec).rules;
+      const before = draftOf(spec, interview).rules;
       setSaved({
         version: record.version,
         digest: record.canonical_digest,
@@ -184,6 +205,7 @@ function Editor({
         You are editing specification version {spec.version} <Digest value={spec.canonical_digest} />.{" "}
         <OpenRecord scenarioId={scope.scenarioId} target={spec.discovery_record_ref} name="Open the interview it came from" />
       </p>
+      <NewerInterview from={spec.discovery_record_ref} current={interview} />
       <h3>Business rules</h3>
       {spec.business_rules.map((rule) => (
         <div key={rule.rule_id}>
@@ -233,7 +255,7 @@ function Editor({
         A saved version is final: it cannot be changed or taken back. You can always save a further version. An earlier
         approval does not cover it.
       </p>
-      <KnownFailures door={scope} scenarioId={scope.scenarioId} slug={spec.scenario_slug} edits={editsOf(spec, draftOf(spec))} />
+      <KnownFailures door={scope} scenarioId={scope.scenarioId} slug={spec.scenario_slug} edits={editsOf(spec, draftOf(spec, interview))} />
       {dirty ? <p className="muted">Not saved. Kept while you are signed in; reloading the page loses it.</p> : null}
       {stale ? (
         <>
@@ -243,11 +265,21 @@ function Editor({
           <Button onClick={discard}>Discard my input and show the current version</Button>
         </>
       ) : null}
+      {moved ? (
+        <>
+          <Banner tone="danger">
+            The interview changed after you started. Preview before you decide: the preview holds the newer answers.
+          </Banner>
+          <Button onClick={() => setDraft({ ...stored, interview })}>Keep my input and take in the newer answers</Button>
+        </>
+      ) : null}
       <Button
         authority="L1"
         disabledReason={
-          stale
-            ? "Your input belongs to an older version."
+          stale || moved
+            ? stale
+              ? "Your input belongs to an older version."
+              : "Decide first about the newer interview answers."
             : !changed
               ? "Nothing is changed."
               : numbers
@@ -415,10 +447,10 @@ export function Improve({ scenarioId }: { scenarioId: string }) {
   return (
     <ScreenFrame title="Improve and versions" scenarioId={scenarioId}>
       <Load state={view && !data.error ? { ...data, data: view, loading: false } : data} label="versions">
-        {({ spec, sources, versions, approvals }) => (
+        {({ spec, interview, sources, versions, approvals }) => (
           <>
             {spec && sources ? (
-              <Editor scope={scope} spec={spec} sources={sources} onSaved={data.reload} />
+              <Editor scope={scope} spec={spec} interview={interview} sources={sources} onSaved={data.reload} />
             ) : (
               <EmptyState title="No specification yet">
                 <p>There is nothing to improve before the specification is written.</p>

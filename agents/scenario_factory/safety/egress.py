@@ -49,9 +49,10 @@ _NETWORK_SYMBOLS = frozenset(
 #: Packages whose members reach the network: under another name these are no longer seen.
 _NETWORK_PACKAGES = frozenset({"urllib", "logging"})
 _ALLOWED_PRESETS = frozenset({"lab_stack"})
-#: Local only when the whole authority is: "http://localhost@example.test" and "http://localhost:x@..." are not.
+#: Local only when the whole authority is: "http://localhost@example.test" and "http://localhost;@..." are not.
 _REMOTE_URL = re.compile(
-    r"(?i)\b(?:https?|wss?|ftps?)://(?!(?:127\.0\.0\.1|localhost)(?::[0-9]{0,5})?(?:[/?#\s\"'`,;)\]}>{$]|\Z))"
+    r"(?i)\b(?:https?|wss?|ftps?)://"
+    r"(?!(?:127\.0\.0\.1|localhost)(?::[0-9]{0,5})?(?![^/?#\s]*@)(?:[/?#\s\"'`,;)\]}>{$]|\Z))"
 )
 _NETWORK_READS = ((_NETWORK_MODULES - _AMBIGUOUS_MODULES) | _NETWORK_SYMBOLS) | {"urllib"}
 _EGRESS_SETTING = re.compile(r"(?i)egress|allow_?list|_proxy\b")

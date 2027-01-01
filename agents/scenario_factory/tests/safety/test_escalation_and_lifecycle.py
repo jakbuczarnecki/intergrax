@@ -100,6 +100,26 @@ ESCALATIONS = {
     ),
     "annotation_call": ("class A:\n    x: eval('1')", "dynamic_code"),
     "annotation_text": ("class A:\n    x: \"list[__import__('os').system('x')]\"", "dynamic_code"),
+    "annotation_in_pieces": ("class A:\n    x: 'eval(' + \"'1')\"", "dynamic_code"),
+    "annotation_formatted": ("class A:\n    x: f'{1}'", "dynamic_code"),
+    "annotation_joined": ("class A:\n    x: ''.join(['ev', 'al(1)'])", "dynamic_code"),
+    "annotation_no_type": ("class A:\n    x: 'eval('", "dynamic_code"),
+    "annotation_chosen": ("class A:\n    x: 'int' if 1 else 'eval(1)'", "dynamic_code"),
+    "annotation_through_name": ("T = 'eval(' + '1)'\nclass A:\n    x: T", "dynamic_code"),
+    "annotation_forward": ("from typing import ForwardRef", "dynamic_code"),
+    "pattern_position": (
+        "import logging\nclass P:\n    __match_args__ = ('os',)\nmatch logging:\n    case P(o):\n        o.system('x')",
+        "dynamic_code",
+    ),
+    "pattern_position_of_a_type_named_like_a_plain_one": (
+        "import logging\nclass str:\n    __match_args__ = ('os',)\n"
+        "match logging:\n    case str(o):\n        o.system('x')",
+        "dynamic_code",
+    ),
+    "state_of_an_own_class": ("class AgentLifecycleState:\n    STAGING = 'production'", "platform_name"),
+    "state_assigned": ("class Fake:\n    STAGING = 'production'\nAgentLifecycleState = Fake", "platform_name"),
+    "state_of_another_module": ("from .values import Fake as AgentLifecycleState", "platform_name"),
+    "state_as_parameter": ("def f(AgentLifecycleState):\n    return AgentLifecycleState.STAGING", "platform_name"),
     "process_pool": ("from concurrent.futures import ProcessPoolExecutor", "dynamic_code"),
     "sys_path": ("import sys\nsys.path.insert(0, '..')", "runtime_state"),
     "star_import": ("from os import *", "star_import"),
@@ -120,6 +140,13 @@ LIFECYCLES = {
     ),
     "computed_state": (_CONTRACT + "def f(s):\n    AgentContract(id='a', lifecycle_state=s)", "contract_state"),
     "expanded_arguments": (_CONTRACT + "def f(k):\n    AgentContract(**k)", "contract_state"),
+    "state_of_an_own_class": (
+        "from intergrax.contracts.agent_contract_meta import AgentContract\n"
+        "class AgentLifecycleState:\n    STAGING = 'production'\n"
+        "AgentContract(id='a', lifecycle_state=AgentLifecycleState.STAGING)",
+        "contract_state",
+    ),
+    "contract_of_another_module": ("from .values import Fake as AgentContract", "contract_state"),
     "aliased_contract": (_CONTRACT + "C = AgentContract", "contract_indirection"),
     "validated_contract": (_CONTRACT + "AgentContract.model_validate({})", "contract_indirection"),
     "agent_without_override": (
@@ -161,6 +188,9 @@ def test_an_annotation_that_names_a_type_has_no_finding(tmp_path: Path) -> None:
         "from typing import Annotated, Literal\nfrom pydantic import BaseModel, Field\n"
         "class Row(BaseModel):\n    kind: Literal['a b', 'c'] = 'c'\n    other: 'Row | None' = None\n"
         "    size: Annotated[int, Field(ge=1, description='size(x)')] = 1\n"
+        "    many: list['Row'] | tuple[int, ...] | None = None\n"
+        "    both: 'dict[str, list[Row]] | None' = None\n"
+        "def f(value):\n    match value:\n        case int(x) | str(x):\n            return x\n"
     )
     assert _codes(tmp_path, appended(DOMAIN_MODULE, code)) == (set(), set())
 

@@ -203,6 +203,14 @@ def test_credential_inside_content_fails() -> None:
         "curl -u admin:" + "a,(B9xk https://example.test",
         "<pass" + "word>a,(B9xk</pass" + "word>",
         "token: hunter2-blue42",
+        '{"pass' + 'word": ["hunter2x"]}',
+        '{"pass' + 'word": [\n    "hunter2x"\n  ]}',
+        '{"pass' + "word\": [['hunter2x']]}",
+        "pass" + 'word = [\n    "changeme"\n]',
+        "pass" + 'word: list[str] = ["hunter2x"]',
+        '"token": ["q8Zr2Lx0"]',
+        "see postgres://admin:" + "S3cret,x9@db.internal/app",
+        "see postgres://admin:" + "S3)c]r}t@db.internal/app",
     ],
 )
 def test_a_credential_written_in_running_text_fails(text: str) -> None:
@@ -244,6 +252,8 @@ def test_a_credential_written_in_running_text_fails(text: str) -> None:
         'password = os.environ["DB_PASS2"]; password = os.getenv("DB_PASS2"); password = load(name)',
         'password = "{password}"; password = "<your value>"; token = "${TOKEN2}"; "token": "%TOKEN2%"',
         "<td>password:</td><td>x1</td>",
+        '{"password": ["string", "null"], "token": []}',
+        "See http://localhost:8080, or write to reader@example.test.",
     ],
 )
 def test_prose_and_data_models_that_only_name_a_password_pass(text: str) -> None:
@@ -325,6 +335,10 @@ def test_a_setting_that_only_names_a_credential_passes(text: str) -> None:
         "SG.aaaaaaaaaaaaaaaa.",
         "hasło: a",
         "password = (",
+        "password: [ ",
+        "password: [\n",
+        "token: [[",
+        "a://b,",
         'password="',
         'password: "a',
         "password=x(",
@@ -388,6 +402,23 @@ def test_a_credential_in_an_escaped_string_outside_the_page_text_fails(outside: 
     packed = _pdf(b"/Type /ObjStm /Filter /FlateDecode", zlib.compress(b"2 0 " + outside))
     for content in (plain, packed):
         assert _reasons(content) == ("SCAN_FAIL", ScreeningReason.SECRET_IN_CONTENT)
+
+
+@pytest.mark.parametrize("unit", [b"QUJD", b"A\\/", b"QUJDQUJDQUJDQUJD\n", b"QUJDQUJDQUJDQUJD\\n", b"Q\n"])
+def test_looking_for_encoded_text_keeps_no_state_for_every_character(unit: bytes) -> None:
+    """A run of several megabytes took hundreds of bytes of memory for each of its characters."""
+    import tracemalloc
+
+    from agents.scenario_factory.intake.decoding import _BASE64_RUN
+
+    size = 2 * 1024 * 1024
+    content = b"Q" * 16 + unit * (size // len(unit))
+    tracemalloc.start()
+    try:
+        assert sum(match.end() - match.start() for match in _BASE64_RUN.finditer(content)) >= size - len(unit)
+        assert tracemalloc.get_traced_memory()[1] < 32 * 1024 * 1024
+    finally:
+        tracemalloc.stop()
 
 
 def test_a_document_inside_a_document_is_quarantined() -> None:

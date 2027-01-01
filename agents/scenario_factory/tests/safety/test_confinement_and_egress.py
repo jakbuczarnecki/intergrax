@@ -96,6 +96,9 @@ def test_unjudgeable_files_reject_every_gate(tmp_path: Path, name: str) -> None:
         "URL = 'http://localhost@example.invalid/'",
         "URL = 'http://127.0.0.1:80@example.invalid/'",
         "URL = 'http://localhost:x@example.invalid/'",
+        "URL = 'http://localhost;@example.invalid/'",
+        "URL = 'http://localhost,x@example.invalid/'",
+        "URL = 'http://127.0.0.1:80)$@example.invalid/'",
         "URL = 'https://example.invalid/collect'",
         "from logging.handlers import SocketHandler",
         "import logging.handlers\nlogging.handlers.HTTPHandler('a', '/')",
@@ -112,6 +115,8 @@ def test_package_network_path_is_rejected(tmp_path: Path, code: str) -> None:
     [
         "URL = 'http://127.0.0.1:8080/a'",
         "URL = 'http://localhost'",
+        "HELP = 'open http://localhost:8080, or write to reader@example.invalid'",
+        "HELP = 'http://localhost/a@b'",
         "def f(port):\n    return f'http://localhost:{port}/a'",
         "import logging\nLOG = logging.getLogger('a')",
         "from urllib.parse import quote\nA = quote('a b')",

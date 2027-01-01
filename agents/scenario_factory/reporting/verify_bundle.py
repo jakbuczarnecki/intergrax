@@ -96,8 +96,8 @@ _SECRETS = tuple(
         r"[A-Za-z0-9_-]{8}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}",
         # An environment variable named as a secret, with a value: a line of a settings file, or a mixed value anywhere.
         rf"(?m:^)[ \t]*(?:\#[ \t]*)?(?:export[ \t]+)?{_SECRET_VARIABLE}=[ \t]*[\"']?[^\s\"'$<{{]{{4,}}",
-        rf"{_SECRET_VARIABLE}[ \t]*=[ \t]*[\"']?{_MIXED_VALUE}",
-        r"\b(password|passwd|client_secret|api[_-]?key|access[_-]?token)\b[\"']?\s*[:=]\s*"
+        rf"{_SECRET_VARIABLE}[ \t]*=[ \t]*(?:[(\[]\s{{0,64}}){{0,3}}[\"']?{_MIXED_VALUE}",
+        r"\b(password|passwd|client_secret|api[_-]?key|access[_-]?token)\b[\"']?\s*[:=]\s*(?:[(\[]\s{0,64}){0,3}"
         r"(?:[\"'][^\s\"']{4,}|[^\s\"',}]{4,})",
     )
 )
@@ -109,7 +109,8 @@ _ABSOLUTE_PATHS = tuple(
         r"(?<![A-Za-z0-9_.\-/])/(?:home|Users|root|tmp|var|etc|opt|srv|mnt|private|workspace)/",
     )
 )
-_URL = re.compile(r"[A-Za-z0-9+.\-]://([^\s\"'<>\\)\]}`,]*)")
+#: A user name and a password may hold characters that otherwise end an address in a text.
+_URL = re.compile(r"[A-Za-z0-9+.\-]://((?:[^\s\"'<>\\/?#`]*@)?)([^\s\"'<>\\)\]}`,]*)")
 _LOCAL_HOSTS = ("localhost", "127.0.0.1", "[::1]", "json-schema.org", "example.com", "example.org", "example.net")
 _RESERVED_SUFFIXES = (".example", ".invalid", ".test", ".example.com", ".example.org", ".example.net")
 _JSON_STRING = re.compile(r'"(?:[^"\\\n]|\\.)*"')
@@ -165,8 +166,8 @@ def credential_format(text: str) -> bool:
 def url_targets(text: str) -> Iterator[tuple[str, str]]:
     """The authority and the rest of every URL written in the text."""
     for match in _URL.finditer(text):
-        authority = re.split(r"[/?#]", match.group(1), maxsplit=1)[0]
-        yield authority.lower(), match.group(1)[len(authority) :]
+        host = re.split(r"[/?#]", match.group(2), maxsplit=1)[0]
+        yield (match.group(1) + host).lower(), match.group(2)[len(host) :]
 
 
 def _text_findings(text: str) -> list[str]:

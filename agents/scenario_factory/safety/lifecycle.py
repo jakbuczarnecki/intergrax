@@ -14,12 +14,13 @@ import ast
 from .escalation import NON_PRODUCTION_STATES
 from .results import Finding
 from .snapshot import TreeSnapshot
-from .syntax import annotation_nodes, call_functions, dotted, import_bindings, qualified
+from .syntax import annotation_nodes, call_functions, dotted, import_bindings, qualified, rebound_platform_names
 
 _PREFIX = "sfx.safety.lifecycle."
 _AGENT_BASE_PACKAGE = "intergrax.agents."
 _CONTRACT = "AgentContract"
 _BUILDER = "build_agent_contract"
+_PLATFORM_NAMES = frozenset({_CONTRACT, "AgentLifecycleState"})
 
 
 def _finding(code: str, path: str, line: int, detail: str) -> Finding:
@@ -41,7 +42,10 @@ def _contract_call_findings(path: str, tree: ast.Module) -> list[Finding]:
     bindings = import_bindings(tree)
     annotations = annotation_nodes(tree)
     callees = call_functions(tree)
-    findings: list[Finding] = []
+    findings = [
+        _finding("contract_state", path, line, f"{name} is not the one of the platform")
+        for line, name in rebound_platform_names(tree, _PLATFORM_NAMES)
+    ]
     for node in ast.walk(tree):
         if isinstance(node, ast.Call) and qualified(node.func, bindings).endswith(_CONTRACT):
             if not _declares_non_production(node):
@@ -66,7 +70,7 @@ def _returns_contract(function: ast.FunctionDef, bindings: dict[str, str], local
         return False
     call = body[0].value
     name = qualified(call.func, bindings)
-    if name.endswith(_CONTRACT):
+    if name.startswith("intergrax.") and name.endswith(f".{_CONTRACT}"):
         return _declares_non_production(call)
     own = name.startswith(".") or name.split(".")[0] in local
     return own and name.endswith(f".contract.{_BUILDER}") and not call.args and not call.keywords

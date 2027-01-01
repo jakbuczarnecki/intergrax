@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Annotated, Literal
 
 from intergrax.contracts.decision_record import DecisionProposalRef
-from pydantic import JsonValue, StringConstraints, ValidationError
+from pydantic import Field, JsonValue, StringConstraints, ValidationError
 
 from ..candidates import MetricRule
 from ..canonical import canonical_json_bytes
@@ -252,8 +252,14 @@ class EditDiscoveryCommand(ScenarioCommand):
 class ReplacingCommand(ScenarioCommand):
     """Stores the next version of a record that other people may be changing at the same time."""
 
-    #: The version the caller worked from, 0 when none was stored; a newer one is then never replaced unseen.
-    expected_version: NonNegativeInt | None = None
+    expected_version: NonNegativeInt | None = Field(
+        default=None,
+        description=(
+            "The stored version this change was made from, 0 when none was stored. A newer stored version then refuses "
+            "the call with sfx.persistence.conflict. Without this member the call replaces whatever is stored, "
+            "also a version another person saved meanwhile."
+        ),
+    )
 
 
 class PreviewSpecificationCommand(ScenarioCommand):
@@ -263,12 +269,23 @@ class PreviewSpecificationCommand(ScenarioCommand):
 
 
 class StoreSpecificationCommand(PreviewSpecificationCommand, ReplacingCommand):
-    pass
+    discovery_version: PositiveInt | None = Field(
+        default=None,
+        description=(
+            "The interview version the caller has seen. A newer interview then refuses the call with "
+            "sfx.persistence.conflict. Without this member the current interview is taken, whatever it says."
+        ),
+    )
 
 
 class StoreBlueprintCommand(ReplacingCommand):
-    #: The specification version the claims were made for; without it they are taken for the current one.
-    specification_version: PositiveInt | None = None
+    specification_version: PositiveInt | None = Field(
+        default=None,
+        description=(
+            "The specification version the claims were made for. A newer specification then refuses the call with "
+            "sfx.persistence.conflict. Without this member the claims are taken for the current specification."
+        ),
+    )
     claims: ArrayOf[CapabilityClaim]
     agents: ArrayOf[BlueprintAgent] = ()
     tools: ArrayOf[AllowedTool] = ()

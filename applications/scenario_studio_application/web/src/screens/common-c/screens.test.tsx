@@ -26,19 +26,20 @@ const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("butto
 function hostWithNewer(kind: string, saved: { newer: boolean }): Handlers {
   const base = scenarioHost(undefined, { store_integration_plan: () => ({ ...plan, version: 3 }) });
   const isNewer = (body: Record<string, unknown>) => saved.newer && String(body["artifact_id"]).endsWith(`:${kind}`);
-  const newer = { version: 2, canonical_digest: digest("7") };
+  const version = kind === "discovery" ? 3 : 2;
+  const newer = { version, canonical_digest: digest("7") };
   return {
     ...base,
     list_artifacts: (body) => {
       const answer = base["list_artifacts"]?.(body) as { artifacts: { kind: string }[] };
       const artifacts = answer.artifacts.map((item) =>
-        saved.newer && item.kind === kind ? { ...item, latest_version: 2 } : item,
+        saved.newer && item.kind === kind ? { ...item, latest_version: version } : item,
       );
       return { ...answer, artifacts };
     },
     list_versions: (body) =>
       isNewer(body)
-        ? { versions: [{ artifact_ref: ref(kind, 2, "7") }], next_after_version: null }
+        ? { versions: [{ artifact_ref: ref(kind, version, "7") }], next_after_version: null }
         : base["list_versions"]?.(body),
     read_version: (body) => {
       const record = base["read_version"]?.(body) as Record<string, unknown>;
@@ -53,6 +54,9 @@ async function comeBackTo(step: string) {
   fireEvent.click(await screen.findByRole("link", { name: /^Resume/ }));
   fireEvent.click(await screen.findByRole("link", { name: `Open ${step}` }));
 }
+
+/** No warning about unsaved input when the page is closed. */
+const leavingIsSafe = () => window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
 
 describe("SCR-01 scenario home", () => {
   it("lists the server's scenarios in business words", async () => {
@@ -225,6 +229,35 @@ describe("SCR-03 interview", () => {
     });
   });
 
+  it("never shows text written for one question under another one", async () => {
+    let asked = { next_question_id: "q.actors", next_question_text: "Who takes part?" };
+    const calls = serve(
+      scenarioHost(["problem-statement", "discovery"], {
+        ...draftState,
+        read_interview: () => ({ ...interview([]), ...asked }),
+      }),
+    );
+    open("/scenarios/inv/discover");
+    fireEvent.change(await screen.findByLabelText("Your answer"), { target: { value: "Accountant" } });
+    expect(screen.getByText("Not stored yet.")).toBeTruthy();
+
+    asked = { next_question_id: "q.volume", next_question_text: "How many cases per day?" };
+    fireEvent.click(screen.getByRole("link", { name: "Scenarios" }));
+    fireEvent.click(await screen.findByRole("link", { name: /^Resume/ }));
+    fireEvent.click(await screen.findByRole("link", { name: "Open Discover" }));
+
+    expect(await screen.findByRole("heading", { name: "How many cases per day?" })).toBeTruthy();
+    expect((screen.getByLabelText("Your answer") as HTMLTextAreaElement).value).toBe("");
+    const left = within(screen.getByRole("region", { name: "Answer that was not stored" }));
+    expect(left.getByText("Accountant")).toBeTruthy();
+    expect(left.getByText("Who takes part?")).toBeTruthy();
+    expect(calls.some((call) => call.operation === "discovery_turn")).toBe(false);
+
+    click("Discard this text");
+    expect(screen.queryByText("Accountant")).toBeNull();
+    expect(leavingIsSafe()).toBe(true);
+  });
+
   it("confirms or corrects one assumption", async () => {
     const calls = serve(
       scenarioHost(["problem-statement", "discovery"], {
@@ -344,6 +377,30 @@ describe("SCR-04 understand", () => {
       statement: "Ask above 5000",
       deterministic: false,
     });
+  });
+
+  it("forgets the technical name once the first summary is stored, and sends the interview version", async () => {
+    const calls = serve(
+      scenarioHost(["problem-statement", "discovery"], { store_specification: () => specification }),
+    );
+    open("/scenarios/inv/understand");
+    fireEvent.change(await screen.findByLabelText("Short technical name"), { target: { value: "invoice_check" } });
+    expect(leavingIsSafe()).toBe(false);
+    click("Write the summary");
+
+    expect(await screen.findByText("The summary was written.")).toBeTruthy();
+    await waitFor(() => expect(leavingIsSafe()).toBe(true));
+    expect(calls.find((call) => call.operation === "store_specification")?.body).toMatchObject({
+      expected_version: 0,
+      discovery_version: 2,
+    });
+  });
+
+  it("says that the interview went on after the summary was written", async () => {
+    serve(hostWithNewer("discovery", { newer: true }));
+    open("/scenarios/inv/understand");
+
+    expect(await screen.findByText(/The interview changed after this summary was written/)).toBeTruthy();
   });
 
   it("previews what is missing before the first summary is stored", async () => {

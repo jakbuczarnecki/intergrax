@@ -26,6 +26,16 @@ const ORIGIN: Record<StatementSource["source"], string> = {
 export const NOT_CONFIRMED_MEANS =
   "Not confirmed means: no stored answer or edit shows that a person wrote exactly this. It can still be right. Ask the author before you rely on it.";
 
+/** Said when the interview went on after the summary was written: the next saved change takes the new answers in. */
+export function NewerInterview({ from, current }: { from: ArtifactRef; current: number | null }) {
+  return current !== null && current > from.version ? (
+    <p role="note">
+      The interview changed after this summary was written: it is at version {current}, the summary comes from version{" "}
+      {from.version}. The next change you save here also takes in the newer answers. The preview shows the result first.
+    </p>
+  ) : null;
+}
+
 /** The interview record of exactly the version named; `null` when it is not stored. */
 export async function readDiscovery(door: Door, scenarioId: string, ref: ArtifactRef): Promise<Discovery | null> {
   try {

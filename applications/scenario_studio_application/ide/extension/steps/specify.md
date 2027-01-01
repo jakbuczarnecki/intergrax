@@ -14,3 +14,7 @@ Persona: `personas/sfx-scenario-architect.md`.
    Ask about every detail of the change (rounding, totals, limits, exceptions) before the one yes, and write it afterwards.
 4. Check the draft with `sfx canonicalize` and `sfx validate`. The Studio builds and stores its own version from the
    recorded discovery and the user's edits: `sfx_store_specification`. That record counts, not the local draft.
+5. Always send `expected_version` (the specification version you worked from, 0 when none is stored) and
+   `discovery_version` (the interview version you read). Without them the call replaces whatever is stored, also a version
+   another person saved meanwhile. On `sfx.persistence.conflict` nothing was stored: read both records again, show the user
+   what the other person changed and ask before you store.

@@ -404,6 +404,25 @@ def test_a_specification_made_from_an_older_version_replaces_nothing(studio: Stu
     assert studio.on("sfx.store_specification", **body)["version"] == first + 1
 
 
+def test_a_specification_takes_in_no_interview_the_caller_has_not_seen(studio: Studio) -> None:
+    studio.walk_to("SPECIFIED")
+    seen = studio.specification["discovery_record_ref"]["version"]
+    newer = studio.on("sfx.edit_discovery", set_facts={"group:actors": "Another person adds this"})["discovery"][
+        "version"
+    ]
+    before = studio.stored()
+    edits = {"authority_level_requested": "L2", "title": "The title of the late one"}
+    body = {"scenario_slug": "invoice_validation", "edits": edits}
+
+    code = studio.refused("sfx.store_specification", scenario_id=SCENARIO, **body, discovery_version=seen)
+
+    assert newer > seen
+    assert code == "sfx.persistence.conflict"
+    assert studio.stored() == before
+    stored = studio.on("sfx.store_specification", **body, discovery_version=newer)
+    assert stored["discovery_record_ref"]["version"] == newer
+
+
 def test_a_design_made_from_an_older_version_replaces_nothing(studio: Studio) -> None:
     studio.walk_to("SPECIFIED")
     body = studio.design_body()

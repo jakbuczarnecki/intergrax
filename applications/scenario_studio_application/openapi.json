@@ -14010,6 +14010,7 @@
               }
             ],
             "default": null,
+            "description": "The stored version this change was made from, 0 when none was stored. A newer stored version then refuses the call with sfx.persistence.conflict. Without this member the call replaces whatever is stored, also a version another person saved meanwhile.",
             "title": "Expected Version"
           },
           "scenario_id": {
@@ -14031,6 +14032,7 @@
               }
             ],
             "default": null,
+            "description": "The specification version the claims were made for. A newer specification then refuses the call with sfx.persistence.conflict. Without this member the claims are taken for the current specification.",
             "title": "Specification Version"
           },
           "tools": {
@@ -14075,6 +14077,7 @@
               }
             ],
             "default": null,
+            "description": "The stored version this change was made from, 0 when none was stored. A newer stored version then refuses the call with sfx.persistence.conflict. Without this member the call replaces whatever is stored, also a version another person saved meanwhile.",
             "title": "Expected Version"
           },
           "integrations": {
@@ -14157,6 +14160,21 @@
       "StoreSpecificationCommand": {
         "additionalProperties": false,
         "properties": {
+          "discovery_version": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The interview version the caller has seen. A newer interview then refuses the call with sfx.persistence.conflict. Without this member the current interview is taken, whatever it says.",
+            "title": "Discovery Version"
+          },
           "edits": {
             "anyOf": [
               {
@@ -14184,6 +14202,7 @@
               }
             ],
             "default": null,
+            "description": "The stored version this change was made from, 0 when none was stored. A newer stored version then refuses the call with sfx.persistence.conflict. Without this member the call replaces whatever is stored, also a version another person saved meanwhile.",
             "title": "Expected Version"
           },
           "scenario_id": {

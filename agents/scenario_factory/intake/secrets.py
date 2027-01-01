@@ -129,18 +129,20 @@ _NAME = (
     r"|(?:ACCOUNT|SHARED|SUBSCRIPTION|SESSION|SSH)_KEY)"
     r"|(?:access|auth|refresh|bearer)[ _-]?token|" + _WORD_START + r"pwd|(?-i:(?<=[A-Z0-9]_)PASS))" + _SUFFIX
 )
+#: A value in brackets or in a list, also on the next line: password = ("hunter2x"), "password": ["hunter2x"].
+_OPENED = r"[ \t]*(?:[(\[][ \t\r\n]{0,64}){0,3}"
 _EQUALS_VALUE = (
-    r"=[ \t]*(?:" + _MARKS + _PLACEHOLDER + _CODE + _CHAR + r"{4,}|={0,2}[ \t(\[]*" + _quoted("equals", 4)
+    r"=[ \t]*(?:" + _MARKS + _PLACEHOLDER + _CODE + _CHAR + r"{4,}|={0,2}" + _OPENED + _quoted("equals", 4)
     + "|" + _PLACEHOLDER + _EXPRESSION + _OPEN_MIXED + _OPEN_CHAR + "{6,})"
 )  # fmt: skip
 #: password: str = "hunter2x"
-_TYPED_VALUE = r":[ \t]*[A-Za-z_][\w.\[\]| ]{0,64}=[ \t]*" + _quoted("typed", 4)
+_TYPED_VALUE = r":[ \t]*[A-Za-z_][\w.\[\]| ]{0,64}=" + _OPENED + _quoted("typed", 4)
 #: setPassword("hunter2x")
-_CALL_VALUE = r"\([ \t]*" + _quoted("call", 6, mixed=_DIGIT)
+_CALL_VALUE = r"\(" + _OPENED + _quoted("call", 6, mixed=_DIGIT)
 _MIXED_VALUE = _PLACEHOLDER + _DESCRIPTION + r"(?:[0-9]{6,}|" + _MIXED + _CHAR + r"{6,})"
 _COLON_VALUE = (
     r"(?::=?|[=-]>)(?:" + _MARKS + r"[ \t]*" + _MARKS + _MIXED_VALUE
-    + r"|[ \t]*" + _quoted("colon", 6, mixed=_DIGIT_OR_SIGN, rules=_DESCRIPTION)
+    + "|" + _OPENED + _quoted("colon", 6, mixed=_DIGIT_OR_SIGN, rules=_DESCRIPTION)
     + r"|[ \t]*" + _PLACEHOLDER + _DESCRIPTION + _EXPRESSION + _OPEN_MIXED + _OPEN_CHAR + "{6,})"
 )  # fmt: skip
 #: <password>changeme</password>, <entry key="password">hunter2x</entry>, <password><![CDATA[hunter2x]]></password>
@@ -168,7 +170,7 @@ _ORDINARY = r"(?![A-Za-z_][\w.]{0,128}[(\[])" + _JOINED_WORDS
 _LOOSELY_NAMED_VALUE = re.compile(
     f"{_LOOSE_NAME}{_MARKS}\\]?[ \\t]*[=:](?:{_MARKS}[ \\t]*{_MARKS}"
     f"{_DESCRIPTION}{_ORDINARY}{_PLACEHOLDER}{_MIXED}{_CHAR}{{8,}}"
-    f"|={{0,2}}[ \\t]*{_quoted('loose', 8, mixed=_DIGIT, rules=_DESCRIPTION + _JOINED_WORDS)}"
+    f"|={{0,2}}{_OPENED}{_quoted('loose', 8, mixed=_DIGIT, rules=_DESCRIPTION + _JOINED_WORDS)}"
     f"|[ \\t]*{_DESCRIPTION}{_JOINED_WORDS}{_PLACEHOLDER}{_EXPRESSION}{_OPEN_MIXED}{_OPEN_CHAR}{{8,}})",
     re.IGNORECASE,
 )

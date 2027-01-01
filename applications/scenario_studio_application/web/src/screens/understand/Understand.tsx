@@ -11,7 +11,7 @@ import { Preview } from "../common-c/Preview";
 import { ActionResult, NeedsWorkspace, Ready, useAction, VersionLine, type Action } from "../common-c/parts";
 import { readLatest, requireCurrent, type Door } from "../common-c/reads";
 import { useScenario } from "../common-c/scenario";
-import { NOT_CONFIRMED_MEANS, Origin, PartAnswer, readSources, sourceOf, type Sources } from "../common-c/statements";
+import { NewerInterview, NOT_CONFIRMED_MEANS, Origin, PartAnswer, readSources, sourceOf, type Sources } from "../common-c/statements";
 import type { Discovery, Specification } from "../common-c/types";
 import { useLoad } from "../common-c/useLoad";
 import { choiceWords, levelWords, provenanceWords, who } from "../common-c/words";
@@ -428,17 +428,17 @@ function Compose({
 }: {
   door: Door;
   discovery: Discovery;
-  save: (slug: string) => void;
+  save: (slug: string, saved: () => void) => void;
   action: Action;
 }) {
-  const [slug, setSlug] = useDraft(`slug:${discovery.scenario_id}`, "");
+  const [slug, setSlug, clearSlug] = useDraft(`slug:${discovery.scenario_id}`, "");
   return (
     <form
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
         if (slug.trim()) {
-          save(slug.trim());
+          save(slug.trim(), clearSlug);
         }
       }}
     >
@@ -509,7 +509,12 @@ export function Understand() {
       return "Confirmed as it stands. No word was changed.";
     });
   }
-  async function store(slug: string, edits: Record<string, unknown> | null, version: number) {
+  async function store(
+    slug: string,
+    edits: Record<string, unknown> | null,
+    version: number,
+    interview: Discovery | null,
+  ) {
     const { record } = await door.client.call(
       "store_specification",
       {
@@ -517,6 +522,7 @@ export function Understand() {
         scenario_id: scenarioId,
         scenario_slug: slug,
         expected_version: version,
+        discovery_version: interview?.version ?? null,
         edits: edits as OperationBody<"store_specification">["edits"],
       },
       { workspace: door.workspace },
@@ -543,9 +549,10 @@ export function Understand() {
                         door={door}
                         discovery={discovery}
                         action={action}
-                        save={(slug) =>
+                        save={(slug, onSaved) =>
                           action.run(async () => {
-                            await store(slug, null, 0);
+                            await store(slug, null, 0, discovery);
+                            onSaved();
                             return "The summary was written.";
                           })
                         }
@@ -567,7 +574,8 @@ export function Understand() {
                       save={(field, value, done, onSaved) =>
                         action.run(async () => {
                           await requireCurrent(door, scenarioId, "specification", specification.canonical_digest);
-                          await store(specification.scenario_slug, editsFor(specification, field.name, value), specification.version);
+                          const edits = editsFor(specification, field.name, value);
+                          await store(specification.scenario_slug, edits, specification.version, discovery);
                           onSaved?.();
                           return done;
                         })
@@ -609,6 +617,7 @@ function Summary({
     <>
       <VersionLine name="Summary" record={specification} />
       <p className="muted">Written by {who(specification.created_by)}.</p>
+      <NewerInterview from={specification.discovery_record_ref} current={discovery?.version ?? null} />
       <ActionResult action={action} />
       {FIELDS.map((field) => (
         <Section

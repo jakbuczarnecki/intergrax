@@ -67,7 +67,11 @@ _SAMPLE_BITS = frozenset({1, 2, 4, 8, 16})
 _MAX_COLORS = 32
 #: Lines of one run, also as a JSON string writes them: the line end as ``\n`` and the slash as ``\/``.
 _BASE64_LINE_END = rb"[ \t]*(?:\r?\n|(?:\\r)?\\n)[ \t]*"
-_BASE64_RUN = re.compile(rb"(?:[A-Za-z0-9+/_-]|\\/){16,}(?:" + _BASE64_LINE_END + rb"(?:[A-Za-z0-9+/_-]|\\/)+)*")
+#: Possessive: a repeated choice that may step back costs hundreds of bytes of memory for every character.
+_BASE64_LINE = rb"(?:[A-Za-z0-9+/_-]++|\\/)++"
+_BASE64_RUN = re.compile(
+    rb"(?=(?:[A-Za-z0-9+/_-]|\\/){16})" + _BASE64_LINE + rb"(?:" + _BASE64_LINE_END + _BASE64_LINE + rb")*+"
+)
 _BASE64_JOINT = re.compile(rb"\s+|\\[rn]|\\(?=/)")
 _FLATE = frozenset({b"FlateDecode", b"Fl"})
 _ASCII_HEX = frozenset({b"ASCIIHexDecode", b"AHx"})

@@ -80,6 +80,21 @@ function Assumption({ fact, busy, settle }: { fact: Fact; busy: boolean; settle:
   );
 }
 
+/** What a person wrote for a question and has not stored, by question id. */
+type Answers = Record<string, { asked: string; text: string }>;
+
+/** Text whose question closed meanwhile, for example because another person answered it. */
+function LeftOver({ asked, text, discard }: { asked: string; text: string; discard: () => void }) {
+  return (
+    <section aria-label="Answer that was not stored" className="statement-group">
+      <p>You wrote this for a question that is no longer open. It was not stored.</p>
+      <p>{asked}</p>
+      <p className="user-text">{text}</p>
+      <Button onClick={discard}>Discard this text</Button>
+    </section>
+  );
+}
+
 export function Interview() {
   const scenario = useScenario();
   const { door, scenarioId, data, reload } = scenario;
@@ -100,8 +115,17 @@ export function Interview() {
   const interview = useLoad(artifacts ? load : undefined);
   // The answer of the last turn stands until the stored interview is read again.
   const [turn, setTurn] = useState<Turn | null>(null);
-  const [answer, setAnswer, clearAnswer, unsaved] = useDraft(`answer:${scenarioId}`, "");
+  const [answers, setAnswers, clearAnswers] = useDraft<Answers>(`answer:${scenarioId}`, {});
   const action = useAction();
+
+  function discard(questionId: string) {
+    const rest = Object.fromEntries(Object.entries(answers).filter(([id]) => id !== questionId));
+    if (Object.keys(rest).length > 0) {
+      setAnswers(rest);
+    } else {
+      clearAnswers();
+    }
+  }
 
   function send(body: { action: "START" | "ANSWER"; question_id: string | null; answer: string | null }) {
     action.run(async () => {
@@ -111,7 +135,9 @@ export function Interview() {
         { workspace: door.workspace },
       );
       setTurn(record);
-      clearAnswer();
+      if (body.question_id !== null) {
+        discard(body.question_id);
+      }
       reload();
       if (body.action === "START") {
         return "The interview started.";
@@ -121,7 +147,7 @@ export function Interview() {
   }
 
   /** Answers the question on the screen, which after a new sign-in comes from the stored interview. */
-  function store(event: FormEvent, questionId: string | null) {
+  function store(event: FormEvent, questionId: string, answer: string) {
     event.preventDefault();
     if (answer.trim()) {
       send({ action: "ANSWER", question_id: questionId, answer });
@@ -150,7 +176,8 @@ export function Interview() {
     const newest = turn && (!record || turn.discovery.version > record.version) ? turn : null;
     const latest = newest?.discovery ?? record;
     const asked = newest ?? stored;
-    const open = asked.next_question_id ? asked : null;
+    const open = asked.next_question_id ? { id: asked.next_question_id, text: asked.next_question_text ?? "" } : null;
+    const answer = (open && answers[open.id]?.text) ?? "";
     const finished = latest !== null && !open;
     return (
       <>
@@ -168,23 +195,37 @@ export function Interview() {
             </Button>
           </>
         ) : null}
+        {Object.entries(answers).map(([id, left]) =>
+          id !== open?.id && left.text.trim() ? (
+            <LeftOver key={id} asked={left.asked} text={left.text} discard={() => discard(id)} />
+          ) : null,
+        )}
         {open ? (
           <form
-            onSubmit={(event) => store(event, open.next_question_id)}
+            onSubmit={(event) => store(event, open.id, answer)}
             noValidate
             className="question-card"
           >
-            <h2>{open.next_question_text}</h2>
+            <h2>{open.text}</h2>
             <Field label="Your answer" hint="One entry per line where the question asks for it.">
               {(control) => (
-                <textarea {...control} rows={5} value={answer} onChange={(event) => setAnswer(event.target.value)} />
+                <textarea
+                  {...control}
+                  rows={5}
+                  value={answer}
+                  onChange={(event) =>
+                    event.target.value
+                      ? setAnswers({ ...answers, [open.id]: { asked: open.text, text: event.target.value } })
+                      : discard(open.id)
+                  }
+                />
               )}
             </Field>
-            {unsaved ? <p className="muted">Not stored yet.</p> : null}
+            {answer ? <p className="muted">Not stored yet.</p> : null}
             <Button type="submit" disabledReason={answer.trim() ? undefined : "Write an answer, or skip the question."}>
               Store answer
             </Button>
-            <Button onClick={() => send({ action: "ANSWER", question_id: open.next_question_id, answer: null })}>
+            <Button onClick={() => send({ action: "ANSWER", question_id: open.id, answer: null })}>
               Skip this question
             </Button>
           </form>
@@ -211,7 +252,7 @@ export function Interview() {
             <details>
               <summary>Technical details</summary>
               <VersionLine name="Interview record" record={latest} />
-              {open ? <p>Question ID {open.next_question_id}</p> : null}
+              {open ? <p>Question ID {open.id}</p> : null}
             </details>
           </>
         ) : null}

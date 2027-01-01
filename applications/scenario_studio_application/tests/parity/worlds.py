@@ -381,18 +381,21 @@ def _problem(invoke: Invoke, door: str, then: str) -> dict[str, Any]:
     return sample(then, door)  # type: ignore[arg-type]
 
 
-def _interviewed(invoke: Invoke, door: str) -> None:
+def _interviewed(invoke: Invoke, door: str) -> int:
+    """Answers every question; the version of the interview record after the last answer."""
     view = invoke("sfx.discovery_turn", _problem(invoke, door, "sfx.discovery_turn"))["record"]
     for _ in range(30):
         if not view["next_question_id"]:
             break
         answer = {**_SCENARIO_COMMAND, "action": "ANSWER", "question_id": view["next_question_id"], "answer": "one"}
         view = invoke("sfx.discovery_turn", answer)["record"]
+    version: int = view["discovery"]["version"]
+    return version
 
 
 def _to_specify(invoke: Invoke, door: str) -> dict[str, Any]:
-    _interviewed(invoke, door)
-    return {**sample("sfx.store_specification", door), "expected_version": 0}  # type: ignore[arg-type]
+    versions = {"expected_version": 0, "discovery_version": _interviewed(invoke, door)}
+    return {**sample("sfx.store_specification", door), **versions}  # type: ignore[arg-type]
 
 
 def _to_preview(invoke: Invoke, door: str) -> dict[str, Any]:

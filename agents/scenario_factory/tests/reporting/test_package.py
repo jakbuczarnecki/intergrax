@@ -163,6 +163,10 @@ def test_demonstration_package_expires(ref1: World, tmp_path: Path) -> None:
         b"/home/someone/data.csv",
         b"https://api.customer-prod.com/v1",
         b"postgres://user:pw@db.invalid/x",
+        b"http://localhost,user:pw@db.invalid/x",
+        b'{"password": ["hunter22"]}',
+        b'{"password": [\n  "hunter22"\n]}',
+        b'DB_PASSWORD = ["a1b2c3d4e5f6"]',
     ],
 )
 def test_secret_path_or_url_is_never_packaged(ref1: World, content: bytes) -> None:
