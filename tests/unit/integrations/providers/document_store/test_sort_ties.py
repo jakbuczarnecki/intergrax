@@ -42,7 +42,7 @@ def _walk(store: DocumentStore, sort: tuple[DocumentDataSort, ...], *, limit: in
         cursor = page.next_cursor
         if cursor is None:
             return seen
-        assert len(seen) <= len(_ROWS), seen
+        assert len(seen) <= len(_SPARSE_ROWS), seen
 
 
 _CASES = [
@@ -93,7 +93,39 @@ def test_pages_of_a_tied_sort_hold_every_row_once_in_row_key_order(
     assert _walk(store, sort, limit=limit) == expected
 
 
+# None stands for a stored null; _MISSING for a row without the field.
+_MISSING = object()
+_SPARSE_ROWS = (("g", 2), ("b", _MISSING), ("d", 1), ("a", None), ("f", _MISSING), ("c", 2), ("e", None))
+
+# Null and missing are one tied group: first ascending, last descending.
+_SPARSE_CASES = [
+    ((DocumentDataSort("n", "asc"),), list("abefdcg")),
+    ((DocumentDataSort("n", "desc"),), list("cgdabef")),
+    ((DocumentDataSort("n", "asc"), DocumentDataSort("m", "desc")), list("abefdcg")),
+    ((DocumentDataSort("m", "desc"), DocumentDataSort("n", "desc")), list("cgdabef")),
+    ((DocumentDataSort("n", "desc"), DocumentDataSort("$row_key", "desc")), list("gcdfeba")),
+]
+
+
+@pytest.mark.parametrize("make_store", [_in_memory, _mongodb, _dynamodb])
+@pytest.mark.parametrize(("sort", "expected"), _SPARSE_CASES)
+@pytest.mark.parametrize("limit", [1, 2, 3, 100])
+def test_pages_hold_rows_with_null_or_missing_sort_values_once(
+    make_store: Any,
+    sort: tuple[DocumentDataSort, ...],
+    expected: list[str],
+    limit: int,
+) -> None:
+    store = make_store()
+    for row_key, n in _SPARSE_ROWS:
+        data = {"m": 0} if n is _MISSING else {"n": n, "m": 0}
+        store.put(DocumentRecord(partition_key="p", row_key=row_key, data=data))
+
+    assert _walk(store, sort, limit=limit) == expected
+
+
 def test_cursor_issued_in_the_previous_format_resumes_inside_a_tie() -> None:
+    """The format still reads; a walk begun before the change inside a tie may repeat or miss rows: restart it."""
     codec = DocumentQueryCursorCodec(secret=b"sort-ties-test-secret")
     store = InMemoryDocumentStore(cursor_codec=codec)
     _put(store)

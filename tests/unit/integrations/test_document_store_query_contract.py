@@ -254,6 +254,7 @@ def test_mongo_keyset_filter_uses_correct_operators() -> None:
     assert keyset == {
         "$or": [
             {"data.a": {"$lt": "a-value"}},
+            {"data.a": None},
             {"data.a": "a-value", "data.b": {"$gt": "b-value"}},
             {"data.a": "a-value", "data.b": "b-value", "row_key": {"$gt": "row-1"}},
         ],

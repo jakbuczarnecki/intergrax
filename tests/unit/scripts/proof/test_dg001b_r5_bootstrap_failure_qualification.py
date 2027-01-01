@@ -14,6 +14,9 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
+import scripts.proof.dg001b_r5_qualification_support as support
+from intergrax.hosting.bootstrap_failure import DefaultBootstrapFailureClassifier
+from intergrax.hosting.process_bootstrap import BOOTSTRAP_UNHANDLED_EXCEPTION_REASON_CODE
 from intergrax.integrations.contracts.base import IntegrationStatus
 from scripts.proof import dg001b_r5_bootstrap_failure_qualification as dg001b_r5_script
 from scripts.proof import dg001b_r5_qualification_support as dg001b_r5_support
@@ -335,3 +338,42 @@ def test_observability_query_sends_url_credentials_as_a_header_for_that_origin_o
     assert request.full_url == "http://es.example.invalid:9200/i/_search"
     assert request.unredirected_hdrs.get("Authorization") == expected
     assert "Authorization" not in request.headers  # never forwarded to a redirect target
+
+
+def _injected_exception_type() -> str:
+    with pytest.raises(TypeError) as exc_info:
+        ControlledFailingBackgroundWorkerConstructor()(
+            kv_store=MagicMock(),
+            execution_registry=MagicMock(),
+            idempotency_store=None,
+            causal_evidence_persistence=MagicMock(),
+        )
+    return DefaultBootstrapFailureClassifier().classify(exc_info.value)[1]
+
+
+@pytest.mark.parametrize("injected", [True, False])
+def test_only_the_injected_construction_failure_counts_as_evidence(
+    injected: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    exception_type = _injected_exception_type() if injected else "TypeError"
+    occurrence = MagicMock()
+    occurrence.observed_at = datetime.now(UTC)
+    occurrence.subject_ref.kind = "application_instance"
+    application = occurrence.subject_ref.application_instance.return_value
+    application.application_id = support.LOCAL_WORKSPACE_APPLICATION_MANIFEST.app_id
+    application.instance_id = "instance-1"
+    read_service = MagicMock()
+    read_service.list_problems.return_value.problems = [MagicMock(problem_id="p-1")]
+    read_service.get_problem.return_value.occurrences = [occurrence]
+    monkeypatch.setattr(support, "build_canonical_diagnostic_read_service", lambda _env: (read_service, "t1"))
+    monkeypatch.setattr(
+        support,
+        "_signal_signature_fields",
+        lambda _detail: ("worker_construction", BOOTSTRAP_UNHANDLED_EXCEPTION_REASON_CODE, exception_type),
+    )
+    monkeypatch.setattr(support, "_occurrence_from_view", lambda _view: MagicMock())
+    monkeypatch.setattr(support, "problem_occurrence_id_for", lambda _occurrence: "o-1")
+
+    evidence = support.read_diagnostic_evidence({}, marker="marker")
+
+    assert (evidence is not None) is injected

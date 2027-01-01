@@ -84,6 +84,49 @@ class PostgreSQLUnreadPublicRowsError(RuntimeError):
         self.tables = tables
 
 
+def unread_public_tables(
+    session: PostgreSQLSession,
+    schema: str,
+    tables: tuple[str, ...],
+    *,
+    risk: str,
+) -> tuple[str, ...]:
+    """The ``tables`` of ``public`` that hold rows a store of ``schema`` will not read.
+
+    A table this role cannot read is not checked; one warning names it, the ``risk`` and the remedy.
+    """
+    if schema == "public":
+        return ()
+    # The catalog answers without USAGE on public; looking a name up there would raise.
+    rows = session.execute(
+        """
+        SELECT c.relname AS table_name,
+               has_schema_privilege(n.oid, 'USAGE') AND has_table_privilege(c.oid, 'SELECT') AS readable
+        FROM pg_catalog.pg_class c
+        JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'public' AND c.relname = ANY(%s)
+        """,
+        (list(tables),),
+    ).fetchall()
+    readable = {row["table_name"]: row["readable"] for row in rows}
+    unreadable = [f"public.{table}" for table in tables if table in readable and not readable[table]]
+    if unreadable:
+        logger.warning(
+            "PostgreSQL schema %s is configured; %s cannot be read by this role, so rows there are not checked: %s. "
+            "Grant this role read access to have them checked, or pass acknowledge_unread_public_rows=True "
+            "to accept that they stay unread.",
+            schema,
+            ", ".join(unreadable),
+            risk,
+        )
+    unread: list[str] = []
+    for table in tables:
+        name = f"public.{table}"
+        if readable.get(table) and session.execute(f"SELECT 1 FROM {name} LIMIT 1").fetchone() is not None:
+            unread.append(name)
+    return tuple(unread)
+
+
 class PostgreSQLTaskCheckpointStore(TaskCheckpointPersistence):
     """
     Task checkpoints, terminal records, scheduled resumes and the scheduler ledger in one schema.
@@ -144,45 +187,20 @@ class PostgreSQLTaskCheckpointStore(TaskCheckpointPersistence):
         if first_use is not None and first_use["missing"]:
             self._provider.ensure_schema_exists(session)
 
-    def _unread_public_tables(self, session: PostgreSQLSession) -> tuple[str, ...]:
-        """The tables of ``public`` that hold rows a store of another schema will not read."""
-        if self._provider.tenant_schema == "public":
-            return ()
-        # The catalog answers without USAGE on public; looking a name up there would raise.
-        rows = session.execute(
-            """
-            SELECT c.relname AS table_name,
-                   has_schema_privilege(n.oid, 'USAGE') AND has_table_privilege(c.oid, 'SELECT') AS readable
-            FROM pg_catalog.pg_class c
-            JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-            WHERE n.nspname = 'public' AND c.relname = ANY(%s)
-            """,
-            (list(_STORE_TABLES),),
-        ).fetchall()
-        readable = {row["table_name"]: row["readable"] for row in rows}
-        unreadable = [f"public.{table}" for table in _STORE_TABLES if table in readable and not readable[table]]
-        if unreadable:
-            logger.warning(
-                "PostgreSQL schema %s is configured; %s cannot be read by this role, so rows there are not checked",
-                self._provider.tenant_schema,
-                ", ".join(unreadable),
-            )
-        unread: list[str] = []
-        for table in _STORE_TABLES:
-            name = f"public.{table}"
-            if readable.get(table) and session.execute(f"SELECT 1 FROM {name} LIMIT 1").fetchone() is not None:
-                unread.append(name)
-        return tuple(unread)
-
     def _ensure_schema(self, *, acknowledge_unread_public_rows: bool) -> None:
         with self._provider.transaction() as session:
             session.execute(
                 "SELECT pg_advisory_xact_lock(%s)",
                 (self._schema_init_advisory_key(),),
             )
-            unread_public_tables = self._unread_public_tables(session)
-            if unread_public_tables and not acknowledge_unread_public_rows:
-                raise PostgreSQLUnreadPublicRowsError(self._provider.tenant_schema, unread_public_tables)
+            unread = unread_public_tables(
+                session,
+                self._provider.tenant_schema,
+                _STORE_TABLES,
+                risk="a finished task recorded there stays unseen and can run again",
+            )
+            if unread and not acknowledge_unread_public_rows:
+                raise PostgreSQLUnreadPublicRowsError(self._provider.tenant_schema, unread)
             self._ensure_configured_schema(session)
             session.execute(
                 """
@@ -274,10 +292,10 @@ class PostgreSQLTaskCheckpointStore(TaskCheckpointPersistence):
                 );
                 """,
             )
-        if unread_public_tables:
+        if unread:
             logger.warning(
                 "PostgreSQL rows in %s are not read by the store of schema %s and are left in place.",
-                ", ".join(unread_public_tables),
+                ", ".join(unread),
                 self._provider.tenant_schema,
             )
 

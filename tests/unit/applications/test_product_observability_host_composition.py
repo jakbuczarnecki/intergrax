@@ -23,6 +23,7 @@ from intergrax.applications._shared.harness_meaningful_side_effect_authorization
 from intergrax.applications._shared.product_observability_dashboard_wiring import (
     wire_harness_product_observability_dashboard,
 )
+from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.runtime.diagnostics.deterministic_problem_grouping import STRATEGY_ID
 from intergrax.runtime.diagnostics.document_store_problem_persistence import (
@@ -226,8 +227,15 @@ def test_host_composition_dashboard_diagnostics_ready_with_tenant_scope(
         repo_root=_REPO_ROOT,
     )
 
+    app.state.harness_auth = HarnessAuthState(
+        identity_provider=None,
+        require_api_key=True,
+        resolved_api_key="dashboard-key",
+        tenant_required=True,
+        api_key_principal_tenant_id=host_tenant_id,
+    )
     client = TestClient(app)
-    response = client.get("/ops/dashboard/unified")
+    response = client.get("/ops/dashboard/unified", headers={"X-Api-Key": "dashboard-key"})
     assert response.status_code == 200
     payload = response.json()
     diagnostics = payload["dashboard"]["diagnostics"]

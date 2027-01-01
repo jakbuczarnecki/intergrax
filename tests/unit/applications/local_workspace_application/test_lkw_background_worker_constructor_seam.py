@@ -20,6 +20,7 @@ from intergrax.queueing.worker.registry import TaskExecutionRegistry
 from intergrax.runtime.observability.causal_evidence_persistence import CausalEvidencePersistence
 from scripts.proof.dg001b_r5_qualification_contracts import (
     ControlledFailingBackgroundWorkerConstructor,
+    InjectedWorkerConstructionFailure,
     qualification_secret_sentinel,
 )
 from testing_support.cross_process_spine.durable_document_store import SqliteFileDocumentStore
@@ -288,7 +289,7 @@ def test_controlled_failing_constructor_preserves_original_type_error() -> None:
             causal_evidence_persistence=MagicMock(spec=CausalEvidencePersistence),
         )
     assert qualification_secret_sentinel() in str(exc_info.value)
-    assert type(exc_info.value) is TypeError
+    assert type(exc_info.value) is InjectedWorkerConstructionFailure
 
 
 def test_create_default_background_worker_rejects_invalid_worker_type() -> None:

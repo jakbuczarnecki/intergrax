@@ -47,7 +47,10 @@ from intergrax.runtime.diagnostics.problem_grouping import DeterministicSignalFi
 from intergrax.runtime.diagnostics.problem_lifecycle import ProblemOccurrence
 from intergrax.runtime.diagnostics.problem_occurrence_id import problem_occurrence_id_for
 from intergrax.runtime.nexus.artifacts.spill import SCRUBBED_PLACEHOLDER, scrub_credential_literals
-from scripts.proof.dg001b_r5_qualification_contracts import qualification_secret_sentinel
+from scripts.proof.dg001b_r5_qualification_contracts import (
+    InjectedWorkerConstructionFailure,
+    qualification_secret_sentinel,
+)
 from scripts.proof.intergrax_proof_reachability import (
     http_reachable,
     redis_reachable,
@@ -571,7 +574,7 @@ def read_diagnostic_evidence(
             continue
         if reason_code != BOOTSTRAP_UNHANDLED_EXCEPTION_REASON_CODE:
             continue
-        if exception_type != "TypeError":
+        if exception_type != InjectedWorkerConstructionFailure.__name__:
             continue
         for occurrence_view in detail.occurrences:
             if not_before is not None and occurrence_view.observed_at < not_before:

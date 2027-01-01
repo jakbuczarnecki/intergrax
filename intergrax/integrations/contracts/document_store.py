@@ -232,9 +232,7 @@ class DocumentQueryCursorCodec:
             "mac": self._encode_base64url(mac),
             "payload": payload.model_dump(mode="json"),
         }
-        encoded = self._encode_base64url(
-            json.dumps(envelope, sort_keys=True, separators=(",", ":")).encode("utf-8")
-        )
+        encoded = self._encode_base64url(json.dumps(envelope, sort_keys=True, separators=(",", ":")).encode("utf-8"))
         if len(encoded) > self._MAX_TOKEN_LENGTH:
             raise ValueError("document_store_cursor_invalid")
         return encoded
@@ -275,10 +273,7 @@ class DocumentQueryCursorCodec:
         ).digest()
         if len(mac) != len(expected_mac) or not hmac.compare_digest(mac, expected_mac):
             raise ValueError("document_store_cursor_authentication_failed")
-        if (
-            payload.partition_key != partition_key
-            or payload.row_key_prefix != row_key_prefix
-        ):
+        if payload.partition_key != partition_key or payload.row_key_prefix != row_key_prefix:
             raise ValueError("document_store_cursor_query_mismatch")
         return payload
 
@@ -308,9 +303,7 @@ class DocumentQueryCursorCodec:
             partition_key=partition_key,
             row_key_prefix=row_key_prefix,
             row_key_upper_bound=row_key_upper_bound,
-            data_equalities=[
-                [item.path, _canonical_json_value(item.value)] for item in data_equalities
-            ],
+            data_equalities=[[item.path, _canonical_json_value(item.value)] for item in data_equalities],
             sort=[[item.path, item.direction] for item in sort],
             last_row_key=last_row_key,
             last_sort_values=[_canonical_json_value(value) for value in last_sort_values],
@@ -321,9 +314,7 @@ class DocumentQueryCursorCodec:
             "mac": self._encode_base64url(mac),
             "payload": payload.model_dump(mode="json"),
         }
-        encoded = self._encode_base64url(
-            json.dumps(envelope, sort_keys=True, separators=(",", ":")).encode("utf-8")
-        )
+        encoded = self._encode_base64url(json.dumps(envelope, sort_keys=True, separators=(",", ":")).encode("utf-8"))
         if len(encoded) > self._MAX_TOKEN_LENGTH:
             raise ValueError("document_store_cursor_invalid")
         return encoded
@@ -367,9 +358,7 @@ class DocumentQueryCursorCodec:
         ).digest()
         if len(mac) != len(expected_mac) or not hmac.compare_digest(mac, expected_mac):
             raise ValueError("document_store_cursor_authentication_failed")
-        expected_equalities = [
-            [item.path, _canonical_json_value(item.value)] for item in data_equalities
-        ]
+        expected_equalities = [[item.path, _canonical_json_value(item.value)] for item in data_equalities]
         expected_sort = [[item.path, item.direction] for item in sort]
         if (
             payload.partition_key != partition_key
@@ -418,7 +407,11 @@ class DocumentStore(Protocol):
         data_equalities: Sequence[DocumentDataEquality] = (),
         sort: Sequence[DocumentDataSort] = (),
     ) -> DocumentQueryPageV1:
-        """List documents in deterministic bounded pages."""
+        """List documents in deterministic bounded pages.
+
+        Rows equal on every ``sort`` field are returned in ascending row_key order, and paging
+        with the returned cursor returns each of them exactly once.
+        """
         ...
 
     def close(self) -> None:

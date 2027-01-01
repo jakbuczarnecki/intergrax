@@ -6,11 +6,9 @@ from __future__ import annotations
 
 import threading
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
-from pydantic import BaseModel
-
 from intergrax.contracts.dependency_concurrency_admission import (
     DependencyConcurrencyIdentity,
     DependencyConcurrencyKind,
@@ -39,6 +37,7 @@ from intergrax.runtime.resilience.local_dependency_concurrency_admission import 
 from intergrax.tools.core.contracts import ToolContract, ToolRetryPolicy, ToolRiskLevel
 from intergrax.tools.execution_models import ToolEffectCertainty, ToolExecutionRequest
 from intergrax.tools.registry import ToolRegistry
+from pydantic import BaseModel
 from testing_support.builder import (
     build_runtime_state_for_tests,
     canonical_governed_execution_scope,
@@ -62,12 +61,14 @@ class _CountingExecutor:
         self.calls = 0
         self._delay_s = delay_s
         self._gate: threading.Event | None = None
+        self.entered = threading.Event()
 
     def set_gate(self, gate: threading.Event) -> None:
         self._gate = gate
 
     def execute(self, request: ToolExecutionRequest[BaseModel]) -> BaseModel:
         self.calls += 1
+        self.entered.set()
         if self._gate is not None:
             self._gate.wait(timeout=10.0)
         if self._delay_s > 0:
@@ -78,6 +79,13 @@ class _CountingExecutor:
 class _SystemMonotonicClock:
     def monotonic(self) -> float:
         return time.monotonic()
+
+
+class _FrozenMonotonicClock:
+    """Budget that load on the machine cannot consume before the work under test reads it."""
+
+    def monotonic(self) -> float:
+        return 0.0
 
 
 def _contract(
@@ -103,10 +111,10 @@ def _contract(
 def _deadline_scope(
     *,
     remaining_s: float,
-    monotonic: _SystemMonotonicClock,
+    monotonic: _SystemMonotonicClock | _FrozenMonotonicClock,
 ) -> tuple[object, ...]:
     bound = monotonic.monotonic() + remaining_s
-    deadline_at = datetime.now(timezone.utc) + timedelta(seconds=remaining_s)
+    deadline_at = datetime.now(UTC) + timedelta(seconds=remaining_s)
     projection = ExecutionDeadlineProjection(
         deadline_at_utc=deadline_at,
         remaining_seconds=remaining_s,
@@ -269,14 +277,12 @@ def test_queue_wait_bounded_by_remaining_parent_budget() -> None:
     run_id = canonical_run_id_for_tests("tlx-a-queue-wait")
     state = build_runtime_state_for_tests(run_id=run_id)
     holder_state = build_runtime_state_for_tests(run_id=run_id)
-    monotonic = _SystemMonotonicClock()
-    tokens = _deadline_scope(remaining_s=0.15, monotonic=monotonic)
-    holder_started = threading.Event()
+    # The parent budget (0.5 s) is far below the policy wait (30 s) and the holder's gate (10 s).
+    tokens = _deadline_scope(remaining_s=0.5, monotonic=_FrozenMonotonicClock())
     holder_done = threading.Event()
 
     def _hold_slot() -> None:
         with _governance_scope(run_id):
-            holder_started.set()
             invoker.invoke(
                 state=holder_state,
                 agent_id="agent-1",
@@ -291,8 +297,7 @@ def test_queue_wait_bounded_by_remaining_parent_budget() -> None:
 
     holder = threading.Thread(target=_hold_slot, daemon=True)
     holder.start()
-    assert holder_started.wait(timeout=2.0)
-    time.sleep(0.05)
+    assert executor.entered.wait(timeout=10.0)
     with _governance_scope(run_id):
         result = invoker.invoke(
             state=state,
@@ -312,6 +317,7 @@ def test_queue_wait_bounded_by_remaining_parent_budget() -> None:
     assert result.error is not None
     assert result.error.error_code == RuntimeErrorCode.DEPENDENCY_ERROR
     assert result.effect_certainty == ToolEffectCertainty.NOT_STARTED
+    assert executor.calls == 1
 
 
 def test_cancelled_during_queue_wait_path() -> None:

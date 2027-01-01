@@ -16,7 +16,7 @@ Cursor format unchanged; a cursor issued before still decodes.
 Behaviour changes for callers:
 
 - Tied rows come in ascending row_key order, also under a descending sort, and every one of them is returned.
-- A cursor issued before the change, inside a tie, resumes with the tied rows of a greater row key. The old order within a tie was not defined, so such a walk in flight may repeat rows.
+- A cursor issued before the change, inside a tie, resumes with the tied rows of a greater row key. The old order within a tie was not defined, so such a walk in flight may repeat or miss rows; restart the walk.
 - The MongoDB server sort has one more key. Index use and sort cost on a real server were not measured.
 
 Execution lineage (`runtime/execution/lineage/document_store_persistence.py:135`, not changed) sorts on one data path: `discovery_position`, `admission_position` or `root_execution_id`. The positions are handed out by one atomic batch per run or attempt that replaces the counter row only if it is unchanged, and a segment row is keyed by its root execution id, so under the current writer these values do not tie. The helper now covers a tie should stored data hold one.
@@ -66,4 +66,4 @@ Each of the two `pytest` runs on `c5ebb39363` used an existing worktree of anoth
 
 ## Found, not changed
 
-- MongoDB sorted paging with a missing or null sort value: the keyset filter uses `$gt`/`$lt` against null, which a server matches to nothing, and the server orders null first while the shared helper orders it last in ascending order. Rows can be skipped. Only the tie clause matches null correctly. No live server was used to confirm.
+- MongoDB sorted paging with a missing or null sort value: the keyset filter uses `$gt`/`$lt` against null, which a server matches to nothing, while both the server and the shared helper order null first ascending and last descending (corrected: the first text stated the helper order backwards). Rows can be skipped. The keyset filter is repaired in `FIXAB_RECORD.md`. Only the tie clause matches null correctly. No live server was used to confirm.

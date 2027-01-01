@@ -140,6 +140,11 @@ def build_mongo_keyset_filter(
     sort_values: tuple[Any, ...],
     last_row_key: str,
 ) -> dict[str, Any]:
+    """Rows strictly after the cursor position, in the order the server sorts them.
+
+    A server orders null and missing before every value, and ``$gt``/``$lt`` never match them,
+    so both sides of the null boundary are stated explicitly.
+    """
     if not sort:
         raise ValueError("document_store_data_sort_invalid")
     clauses: list[dict[str, Any]] = []
@@ -150,11 +155,13 @@ def build_mongo_keyset_filter(
             clause[build_mongo_data_field(prior_spec.path)] = sort_values[prior_index]
         field = build_mongo_data_field(spec.path)
         value = sort_values[index]
-        if spec.direction == "desc":
-            clause[field] = {"$lt": value}
-        else:
-            clause[field] = {"$gt": value}
-        clauses.append(clause)
+        if spec.direction == "asc":
+            clauses.append({**clause, field: {"$ne": None} if value is None else {"$gt": value}})
+        elif value is not None:
+            # After null or missing, a descending order has nothing but ties.
+            clauses.append({**clause, field: {"$lt": value}})
+            if spec.path != _ROW_KEY_SORT_PATH:
+                clauses.append({**clause, field: None})
     if all(spec.path != _ROW_KEY_SORT_PATH for spec in sort):
         tie = {build_mongo_data_field(spec.path): value for spec, value in zip(sort, sort_values, strict=True)}
         tie["row_key"] = {"$gt": last_row_key}

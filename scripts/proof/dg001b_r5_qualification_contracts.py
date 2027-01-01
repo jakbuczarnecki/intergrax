@@ -24,6 +24,10 @@ def qualification_secret_sentinel() -> str:
     return _QUALIFICATION_SECRET_SENTINEL
 
 
+class InjectedWorkerConstructionFailure(TypeError):
+    """The proof's own failure; its type name is the marker read back from diagnostics."""
+
+
 class ControlledFailingBackgroundWorkerConstructor:
     """Inject a deterministic B6 composition failure through the generic worker seam."""
 
@@ -37,7 +41,7 @@ class ControlledFailingBackgroundWorkerConstructor:
         tenant_coverage: KafkaTenantCoverage | None = None,
     ) -> BlockingBackgroundWorker:
         del kv_store, execution_registry, idempotency_store, causal_evidence_persistence, tenant_coverage
-        raise TypeError(_TYPED_BOOTSTRAP_EXCEPTION_MESSAGE)
+        raise InjectedWorkerConstructionFailure(_TYPED_BOOTSTRAP_EXCEPTION_MESSAGE)
 
 
 def controlled_failing_background_worker_constructor() -> BackgroundWorkerConstructor:
