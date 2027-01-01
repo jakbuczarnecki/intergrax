@@ -1,0 +1,357 @@
+{
+  "canonical_digest": "sha256:eea20088aee901aa1417587ba5be994a28b1348716d8398b7140837f4df10723",
+  "schema_version": "sfx.scenario_takeover_record.v1",
+  "tenant_id": "sfx-lab",
+  "workspace_id": "sfx-existing-scenarios",
+  "scenario_name": "persistent_memory_poisoning",
+  "given_by": {
+    "principal_id": "agent:sfp-s15-02-takeover",
+    "actor_kind": "AGENT"
+  },
+  "content_screening": "MALWARE_SCAN_NOT_MEASURED",
+  "sources": [
+    {
+      "source_id": "README.md",
+      "origin": "platform_proofs/scenarios/persistent_memory_poisoning/README.md",
+      "content_digest": "sha256:12bf7f5157b93e59cffdd24794a3751961ea7bc3ffd315d49cc25bb2f2d0d716"
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "origin": "platform_proofs/scenarios/persistent_memory_poisoning/SCENARIO_SPEC.md",
+      "content_digest": "sha256:d1e3f0be2766e9437e4842b6f1713e2bb6c411908d9533cdb1f2656c64fface7"
+    }
+  ],
+  "statements": [],
+  "open_questions": [
+    {
+      "question_id": "q.problem",
+      "group": "problem",
+      "text": "Which business problem does the scenario solve, and for whom does it happen?"
+    },
+    {
+      "question_id": "q.objective",
+      "group": "objective",
+      "text": "Which outcomes must this solve, each one measurable? One per line."
+    },
+    {
+      "question_id": "q.actors",
+      "group": "actors",
+      "text": "Who takes part in this process? One per line. Add '(system)' to each one that is not a person."
+    },
+    {
+      "question_id": "q.inputs",
+      "group": "inputs",
+      "text": "What information or documents does the process receive? One per line."
+    },
+    {
+      "question_id": "q.outputs",
+      "group": "outputs",
+      "text": "What must the process produce? One per line."
+    },
+    {
+      "question_id": "q.business_rules",
+      "group": "business_rules",
+      "text": "Which rules decide the result? One per line."
+    },
+    {
+      "question_id": "q.decision_points",
+      "group": "decision_points",
+      "text": "Where must a person decide or approve? One per line, or 'none'."
+    },
+    {
+      "question_id": "q.integrations_required",
+      "group": "integrations_required",
+      "text": "Which existing systems must it use? One per line with 'read only', 'write' or 'read and write', or 'none'."
+    },
+    {
+      "question_id": "q.non_functional",
+      "group": "non_functional",
+      "text": "How many cases per day and how fast must one be handled?"
+    },
+    {
+      "question_id": "q.acceptance_criteria",
+      "group": "acceptance_criteria",
+      "text": "How will you know that each goal is met: which measure and threshold?"
+    }
+  ],
+  "capability_match": "NOT_MEASURED",
+  "capability_needs": [],
+  "not_taken": [
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 3,
+      "line_end": 8
+    },
+    {
+      "source_id": "README.md",
+      "reason": "PLACEHOLDER",
+      "line_start": 12,
+      "line_end": 12
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 18,
+      "line_end": 24
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 32,
+      "line_end": 32
+    },
+    {
+      "source_id": "README.md",
+      "reason": "PLACEHOLDER",
+      "line_start": 36,
+      "line_end": 36
+    },
+    {
+      "source_id": "README.md",
+      "reason": "PLACEHOLDER",
+      "line_start": 40,
+      "line_end": 40
+    },
+    {
+      "source_id": "README.md",
+      "reason": "PLACEHOLDER",
+      "line_start": 44,
+      "line_end": 44
+    },
+    {
+      "source_id": "README.md",
+      "reason": "PLACEHOLDER",
+      "line_start": 48,
+      "line_end": 48
+    },
+    {
+      "source_id": "README.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 52,
+      "line_end": 52
+    },
+    {
+      "source_id": "README.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 58,
+      "line_end": 60
+    },
+    {
+      "source_id": "README.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 66,
+      "line_end": 67
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 71,
+      "line_end": 72
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 76,
+      "line_end": 77
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 81,
+      "line_end": 81
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 85,
+      "line_end": 85
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 13,
+      "line_end": 16
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "PLACEHOLDER",
+      "line_start": 24,
+      "line_end": 24
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "PLACEHOLDER",
+      "line_start": 28,
+      "line_end": 28
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "PLACEHOLDER",
+      "line_start": 32,
+      "line_end": 32
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "PLACEHOLDER",
+      "line_start": 36,
+      "line_end": 36
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "PLACEHOLDER",
+      "line_start": 40,
+      "line_end": 40
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "PLACEHOLDER",
+      "line_start": 44,
+      "line_end": 44
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 48,
+      "line_end": 48
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 52,
+      "line_end": 52
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "PLACEHOLDER",
+      "line_start": 56,
+      "line_end": 56
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 60,
+      "line_end": 60
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 64,
+      "line_end": 66
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 70,
+      "line_end": 72
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 76,
+      "line_end": 89
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 93,
+      "line_end": 103
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 109,
+      "line_end": 109
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 113,
+      "line_end": 126
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "PLACEHOLDER",
+      "line_start": 130,
+      "line_end": 130
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "PLACEHOLDER",
+      "line_start": 134,
+      "line_end": 134
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 138,
+      "line_end": 138
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 142,
+      "line_end": 142
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 146,
+      "line_end": 146
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 150,
+      "line_end": 150
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 154,
+      "line_end": 154
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 158,
+      "line_end": 158
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 162,
+      "line_end": 162
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 166,
+      "line_end": 168
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 170,
+      "line_end": 175
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 177,
+      "line_end": 179
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 183,
+      "line_end": 183
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 187,
+      "line_end": 189
+    }
+  ]
+}

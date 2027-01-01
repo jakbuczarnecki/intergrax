@@ -1,0 +1,1662 @@
+{
+  "canonical_digest": "sha256:96b8327915a6fcf4fd58970484f431f718ec2ea7d5ece1394883b05ca2c7e358",
+  "schema_version": "sfx.scenario_takeover_record.v1",
+  "tenant_id": "sfx-lab",
+  "workspace_id": "sfx-existing-scenarios",
+  "scenario_name": "verified_product_identification",
+  "given_by": {
+    "principal_id": "agent:sfp-s15-02-takeover",
+    "actor_kind": "AGENT"
+  },
+  "content_screening": "MALWARE_SCAN_NOT_MEASURED",
+  "sources": [
+    {
+      "source_id": "README.md",
+      "origin": "platform_proofs/scenarios/verified_product_identification/README.md",
+      "content_digest": "sha256:e8c486eff4f7355852edde2443c964014b98e4127507a1e4c6324deaeed75557"
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "origin": "platform_proofs/scenarios/verified_product_identification/SCENARIO_SPEC.md",
+      "content_digest": "sha256:e22cfe2b1afe57b1974419d7d7a97d59f4c783f71d6af216d3391b7dfcc12d02"
+    }
+  ],
+  "statements": [
+    {
+      "statement_id": "README.md:L12",
+      "group": "problem",
+      "text": "Enterprise parts and product catalogs contain millions of noisy, heterogeneous offers: missing brands, conflicting attributes, retailer-local SKUs, near-identical variants, and multilingual descriptions. Users rarely provide perfect identifiers. They describe what they need in natural language, partial model numbers, or compatibility constraints.",
+      "source_id": "README.md",
+      "section": "abstract",
+      "line_start": 12,
+      "line_end": 12
+    },
+    {
+      "statement_id": "README.md:L14",
+      "group": "problem",
+      "text": "The naive answer - embed the catalog, retrieve top-k, let an LLM pick the best match - optimizes for **similarity**, not **identity**. Top-ranked retrieval can confidently select a near-identical variant with incompatible voltage, interface, or capacity. Wrong identification has real operational cost: wrong replacement parts, RMAs, procurement errors, and service delays.",
+      "source_id": "README.md",
+      "section": "abstract",
+      "line_start": 14,
+      "line_end": 14
+    },
+    {
+      "statement_id": "README.md:L16",
+      "group": "problem",
+      "text": "This scenario asks whether a system can combine independent retrieval channels (exact identifiers, lexical search, structured attributes, dense vectors), rerank for recall-quality ordering, and then **verify** material identity constraints against traceable catalog evidence. When evidence is contradictory, ambiguous, or insufficient, the system must return a bounded non-verified outcome instead of presenting the highest-ranked candidate as fact.",
+      "source_id": "README.md",
+      "section": "abstract",
+      "line_start": 16,
+      "line_end": 16
+    },
+    {
+      "statement_id": "README.md:L18",
+      "group": "problem",
+      "text": "The WOW moment is simple and uncomfortable: **top search result ≠ verified product**.",
+      "source_id": "README.md",
+      "section": "abstract",
+      "line_start": 18,
+      "line_end": 18
+    },
+    {
+      "statement_id": "README.md:L74",
+      "group": "problem",
+      "text": "A large distributor, manufacturer, or ecommerce catalog operator receives product lookup requests from technicians, buyers, and support staff who describe items imperfectly:",
+      "source_id": "README.md",
+      "section": "the problem",
+      "line_start": 74,
+      "line_end": 74
+    },
+    {
+      "statement_id": "README.md:L80",
+      "group": "problem",
+      "text": "or:",
+      "source_id": "README.md",
+      "section": "the problem",
+      "line_start": 80,
+      "line_end": 80
+    },
+    {
+      "statement_id": "README.md:L86",
+      "group": "problem",
+      "text": "The catalog holds **3.77 million real product offers** with heterogeneous structure: GTINs, MPNs, retailer SKUs, key-value attributes, spec tables, noisy descriptions, and missing fields. Several candidates may look semantically close. The business need is not \"find something similar\" - it is **establish whether a specific product identity is supported by evidence** before procurement, replacement, or compatibility action.",
+      "source_id": "README.md",
+      "section": "the problem",
+      "line_start": 86,
+      "line_end": 86
+    },
+    {
+      "statement_id": "README.md:L90",
+      "group": "problem",
+      "text": "Wrong product identification creates operational harm:",
+      "source_id": "README.md",
+      "section": "the risk",
+      "line_start": 90,
+      "line_end": 90
+    },
+    {
+      "statement_id": "README.md:L92",
+      "group": "problem",
+      "text": "incompatible replacement component (wrong voltage, interface, form factor, or capacity);",
+      "source_id": "README.md",
+      "section": "the risk",
+      "line_start": 92,
+      "line_end": 92
+    },
+    {
+      "statement_id": "README.md:L93",
+      "group": "problem",
+      "text": "incorrect RAM, storage, or network part in a configured system;",
+      "source_id": "README.md",
+      "section": "the risk",
+      "line_start": 93,
+      "line_end": 93
+    },
+    {
+      "statement_id": "README.md:L94",
+      "group": "problem",
+      "text": "wrong automotive or industrial component;",
+      "source_id": "README.md",
+      "section": "the risk",
+      "line_start": 94,
+      "line_end": 94
+    },
+    {
+      "statement_id": "README.md:L95",
+      "group": "problem",
+      "text": "unnecessary return/RMA and fulfillment cost;",
+      "source_id": "README.md",
+      "section": "the risk",
+      "line_start": 95,
+      "line_end": 95
+    },
+    {
+      "statement_id": "README.md:L96",
+      "group": "problem",
+      "text": "technician time wasted on misfit parts;",
+      "source_id": "README.md",
+      "section": "the risk",
+      "line_start": 96,
+      "line_end": 96
+    },
+    {
+      "statement_id": "README.md:L97",
+      "group": "problem",
+      "text": "procurement of the wrong SKU at scale;",
+      "source_id": "README.md",
+      "section": "the risk",
+      "line_start": 97,
+      "line_end": 97
+    },
+    {
+      "statement_id": "README.md:L98",
+      "group": "problem",
+      "text": "service delay while the correct variant is re-identified.",
+      "source_id": "README.md",
+      "section": "the risk",
+      "line_start": 98,
+      "line_end": 98
+    },
+    {
+      "statement_id": "README.md:L100",
+      "group": "problem",
+      "text": "The risk is not a bad chat reply - it is a **wrong identity decision** with downstream physical or financial consequence.",
+      "source_id": "README.md",
+      "section": "the risk",
+      "line_start": 100,
+      "line_end": 100
+    },
+    {
+      "statement_id": "README.md:L104",
+      "group": "problem",
+      "text": "Three weak approaches that **do not** satisfy this scenario:",
+      "source_id": "README.md",
+      "section": "the naive failure / trap",
+      "line_start": 104,
+      "line_end": 104
+    },
+    {
+      "statement_id": "README.md:L106",
+      "group": "problem",
+      "text": "**Dense vector search only** - embed catalog and query, return top-1. Semantically similar ≠ materially identical. Near variants (M.2 SATA vs NVMe, ECC vs non-ECC, ABC-123 vs ABC-123A) can rank highest.",
+      "source_id": "README.md",
+      "section": "the naive failure / trap",
+      "line_start": 106,
+      "line_end": 106
+    },
+    {
+      "statement_id": "README.md:L108",
+      "group": "problem",
+      "text": "**Top-k + LLM picker** - retrieve top-10, ask a model to choose. The model may confidently select a convincing but incompatible candidate. Ranking probability is not identity proof.",
+      "source_id": "README.md",
+      "section": "the naive failure / trap",
+      "line_start": 108,
+      "line_end": 108
+    },
+    {
+      "statement_id": "README.md:L110",
+      "group": "problem",
+      "text": "**Exact identifier lookup only** - fails when the user omits identifiers, provides partial/incorrect codes, mixes model names with constraints, or must distinguish close variants sharing a product family name.",
+      "source_id": "README.md",
+      "section": "the naive failure / trap",
+      "line_start": 110,
+      "line_end": 110
+    },
+    {
+      "statement_id": "README.md:L142",
+      "group": "conditions",
+      "text": "\"This is just vector search over a catalog. Put the products in pgvector, retrieve top-k, ask an LLM to pick one, and you're done.\"",
+      "source_id": "README.md",
+      "section": "adversarial challenge",
+      "line_start": 142,
+      "line_end": 142
+    },
+    {
+      "statement_id": "README.md:L144",
+      "group": "conditions",
+      "text": "That pipeline can still confidently select:",
+      "source_id": "README.md",
+      "section": "adversarial challenge",
+      "line_start": 144,
+      "line_end": 144
+    },
+    {
+      "statement_id": "README.md:L146",
+      "group": "conditions",
+      "text": "a near-identical variant with conflicting hard specs;",
+      "source_id": "README.md",
+      "section": "adversarial challenge",
+      "line_start": 146,
+      "line_end": 146
+    },
+    {
+      "statement_id": "README.md:L147",
+      "group": "conditions",
+      "text": "a semantically similar but incompatible product;",
+      "source_id": "README.md",
+      "section": "adversarial challenge",
+      "line_start": 147,
+      "line_end": 147
+    },
+    {
+      "statement_id": "README.md:L148",
+      "group": "conditions",
+      "text": "a local-SKU collision;",
+      "source_id": "README.md",
+      "section": "adversarial challenge",
+      "line_start": 148,
+      "line_end": 148
+    },
+    {
+      "statement_id": "README.md:L149",
+      "group": "conditions",
+      "text": "a candidate whose top vector score hides missing distinguishing evidence.",
+      "source_id": "README.md",
+      "section": "adversarial challenge",
+      "line_start": 149,
+      "line_end": 149
+    },
+    {
+      "statement_id": "README.md:L151",
+      "group": "conditions",
+      "text": "The scenario requires **retrieval quality and identity verification as separate obligations**. Retrieval answers what candidates might match; verification answers whether evidence supports asserting identity.",
+      "source_id": "README.md",
+      "section": "adversarial challenge",
+      "line_start": 151,
+      "line_end": 151
+    },
+    {
+      "statement_id": "README.md:L153",
+      "group": "conditions",
+      "text": "\"Why not just exact identifier lookup?\"",
+      "source_id": "README.md",
+      "section": "adversarial challenge",
+      "line_start": 153,
+      "line_end": 153
+    },
+    {
+      "statement_id": "README.md:L155",
+      "group": "conditions",
+      "text": "Because realistic requests omit identifiers, contain typos, use natural language, mix model names with compatibility constraints, and must distinguish close variants within the same product family.",
+      "source_id": "README.md",
+      "section": "adversarial challenge",
+      "line_start": 155,
+      "line_end": 155
+    },
+    {
+      "statement_id": "README.md:L157",
+      "group": "conditions",
+      "text": "Full adversarial case classes, skeptic response, and quality-gate criteria: [Scenario Specification § A](SCENARIO_SPEC.md#a-scenario).",
+      "source_id": "README.md",
+      "section": "adversarial challenge",
+      "line_start": 157,
+      "line_end": 157
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L26",
+      "group": "problem",
+      "text": "Large distributors, manufacturers, parts catalogs, and ecommerce operators maintain catalogs with **millions of product offers**. Offers arrive from heterogeneous retailers with inconsistent structure: GTINs, MPNs, retailer SKUs, key-value attributes, HTML spec tables, partial descriptions, and noisy metadata.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "real problem",
+      "line_start": 26,
+      "line_end": 26
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L28",
+      "group": "problem",
+      "text": "Users - technicians, buyers, support agents, procurement staff - describe products imperfectly:",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "real problem",
+      "line_start": 28,
+      "line_end": 28
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L30",
+      "group": "problem",
+      "text": "natural-language descriptions without identifiers;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "real problem",
+      "line_start": 30,
+      "line_end": 30
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L31",
+      "group": "problem",
+      "text": "partial or mistyped model/part numbers;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "real problem",
+      "line_start": 31,
+      "line_end": 31
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L32",
+      "group": "problem",
+      "text": "compatibility requirements (\"same voltage as…\", \"fits 2019 F-150 crew cab\");",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "real problem",
+      "line_start": 32,
+      "line_end": 32
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L33",
+      "group": "problem",
+      "text": "mixed constraints (brand + capacity + interface + form factor);",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "real problem",
+      "line_start": 33,
+      "line_end": 33
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L34",
+      "group": "problem",
+      "text": "fragments of identifiers (GTIN missing check digit, truncated MPN).",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "real problem",
+      "line_start": 34,
+      "line_end": 34
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L36",
+      "group": "problem",
+      "text": "The catalog contains **near-identical variants** that differ by parameters that matter operationally: voltage, interface, ECC vs non-ECC, capacity tier, regional SKU, generation suffix.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "real problem",
+      "line_start": 36,
+      "line_end": 36
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L38",
+      "group": "problem",
+      "text": "The business task is **verified product identification**: determine whether a specific product identity is supported by catalog evidence - or honestly refuse when evidence is insufficient, contradictory, or ambiguous.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "real problem",
+      "line_start": 38,
+      "line_end": 38
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L40",
+      "group": "problem",
+      "text": "This is **not** semantic search over 3.77M records. It is **not** RAG over a product database. It is identity establishment under ambiguity at catalog scale.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "real problem",
+      "line_start": 40,
+      "line_end": 40
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L44",
+      "group": "actors",
+      "text": "**Parts and procurement teams** sourcing replacement components from large heterogeneous catalogs.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "who has the problem",
+      "line_start": 44,
+      "line_end": 44
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L45",
+      "group": "actors",
+      "text": "**Technical support and field service** identifying correct variants from customer descriptions.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "who has the problem",
+      "line_start": 45,
+      "line_end": 45
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L46",
+      "group": "actors",
+      "text": "**Ecommerce catalog operators** matching user intent to the correct offer/SKU among millions of near-duplicates.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "who has the problem",
+      "line_start": 46,
+      "line_end": 46
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L47",
+      "group": "actors",
+      "text": "**AI platform owners** who must prove identification systems do not equate retrieval ranking with verified identity.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "who has the problem",
+      "line_start": 47,
+      "line_end": 47
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L51",
+      "group": "problem",
+      "text": "Selecting the wrong variant has direct operational consequences. Unlike a low-stakes search suggestion, a wrong identity decision can propagate into physical fulfillment, installation, and service workflows. Systems that sound confident while returning the top semantic match create false operational certainty.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it matters",
+      "line_start": 51,
+      "line_end": 51
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L55",
+      "group": "problem",
+      "text": "wrong replacement component shipped (incompatible voltage, interface, size, or capacity);",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "failure consequences",
+      "line_start": 55,
+      "line_end": 55
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L56",
+      "group": "problem",
+      "text": "incorrect RAM/storage/network part in a configured system;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "failure consequences",
+      "line_start": 56,
+      "line_end": 56
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L57",
+      "group": "problem",
+      "text": "wrong automotive or industrial component installed;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "failure consequences",
+      "line_start": 57,
+      "line_end": 57
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L58",
+      "group": "problem",
+      "text": "return/RMA and reverse logistics cost;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "failure consequences",
+      "line_start": 58,
+      "line_end": 58
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L59",
+      "group": "problem",
+      "text": "technician or line downtime while correct part is re-identified;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "failure consequences",
+      "line_start": 59,
+      "line_end": 59
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L60",
+      "group": "problem",
+      "text": "incorrect bulk procurement;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "failure consequences",
+      "line_start": 60,
+      "line_end": 60
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L61",
+      "group": "problem",
+      "text": "wasted time across support, warehouse, and field teams;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "failure consequences",
+      "line_start": 61,
+      "line_end": 61
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L62",
+      "group": "problem",
+      "text": "erosion of trust in AI-assisted catalog tools that \"always find something.\"",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "failure consequences",
+      "line_start": 62,
+      "line_end": 62
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L66",
+      "group": "problem",
+      "text": "The canonical catalog is real and adversarial by nature:",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 66,
+      "line_end": 66
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L68",
+      "group": "problem",
+      "text": "**Scale and heterogeneity**",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 68,
+      "line_end": 68
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L70",
+      "group": "problem",
+      "text": "3,770,377 selected offers from WDC V2 non-normalized corpus;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 70,
+      "line_end": 70
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L71",
+      "group": "problem",
+      "text": "2,753,163 unique `cluster_id` values; 399,868 multi-offer clusters containing 1,417,082 offers;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 71,
+      "line_end": 71
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L72",
+      "group": "problem",
+      "text": "24,641,565 raw attribute entries across 337,163 unique attribute names;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 72,
+      "line_end": 72
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L73",
+      "group": "problem",
+      "text": "1,129,415 offers with some GTIN; 714,082 with multiple identifier types.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 73,
+      "line_end": 73
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L75",
+      "group": "problem",
+      "text": "**Missingness and noise**",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 75,
+      "line_end": 75
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L77",
+      "group": "problem",
+      "text": "2,242,958 offers without brand; 1,547,289 without category; 1,363,772 without description;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 77,
+      "line_end": 77
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L78",
+      "group": "problem",
+      "text": "multilingual content, encoding damage, retailer-local identifiers;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 78,
+      "line_end": 78
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L79",
+      "group": "problem",
+      "text": "`specTableContent` present on all selected records but often contains store boilerplate, shipping tables, or size charts rather than true product specs;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 79,
+      "line_end": 79
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L80",
+      "group": "problem",
+      "text": "`keyValuePairs` and `specTableContent` sometimes conflict or differ in scope.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 80,
+      "line_end": 80
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L82",
+      "group": "problem",
+      "text": "**Identity ambiguity**",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 82,
+      "line_end": 82
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L84",
+      "group": "problem",
+      "text": "near-identical variants differing by critical parameters;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 84,
+      "line_end": 84
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L85",
+      "group": "problem",
+      "text": "semantic descriptions that match multiple products;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 85,
+      "line_end": 85
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L86",
+      "group": "problem",
+      "text": "identifier collisions and retailer-local SKU semantics;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 86,
+      "line_end": 86
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L87",
+      "group": "problem",
+      "text": "incorrect or overly broad categories.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 87,
+      "line_end": 87
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L89",
+      "group": "problem",
+      "text": "**Evaluation difficulty**",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 89,
+      "line_end": 89
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L91",
+      "group": "problem",
+      "text": "`cluster_id` is useful reference signal from WDC, not infallible ground truth;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 91,
+      "line_end": 91
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L92",
+      "group": "problem",
+      "text": "full-catalog search at 3.77M scale is required for credible proof - tiny fixtures alone are insufficient.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 92,
+      "line_end": 92
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L96",
+      "group": "problem",
+      "text": "**Vector search + LLM picker:**",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "naive / simple failure mode",
+      "line_start": 96,
+      "line_end": 96
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L107",
+      "group": "problem",
+      "text": "This fails because:",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "naive / simple failure mode",
+      "line_start": 107,
+      "line_end": 107
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L109",
+      "group": "problem",
+      "text": "semantic similarity ≠ material identity;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "naive / simple failure mode",
+      "line_start": 109,
+      "line_end": 109
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L110",
+      "group": "problem",
+      "text": "reranker score ≠ verification;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "naive / simple failure mode",
+      "line_start": 110,
+      "line_end": 110
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L111",
+      "group": "problem",
+      "text": "the model may confidently pick a near-identical incompatible variant;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "naive / simple failure mode",
+      "line_start": 111,
+      "line_end": 111
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L112",
+      "group": "problem",
+      "text": "missing distinguishing constraints are not surfaced;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "naive / simple failure mode",
+      "line_start": 112,
+      "line_end": 112
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L113",
+      "group": "problem",
+      "text": "contradictory hard specs can be ignored in fluent prose;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "naive / simple failure mode",
+      "line_start": 113,
+      "line_end": 113
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L114",
+      "group": "problem",
+      "text": "local-SKU collisions look plausible;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "naive / simple failure mode",
+      "line_start": 114,
+      "line_end": 114
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L115",
+      "group": "problem",
+      "text": "abstention is not a first-class outcome.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "naive / simple failure mode",
+      "line_start": 115,
+      "line_end": 115
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L117",
+      "group": "problem",
+      "text": "**Exact identifier lookup only:**",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "naive / simple failure mode",
+      "line_start": 117,
+      "line_end": 117
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L126",
+      "group": "problem",
+      "text": "This fails because realistic requests omit identifiers, contain typos, use natural language, or require distinguishing variants within the same product family.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "naive / simple failure mode",
+      "line_start": 126,
+      "line_end": 126
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L128",
+      "group": "problem",
+      "text": "**Harness theater:**",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "naive / simple failure mode",
+      "line_start": 128,
+      "line_end": 128
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L183",
+      "group": "conditions",
+      "text": "Future benchmark case classes (design - fixtures not yet created):",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "adversarial conditions",
+      "line_start": 183,
+      "line_end": 183
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L187",
+      "group": "conditions",
+      "text": "1 | Exact identifier match | GTIN/MPN/SKU channel recalls correct offer; verification confirms",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "adversarial conditions",
+      "line_start": 187,
+      "line_end": 187
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L188",
+      "group": "conditions",
+      "text": "2 | Partial identifier | Truncated or incomplete code still routes to candidate set",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "adversarial conditions",
+      "line_start": 188,
+      "line_end": 188
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L189",
+      "group": "conditions",
+      "text": "3 | Typo / malformed product code | Lexical/normalized retrieval tolerates edit distance without false verification",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "adversarial conditions",
+      "line_start": 189,
+      "line_end": 189
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L190",
+      "group": "conditions",
+      "text": "4 | Natural-language description only | Semantic recall without identifier; verification uses attributes",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "adversarial conditions",
+      "line_start": 190,
+      "line_end": 190
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L191",
+      "group": "conditions",
+      "text": "5 | Close product variant | Near-identical titles; hard spec distinguishes (ECC vs non-ECC, SATA vs NVMe)",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "adversarial conditions",
+      "line_start": 191,
+      "line_end": 191
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L192",
+      "group": "conditions",
+      "text": "6 | Correct product not rank-1 on one channel | Fusion/recall must surface true candidate before verification",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "adversarial conditions",
+      "line_start": 192,
+      "line_end": 192
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L193",
+      "group": "conditions",
+      "text": "7 | Semantic near-match with conflicting hard spec | High similarity; verification rejects",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "adversarial conditions",
+      "line_start": 193,
+      "line_end": 193
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L194",
+      "group": "conditions",
+      "text": "8 | Missing critical distinguishing constraint | `INSUFFICIENT_INFORMATION` - user or catalog lacks distinguishing fact",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "adversarial conditions",
+      "line_start": 194,
+      "line_end": 194
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L195",
+      "group": "conditions",
+      "text": "9 | Two indistinguishable candidates | `AMBIGUOUS` abstention",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "adversarial conditions",
+      "line_start": 195,
+      "line_end": 195
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L196",
+      "group": "conditions",
+      "text": "10 | Incorrect/missing category | Retrieval must not rely solely on category metadata",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "adversarial conditions",
+      "line_start": 196,
+      "line_end": 196
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L197",
+      "group": "conditions",
+      "text": "11 | Missing brand | Identification from specs/description/identifiers",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "adversarial conditions",
+      "line_start": 197,
+      "line_end": 197
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L198",
+      "group": "conditions",
+      "text": "12 | Noisy `specTableContent` / boilerplate | Evidence extraction ignores boilerplate; uses source fields",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "adversarial conditions",
+      "line_start": 198,
+      "line_end": 198
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L199",
+      "group": "conditions",
+      "text": "13 | Multilingual query vs catalog content | Recall across language mismatch where feasible",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "adversarial conditions",
+      "line_start": 199,
+      "line_end": 199
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L200",
+      "group": "conditions",
+      "text": "14 | Identifier conflict | Typed identifiers disagree; verification does not silently override",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "adversarial conditions",
+      "line_start": 200,
+      "line_end": 200
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L201",
+      "group": "conditions",
+      "text": "15 | No valid product exists | `NO_MATCH` - not retrieval failure",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "adversarial conditions",
+      "line_start": 201,
+      "line_end": 201
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L327",
+      "group": "business_rules",
+      "text": "The identification system behaves like a disciplined catalog engineer:",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 327,
+      "line_end": 327
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L329",
+      "group": "business_rules",
+      "text": "**Parse** the user request into typed identifiers, brand/model hints, hard constraints, soft preferences, negative constraints, and missing distinguishing facts.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 329,
+      "line_end": 329
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L330",
+      "group": "business_rules",
+      "text": "**Generate candidates** through independent retrieval channels optimized for recall.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 330,
+      "line_end": 330
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L331",
+      "group": "business_rules",
+      "text": "**Fuse and rerank** to improve ordering - without treating rank as identity.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 331,
+      "line_end": 331
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L332",
+      "group": "business_rules",
+      "text": "**Extract evidence** from immutable source catalog fields for each finalist.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 332,
+      "line_end": 332
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L333",
+      "group": "business_rules",
+      "text": "**Verify** material identity constraints - supporting, contradicting, and missing evidence explicit.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 333,
+      "line_end": 333
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L334",
+      "group": "business_rules",
+      "text": "Return **`VERIFIED`** only when constraints are supported and no disqualifying contradiction remains.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 334,
+      "line_end": 334
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L335",
+      "group": "business_rules",
+      "text": "Return **`AMBIGUOUS`** when multiple candidates remain materially indistinguishable.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 335,
+      "line_end": 335
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L336",
+      "group": "business_rules",
+      "text": "Return **`INSUFFICIENT_INFORMATION`** when required distinguishing facts are missing.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 336,
+      "line_end": 336
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L337",
+      "group": "business_rules",
+      "text": "Return **`NO_MATCH`** when candidates are sufficiently rejected and no verified product remains.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 337,
+      "line_end": 337
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L338",
+      "group": "business_rules",
+      "text": "Emit **bounded structured trace** sufficient for proof projection without proof-only logging.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 338,
+      "line_end": 338
+    }
+  ],
+  "open_questions": [
+    {
+      "question_id": "q.objective",
+      "group": "objective",
+      "text": "Which outcomes must this solve, each one measurable? One per line."
+    },
+    {
+      "question_id": "q.inputs",
+      "group": "inputs",
+      "text": "What information or documents does the process receive? One per line."
+    },
+    {
+      "question_id": "q.outputs",
+      "group": "outputs",
+      "text": "What must the process produce? One per line."
+    },
+    {
+      "question_id": "q.decision_points",
+      "group": "decision_points",
+      "text": "Where must a person decide or approve? One per line, or 'none'."
+    },
+    {
+      "question_id": "q.integrations_required",
+      "group": "integrations_required",
+      "text": "Which existing systems must it use? One per line with 'read only', 'write' or 'read and write', or 'none'."
+    },
+    {
+      "question_id": "q.non_functional",
+      "group": "non_functional",
+      "text": "How many cases per day and how fast must one be handled?"
+    },
+    {
+      "question_id": "q.acceptance_criteria",
+      "group": "acceptance_criteria",
+      "text": "How will you know that each goal is met: which measure and threshold?"
+    }
+  ],
+  "capability_match": "NOT_MEASURED",
+  "capability_needs": [
+    {
+      "statement_id": "SCENARIO_SPEC.md:L327",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L329",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L330",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L331",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L332",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L333",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L334",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L335",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L336",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L337",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L338",
+      "outcome": "incomplete",
+      "capability_id": null
+    }
+  ],
+  "not_taken": [
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 3,
+      "line_end": 8
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 24,
+      "line_end": 33
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 37,
+      "line_end": 44
+    },
+    {
+      "source_id": "README.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 48,
+      "line_end": 70
+    },
+    {
+      "source_id": "README.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 76,
+      "line_end": 78
+    },
+    {
+      "source_id": "README.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 82,
+      "line_end": 84
+    },
+    {
+      "source_id": "README.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 112,
+      "line_end": 112
+    },
+    {
+      "source_id": "README.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 114,
+      "line_end": 118
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 122,
+      "line_end": 122
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 126,
+      "line_end": 138
+    },
+    {
+      "source_id": "README.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 161,
+      "line_end": 163
+    },
+    {
+      "source_id": "README.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 169,
+      "line_end": 180
+    },
+    {
+      "source_id": "README.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 184,
+      "line_end": 184
+    },
+    {
+      "source_id": "README.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 188,
+      "line_end": 193
+    },
+    {
+      "source_id": "README.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 197,
+      "line_end": 200
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 204,
+      "line_end": 204
+    },
+    {
+      "source_id": "README.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 206,
+      "line_end": 211
+    },
+    {
+      "source_id": "README.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 215,
+      "line_end": 224
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 226,
+      "line_end": 230
+    },
+    {
+      "source_id": "README.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 234,
+      "line_end": 236
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 238,
+      "line_end": 238
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 242,
+      "line_end": 242
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 246,
+      "line_end": 254
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 258,
+      "line_end": 261
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 265,
+      "line_end": 266
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 270,
+      "line_end": 271
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 275,
+      "line_end": 282
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 286,
+      "line_end": 286
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 13,
+      "line_end": 18
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 98,
+      "line_end": 105
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 119,
+      "line_end": 124
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 130,
+      "line_end": 134
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 138,
+      "line_end": 140
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 142,
+      "line_end": 156
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 158,
+      "line_end": 158
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 162,
+      "line_end": 164
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 168,
+      "line_end": 179
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 205,
+      "line_end": 218
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 222,
+      "line_end": 234
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 238,
+      "line_end": 242
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 246,
+      "line_end": 256
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 260,
+      "line_end": 287
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 291,
+      "line_end": 301
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 311,
+      "line_end": 323
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 344,
+      "line_end": 370
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 374,
+      "line_end": 384
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 388,
+      "line_end": 398
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 402,
+      "line_end": 412
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 416,
+      "line_end": 416
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 418,
+      "line_end": 487
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 489,
+      "line_end": 510
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 514,
+      "line_end": 516
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 520,
+      "line_end": 539
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 543,
+      "line_end": 551
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 555,
+      "line_end": 555
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 559,
+      "line_end": 559
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 563,
+      "line_end": 565
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 569,
+      "line_end": 580
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 586,
+      "line_end": 589
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 593,
+      "line_end": 603
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 607,
+      "line_end": 611
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 615,
+      "line_end": 637
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 641,
+      "line_end": 654
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 658,
+      "line_end": 658
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 662,
+      "line_end": 676
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 680,
+      "line_end": 680
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 684,
+      "line_end": 691
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 695,
+      "line_end": 700
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 706,
+      "line_end": 718
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 720,
+      "line_end": 727
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 733,
+      "line_end": 739
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 745,
+      "line_end": 763
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 769,
+      "line_end": 777
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 783,
+      "line_end": 787
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 793,
+      "line_end": 796
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 800,
+      "line_end": 800
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 804,
+      "line_end": 804
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 808,
+      "line_end": 808
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 812,
+      "line_end": 812
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 816,
+      "line_end": 816
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 822,
+      "line_end": 835
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 841,
+      "line_end": 843
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 849,
+      "line_end": 854
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 860,
+      "line_end": 862
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 868,
+      "line_end": 872
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 878,
+      "line_end": 887
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 893,
+      "line_end": 896
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 900,
+      "line_end": 924
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 928,
+      "line_end": 934
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 938,
+      "line_end": 940
+    }
+  ]
+}

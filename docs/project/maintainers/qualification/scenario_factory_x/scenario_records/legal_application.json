@@ -1,0 +1,118 @@
+{
+  "canonical_digest": "sha256:46225311d7babad7f9612ea741268324b56dbd81c2782cc32c865c7f02e192a0",
+  "schema_version": "sfx.scenario_takeover_record.v1",
+  "tenant_id": "sfx-lab",
+  "workspace_id": "sfx-existing-scenarios",
+  "scenario_name": "legal_application",
+  "given_by": {
+    "principal_id": "agent:sfp-s15-02-takeover",
+    "actor_kind": "AGENT"
+  },
+  "content_screening": "MALWARE_SCAN_NOT_MEASURED",
+  "sources": [
+    {
+      "source_id": "README.md",
+      "origin": "applications/legal_application/README.md",
+      "content_digest": "sha256:2ee78effb3b47e1a9624b4beddfff19f89b52cbf7fd83a9e25d701092986f44a"
+    }
+  ],
+  "statements": [],
+  "open_questions": [
+    {
+      "question_id": "q.problem",
+      "group": "problem",
+      "text": "Which business problem does the scenario solve, and for whom does it happen?"
+    },
+    {
+      "question_id": "q.objective",
+      "group": "objective",
+      "text": "Which outcomes must this solve, each one measurable? One per line."
+    },
+    {
+      "question_id": "q.actors",
+      "group": "actors",
+      "text": "Who takes part in this process? One per line. Add '(system)' to each one that is not a person."
+    },
+    {
+      "question_id": "q.inputs",
+      "group": "inputs",
+      "text": "What information or documents does the process receive? One per line."
+    },
+    {
+      "question_id": "q.outputs",
+      "group": "outputs",
+      "text": "What must the process produce? One per line."
+    },
+    {
+      "question_id": "q.business_rules",
+      "group": "business_rules",
+      "text": "Which rules decide the result? One per line."
+    },
+    {
+      "question_id": "q.decision_points",
+      "group": "decision_points",
+      "text": "Where must a person decide or approve? One per line, or 'none'."
+    },
+    {
+      "question_id": "q.integrations_required",
+      "group": "integrations_required",
+      "text": "Which existing systems must it use? One per line with 'read only', 'write' or 'read and write', or 'none'."
+    },
+    {
+      "question_id": "q.non_functional",
+      "group": "non_functional",
+      "text": "How many cases per day and how fast must one be handled?"
+    },
+    {
+      "question_id": "q.acceptance_criteria",
+      "group": "acceptance_criteria",
+      "text": "How will you know that each goal is met: which measure and threshold?"
+    }
+  ],
+  "capability_match": "NOT_MEASURED",
+  "capability_needs": [],
+  "not_taken": [
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 3,
+      "line_end": 5
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 9,
+      "line_end": 23
+    },
+    {
+      "source_id": "README.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 25,
+      "line_end": 29
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 31,
+      "line_end": 35
+    },
+    {
+      "source_id": "README.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 37,
+      "line_end": 40
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 42,
+      "line_end": 44
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 48,
+      "line_end": 48
+    }
+  ]
+}

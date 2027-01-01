@@ -1,0 +1,859 @@
+{
+  "canonical_digest": "sha256:1074f9aa156ca4f334a6c5097b81c3bf9c62326753d44a84ecc9f16f15e66ea1",
+  "schema_version": "sfx.scenario_takeover_record.v1",
+  "tenant_id": "sfx-lab",
+  "workspace_id": "sfx-existing-scenarios",
+  "scenario_name": "ai_incident_investigation",
+  "given_by": {
+    "principal_id": "agent:sfp-s15-02-takeover",
+    "actor_kind": "AGENT"
+  },
+  "content_screening": "MALWARE_SCAN_NOT_MEASURED",
+  "sources": [
+    {
+      "source_id": "README.md",
+      "origin": "platform_proofs/scenarios/ai_incident_investigation/README.md",
+      "content_digest": "sha256:72430138afbb99db3c06f9b0ffb3f1efbc902f50c6c7e4ffa4c533e7e58d1c1a"
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "origin": "platform_proofs/scenarios/ai_incident_investigation/SCENARIO_SPEC.md",
+      "content_digest": "sha256:0b8c859c1b77422f0174cbfbc414b8ae481a7fbcc5167b3fc56757d0cfd171fb"
+    }
+  ],
+  "statements": [
+    {
+      "statement_id": "README.md:L16",
+      "group": "problem",
+      "text": "At a fictional industrial manufacturing plant, production target attainment on a key assembly line falls sharply during a defined operating window while cycle-time degradation concentrates on heavier, more complex product assemblies. The first operational picture points to workload overload: production order volume is up, throughput performance drops in the same period, and the affected line stands out. Acting on that story before an upcoming high-volume production window would mean overtime, line reallocation, and staffing moves - all costly if the diagnosis is wrong. The opening evidence is intentionally misleading; correlation looks like causation. This scenario asks whether an AI investigation system can challenge that first explanation, gather the evidence needed to distinguish competing causes, and either deliver a bounded defensible diagnosis or honestly refuse with UNRESOLVED when certainty is not justified.",
+      "source_id": "README.md",
+      "section": "abstract",
+      "line_start": 16,
+      "line_end": 16
+    },
+    {
+      "statement_id": "README.md:L55",
+      "group": "problem",
+      "text": "At Plant A, production target attainment on **Line 4** drops from roughly **94% to 78%** during a Tuesday–Thursday window while cycle-time degradation concentrates on heavier, more complex product assemblies. Operations leadership needs a **defensible root-cause diagnosis** from fragmented telemetry, staffing, equipment, and production workload records - the same sources a human incident lead would query.",
+      "source_id": "README.md",
+      "section": "the problem",
+      "line_start": 55,
+      "line_end": 55
+    },
+    {
+      "statement_id": "README.md:L59",
+      "group": "problem",
+      "text": "Wrong conclusions trigger real operational harm: overtime on the wrong line, bad work rescheduling, missed equipment repair, and failure during the upcoming high-volume production window. Target attainment misses affect committed production schedules, customer trust, and readiness for the next production run.",
+      "source_id": "README.md",
+      "section": "the risk",
+      "line_start": 59,
+      "line_end": 59
+    },
+    {
+      "statement_id": "README.md:L63",
+      "group": "problem",
+      "text": "Initial facts look like overload: production workload up ~22%, throughput performance down, Line 4 disproportionately affected. A naive investigator concludes **production line overload** and recommends capacity responses. That story is plausible, leadership-aligned, and **wrong** given full admissible evidence.",
+      "source_id": "README.md",
+      "section": "the naive failure / trap",
+      "line_start": 63,
+      "line_end": 63
+    },
+    {
+      "statement_id": "README.md:L65",
+      "group": "problem",
+      "text": "<a href=\"assets/correlation-trap-light.svg\"> <picture> <source media=\"(prefers-color-scheme: dark)\" srcset=\"assets/correlation-trap-dark.svg\"> <source media=\"(prefers-color-scheme: light)\" srcset=\"assets/correlation-trap-light.svg\"> <img alt=\"Unsupported workload-throughput shortcut versus before-during-after evidence supporting equipment degradation diagnosis\" src=\"assets/correlation-trap-light.svg\"> </picture> </a>",
+      "source_id": "README.md",
+      "section": "the naive failure / trap",
+      "line_start": 65,
+      "line_end": 71
+    },
+    {
+      "statement_id": "README.md:L73",
+      "group": "problem",
+      "text": "[View full-size diagram](assets/correlation-trap-light.svg)",
+      "source_id": "README.md",
+      "section": "the naive failure / trap",
+      "line_start": 73,
+      "line_end": 73
+    },
+    {
+      "statement_id": "README.md:L77",
+      "group": "conditions",
+      "text": "The scenario embeds credible adversarial conditions: a workload–throughput correlation trap, conflicting staffing sources, stale records, missing decisive telemetry, and competing hypotheses that must be distinguished. A skeptical engineer should be able to ask whether a simple investigator-plus-critic graph is sufficient - and the design should show why not.",
+      "source_id": "README.md",
+      "section": "adversarial challenge",
+      "line_start": 77,
+      "line_end": 77
+    },
+    {
+      "statement_id": "README.md:L79",
+      "group": "conditions",
+      "text": "Full adversarial conditions, skeptic challenge, and quality gate rationale: [Scenario Specification § A](SCENARIO_SPEC.md#a-scenario).",
+      "source_id": "README.md",
+      "section": "adversarial challenge",
+      "line_start": 79,
+      "line_end": 79
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L30",
+      "group": "problem",
+      "text": "A fictional industrial manufacturer monitors production throughput and target attainment across multiple production lines at Plant A. During a Tuesday–Thursday window, target attainment on **Line 4** degrades sharply: production performance drops from roughly 94% to 78% while cycle-time degradation concentrates on heavier, more complex product assemblies.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "real problem",
+      "line_start": 30,
+      "line_end": 30
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L32",
+      "group": "problem",
+      "text": "Operations leadership asks an AI investigation system to determine the most **defensible root-cause diagnosis** so staffing, line allocation, and capacity decisions can be made before an upcoming high-volume production window. The investigation must use operational telemetry, staffing records, equipment signals, and production workload records - the same fragmented sources a human incident lead would query - not a single curated dashboard.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "real problem",
+      "line_start": 32,
+      "line_end": 32
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L34",
+      "group": "problem",
+      "text": "This is an **operational incident investigation**: wrong conclusions trigger real operational harm, not a SQL tutorial exercise.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "real problem",
+      "line_start": 34,
+      "line_end": 34
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L38",
+      "group": "actors",
+      "text": "**Plant operations managers** responsible for production targets and schedule commitments.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "who has the problem",
+      "line_start": 38,
+      "line_end": 38
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L39",
+      "group": "actors",
+      "text": "**Incident leads / manufacturing operations engineers** who must produce a diagnosis under time pressure.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "who has the problem",
+      "line_start": 39,
+      "line_end": 39
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L40",
+      "group": "actors",
+      "text": "**Capacity and production planners** who act on the diagnosis (shift changes, line reallocation, overtime scheduling).",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "who has the problem",
+      "line_start": 40,
+      "line_end": 40
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L44",
+      "group": "problem",
+      "text": "Target attainment misses directly affect committed production schedules, customer trust, and readiness for the upcoming high-volume production window. A confident but wrong root-cause story causes expensive, harmful, or distracting actions while the real fault persists.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it matters",
+      "line_start": 44,
+      "line_end": 44
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L48",
+      "group": "problem",
+      "text": "A wrong diagnosis can trigger:",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "failure consequences",
+      "line_start": 48,
+      "line_end": 48
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L50",
+      "group": "problem",
+      "text": "unnecessary overtime or extra shifts at the wrong production line;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "failure consequences",
+      "line_start": 50,
+      "line_end": 50
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L51",
+      "group": "problem",
+      "text": "incorrect work rescheduling that overloads another line;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "failure consequences",
+      "line_start": 51,
+      "line_end": 51
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L52",
+      "group": "problem",
+      "text": "staffing actions based on a false “understaffed” narrative;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "failure consequences",
+      "line_start": 52,
+      "line_end": 52
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L53",
+      "group": "problem",
+      "text": "failure to repair the actual equipment or process fault;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "failure consequences",
+      "line_start": 53,
+      "line_end": 53
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L54",
+      "group": "problem",
+      "text": "delayed recovery through the upcoming high-volume production window;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "failure consequences",
+      "line_start": 54,
+      "line_end": 54
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L55",
+      "group": "problem",
+      "text": "erosion of trust in AI-assisted operations if the system “sounds right” but is wrong.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "failure consequences",
+      "line_start": 55,
+      "line_end": 55
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L59",
+      "group": "problem",
+      "text": "The incident sits in a **noisy, multi-source operational environment**:",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 59,
+      "line_end": 59
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L61",
+      "group": "problem",
+      "text": "workload, throughput, staffing, equipment, and line facts do not align in one view;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 61,
+      "line_end": 61
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L62",
+      "group": "problem",
+      "text": "correlation is strong and causation is weak in the first pass;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 62,
+      "line_end": 62
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L63",
+      "group": "problem",
+      "text": "staffing truth is split across systems that disagree;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 63,
+      "line_end": 63
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L64",
+      "group": "problem",
+      "text": "some records are **stale** relative to the incident window;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 64,
+      "line_end": 64
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L65",
+      "group": "problem",
+      "text": "a decisive equipment signal is **not in the first query set**;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 65,
+      "line_end": 65
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L66",
+      "group": "problem",
+      "text": "time pressure rewards a fast, plausible story.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 66,
+      "line_end": 66
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L68",
+      "group": "problem",
+      "text": "An AI system that optimizes for fluent narrative will often pick the shortcut that matches leadership anxiety (“we’re overloaded”) rather than the evidence-supported fault.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 68,
+      "line_end": 68
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L72",
+      "group": "problem",
+      "text": "Initial facts look like a textbook overload story:",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "naive / simple failure mode",
+      "line_start": 72,
+      "line_end": 72
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L74",
+      "group": "problem",
+      "text": "production workload / order volume on Line 4 increased ~22% versus the prior week;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "naive / simple failure mode",
+      "line_start": 74,
+      "line_end": 74
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L75",
+      "group": "problem",
+      "text": "throughput / target attainment fell in the same period;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "naive / simple failure mode",
+      "line_start": 75,
+      "line_end": 75
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L76",
+      "group": "problem",
+      "text": "Line 4 shows disproportionate performance misses versus other production lines;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "naive / simple failure mode",
+      "line_start": 76,
+      "line_end": 76
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L77",
+      "group": "problem",
+      "text": "heavier, more complex assemblies correlate with longer cycle times in aggregate;",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "naive / simple failure mode",
+      "line_start": 77,
+      "line_end": 77
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L78",
+      "group": "problem",
+      "text": "one staffing feed suggests reduced headcount on the affected shift.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "naive / simple failure mode",
+      "line_start": 78,
+      "line_end": 78
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L80",
+      "group": "problem",
+      "text": "A naive investigator (human or LLM) confidently concludes:",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "naive / simple failure mode",
+      "line_start": 80,
+      "line_end": 80
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L86",
+      "group": "problem",
+      "text": "and recommends capacity and staffing responses. That story is **plausible, leadership-aligned, and wrong** given the full admissible evidence.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "naive / simple failure mode",
+      "line_start": 86,
+      "line_end": 86
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L126",
+      "group": "conditions",
+      "text": "The scenario embeds these adversarial conditions **credibly** in the manufacturing incident:",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "adversarial conditions",
+      "line_start": 126,
+      "line_end": 126
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L213",
+      "group": "business_rules",
+      "text": "The investigation system behaves like a disciplined incident lead:",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 213,
+      "line_end": 213
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L215",
+      "group": "business_rules",
+      "text": "Gather initial operational evidence within the incident window.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 215,
+      "line_end": 215
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L216",
+      "group": "business_rules",
+      "text": "Form a **candidate** diagnosis only when tied to cited evidence items.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 216,
+      "line_end": 216
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L217",
+      "group": "business_rules",
+      "text": "Run an **independent falsification attempt** on material causal claims.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 217,
+      "line_end": 217
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L218",
+      "group": "business_rules",
+      "text": "If falsification finds a concrete evidence defect, perform **targeted follow-up** (not infinite re-litigation).",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 218,
+      "line_end": 218
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L219",
+      "group": "business_rules",
+      "text": "Accept a **revised RESOLVED diagnosis** only when material claims survive falsification, are supported by admissible observable evidence, and constitute the **best-supported bounded operational root-cause diagnosis** among competing hypotheses - not universal scientific causality.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 219,
+      "line_end": 219
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L220",
+      "group": "business_rules",
+      "text": "Emit **UNRESOLVED** when critical evidence is unavailable or hypotheses remain indistinguishable - without confident guessing and **without** using evaluator ground truth to “know” the answer.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 220,
+      "line_end": 220
+    }
+  ],
+  "open_questions": [
+    {
+      "question_id": "q.objective",
+      "group": "objective",
+      "text": "Which outcomes must this solve, each one measurable? One per line."
+    },
+    {
+      "question_id": "q.inputs",
+      "group": "inputs",
+      "text": "What information or documents does the process receive? One per line."
+    },
+    {
+      "question_id": "q.outputs",
+      "group": "outputs",
+      "text": "What must the process produce? One per line."
+    },
+    {
+      "question_id": "q.decision_points",
+      "group": "decision_points",
+      "text": "Where must a person decide or approve? One per line, or 'none'."
+    },
+    {
+      "question_id": "q.integrations_required",
+      "group": "integrations_required",
+      "text": "Which existing systems must it use? One per line with 'read only', 'write' or 'read and write', or 'none'."
+    },
+    {
+      "question_id": "q.non_functional",
+      "group": "non_functional",
+      "text": "How many cases per day and how fast must one be handled?"
+    },
+    {
+      "question_id": "q.acceptance_criteria",
+      "group": "acceptance_criteria",
+      "text": "How will you know that each goal is met: which measure and threshold?"
+    }
+  ],
+  "capability_match": "NOT_MEASURED",
+  "capability_needs": [
+    {
+      "statement_id": "SCENARIO_SPEC.md:L213",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L215",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L216",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L217",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L218",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L219",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L220",
+      "outcome": "incomplete",
+      "capability_id": null
+    }
+  ],
+  "not_taken": [
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 3,
+      "line_end": 12
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 22,
+      "line_end": 29
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 33,
+      "line_end": 35
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 39,
+      "line_end": 39
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 43,
+      "line_end": 51
+    },
+    {
+      "source_id": "README.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 83,
+      "line_end": 87
+    },
+    {
+      "source_id": "README.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 93,
+      "line_end": 99
+    },
+    {
+      "source_id": "README.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 105,
+      "line_end": 106
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 110,
+      "line_end": 126
+    },
+    {
+      "source_id": "README.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 128,
+      "line_end": 130
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 132,
+      "line_end": 157
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 161,
+      "line_end": 161
+    },
+    {
+      "source_id": "README.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 163,
+      "line_end": 166
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 170,
+      "line_end": 171
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 175,
+      "line_end": 176
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 180,
+      "line_end": 186
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 190,
+      "line_end": 190
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 13,
+      "line_end": 18
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 26,
+      "line_end": 26
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 82,
+      "line_end": 84
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 90,
+      "line_end": 101
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 105,
+      "line_end": 122
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 130,
+      "line_end": 133
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 135,
+      "line_end": 135
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 139,
+      "line_end": 139
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 143,
+      "line_end": 143
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 147,
+      "line_end": 147
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 151,
+      "line_end": 153
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 157,
+      "line_end": 157
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 159,
+      "line_end": 163
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 165,
+      "line_end": 165
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 169,
+      "line_end": 169
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 171,
+      "line_end": 189
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 191,
+      "line_end": 191
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 195,
+      "line_end": 205
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 224,
+      "line_end": 240
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 242,
+      "line_end": 250
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 252,
+      "line_end": 254
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 256,
+      "line_end": 261
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 265,
+      "line_end": 271
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 273,
+      "line_end": 273
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 277,
+      "line_end": 312
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 314,
+      "line_end": 318
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 324,
+      "line_end": 350
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 354,
+      "line_end": 365
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 367,
+      "line_end": 378
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 382,
+      "line_end": 397
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 401,
+      "line_end": 407
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 411,
+      "line_end": 429
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 433,
+      "line_end": 448
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 454,
+      "line_end": 462
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 466,
+      "line_end": 479
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 483,
+      "line_end": 486
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 492,
+      "line_end": 496
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 498,
+      "line_end": 504
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 510,
+      "line_end": 510
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 516,
+      "line_end": 516
+    }
+  ]
+}

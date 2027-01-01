@@ -139,7 +139,7 @@ def _claims_by_requirement(
     return by_id
 
 
-def _completion(
+def claim_completion(
     requirement_id: str,
     claim: CapabilityClaim | None,
     snapshot: CapabilityCatalogSnapshot,
@@ -230,7 +230,7 @@ def resolve_capabilities(
                 None,
             )
         else:
-            completion, matches = _completion(
+            completion, matches = claim_completion(
                 requirement_id,
                 claim,
                 snapshot,
