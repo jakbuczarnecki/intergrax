@@ -27,6 +27,7 @@ from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.contracts.validation import compute_sha256_content_digest
 from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
 
+from agents.scenario_factory import contracts as c
 from agents.scenario_factory.execution.action_approval import ActionApprovalService
 from agents.scenario_factory.execution.action_propose import propose_action
 from agents.scenario_factory.execution.action_records import (
@@ -44,6 +45,7 @@ from agents.scenario_factory.execution.write_ports import (
     WriteRequest,
 )
 from agents.scenario_factory.persistence import SfxScope
+from agents.scenario_factory.persistence.scope import sfx_artifact_id
 from agents.scenario_factory.resolution.inventory import DataSet, SystemInventory, SystemOperation
 from agents.scenario_factory.resolution.system_match import CustomerSystem, ProviderClaim, build_system_inventory
 from agents.scenario_factory.services.decisions import PlatformApprovalDecisions
@@ -190,6 +192,11 @@ class World:
         spec = specification(
             integrations_required=[{"integration_id": "erp", "purpose": "synthetic", "direction": "BIDIRECTIONAL"}]
         )
+        spec = c.BusinessScenarioSpecification.sealed(
+            **{**dict(spec), "artifact_id": sfx_artifact_id(spec.scenario_id, "specification")}
+        )
+        self.specification = spec
+        self.records.append(SCOPE, spec)
         system = CustomerSystem(
             system_id="erp",
             name="Synthetic ERP",

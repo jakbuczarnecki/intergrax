@@ -41,6 +41,8 @@ EDITABLE_FIELDS = (
     "acceptance_criteria",
     "authority_level_requested",
 )
+#: Stated only by an edit: a drafted specification is of the process type and carries no type at all.
+_OPTIONAL_FIELDS = ("scenario_type",)
 
 
 def draft_specification(
@@ -58,7 +60,7 @@ def draft_specification(
     """The editable, possibly invalid document; its digest is set only when it is well formed."""
     require_records(scope, problem, discovery)
     edits = dict(edits or {})
-    unknown = set(edits) - set(EDITABLE_FIELDS)
+    unknown = set(edits) - set(EDITABLE_FIELDS) - set(_OPTIONAL_FIELDS)
     if unknown:
         raise DiscoveryError("sfx.spec.field_not_editable", f"not editable: {sorted(unknown)}")
 

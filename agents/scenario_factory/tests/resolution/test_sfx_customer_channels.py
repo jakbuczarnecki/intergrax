@@ -220,7 +220,9 @@ async def test_a_write_through_a_platform_client_passes_the_same_policy(tmp_path
                 | {"reached_through": "MCP_SERVER_ONLY"}
             )
             claim = _claim("erp", operations=("read_orders", "reopen_order", "update_order"))
-            return _build((declared,), (claim,), (_client(),))
+            built = _build((declared,), (claim,), (_client(),))
+            # The write path reads the type from the stored specification the inventory names.
+            return SystemInventory.sealed(**{**dict(built), "specification_ref": self.specification.artifact_ref()})
 
     world = McpWorld(tmp_path)
     proposal = world.propose()

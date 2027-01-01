@@ -68,6 +68,11 @@ def _require_consistent(scope: SfxScope, request: PlanningRequest) -> None:
             "sfx.testplan.blueprint_stale",
             "blueprint was composed from another specification version",
         )
+    if blueprint.scenario_type != specification.scenario_type:
+        raise PlanningInputError(
+            "sfx.testplan.scenario_type",
+            "blueprint and specification state different scenario types; compose the blueprint again",
+        )
     if request.acceptance_truth.specification_ref != specification.artifact_ref():
         raise AcceptanceTruthError("sfx.testplan.truth_stale", "acceptance truth belongs to another specification")
 
@@ -152,4 +157,5 @@ def plan_scenario_tests(scope: SfxScope, request: PlanningRequest) -> ScenarioTe
         test_cases=test_cases,
         eval_suites=request.acceptance_truth.eval_suites,
         authority_level=blueprint.authority_level,
+        scenario_type=blueprint.scenario_type,
     )

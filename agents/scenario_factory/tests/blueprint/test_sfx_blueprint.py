@@ -204,6 +204,7 @@ def test_every_field_of_the_specification_is_diffed_or_named_as_not_semantic() -
         "non_functional",
         "acceptance_criteria",
         "authority_level_requested",
+        "scenario_type",
         "scenario_slug",  # shown as the slug of the blueprint
     }
     not_semantic = {"schema_version", "discovery_record_ref", "field_provenance"}

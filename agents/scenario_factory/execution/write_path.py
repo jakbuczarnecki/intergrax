@@ -29,7 +29,7 @@ from intergrax.contracts.meaningful_side_effect_authorization import (
     assert_consistent_meaningful_side_effect_authorization_result,
 )
 
-from ..contracts import PrincipalRef
+from ..contracts import BusinessScenarioSpecification, PrincipalRef, ScenarioType
 from ..persistence.artifacts import SfxArtifactStore
 from ..persistence.scope import ACTION_OUTCOME_KIND, SfxScope, sfx_artifact_id
 from ..resolution.inventory import SystemInventory
@@ -37,6 +37,7 @@ from .action_approval import ActionApprovalService
 from .action_propose import require_writable
 from .action_records import ActionApprovalRef, ActionOutcome, ActionProposal, ActionStatus
 from .errors import ActionRefused
+from .read_only import scenario_authorization
 from .write_ledger import Effect, EffectResult, WriteLedger
 from .write_ports import ConnectorError, LookupStatus, RedriveAdmission, WriteConnector, WriteRequest
 
@@ -207,16 +208,35 @@ class GovernedWritePath:
         if inventory is None:
             raise ActionRefused("sfx.action.no_inventory", "the inventory of the proposal is not stored")
         require_writable(inventory, proposal.system_id, proposal.operation_id)
+        scenario_type = self._scenario_type(scope, proposal, inventory)
         connector = self._connectors.get(proposal.system_id)
         if connector is None:
             raise ActionRefused("sfx.action.no_connector", f"no connector serves {proposal.system_id}")
-        self._authorize(proposal, actor, identity, operation)
+        self._authorize(scenario_type, proposal, actor, identity, operation)
         return approval, connector
 
+    def _scenario_type(
+        self, scope: SfxScope, proposal: ActionProposal, inventory: SystemInventory
+    ) -> ScenarioType | None:
+        """The type the current specification states; without that record nothing is written."""
+        artifact_id = inventory.specification_ref.artifact_id
+        specification = self._records.current(scope, artifact_id, BusinessScenarioSpecification)
+        if specification is None or specification.scenario_id != proposal.scenario_id:
+            raise ActionRefused(
+                "sfx.action.no_specification",
+                "the specification of the inventory is not stored for this scenario; store it, then write",
+            )
+        return specification.scenario_type
+
     def _authorize(
-        self, proposal: ActionProposal, actor: PrincipalRef, identity: WriteExecutionIdentity, operation: str
+        self,
+        scenario_type: ScenarioType | None,
+        proposal: ActionProposal,
+        actor: PrincipalRef,
+        identity: WriteExecutionIdentity,
+        operation: str,
     ) -> None:
-        result = self._authorization.authorize(
+        result = scenario_authorization(scenario_type, self._authorization).authorize(
             CollaborativeWorkEnforcementRequest(
                 tenant_id=proposal.tenant_id,
                 workspace_id=proposal.workspace_id,
@@ -243,7 +263,8 @@ class GovernedWritePath:
         )
         assert_consistent_meaningful_side_effect_authorization_result(result)
         if not result.permitted:
-            raise ActionRefused("sfx.action.not_authorized", f"policy answered {result.decision.action.value}")
+            rule = result.decision.policy_rule_id or "unnamed rule"
+            raise ActionRefused("sfx.action.not_authorized", f"policy answered {result.decision.action.value}: {rule}")
 
     def _record(
         self,

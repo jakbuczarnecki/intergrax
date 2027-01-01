@@ -52,6 +52,11 @@ def compose_blueprint(
             "the report does not cover exactly the specification requirements",
             code="sfx.blueprint.incomplete_report",
         )
+    if specification.scenario_type == "diagnostic" and any(tool.side_effect == "WRITE" for tool in tools):
+        raise BlueprintError(
+            "a diagnostic scenario allows no WRITE tool; remove it from the allowlist",
+            code="sfx.blueprint.diagnostic_write_tool",
+        )
     if specification.authority_level_requested not in _AUTHORITY_LEVELS:
         raise BlueprintError("authority above L2 is refused", code="sfx.blueprint.authority")
 
@@ -112,4 +117,5 @@ def compose_blueprint(
         test_plan_ref=None,
         authority_level=specification.authority_level_requested,
         environment_profile="LAB",
+        scenario_type=specification.scenario_type,
     )

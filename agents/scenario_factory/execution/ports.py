@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Protocol, runtime_checkable
 
 from intergrax.contracts.execution_identity import TaskId
+from intergrax.contracts.meaningful_side_effect_authorization import MeaningfulSideEffectAuthorizationPort
 from intergrax.contracts.run_budget import RunBudget
 from intergrax.runtime.task.task import TaskState
 
@@ -130,6 +131,16 @@ class SandboxRuntime(Protocol):
     def aborts_on_budget(self) -> bool: ...
 
     async def execute(self, *, message: str, user_id: str, task_id: TaskId) -> RuntimeExecution: ...
+
+
+@runtime_checkable
+class ReadOnlySandboxRuntime(SandboxRuntime, Protocol):
+    """A runtime that states the authorization port it composed its write channels with."""
+
+    @property
+    def write_authorization(self) -> MeaningfulSideEffectAuthorizationPort:
+        """``scenario_authorization`` of the scenario type, not a port of the runtime's choice."""
+        ...
 
 
 class PreparedCase(Protocol):

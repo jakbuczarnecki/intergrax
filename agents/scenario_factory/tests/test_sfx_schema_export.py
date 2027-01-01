@@ -56,6 +56,10 @@ def test_contracts_agree_with_the_accepted_design_schemas() -> None:
         ("sfx.scenario_approval_ref.v1", "/properties/approval_kind/enum"),
         ("sfx.discovery_record.v1", f"{model_use}/configuration_version"),
         ("sfx.discovery_record.v1", f"{model_use}/failure"),
+        # Release 2 SFP-S8-01 added the optional scenario type to three records.
+        ("sfx.business_scenario_specification.v1", "/properties/scenario_type"),
+        ("sfx.scenario_blueprint.v1", "/properties/scenario_type"),
+        ("sfx.scenario_test_plan.v1", "/properties/scenario_type"),
     ]
 
 

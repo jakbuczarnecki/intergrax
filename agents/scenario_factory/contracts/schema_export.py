@@ -153,6 +153,10 @@ DESIGN_DIFFERENCES: Final[Mapping[tuple[str, str], str]] = {
         )
         for name in ("configuration_version", "failure")
     },
+    **{
+        (f"sfx.{name}.v1", "/properties/scenario_type"): "Release 2 SFP-S8-01: the diagnostic scenario type"
+        for name in ("business_scenario_specification", "scenario_blueprint", "scenario_test_plan")
+    },
 }
 
 

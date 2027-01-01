@@ -244,6 +244,19 @@
       "title": "Scenario Id",
       "type": "string"
     },
+    "scenario_type": {
+      "anyOf": [
+        {
+          "const": "diagnostic",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Scenario Type"
+    },
     "schema_version": {
       "const": "sfx.scenario_test_plan.v1",
       "title": "Schema Version",
