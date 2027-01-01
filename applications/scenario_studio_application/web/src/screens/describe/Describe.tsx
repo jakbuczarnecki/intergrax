@@ -7,12 +7,12 @@ import { Field } from "../../components/Field";
 import { StatusChip, type Tone } from "../../components/StatusChip";
 import { Table } from "../../components/Table";
 import { stepPath } from "../../shell/steps";
-import { useDraft } from "../common-c/drafts";
-import { ActionResult, NeedsWorkspace, Ready, useAction, VersionLine } from "../common-c/parts";
-import { readLatest } from "../common-c/reads";
-import { useScenario } from "../common-c/scenario";
-import type { IntakeManifest, Problem } from "../common-c/types";
-import { useLoad } from "../common-c/useLoad";
+import { useDraft } from "../shared/drafts";
+import { ActionFeedback, NeedsWorkspace, Load, VersionLine } from "../shared/parts";
+import { useAction, useLatest } from "../shared/hooks";
+import { readLatest } from "../shared/reads";
+import { useScenario } from "../shared/scenario";
+import type { IntakeManifest, Problem } from "../shared/types";
 
 const CLASSIFICATIONS = ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"] as const;
 const EXAMPLES = [
@@ -168,7 +168,7 @@ export function OpenScenarioForm({ fixedId, onOpened }: { fixedId?: string; onOp
       >
         Open the scenario
       </Button>
-      <ActionResult action={action} />
+      <ActionFeedback banner action={action} />
     </form>
   );
 }
@@ -295,7 +295,7 @@ function Uploads({ onStored }: { onStored: () => void }) {
       <Button type="submit" disabledReason={reason}>
         Upload
       </Button>
-      <ActionResult action={action} />
+      <ActionFeedback banner action={action} />
       {manifest ? (
         <Table
           caption="Last upload, as the service reported it"
@@ -330,7 +330,7 @@ export function Describe() {
     () => readLatest<Problem>(door, scenarioId, artifacts ?? [], "problem-statement"),
     [door, scenarioId, artifacts],
   );
-  const problem = useLoad(artifacts ? load : undefined);
+  const problem = useLatest(artifacts ? load : undefined);
 
   return (
     <section className="panel">
@@ -338,12 +338,12 @@ export function Describe() {
       {!door.workspace ? (
         <NeedsWorkspace />
       ) : (
-        <Ready load={scenario} label="the scenario">
+        <Load retry={false} state={scenario} label="the scenario">
           {({ summary }) =>
             summary ? (
               <>
                 {opened ? <p role="status">The scenario was opened.</p> : null}
-                <Ready load={problem} label="the description">
+                <Load retry={false} state={problem} label="the description">
                   {(record) =>
                     record ? (
                       <>
@@ -357,7 +357,7 @@ export function Describe() {
                       <p>The scenario has no recorded description.</p>
                     )
                   }
-                </Ready>
+                </Load>
                 <Uploads onStored={reload} />
                 <p>
                   <Link to={stepPath(scenarioId, "discover")}>Go to the interview</Link>
@@ -373,7 +373,7 @@ export function Describe() {
               />
             )
           }
-        </Ready>
+        </Load>
       )}
     </section>
   );

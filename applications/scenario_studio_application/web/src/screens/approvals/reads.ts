@@ -1,6 +1,6 @@
 // Reads of the approval operations. No rule of the domain is applied here.
-import { readVersion, type Door } from "../common-c/reads";
-import { readSources, type Sources } from "../common-c/statements";
+import { readVersion, type Door } from "../shared/reads";
+import { readSources, type Sources } from "../shared/statements";
 import type {
   ApprovalPackage,
   Blueprint,
@@ -9,7 +9,7 @@ import type {
   PendingApproval,
   Rejection,
   Specification,
-} from "../common-c/types";
+} from "../shared/types";
 
 export async function readPackage(door: Door, scenarioId: string, version: number): Promise<ApprovalPackage> {
   const { record } = await door.client.call(

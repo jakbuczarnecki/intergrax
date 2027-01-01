@@ -3,9 +3,8 @@ import type { ReactNode } from "react";
 import { Digest } from "../../components/Digest";
 import { StatusChip } from "../../components/StatusChip";
 import { Table } from "../../components/Table";
-import { when, who } from "../common-c/words";
+import { when, who, missionPhase } from "../shared/words";
 import { NotAvailable, Tech } from "../shared/parts";
-import { missionPhase } from "../shared/words";
 import type { Checklist, Grant, GrantStatus, Mission, MissionStatus } from "./requests";
 import { GRANT_STATE, MISSION_STATE, say } from "./words";
 

@@ -1,6 +1,6 @@
 // How each editable field of the summary is shown and edited. The shapes are those of the generated
 // types; the values are checked by the service only.
-import type { Specification } from "../common-c/types";
+import type { Specification } from "../shared/types";
 
 export type FieldName =
   | "title"

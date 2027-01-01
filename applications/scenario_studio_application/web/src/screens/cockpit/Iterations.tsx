@@ -1,7 +1,7 @@
 // The recorded candidates of the mission in the order the server lists them.
 import { StatusChip } from "../../components/StatusChip";
 import { Table } from "../../components/Table";
-import { when } from "../common-c/words";
+import { when } from "../shared/words";
 import { OpenRecord } from "../shared/record";
 import { evaluationsOf, type Grant, type Progress } from "./requests";
 import { say } from "./words";

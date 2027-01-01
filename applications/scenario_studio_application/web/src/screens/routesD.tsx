@@ -3,7 +3,7 @@ import type { ComponentType } from "react";
 import { useParams } from "react-router";
 import { ScenarioName, ScenarioState } from "../shell/ScenarioState";
 import type { StepSlug } from "../shell/steps";
-import { ScenarioProvider } from "./common-c/scenario";
+import { ScenarioProvider } from "./shared/scenario";
 import { Approve } from "./approvals/Approve";
 import { Build } from "./build-job/Build";
 import { Cockpit } from "./cockpit/Cockpit";

@@ -4,13 +4,13 @@ import { Link } from "react-router";
 import { Banner } from "../../components/Banner";
 import { StatusChip } from "../../components/StatusChip";
 import { stepPath } from "../../shell/steps";
-import { useDraft } from "../common-c/drafts";
-import { NeedsWorkspace, Ready, VersionLine } from "../common-c/parts";
-import { readLatest, readVersion } from "../common-c/reads";
-import { useScenario } from "../common-c/scenario";
-import type { Blueprint, Resolution, Specification } from "../common-c/types";
-import { useLoad } from "../common-c/useLoad";
-import { levelWords } from "../common-c/words";
+import { useDraft } from "../shared/drafts";
+import { NeedsWorkspace, Load, VersionLine } from "../shared/parts";
+import { readLatest, readVersion } from "../shared/reads";
+import { useScenario } from "../shared/scenario";
+import type { Blueprint, Resolution, Specification } from "../shared/types";
+import { useLatest } from "../shared/hooks";
+import { levelWords } from "../shared/words";
 import { Compose } from "./Compose";
 import { buildModel, type Group } from "./model";
 
@@ -96,7 +96,7 @@ export function Design() {
       },
     };
   }, [door, scenarioId, artifacts]);
-  const records = useLoad(artifacts ? load : undefined);
+  const records = useLatest(artifacts ? load : undefined);
 
   return (
     <section className="panel">
@@ -104,9 +104,9 @@ export function Design() {
       {!door.workspace ? (
         <NeedsWorkspace />
       ) : (
-        <Ready load={scenario} label="the scenario">
+        <Load retry={false} state={scenario} label="the scenario">
           {() => (
-            <Ready load={records} label="the design">
+            <Load retry={false} state={records} label="the design">
               {({ summary, design }) => {
                 const compose = summary ? (
                   <Compose
@@ -179,9 +179,9 @@ export function Design() {
                   </>
                 );
               }}
-            </Ready>
+            </Load>
           )}
-        </Ready>
+        </Load>
       )}
     </section>
   );

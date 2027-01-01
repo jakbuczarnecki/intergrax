@@ -1,6 +1,6 @@
 import { useParams } from "react-router";
 import { NotBuilt, NotFound } from "../screens/NotBuilt";
-import { ScenarioProvider, useScenario } from "../screens/common-c/scenario";
+import { ScenarioProvider, useScenario } from "../screens/shared/scenario";
 import { STEP_SCREENS_D } from "../screens/routesD";
 import { SCREENS_C } from "./screensC";
 import { RightRail } from "./RightRail";

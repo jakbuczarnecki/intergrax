@@ -2,8 +2,8 @@
 import { Button } from "../components/Button";
 import { ErrorPanel } from "../components/ErrorPanel";
 import { StatusChip } from "../components/StatusChip";
-import { useScenario } from "../screens/common-c/scenario";
-import { when } from "../screens/common-c/words";
+import { useScenario } from "../screens/shared/scenario";
+import { when } from "../screens/shared/words";
 import { Tech } from "../screens/shared/parts";
 import { OpenRecord } from "../screens/shared/record";
 import { StepStatusChip } from "./Stepper";

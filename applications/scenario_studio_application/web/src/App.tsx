@@ -3,7 +3,7 @@ import { useSession } from "./auth/session";
 import { SignIn } from "./auth/SignIn";
 import { Catalog } from "./screens/catalog/Catalog";
 import { ApprovalDetail, Inbox } from "./screens/approvals/Inbox";
-import { DraftProvider } from "./screens/common-c/drafts";
+import { DraftProvider } from "./screens/shared/drafts";
 import { NewScenario } from "./screens/describe/Describe";
 import { Help } from "./screens/help/Help";
 import { Home } from "./screens/home/Home";

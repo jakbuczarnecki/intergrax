@@ -13,7 +13,7 @@ import {
   specification,
   summary,
   type Handlers,
-} from "./testing/host";
+} from "./shared/testing/host";
 
 afterEach(() => {
   cleanup();

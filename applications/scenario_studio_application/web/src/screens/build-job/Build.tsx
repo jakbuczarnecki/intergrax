@@ -9,8 +9,7 @@ import { Table } from "../../components/Table";
 import { idPart, listArtifacts, ofKind, type Schemas, type Scope } from "../shared/api";
 import { useAction, useLoad, useScope } from "../shared/hooks";
 import { ActionFeedback, Code, Load, NotAvailable, RefLine, ScreenFrame, Tech } from "../shared/parts";
-import { when } from "../common-c/words";
-import { words } from "../shared/words";
+import { when, words } from "../shared/words";
 import { Submit } from "./Submit";
 
 type Job = Schemas["EngineeringJobRecord"];

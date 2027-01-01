@@ -7,8 +7,7 @@ import type { Scope } from "../shared/api";
 import { useAction, useLoad } from "../shared/hooks";
 import { ActionFeedback, Load } from "../shared/parts";
 import { Choice, listCandidates, listMissions } from "../shared/runIds";
-import { missionPhase, words } from "../shared/words";
-import { when } from "../common-c/words";
+import { missionPhase, words, when } from "../shared/words";
 import { humanLed } from "./PlanTests";
 
 const NEW = "new";

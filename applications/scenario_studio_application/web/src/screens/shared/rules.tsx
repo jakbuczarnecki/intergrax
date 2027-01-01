@@ -1,8 +1,7 @@
 // What carries out a rule or a decision, and which test checks it, as the service recorded both.
 import type { components } from "../../api/schema.gen";
 import { Banner } from "../../components/Banner";
-import { words } from "../shared/words";
-import { when } from "./words";
+import { words, when } from "./words";
 
 type Schemas = components["schemas"];
 export type RuleCheck = Schemas["RuleCheck"];

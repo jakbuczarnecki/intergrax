@@ -6,7 +6,7 @@ import { afterEach, vi } from "vitest";
 import type { OperationBody, OperationName } from "../api/client";
 import { SessionProvider, useSession } from "../auth/session";
 import type { Schemas } from "./shared/api";
-import { DraftProvider } from "./common-c/drafts";
+import { DraftProvider } from "./shared/drafts";
 
 export const digest = (char: string) => `sha256:${char.repeat(64)}`;
 export const NEVER = Symbol("never answers");

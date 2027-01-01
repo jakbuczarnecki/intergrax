@@ -5,11 +5,11 @@ import { useSession } from "../../auth/session";
 import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
 import { Table } from "../../components/Table";
-import { NeedsWorkspace, Ready } from "../common-c/parts";
-import { listScenarios } from "../common-c/reads";
-import type { ScenarioSummary } from "../common-c/types";
-import { useLoad } from "../common-c/useLoad";
-import { stateWords, when, who } from "../common-c/words";
+import { NeedsWorkspace, Load } from "../shared/parts";
+import { listScenarios } from "../shared/reads";
+import type { ScenarioSummary } from "../shared/types";
+import { useLatest } from "../shared/hooks";
+import { stateWords, when, who } from "../shared/words";
 
 function Named({ row }: { row: ScenarioSummary }) {
   return (
@@ -30,7 +30,7 @@ export function Home() {
   const id = scenarioId.trim();
   const after = pages.at(-1) ?? null;
   const load = useCallback(() => listScenarios(door, after), [door, after]);
-  const list = useLoad(workspace ? load : undefined);
+  const list = useLatest(workspace ? load : undefined);
 
   function open(event: FormEvent) {
     event.preventDefault();
@@ -46,7 +46,7 @@ export function Home() {
         <Link to="/new">New scenario</Link>
       </p>
       {workspace ? (
-        <Ready load={list} label="the scenarios">
+        <Load retry={false} state={list} label="the scenarios">
           {(page) => (
             <>
               <Table
@@ -76,7 +76,7 @@ export function Home() {
               ) : null}
             </>
           )}
-        </Ready>
+        </Load>
       ) : (
         <NeedsWorkspace />
       )}

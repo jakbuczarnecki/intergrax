@@ -1,17 +1,24 @@
 // The mission cockpit (SFS-W4-03): what a mission may do, what it did, and the controls a person has over it.
 import { useState, type ReactNode } from "react";
-import { when } from "../common-c/words";
+import { when, missionPhase } from "../shared/words";
 import type { Scope } from "../shared/api";
 import { useLoad, useScope } from "../shared/hooks";
 import { Load, NotAvailable, ScreenFrame } from "../shared/parts";
 import { Choice, design } from "../shared/runIds";
-import { missionPhase } from "../shared/words";
 import { Comparison } from "./Comparison";
 import { NotProduction } from "./Confirmed";
 import { Controls } from "./Controls";
 import { AcceptanceChecklist, Goal, GrantPanel, Mode, StateBadge } from "./Dashboard";
 import { Iterations } from "./Iterations";
-import { openCockpit, readChecklist, readGrant, readProgress, sendMission, type Mission, type MissionAddress } from "./requests";
+import {
+  openCockpit,
+  readChecklist,
+  readGrant,
+  readProgress,
+  sendMission,
+  type Mission,
+  type MissionAddress,
+} from "./requests";
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (

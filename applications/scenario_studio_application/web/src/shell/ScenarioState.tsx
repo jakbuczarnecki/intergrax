@@ -1,6 +1,6 @@
 // The one display of a scenario's lifecycle state, read from the server's summary.
-import { useScenario } from "../screens/common-c/scenario";
-import { stateWords } from "../screens/common-c/words";
+import { useScenario } from "../screens/shared/scenario";
+import { stateWords } from "../screens/shared/words";
 import { StateChip } from "./Stepper";
 
 /** The scenario's title; its ID is a detail, and stands alone only until the title is known. */

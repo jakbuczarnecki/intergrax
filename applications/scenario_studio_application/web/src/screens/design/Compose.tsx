@@ -2,10 +2,10 @@
 // service resolves those claims against the capability catalog and publishes a design version. No free wiring.
 import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
-import { CarriedOver, carryOver, type Carried, type Names } from "../common-c/CarriedOver";
-import { useDraft, useDraftStored } from "../common-c/drafts";
-import { orReload, requireCurrent } from "../common-c/reads";
-import type { Blueprint, Resolution, Specification } from "../common-c/types";
+import { CarriedOver, carryOver, type Carried, type Names } from "../shared/CarriedOver";
+import { useDraft, useDraftStored } from "../shared/drafts";
+import { orReload, requireCurrent } from "../shared/reads";
+import type { Blueprint, Resolution, Specification } from "../shared/types";
 import type { Schemas } from "../shared/api";
 import { useAction, useScope } from "../shared/hooks";
 import { ActionFeedback, Tech } from "../shared/parts";

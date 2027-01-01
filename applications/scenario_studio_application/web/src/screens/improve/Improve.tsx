@@ -6,18 +6,11 @@ import { Digest } from "../../components/Digest";
 import { Field } from "../../components/Field";
 import { EmptyState } from "../../components/states";
 import { Table } from "../../components/Table";
-import {
-  latestOfKind,
-  listArtifacts,
-  listVersions,
-  ofKind,
-  type Schemas,
-  type Scope,
-} from "../shared/api";
-import { CarriedOver, carryOver, type Carried, type Names } from "../common-c/CarriedOver";
-import { useDraft, useDraftStored } from "../common-c/drafts";
-import { KnownFailures, Preview } from "../common-c/Preview";
-import { orReload } from "../common-c/reads";
+import { latestOfKind, listArtifacts, listVersions, ofKind, type Schemas, type Scope } from "../shared/api";
+import { CarriedOver, carryOver, type Carried, type Names } from "../shared/CarriedOver";
+import { useDraft, useDraftStored } from "../shared/drafts";
+import { KnownFailures, Preview } from "../shared/Preview";
+import { orReload } from "../shared/reads";
 import {
   EDITED_PARTS_STAY,
   interviewState,
@@ -28,12 +21,11 @@ import {
   sourceOf,
   type InterviewState,
   type Sources,
-} from "../common-c/statements";
-import { when } from "../common-c/words";
+} from "../shared/statements";
+import { when, label, words } from "../shared/words";
 import { useAction, useLoad, useScope } from "../shared/hooks";
 import { ActionFeedback, Code, Load, ScreenFrame } from "../shared/parts";
 import { Fields, OpenRecord } from "../shared/record";
-import { label, words } from "../shared/words";
 
 type Spec = Schemas["BusinessScenarioSpecification"];
 type Version = Schemas["VersionSummary"] & { document: string };

@@ -7,7 +7,7 @@ import { stepPath } from "../../shell/steps";
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "../../components/Dialog";
 import { listMissions } from "../shared/runIds";
-import { useDraft, useDraftChange } from "../common-c/drafts";
+import { useDraft, useDraftChange } from "../shared/drafts";
 import { readApprovedDesign, readCaller, type ApprovedDesign } from "../shared/authoring";
 import type { Schemas, Scope } from "../shared/api";
 import { useAction, useLoad, type Action } from "../shared/hooks";

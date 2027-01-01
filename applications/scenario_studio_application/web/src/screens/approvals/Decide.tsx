@@ -2,10 +2,10 @@
 import { useState } from "react";
 import { SfxError } from "../../api/errors";
 import { Button } from "../../components/Button";
-import { useDraft } from "../common-c/drafts";
-import type { Action } from "../common-c/parts";
-import type { Door } from "../common-c/reads";
-import type { ApprovalPackage } from "../common-c/types";
+import { useDraft } from "../shared/drafts";
+import type { Action } from "../shared/hooks";
+import type { Door } from "../shared/reads";
+import type { ApprovalPackage } from "../shared/types";
 import { isOpen, readPackage } from "./reads";
 
 const LIMIT = 2000;

@@ -2,10 +2,10 @@
 import { useCallback } from "react";
 import { Link, useParams } from "react-router";
 import { stepPath } from "../../shell/steps";
-import { NeedsWorkspace, Ready } from "../common-c/parts";
-import type { Door } from "../common-c/reads";
-import { useScenario } from "../common-c/scenario";
-import { useLoad } from "../common-c/useLoad";
+import { NeedsWorkspace, Load } from "../shared/parts";
+import type { Door } from "../shared/reads";
+import { useScenario } from "../shared/scenario";
+import { useLatest } from "../shared/hooks";
 import { PackageView } from "./Package";
 import { approvalPath } from "./paths";
 import { isOpen, readReviewed, type Reviewed } from "./reads";
@@ -19,7 +19,7 @@ export function Approve() {
   return (
     <section aria-label="Approve">
       <h1>Approve</h1>
-      <Ready load={{ data, error, loading, reload }} label="the design">
+      <Load retry={false} state={{ data, error, loading, reload }} label="the design">
         {({ artifacts }) => {
           const design = artifacts.find((item) => item.kind === "blueprint");
           const version = Number(linked) || design?.latest_version;
@@ -32,16 +32,16 @@ export function Approve() {
             </p>
           );
         }}
-      </Ready>
+      </Load>
     </section>
   );
 }
 
 function Request({ door, scenarioId, version }: { door: Door; scenarioId: string; version: number }) {
   const load = useCallback(() => readReviewed(door, scenarioId, version), [door, scenarioId, version]);
-  const loaded = useLoad(load);
+  const loaded = useLatest(load);
   return (
-    <Ready load={loaded} label="the approval package">
+    <Load retry={false} state={loaded} label="the approval package">
       {(reviewed: Reviewed) => (
         <>
           <section aria-label="How it reaches an approver" className="statement-group">
@@ -62,6 +62,6 @@ function Request({ door, scenarioId, version }: { door: Door; scenarioId: string
           <PackageView reviewed={reviewed} />
         </>
       )}
-    </Ready>
+    </Load>
   );
 }

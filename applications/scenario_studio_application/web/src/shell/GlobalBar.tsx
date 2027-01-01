@@ -1,7 +1,7 @@
 import { NavLink } from "react-router";
 import { useSession } from "../auth/session";
 import { Button } from "../components/Button";
-import { useUnsavedInput } from "../screens/common-c/drafts";
+import { useUnsavedInput } from "../screens/shared/drafts";
 
 export function GlobalBar() {
   const { signedIn, workspace, signOut } = useSession();

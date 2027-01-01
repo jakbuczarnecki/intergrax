@@ -1,7 +1,7 @@
 // Reads of API v1 shared by the screens. No domain rule: it pages, reads and passes on what the server gave.
 import type { SfxClient } from "../../api/client";
 import { SfxError } from "../../api/errors";
-import * as reads from "../common-c/reads";
+import * as reads from "./reads";
 import type { components } from "../../api/schema.gen";
 
 export type Schemas = components["schemas"];

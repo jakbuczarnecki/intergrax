@@ -1,5 +1,5 @@
 // Test only: an approved design of the reference scenario, for the forms of the build path.
-import { blueprint } from "./common-c/testing/host";
+import { blueprint } from "./shared/testing/host";
 import { digest, lifecycle, preview, specification, store, type Handlers } from "./testHarness";
 
 export const caller = { actor_kind: "HUMAN", principal_id: "anna" } as const;

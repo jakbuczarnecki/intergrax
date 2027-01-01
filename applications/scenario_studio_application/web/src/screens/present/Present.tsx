@@ -5,7 +5,7 @@ import { Field } from "../../components/Field";
 import { StatusChip } from "../../components/StatusChip";
 import { Table } from "../../components/Table";
 import type { Schemas } from "../shared/api";
-import { useDraft } from "../common-c/drafts";
+import { useDraft } from "../shared/drafts";
 import { useAction, useScope } from "../shared/hooks";
 import { ActionFeedback, Code, NotAvailable, ScreenFrame } from "../shared/parts";
 import { EvidenceLinks } from "../shared/record";

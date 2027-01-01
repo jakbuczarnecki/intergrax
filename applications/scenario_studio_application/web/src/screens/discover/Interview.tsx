@@ -5,13 +5,13 @@ import type { OperationResult } from "../../api/client";
 import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
 import { stepPath } from "../../shell/steps";
-import { useDraft, useDraftChange } from "../common-c/drafts";
-import { ActionResult, NeedsWorkspace, Ready, useAction, VersionLine } from "../common-c/parts";
-import { orReload, readVersion } from "../common-c/reads";
-import { useScenario } from "../common-c/scenario";
-import type { Discovery } from "../common-c/types";
-import { useLoad } from "../common-c/useLoad";
-import { who } from "../common-c/words";
+import { useDraft, useDraftChange } from "../shared/drafts";
+import { ActionFeedback, NeedsWorkspace, Load, VersionLine } from "../shared/parts";
+import { useAction, useLatest } from "../shared/hooks";
+import { orReload, readVersion } from "../shared/reads";
+import { useScenario } from "../shared/scenario";
+import type { Discovery } from "../shared/types";
+import { who } from "../shared/words";
 
 interface Turn {
   discovery: Discovery;
@@ -167,7 +167,7 @@ export function Interview() {
     },
     [door, scenarioId, artifacts],
   );
-  const interview = useLoad(artifacts ? load : undefined);
+  const interview = useLatest(artifacts ? load : undefined);
   // The answer of the last turn stands until the stored interview is read again.
   const [turn, setTurn] = useState<Turn | null>(null);
   const { texts: answers, write, discard } = useWritten(`answer:${scenarioId}`, anyAnswer);
@@ -315,7 +315,7 @@ export function Interview() {
             No question is open. <Link to={stepPath(scenarioId, "understand")}>Check what was understood</Link>
           </p>
         ) : null}
-        <ActionResult action={action} />
+        <ActionFeedback banner action={action} />
         {latest ? (
           <>
             {stored.open_assumptions.length > 0 ? (
@@ -357,19 +357,19 @@ export function Interview() {
       {!door.workspace ? (
         <NeedsWorkspace />
       ) : (
-        <Ready load={scenario} label="the scenario">
+        <Load retry={false} state={scenario} label="the scenario">
           {({ summary }) =>
             summary ? (
-              <Ready load={interview} label="the interview">
+              <Load retry={false} state={interview} label="the interview">
                 {(read) => view(read)}
-              </Ready>
+              </Load>
             ) : (
               <p>
                 <Link to={stepPath(scenarioId, "describe")}>Describe the scenario first.</Link>
               </p>
             )
           }
-        </Ready>
+        </Load>
       )}
     </section>
   );

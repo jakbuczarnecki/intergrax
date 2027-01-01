@@ -7,13 +7,13 @@ import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
 import { StatusChip } from "../../components/StatusChip";
 import { stepPath } from "../../shell/steps";
-import { CarriedOver, carryOver, type Carried, type Names } from "../common-c/CarriedOver";
-import { useDraft, useDraftStored } from "../common-c/drafts";
-import { ActionResult, NeedsWorkspace, Ready, useAction, VersionLine } from "../common-c/parts";
-import { latestRef, orReload, readLatest, readVersion, requireCurrent } from "../common-c/reads";
-import { useScenario } from "../common-c/scenario";
-import type { Blueprint, IntegrationPlan, IntegrationSetup, Specification } from "../common-c/types";
-import { useLoad } from "../common-c/useLoad";
+import { CarriedOver, carryOver, type Carried, type Names } from "../shared/CarriedOver";
+import { useDraft, useDraftStored } from "../shared/drafts";
+import { ActionFeedback, NeedsWorkspace, Load, VersionLine } from "../shared/parts";
+import { useAction, useLatest } from "../shared/hooks";
+import { latestRef, orReload, readLatest, readVersion, requireCurrent } from "../shared/reads";
+import { useScenario } from "../shared/scenario";
+import type { Blueprint, IntegrationPlan, IntegrationSetup, Specification } from "../shared/types";
 
 type Kind = IntegrationSetup["kind"];
 
@@ -334,7 +334,7 @@ function Settings({
       <Button type="submit" disabledReason={reason}>
         Save connections
       </Button>
-      <ActionResult action={action} />
+      <ActionFeedback banner action={action} />
     </form>
   );
 }
@@ -353,7 +353,7 @@ export function Configure() {
       plan: await readLatest<IntegrationPlan>(door, scenarioId, found, "integration-plan"),
     };
   }, [door, scenarioId, artifacts]);
-  const records = useLoad(artifacts ? load : undefined);
+  const records = useLatest(artifacts ? load : undefined);
   const [saved, setSaved] = useState<IntegrationPlan>();
 
   return (
@@ -362,9 +362,9 @@ export function Configure() {
       {!door.workspace ? (
         <NeedsWorkspace />
       ) : (
-        <Ready load={scenario} label="the scenario">
+        <Load retry={false} state={scenario} label="the scenario">
           {() => (
-            <Ready load={records} label="the settings">
+            <Load retry={false} state={records} label="the settings">
               {(read) => {
                 const plan = saved && (!read.plan || saved.version >= read.plan.version) ? saved : read.plan;
                 const { blueprint, specification } = read;
@@ -423,9 +423,9 @@ export function Configure() {
                   </>
                 );
               }}
-            </Ready>
+            </Load>
           )}
-        </Ready>
+        </Load>
       )}
     </section>
   );

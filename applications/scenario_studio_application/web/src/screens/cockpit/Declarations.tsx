@@ -4,7 +4,7 @@ import { Button } from "../../components/Button";
 import { Digest } from "../../components/Digest";
 import { Field } from "../../components/Field";
 import { Table } from "../../components/Table";
-import { when, who } from "../common-c/words";
+import { when, who } from "../shared/words";
 import type { Scope } from "../shared/api";
 import type { Loaded } from "../shared/hooks";
 import { Load } from "../shared/parts";

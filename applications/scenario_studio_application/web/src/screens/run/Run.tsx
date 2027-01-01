@@ -5,13 +5,12 @@ import { Button } from "../../components/Button";
 import { Digest } from "../../components/Digest";
 import { StatusChip } from "../../components/StatusChip";
 import { Table } from "../../components/Table";
-import { when } from "../common-c/words";
+import { when, words } from "../shared/words";
 import { useAction, useScope } from "../shared/hooks";
 import { ActionFeedback, NotAvailable, ScreenFrame, Tech } from "../shared/parts";
 import { EvidenceLinks } from "../shared/record";
 import { ForRun, type OfRun, RunChooser, useRunIds } from "../shared/runIds";
 import { makeRunReport, type RunReport } from "../shared/runReport";
-import { words } from "../shared/words";
 
 const MEASUREMENTS = [
   ["cost_minor_units", "Cost, in the smallest unit of the currency"],

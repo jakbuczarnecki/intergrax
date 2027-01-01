@@ -6,11 +6,11 @@ import { Banner } from "../../components/Banner";
 import { EmptyState } from "../../components/states";
 import { ScenarioName } from "../../shell/ScenarioState";
 import { findStep, STEPS, stepPath } from "../../shell/steps";
-import { NeedsWorkspace, Ready, VersionLine } from "../common-c/parts";
-import { ScenarioProvider, useScenario, type ScenarioData } from "../common-c/scenario";
-import type { SessionState } from "../common-c/types";
-import { useLoad } from "../common-c/useLoad";
-import { kindWords, stateWords, when, who } from "../common-c/words";
+import { NeedsWorkspace, Load, VersionLine } from "../shared/parts";
+import { ScenarioProvider, useScenario, type ScenarioData } from "../shared/scenario";
+import type { SessionState } from "../shared/types";
+import { useLatest } from "../shared/hooks";
+import { kindWords, stateWords, when, who } from "../shared/words";
 
 /** Records of a newer version than the one the session was saved with. */
 function changes(session: SessionState, data: ScenarioData) {
@@ -39,10 +39,10 @@ function Saved({ data }: { data: ScenarioData }) {
       throw error;
     }
   }, [door, scenarioId]);
-  const session = useLoad(load);
+  const session = useLatest(load);
 
   return (
-    <Ready load={session} label="the saved session">
+    <Load retry={false} state={session} label="the saved session">
       {(state) => {
         if (!state) {
           return (
@@ -96,7 +96,7 @@ function Saved({ data }: { data: ScenarioData }) {
           </>
         );
       }}
-    </Ready>
+    </Load>
   );
 }
 
@@ -106,7 +106,7 @@ function Body() {
     return <NeedsWorkspace />;
   }
   return (
-    <Ready load={scenario} label="the scenario">
+    <Load retry={false} state={scenario} label="the scenario">
       {(data) =>
         data.summary ? (
           <>
@@ -137,7 +137,7 @@ function Body() {
           </EmptyState>
         )
       }
-    </Ready>
+    </Load>
   );
 }
 

@@ -6,11 +6,12 @@ import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
 import { StatusChip } from "../../components/StatusChip";
 import { stepPath } from "../../shell/steps";
-import { useDraft, useDraftStored } from "../common-c/drafts";
-import { Preview } from "../common-c/Preview";
-import { ActionResult, NeedsWorkspace, Ready, useAction, VersionLine, type Action } from "../common-c/parts";
-import { orReload, readLatest, requireCurrent, type Door } from "../common-c/reads";
-import { useScenario } from "../common-c/scenario";
+import { useDraft, useDraftStored } from "../shared/drafts";
+import { Preview } from "../shared/Preview";
+import { ActionFeedback, NeedsWorkspace, Load, VersionLine } from "../shared/parts";
+import { useAction, type Action, useLatest } from "../shared/hooks";
+import { orReload, readLatest, requireCurrent, type Door } from "../shared/reads";
+import { useScenario } from "../shared/scenario";
 import {
   EDITED_PARTS_STAY,
   interviewState,
@@ -22,10 +23,9 @@ import {
   sourceOf,
   type InterviewState,
   type Sources,
-} from "../common-c/statements";
-import type { Discovery, Specification } from "../common-c/types";
-import { useLoad } from "../common-c/useLoad";
-import { choiceWords, levelWords, provenanceWords, who } from "../common-c/words";
+} from "../shared/statements";
+import type { Discovery, Specification } from "../shared/types";
+import { choiceWords, levelWords, provenanceWords, who } from "../shared/words";
 import { editsFor, FIELDS, fromEntries, newEntry, toEntries, type Entry, type FieldShape, type Member } from "./fields";
 
 type Save = (field: FieldShape, value: unknown, done: string, saved?: () => void) => void;
@@ -315,7 +315,7 @@ function Section({
             Confirm as it stands <span className="visually-hidden">{`(${statement.text})`}</span>
           </Button>
         )}
-        {confirming.target === statementKey(statement) ? <ActionResult action={confirming.action} /> : null}
+        {confirming.target === statementKey(statement) ? <ActionFeedback banner action={confirming.action} /> : null}
       </>
     );
   };
@@ -523,7 +523,7 @@ function Compose({
       <Button type="submit" disabledReason={slug.trim() && !action.busy ? undefined : "Enter a short technical name."}>
         Write the summary
       </Button>
-      <ActionResult action={action} />
+      <ActionFeedback banner action={action} />
     </form>
   );
 }
@@ -545,7 +545,7 @@ export function Understand() {
     },
     [door, scenarioId, artifacts],
   );
-  const records = useLoad(artifacts ? load : undefined);
+  const records = useLatest(artifacts ? load : undefined);
   const [saved, setSaved] = useState<Specification>();
   // The name belongs to the first summary only; another person may have written it meanwhile.
   const written = Boolean(saved ?? records.data?.specification);
@@ -609,10 +609,10 @@ export function Understand() {
       {!door.workspace ? (
         <NeedsWorkspace />
       ) : (
-        <Ready load={scenario} label="the scenario">
+        <Load retry={false} state={scenario} label="the scenario">
           {({ summary }) =>
             summary ? (
-              <Ready load={records} label="the summary">
+              <Load retry={false} state={records} label="the summary">
                 {({ specification: read, discovery, sources }) => {
                   const specification = saved && (!read || saved.version >= read.version) ? saved : read;
                   if (!specification) {
@@ -659,14 +659,14 @@ export function Understand() {
                     />
                   );
                 }}
-              </Ready>
+              </Load>
             ) : (
               <p>
                 <Link to={stepPath(scenarioId, "describe")}>Describe the scenario first.</Link>
               </p>
             )
           }
-        </Ready>
+        </Load>
       )}
     </section>
   );
@@ -697,7 +697,7 @@ function Summary({
       {sources ? (
         <NewerInterview from={specification.discovery_record_ref} written={sources.discovery} current={interview} />
       ) : null}
-      <ActionResult action={action} />
+      <ActionFeedback banner action={action} />
       {FIELDS.map((field) => (
         <Section
           key={field.name}

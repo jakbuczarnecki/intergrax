@@ -3,10 +3,10 @@ import { useCallback, useMemo } from "react";
 import { Link, useParams } from "react-router";
 import { useSession } from "../../auth/session";
 import { Digest } from "../../components/Digest";
-import { ActionResult, NeedsWorkspace, Ready, useAction } from "../common-c/parts";
-import { listScenarios, type Door } from "../common-c/reads";
-import { useLoad } from "../common-c/useLoad";
-import { levelWords, when, who } from "../common-c/words";
+import { ActionFeedback, NeedsWorkspace, Load } from "../shared/parts";
+import { useAction, useLatest } from "../shared/hooks";
+import { listScenarios, type Door } from "../shared/reads";
+import { levelWords, when, who } from "../shared/words";
 import { Decide } from "./Decide";
 import { PackageView } from "./Package";
 import { approvalPath } from "./paths";
@@ -31,7 +31,7 @@ function useTitles(door: Door): TitleOf {
     } while (after);
     return titles;
   }, [door]);
-  const { data } = useLoad(door.workspace ? load : undefined);
+  const { data } = useLatest(door.workspace ? load : undefined);
   return (scenarioId) => (data?.has(scenarioId) ? (data.get(scenarioId) ?? "No title yet") : scenarioId);
 }
 
@@ -53,11 +53,11 @@ export function Inbox() {
 
 function Waiting({ door, titleOf }: { door: Door; titleOf: TitleOf }) {
   const load = useCallback(() => listPending(door), [door]);
-  const pending = useLoad(load);
+  const pending = useLatest(load);
   return (
     <section aria-label="Waiting for a decision" className="statement-group">
       <h2>Waiting for a decision</h2>
-      <Ready load={pending} label="the waiting versions">
+      <Load retry={false} state={pending} label="the waiting versions">
         {(items) =>
           items.length === 0 ? (
             <p>No design version waits for a decision.</p>
@@ -80,7 +80,7 @@ function Waiting({ door, titleOf }: { door: Door; titleOf: TitleOf }) {
             </ul>
           )
         }
-      </Ready>
+      </Load>
     </section>
   );
 }
@@ -90,11 +90,11 @@ function Decided({ door, titleOf }: { door: Door; titleOf: TitleOf }) {
     async () => ({ approvals: await listDesignApprovals(door), rejections: await listRejections(door) }),
     [door],
   );
-  const decided = useLoad(load);
+  const decided = useLatest(load);
   return (
     <section aria-label="Decided" className="statement-group">
       <h2>Decided</h2>
-      <Ready load={decided} label="the decisions">
+      <Load retry={false} state={decided} label="the decisions">
         {({ approvals, rejections }) =>
           approvals.length + rejections.length === 0 ? (
             <p>No design version has been decided.</p>
@@ -133,7 +133,7 @@ function Decided({ door, titleOf }: { door: Door; titleOf: TitleOf }) {
             </ul>
           )
         }
-      </Ready>
+      </Load>
     </section>
   );
 }
@@ -149,7 +149,7 @@ export function ApprovalDetail() {
 
 function Detail({ door, scenarioId, version }: { door: Door; scenarioId: string; version: number }) {
   const load = useCallback(() => readReviewed(door, scenarioId, version), [door, scenarioId, version]);
-  const loaded = useLoad(load);
+  const loaded = useLatest(load);
   const titleOf = useTitles(door);
   const action = useAction();
   return (
@@ -163,7 +163,7 @@ function Detail({ door, scenarioId, version }: { door: Door; scenarioId: string;
       <p>
         <Link to="/approvals">Back to the approval inbox</Link>
       </p>
-      <Ready load={loaded} label="the approval package">
+      <Load retry={false} state={loaded} label="the approval package">
         {(reviewed: Reviewed) => (
           <>
             <PackageView reviewed={reviewed} />
@@ -172,8 +172,8 @@ function Detail({ door, scenarioId, version }: { door: Door; scenarioId: string;
             ) : null}
           </>
         )}
-      </Ready>
-      <ActionResult action={action} />
+      </Load>
+      <ActionFeedback banner action={action} />
     </section>
   );
 }

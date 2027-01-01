@@ -4,7 +4,7 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import schema from "../api/schema.gen.ts?raw";
 import { approvedDesign } from "../screens/buildPath.fixtures";
-import { open, discovery, ref, scenarioHost, summary } from "../screens/common-c/testing/host";
+import { open, discovery, ref, scenarioHost, summary } from "../screens/shared/testing/host";
 import { digest, installDom, lifecycle, recordedRun, store, typeRunIds } from "../screens/testHarness";
 
 installDom();

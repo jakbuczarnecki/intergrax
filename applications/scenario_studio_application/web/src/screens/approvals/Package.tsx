@@ -1,11 +1,11 @@
 // What an approver reads before deciding. Every statement is shown as the service stored it (UXF-R0-02, 06, 10, 25).
 import { Banner } from "../../components/Banner";
-import { Notices } from "../common-c/Notices";
-import { VersionLine } from "../common-c/parts";
-import { bindingWords, handlingWords, PreviousRun, RuleGaps, testWords } from "../common-c/rules";
-import { NOT_CONFIRMED_MEANS, Origin, sourceOf } from "../common-c/statements";
+import { Notices } from "../shared/Notices";
+import { VersionLine } from "../shared/parts";
+import { bindingWords, handlingWords, PreviousRun, RuleGaps, testWords } from "../shared/rules";
+import { NOT_CONFIRMED_MEANS, Origin, sourceOf } from "../shared/statements";
 import { REUSE, statementsOf } from "../design/model";
-import { choiceWords, levelWords, provenanceWords, when, who } from "../common-c/words";
+import { choiceWords, levelWords, provenanceWords, when, who } from "../shared/words";
 import { designApproval, unverifiedApproval, type Reviewed } from "./reads";
 
 const UNCONFIRMED = new Set(["INFERRED", "DEFAULT"]);

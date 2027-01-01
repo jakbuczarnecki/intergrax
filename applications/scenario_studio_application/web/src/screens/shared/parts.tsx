@@ -5,17 +5,29 @@ import { Button } from "../../components/Button";
 import { Digest } from "../../components/Digest";
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { LoadingState } from "../../components/states";
-import { useScenarioIfAny } from "../common-c/scenario";
+import { useScenarioIfAny } from "./scenario";
 import type { VersionRef } from "./api";
 import type { Action, Loaded } from "./hooks";
 import { words } from "./words";
 
-export function Load<T>({ state, label, children }: { state: Loaded<T>; label: string; children: (data: T) => ReactNode }) {
+/** Loading, refusal or the content. */
+export function Load<T>({
+  state,
+  label,
+  retry = true,
+  children,
+}: {
+  state: Loaded<T>;
+  label: string;
+  /** Whether a refusal offers to read again. */
+  retry?: boolean;
+  children: (data: T) => ReactNode;
+}) {
   if (state.error) {
     return (
       <>
         <ErrorPanel error={state.error} />
-        <Button onClick={state.reload}>Try again</Button>
+        {retry ? <Button onClick={state.reload}>Try again</Button> : null}
       </>
     );
   }
@@ -24,8 +36,11 @@ export function Load<T>({ state, label, children }: { state: Loaded<T>; label: s
   return state.loading && shown === undefined ? <LoadingState label={label} /> : <>{children(shown as T)}</>;
 }
 
-/** The result stands next to the action, in a live region, and is brought into view. */
-export function ActionFeedback({ action }: { action: Action }) {
+/**
+ * The result stands next to the action, in a live region, and is brought into view. With `banner` a success is shown as
+ * a banner (UXF-R0-15); otherwise it is the message of the live region.
+ */
+export function ActionFeedback({ action, banner = false }: { action: Action; banner?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const shown = action.message ?? action.blocked ?? action.error;
   useEffect(() => {
@@ -37,8 +52,11 @@ export function ActionFeedback({ action }: { action: Action }) {
     }
   }, [shown, action.blocked]);
   return (
-    <div ref={ref} tabIndex={-1}>
-      <p role="status">{action.busy ? "Working…" : action.message}</p>
+    <div ref={ref} tabIndex={-1} className={banner ? "action-result" : undefined}>
+      <p role="status" className={banner ? "muted" : undefined}>
+        {action.busy ? "Working…" : banner ? "" : action.message}
+      </p>
+      {banner && action.message ? <Banner tone="ok">{action.message}</Banner> : null}
       {action.blocked ? <Banner tone="danger">{action.blocked}</Banner> : null}
       {action.error ? <ErrorPanel error={action.error} /> : null}
     </div>
@@ -75,6 +93,23 @@ export function RefLine({ reference }: { reference: VersionRef }) {
     <>
       version {reference.version} <Digest value={reference.canonical_digest} />
     </>
+  );
+}
+
+/** The version and the full digest of the record on screen. */
+export function VersionLine({ name, record }: { name: string; record: { version: number; canonical_digest: string } }) {
+  return (
+    <p className="version-line">
+      {name} version {record.version}. Digest <code className="full-digest">{record.canonical_digest}</code>
+    </p>
+  );
+}
+
+export function NeedsWorkspace() {
+  return (
+    <Banner tone="warning">
+      The service needs a workspace ID. Sign out and sign in again with the workspace ID.
+    </Banner>
   );
 }
 

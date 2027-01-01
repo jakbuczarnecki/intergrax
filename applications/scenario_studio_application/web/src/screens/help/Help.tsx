@@ -6,8 +6,8 @@ import { ErrorPanel } from "../../components/ErrorPanel";
 import { LoadingState } from "../../components/states";
 import { StepStatusChip } from "../../shell/Stepper";
 import type { StepStatus } from "../../shell/steps";
-import { NeedsWorkspace } from "../common-c/parts";
-import { useLoad } from "../common-c/useLoad";
+import { NeedsWorkspace } from "../shared/parts";
+import { useLatest } from "../shared/hooks";
 import type { Schemas } from "../shared/api";
 
 const MEANING: [StepStatus, string][] = [
@@ -24,7 +24,7 @@ export function Help() {
     const { record } = await client.call("read_steps", { workspace_id: workspace, scenario_id: null }, { workspace });
     return record;
   }, [client, workspace]);
-  const { data, error, reload } = useLoad(workspace ? load : undefined);
+  const { data, error, reload } = useLatest(workspace ? load : undefined);
 
   return (
     <section aria-label="Help">

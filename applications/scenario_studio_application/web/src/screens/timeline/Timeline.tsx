@@ -2,12 +2,11 @@
 import { Digest } from "../../components/Digest";
 import { EmptyState } from "../../components/states";
 import { Table } from "../../components/Table";
-import { when } from "../common-c/words";
+import { when, words } from "../shared/words";
 import { listArtifacts, ofKind, type Scope } from "../shared/api";
 import { useLoad, useScope } from "../shared/hooks";
 import { Code, Load, ScreenFrame, Tech } from "../shared/parts";
 import { EvidenceLinks, OpenRecord } from "../shared/record";
-import { words } from "../shared/words";
 import { listApprovals } from "../improve/Improve";
 
 async function readTimeline(scope: Scope) {

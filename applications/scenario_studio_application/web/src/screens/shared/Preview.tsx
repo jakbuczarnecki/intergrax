@@ -5,14 +5,14 @@ import type { components } from "../../api/schema.gen";
 import { Banner } from "../../components/Banner";
 import { Button } from "../../components/Button";
 import { ErrorPanel } from "../../components/ErrorPanel";
-import { Fields } from "../shared/record";
+import { Fields } from "./record";
 import { Notices } from "./Notices";
-import { ActionResult, useAction } from "./parts";
+import { ActionFeedback } from "./parts";
+import { useAction, useLatest } from "./hooks";
 import type { Door } from "./reads";
 import { PreviousRun, RuleGaps } from "./rules";
 import { NOT_CONFIRMED_MEANS, Origin, readDiscovery } from "./statements";
 import type { Discovery } from "./types";
-import { useLoad } from "./useLoad";
 
 type View = components["schemas"]["SpecificationPreviewView"];
 
@@ -122,7 +122,7 @@ export function Preview({ door, scenarioId, slug, edits }: Input) {
       >
         Preview before saving
       </Button>
-      <ActionResult action={action} />
+      <ActionFeedback banner action={action} />
       {seen && seen.of === of ? <Shown view={seen.view} discovery={seen.discovery} /> : null}
       {seen && seen.of !== of ? <p className="muted">Your input changed after the preview. Preview it again.</p> : null}
     </div>
@@ -143,7 +143,7 @@ export function KnownFailures({ door, scenarioId, slug, edits }: Input) {
       }),
     [client, workspace, scenarioId, slug, stored],
   );
-  const view = useLoad(load);
+  const view = useLatest(load);
   if (view.error) {
     return (
       <>

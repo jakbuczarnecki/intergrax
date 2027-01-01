@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { Link, Navigate, Route, Routes } from "react-router";
 import { describe, expect, it } from "vitest";
 import type { Schemas } from "../screens/shared/api";
-import { ScenarioProvider, useScenario } from "../screens/common-c/scenario";
+import { ScenarioProvider, useScenario } from "../screens/shared/scenario";
 import { Help } from "../screens/help/Help";
 import { artifacts, digest, installDom, refuse, renderSignedIn, type Handlers } from "../screens/testHarness";
 import { RightRail } from "./RightRail";

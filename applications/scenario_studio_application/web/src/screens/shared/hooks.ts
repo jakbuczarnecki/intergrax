@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { SfxError } from "../../api/errors";
+import { SfxError } from "../../api/errors";
 import { useSession } from "../../auth/session";
-import { asSfxError } from "../common-c/useLoad";
 import type { Scope } from "./api";
 
 export function useScope(scenarioId: string): Scope {
   const { client, workspace } = useSession();
   return { client, workspace, scenarioId };
+}
+
+function asSfxError(error: unknown): SfxError {
+  return error instanceof SfxError ? error : new SfxError("client.failure", "The screen could not do that.", 0);
 }
 
 export interface Loaded<T> {
@@ -48,6 +51,39 @@ export function useLoad<T>(key: string, load: () => Promise<T>): Loaded<T> {
     loading: !fresh,
     // Only of the same key: the data of another run or version is never shown as this one.
     kept: !fresh && answer.key === key ? answer.data : undefined,
+    reload,
+  };
+}
+
+/**
+ * Reads once per change of `load` (keep it stable with useCallback) and on `reload`. Unlike `useLoad`, the earlier answer
+ * stays in `data` while a newer read runs, so a screen of another subject has to be remounted.
+ */
+export function useLatest<T>(load: (() => Promise<T>) | undefined): Loaded<T> {
+  const [turn, setTurn] = useState(0);
+  const [state, setState] = useState<{ data?: T; error?: SfxError; key?: unknown }>({});
+  const reload = useCallback(() => setTurn((value) => value + 1), []);
+
+  useEffect(() => {
+    if (!load) {
+      return;
+    }
+    let current = true;
+    load().then(
+      (data) => current && setState({ data, key: load }),
+      (error: unknown) => current && setState((old) => ({ ...old, error: asSfxError(error), key: load })),
+    );
+    return () => {
+      current = false;
+    };
+  }, [load, turn]);
+
+  const read = Boolean(load) && state.key === load;
+  return {
+    data: state.data,
+    error: state.key === load ? state.error : undefined,
+    loading: !read,
+    kept: state.data,
     reload,
   };
 }

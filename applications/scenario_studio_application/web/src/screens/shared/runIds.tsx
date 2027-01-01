@@ -1,13 +1,12 @@
 // The evaluated run a screen works on, chosen from the lists of the server; kept per scenario.
 import type { ReactNode } from "react";
 import { Field } from "../../components/Field";
-import { when } from "../common-c/words";
-import { useDraft } from "../common-c/drafts";
+import { when, missionPhase, words } from "./words";
+import { useDraft } from "./drafts";
 import type { Schemas, Scope } from "./api";
 import { useLoad, useScope } from "./hooks";
 import { Load, Tech } from "./parts";
 import { OpenRecord } from "./record";
-import { missionPhase, words } from "./words";
 
 export type RunSummary = Schemas["SandboxRunSummary"];
 

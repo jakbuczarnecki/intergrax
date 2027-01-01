@@ -13,9 +13,9 @@ import {
   specification,
   summary,
   type Handlers,
-} from "../common-c/testing/host";
-import type { RuleCheck } from "../common-c/rules";
-import type { ApprovalPackage, Decision } from "../common-c/types";
+} from "../shared/testing/host";
+import type { RuleCheck } from "../shared/rules";
+import type { ApprovalPackage, Decision } from "../shared/types";
 
 afterEach(() => {
   cleanup();

@@ -1,7 +1,7 @@
 // The status, reason and texts of every step, as the service gives them. Nothing is worked out here.
 import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from "react";
-import { useScenario } from "../screens/common-c/scenario";
-import { useLoad, type Loaded } from "../screens/common-c/useLoad";
+import { useScenario } from "../screens/shared/scenario";
+import { useLatest, type Loaded } from "../screens/shared/hooks";
 import type { Schemas } from "../screens/shared/api";
 import type { StepSlug } from "./steps";
 
@@ -19,7 +19,7 @@ export function StepsProvider({ step, children }: { step: StepSlug; children: Re
     const { record } = await client.call("read_steps", { workspace_id: workspace, scenario_id: scenarioId }, { workspace });
     return record;
   }, [door, scenarioId]);
-  const steps = useLoad(known ? load : undefined);
+  const steps = useLatest(known ? load : undefined);
   const { reload } = steps;
   const seen = useRef<unknown>(undefined);
   useEffect(() => {

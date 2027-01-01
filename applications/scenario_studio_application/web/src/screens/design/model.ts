@@ -1,6 +1,6 @@
 // One model of the design, drawn as a canvas and as a list, so both always hold the same content.
 // The design record has no connections, so none is invented: entries are grouped by what they are.
-import type { Blueprint, Resolution, Specification } from "../common-c/types";
+import type { Blueprint, Resolution, Specification } from "../shared/types";
 
 export interface Node {
   id: string;
