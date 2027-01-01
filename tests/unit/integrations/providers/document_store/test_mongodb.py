@@ -117,13 +117,12 @@ class _FakeCursor:
                 right_value = _value(right, field)
                 if left_value == right_value:
                     continue
-                if direction == 1:
-                    if left_value < right_value:
-                        return -1
-                    return 1
-                if left_value > right_value:
-                    return -1
-                return 1
+                # A server orders null and missing before every value.
+                if left_value is None:
+                    return -direction
+                if right_value is None:
+                    return direction
+                return direction if left_value > right_value else -direction
             return 0
 
         from functools import cmp_to_key
@@ -144,6 +143,19 @@ def _nested_value(data: dict[str, Any], path: str) -> Any:
             return None
         current = current.get(segment)
     return current
+
+
+def _server_compares(condition: dict[str, Any], actual: Any) -> bool:
+    """``$ne: null`` excludes null and missing; ``$gt``/``$lt`` match neither, against null or of it."""
+    if "$ne" in condition and actual == condition["$ne"]:
+        return False
+    for operator, holds in (("$gt", lambda a, b: a > b), ("$lt", lambda a, b: a < b)):
+        if operator not in condition:
+            continue
+        bound = condition[operator]
+        if actual is None or bound is None or not holds(actual, bound):
+            return False
+    return True
 
 
 class _FakeWriteResult:
@@ -246,9 +258,7 @@ class _FakeCollection:
             elif key.startswith("data."):
                 actual = _nested_value(doc.get("data", {}), key.split(".", 1)[1])
                 if isinstance(expected, dict):
-                    if "$lt" in expected and (actual is None or actual >= expected["$lt"]):
-                        return False
-                    if "$gt" in expected and (actual is None or actual <= expected["$gt"]):
+                    if not _server_compares(expected, actual):
                         return False
                 elif actual != expected:
                     return False

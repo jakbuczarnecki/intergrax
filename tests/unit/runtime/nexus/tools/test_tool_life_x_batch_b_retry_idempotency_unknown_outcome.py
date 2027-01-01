@@ -494,6 +494,14 @@ class _SystemMonotonicClock:
         return time.monotonic()
 
 
+class _SteppedMonotonicClock:
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def monotonic(self) -> float:
+        return self.now
+
+
 def test_batch_b_parent_deadline_blocks_inter_attempt_retry() -> None:
     calls = {"n": 0}
 
@@ -511,15 +519,22 @@ def test_batch_b_parent_deadline_blocks_inter_attempt_retry() -> None:
         output_schema=ValueOutput,
         error_mapping={},
         side_effects=False,
-        retry_policy=ToolRetryPolicy(max_attempts=3, backoff_ms=5_000),
+        retry_policy=ToolRetryPolicy(max_attempts=3, backoff_ms=120_000),
     )
     invoker = RuntimeToolInvoker(
         registry=FakeRegistry(contract),
         executor=FlakyExecutor(),
         scope_policy=AllowAllScopePolicy(),
     )
-    monotonic = _SystemMonotonicClock()
-    remaining_s = 0.06
+    # Time passes only in the backoff, so load on the machine cannot consume the parent budget.
+    monotonic = _SteppedMonotonicClock()
+    backoffs: list[float] = []
+
+    def _delay(seconds: float, **_: object) -> None:
+        backoffs.append(seconds)
+        monotonic.now += seconds
+
+    remaining_s = 60.0
     bound = monotonic.monotonic() + remaining_s
     deadline_at = datetime.now(UTC) + timedelta(seconds=remaining_s)
     projection = ExecutionDeadlineProjection(
@@ -538,15 +553,17 @@ def test_batch_b_parent_deadline_blocks_inter_attempt_retry() -> None:
         monotonic_clock=monotonic,
     )
     try:
-        result = invoker.invoke(
-            state=DummyState(),
-            agent_id=_AGENT_ID,
-            request=_request(tool_id="read.deadline"),
-        )
+        with patch("intergrax.runtime.nexus.tools.invoker.cooperative_delay_seconds", _delay):
+            result = invoker.invoke(
+                state=DummyState(),
+                agent_id=_AGENT_ID,
+                request=_request(tool_id="read.deadline"),
+            )
     finally:
         reset_active_execution_deadline_scope(*tokens)
     assert result.success is False
     assert calls["n"] == 1
+    assert backoffs == [60.0]  # the 120 s backoff is cut to what the parent has left
     assert result.error is not None
     assert "deadline_exceeded" in result.error.error_message
 

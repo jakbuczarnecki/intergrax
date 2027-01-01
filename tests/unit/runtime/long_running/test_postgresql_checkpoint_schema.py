@@ -232,7 +232,52 @@ def test_without_usage_on_public_the_store_opens_and_names_the_tables(caplog) ->
     [record] = caplog.records
     assert ", ".join(_PUBLIC_TABLES) in record.getMessage()
     assert "cannot be read" in record.getMessage()
+    assert "can run again" in record.getMessage()
+    assert "Grant" in record.getMessage() and "acknowledge_unread_public_rows=True" in record.getMessage()
     assert database.position("CREATE TABLE")
+
+
+def _open_decision_store(database: _Database, **kwargs: Any) -> None:
+    open_postgresql_decision_checkpoint_store(
+        provider=_provider(database),
+        payload_codecs=DecisionArtifactPayloadCodecRegistry({}),
+        **kwargs,
+    )
+
+
+def test_decision_checkpoints_left_in_public_refuse_the_open() -> None:
+    database = _Database(tables=["public.decision_checkpoints"], rows_in=["decision_checkpoints"])
+
+    with pytest.raises(PostgreSQLUnreadPublicRowsError) as refused:
+        _open_decision_store(database)
+
+    assert refused.value.tables == ("public.decision_checkpoints",)
+    assert not any(text.startswith("CREATE TABLE") for text in database.statements)
+
+
+def test_acknowledged_public_decision_checkpoints_are_warned_and_left(caplog) -> None:
+    database = _Database(tables=["public.decision_checkpoints"], rows_in=["decision_checkpoints"])
+
+    with caplog.at_level(logging.WARNING):
+        _open_decision_store(database, acknowledge_unread_public_rows=True)
+
+    [record] = caplog.records
+    assert "public.decision_checkpoints" in record.getMessage()
+    assert "not read" in record.getMessage()
+    assert not any(text.startswith(("DELETE", "UPDATE", "INSERT")) for text in database.statements)
+
+
+def test_unreadable_public_decision_checkpoints_warn_with_risk_and_remedy(caplog) -> None:
+    database = _Database(tables=["public.decision_checkpoints"], public_usage=False)
+
+    with caplog.at_level(logging.WARNING):
+        _open_decision_store(database)
+
+    [record] = caplog.records
+    message = record.getMessage()
+    assert "public.decision_checkpoints" in message and "cannot be read" in message
+    assert "can be made again" in message
+    assert "Grant" in message and "acknowledge_unread_public_rows=True" in message
 
 
 def test_unreadable_public_tables_are_named_and_readable_rows_still_refuse(caplog) -> None:

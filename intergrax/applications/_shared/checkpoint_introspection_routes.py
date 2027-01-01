@@ -28,7 +28,7 @@ def _principal_tenant_id(request: Request, principal: HarnessAuthenticatedPrinci
     return principal.tenant_id
 
 
-def _resolve_tenant_id(
+def resolve_read_tenant_id(
     request: Request,
     query_tenant_id: str | None,
     *,
@@ -95,7 +95,7 @@ def create_checkpoint_introspection_router(
     ) -> dict[str, object]:
         if not enabled:
             raise HTTPException(status_code=404, detail="checkpoint introspection disabled")
-        resolved = _resolve_tenant_id(request, tenant_id, principal=principal, fails_closed=fails_closed)
+        resolved = resolve_read_tenant_id(request, tenant_id, principal=principal, fails_closed=fails_closed)
         progress = service.get_progress(task_id, resolved)
         return progress.model_dump()
 
