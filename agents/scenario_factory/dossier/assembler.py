@@ -54,6 +54,7 @@ from ..persistence import (
     sfx_artifact_id,
 )
 from ..persistence.scope import ADMISSION_DOSSIER_KIND
+from ..proof_level import require_proven
 from ..safety.recorded import SafetyReportRecord, safety_report_artifact_id
 from ..safety.results import GateStatus, SafetyGate
 from .errors import DossierError
@@ -384,5 +385,6 @@ class DossierAssembler:
             created_at=at,
             created_by=actor,
         )
+        require_proven(dossier.SCHEMA_ID, dossier.model_dump(mode="json", by_alias=True))
         self._records.append_envelope(scope, dossier)
         return dossier

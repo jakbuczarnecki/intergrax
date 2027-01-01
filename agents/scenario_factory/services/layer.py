@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from ..canonical import canonical_json_bytes
 from ..contracts import SfxRecord
 from ..intake.secrets import content_holds_secret, holds_secret_value, is_secret_reference
+from ..proof_level import ProofLevelRefused, require_proven, require_proven_bytes
 from .artifacts import MAX_INPUT_BYTES, load_artifact, load_draft
 from .catalog import CANONICALIZE, CORE_CATALOG, SHOW, VALIDATE, OperationCatalog, SfxOperation
 from .errors import SfxError, SfxPolicyError
@@ -28,6 +29,13 @@ class SfxResult:
     canonical_digest: str
     record: dict[str, Any] | None = None
     canonical_bytes: bytes | None = None
+
+    def __post_init__(self) -> None:
+        """Every door gets its output from here, so nothing leaves above its proof level."""
+        if self.record is not None:
+            require_proven(self.schema_id, self.record)
+        if self.canonical_bytes is not None:
+            require_proven_bytes(self.schema_id, self.canonical_bytes)
 
 
 @dataclass(frozen=True, slots=True)
@@ -193,6 +201,14 @@ class SfxServiceLayer:
         if handler.complete is not None:
             content = handler.complete(content, context)
         record = handler.load(content)
+        try:
+            return self._run(operation, handler, record, context)
+        except ProofLevelRefused as refused:
+            raise SfxError(refused.code, refused.message) from refused
+
+    def _run(
+        self, operation: SfxOperation, handler: OperationHandler, record: Any, context: SfxRequestContext
+    ) -> SfxResult:
         if handler.run_as is not None:
             scoped = _caller_scope(record, context)
             if self._guard is not None:

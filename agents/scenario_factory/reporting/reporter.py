@@ -36,6 +36,7 @@ from agents.scenario_factory.evaluation.service import REPORT_KIND, VERDICT_KIND
 from agents.scenario_factory.execution import RecordedSandboxRuns, RunRecordRefused, SandboxRunResult
 from agents.scenario_factory.persistence import SfxArtifactStore, SfxScope, sfx_artifact_id
 from agents.scenario_factory.persistence.scope import RUN_REPORT_KIND
+from agents.scenario_factory.proof_level import require_proven
 
 from .errors import ReportInputRefused, UntraceableFact
 from .ports import RecordedRunFacts, ResolvedEvidence, RunEvidenceReader
@@ -83,6 +84,9 @@ class BusinessRunReport:
     facts: tuple[Fact, ...]
     evidence: tuple[ResolvedEvidence, ...]
     limitations: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        require_proven(self.run_report.SCHEMA_ID, self.run_report.model_dump(mode="json", by_alias=True))
 
     @property
     def result_label(self) -> str | None:

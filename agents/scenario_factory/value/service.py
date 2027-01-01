@@ -18,6 +18,7 @@ from ..evaluation import VERDICT_KIND, ScenarioEvaluationVerdict, evaluation_art
 from ..execution.recorded import run_artifact_id
 from ..persistence import SfxArtifactStore, SfxScope, sfx_artifact_id
 from ..persistence.scope import SANDBOX_RUN_KIND, VALUE_REPORT_KIND, require_scenario_artifact
+from ..proof_level import require_proven
 from ..reporting.reporter import record_source
 from ..services.errors import SfxError
 from .contracts import (
@@ -139,6 +140,7 @@ class ScenarioValueService:
         if current is not None and _content(current) == _content(report):
             report = current
         else:
+            require_proven(report.SCHEMA_ID, report.model_dump(mode="json", by_alias=True))
             # The owner path of the kind, so it stays valid once the kind is reserved.
             self._records.append_envelope(scope, report)
         numbers = sourced_numbers(
@@ -158,7 +160,7 @@ class ScenarioValueService:
         require_within_pilot_limits(request.pilot_terms)
         runs = self._runs(scope, request.scenario_id, request.runs)
         statement, numbers, basis = self._value(scope, request, runs)
-        return CommercialHandoff.sealed(
+        briefing = CommercialHandoff.sealed(
             tenant_id=scope.tenant_id,
             workspace_id=scope.workspace_id,
             scenario_id=request.scenario_id,
@@ -172,6 +174,8 @@ class ScenarioValueService:
             production_statement=PRODUCTION_STATEMENT,
             is_production_commitment=False,
         )
+        require_proven(briefing.SCHEMA_ID, briefing.model_dump(mode="json", by_alias=True))
+        return briefing
 
     def _not_shown(self, scope: SfxScope, scenario_id: str, runs: tuple[RecordedRun, ...]) -> int:
         """How many recorded sandbox runs the briefing leaves out."""
@@ -402,6 +406,7 @@ def _open_conditions(runs: tuple[RecordedRun, ...], basis: str | None, not_shown
 
 def render_handoff(handoff: CommercialHandoff) -> str:
     """Plain text of the briefing, with the sources next to every number."""
+    require_proven(handoff.SCHEMA_ID, handoff.model_dump(mode="json", by_alias=True))
 
     def line(number: SourcedNumber) -> str:
         return f"- {number.name}: {number.value} {number.unit} [{'; '.join(number.sources)}]"

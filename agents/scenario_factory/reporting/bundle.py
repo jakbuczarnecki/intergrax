@@ -29,6 +29,7 @@ from agents.scenario_factory.contracts.base import SfxRecord
 from agents.scenario_factory.execution import BlueprintApprovalCheck
 from agents.scenario_factory.intake.secrets import content_holds_secret
 from agents.scenario_factory.persistence import SfxScope
+from agents.scenario_factory.proof_level import require_proven_package
 from agents.scenario_factory.safety.confinement import read_confined_tree
 
 from . import verify_bundle as verifier
@@ -88,6 +89,9 @@ class PocPackage:
 
     files: tuple[tuple[str, bytes], ...]
     digest: str
+
+    def __post_init__(self) -> None:
+        require_proven_package(dict(self.files))
 
     def write(self, destination: Path) -> None:
         """Write into a directory that does not exist yet."""
