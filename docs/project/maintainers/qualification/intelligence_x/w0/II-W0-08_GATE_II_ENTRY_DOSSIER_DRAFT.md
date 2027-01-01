@@ -11,7 +11,7 @@ Gate authority: the Operator (DEC-01). Read at `ii-integration` `7c599b0b8f740ae
 | Prerequisite | Source | State today | Still needed |
 |---|---|---|---|
 | ARCH-FREEZE formally closed | IIS-W0-08; master plan section 5 | **Met, with declared scope and residuals.** CLOSED at `1d6173e62b18d0bd141855d4ae7a4a98a6f75312` (OD-AF-125; `Q/arch_freeze_program/w8_records/AFS_W8_06_CLOSURE_PUBLICATION.md`) | Nothing for the closure itself; its residuals are read in IIS-W0-07 |
-| FOUNDATION-ACCEPTED recorded (IIS-W0-07) | Specification 1.7 | **Not recorded.** Draft `W0/II-W0-07_FOUNDATION_ACCEPTED_DRAFT.md`: of 83 rows, 43 evidence present at M3, 18 evidence present at closure, 22 missing (scoped Enterprise Campaign evidence, its stage S7) | Every bound criterion satisfied at exact SHA, independent verification, Operator record |
+| FOUNDATION-ACCEPTED recorded (IIS-W0-07) | Specification 1.7 | **Not recorded.** Draft `W0/II-W0-07_FOUNDATION_ACCEPTED_DRAFT.md`: of 83 rows, 43 evidence present at M3, 16 evidence present at closure, 2 derived from other rows, 22 missing (scoped Enterprise Campaign evidence, its stage S7) | Every bound criterion satisfied at exact SHA, independent verification, Operator record |
 | EXIT-W0 (II-W0-01..06) | Specification 1.7 | II-W0-01..06 formally closed per `docs/project/capabilities/plan/INTEGRAX_INTELLIGENCE.md` (W0 packages 6/6). The same register (:36) calls EXIT-W0 incomplete because IIS-W0-07 and -08 are not done (conflict, D-1). `W0/II-W0-0*_REVERIFICATION.md` change no status; the II-W0-05 one still lists open items for a new candidate | Operator or owner reading of D-1; the dossier then cites the EXIT-W0 record |
 | AUTH-W1 | Specification 1.7 (external precondition; never a task dependency) | **No record found** | Operator decision (section 3) |
 | Compatible baseline for W1 | Master plan section 5; IIS-W0-08 Scope | Candidate named in section 2, not recorded | The Operator's choice at the gate |
@@ -65,7 +65,7 @@ The phase-A W1 documents under `W1/` are candidates only. Nothing in them is acc
 | D-1 | `docs/project/capabilities/plan/INTEGRAX_INTELLIGENCE.md`:36 puts IIS-W0-07 and -08 inside EXIT-W0; specification 1.7 defines EXIT-W0 = II-W0-01..06. Under the register reading IIS-W0-08 would require itself |
 | D-2 | Master plan section 12 lists GATE-II-ENTRY prerequisites as AUTH-W1 and FOUNDATION-ACCEPTED; the specification adds EXIT-W0 (the master plan lists it under ENTRY-W1) |
 
-Contradictions on the Foundation criteria: K-1..K-11 in the IIS-W0-07 draft.
+Contradictions on the Foundation criteria: K-1..K-18 in the IIS-W0-07 draft.
 
 ## 6. Question to the Operator
 
