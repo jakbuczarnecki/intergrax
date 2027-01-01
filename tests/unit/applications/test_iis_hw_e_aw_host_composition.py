@@ -11,10 +11,15 @@ from intergrax.applications._shared.autonomous_work_host_composition import (
     HostAutonomousWorkSettings,
     compose_host_autonomous_work,
 )
+from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
+from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
+from intergrax.autonomous_work.persistence import AutonomousWorkRepositories
 from intergrax.contracts.autonomous_work import (
     WorkerExecutionDispatchDisposition,
     WorkerExecutionDispatchRejectionReason,
 )
+from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.runtime.execution.execution_terminal_outcome_by_execution_id import (
     InMemoryExecutionTerminalOutcomeByExecutionIdStore,
 )
@@ -30,7 +35,16 @@ from tests.unit.autonomous_work.test_worker_execution_dispatch import (
     _explicit_allow_root_admission,
 )
 
+from echo.echo_agent import EchoAgent
+
 pytestmark = pytest.mark.unit
+
+
+@pytest.fixture
+def stub_llm(monkeypatch: pytest.MonkeyPatch) -> None:
+    from testing_support.application_environment_test_support import stub_environment_llm_adapter
+
+    stub_environment_llm_adapter(monkeypatch)
 
 
 class _FailingIntake:
@@ -131,3 +145,55 @@ def test_execution_outcome_is_bound_only_to_a_supplied_owner() -> None:
 
     assert "execution_outcome" in without.unbound_recovery_ports
     assert "execution_outcome" not in bound.unbound_recovery_ports
+
+
+def _build_host(settings: HostAutonomousWorkSettings | None, **overrides: object):
+    manifest = ApplicationManifest.lab(
+        app_id="aw_host",
+        name="AW Host",
+        route_prefix="/v1/aw_host",
+        env_prefix="AW_HOST_",
+        agents=[AgentBinding.mount(EchoAgent, contract_id="echo", capabilities=["echo.basic"])],
+    )
+    arguments: dict[str, object] = {"tenant_id": _TENANT, "use_in_memory_trace": True}
+    arguments.update(overrides)
+    return build_harness_host_runtime(
+        manifest,
+        ApplicationEnvironmentProfile.lab_defaults(profile_id="aw_host"),
+        autonomous_work=settings,
+        **arguments,
+    )
+
+
+def test_shared_host_has_no_goals_by_default(stub_llm: None) -> None:
+    runtime = _build_host(None)
+    try:
+        assert runtime.autonomous_work is None
+    finally:
+        runtime.close()
+
+
+def test_shared_host_composes_goals_and_closes_their_repositories(
+    stub_llm: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    closed: list[AutonomousWorkRepositories] = []
+    monkeypatch.setattr(AutonomousWorkRepositories, "close", lambda self: closed.append(self))
+    settings = _settings(_Host(), production_mode=False)
+
+    runtime = _build_host(settings)
+
+    assert runtime.autonomous_work is not None
+    assert closed == []
+    runtime.close()
+    assert closed == [settings.repositories]
+
+
+@pytest.mark.parametrize("port", ["goal_evaluator", "authority_resolver", "task_for_execution"])
+def test_shared_host_does_not_start_with_a_missing_port(stub_llm: None, port: str) -> None:
+    with pytest.raises(IntegrationConfigurationError, match=port):
+        _build_host(_settings(_Host(), production_mode=False, **{port: None}))
+
+
+def test_shared_host_without_a_tenant_does_not_start(stub_llm: None) -> None:
+    with pytest.raises(IntegrationConfigurationError, match="tenant"):
+        _build_host(_settings(_Host(), production_mode=False), tenant_id=None)

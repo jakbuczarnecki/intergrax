@@ -10,11 +10,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
+    from intergrax.applications._shared.autonomous_work_goal_wiring import _AutonomousWorkGoals
+    from intergrax.applications._shared.autonomous_work_host_composition import HostAutonomousWorkSettings
+    from intergrax.autonomous_work.persistence import AutonomousWorkRepositories
     from intergrax.contracts.execution_continuation_state_store import (
         ExecutionContinuationStateStore,
     )
     from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
     from intergrax.harness.application_host import ApplicationHost
+    from intergrax.runtime.execution.task_adapter import TaskExecutionInput
 
 from intergrax.agents.persistence.checkpoint_store import AgentCheckpointStore
 from intergrax.agents.persistence.compensation_queue_store import CompensationQueueStore
@@ -350,6 +354,9 @@ class HarnessHostRuntime:
     #: Root admission of this process and its load signals; ``None`` without configured root admission.
     execution_capacity_admission: LocalExecutionCapacityAdmission | None = None
     capacity_scaling: ApplicationScalingWiring | None = None
+    #: Persistent goals over ``execution``; ``None`` unless the host opted in (IIS-W8-06).
+    autonomous_work: _AutonomousWorkGoals[TaskExecutionInput, TaskResult] | None = None
+    _owned_autonomous_work_repositories: AutonomousWorkRepositories | None = None
 
     @property
     def host_diagnostic_dependencies(self) -> HostDiagnosticReadDependencies | None:
@@ -465,6 +472,7 @@ def build_harness_host_runtime(
     learning: HostLearningLoop | None = None,
     recovery_settings: HostRecoverySettings | None = None,
     council: ApplicationCouncil | None = None,
+    autonomous_work: HostAutonomousWorkSettings | None = None,
     max_waiting_root_executions: int | None = None,
     max_waiting_per_tenant: int | None = None,
     execution_wait_timeout_seconds: float | None = None,
@@ -1024,6 +1032,19 @@ def build_harness_host_runtime(
                 queue_depth_provider=make_process_local_admission_depth_provider(execution_capacity_admission),
                 tenant_id=run_tenant_id or resolved_tenant_id,
             )
+        autonomous_work_goals = None
+        if autonomous_work is not None:
+            from intergrax.applications._shared.autonomous_work_host_composition import (
+                compose_host_autonomous_work,
+            )
+
+            if production_mode and not autonomous_work.production_mode:
+                raise ValueError("a strict host cannot compose autonomous work with production_mode=False")
+            autonomous_work_goals = compose_host_autonomous_work(
+                execution=execution,
+                tenant_id=run_tenant_id or resolved_tenant_id,
+                settings=autonomous_work,
+            )
         host_runtime = HarnessHostRuntime(
             manifest=resolved_manifest,
             environment=effective_environment,
@@ -1063,6 +1084,8 @@ def build_harness_host_runtime(
             tool_life_execution_recovery=tool_life_bootstrap.wiring,
             tool_life_bootstrap_resolution=tool_life_bootstrap,
             security_audit_trail=(security_audit_trail_wiring if security_audit_trail_wiring.enabled else None),
+            autonomous_work=autonomous_work_goals,
+            _owned_autonomous_work_repositories=(None if autonomous_work is None else autonomous_work.repositories),
         )
         # A host factory that fails after this point has no lifespan yet; its scope closes the runtime.
         register_startup_failure_release(host_runtime.close)
@@ -1116,6 +1139,13 @@ def close_harness_host_runtime(runtime: HarnessHostRuntime) -> None:
     if owned_persistence is not None:
         try:
             owned_persistence.close()
+        except BaseException as exc:
+            cleanup_errors.append(exc)
+
+    autonomous_work_repositories = runtime._owned_autonomous_work_repositories
+    if autonomous_work_repositories is not None:
+        try:
+            autonomous_work_repositories.close()
         except BaseException as exc:
             cleanup_errors.append(exc)
 

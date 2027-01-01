@@ -35,32 +35,27 @@ The new dispatch arguments default to off, so current callers keep their behavio
 
 A host may pass the first four ports. `unbound_recovery_ports` on the composed object lists what is missing.
 
-## 3. Host wiring (not applied)
+## 3. Host wiring (opt-in in the shared host)
 
-No file held by another task has to change: `harness_host_runtime.py` needs no edit. An application that
-wants goals adds this in its own host factory, after `build_harness_host_runtime(...)`:
+`build_harness_host_runtime(autonomous_work=HostAutonomousWorkSettings(...))` composes the goals over the host's
+own execution and tenant; the result is `runtime.autonomous_work` and `runtime.close()` closes the repositories.
+Without settings nothing changes. The host does not start when a required port or the tenant is missing, or when
+a strict host asks for `production_mode=False`. The composition starts nothing by itself: wake-up signals come
+from the application. No shipped application passes the settings (open product choice).
 
-```python
-repositories = resolve_autonomous_work_repositories(runtime.environment.integration_profile)
-goals = compose_autonomous_work_goals(
-    tenant_id=runtime.tenant_id,
-    workspace_id=workspace_id,
-    repositories=repositories,
-    authority_resolver=CollaborativeWorkAuthorityResolver(...),  # host's collaborative repositories
-    budget_profile_resolver=budget_profile_resolver,
-    root_execution_launcher=root_execution_launcher,
-    cadence_resolver=cadence_resolver,
-    progress_projection_resolver=progress_projection_resolver,
-    goal_evaluator=goal_evaluator,
-)
-```
-
-and calls `repositories.close()` when the host closes. Wake-up signals come from the application's existing
-trigger; the composition starts nothing by itself.
-
-`HostTaskExecution` exposes no public launcher port (`runtime/execution/host_task.py:607` is private), so the
-host has to build `root_execution_launcher` itself (`build_default_root_execution_launcher` with a
-`HostFacadeRootExecutionIntake`). That step is not proven here.
+| Port | Implementation that exists | Supplied by |
+| --- | --- | --- |
+| repositories | `resolve_autonomous_work_repositories(profile)` | application |
+| authority resolver | `CollaborativeWorkAuthorityResolver` over collaborative repositories | application |
+| budget profile resolver | mapping and static resolvers, host-declared policies | application |
+| root execution launcher | `HostTaskRootExecutionLaunchPort` | composed here |
+| cadence resolver | `MappingGoalEvaluationCadenceResolver` | application |
+| progress projection resolver | `MappingGoalProgressProjectionResolver`, declared values only; no projection from execution | application; a live one: Autonomous Work |
+| goal evaluator | `DeterministicThresholdGoalEvaluator` | application |
+| `task_for_execution` | none; it is the application's own mapping | application |
+| execution outcome read port (optional) | in-memory store only; the host task path does not write it | Execution |
+| replan, human decision request, escalation (optional) | none | Autonomous Work |
+| usage provider, capability acquisition and fulfilment (optional) | none | Autonomous Work |
 
 ## 4. Limits and findings
 

@@ -3,9 +3,9 @@
 
 """Give the Autonomous Work goal path a host on top of :class:`HostTaskExecution`.
 
-Opt-in: without settings nothing is composed. The application host that builds
-``HarnessHostRuntime`` is the caller, passing ``runtime.execution`` and
-``runtime.tenant_id``; it also owns the repositories and closes them.
+Opt-in: without settings nothing is composed. ``build_harness_host_runtime(autonomous_work=...)``
+is the caller; the runtime it returns closes the repositories (a failed build leaves them to the
+application).
 """
 
 from __future__ import annotations
@@ -42,6 +42,7 @@ from intergrax.contracts.root_execution_launch import (
     RootExecutionLaunchRequest,
     RootExecutionLaunchResult,
 )
+from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.runtime.execution.execution_terminal_outcome_by_execution_id import (
     build_canonical_execution_outcome_reader,
 )
@@ -107,6 +108,8 @@ def compose_host_autonomous_work(
     """Compose persistent goals for one host; ``None`` settings keep them off."""
     if settings is None:
         return None
+    if settings.task_for_execution is None:
+        raise IntegrationConfigurationError("autonomous work requires task_for_execution")
     read_port = settings.execution_outcome_read_port
     return compose_autonomous_work_goals(
         tenant_id=tenant_id,
