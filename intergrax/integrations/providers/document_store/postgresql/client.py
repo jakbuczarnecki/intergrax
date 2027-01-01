@@ -10,6 +10,8 @@ import threading
 from collections.abc import Sequence
 
 from intergrax.integrations._shared.document_store_query_support import (
+    keyset_after_row_key,
+    keyset_page,
     query_documents_with_data_filters,
 )
 from intergrax.integrations.contracts.document_store import (
@@ -35,6 +37,7 @@ from intergrax.integrations.providers.relational_store.postgresql.session import
 )
 
 _DOCUMENT_TABLE = "intergrax_document_records"
+_ROW_KEY_ORDER_INDEX = "intergrax_document_records_row_key_c"
 
 
 def _record_to_payload(document: DocumentRecord) -> str:
@@ -43,6 +46,17 @@ def _record_to_payload(document: DocumentRecord) -> str:
 
 def _payload_to_record(raw: str) -> DocumentRecord:
     return DocumentRecord.model_validate(json.loads(raw))
+
+
+def _prefix_end(prefix: str) -> str | None:
+    """Smallest string above every string with ``prefix``, in code point order; None when there is none."""
+    stem = prefix.rstrip("\U0010ffff")
+    if not stem:
+        return None
+    following = ord(stem[-1]) + 1
+    if following == 0xD800:  # surrogates are not characters
+        following = 0xE000
+    return stem[:-1] + chr(following)
 
 
 class PostgreSQLDocumentTableClient:
@@ -73,19 +87,38 @@ class PostgreSQLDocumentTableClient:
         return self._last_query_rows_examined
 
     def _ensure_table(self) -> None:
+        """Create the table with its key order index. An existing table is left as it is: building an
+        index here would block its writers."""
         with self._provider.connection() as session:
             self._provider.ensure_schema_exists(session)
-            session.execute(
-                f"""
-                CREATE TABLE IF NOT EXISTS {_DOCUMENT_TABLE} (
-                    partition_key TEXT NOT NULL,
-                    row_key TEXT NOT NULL,
-                    payload TEXT NOT NULL,
-                    PRIMARY KEY (partition_key, row_key)
+            if not self._table_present(session):
+                session.execute(
+                    "SELECT pg_advisory_xact_lock(hashtext(%s))",
+                    (f"table:{self._provider.tenant_schema}.{_DOCUMENT_TABLE}",),
                 )
-                """,
-            )
+                if not self._table_present(session):
+                    session.execute(
+                        f"""
+                        CREATE TABLE IF NOT EXISTS {_DOCUMENT_TABLE} (
+                            partition_key TEXT NOT NULL,
+                            row_key TEXT NOT NULL,
+                            payload TEXT NOT NULL,
+                            PRIMARY KEY (partition_key, row_key)
+                        )
+                        """,
+                    )
+                    session.execute(
+                        f"""
+                        CREATE INDEX IF NOT EXISTS {_ROW_KEY_ORDER_INDEX}
+                        ON {_DOCUMENT_TABLE} (partition_key, row_key COLLATE "C")
+                        """,
+                    )
             session.commit()
+
+    @staticmethod
+    def _table_present(session: PostgreSQLSession) -> bool:
+        statement = "SELECT 1 AS found FROM pg_tables WHERE schemaname = current_schema() AND tablename = %s"
+        return session.execute(statement, (_DOCUMENT_TABLE,)).fetchone() is not None
 
     def truncate_storage(self) -> None:
         with self._lock:
@@ -136,20 +169,42 @@ class PostgreSQLDocumentTableClient:
                 )
                 session.commit()
 
-    def _load_partition_rows(self, partition_key: str) -> dict[tuple[str, str], DocumentRecord]:
+    def _read_rows(
+        self,
+        partition_key: str,
+        *,
+        row_key_prefix: str | None,
+        row_key_upper_bound: str | None,
+        after_row_key: str | None = None,
+        limit: int | None = None,
+    ) -> list[DocumentRecord]:
+        """Rows of the key range; with ``limit``, the first ones in row_key order."""
+        # Collation "C" orders UTF-8 by code point, as Python compares str.
+        conditions = ["partition_key = %s"]
+        params: list[object] = [partition_key]
+        if row_key_prefix:
+            if "\x00" in row_key_prefix:  # text holds no NUL, so no key starts with it
+                return []
+            conditions.append('row_key COLLATE "C" >= %s')
+            params.append(row_key_prefix)
+            end = _prefix_end(row_key_prefix)
+            if end is not None:
+                conditions.append('row_key COLLATE "C" < %s')
+                params.append(end)
+        if row_key_upper_bound is not None:
+            # A key without NUL is at most the bound exactly when it is at most the part before NUL.
+            conditions.append('row_key COLLATE "C" <= %s')
+            params.append(row_key_upper_bound.partition("\x00")[0])
+        if after_row_key is not None:
+            conditions.append('row_key COLLATE "C" > %s')
+            params.append(after_row_key)
+        statement = f"SELECT payload FROM {_DOCUMENT_TABLE} WHERE {' AND '.join(conditions)}"
+        if limit is not None:
+            statement += ' ORDER BY row_key COLLATE "C" LIMIT %s'
+            params.append(limit)
         with self._provider.connection() as session:
-            result = session.execute(
-                f"""
-                SELECT partition_key, row_key, payload FROM {_DOCUMENT_TABLE}
-                WHERE partition_key = %s
-                """,
-                (partition_key,),
-            )
-            rows: dict[tuple[str, str], DocumentRecord] = {}
-            for row in result.fetchall():
-                document = _payload_to_record(str(row["payload"]))
-                rows[(str(row["partition_key"]), str(row["row_key"]))] = document
-            return rows
+            result = session.execute(statement, params)
+            return [_payload_to_record(str(row["payload"])) for row in result.fetchall()]
 
     def query(
         self,
@@ -162,25 +217,57 @@ class PostgreSQLDocumentTableClient:
         data_equalities: Sequence[DocumentDataEquality] = (),
         sort: Sequence[DocumentDataSort] = (),
     ) -> DocumentQueryPageV1:
+        """Keyset page in row_key order; equalities and sort read the whole key range first."""
         validate_document_query_limit(limit)
         normalize_document_data_equalities(data_equalities)
         normalize_document_data_sort(sort)
         with self._lock:
-            rows = self._load_partition_rows(partition_key)
-            rows_examined_counter = [0]
-            page, next_cursor = query_documents_with_data_filters(
-                rows=tuple(rows.values()),
-                partition_key=partition_key,
-                limit=limit,
+            if data_equalities or sort:
+                rows_examined_counter = [0]
+                page, next_cursor = query_documents_with_data_filters(
+                    rows=self._read_rows(
+                        partition_key,
+                        row_key_prefix=row_key_prefix,
+                        row_key_upper_bound=row_key_upper_bound,
+                    ),
+                    partition_key=partition_key,
+                    limit=limit,
+                    row_key_prefix=row_key_prefix,
+                    row_key_upper_bound=row_key_upper_bound,
+                    data_equalities=data_equalities,
+                    sort=sort,
+                    cursor_codec=self._cursor_codec,
+                    cursor=cursor,
+                    rows_examined_counter=rows_examined_counter,
+                )
+                self._last_query_rows_examined = rows_examined_counter[0]
+                return DocumentQueryPageV1(documents=page, next_cursor=next_cursor)
+
+            after_row_key: str | None = None
+            if cursor is not None:
+                after_row_key = keyset_after_row_key(
+                    self._cursor_codec,
+                    cursor,
+                    partition_key=partition_key,
+                    row_key_prefix=row_key_prefix,
+                    row_key_upper_bound=row_key_upper_bound,
+                )
+            rows = self._read_rows(
+                partition_key,
                 row_key_prefix=row_key_prefix,
                 row_key_upper_bound=row_key_upper_bound,
-                data_equalities=data_equalities,
-                sort=sort,
-                cursor_codec=self._cursor_codec,
-                cursor=cursor,
-                rows_examined_counter=rows_examined_counter,
+                after_row_key=after_row_key,
+                limit=limit + 1,
             )
-            self._last_query_rows_examined = rows_examined_counter[0]
+            page, next_cursor = keyset_page(
+                self._cursor_codec,
+                rows,
+                limit=limit,
+                partition_key=partition_key,
+                row_key_prefix=row_key_prefix,
+                row_key_upper_bound=row_key_upper_bound,
+            )
+            self._last_query_rows_examined = len(rows)
             return DocumentQueryPageV1(documents=page, next_cursor=next_cursor)
 
     def put_if_absent(self, document: DocumentRecord) -> bool:
