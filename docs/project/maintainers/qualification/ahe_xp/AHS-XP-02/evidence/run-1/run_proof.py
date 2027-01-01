@@ -2,7 +2,8 @@
 
 No network and no paid call: the host is a deterministic in-process double that logs usage in the
 execution usage log; prices come from the fictional example table (not vendor prices).
-Run from the repo root: uv run python .tmp/proof/AHS-XP-02/run-1/run_proof.py
+Run from the repo root:
+uv run python docs/project/maintainers/qualification/ahe_xp/AHS-XP-02/evidence/run-1/run_proof.py
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[4]
+ROOT = Path(__file__).resolve().parents[8]
 sys.path.insert(0, str(ROOT))
 
 from intergrax.llm_adapters.base.usage_log import LLMAdapterUsageLog  # noqa: E402
