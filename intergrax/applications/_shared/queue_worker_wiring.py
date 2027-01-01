@@ -268,6 +268,7 @@ def wire_optional_queue_execution(
                 document_store_task_queue=durable_queue,
                 artifact_store=artifact_store,
                 artifact_audit=artifact_audit,
+                artifact_sweep_tenant_ids=artifact_sweep_tenant_ids,
             )
             opened_clients.append(worker_app)
 

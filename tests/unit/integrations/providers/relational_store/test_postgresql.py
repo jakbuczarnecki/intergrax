@@ -5,15 +5,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
-
 from intergrax.integrations._shared.conformance import assert_relational_store
 from intergrax.integrations.contracts.base import IntegrationCategory, IntegrationConfigurationError
-from intergrax.integrations.providers.relational_store.postgresql.integration import PostgresqlRelationalStoreIntegration
 from intergrax.integrations.providers.relational_store.postgresql.bundle import (
     PostgreSQLIntegrationBundle,
     create_postgresql_integration,
@@ -24,6 +23,9 @@ from intergrax.integrations.providers.relational_store.postgresql.config import 
     ENV_POSTGRESQL_HOST,
     ENV_POSTGRESQL_TENANT_SCHEMA,
     PostgreSQLIntegrationConfig,
+)
+from intergrax.integrations.providers.relational_store.postgresql.integration import (
+    PostgresqlRelationalStoreIntegration,
 )
 from intergrax.integrations.providers.relational_store.postgresql.register import register_postgresql_integration
 from intergrax.integrations.registry.bootstrap import register_default_integrations, reset_default_integrations_state
@@ -143,9 +145,7 @@ def test_postgresql_config_builds_connection_string_from_parts() -> None:
         database="intergrax",
         sslmode="require",
     )
-    assert config.connection_string() == (
-        "postgresql://app:s3cret%21@postgres.internal:5433/intergrax?sslmode=require"
-    )
+    assert config.connection_string() == ("postgresql://app:s3cret%21@postgres.internal:5433/intergrax?sslmode=require")
 
 
 def test_postgresql_config_rejects_invalid_tenant_schema() -> None:
@@ -176,10 +176,7 @@ def test_postgresql_relational_store_execute_and_fetch() -> None:
 
     assert [row["name"] for row in rows] == ["alpha"]
     assert any("CREATE TABLE items" in str(item[0]) for item in conn.executed)
-    assert any(
-        item == ("INSERT INTO items (name) VALUES (%s)", ("alpha",))
-        for item in conn.executed
-    )
+    assert any(item == ("INSERT INTO items (name) VALUES (%s)", ("alpha",)) for item in conn.executed)
     assert conn.closed is True
 
 
@@ -215,6 +212,9 @@ def test_postgresql_opens_uses_psycopg_when_no_connection_factory() -> None:
     mock_psycopg.connect.assert_called_once_with(
         "postgresql://localhost/test",
         row_factory=dict_row,
+        keepalives_idle=30,
+        keepalives_interval=10,
+        keepalives_count=3,
     )
     assert mock_conn.execute.called
     assert mock_conn.commit.call_count == 1

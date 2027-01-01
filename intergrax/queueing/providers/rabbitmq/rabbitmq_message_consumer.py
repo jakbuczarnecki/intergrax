@@ -5,6 +5,8 @@
 from __future__ import annotations
 
 import threading
+import time
+from collections.abc import Callable
 
 from pika.adapters.blocking_connection import BlockingChannel
 
@@ -13,6 +15,9 @@ from intergrax.queueing.providers.rabbitmq.rabbitmq_channel import (
     RabbitMQChannelSlot,
     rabbitmq_parameters,
 )
+
+# How often an empty queue is read again while a poll waits.
+_IDLE_READ_INTERVAL_SECONDS = 0.1
 
 
 class RabbitMQMessageConsumer(MessageConsumer):
@@ -36,8 +41,14 @@ class RabbitMQMessageConsumer(MessageConsumer):
         queue: str,
         username: str | None = None,
         password: str | None = None,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], object] | None = None,
     ) -> None:
         self._queue: str = queue
+        self._clock = clock
+        # The default wait ends as soon as close() is called.
+        self._close_requested = threading.Event()
+        self._sleep = sleep or self._close_requested.wait
         # pika connections are not thread safe; close() may come from another thread.
         self._lock = threading.Lock()
         self._closed = False
@@ -60,8 +71,24 @@ class RabbitMQMessageConsumer(MessageConsumer):
         """
         Poll RabbitMQ queue for a single message.
 
-        Uses basic_get (non-streaming pull model). A failed get is not repeated here.
+        Uses basic_get (non-streaming pull model) and reads an empty queue again until
+        ``timeout_seconds`` is over; each read also serves the connection's heartbeats.
+        The lock is free while waiting. close() ends the wait with None. A failed get is
+        not repeated here.
         """
+        deadline = self._clock() + timeout_seconds
+        body = self._get()
+        while body is None:
+            remaining = deadline - self._clock()
+            if remaining <= 0:
+                break
+            self._sleep(min(_IDLE_READ_INTERVAL_SECONDS, remaining))
+            if self._close_requested.is_set():
+                break
+            body = self._get()
+        return body
+
+    def _get(self) -> bytes | None:
         with self._lock:
             if self._closed:
                 raise RuntimeError("RabbitMQ consumer is closed")
@@ -81,6 +108,7 @@ class RabbitMQMessageConsumer(MessageConsumer):
         return body
 
     def close(self) -> None:
+        self._close_requested.set()
         with self._lock:
             self._closed = True
             self._slot.discard()

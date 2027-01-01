@@ -37,6 +37,8 @@ _PSYCOPG_INSTALL_GUIDANCE = (
 _MAX_IDLE_CONNECTIONS = 4
 _MAX_IDLE_SECONDS = 60.0
 _DEFAULT_REUSE_CHECK_SECONDS = 10.0
+# libpq probes an idle TCP connection, so a wait on a dead peer ends. libpq ignores them on Unix sockets.
+_KEEPALIVE_DEFAULTS = {"keepalives_idle": 30, "keepalives_interval": 10, "keepalives_count": 3}
 # Connections opened by a parent process: closing one in a forked child would end the parent's session,
 # so the child only keeps them referenced.
 _INHERITED_CONNECTIONS: list[Any] = []
@@ -494,7 +496,25 @@ class PostgreSQLConnectionProvider:
         return psycopg.connect(
             self._config.connection_string(),
             row_factory=dict_row,
+            **self._connect_defaults(psycopg),
         )
+
+    def _connect_defaults(self, psycopg: Any) -> dict[str, Any]:
+        """
+        Connection parameters added to the DSN: keepalives it does not set, and the statement timeout.
+
+        A service definition may set keepalives itself and would lose to these, so it gets none.
+        The timeout is a startup option: it is the session default, which ``DISCARD ALL`` restores.
+        """
+        present = dict(psycopg.conninfo.conninfo_to_dict(self._config.connection_string()))
+        added: dict[str, Any] = {}
+        if "service" not in present and not os.environ.get("PGSERVICE"):
+            added = {name: value for name, value in _KEEPALIVE_DEFAULTS.items() if name not in present}
+        timeout = self._config.statement_timeout_seconds
+        if timeout is not None:
+            options = present.get("options") or os.environ.get("PGOPTIONS", "")
+            added["options"] = f"{options} -c statement_timeout={max(1, round(timeout * 1000))}".strip()
+        return added
 
     def _apply_search_path_on_connection(self, connection: Any) -> None:
         schema = validate_schema_identifier(self._tenant_schema)

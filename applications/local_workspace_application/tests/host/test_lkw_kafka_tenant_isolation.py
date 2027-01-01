@@ -174,15 +174,11 @@ def _record(tenant_id: str, task_id: str = "t-other") -> dict[str, object]:
 
 
 @pytest.mark.usefixtures("lkw_admitting_trust_admission")
-@pytest.mark.parametrize(
-    ("tenant_id", "reason"),
-    [(LKW_BACKGROUND_PROOF_TENANT_ID, b"host_tenant_mismatch"), ("owner-tenant", None)],
-)
+@pytest.mark.parametrize("tenant_id", [LKW_BACKGROUND_PROOF_TENANT_ID, "owner-tenant"])
 def test_record_of_a_tenant_the_host_does_not_serve_fails_visibly_and_the_worker_goes_on(
     monkeypatch: pytest.MonkeyPatch,
     lkw_strict_host: str,  # noqa: F811
     tenant_id: str,
-    reason: bytes | None,
 ) -> None:
     wiring, kv, consumer, producer, _subscribed, agent = _run_worker(
         monkeypatch, [_record(tenant_id, "t-first"), _record(tenant_id, "t-second")]
@@ -192,13 +188,18 @@ def test_record_of_a_tenant_the_host_does_not_serve_fails_visibly_and_the_worker
         wiring.worker.start()
 
     for task_id in ("t-first", "t-second"):
-        status = kv.get(tenant_id, f"task:{task_id}:status")
-        if reason is None:
-            # Not covered by retention: refused without a row under that tenant.
-            assert status is None
-        else:
-            assert status == b"FAILED"
-            assert reason in (kv.get(tenant_id, f"task:{task_id}:result") or b"")
+        # Not the host's job to run: refused without a row under that tenant.
+        assert kv.get(tenant_id, f"task:{task_id}:status") is None
+        assert kv.get(tenant_id, f"task:{task_id}:result") is None
+    refusals = [
+        json.loads(value)
+        for (tenant, key), value in kv._data.items()
+        if tenant == lkw_strict_host and "refused-record:" in key
+    ]
+    assert sorted((r["tenant_id"], r["task_id"], r["reason"]) for r in refusals) == [
+        (tenant_id, "t-first", "tenant_not_covered"),
+        (tenant_id, "t-second", "tenant_not_covered"),
+    ]
     assert consumer.commits == 2
     agent.assert_not_awaited()
     assert [topic for topic, _ in producer.published if topic.startswith(_TASK_TOPIC_PREFIX)] == []

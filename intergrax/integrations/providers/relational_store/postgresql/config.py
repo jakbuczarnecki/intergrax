@@ -7,10 +7,9 @@ from __future__ import annotations
 
 import os
 import re
-from typing import Optional
 from urllib.parse import quote_plus
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 
 from intergrax.integrations._shared.config import BaseIntegrationConfig
 
@@ -22,6 +21,7 @@ ENV_POSTGRESQL_PASSWORD = "INTERGRAX_POSTGRESQL_PASSWORD"
 ENV_POSTGRESQL_DATABASE = "INTERGRAX_POSTGRESQL_DATABASE"
 ENV_POSTGRESQL_SSLMODE = "INTERGRAX_POSTGRESQL_SSLMODE"
 ENV_POSTGRESQL_TENANT_SCHEMA = "INTERGRAX_POSTGRESQL_SCHEMA"
+ENV_POSTGRESQL_STATEMENT_TIMEOUT_SECONDS = "INTERGRAX_POSTGRESQL_STATEMENT_TIMEOUT_SECONDS"
 
 DEFAULT_HOST = "localhost"
 DEFAULT_PORT = 5432
@@ -30,9 +30,7 @@ DEFAULT_DATABASE = "intergrax"
 DEFAULT_SSLMODE = "prefer"
 
 _SCHEMA_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
-_SCHEMA_VALIDATION_MESSAGE = (
-    "tenant_schema must be a simple SQL identifier (letters, digits, underscore)"
-)
+_SCHEMA_VALIDATION_MESSAGE = "tenant_schema must be a simple SQL identifier (letters, digits, underscore)"
 
 
 def validate_schema_identifier(value: str) -> str:
@@ -52,18 +50,20 @@ class PostgreSQLIntegrationConfig(BaseIntegrationConfig):
     Prefer ``INTERGRAX_POSTGRESQL_DSN``; otherwise host/port/user/password/database are composed.
     """
 
-    dsn: Optional[str] = None
+    dsn: str | None = None
     host: str = DEFAULT_HOST
     port: int = DEFAULT_PORT
     user: str = DEFAULT_USER
     password: str = ""
     database: str = DEFAULT_DATABASE
     sslmode: str = DEFAULT_SSLMODE
-    tenant_schema: Optional[str] = None
+    tenant_schema: str | None = None
+    # Off by default: a limit would end legitimate long statements.
+    statement_timeout_seconds: float | None = Field(default=None, gt=0, le=2_147_483, allow_inf_nan=False)
 
     @field_validator("tenant_schema")
     @classmethod
-    def _validate_tenant_schema(cls, value: Optional[str]) -> Optional[str]:
+    def _validate_tenant_schema(cls, value: str | None) -> str | None:
         if value is None or value == "":
             return None
         return validate_schema_identifier(value)
@@ -74,10 +74,7 @@ class PostgreSQLIntegrationConfig(BaseIntegrationConfig):
         user = quote_plus(self.user)
         password = quote_plus(self.password)
         auth = user if not password else f"{user}:{password}"
-        return (
-            f"postgresql://{auth}@{self.host}:{self.port}/{self.database}"
-            f"?sslmode={quote_plus(self.sslmode)}"
-        )
+        return f"postgresql://{auth}@{self.host}:{self.port}/{self.database}?sslmode={quote_plus(self.sslmode)}"
 
     @classmethod
     def from_env(cls, **overrides: object) -> PostgreSQLIntegrationConfig:
@@ -105,5 +102,8 @@ class PostgreSQLIntegrationConfig(BaseIntegrationConfig):
         schema = os.environ.get(ENV_POSTGRESQL_TENANT_SCHEMA, "").strip()
         if schema:
             payload["tenant_schema"] = schema
+        statement_timeout = os.environ.get(ENV_POSTGRESQL_STATEMENT_TIMEOUT_SECONDS, "").strip()
+        if statement_timeout:
+            payload["statement_timeout_seconds"] = statement_timeout
         payload.update(overrides)
         return cls.model_validate(payload)

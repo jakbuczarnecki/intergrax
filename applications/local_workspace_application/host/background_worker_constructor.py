@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import Protocol, runtime_checkable
 
 from intergrax.contracts.idempotency_store import IdempotencyStore
+from intergrax.contracts.task_artifacts import ARTIFACT_RETENTION_SWEEP_TASK_NAME
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations.providers.message_bus.kafka.bundle import KafkaTenantCoverage, create_kafka_worker
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
@@ -26,12 +27,21 @@ class BackgroundWorkerConstructor(Protocol):
         execution_registry: TaskExecutionRegistry,
         idempotency_store: IdempotencyStore | None,
         causal_evidence_persistence: CausalEvidencePersistence,
+        tenant_coverage: KafkaTenantCoverage | None = None,
     ) -> BlockingBackgroundWorker: ...
 
 
 def worker_tenant_coverage(host_tenant_id: str, tenant_ids: tuple[str, ...]) -> KafkaTenantCoverage:
-    """The worker writes task rows only for these tenants; refusals are kept by the host tenant."""
-    return KafkaTenantCoverage(host_tenant_id=host_tenant_id, tenant_ids=frozenset(tenant_ids))
+    """
+    The worker runs the host tenant's tasks and, for the other covered tenants, their retention sweep.
+
+    Refusals are kept by the host tenant.
+    """
+    return KafkaTenantCoverage(
+        host_tenant_id=host_tenant_id,
+        tenant_ids=frozenset(tenant_ids),
+        foreign_tenant_task_names=frozenset({ARTIFACT_RETENTION_SWEEP_TASK_NAME}),
+    )
 
 
 def create_default_background_worker(
