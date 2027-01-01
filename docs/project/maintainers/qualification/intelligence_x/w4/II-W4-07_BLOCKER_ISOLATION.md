@@ -85,3 +85,7 @@ IIS-W3-06 reaction:
 | `ruff check`, `ruff format`, `py_compile` on changed files | run |
 | Scenarios of `test_iis_w4_07_blocker_isolation.py`, `test_graph_executor_delegation.py` and `test_iis_w3_04_plan_revision.py` (without the parametrized one), called from a throwaway script | ran without error |
 | pytest | not run |
+
+## Boundary tests (local, diagnostic only)
+
+`tests/unit/runtime/nexus/execution/test_iis_w4_07_branch_reservations.py` (parallel branches: reservation before running, unfunded sibling refused, pool conserved).

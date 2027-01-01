@@ -68,3 +68,7 @@ Defect fixed: a restricted-and-empty recorded authority (disjoint scopes, unknow
 
 - Run `tests/qualification/host_01/`, `tests/unit/runtime/execution/test_host_task_revision_reentry.py`, `tests/unit/runtime/execution/authority/`, `tests/unit/runtime/execution/test_goal_execution_binding.py`, the EE-B3 child authority gates, the UE-8P2 composition tests and the host governance admission gates.
 - Type check; architecture gates for the new modules.
+
+## Boundary tests (local, diagnostic only)
+
+`authority/test_iis_w2_03_admission_boundary.py` (tool scope policy checked before each effect), `budget/test_iis_w2_03_goal_reservation.py` (reservation before admission, settlement) and `budget/test_iis_w5_07_single_ledger_gate.py`. The tool invoker reads the scope policy and side-effect authorization, not the child's `ParentExecutionAuthority` scopes.
