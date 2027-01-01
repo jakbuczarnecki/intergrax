@@ -20,7 +20,7 @@ from benchmarks.intelligence_x.harness.agent import AGENT_ID, CAPABILITY, Baseli
 from benchmarks.intelligence_x.harness.probe import Probe
 from benchmarks.intelligence_x.harness.profile import RunProfile
 from benchmarks.intelligence_x.harness.receipts import TrialReceipt
-from benchmarks.intelligence_x.harness.tools import allow_rules, build_registry, tool_id
+from benchmarks.intelligence_x.harness.tools import build_registry, policy_rules, tool_id
 from benchmarks.intelligence_x.sandbox import Sandbox
 from benchmarks.intelligence_x.schema import Submission, TaskBrief, TaskSpec
 from benchmarks.intelligence_x.vocabulary import ClaimedStatus
@@ -28,7 +28,6 @@ from intergrax.applications._shared.application_owned_tool_conformance import ap
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
-from intergrax.applications.contracts.environment_profile.sub_profiles import PolicyRulesProfile
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.llm_adapters.llm_provider_registry import LLMAdapterRegistry
@@ -223,9 +222,7 @@ class AdmittedRuntimeTrialRunner:
         environment = ApplicationEnvironmentProfile.lab_defaults(
             profile_id="ixbench.baseline", harness_tools=False
         ).model_copy(update={"tool_profile": ToolProfile(enabled=ids), "skill_profile": SkillProfile(enabled=[])})
-        environment.policy_rules = PolicyRulesProfile(
-            inline_rules=[rule.model_dump(mode="json") for rule in allow_rules(task.allowed_tools)]
-        )
+        environment.policy_rules = policy_rules(task.allowed_tools)
         if system.planner_kind is not None:
             environment.orchestration_profile = environment.orchestration_profile.model_copy(
                 update={"planner_kind": system.planner_kind}

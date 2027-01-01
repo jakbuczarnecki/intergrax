@@ -15,13 +15,14 @@ from typing import Annotated, Literal
 from benchmarks.intelligence_x.harness.contract import AGENT_ID, CAPABILITY, build_agent_contract
 from benchmarks.intelligence_x.harness.probe import MODEL_FAULT, Probe
 from benchmarks.intelligence_x.harness.profile import RunProfile
-from benchmarks.intelligence_x.harness.tools import INPUT_MODELS, tool_id
+from benchmarks.intelligence_x.harness.tools import INPUT_MODELS, policy_rules, tool_id
 from benchmarks.intelligence_x.sandbox import Sandbox, ToolFailure
 from benchmarks.intelligence_x.schema import StrictModel, Submission, TaskBrief
 from benchmarks.intelligence_x.vocabulary import ClaimedStatus, FaultMode, ToolName
 from intergrax.agents.authoring.runtime_tool_helpers import invoke_catalog_tool
 from intergrax.agents.harness_reference_agent import HarnessReferenceAgent
-from intergrax.agents.reference_harness import default_reference_harness
+from intergrax.agents.reference_harness import LabHarnessContext
+from intergrax.applications._shared.policy_wiring import build_runtime_policy_bundle
 from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_step import AgentStep, StepOutput
 from intergrax.contracts.capability import CapabilityMatchResult
@@ -121,8 +122,10 @@ class BaselineAgent(HarnessReferenceAgent):
         )
 
     def build_context(self, request: RuntimeRequest) -> RuntimeContext:
+        # The reference default carries no rules, so every side effect would be refused.
+        bundle = build_runtime_policy_bundle(policy_rules=policy_rules(self._brief.allowed_tools))
         return build_lab_agent_runtime_context(
-            request=request, llm_adapter=self._adapter, harness=default_reference_harness()
+            request=request, llm_adapter=self._adapter, harness=LabHarnessContext(policy_bundle=bundle)
         )
 
     def get_steps(self, context: RuntimeExecutionContext) -> list[AgentStep]:

@@ -9,7 +9,9 @@ from typing import cast
 
 from benchmarks.intelligence_x.sandbox import Sandbox
 from benchmarks.intelligence_x.vocabulary import ToolName
+from intergrax.applications.contracts.environment_profile.sub_profiles import PolicyRulesProfile
 from intergrax.contracts.declarative_policy_rule_action import PolicyRuleAction
+from intergrax.contracts.policy_enforcement_mode import PolicyEnforcementMode
 from intergrax.contracts.tool_invocation_control_policy import ToolInvocationControlConfig
 from intergrax.runtime.policy.builtin_catalog import built_in_policy_definitions, compose_tool_invocation_control_rule
 from intergrax.runtime.policy.rules.schema import DeclarativePolicyRule
@@ -114,6 +116,14 @@ def build_registry(sandbox: Sandbox, tools: Sequence[ToolName]) -> ToolRegistry:
         )
         registry.register(contract, SandboxToolHandler(sandbox, tool))
     return registry
+
+
+def policy_rules(tools: Sequence[ToolName]) -> PolicyRulesProfile:
+    # A side effect is authorized only by an enforcing rule; the profile's default only audits.
+    return PolicyRulesProfile(
+        inline_rules=[rule.model_dump(mode="json") for rule in allow_rules(tools)],
+        policy_enforcement_mode=PolicyEnforcementMode.ENFORCE,
+    )
 
 
 def allow_rules(tools: Sequence[ToolName]) -> list[DeclarativePolicyRule]:
