@@ -227,8 +227,8 @@ def run_load(
 ) -> LoadOutcome:
     """Offer goals for the scaled duration, then drain what was admitted.
 
-    One warm-up goal runs alone first and is not counted: the product's first catalog
-    registration is not thread-safe, and a cold start is not load.
+    One warm-up goal runs alone first and is not counted: a cold start, with the product's
+    first catalog registration and imports, is not load.
     """
     if not tasks:
         raise ValueError("a load run needs at least one task")

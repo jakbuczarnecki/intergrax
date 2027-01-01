@@ -19,7 +19,7 @@ adapter ran (`tests/unit/benchmarks/intelligence_x/test_target_runner.py`).
 The goal is the brief's objective as one mandatory criterion. The worker receives the step message the
 product built for its node, followed by the brief. A claim counts only when the product ends the task
 `completed` with a verified goal; the suite oracle still grades it. The planner's model requests pass
-the same model faults and token accounting as the worker's. With several plan nodes, the last
+the same model faults (the same typed provider error) and token accounting as the worker's. With several plan nodes, the last
 submission is the claim.
 
 ## 3. Refusals
