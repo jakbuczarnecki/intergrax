@@ -1,3 +1,5 @@
+> Superseded (2026-12-31): regenerated at M3 in [`w7_records/AFS_W7_22_RM499_ENTRY_MAP_M3.md`](w7_records/AFS_W7_22_RM499_ENTRY_MAP_M3.md). Kept as history.
+
 # RM@499 ENTRY MAP — mechanical entry conditions of the roadmap ARCH-FREEZE row
 
 **Node:** T-AF2-RM499-ENTRY (ticket `T-IGX-050-F`), wave W2. **Base:** `origin/development` `332c5217c390202a911ad5592e88a8f366845587`. **Roadmap:** `docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md`@332c5217c, ARCH-FREEZE row L499 and the Path B row L267.

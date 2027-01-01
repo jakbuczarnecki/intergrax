@@ -1,0 +1,155 @@
+== intergrax/applications/_shared/application_owned_tool_conformance.py
+  hunk @@ -5 +5 @@
+  hunk @@ -43,0 +44 @@ def merge_application_owned_tool_registry(
+  hunk @@ -63,0 +65 @@ def merge_application_owned_tool_registry(
+  import-time changed: def merge_application_owned_tool_registry
+== intergrax/applications/_shared/application_owned_tool_wiring.py
+  hunk @@ -34,0 +35 @@ def apply_application_owned_tool_registry(
+== intergrax/applications/_shared/harness_host_runtime.py
+  hunk @@ -250,0 +251 @@ from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
+  hunk @@ -325,0 +327,2 @@ def build_harness_host_runtime(
+  hunk @@ -626,0 +630,5 @@ def build_harness_host_runtime(
+  hunk @@ -848,0 +857,5 @@ def build_harness_host_runtime(
+  import-time changed: def build_harness_host_runtime
+  import-time added: stmt from intergrax.runtime.task.host_tenant_gate import TenantBoundHostTaskExecution
+== intergrax/runtime/nexus/tools/invoker.py
+  hunk @@ -158,0 +159 @@ from intergrax.tools.invocation_wiring_adapter import (
+  hunk @@ -673,0 +675,43 @@ class RuntimeToolInvoker:
+  hunk @@ -682,0 +727,2 @@ class RuntimeToolInvoker:
+  hunk @@ -2207,0 +2254,2 @@ class RuntimeToolInvoker:
+  import-time added: RuntimeToolInvoker.def _require_run_tenant_matches_wiring
+  import-time added: stmt from intergrax.tools.invocation_wiring_adapter import effective_wiring_for_request, merge_invocation_into_handler_context, registration_wiring_for_handler, registration_wiring_view_for_handler
+  import-time removed: stmt from intergrax.tools.invocation_wiring_adapter import merge_invocation_into_handler_context, registration_wiring_for_handler, registration_wiring_view_for_handler
+== intergrax/runtime/task/host_tenant_gate.py  (new file at M3)
+  hunk @@ -0,0 +1,99 @@
+  import-time added: TenantBoundHostTaskExecution.def bind
+  import-time added: TenantBoundHostTaskExecution.def execute
+  import-time added: TenantBoundHostTaskExecution.stmt _host_tenant_id: str = ''
+  import-time added: class HostTenantRefused
+  import-time added: class TenantBoundHostTaskExecution
+  import-time added: def refuse_foreign_host_tenant
+  import-time added: stmt HOST_TENANT_MISMATCH = 'host_tenant_mismatch'
+  import-time added: stmt _LOGGER = logging.getLogger(__name__)
+  import-time added: stmt from __future__ import annotations
+  import-time added: stmt from dataclasses import dataclass
+  import-time added: stmt from intergrax.contracts.execution_identity import AttemptId, ExecutionId, RunId
+  import-time added: stmt from intergrax.runtime.execution.host_task import HostTaskExecution
+  import-time added: stmt from intergrax.runtime.long_running.models import TaskCheckpoint
+  import-time added: stmt from intergrax.runtime.task.task import Task, TaskResult
+  import-time added: stmt import logging
+== intergrax/tools/core/run_tenant_handler.py
+  hunk @@ -8,0 +9 @@ from dataclasses import replace
+  hunk @@ -14,0 +16,18 @@ from intergrax.tools.tool_executor import InModelT, OutModelT
+  hunk @@ -25,0 +45,25 @@ class RunTenantScopedToolHandler(ServiceToolHandler[InModelT, OutModelT]):
+  import-time added: RunTenantBoundToolHandler.def execute
+  import-time added: RunTenantBoundToolHandler.stmt _mismatch_reason: ClassVar[str] = RUN_TENANT_MISMATCH
+  import-time added: RunTenantBoundToolHandler.stmt _missing_reason: ClassVar[str] = RUN_TENANT_MISSING
+  import-time added: RunTenantBoundToolHandler.stmt _refusal: ClassVar[type[RunTenantRefusedError]] = RunTenantRefusedError
+  import-time added: RunTenantRefusedError.def __init__
+  import-time added: class RunTenantBoundToolHandler
+  import-time added: class RunTenantRefusedError
+  import-time added: def _asserted_tenants
+  import-time added: stmt RUN_TENANT_MISMATCH = 'run_tenant_mismatch'
+  import-time added: stmt RUN_TENANT_MISSING = 'run_tenant_missing'
+  import-time added: stmt from typing import Any, ClassVar
+== intergrax/tools/providers/codecraft/service.py
+  hunk @@ -23 +23 @@ from intergrax.runtime.codecraft.sandbox_resolver import resolve_craft_sandbox_w
+  hunk @@ -155,6 +155,2 @@ def codecraft_list_ephemeral_tools(
+  hunk @@ -161,0 +158,2 @@ def codecraft_list_ephemeral_tools(
+  import-time removed: stmt from intergrax.runtime.codecraft.session_manager import CodeCraftSessionManager
+  import-time added: stmt from intergrax.runtime.codecraft.session_manager import get_session_manager
+== intergrax/tools/providers/database/handlers.py
+  hunk @@ -5,0 +6 @@ from __future__ import annotations
+  hunk @@ -6,0 +8,3 @@ from intergrax.tools.core.handler import ServiceToolHandler
+  hunk @@ -15,0 +20 @@ from intergrax.tools.providers.database.service import database_describe_schema,
+  hunk @@ -16,0 +22 @@ from intergrax.tools.providers.database.service import database_describe_schema,
+  hunk @@ -18 +24,12 @@ from intergrax.tools.providers.database.service import database_describe_schema,
+  hunk @@ -22 +39 @@ class DatabaseQueryHandler(ServiceToolHandler[DatabaseQueryInput, DatabaseQueryO
+  import-time added: _InvocationBoundSqlHandler.def execute
+  import-time changed: class DatabaseExecuteHandler
+  import-time changed: class DatabaseQueryHandler
+  import-time added: class _InvocationBoundSqlHandler
+  import-time added: stmt DATABASE_PROFILE_STORE_NOT_TENANT_BOUND = 'database_profile_store_not_tenant_bound'
+  import-time added: stmt from intergrax.integrations.relational_store_execution_adapter import RelationalStoreExecutionAdapter
+  import-time added: stmt from intergrax.tools.core.run_tenant_handler import RunTenantRefusedError
+  import-time added: stmt from intergrax.tools.execution_models import ToolExecutionRequest
+  import-time added: stmt from intergrax.tools.invocation_wiring_adapter import effective_wiring_for_request
+  import-time added: stmt from intergrax.tools.tool_executor import InModelT, OutModelT
+== intergrax/tools/providers/eval/handlers.py
+  hunk @@ -6,0 +7 @@ from intergrax.tools.core.handler import ServiceToolHandler
+  hunk @@ -24 +24,0 @@ from intergrax.tools.providers.eval.judge import eval_judge
+  hunk @@ -31,0 +32 @@ from intergrax.tools.providers.eval.service import (
+  hunk @@ -50,3 +51 @@ class EvalCompareReleasesHandler(ServiceToolHandler[EvalCompareReleasesInput, Ev
+  hunk @@ -60 +59 @@ class EvalJudgeHandler(ServiceToolHandler[EvalJudgeInput, EvalJudgeOutput]):
+  import-time changed: class EvalTrajectoryHandler
+  import-time added: stmt from intergrax.tools.core.run_tenant_handler import RunTenantBoundToolHandler
+== intergrax/tools/providers/rag/ingest_job_service.py
+  hunk @@ -15,0 +16 @@ from intergrax.tools.providers.rag.ingest_contracts import (
+  hunk @@ -91 +92 @@ def perform_rag_schedule_ingest_job(
+  import-time added: stmt from intergrax.tools.providers.rag.run_tenant import bind_idempotency_key_to_tenant
+== intergrax/tools/providers/rag/ingest_service.py
+  hunk @@ -7 +7 @@ from pathlib import Path
+  hunk @@ -12,4 +11,0 @@ from intergrax.tools.providers.rag.ingest_contracts import RagIngestInput, RagIn
+  hunk @@ -17 +12,0 @@ from intergrax.tools.providers.rag.scope import (
+  hunk @@ -19,0 +15,5 @@ from intergrax.tools.providers.rag.scope import (
+  hunk @@ -37,0 +38,3 @@ def perform_rag_ingest(ctx: ToolWiringContext, params: RagIngestInput) -> RagIng
+  hunk @@ -80 +83 @@ def perform_rag_ingest(ctx: ToolWiringContext, params: RagIngestInput) -> RagIng
+  import-time removed: stmt from intergrax.tools.providers.rag.scope import TENANT_ID_METADATA_CONFLICT, authoritative_tenant_id, resolve_tenant_scoped_vectorstore
+  import-time added: stmt from intergrax.tools.providers.rag.scope import authoritative_tenant_id, resolve_tenant_scoped_vectorstore, vectorstore_tenant_id
+  import-time added: stmt from typing import Any
+  import-time removed: stmt from typing import Any, Optional
+== intergrax/tools/providers/rag/run_tenant.py  (new file at M3)
+  hunk @@ -0,0 +1,71 @@
+  import-time added: RagRunTenantToolHandler.stmt _mismatch_reason = RAG_RUN_TENANT_MISMATCH
+  import-time added: RagRunTenantToolHandler.stmt _missing_reason = RAG_RUN_TENANT_MISSING
+  import-time added: RagRunTenantToolHandler.stmt _refusal = RagRunTenantRefusedError
+  import-time added: RagWiredStoreToolHandler.def execute
+  import-time added: RagWiredStoreToolHandler.stmt _requires_wired_store = False
+  import-time added: class RagRunTenantRefusedError
+  import-time added: class RagRunTenantToolHandler
+  import-time added: class RagWiredStoreToolHandler
+  import-time added: def _required_run_tenant
+  import-time added: def bind_idempotency_key_to_tenant
+  import-time added: stmt RAG_RUN_TENANT_MISMATCH = 'rag_run_tenant_mismatch'
+  import-time added: stmt RAG_RUN_TENANT_MISSING = 'rag_run_tenant_missing'
+  import-time added: stmt RAG_STORE_TENANT_UNBOUND = 'rag_store_tenant_unbound'
+  import-time added: stmt from __future__ import annotations
+  import-time added: stmt from intergrax.tools.core.handler import ServiceToolHandler
+  import-time added: stmt from intergrax.tools.core.run_tenant_handler import RunTenantBoundToolHandler, RunTenantRefusedError
+  import-time added: stmt from intergrax.tools.execution_models import ToolExecutionRequest
+  import-time added: stmt from intergrax.tools.invocation_wiring_adapter import effective_wiring_for_request
+  import-time added: stmt from intergrax.tools.providers.rag.scope import vectorstore_tenant_id
+  import-time added: stmt from intergrax.tools.tool_executor import InModelT, OutModelT
+== intergrax/tools/providers/records/handlers.py
+  hunk @@ -4 +4,3 @@
+  hunk @@ -6,0 +9,3 @@ from intergrax.tools.core.handler import ServiceToolHandler
+  hunk @@ -28,0 +34,13 @@ from intergrax.tools.providers.records.service import (
+  hunk @@ -31 +49 @@ from intergrax.tools.providers.records.service import (
+  hunk @@ -35 +53 @@ class RecordsGetHandler(ServiceToolHandler[RecordsGetInput, RecordsGetOutput]):
+  hunk @@ -39 +57 @@ class RecordsPutHandler(ServiceToolHandler[RecordsPutInput, RecordsPutOutput]):
+  hunk @@ -43 +61 @@ class RecordsDeleteHandler(ServiceToolHandler[RecordsDeleteInput, RecordsDeleteO
+  hunk @@ -48 +66 @@ class RecordsDescribeCollectionHandler(
+  hunk @@ -53 +71 @@ class RecordsDescribeCollectionHandler(
+  import-time added: _RunTenantPartitionHandler.def execute
+  import-time changed: class RecordsCountHandler
+  import-time changed: class RecordsDeleteHandler
+  import-time changed: class RecordsDescribeCollectionHandler
+  import-time changed: class RecordsGetHandler
+  import-time changed: class RecordsPutHandler
+  import-time changed: class RecordsQueryHandler
+  import-time added: class _RunTenantPartitionHandler
+  import-time added: stmt from dataclasses import replace
+  import-time added: stmt from intergrax.tools.core.run_tenant_handler import RUN_TENANT_MISSING, RunTenantRefusedError
+  import-time added: stmt from intergrax.tools.execution_models import ToolExecutionRequest
+  import-time added: stmt from intergrax.tools.invocation_wiring_adapter import effective_wiring_for_request
+  import-time added: stmt from intergrax.tools.tool_executor import InModelT, OutModelT
+== intergrax/tools/registry/runtime.py
+  hunk @@ -8 +8 @@ from dataclasses import dataclass
+  hunk @@ -25,0 +26,2 @@ class RegisteredTool:
+  hunk @@ -38 +40 @@ class ToolRegistry:
+  hunk @@ -45,0 +48 @@ class ToolRegistry:
+  hunk @@ -52,0 +56 @@ class ToolRegistry:
+  hunk @@ -70 +74 @@ class ToolRegistry:
+  hunk @@ -73 +77 @@ class ToolRegistry:
+  import-time added: RegisteredTool.stmt wiring_tenant_id: str | None = None
+  import-time changed: ToolRegistry.def register

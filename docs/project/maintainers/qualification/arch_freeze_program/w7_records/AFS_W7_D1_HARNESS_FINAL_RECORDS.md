@@ -497,3 +497,161 @@ Text supplied by the independent row auditor (AFS-W7-05-P327); appended unchange
 Row R, tool path: `rag.retrieve` takes the tenant from its tool argument and does not consult the run's tenant (`tools/providers/rag/service.py:66-80`); with `integration_profile` wired, a vector store manager is built for the requested tenant (`scope.py:65-97`). Confirmed by probe in `rows_m3_277d417a/WP_G_TRIAGE_T4_TEN_SANDBOX.md`, severity High; reachability on a shipped host is a static reading. The ENTERPRISE QUALIFIED classification in 7.1 is that of the certification and is not re-affirmed for the row R tool path or for row Z tenant isolation. The statement "IN-SCOPE BLOCKER 0" in certification section 16 does not hold at this SHA. FRZ-TEN-04 and FRZ-TEN-11 carry the defect.
 
 Row G: the same record confirms the sandbox fallback of 7.6 by reading (severity Low); it found no shipped path to it.
+
+## 8. A-Z scorecard at M3 af686cd4 (2026-12-30, append-only)
+
+**Prepared by the recorder (item AFS-W7-05-P437), awaiting independent confirmation.** It changes no status, verdict or
+requirement, edits no checklist cell and ratifies no pin. SHA: `af686cd497310f2133eae49caac86428a2a77546` (M3). Previous
+scorecard: section 7 at `277d417a70050850833c078bab1818be92d36145` (T4). No test was run for this section.
+
+### 8.1 Changed inputs since T4
+
+- `git diff --name-only 277d417a70 af686cd497 -- intergrax agents applications` lists 55 files: host factories and tenant
+  gates (`applications/*`, `intergrax/applications/_shared/`), the queue layer (`intergrax/queueing/task_index.py`, celery and
+  cloud queues), `intergrax/runtime/task/` (tenant gate, worker bootstrap, worker execution), `runtime/nexus/tools/invoker.py`,
+  `tools/registry/runtime.py`, `tools/core/run_tenant_handler.py` and the handlers of the tool providers, including 13 files
+  under `tools/providers/rag/`.
+- `git diff --name-only` over the paths each row cites (suites, test files and the code named in 7.1 and 7.6) is empty for rows
+  A, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, S, T, U, V, X and Y. Row W cites no path. It is **not** empty for B (three
+  test files under `tests/unit/tools/providers`), R and Z (the 13 `tools/providers/rag/` files).
+- An empty diff of cited paths does not show that the product code a test exercises is unchanged. By subject (the recorder's
+  reading, not a dependency analysis) the 55 files also touch B (invoker, registry runtime, handlers), H (queue and worker),
+  V (MCP server engine, host factories) and Z (tenant gates).
+- `HARNESS_FINAL_CURRENT_HEAD_CERTIFICATION.md` is unchanged since T4, so its classification column is carried as text: 24 rows
+  ENTERPRISE QUALIFIED; P and W "OUTSIDE FROZEN PLATFORM SCOPE - WITH EVIDENCE". The column is not re-affirmed here.
+
+### 8.2 Run sources at M3
+
+| Id | Source |
+|---|---|
+| F | final certification run 52758776104 at M3 ([results](AFS_W7_05_FINAL_CERT_RUN_RESULTS_M3.md), digest beside it) |
+| V03 | `ci pt_v03` 52268007694 at `6c0f71a001`; non-docs diff to M3 empty ([W7-04 record](AFS_W7_04_PT_VBN_M3_AF686CD4_EQUIVALENCE_RECORD.md)) |
+| CI | `ci full` 52233897973 at `924360fe61`; non-docs diff to M3 empty. No JUnit: a file counts only when it is `gate` marked, not `no_ci` and in a `tests/unit` shard; the figure is the job conclusion, not a node count |
+| Seg | [G9 suite runs](../w6_audits/AFS_W6_13_M3_SUITE_RUNS_G9.md), Seg B, D2, E, F, on trees with an empty non-docs diff to M3 |
+| T2 | `AFS_W7_05_SECOND_RULING_evidence/t2_state_x_r1r1.xml` |
+
+Runs recorded at `026479a835` (run index) and the T3 runs used in 7.2 are **not** carried here: the product tree differs.
+
+### 8.3 Rows
+
+"Shown" means the cited node or file has a passing result in a source of 8.2. It is not a row PASS; no row is marked PASS here.
+
+| Cap | Classification carried | Cited paths changed | Shown at M3 | Not established at M3 |
+|---|---|---|---|---|
+| A Canonical execution | ENTERPRISE QUALIFIED | no | `harness_01` 134 (V03) | - |
+| B ToolRuntime | ENTERPRISE QUALIFIED | yes (3 test files, and product) | `harness_01` invoker gates (V03); Seg B 958 passed, 5 skipped (`unit/runtime/tools`, `external_operations`, `nexus/tools`); `gate` files under `tests/unit/tools` (CI) | the whole-directory `toolprov` run and `websearch`; the 19 PostgreSQL nodes (as at T4) |
+| C Plugin runtime | ENTERPRISE QUALIFIED | no | `plug_03` 18, `plug_04` 4 (F); `harness_01` vendor import gates (V03) | - |
+| D Plugin trust | ENTERPRISE QUALIFIED | no | `pdc_x/d6/test_d6_plugin_provenance.py` (Seg F) | `test_rw_plg05_strict_composition_installed_digest.py` (no `gate` mark, not in F) |
+| E Session persistence | ENTERPRISE QUALIFIED | no | `session_01` 26 (F) | - |
+| F Context engineering | ENTERPRISE QUALIFIED | no | `ce_01` 20, `ce_02` 21 (F) | - |
+| G Sandbox | ENTERPRISE QUALIFIED | no | `test_sandbox_uaep.py` 2 (F); `test_uaep_executor_sandbox_manager_posture.py` (CI) | profile-by-profile isolation (7.1, 7.6 stand; files unchanged) |
+| H Background execution | ENTERPRISE QUALIFIED | no (queue and worker product changed) | `bg_01` 22 (F) | - |
+| I Scheduling | ENTERPRISE QUALIFIED | no | `sched_01` 2 (F, batch file) | the 20 nodes cited at T4 (`test_sched_01_gates.py` has no result of its own) |
+| J Observability | ENTERPRISE QUALIFIED | no | `pdc_x/xd/test_xd_11_observability.py` (Seg F) | a node for "does not mint execution truth" (as at T4) |
+| K Evidence | ENTERPRISE QUALIFIED | no | `test_background_causal_evidence_admission_paths.py` 11 (F) | - |
+| L Governance | ENTERPRISE QUALIFIED | no | `tests/qualification/governance` e2e, `gr11` and strategy files, 47 (F) | `governance/gr12`, the run cited at T4: no result found |
+| M Memory | ENTERPRISE QUALIFIED | no | `test_mem_final_audit_6_security_behavior.py` 5 (F) | - |
+| N Agent / multi-agent | ENTERPRISE QUALIFIED | no | the three `gr10_r9` MSE files (CI) | `governance/gr12`: no result found |
+| O HITL | ENTERPRISE QUALIFIED | no | `gate` INV-27 files under `tests/unit` (CI) | the probes 13 + 17 + 5 (last recorded runs are at T3 and `026479a835`); three INV-27 absence paths without a node (7.3, 7.4) |
+| P Artifacts | OUTSIDE FROZEN SCOPE | no | `state_x` 747 passed, 6 skipped (F); T2 39 passed, 0 skipped, including the q29 baseline node | the five Redis q25-q29 nodes (class ENV) |
+| Q Secrets | ENTERPRISE QUALIFIED | no | `pdc_x/d6/test_d6_secrets.py` (Seg F) | a node for "tenant refs" (as at T4) |
+| R RAG / search | ENTERPRISE QUALIFIED (restated in 8.4) | yes | see 8.4 | see 8.4 |
+| S Model runtime | ENTERPRISE QUALIFIED | no | `config_x` 181 (F) | T4 cited 199 nodes; the difference was not analysed |
+| T Runtime inspection | ENTERPRISE QUALIFIED | no | `inspect_01` 97 (F) | - |
+| U Runtime control | ENTERPRISE QUALIFIED | no | `control_planes` 79 (F); `test_runtime_control_cancel_transport_parity.py` (CI) | more than cancel parity (OD-AF-29 R21g) |
+| V Host/API/SDK/MCP | ENTERPRISE QUALIFIED | no (MCP engine and host factories changed) | `host_01` 20 (F); `mcp_server_x` 183 (Seg E) | - |
+| W Developer experience | OUTSIDE FROZEN SCOPE | cites nothing | none claimed | - |
+| X Capability catalog | ENTERPRISE QUALIFIED | no | `test_production_capability_discovery_composition.py` 14 (F) | `test_production_capability_discovery_architecture_gate.py` (no `gate` mark, not in F) |
+| Y Resilience | ENTERPRISE QUALIFIED | no | the three resilience files (CI; `llm_adapters` files are marked `gate` by their `conftest.py`) | - |
+| Z Enterprise security | ENTERPRISE QUALIFIED (restated in 8.4) | yes | `tests/unit/runtime/security` files listed by F; `gate` files there (CI) | `test_sec_ent.py` and the vector store cross-tenant file (both `no_ci`, not in F) |
+
+### 8.4 Rows R and Z re-read at M3 (section 7.7)
+
+Static reading of the M3 code; the T4 probe was **not** re-run.
+
+- 7.7 described `rag.retrieve` taking the tenant from its tool argument. At M3 `RagRetrieveHandler` and
+  `RagPreviewRetrievalHandler` are `RagRunTenantToolHandler` (`tools/providers/rag/handler.py:11`, `preview_handler.py:11`): a
+  call without a run tenant is refused, an argument, `metadata` or `filters` tenant that differs is refused, and the service
+  receives the run tenant (`tools/core/run_tenant_handler.py`, `RunTenantBoundToolHandler.execute`; refusal codes in
+  `tools/providers/rag/run_tenant.py:15-17`). Tools without a tenant argument require the wired store's tenant to be the run
+  tenant (`run_tenant.py:47-72`).
+- `perform_rag_retrieve` itself (`service.py:62`) still takes `params.tenant_id`; the binding is in the handler. A search of
+  product Python files found its callers in `handler.py` and `preview_service.py` only.
+- Negative tests `tests/unit/tools/providers/rag/test_rag_run_tenant_binding.py` are `gate` marked (CI; also recorded by the
+  [G9 row carry record](AFS_W7_05_M3_G9_ROW_CARRY_RECORD.md), which states the T4 cross-tenant read closed).
+- Vector store layer: `intergrax/rag` is unchanged since T4, so the 7.1 and 7.6 readings stand with their limits (adapters not
+  read remain not verified).
+- Row R: the tool path limit of 7.7 is, by this reading, no longer present at M3. The row's cited file
+  `test_vectorstore_cross_tenant_isolation.py` has **no** M3 result, so the row's run evidence is **not established**.
+- Row Z: the same reading applies to the RAG tenant binding. The statement of 7.7 about "IN-SCOPE BLOCKER 0" was not
+  re-measured at M3 beyond that defect. `test_sec_ent.py` and the cross-tenant file have no M3 result.
+- Row G: the sandbox fallback of 7.6 and 7.7 is in unchanged files.
+
+### 8.5 Limits
+
+7.4 (invariant limits) and 7.5 (PARTIAL, GAP and TARGET reading, composition entries) are not re-derived; they are text about
+T4. The files they cite in `intergrax/runtime/hooks` are unchanged since T4. CI-source results have no per-node evidence.
+
+### 8.6 Run evidence added (2026-12-30, item AFS-W7-05-P439)
+
+**Section 8 is still awaiting independent confirmation.** This subsection adds results; it replaces nothing above and changes no
+status, verdict or classification.
+
+Runs: Windows 11 local, tree `c9eeb21e3a` (non-docs tree equal to M3 `af686cd4`), `uv run --extra dev-ci --extra dev-unit-cert
+pytest -q -p no:randomly`, one area per call, no xdist. These are local results only. Targets are the ones of the T3 verdict
+file that T4 carries ([`rows_m3_ef79ae44/WP_E_ROW_VERDICTS.md`](rows_m3_ef79ae44/WP_E_ROW_VERDICTS.md), section 4 and note on
+`toolprov`, `websearch`). JUnit files: [`AFS_W7_05_HRN02_evidence/`](AFS_W7_05_HRN02_evidence/); sha256 is of the LF line ending
+form. Nothing was fixed or rerun.
+
+| Row | Target | Free RAM GB | Result (passed / failed / errors / skipped) | Time s | JUnit file and sha256 |
+|---|---|---|---|---|---|
+| B | `tests/unit/tools/providers` | 20.62 | 566 / 3 / 19 / 4 (exit 1) | 389.8 | `B_toolprov.xml` `7688993c78f1b1e44d51caabbe6c076bdb177b643089f952a3ce97fa56cd8ba1` |
+| B | `websearch/test_fetch_batch.py`, `test_read_url.py`, with `--extra parsing-web` | 17.6 | 2 / 0 / 0 / 0 | 9.4 | `B_websearch.xml` `9337cb7db43bedae2ce090c669888f6fadfff59663a74aa72fd23aecbd15fdce` |
+| D | `tests/unit/applications/test_rw_plg05_strict_composition_installed_digest.py` | 15.67 | 5 / 0 / 0 / 0 | 44.9 | `D.xml` `5873feb5478f02658266e4e8d7693edc82f4475c6e1726fad6c814a6a26f6688` |
+| I | `tests/qualification/sched_01/test_sched_01_gates.py` | 5.32 | 18 / 0 / 0 / 0 | 251.6 | `I.xml` `ef89b87b5f3f420c73d8e0b2de3a041ed53bdd8bed539c25436e235421843b13` |
+| L, N | `tests/qualification/governance/gr12` | 19.85 | 139 / 0 / 0 / 0 | 496.6 | `L_N.xml` `82a96baed11ba1df875a31ee676e13e0cc82d777d044fea9ce80812c6a4a914f` |
+| O | `probe_inv27_nexus_hitl.py` | 16.82 | 13 / 0 / 0 / 0 | 14.3 | `O_nexus_hitl.xml` `c82bd979eb8e3b5cae83c3bcab4a4bb418076b2f30ad029e3dbae6f21eb29b92` |
+| O | `probe_inv27_external_operation_gate.py` | 15.61 | 17 / 0 / 0 / 0 | 1.6 | `O_external_operation_gate.xml` `c28b8fb4f6fdd639d9367dd59ddafad34ae10262b0162b598ad92cadaa287fc0` |
+| O | `probe_inv27_recovery_human_decision.py` | 15.47 | 5 / 0 / 0 / 0 | 2.1 | `O_recovery_human_decision.xml` `b74e25f6a303c46641d82d4f62d13a811d6d0700ac4ce7ee80fad2d945ae82c7` |
+| R | `tests/unit/rag/vectorstore/test_vectorstore_cross_tenant_isolation.py` | 15.79 | 8 / 0 / 0 / 1 | 16.5 | `R.xml` `ebe6798afd4dd08ac45dd9ce6df0fc5a1217d73354da1f581e119715fd33aad5` |
+| X | `tests/unit/applications/test_production_capability_discovery_architecture_gate.py` | 19.09 | 3 / 0 / 0 / 0 | 0.9 | `X.xml` `2e9fd238747ee12bd05133eaf2cf0f6a1fdcfa91a7a29628f842a342313447ad` |
+| Z | `tests/unit/runtime/security/test_sec_ent.py` (the cross-tenant file is the R run) | 16.25 | 14 / 0 / 0 / 0 | 21.2 | `Z.xml` `c67e6c7da438d7704fd5d7f26bd8588e6eba020572678592fb2ae651212ef242` |
+
+Failures, errors and skips, as recorded:
+
+- B, 2 failures: `websearch/test_fetch_batch.py::test_websearch_fetch_batch_returns_multiple_pages` and
+  `test_read_url.py::test_websearch_read_url_extracts_text`, `ModuleNotFoundError: bs4` (run without `parsing-web`, as at T3);
+  both pass in the `B_websearch` run.
+- B, **1 failure not present in the T3 run**:
+  `test_tool_life_x_l3_r1_consolidated_qualification.py::test_l3_http_4xx_response_differs_from_lost_ack_uncertainty`, `:333`,
+  `result.success` false with error code `abandoned`. Cause not diagnosed; not rerun.
+- B, 19 errors: `test_tool_life_x_l3_physical_postgresql_qualification.py`, which needs a live PostgreSQL (the 19 nodes of 8.1).
+- B, 4 skips: three `opencv-python-headless runtime unavailable`, one Windows symlink privilege.
+- R, 1 skip: the PgVector case (`test_vectorstore_cross_tenant_isolation.py:311`, needs the Docker-backed runtime).
+
+Notes per row:
+
+- I: the 18 nodes here plus the 2 batch-file nodes of 8.1 are 20, the count T3 recorded for `sched_01`.
+- L, N: the T4 `governance` 141 was one call of `test_governance_e2e_pluginability.py` and `gr12`; the e2e file has its F result
+  (8.1), and `gr12` alone gives 139 here.
+- O: the probe scripts are the three of `AFS_W7_05_9D91C812_NONRUN_evidence/`, sha256 equal to the T3 published values
+  (`ea2664b3...`, `ccad7bda...`, `25cd2251...`). They are probes, not suite tests (OD-AF-47 ruling 7). The three INV-27 absence
+  paths without a node (7.3, 7.4) are unchanged by this run.
+- **S (no run; explanation from records and collection):** `pytest --collect-only -q tests/qualification/config_x` collects 199
+  nodes in 8 files, the T3 count. The final run's per-file digest
+  ([52758776104](AFS_W7_05_FINAL_CERT_RUN_52758776104_digest.json)) has 7 of them, 181 passed with the same per-file counts. The
+  missing file is `test_config_x_final_reconciliation_gates.py` (18 nodes): `tests/qualification/_lists/w7_final_m3_files.txt` at
+  the workflow ref `b0021e2d58` lists only the other seven (lines 40-46). 199 - 18 = 181. Why the list omits the file is **not
+  established**; these 18 nodes have no M3 result, and none was run here.
+
+Run conditions to know: other projects' pytest processes ran on the machine (7 to 10 processes at the measurements). The
+row S `--collect-only` call had no own RAM measurement and overlapped the last minute of the L, N run.
+
+**Correction to section 8.6, row B errors (2026-12-30, item AFS-W7-05-P443).** The entry above says the 19 errored nodes need a
+live PostgreSQL. The committed `AFS_W7_05_HRN02_evidence/B_toolprov.xml` records
+`IntegrationConfigurationError: PostgreSQL integration requires psycopg. Install with: uv sync --extra integrations-postgresql`:
+the client library was not installed in that environment. Whether a server was available was not reached. The intermittent 4xx
+node of the same list has a cause key at [DF-128](../ARCH_FREEZE_DEFERRED_FINDINGS.md); see the
+[fifth row rulings](AFS_W7_05_FIFTH_ROW_RULINGS_M3.md). No status changes.
+
+**Dated note to section 8.6, row S (2026-12-31, item AFS-W7-22-P459).** The statement above that the 18 nodes of `test_config_x_final_reconciliation_gates.py` have no M3 result is superseded by a later record: the [fifth row rulings](AFS_W7_05_FIFTH_ROW_RULINGS_M3.md) record 18 passed, 0 failed, 0 errors, 0 skipped on a tree whose non-documentation content equals M3. The text above is kept. The statements that section 8 awaits independent confirmation are unchanged: no record confirming section 8 was found.

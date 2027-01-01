@@ -9,7 +9,7 @@ Use, modification, or distribution without written permission is prohibited.
 **Ticket:** [`T-IGX-037-D`](../../../../../governance/tickets/T-IGX-037-D.md) (WBS unit SFX-P3-01, wave W2, docs only)  
 **Companion:** [`SFX_USABILITY_PROTOCOL.md`](SFX_USABILITY_PROTOCOL.md)  
 **Sources:** SFX master plan R1 §7.4 (SFX-CON-01..17), §7.7 (PC-1..6), §7.8 (stack), §7.9 (FSM), §7.10 (authority levels), §8 (UX and generalization test), §13 (security qualification); R0 §8 (full UX) and §12 (REF-1..3).  
-**Status:** PROPOSED design. No Studio code exists, and no usability round has been run. All contract names are PROPOSED (`sfx.<name>.v1`) until the P2-02 schemas and ADR-SFX-001..006 are Accepted (OD-SFX-06).
+**Status:** PROPOSED design. No Studio code is published on `development`. Usability round 0 was run on a prototype as `SIMULATED` ([report](SFX_USABILITY_ROUND_0_REPORT.md)); no round has been run on the product. All contract names are PROPOSED (`sfx.<name>.v1`) until the P2-02 schemas and ADR-SFX-001..006 are Accepted (OD-SFX-06).
 
 ---
 

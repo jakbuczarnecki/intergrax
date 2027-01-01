@@ -277,6 +277,68 @@
       ],
       "removed": [],
       "cause": "New media download and transcription contracts; the method name translate_audio fires the heuristic. Heuristic hit, class TRANSLATION_ONLY, not a compatibility shim."
+    },
+    {
+      "repin": "AFS-W7-05-P353",
+      "repin_commit": "f1edf964b",
+      "decision": "ACCEPTED by the Operator on 2026-12-27 (OD-AF-90): exactly these five paths, as heuristic false hits",
+      "measured_at_sha": "d1c64c4336cc035f5193c8b6c36db10a666c64f7",
+      "added": [
+        {
+          "path": "intergrax/tools/providers/database/handlers.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "b3eacb8fc"
+        },
+        {
+          "path": "intergrax/tools/providers/document/handlers.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "b3eacb8fc"
+        },
+        {
+          "path": "intergrax/tools/providers/graph/handlers.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "b3eacb8fc"
+        },
+        {
+          "path": "intergrax/tools/providers/rag/run_tenant.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "120b41a11"
+        },
+        {
+          "path": "intergrax/tools/providers/records/handlers.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "b3eacb8fc"
+        }
+      ],
+      "removed": [],
+      "cause": "Tool handler modules that gained a run-tenant binding and import the wiring or execution adapter. Heuristic hits, class TRANSLATION_ONLY, not compatibility shims."
+    },
+    {
+      "repin": "AFS-W7-05-P359",
+      "repin_commit": "c43533d19",
+      "decision": "ACCEPTED by the Operator by name on 2026-12-27 (OD-AF-93): exactly this one path, as a heuristic false hit",
+      "measured_at_sha": "2ff335eab4734237d8bc883d5701109ea9330e99",
+      "added": [
+        {
+          "path": "intergrax/applications/_shared/host_tenant_refusal.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "2ff335eab"
+        }
+      ],
+      "removed": [],
+      "cause": "Tenant refusal at run admission and its HTTP 403 mapping; imports ExecutionAdapter. Heuristic hit, class TRANSLATION_ONLY, not a compatibility shim."
     }
   ],
   "classifier_source": {

@@ -93,7 +93,7 @@ uv run python scripts/enterprise_audit/mechanical_readiness_check.py
 
 `b5c2481d79f955fa5f483a9288aee8de4581f953` · `63ff80819da5a7324257ea598e342810c1838199` · `add6a6ce2015ebaa4bc38b7fadf3936f100a1522`
 
-## AFS-W5-11 pre-freeze cycle promotion pins (current)
+## AFS-W5-11 pre-freeze cycle promotion pins (historical)
 
 | Pin | SHA |
 | --- | --- |
@@ -102,6 +102,16 @@ uv run python scripts/enterprise_audit/mechanical_readiness_check.py
 | B6_ACCEPTANCE_PUBLICATION_SHA | `79a157bd00b5ea55fa9da06b5a48dde49145d771` |
 
 Audit: `iiac_evidence/ENT-AUDIT-X/audit/w5_11_38db015/` (PR #2148, PASS_SCOPED). Certification: `iiac_evidence/ENT-AUDIT-X/certification/w5_11_38db015/` (PR #2149, PASS_SCOPED). The R-FRESH pins above are historical for this cycle. ACCEPTED_BASELINE_SHA stays unset until the signed delegated OD-ENT-01 record `iiac_evidence/ENT-AUDIT-X/operator_decisions/OD_ENT_01_AFS_W5_11.json` is promoted.
+
+## AFS-W8-02 post-freeze cycle promotion pins (current)
+
+| Pin | SHA |
+| --- | --- |
+| TEST_EXECUTION_SHA | `af686cd497310f2133eae49caac86428a2a77546` |
+| EVIDENCE_PUBLICATION_SHA | `01b6ee2afcd041b950943c9cfc015b82d72c1028` |
+| B6_ACCEPTANCE_PUBLICATION_SHA | `bde58ff2b6fc46582bf96fd63115ca1d975a5c36` |
+
+Audit: `iiac_evidence/ENT-AUDIT-X/audit/w8_02_af686cd/` (PR #2441, PASS_SCOPED). Certification: `iiac_evidence/ENT-AUDIT-X/certification/w8_02_af686cd/` (PR #2442, PASS_SCOPED). The AFS-W5-11 pins above are historical for this cycle. The promotion commit added the four SHA ladder rows, the signed delegated OD-ENT-01 record `iiac_evidence/ENT-AUDIT-X/operator_decisions/OD_ENT_01_AFS_W8_02.json` (delegation `DELEGATION_ENT_OD_ENT_01_AFS_W8_02.md`, Operator decision OD-AF-121) and the promoted baseline.
 
 ## Operator boundaries (F-07)
 

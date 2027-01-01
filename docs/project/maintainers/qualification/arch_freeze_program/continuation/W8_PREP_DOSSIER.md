@@ -1,5 +1,7 @@
 # W8 admission and closure preparation dossier
 
+> **SUPERSEDED** (predates M3 `af686cd4`): use [`w8/W8_FRZ_FRZ_PREP.md`](w8/W8_FRZ_FRZ_PREP.md) (dossier) and [`w8/W8_DS_ADM_PREP.md`](w8/W8_DS_ADM_PREP.md) (Operator acts); the other `w8/` files cover their tasks. Text below is history.
+
 **DRAFT — no outcome claimed.** Refreshed and prepared before the final pin; claims no outcome. SHAs, run ids, verdicts and decisions are open. Nothing here is an Operator decision or signature.
 
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md`, stage W8, section 1.8b phase D, Part IV. Replaces the earlier MEP node checklist (pin `d043a21c6`), which remains in git history.

@@ -1,0 +1,1996 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="19" failures="0" skipped="0" tests="19" time="124.669" timestamp="2026-12-30T22:12:36.280678+01:00" hostname="REDACTED"><testcase classname="tests.unit.tools.providers.test_tool_life_x_l3_physical_postgresql_qualification" name="test_pg_fast_query_via_canonical_database_tool" time="7.887"><error message="failed on setup with &quot;Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout&quot;">def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+&gt;           with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+cls = &lt;class 'psycopg.Connection'&gt;
+conninfo = 'user=intergrax password=REDACTED dbname=intergrax host=localhost port=5434 sslmode=prefer connect_timeout=3 hostaddr=127.0.0.1'
+autocommit = False, prepare_threshold = 5, context = None, row_factory = None
+cursor_factory = None, kwargs = {'connect_timeout': 3}
+params = {'connect_timeout': 3, 'dbname': 'intergrax', 'host': 'localhost', 'password': 'REDACTED', ...}
+timeout = 3
+
+    @classmethod
+    def connect(
+        cls,
+        conninfo: str = "",
+        *,
+        autocommit: bool = False,
+        prepare_threshold: int | None = 5,
+        context: AdaptContext | None = None,
+        row_factory: RowFactory[Row] | None = None,
+        cursor_factory: type[Cursor[Row]] | None = None,
+        **kwargs: ConnParam,
+    ) -&gt; Self:
+        """
+        Connect to a database server and return a new `Connection` instance.
+        """
+    
+        params = cls._get_connection_params(conninfo, **kwargs)
+        timeout = timeout_from_conninfo(params)
+        rv = None
+        attempts = conninfo_attempts(params)
+        conn_errors: list[tuple[e.Error, str]] = []
+        for attempt in attempts:
+            tdescr = (attempt.get("host"), attempt.get("port"), attempt.get("hostaddr"))
+            descr = "host: %r, port: %r, hostaddr: %r" % tdescr
+            logger.debug("connection attempt: %s", descr)
+            try:
+                conninfo = make_conninfo("", **attempt)
+                gen = cls._connect_gen(conninfo, timeout=timeout)
+                rv = waiting.wait_conn(gen, interval=_WAIT_INTERVAL)
+            except e.Error as ex:
+                logger.debug("connection failed: %s: %s", descr, str(ex))
+                conn_errors.append((ex, descr))
+            except e._NO_TRACEBACK as ex:
+                raise ex.with_traceback(None)
+            else:
+                logger.debug("connection succeeded: %s", descr)
+                break
+    
+        if not rv:
+            last_ex = conn_errors[-1][0]
+            if len(conn_errors) == 1:
+                raise last_ex.with_traceback(None)
+    
+            # Create a new exception with the same type as the last one, containing
+            # all attempt errors while preserving backward compatibility.
+            lines = [str(last_ex)]
+            lines.append("Multiple connection attempts failed. All failures were:")
+            lines.extend((f"- {descr}: {error}" for error, descr in conn_errors))
+            new_ex = type(last_ex)("\n".join(lines), pgconn=last_ex.pgconn)
+&gt;           raise new_ex.with_traceback(None)
+E           psycopg.errors.ConnectionTimeout: connection timeout expired
+E           Multiple connection attempts failed. All failures were:
+E           - host: 'localhost', port: '5434', hostaddr: '::1': connection timeout expired
+E           - host: 'localhost', port: '5434', hostaddr: '127.0.0.1': connection timeout expired
+
+.venv\Lib\site-packages\psycopg\connection.py:130: ConnectionTimeout
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture(autouse=True)
+    def _require_postgresql() -&gt; None:
+&gt;       require_tool_life_postgresql()
+
+tests\unit\tools\providers\test_tool_life_x_l3_physical_postgresql_qualification.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+            with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+                conn.execute("SELECT 1")
+        except Exception as exc:
+&gt;           pytest.fail(
+                "TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable "
+                f"at {target}: {type(exc).__name__}"
+            )
+E           Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:62: Failed</error></testcase><testcase classname="tests.unit.tools.providers.test_tool_life_x_l3_physical_postgresql_qualification" name="test_pg_statement_timeout_on_slow_query" time="6.051"><error message="failed on setup with &quot;Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout&quot;">def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+&gt;           with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+cls = &lt;class 'psycopg.Connection'&gt;
+conninfo = 'user=intergrax password=REDACTED dbname=intergrax host=localhost port=5434 sslmode=prefer connect_timeout=3 hostaddr=127.0.0.1'
+autocommit = False, prepare_threshold = 5, context = None, row_factory = None
+cursor_factory = None, kwargs = {'connect_timeout': 3}
+params = {'connect_timeout': 3, 'dbname': 'intergrax', 'host': 'localhost', 'password': 'REDACTED', ...}
+timeout = 3
+
+    @classmethod
+    def connect(
+        cls,
+        conninfo: str = "",
+        *,
+        autocommit: bool = False,
+        prepare_threshold: int | None = 5,
+        context: AdaptContext | None = None,
+        row_factory: RowFactory[Row] | None = None,
+        cursor_factory: type[Cursor[Row]] | None = None,
+        **kwargs: ConnParam,
+    ) -&gt; Self:
+        """
+        Connect to a database server and return a new `Connection` instance.
+        """
+    
+        params = cls._get_connection_params(conninfo, **kwargs)
+        timeout = timeout_from_conninfo(params)
+        rv = None
+        attempts = conninfo_attempts(params)
+        conn_errors: list[tuple[e.Error, str]] = []
+        for attempt in attempts:
+            tdescr = (attempt.get("host"), attempt.get("port"), attempt.get("hostaddr"))
+            descr = "host: %r, port: %r, hostaddr: %r" % tdescr
+            logger.debug("connection attempt: %s", descr)
+            try:
+                conninfo = make_conninfo("", **attempt)
+                gen = cls._connect_gen(conninfo, timeout=timeout)
+                rv = waiting.wait_conn(gen, interval=_WAIT_INTERVAL)
+            except e.Error as ex:
+                logger.debug("connection failed: %s: %s", descr, str(ex))
+                conn_errors.append((ex, descr))
+            except e._NO_TRACEBACK as ex:
+                raise ex.with_traceback(None)
+            else:
+                logger.debug("connection succeeded: %s", descr)
+                break
+    
+        if not rv:
+            last_ex = conn_errors[-1][0]
+            if len(conn_errors) == 1:
+                raise last_ex.with_traceback(None)
+    
+            # Create a new exception with the same type as the last one, containing
+            # all attempt errors while preserving backward compatibility.
+            lines = [str(last_ex)]
+            lines.append("Multiple connection attempts failed. All failures were:")
+            lines.extend((f"- {descr}: {error}" for error, descr in conn_errors))
+            new_ex = type(last_ex)("\n".join(lines), pgconn=last_ex.pgconn)
+&gt;           raise new_ex.with_traceback(None)
+E           psycopg.errors.ConnectionTimeout: connection timeout expired
+E           Multiple connection attempts failed. All failures were:
+E           - host: 'localhost', port: '5434', hostaddr: '::1': connection timeout expired
+E           - host: 'localhost', port: '5434', hostaddr: '127.0.0.1': connection timeout expired
+
+.venv\Lib\site-packages\psycopg\connection.py:130: ConnectionTimeout
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture(autouse=True)
+    def _require_postgresql() -&gt; None:
+&gt;       require_tool_life_postgresql()
+
+tests\unit\tools\providers\test_tool_life_x_l3_physical_postgresql_qualification.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+            with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+                conn.execute("SELECT 1")
+        except Exception as exc:
+&gt;           pytest.fail(
+                "TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable "
+                f"at {target}: {type(exc).__name__}"
+            )
+E           Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:62: Failed</error></testcase><testcase classname="tests.unit.tools.providers.test_tool_life_x_l3_physical_postgresql_qualification" name="test_pg_physical_backend_cancel_during_pg_sleep" time="6.033"><error message="failed on setup with &quot;Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout&quot;">def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+&gt;           with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+cls = &lt;class 'psycopg.Connection'&gt;
+conninfo = 'user=intergrax password=REDACTED dbname=intergrax host=localhost port=5434 sslmode=prefer connect_timeout=3 hostaddr=127.0.0.1'
+autocommit = False, prepare_threshold = 5, context = None, row_factory = None
+cursor_factory = None, kwargs = {'connect_timeout': 3}
+params = {'connect_timeout': 3, 'dbname': 'intergrax', 'host': 'localhost', 'password': 'REDACTED', ...}
+timeout = 3
+
+    @classmethod
+    def connect(
+        cls,
+        conninfo: str = "",
+        *,
+        autocommit: bool = False,
+        prepare_threshold: int | None = 5,
+        context: AdaptContext | None = None,
+        row_factory: RowFactory[Row] | None = None,
+        cursor_factory: type[Cursor[Row]] | None = None,
+        **kwargs: ConnParam,
+    ) -&gt; Self:
+        """
+        Connect to a database server and return a new `Connection` instance.
+        """
+    
+        params = cls._get_connection_params(conninfo, **kwargs)
+        timeout = timeout_from_conninfo(params)
+        rv = None
+        attempts = conninfo_attempts(params)
+        conn_errors: list[tuple[e.Error, str]] = []
+        for attempt in attempts:
+            tdescr = (attempt.get("host"), attempt.get("port"), attempt.get("hostaddr"))
+            descr = "host: %r, port: %r, hostaddr: %r" % tdescr
+            logger.debug("connection attempt: %s", descr)
+            try:
+                conninfo = make_conninfo("", **attempt)
+                gen = cls._connect_gen(conninfo, timeout=timeout)
+                rv = waiting.wait_conn(gen, interval=_WAIT_INTERVAL)
+            except e.Error as ex:
+                logger.debug("connection failed: %s: %s", descr, str(ex))
+                conn_errors.append((ex, descr))
+            except e._NO_TRACEBACK as ex:
+                raise ex.with_traceback(None)
+            else:
+                logger.debug("connection succeeded: %s", descr)
+                break
+    
+        if not rv:
+            last_ex = conn_errors[-1][0]
+            if len(conn_errors) == 1:
+                raise last_ex.with_traceback(None)
+    
+            # Create a new exception with the same type as the last one, containing
+            # all attempt errors while preserving backward compatibility.
+            lines = [str(last_ex)]
+            lines.append("Multiple connection attempts failed. All failures were:")
+            lines.extend((f"- {descr}: {error}" for error, descr in conn_errors))
+            new_ex = type(last_ex)("\n".join(lines), pgconn=last_ex.pgconn)
+&gt;           raise new_ex.with_traceback(None)
+E           psycopg.errors.ConnectionTimeout: connection timeout expired
+E           Multiple connection attempts failed. All failures were:
+E           - host: 'localhost', port: '5434', hostaddr: '::1': connection timeout expired
+E           - host: 'localhost', port: '5434', hostaddr: '127.0.0.1': connection timeout expired
+
+.venv\Lib\site-packages\psycopg\connection.py:130: ConnectionTimeout
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture(autouse=True)
+    def _require_postgresql() -&gt; None:
+&gt;       require_tool_life_postgresql()
+
+tests\unit\tools\providers\test_tool_life_x_l3_physical_postgresql_qualification.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+            with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+                conn.execute("SELECT 1")
+        except Exception as exc:
+&gt;           pytest.fail(
+                "TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable "
+                f"at {target}: {type(exc).__name__}"
+            )
+E           Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:62: Failed</error></testcase><testcase classname="tests.unit.tools.providers.test_tool_life_x_l3_physical_postgresql_qualification" name="test_pg_lock_wait_timeout_and_rollback_no_side_effect" time="6.049"><error message="failed on setup with &quot;Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout&quot;">def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+&gt;           with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+cls = &lt;class 'psycopg.Connection'&gt;
+conninfo = 'user=intergrax password=REDACTED dbname=intergrax host=localhost port=5434 sslmode=prefer connect_timeout=3 hostaddr=127.0.0.1'
+autocommit = False, prepare_threshold = 5, context = None, row_factory = None
+cursor_factory = None, kwargs = {'connect_timeout': 3}
+params = {'connect_timeout': 3, 'dbname': 'intergrax', 'host': 'localhost', 'password': 'REDACTED', ...}
+timeout = 3
+
+    @classmethod
+    def connect(
+        cls,
+        conninfo: str = "",
+        *,
+        autocommit: bool = False,
+        prepare_threshold: int | None = 5,
+        context: AdaptContext | None = None,
+        row_factory: RowFactory[Row] | None = None,
+        cursor_factory: type[Cursor[Row]] | None = None,
+        **kwargs: ConnParam,
+    ) -&gt; Self:
+        """
+        Connect to a database server and return a new `Connection` instance.
+        """
+    
+        params = cls._get_connection_params(conninfo, **kwargs)
+        timeout = timeout_from_conninfo(params)
+        rv = None
+        attempts = conninfo_attempts(params)
+        conn_errors: list[tuple[e.Error, str]] = []
+        for attempt in attempts:
+            tdescr = (attempt.get("host"), attempt.get("port"), attempt.get("hostaddr"))
+            descr = "host: %r, port: %r, hostaddr: %r" % tdescr
+            logger.debug("connection attempt: %s", descr)
+            try:
+                conninfo = make_conninfo("", **attempt)
+                gen = cls._connect_gen(conninfo, timeout=timeout)
+                rv = waiting.wait_conn(gen, interval=_WAIT_INTERVAL)
+            except e.Error as ex:
+                logger.debug("connection failed: %s: %s", descr, str(ex))
+                conn_errors.append((ex, descr))
+            except e._NO_TRACEBACK as ex:
+                raise ex.with_traceback(None)
+            else:
+                logger.debug("connection succeeded: %s", descr)
+                break
+    
+        if not rv:
+            last_ex = conn_errors[-1][0]
+            if len(conn_errors) == 1:
+                raise last_ex.with_traceback(None)
+    
+            # Create a new exception with the same type as the last one, containing
+            # all attempt errors while preserving backward compatibility.
+            lines = [str(last_ex)]
+            lines.append("Multiple connection attempts failed. All failures were:")
+            lines.extend((f"- {descr}: {error}" for error, descr in conn_errors))
+            new_ex = type(last_ex)("\n".join(lines), pgconn=last_ex.pgconn)
+&gt;           raise new_ex.with_traceback(None)
+E           psycopg.errors.ConnectionTimeout: connection timeout expired
+E           Multiple connection attempts failed. All failures were:
+E           - host: 'localhost', port: '5434', hostaddr: '::1': connection timeout expired
+E           - host: 'localhost', port: '5434', hostaddr: '127.0.0.1': connection timeout expired
+
+.venv\Lib\site-packages\psycopg\connection.py:130: ConnectionTimeout
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture(autouse=True)
+    def _require_postgresql() -&gt; None:
+&gt;       require_tool_life_postgresql()
+
+tests\unit\tools\providers\test_tool_life_x_l3_physical_postgresql_qualification.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+            with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+                conn.execute("SELECT 1")
+        except Exception as exc:
+&gt;           pytest.fail(
+                "TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable "
+                f"at {target}: {type(exc).__name__}"
+            )
+E           Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:62: Failed</error></testcase><testcase classname="tests.unit.tools.providers.test_tool_life_x_l3_physical_postgresql_qualification" name="test_pg_bounded_query_physical_enforcement" time="6.039"><error message="failed on setup with &quot;Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout&quot;">def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+&gt;           with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+cls = &lt;class 'psycopg.Connection'&gt;
+conninfo = 'user=intergrax password=REDACTED dbname=intergrax host=localhost port=5434 sslmode=prefer connect_timeout=3 hostaddr=127.0.0.1'
+autocommit = False, prepare_threshold = 5, context = None, row_factory = None
+cursor_factory = None, kwargs = {'connect_timeout': 3}
+params = {'connect_timeout': 3, 'dbname': 'intergrax', 'host': 'localhost', 'password': 'REDACTED', ...}
+timeout = 3
+
+    @classmethod
+    def connect(
+        cls,
+        conninfo: str = "",
+        *,
+        autocommit: bool = False,
+        prepare_threshold: int | None = 5,
+        context: AdaptContext | None = None,
+        row_factory: RowFactory[Row] | None = None,
+        cursor_factory: type[Cursor[Row]] | None = None,
+        **kwargs: ConnParam,
+    ) -&gt; Self:
+        """
+        Connect to a database server and return a new `Connection` instance.
+        """
+    
+        params = cls._get_connection_params(conninfo, **kwargs)
+        timeout = timeout_from_conninfo(params)
+        rv = None
+        attempts = conninfo_attempts(params)
+        conn_errors: list[tuple[e.Error, str]] = []
+        for attempt in attempts:
+            tdescr = (attempt.get("host"), attempt.get("port"), attempt.get("hostaddr"))
+            descr = "host: %r, port: %r, hostaddr: %r" % tdescr
+            logger.debug("connection attempt: %s", descr)
+            try:
+                conninfo = make_conninfo("", **attempt)
+                gen = cls._connect_gen(conninfo, timeout=timeout)
+                rv = waiting.wait_conn(gen, interval=_WAIT_INTERVAL)
+            except e.Error as ex:
+                logger.debug("connection failed: %s: %s", descr, str(ex))
+                conn_errors.append((ex, descr))
+            except e._NO_TRACEBACK as ex:
+                raise ex.with_traceback(None)
+            else:
+                logger.debug("connection succeeded: %s", descr)
+                break
+    
+        if not rv:
+            last_ex = conn_errors[-1][0]
+            if len(conn_errors) == 1:
+                raise last_ex.with_traceback(None)
+    
+            # Create a new exception with the same type as the last one, containing
+            # all attempt errors while preserving backward compatibility.
+            lines = [str(last_ex)]
+            lines.append("Multiple connection attempts failed. All failures were:")
+            lines.extend((f"- {descr}: {error}" for error, descr in conn_errors))
+            new_ex = type(last_ex)("\n".join(lines), pgconn=last_ex.pgconn)
+&gt;           raise new_ex.with_traceback(None)
+E           psycopg.errors.ConnectionTimeout: connection timeout expired
+E           Multiple connection attempts failed. All failures were:
+E           - host: 'localhost', port: '5434', hostaddr: '::1': connection timeout expired
+E           - host: 'localhost', port: '5434', hostaddr: '127.0.0.1': connection timeout expired
+
+.venv\Lib\site-packages\psycopg\connection.py:130: ConnectionTimeout
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture(autouse=True)
+    def _require_postgresql() -&gt; None:
+&gt;       require_tool_life_postgresql()
+
+tests\unit\tools\providers\test_tool_life_x_l3_physical_postgresql_qualification.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+            with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+                conn.execute("SELECT 1")
+        except Exception as exc:
+&gt;           pytest.fail(
+                "TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable "
+                f"at {target}: {type(exc).__name__}"
+            )
+E           Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:62: Failed</error></testcase><testcase classname="tests.unit.tools.providers.test_tool_life_x_l3_physical_postgresql_qualification" name="test_pg_bounded_query_stops_remote_work_early" time="6.043"><error message="failed on setup with &quot;Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout&quot;">def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+&gt;           with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+cls = &lt;class 'psycopg.Connection'&gt;
+conninfo = 'user=intergrax password=REDACTED dbname=intergrax host=localhost port=5434 sslmode=prefer connect_timeout=3 hostaddr=127.0.0.1'
+autocommit = False, prepare_threshold = 5, context = None, row_factory = None
+cursor_factory = None, kwargs = {'connect_timeout': 3}
+params = {'connect_timeout': 3, 'dbname': 'intergrax', 'host': 'localhost', 'password': 'REDACTED', ...}
+timeout = 3
+
+    @classmethod
+    def connect(
+        cls,
+        conninfo: str = "",
+        *,
+        autocommit: bool = False,
+        prepare_threshold: int | None = 5,
+        context: AdaptContext | None = None,
+        row_factory: RowFactory[Row] | None = None,
+        cursor_factory: type[Cursor[Row]] | None = None,
+        **kwargs: ConnParam,
+    ) -&gt; Self:
+        """
+        Connect to a database server and return a new `Connection` instance.
+        """
+    
+        params = cls._get_connection_params(conninfo, **kwargs)
+        timeout = timeout_from_conninfo(params)
+        rv = None
+        attempts = conninfo_attempts(params)
+        conn_errors: list[tuple[e.Error, str]] = []
+        for attempt in attempts:
+            tdescr = (attempt.get("host"), attempt.get("port"), attempt.get("hostaddr"))
+            descr = "host: %r, port: %r, hostaddr: %r" % tdescr
+            logger.debug("connection attempt: %s", descr)
+            try:
+                conninfo = make_conninfo("", **attempt)
+                gen = cls._connect_gen(conninfo, timeout=timeout)
+                rv = waiting.wait_conn(gen, interval=_WAIT_INTERVAL)
+            except e.Error as ex:
+                logger.debug("connection failed: %s: %s", descr, str(ex))
+                conn_errors.append((ex, descr))
+            except e._NO_TRACEBACK as ex:
+                raise ex.with_traceback(None)
+            else:
+                logger.debug("connection succeeded: %s", descr)
+                break
+    
+        if not rv:
+            last_ex = conn_errors[-1][0]
+            if len(conn_errors) == 1:
+                raise last_ex.with_traceback(None)
+    
+            # Create a new exception with the same type as the last one, containing
+            # all attempt errors while preserving backward compatibility.
+            lines = [str(last_ex)]
+            lines.append("Multiple connection attempts failed. All failures were:")
+            lines.extend((f"- {descr}: {error}" for error, descr in conn_errors))
+            new_ex = type(last_ex)("\n".join(lines), pgconn=last_ex.pgconn)
+&gt;           raise new_ex.with_traceback(None)
+E           psycopg.errors.ConnectionTimeout: connection timeout expired
+E           Multiple connection attempts failed. All failures were:
+E           - host: 'localhost', port: '5434', hostaddr: '::1': connection timeout expired
+E           - host: 'localhost', port: '5434', hostaddr: '127.0.0.1': connection timeout expired
+
+.venv\Lib\site-packages\psycopg\connection.py:130: ConnectionTimeout
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture(autouse=True)
+    def _require_postgresql() -&gt; None:
+&gt;       require_tool_life_postgresql()
+
+tests\unit\tools\providers\test_tool_life_x_l3_physical_postgresql_qualification.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+            with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+                conn.execute("SELECT 1")
+        except Exception as exc:
+&gt;           pytest.fail(
+                "TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable "
+                f"at {target}: {type(exc).__name__}"
+            )
+E           Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:62: Failed</error></testcase><testcase classname="tests.unit.tools.providers.test_tool_life_x_l3_physical_postgresql_qualification" name="test_pg_bounded_query_byte_limit_before_row_limit" time="6.036"><error message="failed on setup with &quot;Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout&quot;">def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+&gt;           with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+cls = &lt;class 'psycopg.Connection'&gt;
+conninfo = 'user=intergrax password=REDACTED dbname=intergrax host=localhost port=5434 sslmode=prefer connect_timeout=3 hostaddr=127.0.0.1'
+autocommit = False, prepare_threshold = 5, context = None, row_factory = None
+cursor_factory = None, kwargs = {'connect_timeout': 3}
+params = {'connect_timeout': 3, 'dbname': 'intergrax', 'host': 'localhost', 'password': 'REDACTED', ...}
+timeout = 3
+
+    @classmethod
+    def connect(
+        cls,
+        conninfo: str = "",
+        *,
+        autocommit: bool = False,
+        prepare_threshold: int | None = 5,
+        context: AdaptContext | None = None,
+        row_factory: RowFactory[Row] | None = None,
+        cursor_factory: type[Cursor[Row]] | None = None,
+        **kwargs: ConnParam,
+    ) -&gt; Self:
+        """
+        Connect to a database server and return a new `Connection` instance.
+        """
+    
+        params = cls._get_connection_params(conninfo, **kwargs)
+        timeout = timeout_from_conninfo(params)
+        rv = None
+        attempts = conninfo_attempts(params)
+        conn_errors: list[tuple[e.Error, str]] = []
+        for attempt in attempts:
+            tdescr = (attempt.get("host"), attempt.get("port"), attempt.get("hostaddr"))
+            descr = "host: %r, port: %r, hostaddr: %r" % tdescr
+            logger.debug("connection attempt: %s", descr)
+            try:
+                conninfo = make_conninfo("", **attempt)
+                gen = cls._connect_gen(conninfo, timeout=timeout)
+                rv = waiting.wait_conn(gen, interval=_WAIT_INTERVAL)
+            except e.Error as ex:
+                logger.debug("connection failed: %s: %s", descr, str(ex))
+                conn_errors.append((ex, descr))
+            except e._NO_TRACEBACK as ex:
+                raise ex.with_traceback(None)
+            else:
+                logger.debug("connection succeeded: %s", descr)
+                break
+    
+        if not rv:
+            last_ex = conn_errors[-1][0]
+            if len(conn_errors) == 1:
+                raise last_ex.with_traceback(None)
+    
+            # Create a new exception with the same type as the last one, containing
+            # all attempt errors while preserving backward compatibility.
+            lines = [str(last_ex)]
+            lines.append("Multiple connection attempts failed. All failures were:")
+            lines.extend((f"- {descr}: {error}" for error, descr in conn_errors))
+            new_ex = type(last_ex)("\n".join(lines), pgconn=last_ex.pgconn)
+&gt;           raise new_ex.with_traceback(None)
+E           psycopg.errors.ConnectionTimeout: connection timeout expired
+E           Multiple connection attempts failed. All failures were:
+E           - host: 'localhost', port: '5434', hostaddr: '::1': connection timeout expired
+E           - host: 'localhost', port: '5434', hostaddr: '127.0.0.1': connection timeout expired
+
+.venv\Lib\site-packages\psycopg\connection.py:130: ConnectionTimeout
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture(autouse=True)
+    def _require_postgresql() -&gt; None:
+&gt;       require_tool_life_postgresql()
+
+tests\unit\tools\providers\test_tool_life_x_l3_physical_postgresql_qualification.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+            with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+                conn.execute("SELECT 1")
+        except Exception as exc:
+&gt;           pytest.fail(
+                "TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable "
+                f"at {target}: {type(exc).__name__}"
+            )
+E           Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:62: Failed</error></testcase><testcase classname="tests.unit.tools.providers.test_tool_life_x_l3_physical_postgresql_qualification" name="test_pg_bounded_query_single_row_byte_limit_raises" time="6.037"><error message="failed on setup with &quot;Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout&quot;">def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+&gt;           with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+cls = &lt;class 'psycopg.Connection'&gt;
+conninfo = 'user=intergrax password=REDACTED dbname=intergrax host=localhost port=5434 sslmode=prefer connect_timeout=3 hostaddr=127.0.0.1'
+autocommit = False, prepare_threshold = 5, context = None, row_factory = None
+cursor_factory = None, kwargs = {'connect_timeout': 3}
+params = {'connect_timeout': 3, 'dbname': 'intergrax', 'host': 'localhost', 'password': 'REDACTED', ...}
+timeout = 3
+
+    @classmethod
+    def connect(
+        cls,
+        conninfo: str = "",
+        *,
+        autocommit: bool = False,
+        prepare_threshold: int | None = 5,
+        context: AdaptContext | None = None,
+        row_factory: RowFactory[Row] | None = None,
+        cursor_factory: type[Cursor[Row]] | None = None,
+        **kwargs: ConnParam,
+    ) -&gt; Self:
+        """
+        Connect to a database server and return a new `Connection` instance.
+        """
+    
+        params = cls._get_connection_params(conninfo, **kwargs)
+        timeout = timeout_from_conninfo(params)
+        rv = None
+        attempts = conninfo_attempts(params)
+        conn_errors: list[tuple[e.Error, str]] = []
+        for attempt in attempts:
+            tdescr = (attempt.get("host"), attempt.get("port"), attempt.get("hostaddr"))
+            descr = "host: %r, port: %r, hostaddr: %r" % tdescr
+            logger.debug("connection attempt: %s", descr)
+            try:
+                conninfo = make_conninfo("", **attempt)
+                gen = cls._connect_gen(conninfo, timeout=timeout)
+                rv = waiting.wait_conn(gen, interval=_WAIT_INTERVAL)
+            except e.Error as ex:
+                logger.debug("connection failed: %s: %s", descr, str(ex))
+                conn_errors.append((ex, descr))
+            except e._NO_TRACEBACK as ex:
+                raise ex.with_traceback(None)
+            else:
+                logger.debug("connection succeeded: %s", descr)
+                break
+    
+        if not rv:
+            last_ex = conn_errors[-1][0]
+            if len(conn_errors) == 1:
+                raise last_ex.with_traceback(None)
+    
+            # Create a new exception with the same type as the last one, containing
+            # all attempt errors while preserving backward compatibility.
+            lines = [str(last_ex)]
+            lines.append("Multiple connection attempts failed. All failures were:")
+            lines.extend((f"- {descr}: {error}" for error, descr in conn_errors))
+            new_ex = type(last_ex)("\n".join(lines), pgconn=last_ex.pgconn)
+&gt;           raise new_ex.with_traceback(None)
+E           psycopg.errors.ConnectionTimeout: connection timeout expired
+E           Multiple connection attempts failed. All failures were:
+E           - host: 'localhost', port: '5434', hostaddr: '::1': connection timeout expired
+E           - host: 'localhost', port: '5434', hostaddr: '127.0.0.1': connection timeout expired
+
+.venv\Lib\site-packages\psycopg\connection.py:130: ConnectionTimeout
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture(autouse=True)
+    def _require_postgresql() -&gt; None:
+&gt;       require_tool_life_postgresql()
+
+tests\unit\tools\providers\test_tool_life_x_l3_physical_postgresql_qualification.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+            with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+                conn.execute("SELECT 1")
+        except Exception as exc:
+&gt;           pytest.fail(
+                "TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable "
+                f"at {target}: {type(exc).__name__}"
+            )
+E           Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:62: Failed</error></testcase><testcase classname="tests.unit.tools.providers.test_tool_life_x_l3_physical_postgresql_qualification" name="test_pg_bounded_query_empty_result" time="6.055"><error message="failed on setup with &quot;Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout&quot;">def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+&gt;           with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+cls = &lt;class 'psycopg.Connection'&gt;
+conninfo = 'user=intergrax password=REDACTED dbname=intergrax host=localhost port=5434 sslmode=prefer connect_timeout=3 hostaddr=127.0.0.1'
+autocommit = False, prepare_threshold = 5, context = None, row_factory = None
+cursor_factory = None, kwargs = {'connect_timeout': 3}
+params = {'connect_timeout': 3, 'dbname': 'intergrax', 'host': 'localhost', 'password': 'REDACTED', ...}
+timeout = 3
+
+    @classmethod
+    def connect(
+        cls,
+        conninfo: str = "",
+        *,
+        autocommit: bool = False,
+        prepare_threshold: int | None = 5,
+        context: AdaptContext | None = None,
+        row_factory: RowFactory[Row] | None = None,
+        cursor_factory: type[Cursor[Row]] | None = None,
+        **kwargs: ConnParam,
+    ) -&gt; Self:
+        """
+        Connect to a database server and return a new `Connection` instance.
+        """
+    
+        params = cls._get_connection_params(conninfo, **kwargs)
+        timeout = timeout_from_conninfo(params)
+        rv = None
+        attempts = conninfo_attempts(params)
+        conn_errors: list[tuple[e.Error, str]] = []
+        for attempt in attempts:
+            tdescr = (attempt.get("host"), attempt.get("port"), attempt.get("hostaddr"))
+            descr = "host: %r, port: %r, hostaddr: %r" % tdescr
+            logger.debug("connection attempt: %s", descr)
+            try:
+                conninfo = make_conninfo("", **attempt)
+                gen = cls._connect_gen(conninfo, timeout=timeout)
+                rv = waiting.wait_conn(gen, interval=_WAIT_INTERVAL)
+            except e.Error as ex:
+                logger.debug("connection failed: %s: %s", descr, str(ex))
+                conn_errors.append((ex, descr))
+            except e._NO_TRACEBACK as ex:
+                raise ex.with_traceback(None)
+            else:
+                logger.debug("connection succeeded: %s", descr)
+                break
+    
+        if not rv:
+            last_ex = conn_errors[-1][0]
+            if len(conn_errors) == 1:
+                raise last_ex.with_traceback(None)
+    
+            # Create a new exception with the same type as the last one, containing
+            # all attempt errors while preserving backward compatibility.
+            lines = [str(last_ex)]
+            lines.append("Multiple connection attempts failed. All failures were:")
+            lines.extend((f"- {descr}: {error}" for error, descr in conn_errors))
+            new_ex = type(last_ex)("\n".join(lines), pgconn=last_ex.pgconn)
+&gt;           raise new_ex.with_traceback(None)
+E           psycopg.errors.ConnectionTimeout: connection timeout expired
+E           Multiple connection attempts failed. All failures were:
+E           - host: 'localhost', port: '5434', hostaddr: '::1': connection timeout expired
+E           - host: 'localhost', port: '5434', hostaddr: '127.0.0.1': connection timeout expired
+
+.venv\Lib\site-packages\psycopg\connection.py:130: ConnectionTimeout
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture(autouse=True)
+    def _require_postgresql() -&gt; None:
+&gt;       require_tool_life_postgresql()
+
+tests\unit\tools\providers\test_tool_life_x_l3_physical_postgresql_qualification.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+            with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+                conn.execute("SELECT 1")
+        except Exception as exc:
+&gt;           pytest.fail(
+                "TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable "
+                f"at {target}: {type(exc).__name__}"
+            )
+E           Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:62: Failed</error></testcase><testcase classname="tests.unit.tools.providers.test_tool_life_x_l3_physical_postgresql_qualification" name="test_pg_bounded_query_exact_row_boundary" time="6.134"><error message="failed on setup with &quot;Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout&quot;">def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+&gt;           with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+cls = &lt;class 'psycopg.Connection'&gt;
+conninfo = 'user=intergrax password=REDACTED dbname=intergrax host=localhost port=5434 sslmode=prefer connect_timeout=3 hostaddr=127.0.0.1'
+autocommit = False, prepare_threshold = 5, context = None, row_factory = None
+cursor_factory = None, kwargs = {'connect_timeout': 3}
+params = {'connect_timeout': 3, 'dbname': 'intergrax', 'host': 'localhost', 'password': 'REDACTED', ...}
+timeout = 3
+
+    @classmethod
+    def connect(
+        cls,
+        conninfo: str = "",
+        *,
+        autocommit: bool = False,
+        prepare_threshold: int | None = 5,
+        context: AdaptContext | None = None,
+        row_factory: RowFactory[Row] | None = None,
+        cursor_factory: type[Cursor[Row]] | None = None,
+        **kwargs: ConnParam,
+    ) -&gt; Self:
+        """
+        Connect to a database server and return a new `Connection` instance.
+        """
+    
+        params = cls._get_connection_params(conninfo, **kwargs)
+        timeout = timeout_from_conninfo(params)
+        rv = None
+        attempts = conninfo_attempts(params)
+        conn_errors: list[tuple[e.Error, str]] = []
+        for attempt in attempts:
+            tdescr = (attempt.get("host"), attempt.get("port"), attempt.get("hostaddr"))
+            descr = "host: %r, port: %r, hostaddr: %r" % tdescr
+            logger.debug("connection attempt: %s", descr)
+            try:
+                conninfo = make_conninfo("", **attempt)
+                gen = cls._connect_gen(conninfo, timeout=timeout)
+                rv = waiting.wait_conn(gen, interval=_WAIT_INTERVAL)
+            except e.Error as ex:
+                logger.debug("connection failed: %s: %s", descr, str(ex))
+                conn_errors.append((ex, descr))
+            except e._NO_TRACEBACK as ex:
+                raise ex.with_traceback(None)
+            else:
+                logger.debug("connection succeeded: %s", descr)
+                break
+    
+        if not rv:
+            last_ex = conn_errors[-1][0]
+            if len(conn_errors) == 1:
+                raise last_ex.with_traceback(None)
+    
+            # Create a new exception with the same type as the last one, containing
+            # all attempt errors while preserving backward compatibility.
+            lines = [str(last_ex)]
+            lines.append("Multiple connection attempts failed. All failures were:")
+            lines.extend((f"- {descr}: {error}" for error, descr in conn_errors))
+            new_ex = type(last_ex)("\n".join(lines), pgconn=last_ex.pgconn)
+&gt;           raise new_ex.with_traceback(None)
+E           psycopg.errors.ConnectionTimeout: connection timeout expired
+E           Multiple connection attempts failed. All failures were:
+E           - host: 'localhost', port: '5434', hostaddr: '::1': connection timeout expired
+E           - host: 'localhost', port: '5434', hostaddr: '127.0.0.1': connection timeout expired
+
+.venv\Lib\site-packages\psycopg\connection.py:130: ConnectionTimeout
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture(autouse=True)
+    def _require_postgresql() -&gt; None:
+&gt;       require_tool_life_postgresql()
+
+tests\unit\tools\providers\test_tool_life_x_l3_physical_postgresql_qualification.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+            with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+                conn.execute("SELECT 1")
+        except Exception as exc:
+&gt;           pytest.fail(
+                "TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable "
+                f"at {target}: {type(exc).__name__}"
+            )
+E           Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:62: Failed</error></testcase><testcase classname="tests.unit.tools.providers.test_tool_life_x_l3_physical_postgresql_qualification" name="test_pg_bounded_query_cancel_during_streamed_fetch" time="6.058"><error message="failed on setup with &quot;Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout&quot;">def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+&gt;           with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+cls = &lt;class 'psycopg.Connection'&gt;
+conninfo = 'user=intergrax password=REDACTED dbname=intergrax host=localhost port=5434 sslmode=prefer connect_timeout=3 hostaddr=127.0.0.1'
+autocommit = False, prepare_threshold = 5, context = None, row_factory = None
+cursor_factory = None, kwargs = {'connect_timeout': 3}
+params = {'connect_timeout': 3, 'dbname': 'intergrax', 'host': 'localhost', 'password': 'REDACTED', ...}
+timeout = 3
+
+    @classmethod
+    def connect(
+        cls,
+        conninfo: str = "",
+        *,
+        autocommit: bool = False,
+        prepare_threshold: int | None = 5,
+        context: AdaptContext | None = None,
+        row_factory: RowFactory[Row] | None = None,
+        cursor_factory: type[Cursor[Row]] | None = None,
+        **kwargs: ConnParam,
+    ) -&gt; Self:
+        """
+        Connect to a database server and return a new `Connection` instance.
+        """
+    
+        params = cls._get_connection_params(conninfo, **kwargs)
+        timeout = timeout_from_conninfo(params)
+        rv = None
+        attempts = conninfo_attempts(params)
+        conn_errors: list[tuple[e.Error, str]] = []
+        for attempt in attempts:
+            tdescr = (attempt.get("host"), attempt.get("port"), attempt.get("hostaddr"))
+            descr = "host: %r, port: %r, hostaddr: %r" % tdescr
+            logger.debug("connection attempt: %s", descr)
+            try:
+                conninfo = make_conninfo("", **attempt)
+                gen = cls._connect_gen(conninfo, timeout=timeout)
+                rv = waiting.wait_conn(gen, interval=_WAIT_INTERVAL)
+            except e.Error as ex:
+                logger.debug("connection failed: %s: %s", descr, str(ex))
+                conn_errors.append((ex, descr))
+            except e._NO_TRACEBACK as ex:
+                raise ex.with_traceback(None)
+            else:
+                logger.debug("connection succeeded: %s", descr)
+                break
+    
+        if not rv:
+            last_ex = conn_errors[-1][0]
+            if len(conn_errors) == 1:
+                raise last_ex.with_traceback(None)
+    
+            # Create a new exception with the same type as the last one, containing
+            # all attempt errors while preserving backward compatibility.
+            lines = [str(last_ex)]
+            lines.append("Multiple connection attempts failed. All failures were:")
+            lines.extend((f"- {descr}: {error}" for error, descr in conn_errors))
+            new_ex = type(last_ex)("\n".join(lines), pgconn=last_ex.pgconn)
+&gt;           raise new_ex.with_traceback(None)
+E           psycopg.errors.ConnectionTimeout: connection timeout expired
+E           Multiple connection attempts failed. All failures were:
+E           - host: 'localhost', port: '5434', hostaddr: '::1': connection timeout expired
+E           - host: 'localhost', port: '5434', hostaddr: '127.0.0.1': connection timeout expired
+
+.venv\Lib\site-packages\psycopg\connection.py:130: ConnectionTimeout
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture(autouse=True)
+    def _require_postgresql() -&gt; None:
+&gt;       require_tool_life_postgresql()
+
+tests\unit\tools\providers\test_tool_life_x_l3_physical_postgresql_qualification.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+            with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+                conn.execute("SELECT 1")
+        except Exception as exc:
+&gt;           pytest.fail(
+                "TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable "
+                f"at {target}: {type(exc).__name__}"
+            )
+E           Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:62: Failed</error></testcase><testcase classname="tests.unit.tools.providers.test_tool_life_x_l3_physical_postgresql_qualification" name="test_pg_connection_acquisition_timeout_unreachable_host" time="6.032"><error message="failed on setup with &quot;Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout&quot;">def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+&gt;           with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+cls = &lt;class 'psycopg.Connection'&gt;
+conninfo = 'user=intergrax password=REDACTED dbname=intergrax host=localhost port=5434 sslmode=prefer connect_timeout=3 hostaddr=127.0.0.1'
+autocommit = False, prepare_threshold = 5, context = None, row_factory = None
+cursor_factory = None, kwargs = {'connect_timeout': 3}
+params = {'connect_timeout': 3, 'dbname': 'intergrax', 'host': 'localhost', 'password': 'REDACTED', ...}
+timeout = 3
+
+    @classmethod
+    def connect(
+        cls,
+        conninfo: str = "",
+        *,
+        autocommit: bool = False,
+        prepare_threshold: int | None = 5,
+        context: AdaptContext | None = None,
+        row_factory: RowFactory[Row] | None = None,
+        cursor_factory: type[Cursor[Row]] | None = None,
+        **kwargs: ConnParam,
+    ) -&gt; Self:
+        """
+        Connect to a database server and return a new `Connection` instance.
+        """
+    
+        params = cls._get_connection_params(conninfo, **kwargs)
+        timeout = timeout_from_conninfo(params)
+        rv = None
+        attempts = conninfo_attempts(params)
+        conn_errors: list[tuple[e.Error, str]] = []
+        for attempt in attempts:
+            tdescr = (attempt.get("host"), attempt.get("port"), attempt.get("hostaddr"))
+            descr = "host: %r, port: %r, hostaddr: %r" % tdescr
+            logger.debug("connection attempt: %s", descr)
+            try:
+                conninfo = make_conninfo("", **attempt)
+                gen = cls._connect_gen(conninfo, timeout=timeout)
+                rv = waiting.wait_conn(gen, interval=_WAIT_INTERVAL)
+            except e.Error as ex:
+                logger.debug("connection failed: %s: %s", descr, str(ex))
+                conn_errors.append((ex, descr))
+            except e._NO_TRACEBACK as ex:
+                raise ex.with_traceback(None)
+            else:
+                logger.debug("connection succeeded: %s", descr)
+                break
+    
+        if not rv:
+            last_ex = conn_errors[-1][0]
+            if len(conn_errors) == 1:
+                raise last_ex.with_traceback(None)
+    
+            # Create a new exception with the same type as the last one, containing
+            # all attempt errors while preserving backward compatibility.
+            lines = [str(last_ex)]
+            lines.append("Multiple connection attempts failed. All failures were:")
+            lines.extend((f"- {descr}: {error}" for error, descr in conn_errors))
+            new_ex = type(last_ex)("\n".join(lines), pgconn=last_ex.pgconn)
+&gt;           raise new_ex.with_traceback(None)
+E           psycopg.errors.ConnectionTimeout: connection timeout expired
+E           Multiple connection attempts failed. All failures were:
+E           - host: 'localhost', port: '5434', hostaddr: '::1': connection timeout expired
+E           - host: 'localhost', port: '5434', hostaddr: '127.0.0.1': connection timeout expired
+
+.venv\Lib\site-packages\psycopg\connection.py:130: ConnectionTimeout
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture(autouse=True)
+    def _require_postgresql() -&gt; None:
+&gt;       require_tool_life_postgresql()
+
+tests\unit\tools\providers\test_tool_life_x_l3_physical_postgresql_qualification.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+            with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+                conn.execute("SELECT 1")
+        except Exception as exc:
+&gt;           pytest.fail(
+                "TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable "
+                f"at {target}: {type(exc).__name__}"
+            )
+E           Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:62: Failed</error></testcase><testcase classname="tests.unit.tools.providers.test_tool_life_x_l3_physical_postgresql_qualification" name="test_pg_tenant_schema_isolation_coexistent_tenants" time="6.029"><error message="failed on setup with &quot;Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout&quot;">def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+&gt;           with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+cls = &lt;class 'psycopg.Connection'&gt;
+conninfo = 'user=intergrax password=REDACTED dbname=intergrax host=localhost port=5434 sslmode=prefer connect_timeout=3 hostaddr=127.0.0.1'
+autocommit = False, prepare_threshold = 5, context = None, row_factory = None
+cursor_factory = None, kwargs = {'connect_timeout': 3}
+params = {'connect_timeout': 3, 'dbname': 'intergrax', 'host': 'localhost', 'password': 'REDACTED', ...}
+timeout = 3
+
+    @classmethod
+    def connect(
+        cls,
+        conninfo: str = "",
+        *,
+        autocommit: bool = False,
+        prepare_threshold: int | None = 5,
+        context: AdaptContext | None = None,
+        row_factory: RowFactory[Row] | None = None,
+        cursor_factory: type[Cursor[Row]] | None = None,
+        **kwargs: ConnParam,
+    ) -&gt; Self:
+        """
+        Connect to a database server and return a new `Connection` instance.
+        """
+    
+        params = cls._get_connection_params(conninfo, **kwargs)
+        timeout = timeout_from_conninfo(params)
+        rv = None
+        attempts = conninfo_attempts(params)
+        conn_errors: list[tuple[e.Error, str]] = []
+        for attempt in attempts:
+            tdescr = (attempt.get("host"), attempt.get("port"), attempt.get("hostaddr"))
+            descr = "host: %r, port: %r, hostaddr: %r" % tdescr
+            logger.debug("connection attempt: %s", descr)
+            try:
+                conninfo = make_conninfo("", **attempt)
+                gen = cls._connect_gen(conninfo, timeout=timeout)
+                rv = waiting.wait_conn(gen, interval=_WAIT_INTERVAL)
+            except e.Error as ex:
+                logger.debug("connection failed: %s: %s", descr, str(ex))
+                conn_errors.append((ex, descr))
+            except e._NO_TRACEBACK as ex:
+                raise ex.with_traceback(None)
+            else:
+                logger.debug("connection succeeded: %s", descr)
+                break
+    
+        if not rv:
+            last_ex = conn_errors[-1][0]
+            if len(conn_errors) == 1:
+                raise last_ex.with_traceback(None)
+    
+            # Create a new exception with the same type as the last one, containing
+            # all attempt errors while preserving backward compatibility.
+            lines = [str(last_ex)]
+            lines.append("Multiple connection attempts failed. All failures were:")
+            lines.extend((f"- {descr}: {error}" for error, descr in conn_errors))
+            new_ex = type(last_ex)("\n".join(lines), pgconn=last_ex.pgconn)
+&gt;           raise new_ex.with_traceback(None)
+E           psycopg.errors.ConnectionTimeout: connection timeout expired
+E           Multiple connection attempts failed. All failures were:
+E           - host: 'localhost', port: '5434', hostaddr: '::1': connection timeout expired
+E           - host: 'localhost', port: '5434', hostaddr: '127.0.0.1': connection timeout expired
+
+.venv\Lib\site-packages\psycopg\connection.py:130: ConnectionTimeout
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture(autouse=True)
+    def _require_postgresql() -&gt; None:
+&gt;       require_tool_life_postgresql()
+
+tests\unit\tools\providers\test_tool_life_x_l3_physical_postgresql_qualification.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+            with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+                conn.execute("SELECT 1")
+        except Exception as exc:
+&gt;           pytest.fail(
+                "TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable "
+                f"at {target}: {type(exc).__name__}"
+            )
+E           Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:62: Failed</error></testcase><testcase classname="tests.unit.tools.providers.test_tool_life_x_l3_physical_postgresql_qualification" name="test_pg_sql_error_rolls_back_mutating_transaction" time="6.122"><error message="failed on setup with &quot;Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout&quot;">def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+&gt;           with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+cls = &lt;class 'psycopg.Connection'&gt;
+conninfo = 'user=intergrax password=REDACTED dbname=intergrax host=localhost port=5434 sslmode=prefer connect_timeout=3 hostaddr=127.0.0.1'
+autocommit = False, prepare_threshold = 5, context = None, row_factory = None
+cursor_factory = None, kwargs = {'connect_timeout': 3}
+params = {'connect_timeout': 3, 'dbname': 'intergrax', 'host': 'localhost', 'password': 'REDACTED', ...}
+timeout = 3
+
+    @classmethod
+    def connect(
+        cls,
+        conninfo: str = "",
+        *,
+        autocommit: bool = False,
+        prepare_threshold: int | None = 5,
+        context: AdaptContext | None = None,
+        row_factory: RowFactory[Row] | None = None,
+        cursor_factory: type[Cursor[Row]] | None = None,
+        **kwargs: ConnParam,
+    ) -&gt; Self:
+        """
+        Connect to a database server and return a new `Connection` instance.
+        """
+    
+        params = cls._get_connection_params(conninfo, **kwargs)
+        timeout = timeout_from_conninfo(params)
+        rv = None
+        attempts = conninfo_attempts(params)
+        conn_errors: list[tuple[e.Error, str]] = []
+        for attempt in attempts:
+            tdescr = (attempt.get("host"), attempt.get("port"), attempt.get("hostaddr"))
+            descr = "host: %r, port: %r, hostaddr: %r" % tdescr
+            logger.debug("connection attempt: %s", descr)
+            try:
+                conninfo = make_conninfo("", **attempt)
+                gen = cls._connect_gen(conninfo, timeout=timeout)
+                rv = waiting.wait_conn(gen, interval=_WAIT_INTERVAL)
+            except e.Error as ex:
+                logger.debug("connection failed: %s: %s", descr, str(ex))
+                conn_errors.append((ex, descr))
+            except e._NO_TRACEBACK as ex:
+                raise ex.with_traceback(None)
+            else:
+                logger.debug("connection succeeded: %s", descr)
+                break
+    
+        if not rv:
+            last_ex = conn_errors[-1][0]
+            if len(conn_errors) == 1:
+                raise last_ex.with_traceback(None)
+    
+            # Create a new exception with the same type as the last one, containing
+            # all attempt errors while preserving backward compatibility.
+            lines = [str(last_ex)]
+            lines.append("Multiple connection attempts failed. All failures were:")
+            lines.extend((f"- {descr}: {error}" for error, descr in conn_errors))
+            new_ex = type(last_ex)("\n".join(lines), pgconn=last_ex.pgconn)
+&gt;           raise new_ex.with_traceback(None)
+E           psycopg.errors.ConnectionTimeout: connection timeout expired
+E           Multiple connection attempts failed. All failures were:
+E           - host: 'localhost', port: '5434', hostaddr: '::1': connection timeout expired
+E           - host: 'localhost', port: '5434', hostaddr: '127.0.0.1': connection timeout expired
+
+.venv\Lib\site-packages\psycopg\connection.py:130: ConnectionTimeout
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture(autouse=True)
+    def _require_postgresql() -&gt; None:
+&gt;       require_tool_life_postgresql()
+
+tests\unit\tools\providers\test_tool_life_x_l3_physical_postgresql_qualification.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+            with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+                conn.execute("SELECT 1")
+        except Exception as exc:
+&gt;           pytest.fail(
+                "TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable "
+                f"at {target}: {type(exc).__name__}"
+            )
+E           Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:62: Failed</error></testcase><testcase classname="tests.unit.tools.providers.test_tool_life_x_l3_physical_postgresql_qualification" name="test_pg_bounded_fetch_does_not_commit_caller_owned_write_transaction" time="6.043"><error message="failed on setup with &quot;Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout&quot;">def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+&gt;           with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+cls = &lt;class 'psycopg.Connection'&gt;
+conninfo = 'user=intergrax password=REDACTED dbname=intergrax host=localhost port=5434 sslmode=prefer connect_timeout=3 hostaddr=127.0.0.1'
+autocommit = False, prepare_threshold = 5, context = None, row_factory = None
+cursor_factory = None, kwargs = {'connect_timeout': 3}
+params = {'connect_timeout': 3, 'dbname': 'intergrax', 'host': 'localhost', 'password': 'REDACTED', ...}
+timeout = 3
+
+    @classmethod
+    def connect(
+        cls,
+        conninfo: str = "",
+        *,
+        autocommit: bool = False,
+        prepare_threshold: int | None = 5,
+        context: AdaptContext | None = None,
+        row_factory: RowFactory[Row] | None = None,
+        cursor_factory: type[Cursor[Row]] | None = None,
+        **kwargs: ConnParam,
+    ) -&gt; Self:
+        """
+        Connect to a database server and return a new `Connection` instance.
+        """
+    
+        params = cls._get_connection_params(conninfo, **kwargs)
+        timeout = timeout_from_conninfo(params)
+        rv = None
+        attempts = conninfo_attempts(params)
+        conn_errors: list[tuple[e.Error, str]] = []
+        for attempt in attempts:
+            tdescr = (attempt.get("host"), attempt.get("port"), attempt.get("hostaddr"))
+            descr = "host: %r, port: %r, hostaddr: %r" % tdescr
+            logger.debug("connection attempt: %s", descr)
+            try:
+                conninfo = make_conninfo("", **attempt)
+                gen = cls._connect_gen(conninfo, timeout=timeout)
+                rv = waiting.wait_conn(gen, interval=_WAIT_INTERVAL)
+            except e.Error as ex:
+                logger.debug("connection failed: %s: %s", descr, str(ex))
+                conn_errors.append((ex, descr))
+            except e._NO_TRACEBACK as ex:
+                raise ex.with_traceback(None)
+            else:
+                logger.debug("connection succeeded: %s", descr)
+                break
+    
+        if not rv:
+            last_ex = conn_errors[-1][0]
+            if len(conn_errors) == 1:
+                raise last_ex.with_traceback(None)
+    
+            # Create a new exception with the same type as the last one, containing
+            # all attempt errors while preserving backward compatibility.
+            lines = [str(last_ex)]
+            lines.append("Multiple connection attempts failed. All failures were:")
+            lines.extend((f"- {descr}: {error}" for error, descr in conn_errors))
+            new_ex = type(last_ex)("\n".join(lines), pgconn=last_ex.pgconn)
+&gt;           raise new_ex.with_traceback(None)
+E           psycopg.errors.ConnectionTimeout: connection timeout expired
+E           Multiple connection attempts failed. All failures were:
+E           - host: 'localhost', port: '5434', hostaddr: '::1': connection timeout expired
+E           - host: 'localhost', port: '5434', hostaddr: '127.0.0.1': connection timeout expired
+
+.venv\Lib\site-packages\psycopg\connection.py:130: ConnectionTimeout
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture(autouse=True)
+    def _require_postgresql() -&gt; None:
+&gt;       require_tool_life_postgresql()
+
+tests\unit\tools\providers\test_tool_life_x_l3_physical_postgresql_qualification.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+            with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+                conn.execute("SELECT 1")
+        except Exception as exc:
+&gt;           pytest.fail(
+                "TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable "
+                f"at {target}: {type(exc).__name__}"
+            )
+E           Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:62: Failed</error></testcase><testcase classname="tests.unit.tools.providers.test_tool_life_x_l3_physical_postgresql_qualification" name="test_pg_bounded_fetch_inside_caller_read_only_transaction" time="6.041"><error message="failed on setup with &quot;Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout&quot;">def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+&gt;           with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+cls = &lt;class 'psycopg.Connection'&gt;
+conninfo = 'user=intergrax password=REDACTED dbname=intergrax host=localhost port=5434 sslmode=prefer connect_timeout=3 hostaddr=127.0.0.1'
+autocommit = False, prepare_threshold = 5, context = None, row_factory = None
+cursor_factory = None, kwargs = {'connect_timeout': 3}
+params = {'connect_timeout': 3, 'dbname': 'intergrax', 'host': 'localhost', 'password': 'REDACTED', ...}
+timeout = 3
+
+    @classmethod
+    def connect(
+        cls,
+        conninfo: str = "",
+        *,
+        autocommit: bool = False,
+        prepare_threshold: int | None = 5,
+        context: AdaptContext | None = None,
+        row_factory: RowFactory[Row] | None = None,
+        cursor_factory: type[Cursor[Row]] | None = None,
+        **kwargs: ConnParam,
+    ) -&gt; Self:
+        """
+        Connect to a database server and return a new `Connection` instance.
+        """
+    
+        params = cls._get_connection_params(conninfo, **kwargs)
+        timeout = timeout_from_conninfo(params)
+        rv = None
+        attempts = conninfo_attempts(params)
+        conn_errors: list[tuple[e.Error, str]] = []
+        for attempt in attempts:
+            tdescr = (attempt.get("host"), attempt.get("port"), attempt.get("hostaddr"))
+            descr = "host: %r, port: %r, hostaddr: %r" % tdescr
+            logger.debug("connection attempt: %s", descr)
+            try:
+                conninfo = make_conninfo("", **attempt)
+                gen = cls._connect_gen(conninfo, timeout=timeout)
+                rv = waiting.wait_conn(gen, interval=_WAIT_INTERVAL)
+            except e.Error as ex:
+                logger.debug("connection failed: %s: %s", descr, str(ex))
+                conn_errors.append((ex, descr))
+            except e._NO_TRACEBACK as ex:
+                raise ex.with_traceback(None)
+            else:
+                logger.debug("connection succeeded: %s", descr)
+                break
+    
+        if not rv:
+            last_ex = conn_errors[-1][0]
+            if len(conn_errors) == 1:
+                raise last_ex.with_traceback(None)
+    
+            # Create a new exception with the same type as the last one, containing
+            # all attempt errors while preserving backward compatibility.
+            lines = [str(last_ex)]
+            lines.append("Multiple connection attempts failed. All failures were:")
+            lines.extend((f"- {descr}: {error}" for error, descr in conn_errors))
+            new_ex = type(last_ex)("\n".join(lines), pgconn=last_ex.pgconn)
+&gt;           raise new_ex.with_traceback(None)
+E           psycopg.errors.ConnectionTimeout: connection timeout expired
+E           Multiple connection attempts failed. All failures were:
+E           - host: 'localhost', port: '5434', hostaddr: '::1': connection timeout expired
+E           - host: 'localhost', port: '5434', hostaddr: '127.0.0.1': connection timeout expired
+
+.venv\Lib\site-packages\psycopg\connection.py:130: ConnectionTimeout
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture(autouse=True)
+    def _require_postgresql() -&gt; None:
+&gt;       require_tool_life_postgresql()
+
+tests\unit\tools\providers\test_tool_life_x_l3_physical_postgresql_qualification.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+            with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+                conn.execute("SELECT 1")
+        except Exception as exc:
+&gt;           pytest.fail(
+                "TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable "
+                f"at {target}: {type(exc).__name__}"
+            )
+E           Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:62: Failed</error></testcase><testcase classname="tests.unit.tools.providers.test_tool_life_x_l3_physical_postgresql_qualification" name="test_pg_bounded_fetch_uses_named_server_side_cursor" time="6.128"><error message="failed on setup with &quot;Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout&quot;">def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+&gt;           with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+cls = &lt;class 'psycopg.Connection'&gt;
+conninfo = 'user=intergrax password=REDACTED dbname=intergrax host=localhost port=5434 sslmode=prefer connect_timeout=3 hostaddr=127.0.0.1'
+autocommit = False, prepare_threshold = 5, context = None, row_factory = None
+cursor_factory = None, kwargs = {'connect_timeout': 3}
+params = {'connect_timeout': 3, 'dbname': 'intergrax', 'host': 'localhost', 'password': 'REDACTED', ...}
+timeout = 3
+
+    @classmethod
+    def connect(
+        cls,
+        conninfo: str = "",
+        *,
+        autocommit: bool = False,
+        prepare_threshold: int | None = 5,
+        context: AdaptContext | None = None,
+        row_factory: RowFactory[Row] | None = None,
+        cursor_factory: type[Cursor[Row]] | None = None,
+        **kwargs: ConnParam,
+    ) -&gt; Self:
+        """
+        Connect to a database server and return a new `Connection` instance.
+        """
+    
+        params = cls._get_connection_params(conninfo, **kwargs)
+        timeout = timeout_from_conninfo(params)
+        rv = None
+        attempts = conninfo_attempts(params)
+        conn_errors: list[tuple[e.Error, str]] = []
+        for attempt in attempts:
+            tdescr = (attempt.get("host"), attempt.get("port"), attempt.get("hostaddr"))
+            descr = "host: %r, port: %r, hostaddr: %r" % tdescr
+            logger.debug("connection attempt: %s", descr)
+            try:
+                conninfo = make_conninfo("", **attempt)
+                gen = cls._connect_gen(conninfo, timeout=timeout)
+                rv = waiting.wait_conn(gen, interval=_WAIT_INTERVAL)
+            except e.Error as ex:
+                logger.debug("connection failed: %s: %s", descr, str(ex))
+                conn_errors.append((ex, descr))
+            except e._NO_TRACEBACK as ex:
+                raise ex.with_traceback(None)
+            else:
+                logger.debug("connection succeeded: %s", descr)
+                break
+    
+        if not rv:
+            last_ex = conn_errors[-1][0]
+            if len(conn_errors) == 1:
+                raise last_ex.with_traceback(None)
+    
+            # Create a new exception with the same type as the last one, containing
+            # all attempt errors while preserving backward compatibility.
+            lines = [str(last_ex)]
+            lines.append("Multiple connection attempts failed. All failures were:")
+            lines.extend((f"- {descr}: {error}" for error, descr in conn_errors))
+            new_ex = type(last_ex)("\n".join(lines), pgconn=last_ex.pgconn)
+&gt;           raise new_ex.with_traceback(None)
+E           psycopg.errors.ConnectionTimeout: connection timeout expired
+E           Multiple connection attempts failed. All failures were:
+E           - host: 'localhost', port: '5434', hostaddr: '::1': connection timeout expired
+E           - host: 'localhost', port: '5434', hostaddr: '127.0.0.1': connection timeout expired
+
+.venv\Lib\site-packages\psycopg\connection.py:130: ConnectionTimeout
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture(autouse=True)
+    def _require_postgresql() -&gt; None:
+&gt;       require_tool_life_postgresql()
+
+tests\unit\tools\providers\test_tool_life_x_l3_physical_postgresql_qualification.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+            with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+                conn.execute("SELECT 1")
+        except Exception as exc:
+&gt;           pytest.fail(
+                "TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable "
+                f"at {target}: {type(exc).__name__}"
+            )
+E           Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:62: Failed</error></testcase><testcase classname="tests.unit.tools.providers.test_tool_life_x_l3_physical_postgresql_qualification" name="test_pg_bounded_fetch_rejects_inerror_transaction_state" time="6.046"><error message="failed on setup with &quot;Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout&quot;">def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+&gt;           with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+cls = &lt;class 'psycopg.Connection'&gt;
+conninfo = 'user=intergrax password=REDACTED dbname=intergrax host=localhost port=5434 sslmode=prefer connect_timeout=3 hostaddr=127.0.0.1'
+autocommit = False, prepare_threshold = 5, context = None, row_factory = None
+cursor_factory = None, kwargs = {'connect_timeout': 3}
+params = {'connect_timeout': 3, 'dbname': 'intergrax', 'host': 'localhost', 'password': 'REDACTED', ...}
+timeout = 3
+
+    @classmethod
+    def connect(
+        cls,
+        conninfo: str = "",
+        *,
+        autocommit: bool = False,
+        prepare_threshold: int | None = 5,
+        context: AdaptContext | None = None,
+        row_factory: RowFactory[Row] | None = None,
+        cursor_factory: type[Cursor[Row]] | None = None,
+        **kwargs: ConnParam,
+    ) -&gt; Self:
+        """
+        Connect to a database server and return a new `Connection` instance.
+        """
+    
+        params = cls._get_connection_params(conninfo, **kwargs)
+        timeout = timeout_from_conninfo(params)
+        rv = None
+        attempts = conninfo_attempts(params)
+        conn_errors: list[tuple[e.Error, str]] = []
+        for attempt in attempts:
+            tdescr = (attempt.get("host"), attempt.get("port"), attempt.get("hostaddr"))
+            descr = "host: %r, port: %r, hostaddr: %r" % tdescr
+            logger.debug("connection attempt: %s", descr)
+            try:
+                conninfo = make_conninfo("", **attempt)
+                gen = cls._connect_gen(conninfo, timeout=timeout)
+                rv = waiting.wait_conn(gen, interval=_WAIT_INTERVAL)
+            except e.Error as ex:
+                logger.debug("connection failed: %s: %s", descr, str(ex))
+                conn_errors.append((ex, descr))
+            except e._NO_TRACEBACK as ex:
+                raise ex.with_traceback(None)
+            else:
+                logger.debug("connection succeeded: %s", descr)
+                break
+    
+        if not rv:
+            last_ex = conn_errors[-1][0]
+            if len(conn_errors) == 1:
+                raise last_ex.with_traceback(None)
+    
+            # Create a new exception with the same type as the last one, containing
+            # all attempt errors while preserving backward compatibility.
+            lines = [str(last_ex)]
+            lines.append("Multiple connection attempts failed. All failures were:")
+            lines.extend((f"- {descr}: {error}" for error, descr in conn_errors))
+            new_ex = type(last_ex)("\n".join(lines), pgconn=last_ex.pgconn)
+&gt;           raise new_ex.with_traceback(None)
+E           psycopg.errors.ConnectionTimeout: connection timeout expired
+E           Multiple connection attempts failed. All failures were:
+E           - host: 'localhost', port: '5434', hostaddr: '::1': connection timeout expired
+E           - host: 'localhost', port: '5434', hostaddr: '127.0.0.1': connection timeout expired
+
+.venv\Lib\site-packages\psycopg\connection.py:130: ConnectionTimeout
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture(autouse=True)
+    def _require_postgresql() -&gt; None:
+&gt;       require_tool_life_postgresql()
+
+tests\unit\tools\providers\test_tool_life_x_l3_physical_postgresql_qualification.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+            with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+                conn.execute("SELECT 1")
+        except Exception as exc:
+&gt;           pytest.fail(
+                "TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable "
+                f"at {target}: {type(exc).__name__}"
+            )
+E           Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:62: Failed</error></testcase><testcase classname="tests.unit.tools.providers.test_tool_life_x_l3_physical_postgresql_qualification" name="test_pg_bounded_fetch_rejects_active_query_on_same_connection" time="6.022"><error message="failed on setup with &quot;Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout&quot;">def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+&gt;           with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+cls = &lt;class 'psycopg.Connection'&gt;
+conninfo = 'user=intergrax password=REDACTED dbname=intergrax host=localhost port=5434 sslmode=prefer connect_timeout=3 hostaddr=127.0.0.1'
+autocommit = False, prepare_threshold = 5, context = None, row_factory = None
+cursor_factory = None, kwargs = {'connect_timeout': 3}
+params = {'connect_timeout': 3, 'dbname': 'intergrax', 'host': 'localhost', 'password': 'REDACTED', ...}
+timeout = 3
+
+    @classmethod
+    def connect(
+        cls,
+        conninfo: str = "",
+        *,
+        autocommit: bool = False,
+        prepare_threshold: int | None = 5,
+        context: AdaptContext | None = None,
+        row_factory: RowFactory[Row] | None = None,
+        cursor_factory: type[Cursor[Row]] | None = None,
+        **kwargs: ConnParam,
+    ) -&gt; Self:
+        """
+        Connect to a database server and return a new `Connection` instance.
+        """
+    
+        params = cls._get_connection_params(conninfo, **kwargs)
+        timeout = timeout_from_conninfo(params)
+        rv = None
+        attempts = conninfo_attempts(params)
+        conn_errors: list[tuple[e.Error, str]] = []
+        for attempt in attempts:
+            tdescr = (attempt.get("host"), attempt.get("port"), attempt.get("hostaddr"))
+            descr = "host: %r, port: %r, hostaddr: %r" % tdescr
+            logger.debug("connection attempt: %s", descr)
+            try:
+                conninfo = make_conninfo("", **attempt)
+                gen = cls._connect_gen(conninfo, timeout=timeout)
+                rv = waiting.wait_conn(gen, interval=_WAIT_INTERVAL)
+            except e.Error as ex:
+                logger.debug("connection failed: %s: %s", descr, str(ex))
+                conn_errors.append((ex, descr))
+            except e._NO_TRACEBACK as ex:
+                raise ex.with_traceback(None)
+            else:
+                logger.debug("connection succeeded: %s", descr)
+                break
+    
+        if not rv:
+            last_ex = conn_errors[-1][0]
+            if len(conn_errors) == 1:
+                raise last_ex.with_traceback(None)
+    
+            # Create a new exception with the same type as the last one, containing
+            # all attempt errors while preserving backward compatibility.
+            lines = [str(last_ex)]
+            lines.append("Multiple connection attempts failed. All failures were:")
+            lines.extend((f"- {descr}: {error}" for error, descr in conn_errors))
+            new_ex = type(last_ex)("\n".join(lines), pgconn=last_ex.pgconn)
+&gt;           raise new_ex.with_traceback(None)
+E           psycopg.errors.ConnectionTimeout: connection timeout expired
+E           Multiple connection attempts failed. All failures were:
+E           - host: 'localhost', port: '5434', hostaddr: '::1': connection timeout expired
+E           - host: 'localhost', port: '5434', hostaddr: '127.0.0.1': connection timeout expired
+
+.venv\Lib\site-packages\psycopg\connection.py:130: ConnectionTimeout
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture(autouse=True)
+    def _require_postgresql() -&gt; None:
+&gt;       require_tool_life_postgresql()
+
+tests\unit\tools\providers\test_tool_life_x_l3_physical_postgresql_qualification.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def require_tool_life_postgresql() -&gt; None:
+        """Fail closed when mandatory L3-PHYSICAL PostgreSQL is unreachable (not pytest.skip)."""
+        config = resolve_tool_life_postgresql_config()
+        psycopg, _, _, _ = import_psycopg()
+        target = _qualification_endpoint_label(config)
+        try:
+            with psycopg.connect(
+                config.connection_string(),
+                connect_timeout=int(_CONNECT_PROBE_TIMEOUT_S),
+            ) as conn:
+                conn.execute("SELECT 1")
+        except Exception as exc:
+&gt;           pytest.fail(
+                "TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable "
+                f"at {target}: {type(exc).__name__}"
+            )
+E           Failed: TOOL-LIFE-X L3-PHYSICAL PostgreSQL required but unavailable at localhost:5434/intergrax: ConnectionTimeout
+
+tests\fixtures\tool_life_x_postgresql_qualification.py:62: Failed</error></testcase></testsuite></testsuites>

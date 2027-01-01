@@ -1,0 +1,243 @@
+warning: Ignoring `UV_LOCKED` because `--frozen` was provided
+Wrote build\agent_fleet_inventory.json (21 agents)
+...............................warning: `VIRTUAL_ENV=D:\Projekty\intergrax\.claude\worktrees\agent-a1c81993e21e63344\.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+Using CPython 3.12.11
+Creating virtual environment at: .venv
+   Building intergrax-ai @ file:///D:/Projekty/intergrax/.claude/worktrees/agent-a1c81993e21e63344/.tmp/state-x-r1r1-baseline
+      Built intergrax-ai @ file:///D:/Projekty/intergrax/.claude/worktrees/agent-a1c81993e21e63344/.tmp/state-x-r1r1-baseline
+warning: Failed to hardlink files; falling back to full copy. This may lead to degraded performance.
+         If the cache and target directories are on different filesystems, hardlinking may not be supported.
+         If this is intentional, set `export UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.
+Installed 63 packages in 13.04s
+FFFF                                                                     [100%]
+================================== FAILURES ===================================
+____ test_q19_from_registry_requires_deadline_resolver_with_durable_budget ____
+
+    def test_q19_from_registry_requires_deadline_resolver_with_durable_budget() -> None:
+        from intergrax.contracts.admitted_root_governance_identity import (
+            AdmittedRootGovernanceIdentity,
+        )
+    
+        def _admit(_task: object) -> AdmittedRootGovernanceIdentity:
+            return AdmittedRootGovernanceIdentity(
+                tenant_id="t1",
+                workspace_id="w1",
+                principal_id="p1",
+            )
+    
+        with pytest.raises(ValueError, match="deadline_authority_resolver"):
+            NexusWorkerRuntime.from_registry(
+                MagicMock(),
+                run_budget_persistence=MagicMock(),
+                deadline_authority_resolver=None,
+                production_mode=False,
+                admit_root_governance_identity=_admit,
+>           root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            )
+E           NameError: name 'REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION' is not defined
+
+tests\unit\runtime\execution\deadline_authority\test_harness_02_r1a_qualification.py:353: NameError
+---------------------------- Captured stdout setup ----------------------------
+Wrote build\agent_fleet_inventory.json (21 agents)
+__________ test_q11_llm_execute_passes_bounded_timeout_to_resilience __________
+
+    def test_q11_llm_execute_passes_bounded_timeout_to_resilience() -> None:
+        monotonic = _FakeMonotonicClock(100.0)
+        projection = ExecutionDeadlineProjection(
+            deadline_at_utc=datetime(2026, 1, 1, 0, 0, 4, tzinfo=timezone.utc),
+            remaining_seconds=4.0,
+            is_expired=False,
+            global_deadline_monotonic=104.0,
+        )
+        tokens = bind_active_execution_deadline_scope(
+            projection=projection,
+            admission=CanonicalHardProtectedWorkAdmission(
+                projection=projection,
+                cancellation_view=StaticCancellationView(cancelled=False),
+                monotonic_clock=monotonic,
+            ),
+            monotonic_clock=monotonic,
+        )
+        captured: list[float | None] = []
+    
+        class _ProbeAdapter(BaseLLMAdapter):
+            def __init__(self) -> None:
+                super().__init__()
+                self.provider = "openai"
+    
+            @property
+            def context_window_tokens(self) -> int:
+                return 8192
+    
+            def generate_messages(self, messages):  # type: ignore[no-untyped-def]
+                del messages
+                return self._execute(lambda: "ok")
+    
+        adapter = _ProbeAdapter()
+        adapter.call_config = adapter.call_config.__class__(timeout_sec=30.0)
+    
+        def _spy_execute_with_resilience(physical_attempt, *, provider, config, retry_fn, tenant_id):
+            captured.append(config.timeout_sec)
+            return physical_attempt()
+    
+        try:
+            import intergrax.llm_adapters.contracts.llm_adapter as mod
+    
+>           original = mod.execute_with_resilience
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'intergrax.llm_adapters.contracts.llm_adapter' has no attribute 'execute_with_resilience'
+
+tests\unit\runtime\execution\deadline_authority\test_harness_02_r1a_qualification.py:440: AttributeError
+
+During handling of the above exception, another exception occurred:
+
+    def test_q11_llm_execute_passes_bounded_timeout_to_resilience() -> None:
+        monotonic = _FakeMonotonicClock(100.0)
+        projection = ExecutionDeadlineProjection(
+            deadline_at_utc=datetime(2026, 1, 1, 0, 0, 4, tzinfo=timezone.utc),
+            remaining_seconds=4.0,
+            is_expired=False,
+            global_deadline_monotonic=104.0,
+        )
+        tokens = bind_active_execution_deadline_scope(
+            projection=projection,
+            admission=CanonicalHardProtectedWorkAdmission(
+                projection=projection,
+                cancellation_view=StaticCancellationView(cancelled=False),
+                monotonic_clock=monotonic,
+            ),
+            monotonic_clock=monotonic,
+        )
+        captured: list[float | None] = []
+    
+        class _ProbeAdapter(BaseLLMAdapter):
+            def __init__(self) -> None:
+                super().__init__()
+                self.provider = "openai"
+    
+            @property
+            def context_window_tokens(self) -> int:
+                return 8192
+    
+            def generate_messages(self, messages):  # type: ignore[no-untyped-def]
+                del messages
+                return self._execute(lambda: "ok")
+    
+        adapter = _ProbeAdapter()
+        adapter.call_config = adapter.call_config.__class__(timeout_sec=30.0)
+    
+        def _spy_execute_with_resilience(physical_attempt, *, provider, config, retry_fn, tenant_id):
+            captured.append(config.timeout_sec)
+            return physical_attempt()
+    
+        try:
+            import intergrax.llm_adapters.contracts.llm_adapter as mod
+    
+            original = mod.execute_with_resilience
+            mod.execute_with_resilience = _spy_execute_with_resilience
+            adapter._execute(lambda: "ok")
+            assert captured == [4.0]
+        finally:
+>           mod.execute_with_resilience = original
+                                          ^^^^^^^^
+E           UnboundLocalError: cannot access local variable 'original' where it is not associated with a value
+
+tests\unit\runtime\execution\deadline_authority\test_harness_02_r1a_qualification.py:445: UnboundLocalError
+__________________ test_a5_worker_runtime_accepts_fake_port ___________________
+
+    def test_a5_worker_runtime_accepts_fake_port() -> None:
+        fake = _FakeCheckpointStore()
+        from testing_support.admitted_root_governance_identity import (
+            lab_admitted_root_governance_identity_for_task,
+        )
+    
+        runtime = NexusWorkerRuntime.from_registry(
+            AgentRegistry(),
+            checkpoint_store=fake,
+            production_mode=False,
+            admit_root_governance_identity=lab_admitted_root_governance_identity_for_task,
+>           root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        )
+E       NameError: name 'REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION' is not defined
+
+tests\unit\runtime\long_running\test_pba_fix_a_checkpoint_port_consumption.py:278: NameError
+__________________ test_r1_2_bridge_restore_with_fake_reader __________________
+
+    async def test_r1_2_bridge_restore_with_fake_reader() -> None:
+        fake = _FakeCheckpointStore()
+        original = _long_running_task()
+        checkpoint = _persist_checkpoint_with_active_identity(
+            original,
+            fake,
+            progress_message="awaiting human",
+        )
+        resume_task = Task(
+            tenant_id="t1",
+            user_id="u1",
+            task_id=original.task_id,
+            message="ignored until restore",
+            options=TaskExecutionOptions(
+                long_running=TaskLongRunningOptions(
+                    enabled=True,
+                    resume_token=checkpoint.resume_token,
+                ),
+            ),
+        )
+        published: list[RuntimeEvent] = []
+    
+        async def _publish(event: RuntimeEvent, *, task: Task | None = None) -> None:
+            _ = task
+            published.append(event)
+    
+        run_id = mint_run_id()
+        stub_event = MagicMock()
+        stub_event.model_copy.return_value = stub_event
+>       with patch(
+            "intergrax.runtime.nexus.orchestration.long_running_bridge.runtime_event_from_task_state",
+            return_value=stub_event,
+        ):
+
+tests\unit\runtime\long_running\test_pba_fix_a_checkpoint_port_consumption.py:389: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+C:\Users\XPS\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\unittest\mock.py:1467: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <unittest.mock._patch object at 0x000001BF572AB980>
+
+    def get_original(self):
+        target = self.getter()
+        name = self.attribute
+    
+        original = DEFAULT
+        local = False
+    
+        try:
+            original = target.__dict__[name]
+        except (AttributeError, KeyError):
+            original = getattr(target, name, DEFAULT)
+        else:
+            local = True
+    
+        if name in _builtins and isinstance(target, ModuleType):
+            self.create = True
+    
+        if not self.create and original is DEFAULT:
+>           raise AttributeError(
+                "%s does not have the attribute %r" % (target, name)
+            )
+E           AttributeError: <module 'intergrax.runtime.nexus.orchestration.long_running_bridge' from 'D:\\Projekty\\intergrax\\.claude\\worktrees\\agent-a1c81993e21e63344\\.tmp\\state-x-r1r1-baseline\\intergrax\\runtime\\nexus\\orchestration\\long_running_bridge.py'> does not have the attribute 'runtime_event_from_task_state'
+
+C:\Users\XPS\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\unittest\mock.py:1437: AttributeError
+=========================== short test summary info ===========================
+FAILED tests/unit/runtime/execution/deadline_authority/test_harness_02_r1a_qualification.py::test_q19_from_registry_requires_deadline_resolver_with_durable_budget
+FAILED tests/unit/runtime/execution/deadline_authority/test_harness_02_r1a_qualification.py::test_q11_llm_execute_passes_bounded_timeout_to_resilience
+FAILED tests/unit/runtime/long_running/test_pba_fix_a_checkpoint_port_consumption.py::test_a5_worker_runtime_accepts_fake_port
+FAILED tests/unit/runtime/long_running/test_pba_fix_a_checkpoint_port_consumption.py::test_r1_2_bridge_restore_with_fake_reader
+4 failed in 32.16s
+........
+- generated xml file: D:\Projekty\intergrax\.claude\worktrees\agent-a1c81993e21e63344\docs\project\maintainers\qualification\arch_freeze_program\w7_records\AFS_W7_05_SECOND_RULING_evidence\t2_state_x_r1r1.xml -
+39 passed in 190.04s (0:03:10)

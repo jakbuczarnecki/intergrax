@@ -31,7 +31,7 @@ An agent then writes one record per decision with that text as its provenance an
 | OD-SFX-09 | Scope and rhythm of the post-freeze re-bind | Re-bind after every reporting wave: ECAP A1-A8 and D1-D6 with the product-path step ACT-N11 | Entry gate cannot open; later also blocks each wave exit |
 | OD-SFX-14 | SAST and dependency scanning (`semgrep`, `ruff S`, `pip-audit`, `npm audit`) | SFX-scoped jobs first, on generated packages and the Studio web client; global pull-request gates unchanged | Entry gate cannot open; blocks SFX-U10 and SFX-U17 |
 
-Two further entry conditions need an Operator **action**, not a signature: PF-3 and PF-4 ([readiness record](SFX_ENTRY_READINESS.md), sections 3 and 4).
+Two further entry conditions needed no signature, PF-3 and PF-4. Both are settled: PF-3 by a `SIMULATED` walkthrough under [OD-SFX-26](operator_decisions/OD-SFX-26.md), PF-4 by [OD-SFX-23](operator_decisions/OD-SFX-23.md) ([readiness record](SFX_ENTRY_READINESS.md), sections 3 and 4).
 
 ## 3. What OD-SFX-06 accepts
 
@@ -108,7 +108,7 @@ None of these blocks the start. They block the SEF-dependent tasks; OD-SFX-R2-01
 
 | ID | Subject | Recommendation |
 |---|---|---|
-| H-1 | `PRE_IMPLEMENTATION_READY_SHA`. The ladder defines it as `origin/development` when all of P0-P4-A are published. The documents are published (closeout `7d1d89415eb234531b6f6592160c1bcbd236b859`), but the Operator walkthrough PF-3 is an acceptance item of P4-A01 and OD-SFX-21 did not waive it | Grant `SFX_PRE_IMPLEMENTATION_READY` together with the PF-3 result, at the merge commit that publishes that result. It is not a condition of GATE-SFX-ENTRY and may stay unset without blocking the start |
+| H-1 | `PRE_IMPLEMENTATION_READY_SHA`. The ladder defines it as `origin/development` when all of P0-P4-A are published. The documents are published (closeout `7d1d89415eb234531b6f6592160c1bcbd236b859`), but the walkthrough PF-3 (since OD-SFX-26 by independent sessions; result recorded on 2026-12-30) is an acceptance item of P4-A01 and OD-SFX-21 did not waive it | Grant `SFX_PRE_IMPLEMENTATION_READY` together with the PF-3 result, at the merge commit that publishes that result. It is not a condition of GATE-SFX-ENTRY and may stay unset without blocking the start |
 | H-2 | Roadmap sections 1.2 (`MANUAL` row) and 5.2, the requirement trace and some state texts still name only GATE-SFX-ENTRY, although GATE-INTELLIGENCE-CONSUME now also gates SFX-U01..U37 | Order one wording correction by the SFX owner. The per-unit gate rows are already right, so nothing waits for this |
 | H-3 | `GEN_SET.json` was not at its recorded location on 2026-12-13 ([readiness record](SFX_ENTRY_READINESS.md), section 4) | Confirm the location. If the file is lost, decide whether a new independent author writes a new set |
 

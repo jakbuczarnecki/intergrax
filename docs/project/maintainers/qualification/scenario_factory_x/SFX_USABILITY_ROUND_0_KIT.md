@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| State | **PREPARED. Round 0 is `NOT_RUN`.** No participant has been recruited and no result exists |
+| State | **Used.** Round 0 was run on 2026-12-29 as `SIMULATED` under [OD-SFX-26](operator_decisions/OD-SFX-26.md): see the [round 0 report](SFX_USABILITY_ROUND_0_REPORT.md). The checklist fields below stay `NOT_RUN`, because no person was recruited |
 | Governing document | [Usability protocol](SFX_USABILITY_PROTOCOL.md); where this kit differs, the protocol wins |
 | Task | SFX-U38 (SFS-W0-01). No gate, no product input |
 | Object | Static prototype ([UX design](SFX_UX_DESIGN.md), section 10). All figures in it are examples |
 
-Agents may prepare material, code anonymized notes and draft the report. They may not act as participants, moderate in place of a person, or fill a result field that no session produced.
+Under OD-SFX-26 independent agent sessions act as participants and evaluator, and the result is labelled `SIMULATED`. No agent fills a result field that no session produced. Sections 2, 3 and the recording rules apply only if people take part.
 
 ## 1. Preparation checklist
 
