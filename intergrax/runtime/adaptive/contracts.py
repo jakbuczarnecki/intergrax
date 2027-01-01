@@ -16,7 +16,7 @@ from intergrax.contracts.utility_weights import UtilityWeights as UtilityWeights
 ADAPTIVE_PACKAGE_SCHEMA_VERSION = "1.0.0"
 
 
-class AdaptiveLifecycleMode(str, Enum):  # noqa: UP042 — canonical serialized enum values
+class AdaptiveLifecycleMode(str, Enum):  # noqa: UP042 - canonical serialized enum values
     """L4 runtime lifecycle modes (AHIA §12.1)."""
 
     OBSERVE = "l4_o"
@@ -27,7 +27,7 @@ class AdaptiveLifecycleMode(str, Enum):  # noqa: UP042 — canonical serialized 
     VERIFY = "l4_v"
 
 
-class ProfileVersionStatus(str, Enum):  # noqa: UP042 — canonical serialized enum values
+class ProfileVersionStatus(str, Enum):  # noqa: UP042 - canonical serialized enum values
     """Profile version promotion states (AHIA §9.8, §12.2)."""
 
     DRAFT = "draft"
@@ -37,7 +37,7 @@ class ProfileVersionStatus(str, Enum):  # noqa: UP042 — canonical serialized e
     RETIRED = "retired"
 
 
-class ProfileArtifactType(str, Enum):  # noqa: UP042 — canonical serialized enum values
+class ProfileArtifactType(str, Enum):  # noqa: UP042 - canonical serialized enum values
     """Versioned harness profile artifact kinds (AHIA §9.8)."""
 
     ORCHESTRATION = "orchestration"
@@ -46,7 +46,7 @@ class ProfileArtifactType(str, Enum):  # noqa: UP042 — canonical serialized en
     POLICY_FRAGMENT = "policy_fragment"
 
 
-class OutcomeEvalMode(str, Enum):  # noqa: UP042 — canonical serialized enum values
+class OutcomeEvalMode(str, Enum):  # noqa: UP042 - canonical serialized enum values
     """Evaluation mode recorded on a harness outcome signal."""
 
     OFFLINE = "offline"
@@ -55,7 +55,7 @@ class OutcomeEvalMode(str, Enum):  # noqa: UP042 — canonical serialized enum v
     HUMAN = "human"
 
 
-class ProcessPatternAction(str, Enum):  # noqa: UP042 — canonical serialized enum values
+class ProcessPatternAction(str, Enum):  # noqa: UP042 - canonical serialized enum values
     """Suggested follow-up for a mined process pattern (AHIA §13)."""
 
     CREATE_SKILL_DRAFT = "create_skill_draft"
