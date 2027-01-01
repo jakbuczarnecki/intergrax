@@ -143,6 +143,7 @@ def encoded_readings(content: bytes, budget: DecodeBudget) -> Iterator[bytes]:
         # Titles, notes and form fields are strings outside the streams.
         outside = _literals(_without_streams(content))
         if outside:
+            _refuse_container(outside)
             yield outside
             documents.append(outside)
         for stream, encoded in _pdf_streams(content, budget):
@@ -150,6 +151,7 @@ def encoded_readings(content: bytes, budget: DecodeBudget) -> Iterator[bytes]:
                 pieces.extend(_shown_text(body))
             strings = _literals(stream)
             if strings:
+                _refuse_container(strings)
                 yield strings
             if encoded:
                 yield stream
@@ -159,6 +161,7 @@ def encoded_readings(content: bytes, budget: DecodeBudget) -> Iterator[bytes]:
             documents.append(text)
         hex_strings = b"\n".join(_hex(match.group(1), budget) for d in documents for match in _HEX_STRING.finditer(d))
         if hex_strings:
+            _refuse_container(hex_strings)
             yield hex_strings
             documents.append(hex_strings)
     # One alignment at a time: the four readings together are three times as long as the text.

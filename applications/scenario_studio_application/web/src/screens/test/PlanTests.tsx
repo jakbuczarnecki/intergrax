@@ -219,7 +219,8 @@ function Form({ scope, design, planned, locked, onSent }: FormProps) {
         <p>You already sent the cases; the same ones are sent again.</p>
       ) : (
         criteria.map((item) => (
-          <fieldset key={item.criterion_id}>
+          // What is typed while the cases are being sent would not be in them.
+          <fieldset key={item.criterion_id} disabled={planAction.busy || lockAction.busy}>
             <legend className="user-text">{item.statement}</legend>
             <CaseFields
               title="Main case"

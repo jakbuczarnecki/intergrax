@@ -8,6 +8,7 @@ import json
 import shutil
 import subprocess
 import sys
+import time
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
@@ -23,7 +24,7 @@ from agents.scenario_factory.reporting import (
     build_package,
     verify_package,
 )
-from agents.scenario_factory.reporting.verify_bundle import sha256, tree_digest
+from agents.scenario_factory.reporting.verify_bundle import leak_findings, sha256, tree_digest
 from agents.scenario_factory.tests.reporting.support import (
     OTHER_TENANT,
     SCOPE,
@@ -193,6 +194,21 @@ def test_secret_path_or_url_is_never_packaged(ref1: World, content: bytes) -> No
     request = ref1.package_request(sources=(PackageSource("leak.txt", content, "SYNTHETIC"),))
     with pytest.raises(PackageExportRefused, match="sfx.reporting.leak"):
         build_package(SCOPE, request, approvals=Approvals())
+
+
+def test_a_string_that_never_ends_is_read_once() -> None:
+    """Decoding stays linear in the length, and a literal cut off by the end of the text is decoded all the same."""
+
+    def seconds(length: int) -> float:
+        content = b'\\"' * (length // 2)
+        started = time.perf_counter()
+        leak_findings(content)
+        return time.perf_counter() - started
+
+    assert leak_findings(b'{"note": "{\\"password\\": \\"hunter22')
+    small = min(seconds(16 * 1024) for _ in range(3))
+    # Six times the text: a quadratic search would take thirty-six times as long.
+    assert seconds(96 * 1024) < 20 * max(small, 0.01)
 
 
 def test_an_address_and_a_form_without_a_value_are_packaged(ref1: World) -> None:

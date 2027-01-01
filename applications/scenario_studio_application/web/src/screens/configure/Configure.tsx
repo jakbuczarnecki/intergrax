@@ -63,13 +63,13 @@ function rowOf(setup: IntegrationSetup | undefined): Row {
 
 const isReference = (text: string) => text.startsWith("secretref:");
 
-/** A row in words. A secret typed by mistake is never repeated. */
+/** A row in words. A secret typed by mistake is never repeated, in neither of the two fields. */
 function told(row: Row): string {
   const secret =
     row.secretName === "" && row.secretRef === ""
       ? ""
       : isReference(row.secretRef)
-        ? `secret reference ${row.secretName}: ${row.secretRef}`
+        ? `a secret reference ${row.secretRef}`
         : "a secret field without a valid reference";
   return [
     row.kind ? KINDS[row.kind] : "not connected",
@@ -261,6 +261,8 @@ function Settings({
       )}
       {required.map((item) => {
         const value = row(item.integration_id);
+        const saved = current.input.rows[item.integration_id];
+        const kept = saved?.kind === value.kind && saved.adapter === value.adapter.trim() ? saved.stored : "";
         return (
           <fieldset key={item.integration_id}>
             <legend>{item.purpose}</legend>
@@ -290,6 +292,11 @@ function Settings({
                 />
               )}
             </Field>
+            {kept ? (
+              <p className="user-text">
+                Stored with this adapter and kept: {kept}. A reference you enter below replaces the stored references.
+              </p>
+            ) : null}
             <Field label="Secret reference name (optional)" hint="For example: mailbox_password_ref.">
               {(control) => (
                 <input

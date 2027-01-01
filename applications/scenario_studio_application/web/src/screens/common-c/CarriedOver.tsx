@@ -25,9 +25,12 @@ const nameIn = (names: Names, part: string, entry?: string): string | undefined 
   return typeof name === "string" ? name : entry === undefined ? undefined : name?.[entry];
 };
 
-const same = (left: Part, right: Part) => JSON.stringify(left) === JSON.stringify(right);
 const isRecord = (value: Part): value is Record<string, Part> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+/** The order in which the fields of a record were written says nothing. */
+const inOrder = (_key: string, value: Part) =>
+  isRecord(value) ? Object.fromEntries(Object.entries(value).sort(([left], [right]) => (left < right ? -1 : 1))) : value;
+const same = (left: Part, right: Part) => JSON.stringify(left, inOrder) === JSON.stringify(right, inOrder);
 /** Says in words what a part holds, for the value the person does not see in the form. */
 export type Tell = (part: string, value: unknown) => string;
 

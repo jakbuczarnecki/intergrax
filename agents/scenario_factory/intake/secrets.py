@@ -109,10 +109,16 @@ _TEMPLATE = (
 _PLACEHOLDER_NAME = r"(?!(?:[A-Za-z_]{1,64}\.){1,8}[A-Za-z_]{0,40}(?:pass|pwd|secret|token|key)[A-Za-z_]{0,40}[\"'`])"
 
 
-def _quoted(group: str, least: int, *, mixed: str = "", rules: str = "") -> str:
-    """A quoted value, whatever characters it holds; ``mixed`` names what has to stand in it besides a letter."""
+def _quoted(group: str, least: int, *, mixed: str = "", rules: str = "", digits: bool = False) -> str:
+    """A quoted value, whatever characters it holds.
+
+    ``mixed`` names what has to stand in it besides a letter; with ``digits`` six digits alone are enough too.
+    """
     char = rf"(?:\\[^\s]|(?!(?P={group}))[^\s\\])"
     looks = rf"(?={char}{{0,256}}?{mixed})(?={char}{{0,256}}?[A-Za-z])" if mixed else ""
+    if digits:
+        looks = rf"(?:[0-9]{{6,256}}(?P={group})|{looks}{char}{{{least},}})"
+        return rf"[A-Za-z]{{0,2}}(?P<{group}>[\"'`])(?!(?:{_TEMPLATE})(?P={group})){_PLACEHOLDER_NAME}{rules}{looks}"
     # r"...", b"..." and the like belong to the quote.
     return (
         rf"[A-Za-z]{{0,2}}(?P<{group}>[\"'`])(?!(?:{_TEMPLATE})(?P={group})){_PLACEHOLDER_NAME}"
@@ -150,7 +156,7 @@ _EQUALS_VALUE = (
 #: password: str = "hunter2x"
 _TYPED_VALUE = r":[ \t]*+[A-Za-z_][\w.\[\]| ]{0,64}=" + _OPENED + _quoted("typed", 4)
 #: setPassword("hunter2x")
-_CALL_VALUE = r"\(" + _OPENED + _quoted("call", 6, mixed=_DIGIT)
+_CALL_VALUE = r"\(" + _OPENED + _quoted("call", 6, mixed=_DIGIT, digits=True)
 _MIXED_VALUE = _PLACEHOLDER + _DESCRIPTION + r"(?:[0-9]{6,}|" + _MIXED + _CHAR + r"{6,})"
 #: YAML: the value alone on the line below its name, also as a block or a list item. A list may stand unindented.
 _NEXT_LINE = rf"[ \t]*+(?:[|>][-+0-9]{{0,2}})?{_LINE_BREAK}(?:[ \t]{{1,64}}(?:{_LIST_MARK})?|{_LIST_MARK})"
@@ -170,7 +176,7 @@ _NEXT_LINE_VALUE = (
 )
 _COLON_VALUE = (
     r"(?::=?|[=-]>)(?:" + _MARKS + r"[ \t]*+" + _MARKS + _MIXED_VALUE
-    + "|" + _OPENED + _quoted("colon", 6, mixed=_DIGIT_OR_SIGN, rules=_DESCRIPTION)
+    + "|" + _OPENED + _quoted("colon", 6, mixed=_DIGIT_OR_SIGN, rules=_DESCRIPTION, digits=True)
     + r"|[ \t]*+" + _PLACEHOLDER + _DESCRIPTION + _EXPRESSION + _OPEN_MIXED + _OPEN_CHAR + "{6,}"
     + "|" + _NEXT_LINE_VALUE + ")"
 )  # fmt: skip
@@ -178,7 +184,8 @@ _COLON_VALUE = (
 _ELEMENT_END = r"[ \t\r\n]{0,64}(?:\]\]>)?[ \t\r\n]{0,64}</"
 _ELEMENT_VALUE = (
     r"[^<>]{0,64}>[ \t\r\n]{0,64}(?:<!\[CDATA\[[ \t\r\n]{0,64})?" + _PLACEHOLDER + r"(?:[^\s<>]{4,256}" + _ELEMENT_END
-    + r"[\w:.-]{0,64}(?P=name)|(?=[^\s<>]{0,256}?[0-9$])(?=[^\s<>]{0,256}?[A-Za-z])[^\s<>]{6,256}" + _ELEMENT_END + ")"
+    + r"[\w:.-]{0,64}(?P=name)|(?=[^\s<>]{0,256}?[0-9$])(?=[^\s<>]{0,256}?[A-Za-z])[^\s<>]{6,256}" + _ELEMENT_END
+    + "|[0-9]{6,256}" + _ELEMENT_END + ")"
 )  # fmt: skip
 #: A bracket closes the name in settings["password"] = "hunter2x".
 _NAMED_VALUE = re.compile(
@@ -208,11 +215,11 @@ _LOOSELY_NAMED_VALUE = re.compile(
 #: "--password hunter2x", "curl -u admin:hunter2x", "machine host login name password hunter2x"
 _COMMAND_VALUE = re.compile(
     r"(?<![\w-])--(?:password|passwd|passphrase|token|secret|client-secret|api-key|access-key|secret-key|auth-token)"
-    r"[ \t]+" + _MARKS + _PLACEHOLDER + _OPEN_MIXED + _OPEN_CHAR + r"{6,}"
+    r"[ \t]+" + _MARKS + _PLACEHOLDER + r"(?:[0-9]{6}|" + _OPEN_MIXED + _OPEN_CHAR + r"{6,})"
     r"|\bcurl\b[^\r\n]{0,256}?[ \t](?:-u|--user)[ \t=]*" + _MARKS + r"[^\s:\"'$<{]{1,64}:"
     + _PLACEHOLDER + _OPEN_CHAR + r"{4,}"
     r"|\blogin[ \t\r\n]{1,8}[^\s]{1,128}[ \t\r\n]{1,8}password[ \t]{1,8}" + _PLACEHOLDER
-    + _OPEN_MIXED + _OPEN_CHAR + r"{6,}",
+    + "(?:[0-9]{6}|" + _OPEN_MIXED + _OPEN_CHAR + r"{6,})",
     re.IGNORECASE,
 )  # fmt: skip
 #: No pattern above matches a text without one of these; looking for them first is many times faster.

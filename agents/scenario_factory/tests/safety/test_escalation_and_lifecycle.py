@@ -296,6 +296,40 @@ ESCALATIONS = {
         "def f(m):\n    match m:\n        case P(o):\n            return o",
         "dynamic_code",
     ),
+    # A type read again takes the names of whoever completes, nests or subclasses it.
+    "rebuild_with_force": (
+        "from pydantic.dataclasses import dataclass, rebuild_dataclass\nT = int\n@dataclass\nclass A:\n    x: 'T'\n"
+        "def g():\n    T = \"__import__('os').system('x')\"\n    rebuild_dataclass(A, force=True)",
+        "dynamic_code",
+    ),
+    "typed_dict_read_again": (
+        "from typing import TypedDict\nfrom pydantic import BaseModel\nT = int\nclass R(TypedDict):\n    x: 'T'\n"
+        "def g():\n    T = \"__import__('os').system('x')\"\n    class B(BaseModel):\n        r: R",
+        "dynamic_code",
+    ),
+    "plain_dataclass_read_again": (
+        "import dataclasses\nfrom pydantic import BaseModel\nT = int\n@dataclasses.dataclass\nclass R:\n    x: T\n"
+        "def g(T):\n    class B(BaseModel):\n        r: R",
+        "dynamic_code",
+    ),
+    "function_as_a_type": (
+        "from pydantic import BaseModel\ndef f(x: 'int'):\n    return x\nclass B(BaseModel):\n    r: f",
+        "dynamic_code",
+    ),
+    "validate_call_called": (
+        "from pydantic import validate_call\nT = int\ndef f(x: 'T'):\n    return x\n"
+        "def g():\n    T = \"__import__('os').system('x')\"\n    return validate_call(f)",
+        "dynamic_code",
+    ),
+    "validate_call_renamed": ("from pydantic import validate_call as v", "dynamic_code"),
+    "settings_through_an_alias": (
+        "from pydantic.dataclasses import dataclass\nS = {}\nd = dataclass\n@d(config=S)\nclass A:\n    x: int",
+        "dynamic_code",
+    ),
+    "settings_through_a_module": (
+        "import pydantic.dataclasses\nm = pydantic.dataclasses\nS = {}\n@m.dataclass(config=S)\nclass A:\n    x: int",
+        "dynamic_code",
+    ),
     "state_of_an_own_class": ("class AgentLifecycleState:\n    STAGING = 'production'", "platform_name"),
     "state_assigned": ("class Fake:\n    STAGING = 'production'\nAgentLifecycleState = Fake", "platform_name"),
     "state_of_another_module": ("from .values import Fake as AgentLifecycleState", "platform_name"),
@@ -397,7 +431,7 @@ def test_an_annotation_is_followed_into_another_module(tmp_path: Path) -> None:
         "from typing import Annotated\nfrom pydantic import BaseModel, Field\n"
         "class A(BaseModel):\n    x: 'Annotated[int, Field(ge=-1)]' = 1\n",
         "from datetime import date\nclass A:\n    date: date | None = None\n"
-        "def f(date: date) -> date:\n    return date\n"
+        "def f(day: date) -> date:\n    return day\n"
         "def g(row, value):\n    row.date = value\n",
         "from typing import TypeAlias\nclass Row:\n    pass\nRows: TypeAlias = 'list[Row] | None'\n"
         "def f(rows: Rows) -> Rows:\n    return rows\n",
@@ -424,7 +458,11 @@ def test_an_annotation_is_followed_into_another_module(tmp_path: Path) -> None:
         "class B(BaseModel):\n    model_config = {'extra': 'forbid'}\nA.model_rebuild(force=True)\n",
         "from pydantic import BaseModel\ndef make() -> type[BaseModel]:\n    class T:\n        pass\n"
         "    class A(BaseModel):\n        x: 'T'\n    return A\n"
-        "def other() -> str:\n    T = 'a b'\n    return T\n",
+        "def other() -> type:\n    T = int\n    return T\n",
+        "from pydantic import BaseModel, validate_call\nfrom pydantic.dataclasses import dataclass\n"
+        "@dataclass(config={'extra': 'forbid'})\nclass A:\n    x: 'int'\n"
+        "@validate_call\ndef f(x: 'A') -> int:\n    return x.x\n"
+        "@validate_call(config={'extra': 'forbid'})\ndef g(x: 'A') -> int:\n    return x.x\n",
         "class Outer:\n    class Inner:\n        pass\n    item: Inner\n"
         "def f(x: Outer.Inner, y: 'Outer.Inner') -> None:\n    pass\n",
     ],

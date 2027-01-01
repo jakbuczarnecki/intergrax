@@ -314,6 +314,12 @@ def test_prose_and_data_models_that_only_name_a_password_pass(text: str) -> None
         "client secret = q8Zr2Lx0",
         '"auth": "q8Zr2Lx0"',
         "bearer=q8Zr2Lx0",
+        # A password of digits only.
+        'password:\n  "84629173"',
+        'password: ["84629173"]',
+        'setPassword("84629173")',
+        "--password 84629173",
+        '<entry key="password">84629173</entry>',
     ],
 )
 def test_a_value_beside_a_credential_name_fails(text: str) -> None:
@@ -521,6 +527,9 @@ def test_a_document_inside_a_document_is_quarantined() -> None:
         for content in (
             _pdf(b"/Type /EmbeddedFile /Filter /FlateDecode", zlib.compress(inner)),
             _pdf(b"/Type /EmbeddedFile /Filter /ASCIIHexDecode", inner.hex().encode() + b">"),
+            # A string outside and inside a stream.
+            _pdf(b"/Length 1", b"x") + b"2 0 obj\n<" + inner.hex().encode() + b">\nendobj\n",
+            _pdf(b"/Length 1", b"<" + inner.hex().encode() + b"> Tj"),
         ):
             assert _reasons(content) == ("QUARANTINED", ScreeningReason.UNDECODABLE_CONTENT), inner[:8]
     for inner in (archive, _pdf(b"/Length 1", b"x")):

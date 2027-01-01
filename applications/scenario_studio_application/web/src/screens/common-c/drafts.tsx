@@ -6,7 +6,7 @@ interface Store {
   dirty: boolean;
   put: (key: string, value: unknown, unsaved: boolean) => void;
   /** Changes the value as it is at that moment; `undefined` as the result drops it. */
-  change: (key: string, update: (value: unknown) => unknown, unsaved: boolean) => void;
+  change: (key: string, update: (value: unknown) => unknown, counts: (value: unknown) => boolean) => void;
   drop: (key: string) => void;
 }
 
@@ -17,14 +17,14 @@ export function DraftProvider({ children }: { children: ReactNode }) {
   const put = useCallback((key: string, value: unknown, unsaved: boolean) => {
     setEntries((current) => new Map(current).set(key, { value, unsaved }));
   }, []);
-  const change = useCallback((key: string, update: (value: unknown) => unknown, unsaved: boolean) => {
+  const change = useCallback((key: string, update: (value: unknown) => unknown, counts: (value: unknown) => boolean) => {
     setEntries((current) => {
       const next = new Map(current);
       const value = update(current.get(key)?.value);
       if (value === undefined) {
         next.delete(key);
       } else {
-        next.set(key, { value, unsaved });
+        next.set(key, { value, unsaved: counts(value) });
       }
       return next;
     });
@@ -79,12 +79,17 @@ export function useDraftStored<T>(key: string) {
   return useCallback((sent: T) => change((current) => (current === sent ? undefined : current)), [change]);
 }
 
-/** Changes one draft as it is when the change happens, for work that ends after the screen was drawn. */
-export function useDraftChange<T>(key: string) {
+const always = () => true;
+
+/**
+ * Changes one draft as it is when the change happens, for work that ends after the screen was drawn. `counts` says
+ * whether the result is input the person would lose; it has to be the same function at every drawing.
+ */
+export function useDraftChange<T>(key: string, counts: (value: T) => boolean = always) {
   const { change } = useStore();
   return useCallback(
     (update: (current: T | undefined) => T | undefined) =>
-      change(key, (value) => update(value as T | undefined), true),
-    [change, key],
+      change(key, (value) => update(value as T | undefined), (value) => counts(value as T)),
+    [change, key, counts],
   );
 }

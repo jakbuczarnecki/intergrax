@@ -7,18 +7,18 @@ modules of the package to an import from outside, a class, a type variable or th
 in any other way or nowhere counts as a fault, and so does a call. The choices of ``Literal`` and what follows the
 type in ``Annotated`` are values.
 
-A class whose annotations name something that is not there yet is completed at its first use, and pydantic then
-takes the names of whoever uses it first. So every binding in the package of a name such a class uses is followed,
-also one local to a function.
+Pydantic reads a text in the annotation of a class again when it completes, subclasses or nests the class, and then
+the names of the calling function come first. So for every name in such a text every binding in the package is
+followed, also one local to a function. Therefore the name of a type may not serve as a variable elsewhere in the
+package unless its value is a type too. Under ``from __future__ import annotations`` every annotation is a text.
 """
 
 from __future__ import annotations
 
 import ast
 import builtins
-import sys
 from collections.abc import Iterator, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 
 from .syntax import dotted
@@ -66,13 +66,6 @@ class _Kind(Enum):
 class _Scope:
     parent: _Scope | None = None
     names: dict[str, list[_Binding]] = field(default_factory=dict)
-    in_function: bool = False
-    #: The line of the class whose body it is; 0 for a class made in a function.
-    class_line: int | None = None
-    #: The line on which the statement of that class stands, also in a function.
-    line: int = 0
-    #: The line from which a name of this function or class is surely there.
-    ready: dict[str, int] = field(default_factory=dict)
 
     def find(self, name: str) -> list[_Binding]:
         """Every binding of the name in this scope and the ones around it."""
@@ -107,17 +100,15 @@ class _Module:
     scope: _Scope = field(default_factory=_Scope)
     #: Names a function gives a value outside itself.
     outer_names: set[str] = field(default_factory=set)
-    #: ``(line, expression, scope)`` of everything read as a type.
-    types: list[tuple[int, ast.expr, _Scope]] = field(default_factory=list)
+    #: What is read as a type: of classes, type variables and bases, and of functions.
+    types: list[_Part] = field(default_factory=list)
     subscripts: list[tuple[ast.Subscript, _Scope]] = field(default_factory=list)
     patterns: dict[int, _Scope] = field(default_factory=dict)
     written: list[tuple[ast.Attribute, _Scope]] = field(default_factory=list)
     #: Every binding of a name, wherever it stands.
     bound: dict[str, list[_Binding]] = field(default_factory=dict)
-    #: The line from which a name of the module is surely there.
-    ready: dict[str, int] = field(default_factory=dict)
-    #: Names that are taken away somewhere, so none of them is surely there.
-    deleted: set[str] = field(default_factory=set)
+    #: The module keeps its annotations as texts.
+    postponed: bool = False
 
     def bind(self, name: str, binding: _Binding, scope: _Scope) -> None:
         self.bound.setdefault(name, []).append(binding)
@@ -132,21 +123,12 @@ class _Module:
         for node in ast.walk(tree):
             if isinstance(node, (ast.Global, ast.Nonlocal)):
                 self.outer_names.update(node.names)
-            elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Del):
-                self.deleted.add(node.id)
-        self.ready = self._surely_bound(tree.body)
+            elif isinstance(node, ast.ImportFrom) and node.module == "__future__":
+                self.postponed = self.postponed or any(alias.name == "annotations" for alias in node.names)
         pending: list[tuple[ast.AST, _Scope]] = [(tree, self.scope)]
         while pending:
             node, scope = pending.pop()
             pending.extend(self._visit(node, scope))
-
-    def _surely_bound(self, statements: list[ast.stmt]) -> dict[str, int]:
-        ready: dict[str, int] = {}
-        for statement in statements:
-            for name in _names_bound_by(statement):
-                if name not in self.deleted:
-                    ready.setdefault(name, statement.lineno)
-        return ready
 
     def _visit(self, node: ast.AST, scope: _Scope) -> Iterator[tuple[ast.AST, _Scope]]:
         """Record what the node binds and annotates; what is left to read is returned with its scope."""
@@ -157,7 +139,7 @@ class _Module:
             yield from self._class(node, scope)
             return
         if isinstance(node, ast.Lambda):
-            inner = _Scope(scope, in_function=True)
+            inner = _Scope(scope)
             self._parameters(node.args, inner)
             yield node.body, inner
             yield from ((default, scope) for default in (*node.args.defaults, *node.args.kw_defaults) if default)
@@ -172,7 +154,7 @@ class _Module:
             return
         if isinstance(node, (ast.AnnAssign, ast.NamedExpr)):
             if isinstance(node, ast.AnnAssign):
-                self.types.append((node.lineno, node.annotation, scope))
+                self.types.append(_Part(node.lineno, node.annotation, scope, late=self.postponed))
             if node.value is not None:
                 if isinstance(node.target, ast.Name):
                     self.bind(node.target.id, _Binding(_Kind.VALUE, scope, value=node.value), scope)
@@ -231,7 +213,7 @@ class _Module:
             if isinstance(parameter, (ast.TypeVar, ast.ParamSpec, ast.TypeVarTuple)):
                 self.bind(parameter.name, _Binding(_Kind.TYPE_VARIABLE, inner), inner)
             if isinstance(parameter, ast.TypeVar) and parameter.bound is not None:
-                self.types.append((parameter.lineno, parameter.bound, inner))
+                self.types.append(_Part(parameter.lineno, parameter.bound, inner))
         return inner
 
     def _parameters(self, arguments: ast.arguments, body: _Scope) -> list[ast.arg]:
@@ -243,47 +225,27 @@ class _Module:
 
     def _function(self, node: _FunctionNode, scope: _Scope) -> Iterator[tuple[ast.AST, _Scope]]:
         outer = self._type_variables(node.type_params, scope)
-        body = _Scope(outer, in_function=True, ready=self._surely_bound(node.body))
+        body = _Scope(outer)
         self.bind(node.name, _Binding(_Kind.FUNCTION, outer, definition=node), scope)
         for argument in self._parameters(node.args, body):
             if argument.annotation is not None:
-                self.types.append((argument.lineno, argument.annotation, outer))
+                self.types.append(_Part(argument.lineno, argument.annotation, outer, of_function=True))
         if node.returns is not None:
-            self.types.append((node.lineno, node.returns, outer))
+            self.types.append(_Part(node.lineno, node.returns, outer, of_function=True))
         outside = (*node.decorator_list, *node.args.defaults, *node.args.kw_defaults)
         yield from ((expression, scope) for expression in outside if expression is not None)
         yield from ((statement, body) for statement in node.body)
 
     def _class(self, node: ast.ClassDef, scope: _Scope) -> Iterator[tuple[ast.AST, _Scope]]:
         outer = self._type_variables(node.type_params, scope)
-        body = _Scope(
-            outer,
-            in_function=scope.in_function,
-            class_line=0 if scope.in_function else node.lineno,
-            line=node.lineno,
-            ready=self._surely_bound(node.body),
-        )
+        body = _Scope(outer)
         self.bind(node.name, _Binding(_Kind.CLASS, outer, definition=node, body=body), scope)
         for base in node.bases:
             if isinstance(base, ast.Subscript):
-                self.types.append((node.lineno, base, outer))
+                self.types.append(_Part(node.lineno, base, outer))
         outside = (*node.bases, *(keyword.value for keyword in node.keywords), *node.decorator_list)
         yield from ((expression, outer) for expression in outside)
         yield from ((statement, body) for statement in node.body)
-
-
-def _names_bound_by(statement: ast.stmt) -> list[str]:
-    """The names a statement of the module itself surely binds."""
-    if isinstance(statement, (ast.Import, ast.ImportFrom)):
-        return [alias.asname or alias.name.split(".")[0] for alias in statement.names]
-    if isinstance(statement, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
-        return [statement.name]
-    if isinstance(statement, ast.TypeAlias):
-        return [statement.name.id]
-    targets = statement.targets if isinstance(statement, ast.Assign) else []
-    if isinstance(statement, ast.AnnAssign) and statement.value is not None:
-        targets = [statement.target]
-    return [target.id for target in targets if isinstance(target, ast.Name)]
 
 
 @dataclass(eq=False)
@@ -294,8 +256,12 @@ class _Part:
     expression: ast.expr
     scope: _Scope
     in_text: bool = False
-    #: The body of the class that has the annotation.
-    home: _Scope | None = None
+    #: Its names are looked up when the annotation is read, not where it stands.
+    late: bool = False
+    #: Of a parameter or a result: nothing the package may use reads these again.
+    of_function: bool = False
+    #: The name of a type whose other meaning in the package is followed.
+    elsewhere: str = ""
 
 
 class PackageTypes:
@@ -437,90 +403,60 @@ class PackageTypes:
     def faults(self, path: str) -> Iterator[tuple[int, str]]:
         """``(line, fault)`` of every type of the module that could hide code."""
         module = self._modules[path]
-        pending = [
-            _Part(line, expression, scope, home=scope if scope.class_line is not None else None)
-            for line, expression, scope in module.types
-        ]
+        pending = list(module.types)
         pending.extend(
             _Part(node.lineno, node, scope) for node, scope in module.subscripts if self._reads_text(node, scope)
         )
-        seen: set[tuple[int, bool, int]] = set()
+        seen: set[tuple[int, bool, bool, bool]] = set()
         found: dict[tuple[int, str], None] = {}
-        used: dict[int, dict[str, int]] = {}
-        unfinished: set[int] = set()
+        followed: set[str] = set()
         while pending:
             part = pending.pop()
-            key = (id(part.expression), part.in_text, id(part.home))
+            key = (id(part.expression), part.in_text, part.late, part.of_function)
             if key in seen:
                 continue
             # A text makes new nodes; the list keeps them, so that no later node gets the same identity.
             seen.add(key)
             self._kept.append(part)
-            if part.home is not None and isinstance(part.expression, (ast.Name, ast.Attribute)):
-                name = dotted(part.expression).partition(".")[0]
-                used.setdefault(id(part.home), {}).setdefault(name, part.line)
-                if not self._there(name, part, part.home, module):
-                    unfinished.add(id(part.home))
             for step in self._steps(part):
                 if isinstance(step, str):
-                    found[(part.line, step)] = None
+                    other = f"; {part.elsewhere} is not only a type in this package" if part.elsewhere else ""
+                    found[(part.line, step + other)] = None
                 else:
+                    step.elsewhere = step.elsewhere or part.elsewhere
                     pending.append(step)
-            if not pending:
-                for home in unfinished:
-                    pending.extend(part for name, line in used.pop(home).items() for part in self._anywhere(name, line))
-                unfinished.clear()
+            if (part.in_text or part.late) and not part.of_function:
+                name = dotted(part.expression).partition(".")[0]
+                if name and name not in followed:
+                    followed.add(name)
+                    pending.extend(self._anywhere(name, part.line))
         self._kept.clear()
         return iter(found)
-
-    def _there(self, name: str, part: _Part, home: _Scope, module: _Module) -> bool:
-        """The name is surely bound when the class is made, so the class is complete from the start."""
-        if not part.in_text and part.scope.root() is not module.scope:
-            return True
-        scope: _Scope | None = part.scope if part.scope.root() is module.scope else home
-        while scope is not None and name not in scope.names:
-            scope = scope.parent
-        if scope is None:
-            return name in _BUILTINS
-        if scope is module.scope:
-            return module.ready.get(name, sys.maxsize) <= (home.class_line or 0)
-        if all(binding.kind is _Kind.TYPE_VARIABLE for binding in scope.names[name]):
-            return True
-        if scope is home:
-            return name in scope.ready
-        # A text is read with the names of the block the class stands in, and with none of a block further out.
-        outer = home.parent
-        direct = outer is not None and not outer.names and scope is outer.parent
-        return direct and scope.ready.get(name, sys.maxsize) <= home.line
 
     def _anywhere(self, name: str, line: int) -> Iterator[_Part]:
         """The name as every place of the package that binds it understands it."""
         for module in self._modules.values():
             for binding in module.bound.get(name, ()):
-                yield _Part(line, ast.Name(name, ast.Load()), binding.scope)
+                yield _Part(line, ast.Name(name, ast.Load()), binding.scope, elsewhere=name)
 
     def _steps(self, part: _Part) -> Iterator[_Part | str]:
         """The types one is made of, or the fault found in it."""
-        line, node, scope, in_text, home = part.line, part.expression, part.scope, part.in_text, part.home
+        node, scope, in_text = part.expression, part.scope, part.in_text
 
         def inner(*expressions: ast.expr) -> Iterator[_Part]:
-            return (_Part(line, expression, scope, in_text, home) for expression in expressions)
+            return (replace(part, expression=expression) for expression in expressions)
 
         if isinstance(node, ast.Constant):
             if isinstance(node.value, str):
                 try:
-                    yield _Part(line, ast.parse(node.value.strip(), mode="eval").body, scope, True, home)
+                    yield replace(part, expression=ast.parse(node.value.strip(), mode="eval").body, in_text=True)
                 except (SyntaxError, ValueError, RecursionError, MemoryError):
                     yield "an annotation holds a text that is no type"
         elif isinstance(node, ast.Call):
             yield from self._call(node, part)
         elif isinstance(node, (ast.Name, ast.Attribute)):
             for binding in self._resolve(node, scope):
-                yield from self._binding(binding, line, home)
-            # A text of another module is read with the names of the module that has the class.
-            if in_text and home is not None and scope.root() is not home.root():
-                if home.find(dotted(node).partition(".")[0]):
-                    yield _Part(line, node, home, in_text, home)
+                yield from self._binding(binding, part)
         elif isinstance(node, ast.Subscript):
             annotated = self._is(node.value, scope, _ANNOTATED)
             items = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
@@ -554,7 +490,7 @@ class PackageTypes:
             first = 1 if self._is(node.func, part.scope, _NEW_TYPES) else 0
             named = (None, "tp", "bound", "default", "item_type")
             types = [*node.args[first:], *(item.value for item in node.keywords if item.arg in named)]
-            yield from (_Part(part.line, expression, part.scope, home=part.home) for expression in types)
+            yield from (replace(part, expression=expression) for expression in types)
 
     def _fields(self, node: ast.Call, part: _Part) -> Iterator[_Part | str]:
         """The types of ``TypedDict("T", {"a": int})`` and ``NamedTuple("N", [("a", int)])``."""
@@ -568,7 +504,7 @@ class PackageTypes:
                 types.extend(pair.elts[1] for pair in argument.elts if isinstance(pair, (ast.List, ast.Tuple)))
             else:
                 yield "an annotation uses a class whose fields are not written down"
-        yield from (_Part(part.line, expression, part.scope, home=part.home) for expression in types)
+        yield from (replace(part, expression=expression) for expression in types)
 
     def _describes(self, node: ast.Call, scope: _Scope) -> bool:
         """``Field(ge=1)`` with plain values runs nothing of the package."""
@@ -578,11 +514,17 @@ class PackageTypes:
             for value in (*node.args, *(keyword.value for keyword in node.keywords))
         )
 
-    def _binding(self, binding: _Binding, line: int, home: _Scope | None) -> Iterator[_Part | str]:
+    def _binding(self, binding: _Binding, part: _Part) -> Iterator[_Part | str]:
         if binding.kind is _Kind.UNKNOWN:
             yield "an annotation uses a name whose value is not known"
         elif binding.kind is _Kind.VALUE and binding.value is not None:
-            yield _Part(line, binding.value, binding.scope, home=home)
+            yield _Part(part.line, binding.value, binding.scope, of_function=part.of_function)
+        elif (
+            isinstance(binding.definition, _FunctionNode)
+            and not part.of_function
+            and not (part.elsewhere and binding.definition.decorator_list)
+        ):
+            yield "an annotation uses a function as a type"
         elif binding.definition is not None:
             decorators = [
                 name
@@ -598,7 +540,10 @@ class PackageTypes:
                     for keyword in binding.definition.keywords
                 ):
                     yield "an annotation uses a class that decides itself what it stands for"
-                yield from (_Part(line, base, binding.scope) for base in binding.definition.bases)
+                yield from (
+                    _Part(part.line, base, binding.scope, of_function=part.of_function)
+                    for base in binding.definition.bases
+                )
 
     def positional_fields(self, path: str, pattern: ast.MatchClass) -> list[str] | None:
         """The attributes ``case Point(x, y)`` can read; ``None`` when the class does not show them."""

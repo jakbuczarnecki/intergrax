@@ -252,6 +252,19 @@ describe("SCR-03 interview", () => {
     expect(left.getByText("Accountant and auditor")).toBeTruthy();
   });
 
+  it("does not count blank text as input that could be lost", async () => {
+    serve(scenarioHost(["problem-statement", "discovery"], { ...draftState, read_interview: () => interview([]) }));
+    open("/scenarios/inv/discover");
+    const answer = (await screen.findByLabelText("Your answer")) as HTMLTextAreaElement;
+    fireEvent.change(answer, { target: { value: "  " } });
+    expect(answer.value).toBe("  ");
+    expect(leavingIsSafe()).toBe(true);
+    fireEvent.change(answer, { target: { value: "  A" } });
+    expect(leavingIsSafe()).toBe(false);
+    fireEvent.change(answer, { target: { value: "" } });
+    expect(leavingIsSafe()).toBe(true);
+  });
+
   it("does not prefill an answer under the same question in other words", async () => {
     let asked = { next_question_id: "q.truth/G-001", next_question_text: "How is goal one measured?" };
     serve(
@@ -487,6 +500,16 @@ describe("SCR-04 understand", () => {
       title: "Match invoices",
       business_rules: [{ rule_id: "BR-001", statement: "Unknown supplier goes to a person", deterministic: false }],
     });
+  });
+
+  it("closes the form after a save without a change", async () => {
+    serve(scenarioHost(undefined, { store_specification: () => specification }));
+    open("/scenarios/inv/understand");
+    fireEvent.click(await screen.findByRole("button", { name: "This is wrong (Rules 1)" }));
+    click("Save correction");
+
+    await screen.findByText("Rules: the correction was saved as a new version.");
+    await waitFor(() => expect(screen.queryByRole("form", { name: "Edit Rules" })).toBeNull());
   });
 
   it("sends a box left unchecked in a new rule as no", async () => {
@@ -1045,6 +1068,30 @@ describe("SCR-06 configure", () => {
     await waitFor(() => expect(calls.some((call) => call.operation === "store_integration_plan")).toBe(true));
     const sent = calls.find((call) => call.operation === "store_integration_plan")?.body;
     expect(sent?.["integrations"]).toMatchObject([{ adapter_ref: adapter, secret_refs: references }]);
+  });
+
+  it("says what is stored with the adapter as long as it is the same adapter", async () => {
+    serve(scenarioHost());
+    open("/scenarios/inv/configure");
+    const adapter = await screen.findByLabelText("Adapter name");
+    expect(screen.getByText(/Stored with this adapter and kept: secret reference mail_ref: secretref:lab\/mail/)).toBeTruthy();
+    fireEvent.change(adapter, { target: { value: "other-fixture" } });
+    expect(screen.queryByText(/Stored with this adapter and kept/)).toBeNull();
+  });
+
+  it("never repeats what was typed as the name of a secret reference", async () => {
+    const saved = { newer: false };
+    serve(hostWithNewer("integration-plan", saved));
+    open("/scenarios/inv/configure");
+    const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    await screen.findByLabelText("Adapter name");
+    type("Adapter name", "my-fixture");
+    type("Secret reference name (optional)", "hunter2");
+    type("Secret reference (optional)", "secretref:lab/mine");
+    saved.newer = true;
+    await comeBackTo("Configure");
+    fireEvent.click(await screen.findByRole("button", { name: "Keep my input and use the newer version" }));
+    expect(document.body.textContent).not.toContain("hunter2");
   });
 
   it("does not hand the stored references to another kind of connection", async () => {

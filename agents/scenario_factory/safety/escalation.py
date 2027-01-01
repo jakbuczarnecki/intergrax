@@ -70,6 +70,9 @@ _DYNAMIC_ATTRIBUTES = frozenset(
 )  # fmt: skip
 #: They read the annotations of a class again, with the names of the caller.
 _REBUILDS = frozenset({"model_rebuild", "rebuild_dataclass"})
+#: They read annotations where they stand, and some take settings: used as a decorator only, under their own name.
+_READS_TYPES = frozenset({"validate_call", "with_config"})
+_DATACLASS = "dataclass"
 _DYNAMIC_MODULES = frozenset(
     {"importlib", "builtins", "ctypes", "pickle", "marshal", "shelve", "runpy", "code", "codeop", "pkgutil",
      "inspect", "gc", "subprocess", "multiprocessing", "pty", "cffi", "winreg", "_winapi",
@@ -178,7 +181,21 @@ class _ModuleRules:
     def _settings(self) -> None:
         """``model_config`` is only bound, in a class, to settings written out in place; nothing reads or changes it."""
         written_out: set[int] = set()
+        decorators: set[int] = set()
         for node in ast.walk(self.tree):
+            if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                for item in node.decorator_list:
+                    decorators.add(id(item.func if isinstance(item, ast.Call) else item))
+        for node in ast.walk(self.tree):
+            if isinstance(node, (ast.Name, ast.Attribute)) and id(node) not in decorators:
+                if self._reads_types(node):
+                    self.reject(node, "dynamic_code", f"uses {dotted(node)} other than as a decorator")
+            if isinstance(node, ast.ImportFrom):
+                for alias in node.names:
+                    renamed = alias.asname not in (None, alias.name)
+                    own = alias.name == _DATACLASS and node.module != "dataclasses"
+                    if renamed and (own or alias.name in _READS_TYPES):
+                        self.reject(node, "dynamic_code", f"imports {alias.name} under another name")
             if isinstance(node, ast.ClassDef):
                 if any(keyword.arg is None for keyword in node.keywords):
                     self.reject(node, "dynamic_code", "the arguments of a class are not written out")
@@ -188,9 +205,12 @@ class _ModuleRules:
                         targets = [statement.target]
                     if isinstance(statement, (ast.Assign, ast.AnnAssign)) and self._is_written_out(statement.value):
                         written_out.update(id(target) for target in targets if isinstance(target, ast.Name))
-            elif isinstance(node, ast.Call) and qualified(node.func, self.bindings).startswith("pydantic."):
+            elif isinstance(node, ast.Call) and (
+                self._last(node.func) in _READS_TYPES | {_DATACLASS}
+                or qualified(node.func, self.bindings).startswith("pydantic.")
+            ):
                 given = [keyword.value for keyword in node.keywords if keyword.arg == "config"]
-                if qualified(node.func, self.bindings).endswith(".with_config"):
+                if self._last(node.func) == "with_config":
                     given.extend(node.args)
                 if not all(self._is_written_out(value) for value in given):
                     self.reject(node, "dynamic_code", "the settings of a data model are not written out")
@@ -204,6 +224,17 @@ class _ModuleRules:
             for line, name, _ in name_bindings(self.tree):
                 if name == _SETTINGS:
                     self.reject(ast.Pass(lineno=line), "dynamic_code", f"{_SETTINGS} is not written out in its class")
+
+    def _last(self, node: ast.expr) -> str:
+        """The name of a function in the module it comes from."""
+        name = node.attr if isinstance(node, ast.Attribute) else dotted(node)
+        return qualified(node, self.bindings).rsplit(".", 1)[-1] or name
+
+    def _reads_types(self, node: ast.Name | ast.Attribute) -> bool:
+        last = self._last(node)
+        if last in _READS_TYPES:
+            return True
+        return last == _DATACLASS and qualified(node, self.bindings) not in ("", "dataclass", "dataclasses.dataclass")
 
     def _is_written_out(self, value: ast.expr | None) -> bool:
         if isinstance(value, ast.Dict):

@@ -129,10 +129,14 @@ function LeftOver({ about, asked, text, discard }: LeftOverProps) {
   );
 }
 
+/** Blank text is nothing the person could lose. */
+const anyAnswer = (written: Written) => Object.values(written).some(({ text }) => text.trim() !== "");
+const anyCorrection = (written: Written) => Object.values(written).some(({ asked, text }) => differs(text, asked));
+
 /** The unsaved text of one list; each change applies to the texts as they are at that moment. */
-function useWritten(key: string) {
+function useWritten(key: string, counts: (written: Written) => boolean) {
   const [texts] = useDraft<Written>(key, {});
-  const change = useDraftChange<Written>(key);
+  const change = useDraftChange<Written>(key, counts);
   const write = (question: Question, text: string) =>
     change((current) => ({ ...current, [keyOf(question)]: { asked: question.text, text } }));
   /** Drops one text; with `only`, not when the person wrote on meanwhile. */
@@ -166,8 +170,8 @@ export function Interview() {
   const interview = useLoad(artifacts ? load : undefined);
   // The answer of the last turn stands until the stored interview is read again.
   const [turn, setTurn] = useState<Turn | null>(null);
-  const { texts: answers, write, discard } = useWritten(`answer:${scenarioId}`);
-  const corrections = useWritten(`assumption:${scenarioId}`);
+  const { texts: answers, write, discard } = useWritten(`answer:${scenarioId}`, anyAnswer);
+  const corrections = useWritten(`assumption:${scenarioId}`, anyCorrection);
   const action = useAction();
 
   function send(question: Question | null, answer: string | null) {

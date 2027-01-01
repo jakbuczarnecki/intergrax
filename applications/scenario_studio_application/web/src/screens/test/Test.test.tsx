@@ -368,4 +368,25 @@ describe("Making the test plan of an approved design", () => {
     expect(body).toMatchObject({ approval_ref: "bind-1", planning: { created_by: caller, version: 1 } });
     expect(JSON.stringify(body)).toContain('"case_id":"refused","kind":"NEGATIVE"');
   });
+
+  it("takes no further text while the cases are being sent", async () => {
+    let finish = () => {};
+    const planned = new Promise<void>((resolve) => (finish = resolve));
+    renderSignedIn(<Test scenarioId="REF-1" />, approvedDesign(false, { plan_tests: () => planned.then(() => ({})) }));
+    await screen.findByRole("heading", { name: "Make the test plan" });
+    type("Main case: kind of case", "POSITIVE");
+    type("Main case: what happens", "A normal invoice");
+    type("Main case: what must come out", "Routed");
+    type("Refused case: kind of case", "NEGATIVE");
+    type("Refused case: what happens", "A changed bank account");
+    type("Refused case: what must come out", "Sent to a person");
+    const closed = () => screen.getByLabelText("Main case: what happens").closest("fieldset:disabled");
+    expect(closed()).toBeNull();
+
+    click("Make the test plan");
+
+    await waitFor(() => expect(closed()).not.toBeNull());
+    finish();
+    expect(await screen.findByText("The test plan is recorded.")).toBeTruthy();
+  });
 });

@@ -139,7 +139,9 @@ _HIDDEN_HOST = re.compile(
 )
 _LOCAL_HOSTS = ("localhost", "127.0.0.1", "[::1]", "json-schema.org", "example.com", "example.org", "example.net")
 _RESERVED_SUFFIXES = (".example", ".invalid", ".test", ".example.com", ".example.org", ".example.net")
-_JSON_STRING = re.compile(r'"(?:[^"\\\n]|\\.)*"')
+#: A string that does not end on its line goes on to the end of it: no quote in it is tried again.
+_JSON_STRING = re.compile(r'"(?:[^"\\\n]|\\.)*+(?:"|(?=\\?(?:\n|\Z)))')
+_ENDED_STRING = re.compile(r'"(?:[^"\\]|\\.)*+"')
 
 
 def sha256(content: bytes) -> str:
@@ -158,7 +160,8 @@ def _unescaped(text: str, depth: int = 3) -> Iterator[str]:
         if "\\" not in literal:
             return literal
         try:
-            value = json.loads(literal, strict=False)
+            ended = _ENDED_STRING.fullmatch(literal) is not None
+            value = json.loads(literal if ended else literal + '"', strict=False)
         except ValueError:
             return literal
         nested.append(value)

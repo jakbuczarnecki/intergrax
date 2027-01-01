@@ -25,6 +25,17 @@ describe("input carried over to a newer version", () => {
     });
   });
 
+  it("does not take another order of the fields for a change", () => {
+    const shape: Names = { needs: { N1: "Need one" } };
+    const was = { needs: { N1: { part: "a", tools: [{ id: "t", use: "u" }] } } };
+    const mine = { needs: { N1: { tools: [{ use: "u", id: "t" }], part: "a" } } };
+    const now = { needs: { N1: { part: "b", tools: [{ id: "t", use: "u" }] } } };
+    expect(carryOver({ input: was, names: shape }, mine, { input: now, names: shape })).toEqual({
+      value: now,
+      carried: [],
+    });
+  });
+
   it("names what both changed, what is worded otherwise and what is not there any more", () => {
     const mine = { rules: { R1: "mine", R2: "mine too", R3: "lost" }, tools: ["x", "z"], speed: "1" };
     const now = { rules: { R1: "newer", R2: "b" }, tools: ["y"], speed: "1" };

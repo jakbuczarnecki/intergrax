@@ -115,16 +115,16 @@ function Editor({
   close: () => void;
 }) {
   const stored = JSON.stringify(specification[field.name]);
-  const [draft, setDraft, clear] = useDraft<FieldDraft>(draftKey(specification, field), {
+  const [draft, setDraft, clear, unsaved] = useDraft<FieldDraft>(draftKey(specification, field), {
     base: stored,
     interview,
     entries: toEntries(field, specification),
   });
   const draftStored = useDraftStored<FieldDraft>(draftKey(specification, field));
-  const shownDraft = useRef(draft);
+  const latest = useRef({ draft, unsaved });
   useEffect(() => {
-    shownDraft.current = draft;
-  }, [draft]);
+    latest.current = { draft, unsaved };
+  }, [draft, unsaved]);
   const { entries } = draft;
   const changedElsewhere = draft.base !== stored;
   const newerAnswers = !changedElsewhere && draft.interview?.facts !== interview?.facts;
@@ -147,7 +147,7 @@ function Editor({
       save(field, fromEntries(field, entries), `${field.label}: the correction was saved as a new version.`, () => {
         draftStored(draft);
         // Input written while this was being saved stays on the screen.
-        if (shownDraft.current === draft) {
+        if (!latest.current.unsaved || latest.current.draft === draft) {
           close();
         }
       });
