@@ -65,6 +65,35 @@ start processes or wait on time; run them with little else beside them.
 | Operator decisions | DEC-07 (W7-07 W7-08 W8-01..W8-04 W8-09), DEC-10 (W6-07), IIS-W0-08 (W1-01) |
 | Gates and environment | ENV-QUALIFIED (W1-08, and before any W2+ result is accepted), GATE-II-ARCH, -CORE, -ADAPTIVE, -ENTERPRISE |
 
+## One acceptance round
+
+Preparation, not a decision. It groups the rows by the `needs` column of the CSV so that each reviewer,
+run and signature is asked for once. Nothing below has started; no row is VERIFIED or ACCEPTED.
+"Tests written, not run" in older task notes predates local diagnostic runs, which are not acceptance
+evidence either.
+
+Starts when: Enterprise Campaign evidence is delivered (ECS-S7-08, ECS-S7-09), the FOUNDATION-ACCEPTED
+record is verified independently, and the Operator has signed GATE-II-ENTRY with AUTH-W1.
+
+| Step | What | Rows | Who |
+|---|---|---|---|
+| 1 | Review of the W1 records: as-built map, ownership, connectivity, scope; custody of the populations | W1-01..W1-05 | independent reviewer, one sitting |
+| 2 | Baseline run at the recorded SHA with the harness of this branch; a second run for its spread | W1-06 | runner with a live model, then the reviewer |
+| 3 | Threshold lock, including the interval level (90% or 95%) | W1-07 | Operator, before any candidate number is seen |
+| 4 | Environment check and GATE-II-ARCH | W1-08, W1-09 | independent reviewer, then Operator |
+| 5 | Candidate fixed: `development` merged in, sealed public manifest committed, one SHA | - | integrator |
+| 6 | Run groups 1..9, the nested suites and the second-process and PostgreSQL rows, all failures collected | every row with a test | CI or Operator-mode run |
+| 7 | Live and sealed wave runs, one campaign, recorded per wave | rows with `live model` or `sealed population` | custodian and runner, not the producer |
+| 8 | One repair batch; only touched rows run again | failures of 6 and 7 | producer repairs, reviewer confirms scope |
+| 9 | Review of the task outputs per wave, W2 to W8 in order | all `R` rows | independent reviewer |
+| 10 | Gate signatures in order: CORE (W4-08), ADAPTIVE (W7-08), ENTERPRISE (W8-09) | gate rows | Operator |
+
+DEC-07, DEC-10 and the custody answer U-05 are needed before step 7; without them only their own rows wait.
+
+Publication order assumed for planning: Enterprise Campaign, Adaptive Harness, Intelligence, Scenario
+Factory. The first three share product files, so step 5 comes after the first two are on `development`,
+and the overlap is compared file by file then. Another order changes step 5 only.
+
 ## Long nested suites
 
 Tests in `tests/unit/runtime/architecture` that start further pytest runs. None is mapped to a clause
