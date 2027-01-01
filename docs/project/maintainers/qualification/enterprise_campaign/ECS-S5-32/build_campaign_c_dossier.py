@@ -1,5 +1,6 @@
 # ruff: noqa: E501
-"""Build the ECS-S5-32 Campaign C dossier from the committed records of ECS-S5-28..ECS-S5-31 only.
+"""Build the ECS-S5-32 Campaign C dossier from the committed records of ECS-S5-28..ECS-S5-31, the current
+surface blockers of ECS-S7-04 and the cited ARCH-FREEZE records.
 
 The builder makes no decision and no verdict. Every count, class, exit code and revision in the output is
 read from an input file; a missing, duplicated or UNKNOWN surface, a FULL_REQUAL_REQUIRED surface without an
@@ -50,6 +51,11 @@ F = {
     "replay_2": f"{EC}/ECS-S5-31/REPLAY_2.md",
     "bind_md": f"{EC}/ECS-S5-31/REQUALIFICATION_BINDINGS.md",
     "bind_json": f"{EC}/ECS-S5-31/REQUALIFICATION_BINDINGS.json",
+    "current_blockers": f"{EC}/ECS-S7-04/BINDING_INPUT.json",
+    "afclose_check": f"{EC}/ECS-S7-04/INDEPENDENT_CHECK_AFCLOSE.md",
+    "dossier_verification": f"{EC}/ECS-S5-32/INDEPENDENT_VERIFICATION.md",
+    "m3_run_results": "docs/project/maintainers/qualification/arch_freeze_program/w7_records/AFS_W7_05_FINAL_CERT_RUN_RESULTS_M3.md",
+    "m3_run_digest": "docs/project/maintainers/qualification/arch_freeze_program/w7_records/AFS_W7_05_FINAL_CERT_RUN_52758776104_digest.json",
 }
 # Read-only probes of the current state of what the two blockers wait for.
 P = {
@@ -80,16 +86,76 @@ def closure_evidence() -> list[str]:
         f"{AF}/w7_records/rows_m3_ef79ae44/WP_L_ROW_VERDICTS.md": "FRZ-PRD-07",
         f"{AF}/w7_records/AFS_W7_21_PROMOTION_MAP_M3.md": "FRZ-BND-01",
         f"{AF}/operator_decisions/OD-AF-112-ENTRY-PACKAGE-EIGHT-POINTS-AF686CD4-2026-12-31.md": "promotion is a reserved decision",
+        F["m3_run_results"]: "passed the step `Verify HEAD equals qualification SHA`",
     }
     for path, quote in cites.items():
         if quote not in read(path):
             raise DossierError(f"quote not found in {path}: {quote}")
-    carry, run, wp_l, pmap, od112 = (f"`{p}`" for p in cites)
+    scope_quote = "Full CI runs `tests/unit` and gates; `tests/qualification` suites outside PT-B01 and the replay are not part of this verdict."
+    if scope_quote not in read(f"{AF}/w7_records/AFS_W7_02_FREEZE_CERTIFYING_RUN_RECORD.md"):
+        raise DossierError("the full CI scope statement is not in the W7-02 record")
+    carry, run, wp_l, pmap, od112, results = (f"`{p}`" for p in cites)
+    digest = json.loads(read(F["m3_run_digest"]))
+
+    def entry(name: str) -> dict:
+        found = [v for k, v in _walk(digest) if k == f"tests/qualification/prod_q/{name}.py"]
+        if len(found) != 1 or found[0]["passed"] != found[0]["tests"]:
+            raise DossierError(f"run digest: {name} is not a single all-passed entry")
+        return found[0]
+
+    p2c = entry("test_prod_q_r1_r7_q_p2_c_http_execution_admission")
+    p2n = entry("test_prod_q_r1_r7_q_p2_strict_production_integrated_e2e")
     return [
         "- Earlier related work over the ECS-S3 records (`ECS-S3-05`, `ECS-S3-06`, `ECS-S3-09`; EQOA-A3-026 and A3-028) did not by itself promote a row or replay on an integrated revision.",
-        f"- After the ARCH-FREEZE closure (awaiting independent check), verdict on part 2: **PARTLY**. (a) Integrated revision: M3 is pinned on the ladder (delegate-pinned). (b) Replay on record: the cited tests of the three rows are reported green in CI on the M3-identical tree ({carry}; full run 52233897973 at `924360fe`, equal to M3 outside documentation, {run}); the row review did not execute the tests at M3; `FRZ-PRD-07` also has the auditor's own run at `ef79ae44` ({wp_l}). (c) Promotion: the three rows are `PASS` ({pmap}) under `OD-AF-112` point 8 ({od112}); that record says the Operator's reply names no SHA and no points.",
-        "- Remaining for A3-004 part 2: no record of a targeted replay of these three rows on a clean M3 checkout by a verifier independent of the row producer exists. An independent verdict on `ECS-S5-28` part 2 must either accept the collective CI run plus the row carry review as the clean replay of OPD-15, or run that targeted replay. The finding stays `PLANNED`.",
+        f"- After the ARCH-FREEZE closure, verdict on part 2: **PARTLY**. (a) Integrated revision: M3 is pinned on the ladder (delegate-pinned). (b) Replay on record, two CI runs. Full run 52233897973 at `924360fe`, equal to M3 outside documentation ({run}), covers `FRZ-BND-01`, `FRZ-BND-05` and the unit node of `FRZ-PRD-07` only: full CI does not run the `prod_q` nodes that `FRZ-PRD-07` cites, so the carry record's 'cited tests green in CI' overstates that run for this row ({carry}). Run 52758776104 ({results}) checked out exactly M3 and passed the step `Verify HEAD equals qualification SHA`; its digest (`{F['m3_run_digest']}`) shows the `FRZ-PRD-07` files green, P2-C admission {p2c['passed']}/{p2c['tests']} and P2 strict end-to-end {p2n['passed']}/{p2n['tests']}. Limits of that run: overall conclusion red, one unrelated `prod_q` node failed, results at file level. `FRZ-PRD-07` also has the auditor's own run at `ef79ae44` ({wp_l}). The row review did not execute the tests at M3. (c) Promotion: the three rows are `PASS` ({pmap}) under `OD-AF-112` point 8 ({od112}); that record says the Operator's reply names no SHA and no points. It answers the promotion half of OPD-15 only.",
+        "- Remaining for A3-004 part 2: an independent verdict on `ECS-S5-28` part 2 that judges both runs against the clean replay of OPD-15, or runs a replay of the three rows itself. Neither run is a checkout of M3 for `FRZ-BND-01` and `FRZ-BND-05`. The finding stays `PLANNED`.",
     ]
+
+
+def a6_closure_line() -> str:
+    """The A6-004 state after the closure, with the independent OPD-14 verdict and its limits."""
+    quote = "**My verdict on OPD-14: MET, scoped.**"
+    if quote not in read(F["afclose_check"]):
+        raise DossierError(f"quote not found in {F['afclose_check']}: {quote}")
+    return (
+        f"- A6-004 after the ARCH-FREEZE closure: the current pin is set in `{AF}/w8_records/AFS_W8_02_CERTIFYING_RUN_RECORD.md` (FULL certifying run at M3) and signed as `OD-ENT-01` by the Operator's delegate (`iiac_evidence/ENT-AUDIT-X/operator_decisions/OD_ENT_01_AFS_W8_02.json`, `record_origin: operator-delegate`, baseline M3). "
+        f'Independent verdict (`{F["afclose_check"]}`, section 4): "My verdict on OPD-14: MET, scoped." It covers the order OPD-14 fixes (certifying run first, then audit, certification, signature and promotion). '
+        "Its limits: neither the auditor nor the certifier reran a test and findings F-W802-001 to 008 are open; the signature is by a delegate, on an Operator line that an agent session transcribed; M3 was pinned by delegation; the reviewer is an AI session, not an external audit. "
+        "It does not disposition A6-004: part (b), the criterion-level mapping, is still not established (`"
+        + F["a6_record"]
+        + "`). The A6-004 finding stays `PLANNED`."
+    )
+
+
+def earlier_verification(root: Path = ROOT) -> dict:
+    t = read(F["dossier_verification"], root)
+    rev = find(r"^Verified revision: `development` @ `([0-9a-f]{40})`", t, "earlier verified revision").group(1)
+    verdict = find(r"^## Overall verdict: (.+)$", t, "earlier verification verdict").group(1).strip()
+    return {"file": F["dossier_verification"], "revision": rev, "verdict": verdict}
+
+
+def _walk(node: object):
+    if isinstance(node, dict):
+        for k, v in node.items():
+            yield k, v
+            yield from _walk(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _walk(v)
+
+
+def add_current_blockers(surfaces: dict, root: Path) -> None:
+    doc = json.loads(read(F["current_blockers"], root))
+    current = doc["surface_blockers"]
+    unknown = sorted(set(current) - {r["surface"] for r in surfaces["rows"]})
+    if unknown:
+        raise DossierError(f"current blockers for unknown surfaces: {unknown}")
+    for r in surfaces["rows"]:
+        b = current.get(r["surface"])
+        if b is not None:
+            if not all(str(b.get(k, "")).strip() for k in ("task", "missing", "owner", "revision", "clears")):
+                raise DossierError(f"{r['surface']}: incomplete current blocker")
+            r["current_blocker"] = b
 
 
 def read(rel: str, root: Path = ROOT) -> str:
@@ -515,8 +581,8 @@ NOT_PROVEN = [
     "That the ECS-S5-30 R2 corrections (PR 1753) were verified independently: the second verdict reviews the state before R2 and no later verdict exists.",
     "That the path sets and AST kind split of the classification are complete: the second verdict did not review 13 of the 17 path sets nor the kind split of the 932 B2 paths.",
     "That the PDC-X, EBH-7 and DUP-X Operator-mode suites pass: they were not run (REPLAY_1 ran 3 DUP-X files, REPLAY_2 ran 3 PDC-X unit files).",
-    "That the dossier is independently verified: this is the producer's work; the verifier item ECS-S5-32-V is open.",
-    "That the dossier is reproducible by anyone other than its producer: only the producer ran --check.",
+    "That this revision of the dossier is independently verified: this is the producer's work; the recorded verification (INDEPENDENT_VERIFICATION.md) covers an earlier revision.",
+    "That this revision of the dossier is reproducible by anyone other than its producer: only an earlier revision was reproduced by a separate verifier.",
     "That later merged work did or did not satisfy an exact blocker beyond the file probes in section 1.3 (a probe of three committed files, not an audit).",
     "That the qualification status of any surface, FRZ row or register row changed: this dossier changes none.",
 ]
@@ -543,6 +609,8 @@ def assemble(root: Path = ROOT) -> dict:
     )
     probes = probe_state(root)
     surfaces = parse_surfaces(root)
+    add_current_blockers(surfaces, root)
+    earlier = earlier_verification(root)
     replays = parse_replays(root, surfaces)
     spec = read(SPEC, root)
     acc = (
@@ -595,14 +663,14 @@ def assemble(root: Path = ROOT) -> dict:
         {
             "clause": "dossier independently verified",
             "status": "OPEN (verifier)",
-            "detail": "Left open on purpose: the producer does not verify its own dossier. Verifier item: ECS-S5-32-V (V-AUD).",
-            "path": "(none yet)",
+            "detail": f"Open for this revision: the producer does not verify its own dossier. ECS-S5-32-V verified an earlier revision only ({earlier['revision']}): {earlier['verdict']}.",
+            "path": earlier["file"],
             "command": "(verifier)",
         },
         {
             "clause": "dossier reproducible",
             "status": "OPEN (verifier)",
-            "detail": "The producer's --check exits 0 (see the PR record); reproduction by a separate verifier is the open part.",
+            "detail": f"The producer's --check exits 0. A separate verifier reproduced the earlier revision {earlier['revision'][:12]} only; reproduction of this revision is the open part.",
             "path": f"{BUILDER_REL}",
             "command": cmd_build,
         },
@@ -615,7 +683,8 @@ def assemble(root: Path = ROOT) -> dict:
         "specification": SPEC,
         "literal_acceptance": acc,
         "producer_revision": PRODUCER_REVISION,
-        "role": "producer; independent verification is the separate item ECS-S5-32-V and is OPEN",
+        "role": "producer; independent verification is the separate item ECS-S5-32-V and is OPEN for this revision",
+        "earlier_verification": earlier,
         "inputs": {k: {"path": v, "sha256": sha(v, root)} for k, v in sorted(F.items())},
         "findings": findings,
         "current_state_probes": probes,
@@ -645,6 +714,10 @@ def render(d: dict) -> str:
     w(f'Literal acceptance: "{d["literal_acceptance"]}"\n')
     w(
         'This is the producer\'s dossier. It is **not** independently verified: the clause "dossier independently verified" is **OPEN** for the separate verifier item ECS-S5-32-V. It changes no product code, specification, register, matrix or qualification status.\n'
+    )
+    e = d["earlier_verification"]
+    w(
+        f"Earlier verification: `{e['file']}` covers revision `{e['revision']}`, not this text. Its overall verdict: {e['verdict']}.\n"
     )
     w("## 0. Acceptance table\n")
     w("| Clause | Status | Detail | Path | Reproducing command |")
@@ -705,9 +778,7 @@ def render(d: dict) -> str:
             else " The pin was promoted again after that record; whether the requalification OPD-14 requires came first is for the independent verifier, not for this dossier."
         )
     )
-    w(
-        f"- A6-004 after the ARCH-FREEZE closure (awaiting independent check): the current pin is set in `{AF}/w8_records/AFS_W8_02_CERTIFYING_RUN_RECORD.md` (FULL certifying run at M3) and signed as `OD-ENT-01` by the Operator's delegate (`iiac_evidence/ENT-AUDIT-X/operator_decisions/OD_ENT_01_AFS_W8_02.json`, `record_origin: operator-delegate`, baseline M3; decisions `OD-AF-118` point 7, `OD-AF-119`, `OD-AF-121`). No pin is left to set. Remaining: an independent verdict that this order (certifying run first, then the signature) meets OPD-14. The A6-004 finding keeps its state."
-    )
+    w(a6_closure_line())
     w(
         "- Finding: **this dossier lifts neither blocker; both keep the state their records give them until an independent verdict says otherwise.** Reproduce: `grep -nE 'FRZ-(BND-05|PRD-07|BND-01) ' "
         + P["frz_matrix"]
@@ -733,9 +804,16 @@ def render(d: dict) -> str:
             who = ", ".join(r["owner_tasks"])
         else:
             who = r["owner_statement"]
+        cur = r.get("current_blocker")
+        if cur:
+            tasks = ", ".join(r["owner_tasks"])
+            who = (tasks + " ; " if tasks else "") + "BLOCKER (ECS-S7-04, at M3): " + cur["missing"]
         w(f"| {r['surface']} | {r['class']} | `{r['qualified_revision'][:10]}` | {r['binding']} | {esc(who)} |")
     w(
         "\nEvery blocker has the four fields missing input, owner, revision, unblocking input in the JSON (`surfaces.rows[].exact_blocker`).\n"
+    )
+    w(
+        f"Where `{F['current_blockers']}` holds a surface blocker, the table shows that current text (JSON `surfaces.rows[].current_blocker`, with owner and revision) and `exact_blocker` keeps the ECS-S5-31 record. Every other blocker text is the ECS-S5-31 record, written before M3 was pinned.\n"
     )
     v = s["verdicts"]
     w("### 2.1 Verdicts on the classification\n")

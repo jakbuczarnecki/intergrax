@@ -25,7 +25,7 @@ OUT_JSON = HERE / "BINDING_TABLE.json"
 OUT_MD = HERE / "BINDING_TABLE.md"
 PRODUCT_ROOTS = ("intergrax", "agents", "applications")
 OTHER_CODE_ROOTS = ("scripts", "proof_infrastructure", ".github", "pyproject.toml", "uv.lock")
-BLOCKER_KEYS = ("task", "missing", "clears")
+BLOCKER_KEYS = ("task", "missing", "owner", "revision", "clears")
 NODE_RANGE = [f"PT-Q{n:02d}" for n in (5, 6, 7, 8, 9, 11, 12, 13)]  # PT-Q10 is VOID
 FULL = "FULL_REQUAL_REQUIRED"
 SCOPES = ("FULL", "SCOPED")
@@ -57,7 +57,7 @@ def read_at(rev: str, path: str) -> str:
 
 def require_blocker(blocker: dict | None, where: str) -> None:
     if not blocker or any(not str(blocker.get(k, "")).strip() for k in BLOCKER_KEYS):
-        raise InputError(f"{where}: neither a result nor a complete blocker (task, missing, clears)")
+        raise InputError(f"{where}: neither a result nor a complete blocker ({', '.join(BLOCKER_KEYS)})")
 
 
 def check_node(name: str, node: dict, doc: dict) -> None:
@@ -173,7 +173,10 @@ def build(input_path: Path) -> dict:
 
 
 def blocker_text(b: dict) -> str:
-    return f"Task: {b['task']}. Missing: {b['missing']}. Clears: {b['clears']}."
+    return (
+        f"Task: {b['task']}. Missing: {b['missing']}. Owner: {b['owner']}. "
+        f"Revision: {b['revision']}. Clears: {b['clears']}."
+    )
 
 
 def render(t: dict) -> str:

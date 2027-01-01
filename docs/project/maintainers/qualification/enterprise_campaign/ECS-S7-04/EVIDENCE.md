@@ -57,7 +57,7 @@ ARCH-FREEZE records are read at `development` `5044a6c8357cd506480b07e4c32b59802
   surface it maps to is also blocked through another node or a surface blocker.
 - ARCH-FREEZE is closed, so each remaining blocker needs an Operator or EC decision on who produces the missing
   result. The records show no task that will produce it.
-- The compared EC revision is the integration head `c410fc49e24dc8bb1d31e8384d80171322b1c426`: 168 product files and
+- The compared EC revision is the integration head `f5fcc70de9b81cf583e7bf2d49690c09c4513376`: 172 product files and
   14 other code files differ from M3. `development` at `5044a6c835` has no change in these roots since M3.
 
 ## Open
@@ -66,3 +66,28 @@ ARCH-FREEZE records are read at `development` `5044a6c8357cd506480b07e4c32b59802
 - Independent verification of this table.
 - EC evidence for the changed files (phase B or ECS-S7-02); not claimed to exist.
 - The carried blockers and unscoped paths of ECS-S5-31 (read at `3b6cfd043`) were not recomputed here.
+
+## Findings of the independent check (ECS-X-AFCFIX, 2027-01-01)
+
+Source: `INDEPENDENT_CHECK_AFCLOSE.md` (not edited). Cited sources were read again before writing. The corrected
+files await an independent check. Run from the `ecs-x-afcfix` worktree.
+
+| Command | Exit |
+|---|---|
+| `python BUILDER --check` before any edit (committed table stale: the EC revision had moved) | 1 |
+| `python BUILDER`, then `python BUILDER --check` | 0, 0 |
+| `python BUILDER --check --input .tmp/session/afcfix/broken_no_owner.json` (PDC-X blocker without `owner`) | 2 |
+| `python BUILDER --check --input .tmp/session/afcfix/broken_no_revision.json` (PDC-X blocker without `revision`) | 2 |
+| `python ../ECS-S5-32/build_campaign_c_dossier.py`, then `--check` | 0, 0 |
+| `pytest tests/qualification/enterprise_campaign/s5_32/test_ecs_s5_32_campaign_c_dossier.py -q` (17 passed) | 0 |
+
+The ECS-S7-04 builder has no test under `tests/`; the rejecting rule is shown by the two broken inputs. No other
+pytest and no PT-Q gate was run. The counts 17 / 0 / 5 / 12 and every state label are unchanged.
+
+| Finding | Result |
+|---|---|
+| 1, 4, 5, 10, 11, 12 | Applied in `BINDING_INPUT.json` and the builder (`owner` and `revision` required). Finding 4 adds an ENT-AUDIT-X surface blocker |
+| 2, 3, 13 | Applied in the dossier builder. The earlier verification is named; the dossier shows current surface blockers |
+| 6, 8, 9 | Applied in `ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md` |
+| 7 | Applied in part. Not applied: D-0177 and D-0393 do not stay UNRATED. The register reads HIGH and LOW (`severity_rating_log.jsonl`, delegated ruling), so D-0393 needs no HIGH rating; three rows, not five, need new evidence |
+| Section 4, section 6 | OPD-14 verdict cited in the dossier with its limits; questions 2 to 4 stated as settled by records; question 1 reworded |
