@@ -34,6 +34,36 @@ The specification names no N13 command; it points to this file. No program check
 
 No product CI is dispatched for N13 (section 1.8b phase D).
 
+## Closure SHA and publication (AFS-W8-06)
+
+- `<S>` is the `FORMAL_CLOSURE_PUBLICATION_SHA`: "Commit publishing the closure", decided by the deciding authority (specification line 100; I-9, line 85). It must be an ancestor of `development` (I-4, line 80), so it is the commit as merged there, not a branch head.
+- That commit publishes the closure text, node ledger, ladder and validator results; its results are the closure commit, the ladder row and roadmap state CLOSED (AFS-W8-06, lines 1410-1413). Acceptance: "validators exit 0 at the closure SHA; ladder complete (N1)" (line 1414). The specification names no validator list; the table above is this file's list.
+- A commit cannot name its own SHA. A follow-up documentation commit records the ladder row, the AFS-W8-07 handoff fields and the result below. Until then the full ladder check cannot exit 0. The handoff and terminal check require the real SHA (line 1442).
+
+The closure commit has to carry: the closure text of [W8-05](../../w8_records/AFS_W8_05_CLOSURE_TEXT.md) with its state filled; the node ledger update; roadmap state CLOSED; the validator results; the dated application of OD-AF-122 step 7, which applies only if its conditions (a)-(c) hold.
+
+## Pre-closure run (2027-01-01, not evidence at `<S>`)
+
+Head `43b7b3f80890eb2393a0b9ee39b27bda8efaa1f3`, with the record edits of AFS-W8-06-P475 in the working tree. No pytest and no CI was run. Every N stays IMPLEMENTED - PENDING VERIFICATION or as the admission dossier states it.
+
+| Check | Kind | Exit | Note |
+| --- | --- | --- | --- |
+| ladder check, all roles except `FORMAL_CLOSURE_PUBLICATION_SHA` | script | 0 | |
+| ladder check with `FORMAL_CLOSURE_PUBLICATION_SHA` | script | 1 | row missing, expected before `<S>` |
+| `verify_held_path_freeze` | script | 0 | 0 held paths changed |
+| `arch_freeze_counters --expect closed` | script | 1 | `FRZ-DEBT-02`, `FRZ-DOC-06` (DF-297) |
+| `eder_freeze_counters.py --check` | script | 0 | partial 0 |
+| `check_arch_freeze_manifest_drift.py` | script | 0 | |
+| `verify_iiac_policy_activation --require-in-force` | script | 0 | |
+| `verify_arch_freeze_plan_traceability` | script | 0 | |
+| EVOL-X closure publication preflight (gates A, B) | script | 0 | |
+| ENT-AUDIT-X closure preflight, gate A / gate B | script | 1 / 1 | DF-307 |
+| `executable_identity_violations(M3, head)` | import of a test module, no pytest | - | 8 documentation paths, accepted through CLOSED by OD-AF-118 point 3 and OD-AF-121 |
+| `git diff --name-only G2 R` outside `docs/` | git | 0 | empty |
+| `gh ruleset check main` | read-only | 0 | required: `ci-smoke`, `governance-fast`, `governance-policy-pin`, `boundary-gates` |
+
+Owed and not run here: N6 (`ecap_section_2c_gate` needs the off-git audit report), N9 `_CLOSURE` lint (command not named), N11 (the W8-01 command is a long local audit; or its record with an equivalence confirmation), and any pytest, which needs the Operator's consent (OD-AF-122, Limits).
+
 ## Result
 
 | Field | Value |
