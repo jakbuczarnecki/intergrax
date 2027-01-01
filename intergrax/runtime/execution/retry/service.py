@@ -71,7 +71,7 @@ from intergrax.runtime.execution.retry.backoff import (
 from intergrax.runtime.execution.retry.policy import (
     evaluate_execution_retry_eligibility,
 )
-from intergrax.runtime.execution.retry.root_attempt import open_retry_attempt_root_execution
+from intergrax.runtime.execution.runtime import open_retry_attempt_root_execution
 
 _DENIALS = frozenset(
     {
