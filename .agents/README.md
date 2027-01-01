@@ -1,4 +1,4 @@
-# `.agents/` — Antigravity Workspace Environment for Intergrax
+# `.agents/` - Antigravity Workspace Environment for Intergrax
 
 This directory (together with root [`GEMINI.md`](../GEMINI.md)) configures **Google Antigravity** for the Intergrax platform, mirroring the discipline, role separation, skills, and safety guards maintained for Claude Code and Cursor without modifying either environment.
 

@@ -1,5 +1,5 @@
 ---
-description: Independent G6 audit — implementer must not PASS; separate session only
+description: Independent G6 audit - implementer must not PASS; separate session only
 loading: auto
 ---
 
@@ -9,7 +9,7 @@ loading: auto
 - Organizational independence requires a **new chat** with role `independent-quality-auditor` and operator authorization.
 - **IIAC (INTEGRAX Internal Independent Agent Certification):** formal closure follows the certification protocol the task cites, once policy is activated.
 - Session prompts: the auditor instructions the task cites.
-- Follow [`docs/audit_results/AUDIT_PROTOCOL.md`](../../docs/audit_results/AUDIT_PROTOCOL.md) when operator requests legacy audit — do not auto-load audit dossiers.
+- Follow [`docs/audit_results/AUDIT_PROTOCOL.md`](../../docs/audit_results/AUDIT_PROTOCOL.md) when operator requests legacy audit - do not auto-load audit dossiers.
 - Cursor `security-review` or `bugbot` subagents are **tools**, not G6 or IIAC sign-off.
 
 The implementer stops with an `igx_gov prepush` checkpoint; the Operator requests the external review.

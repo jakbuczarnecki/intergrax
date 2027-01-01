@@ -1,4 +1,4 @@
-# SFX orchestration state — DRAFT, NOT IMPLEMENTATION_AUTHORIZED
+# SFX orchestration state - DRAFT, NOT IMPLEMENTATION_AUTHORIZED
 
 **STATE: BLOCKED_ON_GATES** (2026-12-04). Resume on operator authorization + GATE-SFX-ENTRY evidence on development.
 
@@ -18,8 +18,8 @@ Baseline: development @ 15aef537e (2026-12-04). Orchestrator: Opus, may_commit=f
 
 | Wave | Scope | Implemented | Published | Indep. verified | Accepted | Entry |
 | --- | --- | --- | --- | --- | --- | --- |
-| P0–P4 pre-freeze | T-IGX-037-A..F | yes | yes | yes | yes (037-F closeout) | — |
-| R2 overlay | T-IGX-070-A/B/C | docs | yes | yes | OD approved; 070-A Approved missing | — |
+| P0–P4 pre-freeze | T-IGX-037-A..F | yes | yes | yes | yes (037-F closeout) | - |
+| R2 overlay | T-IGX-070-A/B/C | docs | yes | yes | OD approved; 070-A Approved missing | - |
 | W3 (P5) | R1 P5 + R2-W3-01..05 | no | no | no | no | GATE-SFX-ENTRY |
 | W4 (P6–P8) | + R2-W4-01..08 | no | no | no | no | W3; R2-W4-06 needs GATE-SEF-CONSUME |
 | W5 (P9–P10) | + R2-W5-01..07 | no | no | no | no | W4 |
@@ -44,13 +44,13 @@ Protocol note: read-only researchers execute directly (no implementation possibl
 1. OD-SFX-05/06/09/14 unsigned (SFX_WAVE6_ENTRY_DECISION_PACKET.md:21-24).
 2. T-IGX-070-A missing `Approved:`.
 3. Toolkit v0 operator walkthrough open.
-4. SFX outside standing autonomy mandate OD-DEVOS-AUTONOMY-01 (T-IGX-099-A) — needs operator decision / W3 ticket.
+4. SFX outside standing autonomy mandate OD-DEVOS-AUTONOMY-01 (T-IGX-099-A) - needs operator decision / W3 ticket.
 5. ARCH-FREEZE closure (AF session).
 6. Canonical owner: WBS vs DAG inconsistencies for P8-02 (WBS:85-86 vs DAG:64-65, direction reversed) and P12-01 deps (WBS:119 vs DAG:79). W5-01/W7-01 gate item RESOLVED (DAG:39-44).
 
 ## Checkpoints
 
 - 2026-12-04 CP-0: state reconstructed, master plan approved by operator.
-- 2026-12-04 CP-1: PF-1, PF-2 dispatched (sonnet, background). Dashboard artifact created (empty, Data type): https://claude.ai/artifact/7o6TbS8Md5HrUC8WbLMAtf slug 370668c8-5c4c-4777-85aa-6422d83df048 — fill after PF-2 (needs type refs one-writer.md + design-defaults.md read first). Orchestrator context ~70%: next session resume from this file.
+- 2026-12-04 CP-1: PF-1, PF-2 dispatched (sonnet, background). Dashboard artifact created (empty, Data type): https://claude.ai/artifact/7o6TbS8Md5HrUC8WbLMAtf slug 370668c8-5c4c-4777-85aa-6422d83df048 - fill after PF-2 (needs type refs one-writer.md + design-defaults.md read first). Orchestrator context ~70%: next session resume from this file.
 - 2026-12-04 CP-2: PF-3, PF-4 DONE (drafts). PF-5 igx-reviewer (sonnet) dispatched. Dashboard filled (datasets gates/work/blockers as JSON uploads + index.html); page check pending first open. Data source files: scratchpad sfxdash/*.json (regenerate from this file).
 - 2026-12-04 CP-3: PF-3/PF-4 fix passes applied (verified by grep), PF-5 findings closed. State BLOCKED_ON_GATES. Batched ESCALATION: missing authority sent to operator. Tracked tree clean, HEAD refs/heads/development. Next: W3 via igx-implementer (worktree, sonnet, per-card ticket) only after ENTRY + operator authorization.

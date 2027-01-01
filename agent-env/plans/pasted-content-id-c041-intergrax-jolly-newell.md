@@ -1,4 +1,4 @@
-# Campaign A — Enterprise Baseline Audit (EQO-A) — execution plan for Sonnet Agent Mode
+# Campaign A - Enterprise Baseline Audit (EQO-A) - execution plan for Sonnet Agent Mode
 
 Planning HEAD: `f87df3b2a93bd09aa8e1577b80122391249772c8` (`development`, 2026-11-15 08:53 +01:00). This is the discovery pin only; the audit pin is set in W0 (section 6).
 Campaign ID: **EQO-A** (Enterprise Quality Oversight, Campaign A). EQO-A is **not** a roadmap stage. It never appears in the roadmap, FRZ checklist, ledger or IIAC activation record.
@@ -122,7 +122,7 @@ Run them from the audit worktree (section 6). Every run is logged in `TOOL_RUN_L
 | **Sonnet (EQO-A executor, role `orchestrator`)** | Runs W0–W5 end to end without per-wave approval. Spawns and consolidates subagents, runs the allowed tools and the test budget, writes the dossier under `.tmp/`, prepares the W6 handoff, applies the auditor's corrections (corrective loop), opens the publication PR | Declare PASS, certify, or label the dossier "independently accepted". Edit tracked files outside W6-P. Run more than 3 subagents at once. Let subagents run pytest or commit |
 | **Subagents** (Explore for search; general-purpose for shard writing) | One batch each. Each writes **only** its own shard files (`shards/<WS>/<BATCH>.*`) and returns a summary of at most 300 words with counts | Write shared files, run pytest, commit, issue verdicts beyond proposed per-row values |
 | **Independent auditor** (new session, role `independent-quality-auditor`, ≠ executor session) | Replays the mechanical checks, samples rows, re-checks every BLOCKER and HIGH finding, writes `EQOA_INDEPENDENT_AUDIT_REPORT.md` and an IIAC-style session manifest (`stage_id: EQO-A`, verdict `PASS`, `PASS_SCOPED`, `CONDITIONAL` or `FAIL` on the **dossier**) | Edit the dossier (findings only), audit its own work, certify the platform |
-| **Operator** | Starts or approves the auditor session (may delegate per memory: delegation is allowed to a new dedicated non-implementing session), decides escalations, merges the publication PR, rules on authority conflicts that block A9 | — |
+| **Operator** | Starts or approves the auditor session (may delegate per memory: delegation is allowed to a new dedicated non-implementing session), decides escalations, merges the publication PR, rules on authority conflicts that block A9 | - |
 
 **Autonomous (already authorized):**
 - All W0–W5 analysis tasks.
@@ -197,7 +197,7 @@ Inventory completeness (C01–C05) and verification strength (the E-level histog
 
 | Code | Meaning |
 |---|---|
-| `DRIFT-NONE` | — |
+| `DRIFT-NONE` | - |
 | `DRIFT-BENIGN` | Changes do not touch the certified invariant; rationale required |
 | `DRIFT-REQUALIFIED` | Later requalification evidence cited |
 | `DRIFT-UNREQUALIFIED` | Invariant-relevant change with no requalification |
@@ -242,7 +242,7 @@ Every task below has these properties unless the row says otherwise:
 
 The added workstream **A0** covers authority, sources and tooling, which the A1–A9 brief assumes but does not specify. A1–A9 also gain the sub-tasks marked ★, found in the self-review (section 20).
 
-### A0 — Baseline, source authority, tooling (W0, sequential, parent only)
+### A0 - Baseline, source authority, tooling (W0, sequential, parent only)
 | Task | Objective / method | Output | Mechanical acceptance |
 |---|---|---|---|
 | W0-T01 | Pin `BASELINE_SHA` and create the worktree and workspace (section 6) | `BASELINE.json`, `$WS` tree (`A1..A9/`, `shards/`, `findings/`, `tools/`, `tests/`, `logs/`) | `WT` HEAD == `BASELINE_SHA`; porcelain is empty |
@@ -253,7 +253,7 @@ The added workstream **A0** covers authority, sources and tooling, which the A1�
 | W0-T06 | Tool baseline runs (allowed list): `igx_gov doctor`, `verify_iiac_policy_activation --require-in-force`, ENT-AUDIT `--mode FULL --non-certifying --dry-run`, `check_manifest_annex_c_alignment`, `render_ebh7_f10_normative_matrix --check`, `verify_arch_freeze_plan_traceability` | `TOOL_RUN_LOG.md` + logs | Every exit code recorded. Porcelain unchanged |
 | W0-T07 | `AUTHORITY_CONFLICT_REGISTER.md` (empty schema: conflict ID, sources A/B with line, values, hierarchy rule from Campaign A spec section 3.4, deciding authority, resolution procedure, affected rows), `SCOPE_EXCLUSIONS.md` (seeded from section 2), and `FINDINGS.jsonl`. Seed the known absences (section 3) and the section 15 seeds as `UNVERIFIED_HYPOTHESIS` rows with `seed_id` | Registers | Every seed is present |
 
-### A1 — Canonical Program Inventory (W1)
+### A1 - Canonical Program Inventory (W1)
 | Task | Objective / method | Output | Acceptance |
 |---|---|---|---|
 | A1-T01 | Mechanical stage inventory from `extracts/roadmap_rows.json`: all §3 rows, ledger rows and prose-only IDs; `status_raw`, normalized status, the SHAs with roles, linked docs, stated dependencies, residuals | `A1/stage_rows.jsonl` | C01: every parsed ID present |
@@ -261,7 +261,7 @@ The added workstream **A0** covers authority, sources and tooling, which the A1�
 | A1-T03 ★ | Cross-source reconciliation: IDs in ledger, dossiers (S08, S09 indexes, ARCH-FREEZE WBS, PDC index) or tickets that are not correctly reflected in the roadmap; dual statuses; checkbox misuse (`[x]` on REJECTED/SUPERSEDED); `READY FOR AUDIT` rows under CLOSED parents; stale "NEXT/CURRENT" text inside closed rows | Findings (`GOVERNANCE_INCONSISTENCY`) | Each seed S-01..S-06 resolved: confirmed, refuted or merged |
 | A1-T04 | Consolidate and render `ENTERPRISE_STAGE_INVENTORY.md`: a parent-level table of about 50 rows, plus a child appendix generated from JSONL | Deliverable | C01, C02, C03 (inventory part) pass |
 
-### A3 — FRZ Acceptance Reconciliation (W1, parallel with A1)
+### A3 - FRZ Acceptance Reconciliation (W1, parallel with A1)
 | Task | Objective / method | Output | Acceptance |
 |---|---|---|---|
 | A3-T01 | Mechanical FRZ matrix from `extracts/frz_rows.json`, joined with the ARCH_FREEZE FRZ matrix, `PDC_FRZ_COVERAGE_MATRIX`, `HISTORICAL_FRZ_85_FINAL_DISPOSITION_MATRIX.json`, the ENT-AUDIT Annex B/G2 mapping, ROADMAP_REPLAY_X FRZ-225 reconciliation, and the checklist evidence log (L341+, about 114 rows) | `A3/frz_rows.jsonl` with per-source status columns and disagreement flags | C04 |
@@ -269,7 +269,7 @@ The added workstream **A0** covers authority, sources and tooling, which the A1�
 | A3-T03 ★ | Independent sample of the HIST-85 worker dispositions: all PASS rows among the 85, plus 20% of the rest (deterministic: every 5th by ID order), re-judged from evidence | `A3/hist85_sample.md` | Sample size printed; disagreements → findings |
 | A3-T04 | Render `ENTERPRISE_FRZ_RECONCILIATION_MATRIX.md` with family roll-ups computed by script, never typed by hand | Deliverable | C04, C08 |
 
-### A2 — Certification Evidence Integrity (W2)
+### A2 - Certification Evidence Integrity (W2)
 | Task | Objective / method | Output | Acceptance |
 |---|---|---|---|
 | A2-T01 | Tier-2 mechanical pass over every CLOSED-family row (all about 253 own-row IDs with a closed-type status): SHA resolution and ancestry, cited doc exists at the baseline, an audit or acceptance record exists, independence wording present (e.g. "independently accepted", "operator accepted", "scoped") | `A2/t2_mechanical.jsonl` | Questions 1, 2, 4, 5 and 11 answered mechanically for 100% of rows |
@@ -278,7 +278,7 @@ The added workstream **A0** covers authority, sources and tooling, which the A1�
 | A2-T04 ★ | Operator decision trace: for every T1 stage, list the required ODs (from stage record and roadmap row) → found / approved line present / delegation reference resolves at its cited SHA | Column `od_trace` | Missing OD → finding |
 | A2-T05 | Render `ENTERPRISE_CERTIFICATION_EVIDENCE_MATRIX.md`: T1 table + T2 appendix + verdict histogram + E-level histogram | Deliverable | C03, C07 |
 
-### A4 — Architecture and Implementation Baseline (W2, parallel with A2)
+### A4 - Architecture and Implementation Baseline (W2, parallel with A2)
 | Task | Objective / method | Output | Acceptance |
 |---|---|---|---|
 | A4-T01 | Concern skeleton: the 20 concerns from the spec, plus ★ "Decision System", "Human-in-the-loop / interrupts", "Hosting / application tier (Tier-3)" and "Proof receipts / evidence plane" (they exist as packages and arch docs and none of the 20 obviously owns them) | `A4/concerns.json` | 24 concerns |
@@ -287,7 +287,7 @@ The added workstream **A0** covers authority, sources and tooling, which the A1�
 | A4-T04 | Static boundary sweep (allowed `check_*` scanners), plus a targeted grep for Tier-0 → Tier-2/3 imports, including dynamic `importlib` (seed S-12). NPSC/boundary allowlists live inside the gate tests (`tests/unit/runtime/architecture/test_npsc4_1_*`, `test_npsc4_2_*`, `test_npsc5f_r3_*`); there is no standalone allowlist file. Every code scan in A4/A5/A8 excludes the build and venv artefacts `build/` and `applications/*/docker/runtime-context/` | `A4/boundary_scan.md` | Exit codes logged; exclusions listed in `SCOPE_EXCLUSIONS.md` |
 | A4-T05 | Render `ENTERPRISE_ARCHITECTURE_BASELINE.md` | Deliverable | C07 |
 
-### A5 — Historical Certification Drift (W3)
+### A5 - Historical Certification Drift (W3)
 | Task | Objective / method | Output | Acceptance |
 |---|---|---|---|
 | A5-T01 | Stage surface definition per certified T1 stage: paths from its certification record, ENT-AUDIT impact map entries, and the A4 concern map | `A5/surfaces.json` | Every T1 CLOSED stage has a surface, or `DRIFT-UNKNOWN` |
@@ -296,16 +296,16 @@ The added workstream **A0** covers authority, sources and tooling, which the A1�
 | A5-T04 | Up to 4 test-budget slots on `DRIFT-UNREQUALIFIED` candidates of HIGH relevance | Test record | Budget respected |
 | A5-T05 | Render `ENTERPRISE_CERTIFICATION_DRIFT_MATRIX.md` | Deliverable | C07 |
 
-### A6 — Enterprise Audit System Coverage (W3)
+### A6 - Enterprise Audit System Coverage (W3)
 | Task | Objective / method | Output | Acceptance |
 |---|---|---|---|
 | A6-T01 | Manifest analysis: 85 checks × kind × mode × severity × `pg_id` → FRZ (Annex B/G2) → the 225 FRZ IDs. FRZ IDs with zero automated checks; PDC domains D1–D8 and tiers with zero checks | `A6/coverage.json` | 100% of FRZ IDs labelled `AUTOMATED`, `PARTIAL`, `MANUAL_ONLY` or `NONE` |
 | A6-T02 | PASS-despite-gap analysis (code reading, E3): env-gated markers that skip silently (`ENT_AUDIT_X_SEMANTIC`, `ENT_AUDIT_X_GATE_MATRIX`), existence-only gates (e.g. `check_architecture_debt_register.py`), allowlist gates (NPSC-4.2 allowlist recorded as FAIL), `changed_since` unmapped-path fail-closed behavior (code plus `--mode CHANGED-SINCE --dry-run` from an old SHA), and how PARTIAL/INCOMPLETE map to exit codes | `A6/pass_despite_gap.md` | Each mechanism has a verdict and evidence |
-| A6-T03 | Drift detection and new-path handling: does a brand-new package path get covered or fail closed? Determine by impact map plus code | Section in A6 | — |
-| A6-T04 | IIAC / validator trust: `process_enforced` assurance limits; validators that test only for an `Approved:` prefix (ticket README states this); ACT-N11 product-path sensitivity | Section in A6 | — |
+| A6-T03 | Drift detection and new-path handling: does a brand-new package path get covered or fail closed? Determine by impact map plus code | Section in A6 | - |
+| A6-T04 | IIAC / validator trust: `process_enforced` assurance limits; validators that test only for an `Approved:` prefix (ticket README states this); ACT-N11 product-path sensitivity | Section in A6 | - |
 | A6-T05 | Render `ENTERPRISE_AUDIT_COVERAGE_GAP_MATRIX.md` (no new gates are proposed as implemented; only recommendations) | Deliverable | C07 |
 
-### A7 — Residual Debt and Exception Integrity (W3)
+### A7 - Residual Debt and Exception Integrity (W3)
 | Task | Objective / method | Output | Acceptance |
 |---|---|---|---|
 | A7-T01 | Parse every S13 register, plus residuals and limitations from A1/A2 rows, ARCH-FREEZE ODs, PDC ODs and delegations, and IIAC manifest `limitations` | `A7/entries.jsonl` | Every entry has owner, severity, invariant, currency, evidence, reason, reopen condition, ARCH-FREEZE impact and production impact, or a finding |
@@ -314,20 +314,20 @@ The added workstream **A0** covers authority, sources and tooling, which the A1�
 | A7-T04 ★ | Delegation and approval integrity: every `Approved: operator-delegate` line in tickets → its `Delegation:` reference resolves at the cited SHA; the delegate is not the implementer (as far as records show) | `A7/delegations.json` | 100% of delegate lines checked |
 | A7-T05 | Render `ENTERPRISE_RESIDUAL_RISK_REGISTER.md` | Deliverable | C05 |
 
-### A8 — Cross-Domain Completeness and Consistency (W4)
+### A8 - Cross-Domain Completeness and Consistency (W4)
 | Task | Objective / method | Output | Acceptance |
 |---|---|---|---|
-| A8-T01 | Domain universe: historical domains (arch doc ↔ plan pairs per AGENTS.md documentation pairs, capability docs), PDC D1–D8, FRZ families, A4 concerns, A4-T02 packages. Build a many-to-many map | `A8/domain_map.json` | — |
+| A8-T01 | Domain universe: historical domains (arch doc ↔ plan pairs per AGENTS.md documentation pairs, capability docs), PDC D1–D8, FRZ families, A4 concerns, A4-T02 packages. Build a many-to-many map | `A8/domain_map.json` | - |
 | A8-T02 | Per domain: one semantic owner, contracts, lifecycle owner, failure/recovery owner, tenant/security rules, configuration rules, observability, test evidence, certification. Each is marked present (with path), absent or ambiguous (several owners) | `shards/A8/*.jsonl` (3 batches) | Every cell filled |
 | A8-T03 | Orphan detection: packages or functionality with no domain, no FRZ family and no PDC domain; doc pairs missing a side; PDC-X in flight is treated as `IN_FLIGHT` (no closure assumed, P7 reports are inputs only) | Findings | Orphans count printed |
 | A8-T04 | Render `ENTERPRISE_DOMAIN_COMPLETENESS_MATRIX.md` | Deliverable | C07 |
 
-### A9 — Baseline Verdict and Risk Prioritization (W5)
+### A9 - Baseline Verdict and Risk Prioritization (W5)
 | Task | Objective / method | Output | Acceptance |
 |---|---|---|---|
 | A9-T01 | Finding deduplication and merge (same invariant + scope); renumber nothing (keep IDs, add `merged_into`) | `FINDINGS.jsonl` final | C07 |
 | A9-T02 | Cross-workstream consistency: A1 status vs A2 verdict vs A3 FRZ status vs A5 drift vs A7 debt. Contradictions → conflict register | Conflict register entries | C08 |
-| A9-T03 | Prioritization: severity × `arch_freeze_impact` × evidence level; a list of potential ARCH-FREEZE blockers; recommended requalifications (stage, reason, minimal evidence needed, owner) | Sections | — |
+| A9-T03 | Prioritization: severity × `arch_freeze_impact` × evidence level; a list of potential ARCH-FREEZE blockers; recommended requalifications (stage, reason, minimal evidence needed, owner) | Sections | - |
 | A9-T04 | Render `ENTERPRISE_BASELINE_AUDIT_REPORT.md`. Contents: executive summary; stage matrix; certification reliability matrix; coverage map; inconsistency, missing-evidence and risk registers; potential architecture violations; requalifications; ARCH-FREEZE-blocking list; the 7-class breakdown; limitations; post-baseline delta annex | Deliverable | C06 |
 | A9-T05 | `ENTERPRISE_BASELINE_CLOSURE_MATRIX.md`: each spec section 10/13 condition → the check ID and its result, plus each deliverable → the acceptance criteria it meets | Deliverable | C13 |
 | A9-T06 | `ENTERPRISE_CAMPAIGN_B_C_HANDOFF.md`. Every finding with `next_action` in {CAMPAIGN_B, CAMPAIGN_C} goes here, grouped by theme. Campaign B gets security/adversarial/fault-injection and test execution. Campaign C gets the deep mechanism re-audit and requalification design. Each entry has its scope, the hypothesis, the evidence so far and a suggested method | Deliverable | C10 |
@@ -419,13 +419,13 @@ The checker prints two separate blocks. **Inventory completeness** reports C01, 
 
 | Seed | Hypothesis (planning source) | Workstream |
 |---|---|---|
-| S-01 | DIST-SCALE-X has dual status: roadmap §3.0.6 L963 "IN PROGRESS … Parent OPEN" vs L489/L564/L747/L2155 "CLOSED — OPERATOR SCOPED ACCEPTANCE" | A1/A2 |
-| S-02 | PROD-Q has dual status: L484 `[x] CLOSED BY OPERATOR — SCOPED` vs L259/L564 "OPEN/BLOCKED", "NEXT / CURRENT" | A1/A2 |
+| S-01 | DIST-SCALE-X has dual status: roadmap §3.0.6 L963 "IN PROGRESS … Parent OPEN" vs L489/L564/L747/L2155 "CLOSED - OPERATOR SCOPED ACCEPTANCE" | A1/A2 |
+| S-02 | PROD-Q has dual status: L484 `[x] CLOSED BY OPERATOR - SCOPED` vs L259/L564 "OPEN/BLOCKED", "NEXT / CURRENT" | A1/A2 |
 | S-03 | TOOL-LIFE-X and SKILL-X: L751/L635 claim "external independent review", while L488/L487 say no review artefact (F-03), with AUD-TOOLLIFE CONDITIONAL/STOP. The next stage is given inconsistently (EBH-5 vs DIST-SCALE-X). P0 SHA prefix `76a98cb3` collides with the SKILL-X publication SHA | A2 |
 | S-04 | The ARCH-FREEZE L499 requirement of "independent exact-SHA evidence" for SKILL-X, TOOL-LIFE-X and DIST-SCALE-X is not met by the recorded evidence (conditional / conditional-STOP / operator-only) | A2/A9 (potential BLOCKER) |
 | S-05 | `[ ] READY FOR AUDIT` rows under CLOSED parents (L401 `5f348257`, L410) and ledger CLOSE/RFA rows (L2027, L2030, L2034, L2117, L2124, L2145) conflict with "mandatory OPEN = 0" and the §5 rule at L1923 | A1 |
 | S-06 | Checkbox misuse (`[x]` on REJECTED/SUPERSEDED, L436/437/446/450/477); off-vocabulary statuses; malformed ledger rows L2075–2078; placeholder at L2172; self-dependency text at L570–574; stale NEXT/CURRENT text (L397, L486, L631, L1647–1654, L1952, L2009, L2019, L2053, L2161) | A1 |
-| S-07 | FRZ checklist: 8 off-vocabulary statuses ("PASS — SCOPED" ×6, "PASS (EVOL-X SCOPED)", "PASS — COMPENSATING (SCOPED)") against vocabulary L25–34; stale L47 sentence "all FRZ-AUD OPEN" vs rows PASS; table broken by prose L151–183 (rows 184–337 have no header) | A3 |
+| S-07 | FRZ checklist: 8 off-vocabulary statuses ("PASS - SCOPED" ×6, "PASS (EVOL-X SCOPED)", "PASS - COMPENSATING (SCOPED)") against vocabulary L25–34; stale L47 sentence "all FRZ-AUD OPEN" vs rows PASS; table broken by prose L151–183 (rows 184–337 have no header) | A3 |
 | S-08 | `ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md` is stale vs the checklist on 21 rows (AUD-01..10, EVOL-01..10, FRZ-11). `ARCH_FREEZE_EXECUTION_WAVE1_INDEPENDENT_AUDIT_HANDOFF.md` says "130 OPEN" | A3 |
 | S-09 | FRZ cardinality "22 families / 168" (roadmap L1939) vs "225 / 26" (L1880, L2363) is never reconciled; PDC requirements 172 rows vs `PDC_INDEX` L32 "168" | A3/A8 |
 | S-10 | The HIST-85 FRZ dispositions and 62 worker findings were never independently audited (HIST independent audit register §3), yet may be relied on downstream | A3-T03/A2 |
@@ -471,10 +471,10 @@ Working location: `$WS/deliverables/`. Publication location: `docs/project/maint
 | D09 | `ENTERPRISE_BASELINE_AUDIT_REPORT.md` | A9-T04 | All |
 | D10 | `ENTERPRISE_BASELINE_CLOSURE_MATRIX.md` | A9-T05 | Checker output |
 | D11 | `ENTERPRISE_CAMPAIGN_B_C_HANDOFF.md` | A9-T06 | `FINDINGS.jsonl` |
-| D12 | `CAMPAIGN_A_CHARTER.md`, `SOURCE_REGISTRY.md`, `AUTHORITY_CONFLICT_REGISTER.md`, `SCOPE_EXCLUSIONS.md`, `FINDINGS_REGISTER.md` (rendered from JSONL), `TOOL_RUN_LOG.md`, `TEST_EXECUTION_RECORD.md`, `READ_LOG.jsonl`, `BASELINE.json`, `MANIFEST.json` | W0/A9 | — |
-| D13 | `data/` (all JSONL/JSON sources), `tools/` (parsers, checker, renderer; stdlib only; published as non-product evidence tooling so the auditor can replay) | All | — |
-| D14 | `EQOA_INDEPENDENT_AUDIT_HANDOFF.md` (W6) | H-T01 | — |
-| D15 | `EQOA_INDEPENDENT_AUDIT_REPORT.md` + `eqoa_audit_session_manifest.json` (by the auditor) | Auditor | — |
+| D12 | `CAMPAIGN_A_CHARTER.md`, `SOURCE_REGISTRY.md`, `AUTHORITY_CONFLICT_REGISTER.md`, `SCOPE_EXCLUSIONS.md`, `FINDINGS_REGISTER.md` (rendered from JSONL), `TOOL_RUN_LOG.md`, `TEST_EXECUTION_RECORD.md`, `READ_LOG.jsonl`, `BASELINE.json`, `MANIFEST.json` | W0/A9 | - |
+| D13 | `data/` (all JSONL/JSON sources), `tools/` (parsers, checker, renderer; stdlib only; published as non-product evidence tooling so the auditor can replay) | All | - |
+| D14 | `EQOA_INDEPENDENT_AUDIT_HANDOFF.md` (W6) | H-T01 | - |
+| D15 | `EQOA_INDEPENDENT_AUDIT_REPORT.md` + `eqoa_audit_session_manifest.json` (by the auditor) | Auditor | - |
 
 ## 18. Acceptance criteria and campaign termination
 
@@ -519,7 +519,7 @@ Completion states only that the baseline was inventoried, evidence-graded and in
 
   The Operator merges. Afterwards: `git worktree remove` for the `eqo-a-*` worktrees; the main checkout is still on `development`.
 
-## 20. Self-review (STEP 6) — gaps found and how the plan closes them
+## 20. Self-review (STEP 6) - gaps found and how the plan closes them
 
 1. **Not specified in A1–A9:** source authority, tooling and SHA mechanics → added A0 (W0-T01..T07).
 2. **About 253 IDs are too many for a full 12-question review** → T1 (about 50 parents, full) and T2 (all closed rows, mechanical). Child rows inherit explicitly; nothing is silently skipped (C01–C03).

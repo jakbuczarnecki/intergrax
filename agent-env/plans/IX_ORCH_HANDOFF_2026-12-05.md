@@ -1,4 +1,4 @@
-# INTELLIGENCE-X — orchestrator handoff (2026-12-05)
+# INTELLIGENCE-X - orchestrator handoff (2026-12-05)
 
 Paste the "Bootstrap prompt" below into a fresh Claude Code session (Opus) in `D:\Projekty\intergrax`.
 The previous orchestrator session (2c48b9de) is paused; nothing is running.
@@ -32,7 +32,7 @@ need (`agent-env/plans/intelligence_x/IX_W*.md`), and the register
    do not block it. It reports to you only with `DONE: …` or `BLOCKED: <type>: …`.
 6. Sub-sessions commit on their own branch with `Ref: governance/tickets/T-IGX-<NN>-<L>.md`,
    run `uv run python -m scripts.governance.igx_gov ticket`, then `git push` + `gh pr create`
-   against `development` — but only for a complete functional package (ticket + plan + code +
+   against `development` - but only for a complete functional package (ticket + plan + code +
    tests + fixes together), never per single commit or single file. If push/PR is denied by
    permissions, do not do it from another session: give the Operator the two commands.
 7. Max 10 concurrent pytest machine-wide; one pytest/ruff per step; no xdist; temp files only
@@ -58,7 +58,7 @@ need (`agent-env/plans/intelligence_x/IX_W*.md`), and the register
 
 | Item | State | Next action |
 |---|---|---|
-| II-W0-01..04 | closed (4/69) | — |
+| II-W0-01..04 | closed (4/69) | - |
 | II-W0-05 (T-IGX-079-E) | W0-B rows: TEN fixed on branch `sdd/t-igx-141` @ `40a02702a` (T-IGX-141-A, approved, 4 TEN nodes + 213 tenant_x green, igx_gov PASS, not pushed); EVOL-X A8 FAIL (no accepted manifest); ENT-A-PRD-01 FAIL (missing optional `qdrant-client` in dispute_sim/legal/local_workspace/research) | Operator gave the role sentence verbatim: "Oświadczam, że pełnię role: EVOL-X owner, TENANT-X owner i ENT-AUDIT-X owner" (held for the T-IGX-079-E record). Still needed: sentences A and C, drafts in `.tmp/proof/II-ORCH-20261205/W0-05/FINDINGS.md` lines 38 and 44. Then rerun A8 on `6ae8b58b6`, ENT gate with `--extra vector-qdrant` (+1-line CI fix if green), independent review, formal G6 (fresh auditor session), Operator closure |
 | II-W0-06 (T-IGX-079-F) | plan approved; owner acceptances R4–R11 recorded (3262c8ee6) | Execute after W0-B rows 1-3 and S2 (ARCH-FREEZE closure) |
 | II-W1-01 (T-IGX-140-A) | merged, PR #881 | Step-4 audit folded into one W1 package audit |
