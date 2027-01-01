@@ -45,6 +45,7 @@ from ..dossier.models import DossierRequest
 from ..dossier.operations import DossierExportRequest
 from ..evaluation.contracts import ScenarioEvaluationReport, ScenarioEvaluationVerdict
 from ..execution.action_records import ActionApprovalRef, ActionOutcome, ActionProposal
+from ..execution.connection_records import ConnectionQualification
 from ..execution.models import SandboxRunResult
 from ..execution.recorded import SandboxRunRecord
 from ..intake.classification import FieldClassificationRecord
@@ -132,6 +133,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     StrategyCriteria,
     StrategyDecision,
     SystemInventory,
+    ConnectionQualification,
     ValueRequest,
 )
 SCHEMA_CONTRACTS: Final = CONTRACTS + OWNER_CONTRACTS

@@ -168,6 +168,7 @@ LEVEL_FREE_SCHEMAS: Final[frozenset[str]] = frozenset(
         "sfx.commercial_handoff_request.v1",
         "sfx.comparison_list_view.v1",
         "sfx.comparison_view.v1",
+        "sfx.connection_qualification.v1",
         "sfx.customer_data_deletion_proof.v1",
         "sfx.customer_data_holding.v1",
         "sfx.customer_data_processing_record.v1",
