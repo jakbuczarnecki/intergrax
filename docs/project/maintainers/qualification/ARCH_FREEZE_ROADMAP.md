@@ -4,7 +4,7 @@ Status: canonical entry for ARCH-FREEZE. The parent document of the undertaking:
 
 **Final goal:** ARCH-FREEZE CLOSED, defined by conditions N1-N13 ([delivery specification](../delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md), Part IV). 225 FRZ requirements in 26 families ([trace](ARCH_FREEZE_REQUIREMENT_TRACE.md)).
 
-**State:** ARCH-FREEZE **CLOSED**, published 2027-01-01 (AFS-W8-06) with declared scope and residuals: [closure publication](arch_freeze_program/w8_records/AFS_W8_06_CLOSURE_PUBLICATION.md). The closure SHA row, the step 7 application record, the handoff and the N13 result are written after the publication commit is merged.
+**State:** ARCH-FREEZE **CLOSED**, published 2027-01-01 (AFS-W8-06) with declared scope and residuals: [closure publication](arch_freeze_program/w8_records/AFS_W8_06_CLOSURE_PUBLICATION.md). Closure SHA `1d6173e62b18d0bd141855d4ae7a4a98a6f75312`: [ladder](ARCH_FREEZE_SHA_LADDER.md), [step 7 application](arch_freeze_program/operator_decisions/OD-AF-125-APPLICATION-OF-OD-AF-122-STEP-7-AT-1D6173E6-2027-01-01.md), [handoff](arch_freeze_program/ARCH_FREEZE_ECAP16_HANDOFF.md), [N13 result](arch_freeze_program/w8_records/AFS_W8_08_N13_TERMINAL_VERIFICATION.md).
 
 ## Scope (parent definition)
 

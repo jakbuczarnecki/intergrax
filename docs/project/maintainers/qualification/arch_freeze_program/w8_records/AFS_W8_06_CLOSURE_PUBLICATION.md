@@ -2,14 +2,14 @@
 
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md`, AFS-W8-06 (do not edit it). Prepared by AFS-W8-06-P476 from the [AFS-W8-05 closure text](AFS_W8_05_CLOSURE_TEXT.md).
 
-`<S>` (`FORMAL_CLOSURE_PUBLICATION_SHA`) is the commit that publishes this text, as merged on `development`. A commit cannot name its own SHA, so `<S>` stays open here and is filled by the follow-up change.
+`<S>` (`FORMAL_CLOSURE_PUBLICATION_SHA`) is the commit that publishes this text, as merged on `development`: `1d6173e62b18d0bd141855d4ae7a4a98a6f75312` (merge commit of PR 2452). A commit cannot name its own SHA, so the text was published with `<S>` open; the value is filled by the follow-up change AFS-W8-08-P478.
 
 ## Closure text
 
 ```text
 Platform architecture freeze: state CLOSED.
 M3 = FCS = af686cd497310f2133eae49caac86428a2a77546. G2 = 4d605cc0ce7ed1a469ee4b9a42441a91e411d999.
-R = 24831cb8d05be44ae176e6b7445c55ebad2aa9da. FORMAL_CLOSURE_PUBLICATION_SHA = <S>.
+R = 24831cb8d05be44ae176e6b7445c55ebad2aa9da. FORMAL_CLOSURE_PUBLICATION_SHA = 1d6173e62b18d0bd141855d4ae7a4a98a6f75312.
 Frozen scope: the 225 FRZ rows in 26 families, with the exclusions of section 1.5 of the delivery specification.
 Rows that stay OPEN after closure:
   X-1 live-scoped: FRZ-PRD-01, 02, 03, 04, 08, 11, 12; FRZ-REG-08; FRZ-REL-03, 05, 08, 09, 10, 11; FRZ-SEC-01, 04, 09.
@@ -71,3 +71,5 @@ Not run: `ecap_section_2c_gate` (needs the off-git report; N6 rests on the AFS-W
 5. AFS-W8-08: N1-N12 re-verification at `<S>` and the N13 result.
 
 If a terminal check at `<S>` fails beyond the declared residuals, OD-AF-122 does not cover it and the orchestrator returns to the Operator.
+
+Written by the follow-up AFS-W8-08-P478 (the list above is the text at publication): item 1 in the [ladder](../../ARCH_FREEZE_SHA_LADDER.md); item 2 in [OD-AF-125](../operator_decisions/OD-AF-125-APPLICATION-OF-OD-AF-122-STEP-7-AT-1D6173E6-2027-01-01.md); item 3 above; item 4 in the [handoff record](../ARCH_FREEZE_ECAP16_HANDOFF.md); item 5 in the [terminal verification record](AFS_W8_08_N13_TERMINAL_VERIFICATION.md).
