@@ -40,4 +40,4 @@ Update 2027-01-01: `tests/unit/context/test_iis_w5_04_agent_copy_minimisation.py
 
 `tests/unit/applications/test_iis_w5_04_hosted_context.py`: each agent of a hosted run receives its own part and only its dependencies.
 
-Defect, open: in a `graph_spec` run neither agent receives the user request; the placeholder `graph node <agent>` (`runtime/execution/application_graph_spec_to_plan.py`) replaces `task.message` (`runtime/nexus/context/context_distribution.py`, `own_part`).
+Repaired: a declared `graph_spec` node states no part of its own, so each agent receives the request itself, with the same dependency rules. `test_each_agent_of_a_declared_graph_receives_the_request_as_its_part`.
