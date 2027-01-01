@@ -75,7 +75,7 @@ def application_root(order: ApprovedPackageRun) -> Path:
     return order.package_root / order.blueprint.workspace_path
 
 
-def _require_no_compiled_code(root: Path) -> None:
+def require_no_compiled_code(root: Path) -> None:
     """The tree digest ignores interpreter caches, so none may exist: they are unverified code."""
     for _, directories, files in os.walk(root):
         if _INTERPRETER_CACHE in (name.lower() for name in directories) or any(
@@ -91,7 +91,7 @@ def require_unchanged_tree(order: ApprovedPackageRun) -> None:
         application = generated_tree_digest(application_root(order))
     except WorkspaceRefused as exc:
         raise PackageRefused("sfx.execution.package_tree", str(exc)) from exc
-    _require_no_compiled_code(order.package_root)
+    require_no_compiled_code(order.package_root)
     if tree != order.package.generated_tree_digest:
         raise DigestRefused("sfx.execution.tree_digest", "the package tree differs from the delivered digest")
     if application != order.package.package.package_checksum:
