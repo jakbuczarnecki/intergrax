@@ -83,3 +83,7 @@ all routes except `cohere:command-r-plus-08-2024`, `openai:gpt-4.1`, `openai:gpt
 - Concurrent ledger traces, failure, cancel, deadline and restart cases on a composed host.
 - Snapshot written by the base code restored by this code; rollback to base code drops `cost` and `closed`.
 - Negative oracles: double release, race overcommit, counter reset on delegation, late work after cancel.
+
+## Boundary tests (local, diagnostic only)
+
+`budget/test_iis_w2_03_goal_reservation.py` (reservation before child admission) and `budget/test_iis_w5_07_single_ledger_gate.py` (ledger implementations only in the budget package).

@@ -80,3 +80,7 @@ A read-only import script found 22 agent classes under `agents/` accepting every
 | The two UE-11E/F files of section 4; compat_x event inventory and event payload drift suites |
 | Integration and acceptance suites that route by capability: an unknown number may rely on `registry_best_match` or an unregistered `agent_id` |
 | Independent review of the selection fixture with correlation to goal and plan (no goal or plan id is in the decision record today) |
+
+## Boundary tests (local, diagnostic only)
+
+`tests/unit/runtime/nexus/execution/test_iis_w4_02_delegated_child_record.py` (a delegated node's agent role does not become the governance principal).

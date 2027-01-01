@@ -65,3 +65,7 @@ Content is data: nothing executes it or derives a permission from it. The key ch
 | `tests/unit/runtime/nexus/handoff/` (incl. new `test_agent_messages_iis_w4_04.py`), `tests/unit/runtime/nexus/execution/test_iis_hw_k_agent_messages_in_graph.py` |
 | Context manager and shared-task-context tests (new `messages` field in dumps), contract census, compat_x inventory |
 | Lifecycle and replay/ordering trace through a wired host; independent review |
+
+## Boundary tests (local, diagnostic only)
+
+`tests/unit/runtime/nexus/handoff/test_iis_w4_04_no_direct_tool_execution.py` (source gate over the exchange modules).

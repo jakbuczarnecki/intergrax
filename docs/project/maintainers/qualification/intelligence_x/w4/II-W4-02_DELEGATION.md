@@ -45,3 +45,7 @@ Not recorded anywhere: the policy identity, the request and the resolution of a 
 ## Phase B
 
 Run `tests/unit/runtime/nexus/execution/test_iis_w4_02_delegation.py`, `tests/unit/runtime/execution/authority/`, `tests/unit/runtime/architecture/test_ue_8p2r1_authority_policy_composition.py`, `tests/unit/runtime/execution/budget/`, `tests/integration/runtime/test_graph_executor_delegation.py`, and tests of delegated execution (custom policies without evidence are now refused for explicit requests). No composed-host trace exists.
+
+## Boundary tests (local, diagnostic only)
+
+`tests/unit/runtime/nexus/execution/test_iis_w4_02_delegated_child_record.py` (lineage record and carried resolution of a delegated graph node), `execution/test_iis_w2_02_no_direct_child_path.py` and `execution/authority/test_iis_w2_03_admission_boundary.py`.
