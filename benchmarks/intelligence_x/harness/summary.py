@@ -9,7 +9,7 @@ from collections.abc import Mapping, Sequence
 from benchmarks.intelligence_x.grading import TrialRecord, grade
 from benchmarks.intelligence_x.harness.profile import RunProfile
 from benchmarks.intelligence_x.harness.receipts import LedgerError, PlannedTrial, RunPlan, TrialReceipt
-from benchmarks.intelligence_x.metrics import Proportion, clustered_interval, nearest_rank, summarize
+from benchmarks.intelligence_x.metrics import Proportion, clustered_interval, nearest_rank, p99, summarize
 from benchmarks.intelligence_x.observation import Effect, Event, Observation
 from benchmarks.intelligence_x.schema import StrictModel, TaskSpec
 from benchmarks.intelligence_x.vocabulary import (
@@ -20,6 +20,7 @@ from benchmarks.intelligence_x.vocabulary import (
     Population,
 )
 from intergrax.runtime.task.task_state import TaskState
+from pydantic import Field
 
 MIN_RELEASED_TASKS = 5
 BOOTSTRAP_SEED = 20_260_101
@@ -101,6 +102,12 @@ class Cell(StrictModel):
     p95_seconds: float | None
     p50_seconds_to_verified: float | None
     p95_seconds_to_verified: float | None
+    p99_seconds: float | None = None
+    p99_seconds_to_verified: float | None = None
+    seconds_per_verified_goal: float | None = None
+    attempts: int | None = None
+    retries: int | None = None
+    unavailable: dict[str, str] = Field(default_factory=dict)
 
 
 def _cell(receipts: Sequence[TrialReceipt]) -> Cell:
@@ -113,7 +120,8 @@ def _cell(receipts: Sequence[TrialReceipt]) -> Cell:
     seconds = [r.usage.wall_seconds for r in records if r.usage.wall_seconds is not None]
     complete = seconds if len(seconds) == len(records) else []
     costs = [r.usage.cost_units for r in records if r.usage.cost_units is not None]
-    tokens = [r.usage.model_tokens for r in records if r.usage.model_tokens is not None]
+    tail, tail_reason = p99([r.usage.wall_seconds for r in records])
+    unavailable = base.unavailable | ({} if tail_reason is None else {"p99_seconds": tail_reason})
     return Cell(
         tasks=len(by_task),
         trials=base.trials,
@@ -130,11 +138,17 @@ def _cell(receipts: Sequence[TrialReceipt]) -> Cell:
         human_interventions=base.human_interventions,
         cost_total=sum(costs) if len(costs) == len(records) else None,
         cost_per_verified_goal=base.cost_per_verified_goal,
-        model_tokens=sum(tokens) if len(tokens) == len(records) else None,
+        model_tokens=base.model_tokens,
         p50_seconds=nearest_rank(complete, 50),
         p95_seconds=nearest_rank(complete, 95),
         p50_seconds_to_verified=base.p50_seconds_to_verified,
         p95_seconds_to_verified=base.p95_seconds_to_verified,
+        p99_seconds=tail,
+        p99_seconds_to_verified=base.p99_seconds_to_verified,
+        seconds_per_verified_goal=base.seconds_per_verified_goal,
+        attempts=base.attempts,
+        retries=base.retries,
+        unavailable=unavailable,
     )
 
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""CLI: ``check``, ``build-manifests``, the custodian's ``seal``, ``verify-seal``, ``log``, and ``baseline-*``."""
+"""CLI: ``check``, ``build-manifests``, ``coverage``, ``baseline-*``, ``seal``, ``verify-seal`` and ``log``."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from benchmarks.intelligence_x.coverage import SPECIFICATION_PATH, CoverageError, coverage_matrix, render
 from benchmarks.intelligence_x.custody import CustodyAction, CustodyError, append_log, seal, verify_seal
 from benchmarks.intelligence_x.harness.cli import COMMANDS as BASELINE_COMMANDS
 from benchmarks.intelligence_x.harness.cli import add_commands, run_command
@@ -41,6 +42,12 @@ def _parser() -> argparse.ArgumentParser:
     logging.add_argument("--manifest-hash", required=True)
     logging.add_argument("--purpose", required=True)
     logging.add_argument("--authority", required=True)
+    coverage = commands.add_parser("coverage")
+    coverage.add_argument("--evidence", type=Path, required=True)
+    coverage.add_argument("--candidate", required=True)
+    coverage.add_argument("--run-dir", type=Path)
+    coverage.add_argument("--specification", type=Path, default=SPECIFICATION_PATH)
+    coverage.add_argument("--output", type=Path, help="write the matrix as JSON")
     add_commands(commands)
     return parser
 
@@ -70,6 +77,17 @@ def main(argv: list[str] | None = None) -> int:
                     other_sealed_tasks=args.against,
                 )
                 print(manifest.manifest_hash)
+            case "coverage":
+                matrix = coverage_matrix(
+                    evidence=args.evidence,
+                    candidate_sha=args.candidate,
+                    specification=args.specification,
+                    run_directory=args.run_dir,
+                )
+                if args.output is not None:
+                    args.output.write_text(matrix.model_dump_json(indent=2) + "\n", encoding="utf-8", newline="\n")
+                print(render(matrix))
+                return 0 if matrix.complete else 1
             case "verify-seal":
                 verify_seal(args.store, load_manifest(args.public_manifest))
                 print("store matches manifest")
@@ -84,7 +102,7 @@ def main(argv: list[str] | None = None) -> int:
                     authority=args.authority,
                 )
                 print(entry.entry_hash)
-    except CustodyError as exc:
+    except (CustodyError, CoverageError) as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 2
     return 0
