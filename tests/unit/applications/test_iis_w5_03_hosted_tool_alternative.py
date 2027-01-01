@@ -120,8 +120,10 @@ async def test_a_rejected_result_is_replaced_by_the_permitted_alternative_in_a_r
         state = ctx.metadata["runtime_state"]
         assert isinstance(state, RuntimeState)
         for trace in state.tool_traces:
-            if trace.raw_trace.get("replaced_attempts"):
-                answered.append((trace.tool_name, len(trace.raw_trace["replaced_attempts"])))
+            replaced = trace.raw_trace.get("replaced_attempts")
+            if replaced:
+                assert isinstance(replaced, list)
+                answered.append((trace.tool_name, len(replaced)))
                 assert trace.success
         return None
 

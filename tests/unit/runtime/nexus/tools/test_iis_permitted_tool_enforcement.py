@@ -68,7 +68,8 @@ class _Body:
     def __init__(self) -> None:
         self.ran = 0
 
-    def execute(self, request: ToolExecutionRequest[_In]) -> _Out:
+    def execute(self, request: ToolExecutionRequest[BaseModel]) -> _Out:
+        assert isinstance(request.input, _In)
         self.ran += 1
         return _Out(result=request.input.value)
 
@@ -125,7 +126,7 @@ class _DirectPublicPattern:
         plan: ToolCallPlan | None,
         allowed_tool_ids: Sequence[str] | None,
         max_iterations: int,
-        planner_input: str | list[object],
+        planner_input: str | list[ChatMessage],
     ) -> ToolInvocationPatternResult:
         for index, tool_id in enumerate(self._tool_ids):
             request = ToolExecutionRequest(run_id=context.run_id, step_id=f"p{index}", tool_id=tool_id, input=_In())
@@ -293,7 +294,7 @@ def test_a_refusal_is_a_permission_error_that_never_started() -> None:
 class _CapturingPublicPattern(_DirectPublicPattern):
     def __init__(self) -> None:
         super().__init__((_ALLOWED,))
-        self.codes: list[tuple[RuntimeErrorCode, str]] = []
+        self.codes: list[tuple[str, str]] = []
 
     def execute(
         self,
@@ -304,7 +305,7 @@ class _CapturingPublicPattern(_DirectPublicPattern):
         plan: ToolCallPlan | None,
         allowed_tool_ids: Sequence[str] | None,
         max_iterations: int,
-        planner_input: str | list[object],
+        planner_input: str | list[ChatMessage],
     ) -> ToolInvocationPatternResult:
         request = ToolExecutionRequest(run_id=context.run_id, step_id="p0", tool_id=_ALLOWED, input=_In())
         result = invoker.invoke_tool(agent_id=context.agent_id or "agent", request=request)

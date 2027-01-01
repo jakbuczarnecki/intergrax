@@ -264,7 +264,9 @@ async def test_a_record_the_producer_fabricates_is_not_progress(
 
     assert visits.of(ECHO)
     assert _criterion(result)["status"] == status
-    assert not any(decision_id in ref for ref in _criterion(result)["evidence_refs"])
+    evidence_refs = _criterion(result)["evidence_refs"]
+    assert isinstance(evidence_refs, list)
+    assert not any(decision_id in ref for ref in evidence_refs)
     assert (result.metadata["goal_outcome.v1"] == "accepted") is passes
 
 

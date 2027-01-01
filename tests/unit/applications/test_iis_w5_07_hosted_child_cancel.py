@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 from functools import partial
 from pathlib import Path
+from typing import Protocol, runtime_checkable
 
 import pytest
 from intergrax.applications._shared import harness_host_runtime
@@ -44,6 +45,11 @@ _SPENT = 30_000
 _PRICES = StaticPriceSource({"fake": ModelPrice(price_ref="t", input_per_1k=1.0, output_per_1k=2.0)})
 
 
+@runtime_checkable
+class _CostTotals(Protocol):
+    def cost_consumed_micros(self) -> int | None: ...
+
+
 @pytest.mark.asyncio
 async def test_a_cancelled_child_keeps_its_cost_and_gets_no_more_work(
     tmp_path: Path,
@@ -76,6 +82,7 @@ async def test_a_cancelled_child_keeps_its_cost_and_gets_no_more_work(
         running = asyncio.create_task(hosted.runtime.execution.execute(delegated_task()))
         await asyncio.wait_for(spent.wait(), timeout=30)
         [(ledger, child_id)] = child
+        assert isinstance(ledger, _CostTotals)
         assert ledger.cost_consumed_micros() == _SPENT
         running.cancel()
         with pytest.raises(asyncio.CancelledError):

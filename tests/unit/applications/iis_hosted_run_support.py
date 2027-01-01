@@ -39,6 +39,7 @@ from intergrax.contracts.runtime_execution_context import RuntimeExecutionContex
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters._shared.adapter_response_builders import build_adapter_response
+from intergrax.llm_adapters.base.usage_log import LLMAdapterUsageLog
 from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.authority.goal_binding import AcceptedGoalSource
@@ -109,7 +110,7 @@ class _Recording(UaepPipelineStubAgent):
     async def run_step(self, step: AgentStep, ctx: RuntimeExecutionContext) -> StepOutput:
         identity = peek_active_execution_identity()
         execution_id = peek_active_execution_id()
-        assert identity is not None and execution_id is not None and ctx.request is not None
+        assert identity is not None and execution_id is not None and isinstance(ctx.request, RuntimeRequest)
         self._visits.entries.append(
             Visit(
                 agent_id=self._agent_id,
@@ -141,13 +142,13 @@ def bindings(visits: Visits) -> list[AgentBinding]:
             EchoAgent,
             contract_id=ECHO,
             capabilities=["echo.basic"],
-            factory=lambda _context, _binding: _Echo(ECHO, "echo.basic", visits),
+            factory=lambda ctx, binding: _Echo(ECHO, "echo.basic", visits),
         ),
         AgentBinding.mount(
             SignoffProbeAgent,
             contract_id=PROBE,
             capabilities=["signoff.probe"],
-            factory=lambda _context, _binding: _Probe(PROBE, "signoff.probe", visits),
+            factory=lambda ctx, binding: _Probe(PROBE, "signoff.probe", visits),
         ),
     ]
 
@@ -170,11 +171,13 @@ class PlannerAdapter(FakeLLMAdapter):
         max_tokens: int | None = None,
         run_id: str | None = None,
     ) -> LLMAdapterResponse:
-        call = self.usage.begin_call(run_id=run_id)
+        usage = self.usage
+        assert isinstance(usage, LLMAdapterUsageLog)
+        call = usage.begin_call(run_id=run_id)
         try:
             return build_adapter_response(content=self._plan)
         finally:
-            self.usage.end_call(call, input_tokens=10, output_tokens=10, success=True)
+            usage.end_call(call, input_tokens=10, output_tokens=10, success=True)
 
 
 @dataclass

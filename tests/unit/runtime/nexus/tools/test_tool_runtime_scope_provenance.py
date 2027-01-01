@@ -201,11 +201,14 @@ async def test_unconstrained_empty_plan_keeps_planner_unrestricted() -> None:
     assert captured_allowed == [None]
 
 
-async def _planner_set(state: RuntimeState, plan: ToolInvocationPlan, allowed: list[str] | None) -> object:
+async def _planner_set(
+    state: RuntimeState, plan: ToolInvocationPlan, allowed: list[str] | None
+) -> tuple[str, ...] | None:
     captured: list[tuple[str, ...] | None] = []
 
     async def _capture_loop(**kwargs: object) -> ToolInvocationResult:
         value = kwargs.get("allowed_tool_ids")
+        assert value is None or isinstance(value, (list, tuple))
         captured.append(None if value is None else tuple(str(item) for item in value))
         return ToolInvocationResult()
 
