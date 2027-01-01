@@ -1,121 +1,120 @@
-# Adaptive Harness publication: post-freeze recertification coverage
+# Adaptive Harness publication: post-freeze recertification record
 
 Specification: [`ADAPTIVE_HARNESS_DELIVERY_SPECIFICATION.md`](../delivery-specifications/ADAPTIVE_HARNESS_DELIVERY_SPECIFICATION.md), section 1.8b, phase C.
 
-Status: **INCOMPLETE. Recertification has not been performed.** This document maps existing evidence to the changed surface and lists what is missing. It grants no verdict, approval or review. The Operator approved the exception under [`OD-AHE-01`](arch_freeze_program/operator_decisions/OD-AHE-01-POST-FREEZE-EXCEPTION-2027-01-01.md), conditional on the independent audit.
+Status: **recorded by the implementing side, with three rows PENDING.** This is evidence for the independent auditor. It is not a certification, not an approval and not an independent review, and it claims no pass of gate G4 or G6. **AHE-G4 / W4-04 stays `FAIL`.** The Operator approved the exception under [`OD-AHE-01`](arch_freeze_program/operator_decisions/OD-AHE-01-POST-FREEZE-EXCEPTION-2027-01-01.md), conditional on the independent audit; the first audit returned `FAIL`.
 
 Companion: [`ARCHITECTURE_REOPEN_AHE.md`](ARCHITECTURE_REOPEN_AHE.md) (per-path classification).
 
-SHAs: head of the product surface `84eb97fd6ff44c3de6291fbb99a7989d5df4d4ac` (merge of `development` `fb1c4a0d09b9fb1df0ab5ce72383dc5e877b3503` into `c42aacb66062f444f2ae3195cc8f20757bde0326`); `G2` `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`.
+## Tested state
 
-## Carry rule
-
-Evidence is carried only if its inputs are equal. Inputs were compared as the Python import closure of the test files (repository modules and `conftest.py` files) against `git diff <evidence SHA> 84eb97fd`. Data files read at run time are not covered by that method.
-
-## Recorded evidence
-
-Source: `AHE_CONSOLIDATED_QUALIFICATION_REPORT_R2.md` (qualification SHA `8fb79b51f5b16b7196dc2535acaa848036e61152`, an ancestor of the head) and `AHE_CONSOLIDATED_GATE_DECISION_RECORD.md`. The review named there is by an automated agent, not an independent human or organisation. JUnit files are outside the repository.
-
-| Evidence (recorded counts tests/failures/errors/skips) | Surface it covers | Changed files in its import closure since that SHA | Holds at head? |
-| -- | -- | -- | -- |
-| u1 ADAS unit 1787/0/0/0 | `agent_design_search` | 71 | No |
-| u2 W7 and W8 tooling 85/0/0/0 | `ahe_w7`, `ahe_w8` | 67 | No |
-| u4 integration 97/0/0/0 | Adaptive lifecycle | 75 | No |
-| u6 architecture, root port, execution contracts 47/0/0/0 | Execution | not computed, so not carried | No |
-| u7 compat_x and others 80/11/0/0 | Compatibility | not computed, so not carried | No (and it had 11 failures) |
-| t3 memory 215/0/0/0 (SHA `eb7145dc43`) | Trusted experience | 55 | No |
-| t5 other adaptive 261/0/0/0 | Adaptive core | 45 | No |
-| t8 state_x, tenant_x 118/0/0/1 | State, tenant isolation | 37 | No |
-| t9, t9b ebh_5 248/4/0/0 and 137/0/0/0 | Persistence | 36 | No |
-| t10 budget 218/0/0/0 | Aggregate accounting | 34 | No |
-| `ahe_w4` LAB run, result `no_effect_shown`; W4-04 verdict **FAIL** | Experience effect | not computed | Verdict stands as recorded; no PASS exists |
-| CI "Regression gate" run 52000869718, jobs ci-smoke and adas-tests | Smoke, ADAS | head differs | No |
-
-Verdicts recorded at that SHA (W2-CERT, G3, G5, W6-06 isolation: `PASS_WITH_FINDINGS`; G4: `FAIL`) apply to that SHA only. They are not claimed for this head.
-
-Supporting position records (statements, not test evidence): `ahe_w6/AHS_W6_06_HARDENING_MATRIX.md` (deferrals D-1, D-2, D-6, D-7, D-8; no PASS claimed), `ahe_w6/AHS_W6_08_ACTIVATION_POSITION.md` (production activation prohibited).
-
-Later runs by the implementing sessions (for example at `c42aacb660`, `762a5328d3`, `7a6aff3a83`) have no qualification record under `ahe_*` and are **not counted as evidence** here.
-
-### Input equivalence with `7a6aff3a83`
-
-`git diff --name-only 7a6aff3a83 84eb97fd6f` shows no file under `intergrax/` or `agents/`. The local product test run at `7a6aff3a83` reported 3023 passed, 2 skipped. That is a run of the implementing side without a qualification record. Tests which import `scripts/qualification/ahe_w7` or `ahe_w8` are not carried, because files there differ; test files changed since that SHA are not carried either.
-
-## Runs made at the merge commit `84eb97fd` for this publication
-
-| File | Result |
+| Item | Value |
 | -- | -- |
-| `tests/qualification/ent_audit_x/integration/test_baseline_bootstrap.py` | 2 passed |
-| `tests/qualification/ent_audit_x/unit/test_promote_baseline_repo_root.py` | 2 passed |
-| `tests/qualification/ebh_7/test_ebh_7_p03_b5_immutable_gates.py` | 11 passed, **2 failed** |
+| Final product code SHA | `13ff5c588ef353ce50031f97bca97daac1d4f774` |
+| Later commits | Tests, fixtures, documents and the freeze record; the W7 tooling fold (see "Findings of this round") also changes harness files under `scripts/qualification/ahe_w7/` |
+| Merge base with `development` | `d500e990301d1abe0ead05cbc3831eb94f038a18` |
+| Freeze baseline `G2` | `4d605cc0ce7ed1a469ee4b9a42441a91e411d999` |
+| Date of the runs | 2027-01-01, Windows, Python 3.12, one file list per run, no `-n` |
 
-The two failures (`test_b5_executable_identity_test_vs_replay_head`, `test_b5_cli_all_pre_pytest_exit_zero`) report "Executable tree identity violated" against `TEST_EXECUTION_SHA` `af686cd497` of `ebh_7_p03_independent_replay/MANIFEST.json`. The identity verifier run in `--mode identity` also fails for `origin/development` at the merged SHA, so a part of the violation exists without this change; the head additionally lists product files of this change. The two tests were not run on `development` itself. The gate was not edited.
+Command of every run, with the paths listed per row:
 
-Held-path guard: at `c42aacb660`, 119 held paths denied (phase `FREEZE_HOLD`). The merge changed no held blob. Manifest drift check at `c42aacb660`: `layer_manifest.json` differs (unit file counts); not regenerated.
+`uv run --offline --no-sync --with langchain-core==1.3.3 pytest <paths> -q` (the `ebh_5` run adds `--with duckdb`), started through `python scripts/hooks/igx_bounded.py run`.
 
-### Gate runs
+The pytest logs carry no commit SHA. The runs started after the commit of `13ff5c588e` in the same worktree; only the gates log prints the tested `HEAD`, in its failure message. Logs are kept outside the repository (`.tmp/session/tasks/r4-<group>.log` of the implementing worktree), with their SHA-256 below.
 
-Run with `uv run --offline --no-sync --with langchain-core==1.3.3 pytest`. JUnit files and logs are outside the repository (`.tmp/session/ahe/gates/`); the digest is the first 16 characters of SHA-256.
+## Results at `13ff5c588e`
 
-| Run | Content | Result | Digest |
+| Group | Paths | Result | Log SHA-256 |
 | -- | -- | -- | -- |
-| `architecture` | The 19 files of the family table below, except family 12 and the binding file of family 13 | 163 passed, **1 failed** | `fa36b4a1364765c5` |
-| `inference` | Family 12 | 14 passed | `b847096b0891409e` |
-| `binding` | Binding contract file of family 13 | 3 passed | `d3f8d5d0dc0ddbe6` |
-| `policy` | `tests/unit/governance/test_pfp_post_freeze_policy_gate.py` | 64 passed | `2fa05e1e471aa509` |
+| ADAS unit | `tests/unit/runtime/adaptive/agent_design_search` | 2025 passed | `64aab7ef37daa7e3fe757985927e667ab33627ddbb80a61453961f40023c3b6e` |
+| Other adaptive unit | `tests/unit/runtime/adaptive`, without `agent_design_search` | 262 passed | `2823733aca04a8d78433603e3bec892dcbb3ede8d1af2f3784dbfba24bde6534` |
+| Adaptive integration | `tests/integration/runtime/adaptive` | 167 passed, 1 skipped. **PENDING: rerun after the W7 tooling fold** | `94d10415c5796e8939b1dd9edb28a0a60a4d9f79b824f4c8d4fcd3d1478ce310` |
+| Harness (W7 and W8 tooling) | `tests/unit/qualification/test_ahe_w7_campaign.py`, `test_ahe_w7_repairs.py`, `test_ahe_w7_tooling.py`, `test_ahe_w8_tooling.py` | 123 passed. **PENDING: rerun after the W7 tooling fold** | `c592bdb9ba802d223a6790f9154bc3e713c7be303bef9b35fb36ee1b9a367d2c` |
+| Memory | `tests/unit/memory` | 849 passed, 1 skipped | `c2398cae75109bc113cf303fa80f5b374d6e78bfcdbf1a90806085475e962c8a` |
+| Budget | `tests/unit/runtime/execution/budget` | 218 passed | `d8d4909a1d2dd6fb1e5d4935cbdbe16b58a68b897dd748596b3b9c090ee1749e` |
+| Persistence | `tests/qualification/ebh_5` | 248 passed | `0e7cd9b8e6ef6eb70811a2e28ef9589cd2034f02ff34a2b5696fc69c2a765c13` |
+| Tenant | `tests/qualification/tenant_x` | 243 passed | `df2d8cbcc4eedac098e8483312e7e910cc7fed0f207591d801f4a40e4dd0e6c0` |
+| State, part 1 | 6 files of `tests/qualification/state_x` | 223 passed | `7e52386534c7c51ff8da570e075d6cd93ea2027b99084d9a1dbc506ba79a27a5` |
+| State, part 2 | 7 files of `tests/qualification/state_x` | 524 passed, 6 skipped | `696c2e8d0aa9cb5fc6cdb535f7176e803de3a65e4e07a0c14152e09bed7283ac` |
+| Frozen gates | The 21 files of the family table below | 180 passed, **1 failed** | `8b141041a23b59a11a38afef84fb27c53d88df7d2f47e067edd91096540bb8ac` |
+| Compatibility | `tests/qualification/compat_x` | **PENDING: compat_x final run** | PENDING |
 
-The failure is `test_npsc5f_final_head_matches_origin_development`: it compares `HEAD` with `origin/development` and is red on any unmerged branch (recorded class `OD-AF-14B`). It is not counted as passed.
+### Skips
 
-The 64 passed of the `policy` run is from before the record change. With the phase change, one test of that file was changed: `test_committed_record_is_active_and_structurally_valid` pinned the state before `OD-AHE-01` (`FREEZE_HOLD`, empty exception list). It now requires `POST_FREEZE` exactly and a non-empty, well-formed exception list with four distinct existing reference files. The guard and all other tests are unchanged. The independent auditor must check that this change does not weaken the gate. Until the review file of `HPX-0001` exists, this test fails.
+| Group | Count | Reason printed by the run |
+| -- | -- | -- |
+| Adaptive integration | 1 | `test_ahs_w7_lab_host_path.py:438`: the `anthropic` package is not installed |
+| Memory | 1 | `test_mem_final_audit_5b_sqlite_durable_reference.py:278`: read-only `chmod` semantics are not reliable on Windows |
+| State, part 2 | 1 | `test_state_x_final_r1_r1_soundness.py:168`: the baseline worktree at `4ed4c01d3ce5417fc902ace213d3a4f53c9064bc` is not present |
+| State, part 2 | 5 | `_r3_r2_support.py:286`: the `redis` package is not installed |
+
+### The one failed gate test
+
+`test_npsc5f_final_head_matches_origin_development` (`test_npsc5f_final_evidence_plane_qualification.py`). Outside CI the test requires `HEAD` to equal `origin/development`. The log shows `HEAD` `13ff5c588e` against `origin/development` `fc5b9bd44a6e3d13c85331f00b30bf2cad5cde0c`. [`OD-AF-14B`](arch_freeze_program/operator_decisions/OD-AF-14B-W7-02-KNOWN-RED-2026-12-18.md) classifies this test ENV for freeze-certifying and FULL runs at a pinned SHA that is not the `development` tip. This targeted local run is neither, so the decision is not applied here and the test counts as **failed**. `fc5b9bd44a` is also not an ancestor of `13ff5c588e`, so the test's candidate form would not hold either.
 
 ## Impacted frozen gate families
 
-From [`INTEGRAX_POST_FREEZE_ARCHITECTURE_GUARD_MATRIX.md`](INTEGRAX_POST_FREEZE_ARCHITECTURE_GUARD_MATRIX.md). Selection is the author's, ambiguity counted as impacted. The runs are in "Gate runs" above.
+From [`INTEGRAX_POST_FREEZE_ARCHITECTURE_GUARD_MATRIX.md`](INTEGRAX_POST_FREEZE_ARCHITECTURE_GUARD_MATRIX.md). Selection is the author's, ambiguity counted as impacted. All gate files below were in the "Frozen gates" run. Files are under `tests/unit/runtime/architecture/` unless a path is given.
 
-| Family | Why | Command (`uv run pytest ... -q`) |
-| -- | -- | -- |
-| 1 Execution ownership | Root port and composition | `tests/unit/runtime/architecture/test_ee_a1_execution_engine_ownership_certification_gate.py` |
-| 2 Zero bypass | Shadow and per-scenario roots | `tests/unit/runtime/architecture/test_platform_execution_unification_u5_final_zero_bypass.py` |
-| 3 Governance authorization | Promotion authority | `tests/unit/runtime/architecture/test_npsc42_h1_governance_boundary_freeze.py` |
-| 5 Recovery | Activation reconcile and rollback | `tests/unit/runtime/architecture/test_npsc5e_final_recovery_plane_qualification_and_freeze.py tests/unit/runtime/architecture/test_w3_c4_decision_durable_recovery_canonical_wiring.py` |
-| 6 Persistence | Memory, ADAS, profile stores | `tests/unit/runtime/architecture/test_npsc5f_r1_durable_evidence_persistence_boundary_resignoff.py tests/unit/runtime/architecture/test_ee_b1_1_persistence_failure_contract.py` |
-| 7 Evidence is not control | Evidence feeds promotion | `tests/unit/runtime/architecture/test_npsc5f_p0_execution_evidence_architecture_reconciliation.py tests/unit/runtime/architecture/test_npsc5f_final_evidence_plane_qualification.py` |
-| 8 Identity | `caller_id`, `tenant_mismatch` | `tests/unit/runtime/architecture/test_execution_identity_single_authority_gate.py tests/unit/runtime/architecture/test_ee_a2_identity_authority_certification.py` |
-| 10 Reliability | Unknown reservation blocks admission | `tests/unit/runtime/architecture/test_ee_b1_1_failure_semantics_certification.py tests/unit/runtime/architecture/test_ee_b1_1_shutdown_contract.py` |
-| 12 Neutrality | Price entries, model pins | `tests/unit/runtime/execution/test_inference_profile_resolution.py` |
-| 13 Composition | `applications/_shared` | `tests/unit/applications/architecture/test_binding_contract_identity_authority.py tests/unit/runtime/architecture/test_npsc4_2_residual_compatibility_gate.py` |
-| 14 Nexus | Planner, tool invoker | `tests/unit/runtime/architecture/test_npsc4_agent_runtime_governance_gate.py` |
-| 15 Child execution | Scenario dispatch | `tests/unit/runtime/architecture/test_platform_execution_unification_u4_child_execution_closure.py tests/unit/runtime/architecture/test_ee_b1_2_capacity_child_execution_interaction.py` |
-| 16 Capacity | Model-call reservation | `tests/unit/runtime/architecture/test_ee_b1_2_capacity_architecture_gate.py tests/unit/runtime/architecture/test_ee_b1_2_capacity_admission.py` |
+| Family | Why | Gate files | Further evidence | Gate result |
+| -- | -- | -- | -- | -- |
+| 1 Execution ownership | Root port and composition | `test_ee_a1_execution_engine_ownership_certification_gate.py` | Budget, adaptive integration (PENDING) | Passed |
+| 2 Zero bypass | Shadow and per-scenario roots | `test_platform_execution_unification_u5_final_zero_bypass.py` | ADAS unit | Passed |
+| 3 Governance authorization | Promotion authority | `test_npsc42_h1_governance_boundary_freeze.py` | ADAS and other adaptive unit | Passed; one file named by the matrix does not exist |
+| 5 Recovery | Activation reconcile and rollback | `test_npsc5e_final_recovery_plane_qualification_and_freeze.py`, `test_w3_c4_decision_durable_recovery_canonical_wiring.py` | State, parts 1 and 2 | Passed |
+| 6 Persistence | Memory, ADAS, profile stores | `test_npsc5f_r1_durable_evidence_persistence_boundary_resignoff.py`, `test_ee_b1_1_persistence_failure_contract.py` | Memory, `ebh_5`, `state_x` | Passed |
+| 7 Evidence is not control | Evidence feeds promotion | `test_npsc5f_p0_execution_evidence_architecture_reconciliation.py`, `test_npsc5f_final_evidence_plane_qualification.py` | ADAS unit | **1 failed** (above), the others passed |
+| 8 Identity | `caller_id`, `tenant_mismatch` | `test_execution_identity_single_authority_gate.py`, `test_ee_a2_identity_authority_certification.py` | Tenant, Memory | Passed |
+| 10 Reliability | Unknown reservation blocks admission | `test_ee_b1_1_failure_semantics_certification.py`, `test_ee_b1_1_shutdown_contract.py` | Budget | Passed |
+| 12 Neutrality | Price entries, model pins | `tests/unit/runtime/execution/test_inference_profile_resolution.py` | Budget | Passed |
+| 13 Composition | `applications/_shared` | `tests/unit/applications/architecture/test_binding_contract_identity_authority.py`, `test_npsc4_2_residual_compatibility_gate.py` | Compatibility (PENDING) | Passed |
+| 14 Nexus | Planner, tool invoker | `test_npsc4_agent_runtime_governance_gate.py` | Adaptive integration (PENDING) | Passed |
+| 15 Child execution | Scenario dispatch | `test_platform_execution_unification_u4_child_execution_closure.py`, `test_ee_b1_2_capacity_child_execution_interaction.py` | ADAS unit | Passed |
+| 16 Capacity | Model-call reservation | `test_ee_b1_2_capacity_architecture_gate.py`, `test_ee_b1_2_capacity_admission.py` | Budget | Passed |
 
-Families 4 (retry), 9 (tracing), 11 (plugin), 17 (diagnostics) and 18 (inference provider) were not identified as impacted; the independent review should confirm this. The matrix also names `tests/unit/contracts/test_decision_contract_architecture_gates.py` for family 3; that file does not exist in the tree.
+Families 4 (retry), 9 (tracing), 11 (plugin), 17 (diagnostics) and 18 (inference provider) are not impacted; the first audit agreed, at `311b08fba3`. The product files changed after that audit are in Memory and in adaptive search and promotion.
+
+The matrix also names `tests/unit/contracts/test_decision_contract_architecture_gates.py` for family 3; that file does not exist in the tree.
+
+## Findings of this round
+
+Failed runs are kept. Their logs are in the same directory as above, named `r2-*.log` and `r3-*.log`.
+
+| Run | Outcome | Cause | State at `13ff5c588e` | Log SHA-256 |
+| -- | -- | -- | -- | -- |
+| Round 2 (`ebfcb52f3e`): compatibility parts 1 and 2, other adaptive, budget, integration | No test ran | pytest admission refused: 10 of 10 machine slots in use | Run later; compatibility result PENDING | `96a6783930cecbedd4162ef5c75272f8e14bffb538803f8045c8c4f97218dc4d` (the same for the four logs other than integration); integration: `cd333dea695572cc245da3186a4f1a87b0b8d43badc4db6f690a1057b237d91e` |
+| Round 2: tenant | 4 failed, 239 passed | Unregistered tenant carrier: 908 discovered, 907 classified (`AdasDataAuthorization.tenant_id`) | Classified in `76f02326cf`; 243 passed | `0962a6054f63243afd0452a21cb908a68058b252d6da14cd3fc7023e23bf6850` |
+| Round 2: frozen gates | 1 failed, 180 passed | The `origin/development` test above | Still fails | `45b015a2fb498d4713fa909ef107c2a3373d7c75a440eed1bc93de75c8f1f083` |
+| Round 3: compatibility part 1 | 6 failed, 115 passed | Pins by source line no longer match the changed files | **PENDING: compat_x final run** | `3886c32b9a8b1b26c1aaa0449c90b552032e91b03aad9589f96b9dad7a1ca20b` |
+| Round 3: adaptive integration | 4 failed, 160 passed, 1 skipped, 1 xfailed | One W7 test: the harness counted one provider failure where two happened. Three W8 scenario tests: the run prepared no promotion proposal under a lowered golden floor. The strict `xfail` marked the golden floor not applied when a search closes | Fixed in `d67c381c31`; 167 passed, 1 skipped (rerun PENDING after the fold) | `6920eea8895906c81a9a29693b4a588385b4bdfabc7d46b779feb2dae3e66080` |
+| Held-path guard at `13ff5c588e` | 122 paths denied, 119 in the exception | The correction round added `approved.py`, `approved_values.json` and `class_fit.py` under `scripts/qualification/ahe_w7/`, outside the approved path set | Found by the guard. The scope is **not** widened: the three files are being folded into already listed files. Harness and integration rows PENDING | Not a pytest log |
+
+Before this round: the qualification results of [`AHE_CONSOLIDATED_QUALIFICATION_REPORT_R2.md`](AHE_CONSOLIDATED_QUALIFICATION_REPORT_R2.md) were taken at `8fb79b51f5`, among them 11 failures in the compatibility group and 4 in one `ebh_5` run. They are not evidence for this state and are not carried. At `84eb97fd6f` the two EBH-7 identity tests failed (below).
+
+## Static checks
+
+At `13ff5c588e`, against the merge base `d500e990301d`. Tools of the main checkout environment: ruff 0.15.20, pyright 1.1.411.
+
+| Check | Scope | Result | Log SHA-256 |
+| -- | -- | -- | -- |
+| `ruff check` | 231 changed Python files | All checks passed | `82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18` |
+| `ruff format --check` | The same files | 231 already formatted | `ffe4addd568dc877bc3178838726532ea7aa4e8eeb3ba31fe9282127d79e09a3` |
+| `pyright` | 94 changed product files (`intergrax/`, `agents/`, `applications/`) | 27 errors; 36 in the 65 of these files that exist at the merge base. Compared by file and message: no new error | `3ff8a6f9f232581b88dd71ff3e5fec138d91b6b876cc9de3e74fab0f11dcf940` |
+| Manifest drift (`check_arch_freeze_manifest_drift.py check --root .`, the command of the `arch-freeze-manifest-drift` workflow) | Tree | **FAIL**: `layer_manifest.json` differs from regeneration. Not regenerated; informational | `d86d4d06219fd01dae6609fad79de5b82698efdcfe25d74cdcc3e43110c4b1c0` |
+
+The pyright result is covered by the static-quality exception in [`ARCHITECTURE_REOPEN_AHE.md`](ARCHITECTURE_REOPEN_AHE.md); the gate is not green.
 
 ## Not covered
 
-Each item is open. Run one line at a time; broad runs are Operator-mode or CI.
-
-| Gap | Command or action |
-| -- | -- |
-| Gate family 7: one red test (`test_npsc5f_final_head_matches_origin_development`) | Re-run after the merge |
-| Missing gate file of family 3 | `tests/unit/contracts/test_decision_contract_architecture_gates.py` is named by the matrix and is not in the tree |
-| ADAS unit | `uv run pytest tests/unit/runtime/adaptive/agent_design_search -q` |
-| Other adaptive unit | `uv run pytest tests/unit/runtime/adaptive --ignore=tests/unit/runtime/adaptive/agent_design_search -q` |
-| Memory | `uv run pytest tests/unit/memory -q` |
-| Budget | `uv run pytest tests/unit/runtime/execution/budget -q` |
-| Adaptive integration | `uv run pytest tests/integration/runtime/adaptive -q` |
-| W7 harness | `uv run pytest tests/unit/qualification/test_ahe_w7_campaign.py -q` |
-| Compatibility | `uv run pytest tests/qualification/compat_x -q` |
-| State and tenant | `uv run pytest tests/qualification/state_x -q` then `uv run pytest tests/qualification/tenant_x -q` |
-| Persistence | `uv run pytest tests/qualification/ebh_5 -q` (needs `duckdb`) |
-| Held-path guard at the final head | `uv run python -m scripts.governance.verify_held_path_freeze --repo-root . --head HEAD` |
-| Manifest drift | `uv run python -m scripts.maintenance.check_arch_freeze_manifest_drift check --root .` |
-| Static quality | `uv run ruff check .`, `uv run ruff format --check .`, `uv run pyright` |
-| EBH-7 identity (2 red tests) | Needs an Operator decision on the ladder; not a fix in this change |
-| Independent audit (classes B and C) | Reviewer not appointed; no review record exists |
-| Independent review file of `HPX-0001` | Without it the held-path guard stays red |
-| Contract version for the incompatible `TrustedExperiencePort` change | Design item |
-| Older code against migrated databases (rollback) | No test |
-| AHE-G4 / W4-04 | Recorded `FAIL` |
-| W7 measured campaign, W8 product measurements | No run recorded here |
-| Production activation | Prohibited; not qualified |
-| Freeze record update and re-freeze | Only after the above, by the Operator |
+- The three PENDING rows: compatibility, adaptive integration rerun, harness rerun.
+- Full CI was not run.
+- No Linux run; all results are from Windows.
+- The two EBH-7 identity tests (`test_b5_executable_identity_test_vs_replay_head`, `test_b5_cli_all_pre_pytest_exit_zero`) compare the code with M3 and stay red until the next freeze. They failed at `84eb97fd6f` and were not rerun.
+- `development` moved to `fc5b9bd44a` after the merge base; that state is not in the tested SHA and was not tested.
+- `tests/unit/governance/test_pfp_post_freeze_policy_gate.py` was not rerun at this SHA. Its one changed test (`test_committed_record_is_active_and_structurally_valid`, now requiring `POST_FREEZE` and a non-empty exception list) must be checked by the auditor for weakening.
+- The held-path exception `HPX-0001` still records results from before the correction round, and its review file does not exist. The guard stays red until both are settled.
+- The repair tests for the Memory rollback repeat the old code's SQL; the old code itself is not run.
+- Rollback of adaptive signals written by the new code is not tested.
+- AHE-G4 / W4-04 is recorded `FAIL`. No W7 measured campaign and no W8 product measurement result is recorded here.
+- Production activation is prohibited and not qualified.
+- Freeze record update and re-freeze belong to the Operator.

@@ -4,7 +4,7 @@ Specification: [`ADAPTIVE_HARNESS_DELIVERY_SPECIFICATION.md`](../delivery-specif
 
 Status: **approved under [OD-AHE-01](arch_freeze_program/operator_decisions/OD-AHE-01-POST-FREEZE-EXCEPTION-2027-01-01.md), conditional on the independent audit**. This document does not itself open the freeze. Any re-freeze stays open and belongs to the Operator. The classification below is the author's.
 
-Audit state: the first independent audit (a separate session, 2027-01-01, at head `311b08fba3b7330bb5ef2d3c9eaad6132092c580`) returned **`FAIL`**: 1 blocker (recertification not performed) and 3 major findings (rollback re-opened revoked Memory permissions; the incompatible Memory port had no contract version; strategy model calls could go uncounted). One correction round followed. **Publication still requires a positive re-audit**; none exists. The blocker is closed only by [`AHE_POST_FREEZE_RECERTIFICATION.md`](AHE_POST_FREEZE_RECERTIFICATION.md) recording real results, not by this document.
+Audit state: the first independent audit (a separate session, 2027-01-01, at head `311b08fba3b7330bb5ef2d3c9eaad6132092c580`) returned **`FAIL`**: 1 blocker (recertification not performed) and 3 major findings (rollback re-opened revoked Memory permissions; the incompatible Memory port had no contract version; strategy model calls could go uncounted). One correction round followed. **Publication still requires a positive re-audit**; none exists. The blocker is closed only by [`AHE_POST_FREEZE_RECERTIFICATION.md`](AHE_POST_FREEZE_RECERTIFICATION.md) recording real results, not by this document; whether that record closes it is for the re-audit.
 
 **AHE-G4 / W4-04 stays `FAIL`.** Publication is not a claim that G4 passed. No W7 measurement result exists, and production adaptation is not activated.
 
@@ -18,9 +18,9 @@ Form: [`INTEGRAX_POST_FREEZE_EVOLUTION_GOVERNANCE.md`](INTEGRAX_POST_FREEZE_EVOL
 | Publication candidate before the merge | `c42aacb66062f444f2ae3195cc8f20757bde0326` |
 | Merged `development` | `fb1c4a0d09b9fb1df0ab5ce72383dc5e877b3503` |
 | Merge commit of the audited product surface | `84eb97fd6ff44c3de6291fbb99a7989d5df4d4ac` |
-| Corrected product surface described here (includes `development` `d500e990301d1abe0ead05cbc3831eb94f038a18`) | `ebfcb52f3ed365ebd4573246fe41cc53f676d9b0` |
+| Final product code described here (includes `development` `d500e990301d1abe0ead05cbc3831eb94f038a18`) | `13ff5c588ef353ce50031f97bca97daac1d4f774` |
 
-After the audit failed, one correction round changed 11 held files, all already among the 119 listed paths. Their blobs are those of `ebfcb52f3e`; the other held blobs are those of `84eb97fd6f`. Exception results taken before the correction do not cover these files:
+After the audit failed, one correction round changed 14 held product files (`git diff --name-only c2c7d27b15374a62f13528ac1c7e8a9e42801531 13ff5c588ef353ce50031f97bca97daac1d4f774 -- intergrax`), all among the 119 listed paths. Their blobs are those of `13ff5c588e`. Exception results taken before the correction do not cover them:
 
 - `intergrax/memory/contracts/trusted_experience.py`
 - `intergrax/memory/stores/sqlite_trusted_experience_store.py`
@@ -29,10 +29,15 @@ After the audit failed, one correction round changed 11 held files, all already 
 - `intergrax/runtime/adaptive/agent_design_search/contracts.py`
 - `intergrax/runtime/adaptive/agent_design_search/model_call_accounting.py`
 - `intergrax/runtime/adaptive/agent_design_search/promotion_evidence.py`
+- `intergrax/runtime/adaptive/agent_design_search/promotion_shadow.py`
 - `intergrax/runtime/adaptive/agent_design_search/search_controller.py`
+- `intergrax/runtime/adaptive/agent_design_search/selection_report.py`
+- `intergrax/runtime/adaptive/agent_design_search/shared_selection.py`
 - `intergrax/runtime/adaptive/agent_design_search/w2_search.py`
 - `intergrax/runtime/adaptive/agent_design_search/w2_settings.py`
 - `intergrax/runtime/adaptive/promotion_authority.py`
+
+Held harness files under `scripts/qualification/ahe_w7/` and `ahe_w8/` also changed after `84eb97fd6f`, so their recorded exception results are stale too. The round had also added `approved.py`, `approved_values.json` and `class_fit.py` under `ahe_w7/`; the guard denied them (122 paths). They are not part of the exception: they are being folded into listed files, and the approved set stays at 119.
 
 The first merged `development` (`fb1c4a0d09`) has no held-path difference from `G2`.
 
@@ -224,11 +229,13 @@ A W2 strategy that only reports usage is now refused; it must also declare `max_
 
 Candidate evaluation now reads `EvalThresholds.min_deterministic_pass_rate` as the lowest golden pass rate that passes. Negative and adversarial scenarios still need 1.0. Unset means 1.0, so the verdict is unchanged when unset. A caller that already set a value below 1.0 as a comparison threshold now also gets that lower verdict.
 
-A value below 1.0 is LAB only: W1 production construction (`search_controller.py`), W2 production composition (`w2_settings.py`), shadow evaluation (`promotion_shadow.py`) and promotion evidence (`promotion_evidence.py`, gap `golden_floor`) refuse it.
+Selection at search close follows the same floor (`disqualifying_verdicts` in `selection_report.py`, since `d67c381c31`). Below 1.0, only failed **deterministic** rules on scenarios not tagged `safety`, `negative` or `adversarial` are tolerated; every other failed rule or human verdict still disqualifies the arm. With the default 1.0 nothing changes.
+
+A value below 1.0 is LAB only: W1 production construction (`search_controller.py`), W2 production composition (`w2_settings.py`), shadow evaluation (`promotion_shadow.py`) and promotion evidence (`promotion_evidence.py`, gap `golden_floor`) refuse it. The W8 scenario runner, which ends in a promotion proposal, runs with 1.0.
 
 Why it was added: without it the W7 measurement could not have selected any candidate. It was decided **after** a pre-freeze probe in which the local model passed 9 of 30 tasks ([`W7_FREEZE_DECISIONS.md`](ahe_w7/W7_FREEZE_DECISIONS.md), "Class-fit probe"). No W7 result exists.
 
-Effects in LAB below 1.0: `composition.py` accepts a parent that failed golden scenarios and `resource_economics.py` counts such a run as a verified success, because both read `passed`. At search close a failed deterministic rule on an ordinary golden scenario then does not disqualify a candidate (without W3 selection settings). A floor above 0 also acts as the overall deterministic pass-rate floor of the candidate in `compare_eval_runs`.
+Effects in LAB below 1.0: `composition.py` accepts a parent that failed golden scenarios and `resource_economics.py` counts such a run as a verified success, because both read `passed`. The evaluator's golden rate does not set `safety`-tagged golden scenarios apart, so for these two readers a failed one can be covered by the floor. A floor above 0 also acts as the overall deterministic pass-rate floor of the candidate in `compare_eval_runs`.
 
 Class: **C**. It changes an admission decision; ambiguity is C.
 
@@ -243,6 +250,8 @@ None of these is fixed by this publication.
 - `record_verification` overwrites an earlier verification, so a later pass can replace a recorded failure.
 - There is no automatic rollback after the verification window has expired; a later degradation needs an Operator action.
 - A W2 purge keeps a composite row whose run cannot be read, and the returned count does not report it. Data expected to be removed can remain.
+- A shadow run that is already stored is returned as it is. Its record carries no golden floor, so the refusal of a floor below 1.0 applies only when a shadow run is executed.
+- When a sibling call times out, the adapter's usage accounting can replace the original provider error with `ExecutionBudgetReservationError`. Only the count in the W7 measurement harness is fixed; the product side is open.
 
 ## Static-quality exception
 
@@ -251,7 +260,7 @@ Exception record under "Static quality policy" of the governance document (no gr
 | Item | Value |
 | -- | -- |
 | Gate | pyright over the 94 changed product files |
-| Result | 27 errors at `ebfcb52f3e`; the audit found none of them new against 36 at the base |
+| Result | 27 errors at `13ff5c588e` against 36 at the merge base `d500e99030`, none new by file and message (implementer's run; the audit found no new error at `311b08fba3`) |
 | Accepted | Decided under the Operator's delegation of 2027-01-01 ([OD-AHE-01](arch_freeze_program/operator_decisions/OD-AHE-01-POST-FREEZE-EXCEPTION-2027-01-01.md)); these are not the Operator's own words, and the Operator did not review this item |
 | Scope | This publication only. It covers no new error and weakens no gate |
 
@@ -320,6 +329,6 @@ Decided by [OD-AHE-01](arch_freeze_program/operator_decisions/OD-AHE-01-POST-FRE
 Still open:
 
 - A positive independent re-audit in a separate session; the first audit returned `FAIL`. No merge without it.
-- The completed recertification record, and a held-path exception whose results match the corrected files.
+- The PENDING rows of the recertification record, and a held-path exception whose results match the corrected files.
 - Any re-freeze.
 - Activation stays prohibited (see `ahe_w6/AHS_W6_08_ACTIVATION_POSITION.md`); this record does not change that.
