@@ -28,6 +28,7 @@ class ToolPlannerProtocol(Protocol):
         *,
         run_id: str,
         allowed_tool_ids: Sequence[str] | None = None,
+        tool_choice: NativeToolChoice | None = None,
     ) -> ToolPlanDecision: ...
 
 

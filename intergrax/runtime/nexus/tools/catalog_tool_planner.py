@@ -95,6 +95,7 @@ class CatalogToolPlanner(ToolPlannerTrackable):
         *,
         run_id: str,
         allowed_tool_ids: Sequence[str] | None = None,
+        tool_choice: NativeToolChoice | None = None,
     ) -> ToolPlanDecision:
         """Abstain without a model call when no permitted tool is bound in the registry."""
         if allowed_tool_ids is not None and not any(self._service.tools.has(item) for item in allowed_tool_ids):
@@ -105,6 +106,7 @@ class CatalogToolPlanner(ToolPlannerTrackable):
             context=context,
             run_id=run_id,
             allowed_tool_ids=allowed_tool_ids,
+            tool_choice=tool_choice,
         )
         self._record_decision(run_id, allowed_tool_ids, _planned_tool_ids(decision.tool_plan))
         return decision
