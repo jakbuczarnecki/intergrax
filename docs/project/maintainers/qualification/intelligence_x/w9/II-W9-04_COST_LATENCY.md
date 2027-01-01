@@ -19,7 +19,7 @@ Specification: `docs/project/maintainers/delivery-specifications/INTERGRAX_INTEL
 ## 2. Preconditions
 
 - II-W9-01 accepted; thresholds and load values locked (IIS-W1-07); load numbers calibrated on the baseline environment.
-- The observations of section 7 added by their owners; a load runner available (IIS-W8-01).
+- The observations of section 7 added by their owners; the single-process load runner (`load-run`) run live and unscaled.
 - p99 needs at least 100 samples.
 
 ## 3. Commands
@@ -30,7 +30,7 @@ Per-trial cost and time come from the W9-01 release and the W1 baseline release 
 uv run python -m benchmarks.intelligence_x coverage --evidence <evidence.json> --candidate <sha> --output <matrix.json>
 ```
 
-Load profiles LOAD, STRESS, SPIKE, SOAK, RECOVERY, MIXED-TENANT: no command exists (gap 1).
+Load profiles LOAD, STRESS, SPIKE, SOAK, RECOVERY, MIXED-TENANT: `load-run`, one process (`Q/w9/II-W9-04_COST_LATENCY_TOOL.md`).
 
 ## 4. Results
 
@@ -59,10 +59,10 @@ An evaluation or observability reviewer other than whoever ran the measurement.
 
 ## 7. Known limits
 
-- Not measurable today: throughput, concurrent goals, planning time, orchestration overhead, queue time, time to first useful result, call amplification, duplicate work, resource saturation, recovery time, telemetry overhead. Cost units are never filled (`Q/w9/II-W9-04_COST_LATENCY_TOOL.md`). Every W9-04 claim is therefore refused today.
+- Queue time, concurrent goals, saturation and telemetry overhead are measured only by a load run; none has been run live. Call amplification needs a matched baseline. Cost units are never filled (`Q/w9/II-W9-04_COST_LATENCY_TOOL.md`). Every W9-04 claim is therefore refused today.
 - Capacity is process-local (`Q/w8/II-W8-01_CAPACITY.md`); the shared budget covers processes of one host on one file (`Q/w8/II-W8-02_DISTRIBUTED_BUDGET.md`). DEC-07 is open: no multi-host claim.
 
 ## 8. Gaps in tooling
 
-1. No runner for the load profiles of `benchmarks/intelligence_x/load_profiles.py`.
+1. The load runner is single-process with one host per goal and judges no pass condition; several processes or a shared host have no runner (DEC-07).
 2. `check_w9_04_claim` is a function only; no command calls it.
