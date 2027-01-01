@@ -56,6 +56,9 @@ dispatch); it holds its concurrency slot until then. After release the same logi
 refused; new work needs a new one. There is no operator surface for this yet. Direct users of the
 dispatch service without the flag keep the previous behaviour.
 
+Recovery in the composed object resumes original work only on a recorded successful ending (II-W8-06
+section 4a). A host without an outcome reader therefore gets `UNAVAILABLE` and needs an operator.
+
 ## 5. Accepted goal revision
 
 `WorkerGoal.accepted_goal_ref` is optional. The codec writes it only when set and reads it with a

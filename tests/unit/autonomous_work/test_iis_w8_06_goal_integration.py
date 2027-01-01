@@ -28,6 +28,10 @@ from intergrax.autonomous_work.in_memory_worker_accounting_repository import (
     InMemoryWorkerAccountingRepository,
 )
 from intergrax.autonomous_work.persistence import AutonomousWorkRepositories
+from intergrax.autonomous_work.recovery_orchestration_ports import (
+    CanonicalExecutionTerminalDisposition,
+    CanonicalExecutionTerminalOutcome,
+)
 from intergrax.autonomous_work.worker_budget_profile_resolver import (
     StaticWorkerBudgetProfileResolver,
 )
@@ -56,6 +60,7 @@ from intergrax.contracts.autonomous_work.obstacle_recovery import (
     WorkerRecoveryDecision,
 )
 from intergrax.contracts.autonomous_work.recovery_orchestration import (
+    RecoveryEpisodeStatus,
     WorkerOriginalWorkSource,
     WorkerRecoveryOrchestrationDisposition,
     WorkerRecoveryOrchestrationRequest,
@@ -214,6 +219,16 @@ class _Host:
             responsibility_id=self.responsibility_id,
             wake_up_id=decision.wake_up_id,
         )
+
+
+class _Ending:
+    """An outcome reader whose answer the test sets."""
+
+    def __init__(self, disposition: CanonicalExecutionTerminalDisposition) -> None:
+        self.disposition = disposition
+
+    def get_terminal_outcome(self, execution_id):
+        return CanonicalExecutionTerminalOutcome(disposition=self.disposition, execution_id=execution_id)
 
 
 def _woken(host: _Host, goals):
@@ -418,6 +433,7 @@ def _recovery_request(
 @pytest.mark.asyncio
 async def test_recovery_resumes_the_same_goal_and_keeps_unbound_ports_explicit() -> None:
     host = _Host(lifecycle_state=WorkerLifecycleState.WORKING)
+    host.inputs["execution_outcome_reader"] = _Ending(CanonicalExecutionTerminalDisposition.SUCCEEDED)
     goals = host.compose()
     request, dispatch_request = _recovery_request(host)
 
@@ -430,3 +446,40 @@ async def test_recovery_resumes_the_same_goal_and_keeps_unbound_ports_explicit()
     assert len(host.intake.calls) == 1
     assert "replan" in goals.unbound_recovery_ports
     assert "escalation" in goals.unbound_recovery_ports
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("disposition", [None, CanonicalExecutionTerminalDisposition.UNAVAILABLE])
+async def test_recovery_without_a_recorded_ending_is_not_a_success(disposition) -> None:
+    host = _Host(lifecycle_state=WorkerLifecycleState.WORKING)
+    if disposition is not None:
+        host.inputs["execution_outcome_reader"] = _Ending(disposition)
+    goals = host.compose()
+    request, dispatch_request = _recovery_request(host)
+
+    result = await goals.recover(request, dispatch_request=dispatch_request)
+    again = await goals.recover(request, dispatch_request=dispatch_request)
+
+    for seen in (result, again):
+        assert seen.disposition is WorkerRecoveryOrchestrationDisposition.UNAVAILABLE
+        assert seen.resume_intent is None
+        assert seen.episode.status is RecoveryEpisodeStatus.IN_PROGRESS
+        assert seen.episode.last_execution_id is not None
+    assert len(host.intake.calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_recovery_resumes_once_the_ending_is_recorded() -> None:
+    host = _Host(lifecycle_state=WorkerLifecycleState.WORKING)
+    ending = _Ending(CanonicalExecutionTerminalDisposition.UNAVAILABLE)
+    host.inputs["execution_outcome_reader"] = ending
+    goals = host.compose()
+    request, dispatch_request = _recovery_request(host)
+    await goals.recover(request, dispatch_request=dispatch_request)
+
+    ending.disposition = CanonicalExecutionTerminalDisposition.SUCCEEDED
+    result = await goals.recover(request, dispatch_request=dispatch_request)
+
+    assert result.disposition is WorkerRecoveryOrchestrationDisposition.RESUMED
+    assert result.episode.status is RecoveryEpisodeStatus.SUCCEEDED
+    assert len(host.intake.calls) == 1

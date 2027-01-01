@@ -422,6 +422,7 @@ def compose_autonomous_work_goals[InputT, OutputT](
             human_decision_port=human_decision_port,
             escalation_port=escalation_port,
             execution_outcome_reader=execution_outcome_reader,
+            require_recorded_success=True,
             clock=now,
         ),
         # Capability acquisition and fulfillment are not composed here at all.

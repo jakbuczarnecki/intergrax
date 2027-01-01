@@ -62,9 +62,8 @@ from the application. No shipped application passes the settings (open product c
 
 ## 4. Limits and findings
 
-1. Replay protection is partial. A reservation still `RESERVED` (crash between reserve and bind, or a second
-   process) is accepted again, so a repeated effect is possible across processes. The in-flight set is
-   process-local.
+1. The composed object refuses a replayed reservation (`II-HW-E_AW_HOST.md` section 4). The in-flight set
+   is process-local; two processes were not run.
 2. Without an escalation port an episode is marked `ESCALATED` and nobody is told.
 3. Without an outcome reader an `IN_PROGRESS` episode reconciles to `UNAVAILABLE` and needs an operator.
    With one, an execution with no recorded ending reads as `IN_PROGRESS`: still waiting, failed before the
@@ -75,9 +74,19 @@ from the application. No shipped application passes the settings (open product c
    and W2-05 goal checkpoint are execution scoped and do not feed AW evaluation; the host supplies the progress
    projection resolver. The identity kept here is the AW goal id, revision, responsibility and worker.
 5. Direct users of the recovery or dispatch services bypass these checks; they apply to the composed object.
-6. Without a bound outcome reader, or on an `UNAVAILABLE` read, `DISPATCHED` is still taken as success, even
-   when the run's own result was `FAILED`: the generic service does not inspect the launcher's result type.
-   A `DISPATCHED` result without an execution id is treated the same way.
+6. The generic recovery service without `require_recorded_success` still takes `DISPATCHED` as success when
+   no reader is bound or the read is `UNAVAILABLE`. The composition sets the flag. A `DISPATCHED` result
+   without an execution id cannot exist: `WorkerExecutionDispatchResult` rejects it.
+7. A claimed attempt without an execution id (crash or unexpected error during dispatch) answers
+   `RECONCILIATION_REQUIRED` on every later call and dispatches nothing. Only a deadline closes it
+   (`ESCALATED`); there is no operator surface or listing. Reservations are per worker, so other workers
+   are not held up.
+8. Found while checking the same pattern, not changed:
+   - `intergrax/runtime/nexus/orchestration/application_run_summary_builder.py:17,68`: `PARTIAL`, and any last
+     result other than failed or waiting, summarises as `SUCCEEDED`. Without an accepted goal,
+     `task_finisher.py` can report that beside a task state that is not completed. Owner Runtime.
+   - `intergrax/runtime/execution/host_task.py:231`: on the direct agent path `NEEDS_INPUT` ends the task as
+     `FAILED`, so recovery would count a waiting run as a failed attempt. Not a false success. Owner Execution.
 
 ## 4a. How a recovery attempt is judged (retry and replan)
 
@@ -86,7 +95,12 @@ from the application. No shipped application passes the settings (open product c
 | `SUCCEEDED` | original work resumed, episode `SUCCEEDED` |
 | `FAILED` | failed attempt: episode `PENDING` for the next one, `FAILED` at the limit; nothing is resumed |
 | none yet (for example waiting for a person) | `ATTEMPT_DISPATCHED`, episode `IN_PROGRESS`; a later call reconciles it |
-| `UNAVAILABLE` | as before: `DISPATCHED` counts as success |
+| `UNAVAILABLE` or no reader, composed object | `UNAVAILABLE`, episode `IN_PROGRESS`, nothing resumed or dispatched again |
+| `UNAVAILABLE` or no reader, generic service without the flag | `DISPATCHED` counts as success |
+
+In the same composition the run summary of a task with an unverified accepted goal no longer reads
+`succeeded`; it agrees with the task state (`task_finisher.py`): `paused` for a waiting state, `cancelled`
+for a cancelled task, otherwise `failed`.
 
 Reconciliation applies the same rule: a failed run is one failed attempt, so while attempts remain the episode
 returns to `PENDING`; before, the first failure observed by reconciliation failed the whole episode. Other

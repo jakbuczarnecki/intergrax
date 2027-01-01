@@ -37,6 +37,7 @@ from intergrax.contracts.decision_verification import (
     verification_stage_record,
 )
 from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id
+from intergrax.contracts.task_metadata_keys import TaskResultMetadataKey
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.execution.attempt_lifecycle import (
@@ -432,6 +433,31 @@ def test_task_result_carries_the_projection(tmp_path) -> None:
     payload = result.metadata[GOAL_COMPLETION_METADATA_KEY]
     assert payload["verdict"] == "incomplete"
     assert payload["remaining_criteria"] == [_B]
+
+
+def test_run_summary_does_not_report_an_incomplete_goal_as_succeeded(tmp_path) -> None:
+    unverified = _finish(tmp_path, state=TaskState.PARTIALLY_COMPLETED, verified=(_A,))
+    verified = _finish(tmp_path, state=TaskState.COMPLETED, verified=(_A, _B))
+
+    key = TaskResultMetadataKey.APPLICATION_RUN_SUMMARY
+    assert unverified.metadata[key]["terminal_status"] == "failed"
+    assert verified.metadata[key]["terminal_status"] == "succeeded"
+
+
+@pytest.mark.parametrize(
+    ("state", "expected"),
+    [
+        (TaskState.WAITING_FOR_HUMAN, "paused"),
+        (TaskState.NEEDS_MORE_INFORMATION, "paused"),
+        (TaskState.WAITING_FOR_RESOURCES, "paused"),
+        (TaskState.CANCELLED, "cancelled"),
+        (TaskState.FAILED, "failed"),
+    ],
+)
+def test_run_summary_of_an_unverified_goal_agrees_with_the_task_state(tmp_path, state, expected) -> None:
+    result = _finish(tmp_path, state=state, verified=(_A,))
+
+    assert result.metadata[TaskResultMetadataKey.APPLICATION_RUN_SUMMARY]["terminal_status"] == expected
 
 
 def test_finisher_refuses_completed_task_with_incomplete_goal(tmp_path) -> None:

@@ -148,8 +148,10 @@ class WorkerRecoveryOrchestrationService[InputT, OutputT]:
         human_decision_port: HumanDecisionRequestPort | None = None,
         escalation_port: WorkerEscalationPort | None = None,
         execution_outcome_reader: CanonicalExecutionOutcomeReader | None = None,
+        require_recorded_success: bool = False,
         clock: Callable[[], datetime] | None = None,
     ) -> None:
+        self._require_recorded_success = require_recorded_success
         self._episode_repository = episode_repository
         self._worker_instance_repository = worker_instance_repository
         self._worker_goal_repository = worker_goal_repository
@@ -864,8 +866,8 @@ class WorkerRecoveryOrchestrationService[InputT, OutputT]:
                     execution_id=execution_id,
                     recorded_at=now,
                 )
-                # DISPATCHED says the run was launched, not how it ended. An unbound
-                # reader (UNAVAILABLE) leaves DISPATCHED as the only evidence.
+                # DISPATCHED says the run was launched, not how it ended. Without
+                # ``require_recorded_success`` an UNAVAILABLE read leaves DISPATCHED as evidence.
                 terminal = self._execution_outcome_reader.get_terminal_outcome(
                     execution_id,
                 )
@@ -883,6 +885,14 @@ class WorkerRecoveryOrchestrationService[InputT, OutputT]:
                         attempt_disposition=WorkerRecoveryAttemptDisposition.FAILED,
                         orchestration_disposition=(WorkerRecoveryOrchestrationDisposition.FAILED),
                         execution_id=execution_id,
+                    )
+                if (
+                    self._require_recorded_success
+                    and terminal.disposition is not CanonicalExecutionTerminalDisposition.SUCCEEDED
+                ):
+                    return WorkerRecoveryOrchestrationResult(
+                        disposition=WorkerRecoveryOrchestrationDisposition.UNAVAILABLE,
+                        episode=episode,
                     )
             episode, resume_result = self._resume_original_work(
                 episode=episode,
