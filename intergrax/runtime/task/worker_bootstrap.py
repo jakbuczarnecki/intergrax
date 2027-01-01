@@ -7,6 +7,7 @@ from __future__ import annotations  # noqa: I001
 
 from dataclasses import replace
 from collections.abc import Callable, Sequence
+from enum import Enum
 from typing import TYPE_CHECKING, Optional, Tuple  # noqa: F401, UP035
 from uuid import uuid4
 
@@ -54,7 +55,7 @@ from pydantic import BaseModel
 from intergrax.runtime.execution.agent_runtime_context import (
     ArtifactStore,
     WorkerArtifactServices,
-    compose_worker_artifact_services,
+    compose_worker_artifact_services as _compose_unrestricted_artifact_services,
     require_worker_retention_composition,
 )
 from intergrax.runtime.execution.application_environment_context_composition import (
@@ -123,6 +124,39 @@ def _restrict_retention_sweep(
     return restricted
 
 
+def compose_worker_artifact_services(
+    worker_registry: TaskExecutionRegistry,
+    *,
+    artifact_store: ArtifactStore,
+    sweep_tenant_ids: Sequence[str] | None,
+    governance: AgentRuntimeGovernancePort | None = None,
+    audit: GovernanceAuditRecorder | None = None,
+) -> WorkerArtifactServices:
+    """Register the retention sweep on ``worker_registry`` for the named tenants only.
+
+    ``sweep_tenant_ids`` has no default: ``None`` is an explicit choice of every tenant, an empty
+    list accepts none. A blank or padded id is refused: it would match no tenant.
+    """
+    if sweep_tenant_ids is not None and any(
+        not tenant_id or tenant_id != tenant_id.strip() for tenant_id in sweep_tenant_ids
+    ):
+        raise ValueError("sweep_tenant_ids must not hold a blank or padded tenant id")
+    services = _compose_unrestricted_artifact_services(
+        worker_registry,
+        artifact_store=artifact_store,
+        governance=governance,
+        audit=audit,
+    )
+    if sweep_tenant_ids is None:
+        return services
+    restricted = _restrict_retention_sweep(worker_registry, services.sweep_handler, frozenset(sweep_tenant_ids))
+    return replace(services, sweep_handler=restricted)
+
+
+class _SweepTenants(Enum):
+    UNNAMED = "unnamed"
+
+
 def build_nexus_task_execution_registry(
     registry: AgentRegistry,
     *,
@@ -150,7 +184,7 @@ def build_nexus_task_execution_registry(
     decision_finalization_persistence: DecisionFinalizationPersistence | None = None,
     context_manager: ContextManager | None = None,
     host_tenant_id: str | None = None,
-    artifact_sweep_tenant_ids: Sequence[str] | None = None,
+    artifact_sweep_tenant_ids: Sequence[str] | None | _SweepTenants = _SweepTenants.UNNAMED,
 ) -> TaskExecutionRegistry:
     """Register ``nexus.task.v2`` on a worker TaskExecutionRegistry.
 
@@ -159,13 +193,16 @@ def build_nexus_task_execution_registry(
     With ``artifact_sweep_tenant_ids`` the registered sweep, also the one handed to
     ``on_artifact_services``, refuses every other tenant; an empty list refuses every tenant.
     A blank or padded id in the list is refused: it would match no tenant.
-    In production mode a composition with ``artifact_store`` must name the list.
+    A composition with ``artifact_store`` must name the argument: ``None`` is an explicit choice of
+    every tenant, which production mode refuses.
 
     A host execution composed here from the registry is bound to ``host_tenant_id``; an injected
     ``host_execution`` carries the binding of the host that composed it.
     """
-    if artifact_sweep_tenant_ids is not None and any(
-        not tenant_id or tenant_id != tenant_id.strip() for tenant_id in artifact_sweep_tenant_ids
+    sweep_tenants_named = not isinstance(artifact_sweep_tenant_ids, _SweepTenants)
+    sweep_tenant_ids = None if isinstance(artifact_sweep_tenant_ids, _SweepTenants) else artifact_sweep_tenant_ids
+    if sweep_tenant_ids is not None and any(
+        not tenant_id or tenant_id != tenant_id.strip() for tenant_id in sweep_tenant_ids
     ):
         raise ValueError("artifact_sweep_tenant_ids must not hold a blank or padded tenant id")
     durable_deps = None
@@ -227,14 +264,10 @@ def build_nexus_task_execution_registry(
         services = compose_worker_artifact_services(
             worker_registry,
             artifact_store=artifact_store,
+            sweep_tenant_ids=sweep_tenant_ids,
             governance=artifact_governance,
             audit=artifact_audit,
         )
-        if artifact_sweep_tenant_ids is not None:
-            restricted = _restrict_retention_sweep(
-                worker_registry, services.sweep_handler, frozenset(artifact_sweep_tenant_ids)
-            )
-            services = replace(services, sweep_handler=restricted)
         if on_artifact_services is not None:
             on_artifact_services(services)
     require_worker_retention_composition(
@@ -243,10 +276,10 @@ def build_nexus_task_execution_registry(
         artifact_store=artifact_store,
         audit=artifact_audit,
     )
-    if production_mode and artifact_store is not None and artifact_sweep_tenant_ids is None:
+    if artifact_store is not None and (not sweep_tenants_named or (production_mode and sweep_tenant_ids is None)):
         raise ValueError(
-            "build_nexus_task_execution_registry requires artifact_sweep_tenant_ids in production mode: "
-            "without it the retention sweep would accept every tenant (an empty list accepts none)",
+            "build_nexus_task_execution_registry requires artifact_sweep_tenant_ids with an artifact_store: "
+            "an empty list accepts no tenant; None, outside production mode, accepts every tenant",
         )
     return worker_registry
 
@@ -291,7 +324,7 @@ def create_nexus_celery_worker_app(
     context_manager: ContextManager | None = None,
     skill_pinning_store: SkillExecutionPinningStore | None = None,
     host_tenant_id: str | None = None,
-    artifact_sweep_tenant_ids: Sequence[str] | None = None,
+    artifact_sweep_tenant_ids: Sequence[str] | None | _SweepTenants = _SweepTenants.UNNAMED,
 ) -> Celery:
     """Production/lab composition root: Celery + ``nexus.task.v2`` handler."""
     if (

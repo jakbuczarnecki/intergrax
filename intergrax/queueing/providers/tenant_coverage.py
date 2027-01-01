@@ -6,7 +6,9 @@
 
 from __future__ import annotations
 
+import inspect
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
@@ -45,6 +47,13 @@ class TenantCoverage:
         if tenant_id not in self.tenant_ids:
             return False
         return tenant_id == self.host_tenant_id or task_name in self.foreign_tenant_task_names
+
+
+def require_named_coverage_parameter(constructor: Callable[..., object]) -> None:
+    """Refuse a worker constructor that does not declare ``tenant_coverage`` by name."""
+    parameter = inspect.signature(constructor).parameters.get("tenant_coverage")
+    if parameter is None or parameter.kind not in (parameter.KEYWORD_ONLY, parameter.POSITIONAL_OR_KEYWORD):
+        raise TypeError("a worker constructor must declare the tenant_coverage parameter")
 
 
 def record_refused_record(
