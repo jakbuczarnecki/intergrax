@@ -60,4 +60,4 @@ The program owner or authorized publisher publishes; a reviewer who produced non
 
 ## 8. Gaps in tooling
 
-No command builds or verifies an evidence manifest for this folder. No documentation check is specific to it; the portfolio test above reads only the phase B map.
+`python -m benchmarks.intelligence_x evidence-manifest build --folder <dir> --candidate <sha> --producer <name> [--records <json>] [--command <text> --exit-code <n>]` and `evidence-manifest verify --folder <dir>` (exit 1 on missing, changed or unlisted files) cover the manifest. Producer, command and exit code are declared by the caller, not observed. No manifest has been built. No documentation check is specific to it; the portfolio test above reads only the phase B map.

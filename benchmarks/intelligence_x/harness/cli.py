@@ -5,13 +5,16 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import uuid
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 from benchmarks.intelligence_x.custody import CustodyAction, CustodyError, append_log, require_outside_git, verify_seal
 from benchmarks.intelligence_x.grading import TrialContext
+from benchmarks.intelligence_x.harness.product import open_product, require_imported_from
 from benchmarks.intelligence_x.harness.profile import (
+    REPOSITORY_ROOT,
     Environment,
     RunProfile,
     RunRefused,
@@ -28,7 +31,6 @@ from benchmarks.intelligence_x.harness.receipts import (
 )
 from benchmarks.intelligence_x.harness.runtime import AdmittedRuntimeTrialRunner
 from benchmarks.intelligence_x.harness.summary import Refused, compare, open_report, sealed_release
-from benchmarks.intelligence_x.harness.target import TargetTrialRunner
 from benchmarks.intelligence_x.loader import load_open_population, load_task_directory
 from benchmarks.intelligence_x.manifest import load_manifest, manifest_path, open_manifest
 from benchmarks.intelligence_x.schema import TaskSpec
@@ -51,6 +53,7 @@ def add_commands(commands: argparse._SubParsersAction[argparse.ArgumentParser]) 
     run.add_argument("--model")
     run.add_argument("--system", type=SystemUnderTest, choices=tuple(SystemUnderTest), default=SystemUnderTest.BASELINE)
     run.add_argument("--thresholds-ref")
+    run.add_argument("--product-root", type=Path, help="measure this checkout; start through product_run")
     summary = commands.add_parser("baseline-summary")
     summary.add_argument("--run-dir", type=Path, required=True)
     release = commands.add_parser("baseline-release")
@@ -137,11 +140,23 @@ def _plan(
     )
 
 
-def execute_plan(plan: RunPlan, tasks: Mapping[str, TaskSpec], directory: Path) -> None:
+def _runner_type(system: SystemUnderTest) -> type[AdmittedRuntimeTrialRunner]:
+    """The goal path is imported only for the target; a product without it cannot be a target."""
+    if system is SystemUnderTest.BASELINE:
+        return AdmittedRuntimeTrialRunner
+    try:
+        from benchmarks.intelligence_x.harness.target import TargetTrialRunner
+    except ImportError as exc:
+        raise RunRefused(f"the target profile needs goal support, which this product lacks: {exc}") from exc
+    return TargetTrialRunner
+
+
+def execute_plan(
+    plan: RunPlan, tasks: Mapping[str, TaskSpec], directory: Path, guard: Callable[[], None] | None = None
+) -> None:
     """Every planned trial is announced before it runs; an interrupted run stays incomplete."""
     ledger = Ledger.create(directory, plan)
-    runners = {SystemUnderTest.BASELINE: AdmittedRuntimeTrialRunner, SystemUnderTest.TARGET: TargetTrialRunner}
-    runner = runners[plan.system](profile=plan.profile, work_directory=directory)
+    runner = _runner_type(plan.system)(profile=plan.profile, work_directory=directory)
     for planned in plan.trials:
         context = TrialContext(
             trial_id=planned.trial_id,
@@ -156,10 +171,14 @@ def execute_plan(plan: RunPlan, tasks: Mapping[str, TaskSpec], directory: Path) 
                 "lock_sha256": plan.environment.lock_sha256,
                 "python": plan.environment.python_version,
                 "platform": plan.environment.platform,
+                **({} if plan.environment.harness_sha is None else {"harness_sha": plan.environment.harness_sha}),
             },
         )
         ledger.append("started", planned.trial_id)
-        ledger.append("finished", planned.trial_id, runner.run_trial_with_receipt(tasks[planned.task_id], context))
+        receipt = runner.run_trial_with_receipt(tasks[planned.task_id], context)
+        if guard is not None:
+            guard()
+        ledger.append("finished", planned.trial_id, receipt)
 
 
 def _run(args: argparse.Namespace) -> None:
@@ -175,7 +194,14 @@ def _run(args: argparse.Namespace) -> None:
         max_output_tokens=args.max_output_tokens,
         trials_per_task=args.trials,
     )
-    environment = collect_environment()
+    if args.product_root is None:
+        require_imported_from(REPOSITORY_ROOT)
+        product, environment = None, collect_environment()
+    else:
+        product = open_product(args.product_root)
+        environment = product.environment
+    # Refuse an unusable system before anything is logged or recorded.
+    _runner_type(args.system)
     sealed = args.population in SEALED_POPULATIONS
     tasks, manifest_hash = _sealed_tasks(args) if sealed else _open_tasks(args.population)
     plan = _plan(args.population, manifest_hash, tasks, profile, environment, args.system, args.thresholds_ref)
@@ -184,7 +210,10 @@ def _run(args: argparse.Namespace) -> None:
         _log(args, CustodyAction.ACCESSED, args.population, manifest_hash, purpose)
         if args.system is SystemUnderTest.BASELINE:
             _log(args, CustodyAction.BASELINE_RUN, args.population, manifest_hash, purpose)
-    execute_plan(plan, {t.task_id: t for t in tasks}, args.run_dir)
+    directory = args.run_dir.resolve()
+    # A product that reads relative to the working directory reads its own checkout.
+    with contextlib.chdir(Path.cwd() if product is None else product.root):
+        execute_plan(plan, {t.task_id: t for t in tasks}, directory, None if product is None else product.verify)
     print(f"run {plan.run_id}: {len(plan.trials)} planned trials recorded; plan {plan.plan_hash}")
 
 

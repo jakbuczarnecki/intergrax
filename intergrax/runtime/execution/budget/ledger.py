@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Protocol, runtime_checkable
 
 from intergrax.contracts.execution_identity import (
@@ -40,6 +40,9 @@ from intergrax.runtime.execution.budget.snapshot import (
     RunBudgetLedgerSnapshot,
 )
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
+
+# Oldest first out; bounds the accounts of paused runs that are never resumed.
+_MAX_PAUSED_ACCOUNTS = 4096
 
 ROOT_BUDGET_POOL_PARENT: ExecutionId = validate_execution_id("exec_00000000000000000000000000000001")
 
@@ -177,11 +180,37 @@ class ExecutionBudgetLedgerFactory(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class RunBudgetExecutionBudgetLedgerFactory:
-    """Default factory that instantiates in-memory ledgers from ``RunBudget``."""
+    """Default factory that instantiates in-memory ledgers from ``RunBudget``.
+
+    The account of a paused run attempt is kept in this process, so its resume does not start from
+    zero; it is dropped when the attempt ends. A process restart loses it: use the durable ledger
+    where consumption has to survive one.
+    """
 
     default_run_budget: RunBudget | None = None
     cost_limit_micros: int | None = None
     prices: PriceSource | None = None
+    _paused: dict[tuple[str, RunId, AttemptId], ExecutionBudgetLedger] = field(
+        default_factory=dict, init=False, compare=False, repr=False
+    )
+    _paused_lock: threading.Lock = field(default_factory=threading.Lock, init=False, compare=False, repr=False)
+
+    def keep_paused_run(
+        self,
+        ledger: ExecutionBudgetLedger,
+        *,
+        tenant_id: str,
+        run_id: RunId,
+        attempt_id: AttemptId,
+    ) -> None:
+        with self._paused_lock:
+            self._paused[(tenant_id, run_id, attempt_id)] = ledger
+            while len(self._paused) > _MAX_PAUSED_ACCOUNTS:
+                del self._paused[next(iter(self._paused))]
+
+    def forget_run(self, *, tenant_id: str, run_id: RunId, attempt_id: AttemptId) -> None:
+        with self._paused_lock:
+            self._paused.pop((tenant_id, run_id, attempt_id), None)
 
     def create_ledger(
         self,
@@ -191,7 +220,11 @@ class RunBudgetExecutionBudgetLedgerFactory:
         run_id: RunId | None = None,
         attempt_id: AttemptId | None = None,
     ) -> ExecutionBudgetLedger:
-        del tenant_id, run_id, attempt_id
+        if tenant_id is not None and run_id is not None and attempt_id is not None:
+            with self._paused_lock:
+                kept = self._paused.get((tenant_id, run_id, attempt_id))
+            if kept is not None:
+                return kept
         resolved = run_budget if run_budget is not None else self.default_run_budget
         prices = composition_price_source(
             self.prices,

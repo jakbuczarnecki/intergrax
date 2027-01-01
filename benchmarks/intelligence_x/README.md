@@ -6,7 +6,11 @@ Evaluation tooling; no product package imports it. Method, custody, metrics and 
 ```bash
 uv run python -m benchmarks.intelligence_x check            # controls, manifests, disjointness, coverage
 uv run python -m benchmarks.intelligence_x build-manifests  # after a task change (raise the task version)
+uv run python -m benchmarks.intelligence_x load-run --help   # one load profile, single process
 ```
 
-`seal`, `verify-seal` and `log` are for the independent custodian only.
+Judging and evidence tools (none grants a pass by itself; `--help` on each): `judge`, `compare-released`,
+`w9-04-claim`, `coverage-evidence`, `evidence-manifest build|verify`. KPI rules: `kpi_rules.json`.
+
+`seal`, `verify-seal`, `log` and `contamination-check` are for the independent custodian only.
 All data is synthetic. Never add wave-qualification or held-out content to the repository.

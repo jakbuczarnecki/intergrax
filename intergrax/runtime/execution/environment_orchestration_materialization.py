@@ -90,6 +90,7 @@ def materialize_host_orchestration_backend(
         runtime_events_db_path=spec.runtime_events_db_path,
         task_memory_store=spec.task_memory_store,
         task_memory_db_path=spec.task_memory_db_path,
+        memory_retention_days=spec.memory_retention_days,
         production_mode=spec.production_mode,
         signal_collector=spec.signal_collector,
         run_budget=spec.run_budget,

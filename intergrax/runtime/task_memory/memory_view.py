@@ -5,9 +5,9 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Dict, List, Optional
+import builtins
+from typing import TYPE_CHECKING, Any
 
-from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.memory_write_policy import MemoryWritePolicy
 from intergrax.contracts.request_identity_spine import assert_untrusted_metadata_identity_compatible
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
@@ -19,7 +19,7 @@ from intergrax.runtime.task_memory.limits import TaskMemoryLimits
 from intergrax.runtime.task_memory.metrics import memory_platform_metrics
 from intergrax.runtime.task_memory.models import TaskMemoryRecord
 from intergrax.runtime.task_memory.persistence_contract import TaskMemoryPersistence
-from intergrax.runtime.task_memory.policy import MemoryAccessPolicy, memory_access_policy_from_metadata
+from intergrax.runtime.task_memory.policy import MemoryAccessPolicy
 from intergrax.runtime.task_memory.retention_enforcement import should_forget_stm_record
 
 if TYPE_CHECKING:
@@ -46,10 +46,10 @@ class PolicyScopedMemoryView:
         exec_ctx: RuntimeExecutionContext,
         store: TaskMemoryPersistence,
         *,
-        access_policy: Optional[MemoryAccessPolicy] = None,
-        limits: Optional[TaskMemoryLimits] = None,
-        hook_registry: Optional["HookRegistry"] = None,
-        retention_days: Optional[int] = None,
+        access_policy: MemoryAccessPolicy | None = None,
+        limits: TaskMemoryLimits | None = None,
+        hook_registry: HookRegistry | None = None,
+        retention_days: int | None = None,
     ) -> None:
         self._exec_ctx = exec_ctx
         self._store = store
@@ -62,9 +62,7 @@ class PolicyScopedMemoryView:
     def _resolve_execution_scope(self) -> tuple[str, str]:
         identity = self._exec_ctx.canonical_request_identity
         if identity is None:
-            raise MemoryViewAccessDenied(
-                "memory scope requires canonical request identity on execution context"
-            )
+            raise MemoryViewAccessDenied("memory scope requires canonical request identity on execution context")
         self._guard_untrusted_identity_overrides(identity)
         return identity.tenant_id, str(self._exec_ctx.task_id)
 
@@ -75,15 +73,13 @@ class PolicyScopedMemoryView:
             raise MemoryViewAccessDenied("invalid canonical request identity")
         metadata = self._exec_ctx.metadata
         if "memory_scope_tenant_id" in metadata:
-            raise MemoryViewAccessDenied(
-                "metadata memory_scope_tenant_id is not authority for memory tenant scope"
-            )
+            raise MemoryViewAccessDenied("metadata memory_scope_tenant_id is not authority for memory tenant scope")
         try:
             assert_untrusted_metadata_identity_compatible(identity, metadata)
         except ValueError as exc:
             raise MemoryViewAccessDenied(str(exc)) from exc
 
-    async def read(self, namespace: str, key: str) -> Optional[Dict[str, Any]]:
+    async def read(self, namespace: str, key: str) -> dict[str, Any] | None:
         self._guard_namespace(namespace, write=False)
         self._guard_scope_boundary()
         record = TaskMemoryCoordinator.read(
@@ -110,7 +106,7 @@ class PolicyScopedMemoryView:
         self,
         namespace: str,
         key: str,
-        value: Dict[str, Any],
+        value: dict[str, Any],
         *,
         policy: MemoryWritePolicy = MemoryWritePolicy.REPLACE,
     ) -> None:
@@ -125,6 +121,10 @@ class PolicyScopedMemoryView:
                 namespace=namespace,
                 key=key,
             )
+            if existing is not None and not self._is_record_visible(existing, namespace):
+                # An expired record is gone for this view: never merged back into a fresh one.
+                memory_platform_metrics().record_retention_violation()
+                existing = None
             if existing is not None:
                 resolved_value = {**existing.value, **resolved_value}
 
@@ -174,7 +174,7 @@ class PolicyScopedMemoryView:
             extra={"write_policy": policy.value},
         )
 
-    async def list(self, namespace: str, prefix: str = "") -> List[TaskMemoryRecord]:
+    async def list(self, namespace: str, prefix: str = "") -> builtins.list[TaskMemoryRecord]:
         self._guard_namespace(namespace, write=False)
         self._guard_scope_boundary()
         records = TaskMemoryCoordinator.list_namespace(
@@ -185,7 +185,7 @@ class PolicyScopedMemoryView:
             prefix=prefix,
             limit=self._access_policy.list_limit,
         )
-        visible: List[TaskMemoryRecord] = []
+        visible: list[TaskMemoryRecord] = []
         for record in records:
             if self._is_record_visible(record, namespace):
                 visible.append(record)
@@ -254,10 +254,10 @@ class PolicyScopedMemoryView:
     async def _run_memory_write_hooks(
         self,
         point: HookPoint,
-        payload: Dict[str, Any],
+        payload: dict[str, Any],
         *,
         allow_modify: bool = True,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         registry = self._hook_registry
         if registry is None:
             return dict(payload.get("value", {}))
@@ -289,13 +289,13 @@ class PolicyScopedMemoryView:
         namespace: str,
         key: str,
         found: bool,
-        record_id: Optional[str] = None,
-        extra: Optional[Dict[str, Any]] = None,
+        record_id: str | None = None,
+        extra: dict[str, Any] | None = None,
     ) -> None:
         emitter = self._exec_ctx.event_emitter
         if emitter is None:
             return
-        payload: Dict[str, Any] = {
+        payload: dict[str, Any] = {
             "namespace": namespace.strip(),
             "key": key.strip(),
             "found": found,

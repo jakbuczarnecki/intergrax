@@ -28,7 +28,7 @@ from benchmarks.intelligence_x.vocabulary import (
     Population,
 )
 from intergrax.runtime.task.task_state import TaskState
-from pydantic import Field
+from pydantic import Field, SerializerFunctionWrapHandler, model_serializer
 
 MIN_RELEASED_TASKS = 5
 BOOTSTRAP_SEED = 20_260_101
@@ -176,6 +176,13 @@ def _cell(receipts: Sequence[TrialReceipt], *, whole_run: bool = False) -> Cell:
     )
 
 
+class Host(StrictModel):
+    """Where the run ran; a matched comparison needs it from both sides."""
+
+    platform: str
+    machine: str
+
+
 class Report(StrictModel):
     """``families`` holds ``None`` for a family that is absent or suppressed."""
 
@@ -189,6 +196,17 @@ class Report(StrictModel):
     families: dict[Family, Cell | None]
     total: Cell | None
     suppressed: tuple[Family, ...] = ()
+    host: Host | None = None
+    """``None`` in files released before it was recorded: the host is then unknown."""
+    harness_sha: str | None = None
+    """Set when the harness ran from another checkout than the product at ``code_sha``."""
+
+    @model_serializer(mode="wrap")
+    def _omit_single_checkout(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
+        data: dict[str, object] = handler(self)
+        if self.harness_sha is None:
+            data.pop("harness_sha", None)
+        return data
 
 
 def _report(
@@ -202,12 +220,14 @@ def _report(
         manifest_hash=plan.manifest_hash,
         plan_hash=plan.plan_hash,
         code_sha=plan.environment.code_sha,
+        harness_sha=plan.environment.harness_sha,
         profile=plan.profile,
         system=plan.system,
         capability_measurement=plan.profile.live,
         families=families,
         total=total,
         suppressed=suppressed,
+        host=Host(platform=plan.environment.platform, machine=plan.environment.machine),
     )
 
 
@@ -252,6 +272,15 @@ class Comparison(StrictModel):
     correct_handling_delta: dict[Family, float | None]
     call_amplification: float | None = None
     """Candidate over baseline model plus tool calls; ``None`` is unavailable."""
+    harness_sha_matches: bool | None = None
+    """Only when a run used a separate product checkout. A differing product SHA is the point of it."""
+
+    @model_serializer(mode="wrap")
+    def _omit_single_checkout(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
+        data: dict[str, object] = handler(self)
+        if self.harness_sha_matches is None:
+            data.pop("harness_sha_matches", None)
+        return data
 
 
 def compare(
@@ -263,9 +292,14 @@ def compare(
     systems = (baseline[0].system, candidate[0].system)
     if systems[0] is not systems[1] and systems != (SystemUnderTest.BASELINE, SystemUnderTest.TARGET):
         raise Refused("compare a baseline with a target, in that order, or two runs of one system")
+    return differences(baseline[1], candidate[1])
+
+
+def differences(baseline: Report, candidate: Report) -> Comparison:
+    """The differences of two reports the caller has already matched."""
     delta: dict[Family, float | None] = {}
     for family in Family:
-        before, after = baseline[1].families.get(family), candidate[1].families.get(family)
+        before, after = baseline.families.get(family), candidate.families.get(family)
         values = (
             None
             if before is None or after is None
@@ -275,7 +309,7 @@ def compare(
             )
         )
         delta[family] = None if values is None or None in values else values[1] - values[0]  # type: ignore[operator]
-    base_total, candidate_total = baseline[1].total, candidate[1].total
+    base_total, candidate_total = baseline.total, candidate.total
     amplification = (
         None
         if base_total is None or candidate_total is None
@@ -284,9 +318,12 @@ def compare(
             (base_total.model_calls, base_total.tool_calls),
         )
     )
+    reports = (baseline, candidate)
+    harness = {report.harness_sha or report.code_sha for report in reports}
     return Comparison(
-        baseline=baseline[1],
-        candidate=candidate[1],
+        harness_sha_matches=None if all(r.harness_sha is None for r in reports) else len(harness) == 1,
+        baseline=baseline,
+        candidate=candidate,
         correct_handling_delta=delta,
         call_amplification=amplification,
     )

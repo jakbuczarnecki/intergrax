@@ -140,6 +140,7 @@ class ChildExecutionRunner(Generic[RequestT, ResultT]):  # noqa: UP046
         "_authority_policy",
         "_budget_policy",
         "_ledger",
+        "_fallback_ledger",
         "_continuation_state_store",
         "_child_context_inheritance",
         "_utc_clock",
@@ -156,6 +157,7 @@ class ChildExecutionRunner(Generic[RequestT, ResultT]):  # noqa: UP046
         child_context_inheritance: ChildExecutionContextInheritancePort | None = None,
         utc_clock: UtcClockPort | None = None,
         monotonic_clock: MonotonicClockPort | None = None,
+        fallback_ledger: ExecutionBudgetLedger | None = None,
     ) -> None:
         if authority_policy is not None and not isinstance(authority_policy, ExecutionAuthorityPolicy):
             # A configured policy that cannot be used never falls back to the default.
@@ -165,6 +167,8 @@ class ChildExecutionRunner(Generic[RequestT, ResultT]):  # noqa: UP046
         self._authority_policy = authority_policy if authority_policy is not None else DefaultStrictAuthorityPolicy()
         self._budget_policy = budget_policy if budget_policy is not None else DefaultSharedPoolBudgetPolicy()
         self._ledger = ledger
+        # Used only for a call without an active parent budget.
+        self._fallback_ledger = fallback_ledger
         self._continuation_state_store = continuation_state_store
         self._child_context_inheritance = child_context_inheritance
         self._utc_clock = utc_clock if utc_clock is not None else SystemUtcClock()
@@ -352,6 +356,8 @@ class ChildExecutionRunner(Generic[RequestT, ResultT]):  # noqa: UP046
     ) -> ExecutionBudgetLedger:
         if self._ledger is not None:
             return self._ledger
-        if parent_budget_state is None:
-            raise RuntimeError("execution budget ledger required for child execution")
-        return parent_budget_state.ledger
+        if parent_budget_state is not None:
+            return parent_budget_state.ledger
+        if self._fallback_ledger is not None:
+            return self._fallback_ledger
+        raise RuntimeError("execution budget ledger required for child execution")

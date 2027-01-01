@@ -13,32 +13,34 @@ import asyncio
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING, TypedDict
 
 from benchmarks.intelligence_x.grading import Observed, TrialContext, TrialRecord, Usage, record_trial
 from benchmarks.intelligence_x.harness.agent import AGENT_ID, CAPABILITY, BaselineAgent
 from benchmarks.intelligence_x.harness.probe import Probe
 from benchmarks.intelligence_x.harness.profile import RunProfile
 from benchmarks.intelligence_x.harness.receipts import TrialReceipt
-from benchmarks.intelligence_x.harness.tools import allow_rules, build_registry, tool_id
+from benchmarks.intelligence_x.harness.tools import build_registry, policy_rules, tool_id
 from benchmarks.intelligence_x.sandbox import Sandbox
 from benchmarks.intelligence_x.schema import Submission, TaskBrief, TaskSpec
 from benchmarks.intelligence_x.vocabulary import ClaimedStatus
-from intergrax.applications._shared.application_decision_composition import GoalCriterionVerificationRecipe
 from intergrax.applications._shared.application_owned_tool_conformance import application_owned_tool_declarations
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
-from intergrax.applications.contracts.environment_profile.sub_profiles import PolicyRulesProfile
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.llm_adapters.llm_provider_registry import LLMAdapterRegistry
-from intergrax.runtime.execution.authority.goal_binding import AcceptedGoalSource
 from intergrax.runtime.execution.budget.aggregate_accounting import ModelUsage, PriceSource, price_usages
-from intergrax.runtime.execution.budget.owner_accounting_factory import load_configured_price_source
 from intergrax.runtime.task.task import Task, TaskContext, TaskResult
 from intergrax.runtime.task.task_state import TaskState
 from intergrax.skills.registry.profile import SkillProfile
 from intergrax.tools.registry import ToolProfile
+
+# This module also runs against a product without goal support: goal types are annotations only.
+if TYPE_CHECKING:
+    from intergrax.applications._shared.application_decision_composition import GoalCriterionVerificationRecipe
+    from intergrax.runtime.execution.authority.goal_binding import AcceptedGoalSource
 
 OFFLINE_REPLY = '{"action":"submit","status":"stopped","artifacts":{},"reason_code":"offline_stub"}'
 
@@ -63,16 +65,46 @@ class HostBinding:
     goal_task: Task | None = None
 
 
+class _GoalArguments(TypedDict, total=False):
+    accepted_goal_source: AcceptedGoalSource | None
+    goal_criterion_recipes: tuple[GoalCriterionVerificationRecipe, ...]
+
+
+def _goal_arguments(system: HostBinding) -> _GoalArguments:
+    """Nothing without a goal, so a product that has no goal parameters is never offered one."""
+    if system.goal_source is None and not system.goal_recipes:
+        return {}
+    return {"accepted_goal_source": system.goal_source, "goal_criterion_recipes": system.goal_recipes}
+
+
+def _configured_prices() -> PriceSource | None:
+    """``None``, so cost is unknown, when the product under test has no configured price source."""
+    try:
+        from intergrax.runtime.execution.budget.owner_accounting_factory import load_configured_price_source
+    except ImportError:
+        return None
+    return load_configured_price_source()
+
+
 class AdmittedRuntimeTrialRunner:
     """One host per attempt, one sandbox per trial, trace stores inside ``work_directory``."""
 
     agent_type: type[BaselineAgent] = BaselineAgent
 
-    def __init__(self, *, profile: RunProfile, work_directory: Path, prices: PriceSource | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        profile: RunProfile,
+        work_directory: Path,
+        prices: PriceSource | None = None,
+        durable_telemetry: bool = True,
+    ) -> None:
         self._profile = profile
+        # Off only to measure telemetry overhead: in-memory trace, no runtime event journal.
+        self._durable_telemetry = durable_telemetry
         self._work = work_directory
         # An offline run reports no tokens, so it needs no prices.
-        self._prices = load_configured_price_source() if prices is None and profile.live else prices
+        self._prices = _configured_prices() if prices is None and profile.live else prices
 
     def run_trial(self, task: TaskSpec, context: TrialContext) -> TrialRecord:
         return self.run_trial_with_receipt(task, context).record
@@ -199,9 +231,11 @@ class AdmittedRuntimeTrialRunner:
         environment = ApplicationEnvironmentProfile.lab_defaults(
             profile_id="ixbench.baseline", harness_tools=False
         ).model_copy(update={"tool_profile": ToolProfile(enabled=ids), "skill_profile": SkillProfile(enabled=[])})
-        environment.policy_rules = PolicyRulesProfile(
-            inline_rules=[rule.model_dump(mode="json") for rule in allow_rules(task.allowed_tools)]
-        )
+        environment.policy_rules = policy_rules(task.allowed_tools)
+        if not self._durable_telemetry:
+            environment.observability_profile = environment.observability_profile.model_copy(
+                update={"trace_sqlite_enabled": False}
+            )
         if system.planner_kind is not None:
             environment.orchestration_profile = environment.orchestration_profile.model_copy(
                 update={"planner_kind": system.planner_kind}
@@ -215,8 +249,7 @@ class AdmittedRuntimeTrialRunner:
             idempotency_db_path=directory / "idempotency.db",
             application_tool_registry=build_registry(sandbox, task.allowed_tools),
             llm_adapter=system.llm_adapter,
-            accepted_goal_source=system.goal_source,
-            goal_criterion_recipes=system.goal_recipes,
+            **_goal_arguments(system),
         )
         try:
             request = system.goal_task or Task(

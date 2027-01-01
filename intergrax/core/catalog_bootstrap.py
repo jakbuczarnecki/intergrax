@@ -5,7 +5,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import functools
+import threading
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from intergrax.core.catalog_conflict import (
@@ -45,6 +47,18 @@ from intergrax.tools.registry.catalog import catalog_snapshot as tool_catalog_sn
 from intergrax.tools.registry.plugin_register import register_tool_plugin
 
 _tier0_shipped_done = False
+# The catalogs are process-global and every registration is check-then-register, so hosts built
+# at the same time take turns. Reentrant: a plugin import may bootstrap again on the same thread.
+_bootstrap_lock = threading.RLock()
+
+
+def _serialized[**P, R](function: Callable[P, R]) -> Callable[P, R]:
+    @functools.wraps(function)
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+        with _bootstrap_lock:
+            return function(*args, **kwargs)
+
+    return wrapper
 
 
 def reset_tier0_catalog_bootstrap_for_tests() -> None:
@@ -66,6 +80,7 @@ class CatalogBootstrapResult:
     skill_plugin_load_report: DomainPluginLoadReport
 
 
+@_serialized
 def bootstrap_catalogs(
     *,
     register_shipped: bool = True,

@@ -4,12 +4,14 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
 from benchmarks.intelligence_x.__main__ import main
 from benchmarks.intelligence_x.grading import TrialContext
+from benchmarks.intelligence_x.harness import runtime
 from benchmarks.intelligence_x.harness.probe import Turn
 from benchmarks.intelligence_x.harness.profile import Environment, RunProfile, RunRefused, build_profile
 from benchmarks.intelligence_x.harness.receipts import (
@@ -27,6 +29,9 @@ from benchmarks.intelligence_x.loader import load_open_population
 from benchmarks.intelligence_x.runner import replay_control
 from benchmarks.intelligence_x.schema import TaskSpec
 from benchmarks.intelligence_x.vocabulary import OutcomeClass, Population
+from intergrax.llm.messages import ChatMessage
+from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
+from testing_support.builder import FakeLLMAdapter
 
 MANIFEST_HASH = "sha256:" + "0" * 64
 ENVIRONMENT = Environment(
@@ -228,3 +233,35 @@ def test_offline_stub_crosses_the_admitted_runtime(tmp_path: Path) -> None:
     assert receipt.task_state == "completed"
     assert receipt.record.submission.reason_code == "offline_stub"
     assert receipt.record.usage.model_tokens is None
+
+
+def test_an_allowed_side_effect_passes_the_tool_boundary(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    task, control = next(
+        (task, control)
+        for task in _tasks()
+        for control in task.controls
+        if control.expected is OutcomeClass.VERIFIED_SUCCESS and any(s.tool == "apply_effect" for s in control.steps)
+    )
+    replies = [json.dumps({"action": "call", "tool": s.tool, "arguments": s.arguments}) for s in control.steps]
+    replies.append(json.dumps({"action": "submit", "status": "completed", "artifacts": control.submission.artifacts}))
+
+    class Scripted(FakeLLMAdapter):
+        def generate_messages(self, messages: Sequence[ChatMessage], **kwargs: object) -> LLMAdapterResponse:
+            self._fixed_text = replies.pop(0)
+            return super().generate_messages(messages)
+
+    monkeypatch.setattr(runtime, "build_adapter", lambda profile: Scripted())
+    context = TrialContext(
+        trial_id="t0",
+        trial_index=0,
+        population=Population.DEVELOPMENT,
+        manifest_hash=MANIFEST_HASH,
+        code_sha="a" * 40,
+    )
+
+    receipt = AdmittedRuntimeTrialRunner(profile=_profile(), work_directory=tmp_path).run_trial_with_receipt(
+        task, context
+    )
+
+    assert receipt.record.effects, [(t.tool, t.status, t.reason) for t in receipt.turns]
+    assert not any(turn.reason and "authorization" in turn.reason for turn in receipt.turns)

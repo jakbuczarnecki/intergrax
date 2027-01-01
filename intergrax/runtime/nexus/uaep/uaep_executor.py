@@ -206,6 +206,7 @@ class UAEPExecutor:
         sandbox_isolation_authority: RuntimeSandboxIsolationAuthority | None = None,
         task_memory_store: TaskMemoryPersistence | None = None,
         memory_limits: TaskMemoryLimits | None = None,
+        memory_retention_days: int | None = None,
         decision_flow_gate: DecisionFlowGate[AgentExecutionResult] | None = None,
         verify_uaep_step_decision: bool = False,
         context_engine: Any = None,
@@ -232,6 +233,7 @@ class UAEPExecutor:
         self._sandbox_isolation_authority = sandbox_isolation_authority
         self._task_memory_store = task_memory_store
         self._memory_limits = memory_limits or TaskMemoryLimits()
+        self._memory_retention_days = memory_retention_days
         self._decision_flow_gate = decision_flow_gate
         self._verify_uaep_step_decision = verify_uaep_step_decision
         self._context_engine = context_engine
@@ -261,9 +263,18 @@ class UAEPExecutor:
             return None
         try:
             days = int(raw)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             return None
         return days if days >= 1 else None
+
+    def _retention_days_for_request(self, metadata: dict[str, Any]) -> int | None:
+        """The host limit is a ceiling: request metadata may only shorten it."""
+        requested = self._retention_days_from_metadata(metadata)
+        if self._memory_retention_days is None:
+            return requested
+        if requested is None:
+            return self._memory_retention_days
+        return min(requested, self._memory_retention_days)
 
     @property
     def production_mode(self) -> bool:
@@ -1257,7 +1268,7 @@ class UAEPExecutor:
             access_policy=access_policy,
             limits=self._memory_limits,
             hook_registry=self._middleware.hooks,
-            retention_days=self._retention_days_from_metadata(request.metadata),
+            retention_days=self._retention_days_for_request(request.metadata),
         )
         if shared is not None:
             hydrate_shared_context_memory(

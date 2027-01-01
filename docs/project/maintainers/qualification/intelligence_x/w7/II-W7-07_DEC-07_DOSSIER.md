@@ -14,6 +14,43 @@ the base SHA, so the needs below are derived from the W8 task texts and must be 
 Environment freeze (`agent-env/rules/intergrax-core.md`, Environment): original Windows environment; no Docker,
 new vendors or production configuration.
 
+## 0. One-answer summary for the Operator
+
+One reply decides both questions: **"DEC-07: B, single host counts"** (recommended), or another letter.
+
+| Option | What is used | What it costs | What it leaves unproven |
+| --- | --- | --- | --- |
+| A | several processes on this computer, SQLite files | a W8 runner; the queue store is test support, so a product store must be promoted or the proof is weaker | the durable store the product would use; server concurrency |
+| **B (recommended)** | several processes on this computer, the native PostgreSQL 17 already installed here, a throwaway cluster on the loopback address | a W8 runner and a cluster setup and teardown script; no freeze change, no new vendor | broker delivery, more than one host, network partition, database failover |
+| C | containers, and/or a second computer | everything in B, a **freeze amendment** (Docker or a second machine), broker path, vendor qualification duties | one container host: still more than one host; always: production scale and live providers |
+
+**Second question, answered by the same reply.** IIS-W8-01 asks for an "actual distributed execution topology" and
+rejects process-local parallelism as proof. Recommended reading: several independent operating-system processes that
+claim from one shared durable queue are not process-local, so B can close IIS-W8-01 with the declared topology
+"multi-process, single Windows host, native PostgreSQL, no broker". If the Operator requires more than one host, B
+closes IIS-W8-02 and IIS-W8-03 only, and IIS-W8-01 needs C with two hosts.
+
+**Consequence of B.** No statement about multi-node operation, a broker, network partition or production capacity may
+be made from W8 (section 3, forbidden claims). A later consumer that needs one of them needs its own qualification.
+
+**If nothing is decided.** IIS-W7-07 stays open, GATE-II-ADAPTIVE cannot be opened, and no W8 or W9 task can be accepted.
+
+Until the field "DECISION (Operator)" above is filled by the Operator, every line here is a recommendation.
+
+### What phase A changed since the base SHA (branch `ii-integration`)
+
+Sections 1 to 5 describe the base SHA. Two of their statements are overtaken on the integration branch; both changes are
+implemented, not qualified, and cover processes that share one SQLite file on one host:
+
+- Aggregate accounting (P2 row 3): an owner now refreshes from the shared store and appends only while the scope is
+  unchanged; a store without that conditional append admits nothing. Locally tested with several owner instances over
+  one store, not with separate processes.
+- Run budget (P2 row 1): `SharedDurableExecutionBudgetLedger`, selected by `INTERGRAX_RUN_BUDGET_LEDGER_DB`, re-reads
+  and retries after a lost compare-and-swap; locally tested with four spawned processes (`w8/II-W8-02_DISTRIBUTED_BUDGET.md`).
+
+Still process-local: execution capacity admission and its queue (`w8/II-W8-01_CAPACITY.md` section 5), and the worst
+case of a model call in flight. Under B the budget stays in a SQLite file beside the PostgreSQL queue store.
+
 ## 1. Properties W8 must qualify, and what exists
 
 "Wired" means a composition call was found by search. "Behaviour" is unproven for this candidate in every row.
@@ -87,7 +124,7 @@ No calendar estimate is given; costs are stated as work and environment.
 | Environment | Windows; no server | Windows; native PostgreSQL, throwaway cluster, loopback | Docker `postgresql:16.6` + `rabbitmq:3.13-management` (DIST-SCALE-X locked profile), and/or a second host |
 | Freeze change | none | none, if the Operator confirms native PostgreSQL counts as inside | **required** |
 | Work | Multi-process W8 runner; queue rows on a test-support store (or promote it, a product change) | Multi-process W8 runner composing `DocumentStoreTaskWorker` over the PostgreSQL store; cluster setup/teardown script; SQLite idempotency ledger remains | B plus restore of the container stack, broker path, and for multi-host a second machine and network configuration |
-| Common to all | Product work for cross-process aggregate accounting and shared admission (owners: Budget, Capacity) is needed under every option before P2/P1 can pass |||
+| Common to all | At the base SHA, product work for cross-process aggregate accounting and shared admission is needed before P2/P1 can pass. The accounting part is implemented on the integration branch; cross-process capacity admission and queue bounds (owner: Capacity) are still open |||
 | Limits | Single writer per SQLite file; throughput numbers reflect file locks, not the product | One host, one database instance, no broker | Without a second host still one physical machine; vendor qualification duties apply |
 | Leaves unproven | A product durable task store; server concurrency; broker; multi-host | Broker delivery and loss; multi-host; partition; failover; PostgreSQL idempotency; locked DIST-SCALE-X profile | Single container host: multi-host, partition. Both: production scale and live providers |
 
@@ -133,6 +170,6 @@ Historical DIST-SCALE-X records are prior evidence with scoped limits
 ## 5. To confirm in phase B
 
 - IIS-W1-07 infrastructure needs and locked load profiles (LOAD, STRESS, SPIKE, SOAK, RECOVERY, MIXED-TENANT).
-- Availability and version of native PostgreSQL (and of any native broker) after the decision, not before.
+- That a native PostgreSQL cluster starts (an installation folder of version 17 exists on this host; nothing was started), and whether any native broker exists, after the decision, not before.
 - That the Intelligence execution path of the candidate actually goes through the queue and durable-budget wiring above.
 - The P2 reading (cross-process over-admission) by a two-process negative test.

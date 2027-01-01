@@ -93,3 +93,7 @@ Run `tests/unit/runtime/execution/test_goal_execution_binding.py` and
 `tests/unit/runtime/execution/authority/`, host task and child execution suites, and confirm: restore with
 and without a goal, checkpoint `Task` schema compatibility, and the arch-freeze manifest check, which already
 fails on base `4d509c0c1b` for `layer_manifest.json` and `contract_manifest.json`. mypy is not installed.
+
+## Boundary tests (local, diagnostic only)
+
+`tests/unit/runtime/execution/test_iis_w2_02_no_direct_child_path.py` (source gate: no child path around `ChildExecutionRunner`) and `authority/test_iis_w2_03_admission_boundary.py` (admitted child carries the resolution; child without admitted authority refused).

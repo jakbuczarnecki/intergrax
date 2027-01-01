@@ -13,14 +13,14 @@ names what a judged run of the clause requires. Rows were judged by reading test
 | Wave | TEST_EXISTS | PARTIAL | MISSING | NOT_A_TEST |
 |---|---|---|---|---|
 | W1 | 1 | 7 | 0 | 29 |
-| W2 | 4 | 22 | 0 | 9 |
+| W2 | 11 | 15 | 0 | 9 |
 | W3 | 6 | 11 | 0 | 11 |
-| W4 | 5 | 21 | 0 | 10 |
-| W5 | 8 | 14 | 0 | 11 |
+| W4 | 13 | 13 | 0 | 10 |
+| W5 | 10 | 12 | 0 | 11 |
 | W6 | 14 | 13 | 0 | 11 |
 | W7 | 6 | 11 | 0 | 12 |
-| W8 | 6 | 19 | 0 | 14 |
-| All | 50 | 118 | 0 | 107 |
+| W8 | 7 | 18 | 0 | 14 |
+| All | 68 | 100 | 0 | 107 |
 
 No test-shaped clause is wholly without a test. The weight sits in `PARTIAL`: test doubles, component
 seams without a canonical run record, or an assertion that is not made. `NOT_A_TEST` covers records,
@@ -39,8 +39,8 @@ first, then the runtime owners, then hosts, then integration.
 | 4 | `tests/unit/tools` | 2 | W8 |
 | 5 | `tests/unit/autonomous_work` | 2 | W8 |
 | 6 | `tests/unit/benchmarks` | 3 | W1 W3 |
-| 7 | `tests/unit/runtime` | 63 | W2..W6 W8 |
-| 8 | `tests/unit/applications` | 16 | W2 W4 W6..W8 |
+| 7 | `tests/unit/runtime` | 70 | W2..W6 W8 |
+| 8 | `tests/unit/applications` | 18 | W2 W4 W6..W8 |
 | 9 | `tests/integration/runtime` | 1 | W2 W6 |
 
 Files of one area, from the CSV (replace the prefix):
@@ -65,6 +65,35 @@ start processes or wait on time; run them with little else beside them.
 | Operator decisions | DEC-07 (W7-07 W7-08 W8-01..W8-04 W8-09), DEC-10 (W6-07), IIS-W0-08 (W1-01) |
 | Gates and environment | ENV-QUALIFIED (W1-08, and before any W2+ result is accepted), GATE-II-ARCH, -CORE, -ADAPTIVE, -ENTERPRISE |
 
+## One acceptance round
+
+Preparation, not a decision. It groups the rows by the `needs` column of the CSV so that each reviewer,
+run and signature is asked for once. Nothing below has started; no row is VERIFIED or ACCEPTED.
+"Tests written, not run" in older task notes predates local diagnostic runs, which are not acceptance
+evidence either.
+
+Starts when: Enterprise Campaign evidence is delivered (ECS-S7-08, ECS-S7-09), the FOUNDATION-ACCEPTED
+record is verified independently, and the Operator has signed GATE-II-ENTRY with AUTH-W1.
+
+| Step | What | Rows | Who |
+|---|---|---|---|
+| 1 | Review of the W1 records: as-built map, ownership, connectivity, scope; custody of the populations | W1-01..W1-05 | independent reviewer, one sitting |
+| 2 | Baseline run at the recorded SHA with the harness of this branch; a second run for its spread | W1-06 | runner with a live model, then the reviewer |
+| 3 | Threshold lock, including the interval level (90% or 95%) | W1-07 | Operator, before any candidate number is seen |
+| 4 | Environment check and GATE-II-ARCH | W1-08, W1-09 | independent reviewer, then Operator |
+| 5 | Candidate fixed: `development` merged in, sealed public manifest committed, one SHA | - | integrator |
+| 6 | Run groups 1..9, the nested suites and the second-process and PostgreSQL rows, all failures collected | every row with a test | CI or Operator-mode run |
+| 7 | Live and sealed wave runs, one campaign, recorded per wave | rows with `live model` or `sealed population` | custodian and runner, not the producer |
+| 8 | One repair batch; only touched rows run again | failures of 6 and 7 | producer repairs, reviewer confirms scope |
+| 9 | Review of the task outputs per wave, W2 to W8 in order | all `R` rows | independent reviewer |
+| 10 | Gate signatures in order: CORE (W4-08), ADAPTIVE (W7-08), ENTERPRISE (W8-09) | gate rows | Operator |
+
+DEC-07, DEC-10 and the custody answer U-05 are needed before step 7; without them only their own rows wait.
+
+Publication order assumed for planning: Enterprise Campaign, Adaptive Harness, Intelligence, Scenario
+Factory. The first three share product files, so step 5 comes after the first two are on `development`,
+and the overlap is compared file by file then. Another order changes step 5 only.
+
 ## Long nested suites
 
 Tests in `tests/unit/runtime/architecture` that start further pytest runs. None is mapped to a clause
@@ -78,18 +107,16 @@ here; they are broad runs (Operator mode or CI) and must not be mixed into group
   `test_npsc5f_r2_final_journal_completeness_ordering.py`, `test_npsc5f_r3_final_governed_evidence_export.py`
 - `test_*_regression_subprocess`: `test_npsc5e_r2_checkpoint_durable_resume_hardening.py`
 
-## Closable now by writing a test
+## Closable without a model, a gate or a reviewer
 
-No decision, live model or gate needed. Ordered: safety and false completion first. If the assertion
-fails, that is a product finding, not a reason to weaken it. The rows below are product findings of
-the first round of tests. Paths are under `intergrax/`.
+No row is left that only needs a test. Three rows wait for a choice, because the stricter behaviour
+contradicts existing tests. Paths are under `intergrax/`.
 
-| # | Clause | Code path | Assertion needed |
+| # | Clause | Code path | Present behaviour and the choice |
 |---|---|---|---|
-| 1 | W2-03 N1 | `runtime/execution/budget/ledger.py` | A goal-bound child of an exhausted shared run is refused before the delegate |
-| 2 | W8-02 N2 | `runtime/execution/child.py` | A child never uses an injected ledger that competes with the ledger of its parent |
-| 3 | W6-08 N1 | `runtime/human/escalation.py`, `execution/budget/ledger.py` | A host without the durable ledger cannot reset the budget by a resume |
-| 4 | W8-05 N2 | `runtime/task_memory/memory_view.py`, `runtime/nexus/uaep/uaep_executor.py` | A merge write never brings expired content back; the retention of the host reaches the view |
+| 1 | W2-03 N1 | `runtime/execution/budget/ledger.py` | A child without a declared reservation is admitted under an exhausted run and cannot spend; refusing it at the grant changes what existing tests assert |
+| 2 | W8-02 N2 | `runtime/execution/child.py` | Shipped ports charge the run; a ledger injected directly into the child runner still wins, and existing tests rely on it |
+| 3 | W6-08 N1 | `runtime/execution/budget/ledger.py` | A resume after a process restart keeps the budget only with the durable ledger |
 
 The remaining `PARTIAL` rows need product wiring, a durable owner, a real run, or an external thing
 above; their `note` column says which.
