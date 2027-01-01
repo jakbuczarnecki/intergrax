@@ -14,6 +14,9 @@ local to a function; ``Literal``, ``Annotated`` and a called function have to me
 be written to an attribute of that name. Therefore the name of a type may not serve as a variable or as a written
 attribute elsewhere in the package unless the value of the variable is a type too. Under ``from __future__ import
 annotations`` every annotation is a text.
+
+The check is a help, not a proof: Python has more ways to give a name another value than a reading of the source can
+follow. It never makes a package safe to run; what may run is decided by who wrote it and by the isolation of the run.
 """
 
 from __future__ import annotations
@@ -46,7 +49,12 @@ _FIELD_CALLS = frozenset(f"{module}{name}" for module in _TYPING for name in ("T
 _MEANINGS = (_LITERAL, _ANNOTATED, _NEW_TYPES, _COLLECTIONS, _NO_TEXT_CALLS, _FIELD_CALLS)
 _ENUMS = frozenset({"enum.Enum", "enum.IntEnum", "enum.StrEnum", "enum.Flag", "enum.IntFlag"})
 #: They return the class or the function they were given, or a class made from it.
-_TYPE_DECORATORS = (*_TYPING, "pydantic.", "dataclasses.", "enum.", "abc.", "intergrax.")
+_TYPE_DECORATORS = frozenset(
+    {f"{module}{name}" for module in _TYPING for name in ("final", "runtime_checkable", "dataclass_transform")}
+    | {"pydantic.dataclasses.dataclass", "pydantic.with_config", "pydantic.computed_field", "pydantic.field_validator",
+       "pydantic.model_validator", "pydantic.field_serializer", "pydantic.model_serializer", "pydantic.validate_call",
+       "dataclasses.dataclass", "enum.unique", "abc.abstractmethod"}
+)  # fmt: skip
 _MEMBER_DECORATORS = frozenset(
     {"builtins.property", "builtins.staticmethod", "builtins.classmethod", "functools.total_ordering",
      "functools.cached_property", "functools.cache", "functools.lru_cache", "functools.wraps"}
@@ -54,6 +62,8 @@ _MEMBER_DECORATORS = frozenset(
 #: They evaluate the text in their brackets.
 _GENERICS = (*_TYPING, "pydantic.")
 _MAX_STEPS = 8
+#: Places one name may lead to before the search gives up.
+_MAX_PLACES = 2_000
 
 _FunctionNode = ast.FunctionDef | ast.AsyncFunctionDef
 
@@ -347,6 +357,8 @@ class PackageTypes:
                 continue
             seen.add((id(binding), rest))
             inside: list[tuple[_Scope, tuple[str, ...]]] = []
+            if len(seen) > _MAX_PLACES:
+                return [unknown]
             if len(rest) > _MAX_STEPS:
                 found.append(unknown)
                 continue
@@ -429,6 +441,9 @@ class PackageTypes:
                     step.elsewhere = step.elsewhere or part.elsewhere
                     pending.append(step)
         self._kept.clear()
+        for binding in module.bound.get("__prepare__", ()):
+            place = binding.definition or binding.value
+            found[(place.lineno if place else 1, "a metaclass decides what the names in a class mean")] = None
         return iter(found)
 
     def _other_meanings(self, part: _Part, followed: set[tuple[str, frozenset[str]]]) -> Iterator[_Part | str]:
@@ -446,7 +461,7 @@ class PackageTypes:
             return
         late = part.in_text or part.late
         root, *members = name.split(".")
-        if not self._written.isdisjoint((root, *members) if late else members):
+        if not self._written.isdisjoint((root, *members)):
             yield f"an annotation uses a name that is also written as an attribute; {name}"
         if not late or (name, meaning) in followed:
             return
@@ -547,7 +562,7 @@ class PackageTypes:
                 for item in binding.definition.decorator_list
                 for name in self._outside(item.func if isinstance(item, ast.Call) else item, binding.scope)
             ]
-            if not all(name.startswith(_TYPE_DECORATORS) or name in _MEMBER_DECORATORS for name in decorators):
+            if not all(name in _TYPE_DECORATORS | _MEMBER_DECORATORS for name in decorators):
                 yield "an annotation uses a name that a decorator can replace"
             if isinstance(binding.definition, ast.ClassDef) and binding.body is not None:
                 if "__class_getitem__" in binding.body.names or not all(

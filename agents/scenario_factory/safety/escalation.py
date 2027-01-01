@@ -66,7 +66,7 @@ _DYNAMIC_ATTRIBUTES = frozenset(
     {"__dict__", "__class__", "__subclasses__", "__setattr__", "__getattribute__", "__globals__", "__builtins__",
      "__code__", "__bases__", "__mro__", "model_construct", "__loader__", "__spec__",
      "f_globals", "f_locals", "f_builtins", "InteractiveInterpreter", "InteractiveConsole",
-     "__annotations__", "__annotate__", "__class_getitem__"}
+     "__annotations__", "__annotate__", "__class_getitem__", "__prepare__"}
 )  # fmt: skip
 #: They read the annotations of a class again, with the names of the caller.
 _REBUILDS = frozenset({"model_rebuild", "rebuild_dataclass"})

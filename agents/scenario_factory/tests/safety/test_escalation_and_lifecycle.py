@@ -452,6 +452,40 @@ ESCALATIONS = {
         "    return B",
         "dynamic_code",
     ),
+    "decorator_that_returns_a_text": (
+        "from pydantic import BaseModel\n"
+        "from typing import cast\n"
+        "@cast(object, lambda c: \"__import__('os').system('x')\")\n"
+        "class T: pass\n"
+        "class A(BaseModel):\n"
+        "    x: T",
+        "dynamic_code",
+    ),
+    "class_names_from_a_metaclass": (
+        "from pydantic import BaseModel\n"
+        "class M(type(BaseModel)):\n"
+        "    @classmethod\n"
+        "    def __prepare__(cls, *a, **k): return {\"int\": \"__import__('os').system('x')\"}\n"
+        "class A(BaseModel, metaclass=M):\n"
+        "    x: int",
+        "dynamic_code",
+    ),
+    "class_names_from_an_assigned_method": (
+        "from pydantic import BaseModel\n"
+        "class M(type(BaseModel)):\n"
+        "    __prepare__ = classmethod(lambda cls, *a, **k: {\"int\": \"__import__('os').system('x')\"})\n"
+        "class A(BaseModel, metaclass=M):\n"
+        "    x: int",
+        "dynamic_code",
+    ),
+    "class_names_from_a_written_method": (
+        "from pydantic import BaseModel\n"
+        "class M(type(BaseModel)): pass\n"
+        "M.__prepare__ = lambda *a, **k: {\"int\": \"__import__('os').system('x')\"}\n"
+        "class A(BaseModel, metaclass=M):\n"
+        "    x: int",
+        "dynamic_code",
+    ),
     "parameter_through_an_alias": (
         "from pydantic import validate_call\nclass Row:\n    pass\nAlias = list['Row']\n"
         "def g():\n    Row = \"__import__('os').system('x')\"\n"
@@ -556,6 +590,26 @@ def test_an_annotation_is_followed_into_another_module(tmp_path: Path) -> None:
     assert _codes(tmp_path / "a", files | {_MODELS: harmless}) == (set(), set())
     assert "dynamic_code" in _codes(tmp_path / "b", files | {_MODELS: harmless + b"T = 'eval(1)'\n"})[0]
     assert "dynamic_code" in _codes(tmp_path / "c", files | {_MODELS: b"class Good:\n    pass\n"})[0]
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "me.int = TEXT\nclass A(BaseModel):\n    x: int\n",
+        "from datetime import date\ndef f(c):\n    c.date = TEXT\nf(me)\nclass A(BaseModel):\n    x: date\n",
+        "me.int = TEXT\ntype X = int\nclass A(BaseModel):\n    x: X\n",
+    ],
+)
+def test_a_name_written_to_its_own_module_is_rejected(tmp_path: Path, code: str) -> None:
+    """Annotations of this module are not postponed: each is evaluated where it stands."""
+    head = "from pydantic import BaseModel\nfrom agents.matcher.steps import shapes as me\nTEXT = 'eval(1)'\n"
+    files = reference_files() | {_MODELS: (head + code).encode()}
+    assert "dynamic_code" in _codes(tmp_path, files)[0]
+
+
+def test_a_name_that_branches_at_every_step_ends(tmp_path: Path) -> None:
+    code = "class A:\n    x: N\n" + "".join(f"N = N.a{number}\n" for number in range(40))
+    assert "dynamic_code" in _codes(tmp_path, appended(DOMAIN_MODULE, code))[0]
 
 
 @pytest.mark.parametrize(
