@@ -903,7 +903,6 @@ class NexusGraphRunner:
         if early is not None:
             return early
 
-        lifecycle.transition(task, TaskState.VALIDATING)
         final_validation = ValidationResult(valid=True)
         resolution = await self._resolve_alternative_group(task, plan, graph)
         if CancellationCoordinator.is_requested(task.metadata):
@@ -946,6 +945,8 @@ class NexusGraphRunner:
                 trace_emitter=trace_emitter,
                 runtime_event_metric_scope=runtime_event_metric_scope,
             )
+        # Entered only now: a run pausing on an unsettled conflict cannot leave VALIDATING.
+        lifecycle.transition(task, TaskState.VALIDATING)
         if resolution is not None and resolution.answered:
             # Both positions stay on the record; neither is accepted and nothing reports success.
             final_validation = ValidationResult(valid=False, errors=[ALTERNATIVE_UNRESOLVED_ERROR])

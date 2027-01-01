@@ -4,8 +4,9 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -17,13 +18,28 @@ from intergrax.applications._shared.profile_resolution.execution_pinning import 
 )
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
-from intergrax.contracts.agent_execution_result import AgentExecutionResult
+from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.contracts.council_strategy import CouncilResolutionDisposition
-from intergrax.contracts.execution_identity import require_active_execution_id
+from intergrax.contracts.execution_identity import (
+    mint_task_id,
+    peek_active_execution_id,
+    peek_active_execution_identity,
+    peek_active_parent_execution_id,
+    require_active_execution_id,
+)
 from intergrax.llm.messages import ChatMessage
+from intergrax.llm_adapters._shared.adapter_response_builders import build_adapter_response
+from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
+from intergrax.llm_adapters.contracts.structured_result import LLMStructuredResult
+from intergrax.runtime.execution.active_execution_budget import peek_active_execution_budget
 from intergrax.runtime.execution.artifact_receipt_composition import artifact_evidence_admission
+from intergrax.runtime.execution.budget.ledger import ExecutionBudgetLedger
+from intergrax.runtime.governance.active_execution_governance_identity import (
+    peek_active_execution_governance_identity,
+)
 from intergrax.runtime.nexus.artifacts.sqlite_artifact_store import SQLiteArtifactStore
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
+from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
 from testing_support.builder import FakeLLMAdapter
 from testing_support.graph_execution_context import bound_graph_execution_context
 from testing_support.inference_governance_wiring import (
@@ -36,6 +52,7 @@ from tests.unit.runtime.execution.test_council_deliberation import (
 )
 
 from echo.echo_agent import EchoAgent
+from signoff_probe.signoff_probe_agent import SignoffProbeAgent
 
 pytestmark = pytest.mark.unit
 
@@ -161,3 +178,154 @@ async def test_a_host_declares_a_working_council_from_a_strategy(
 def test_a_council_the_host_cannot_run_is_refused(tmp_path: Path, council_options: dict[str, object]) -> None:
     with pytest.raises(ValueError, match="(?i)council"):
         _host_with_strategy(tmp_path, **council_options).close()
+
+
+_MAX_LLM_CALLS = 20
+_MAX_TOTAL_TOKENS = 100_000
+_PARTICIPANT_TOKENS = 1_000
+
+
+@dataclass(frozen=True)
+class _ExecutionSeen:
+    run_and_attempt: tuple[str, str] | None
+    execution_id: str | None
+    parent_execution_id: str | None
+    tenant_id: str | None
+
+
+def _execution_seen() -> _ExecutionSeen:
+    governance = peek_active_execution_governance_identity()
+    return _ExecutionSeen(
+        peek_active_execution_identity(),
+        peek_active_execution_id(),
+        peek_active_parent_execution_id(),
+        None if governance is None else governance.tenant_id,
+    )
+
+
+class _HostRunAdapter(FakeLLMAdapter):
+    """Plans two alternative steps and answers the Council participants by role."""
+
+    def __init__(self, *, architect: str, other: str) -> None:
+        super().__init__()
+        self._answers = (architect, other)
+        self.planner_calls: list[_ExecutionSeen] = []
+        self.participant_calls: list[_ExecutionSeen] = []
+        self.ledger: ExecutionBudgetLedger | None = None
+
+    def supports_structured_output(self) -> bool:
+        return True
+
+    def generate_messages(self, messages: Sequence[ChatMessage], **kwargs: object) -> LLMAdapterResponse:
+        # The engine planner's only call; left unmetered so the budget below is the participants' alone.
+        self.planner_calls.append(_execution_seen())
+        steps = [
+            {"agent_id": agent_id, "capability": capability, "alternative_group": "diagnosis"}
+            for agent_id, capability in (("echo", "echo.basic"), ("signoff_probe", "signoff.probe"))
+        ]
+        return build_adapter_response(content=json.dumps({"steps": steps}))
+
+    def generate_structured(
+        self,
+        messages: Sequence[ChatMessage],
+        output_model: type,
+        *,
+        run_id: str | None = None,
+        **kwargs: object,
+    ) -> LLMStructuredResult[object]:
+        self.participant_calls.append(_execution_seen())
+        budget = peek_active_execution_budget()
+        assert budget is not None
+        self.ledger = budget.ledger
+        call = self.usage.begin_call(run_id=run_id)
+        self.usage.end_call(call, input_tokens=_PARTICIPANT_TOKENS, output_tokens=0, success=True)
+        answer = self._answers[0 if "architect" in messages[0].content else 1]
+        parsed = output_model.model_validate({"answer": answer, "cited_evidence": []})
+        return LLMStructuredResult(parsed=parsed, response=build_adapter_response(content=""))
+
+
+async def _full_host_run(tmp_path: Path, adapter: _HostRunAdapter) -> TaskResult:
+    environment = ApplicationEnvironmentProfile.lab_defaults(profile_id="council_host")
+    environment = environment.model_copy(
+        update={
+            "orchestration_profile": environment.orchestration_profile.model_copy(update={"planner_kind": "engine"}),
+            "cost_profile": environment.cost_profile.model_copy(
+                update={"max_llm_calls": _MAX_LLM_CALLS, "max_total_tokens": _MAX_TOTAL_TOKENS},
+            ),
+        },
+    )
+    runtime = build_harness_host_runtime(
+        ApplicationManifest.lab(
+            app_id="council_host",
+            name="Council Host",
+            route_prefix="/v1/council_host",
+            env_prefix="COUNCIL_HOST_",
+            agents=[
+                AgentBinding.mount(EchoAgent, contract_id="echo", capabilities=["echo.basic"]),
+                AgentBinding.mount(SignoffProbeAgent, contract_id="signoff_probe", capabilities=["signoff.probe"]),
+            ],
+        ),
+        environment,
+        tenant_id="tenant-a",
+        trace_db_path=tmp_path / "trace.sqlite",
+        runtime_events_db_path=tmp_path / "events.sqlite",
+        council_strategy=_two_participant_strategy(),
+        llm_adapter=adapter,
+    )
+    try:
+        return await runtime.execution.execute(
+            Task(
+                task_id=mint_task_id(),
+                tenant_id="tenant-a",
+                user_id="user-1",
+                message="why did the service fail?",
+                context=TaskContext(capability="council.pipeline"),
+            ),
+        )
+    finally:
+        runtime.close()
+
+
+def _assert_participants_are_children_of_the_run(adapter: _HostRunAdapter, result: TaskResult) -> None:
+    [planner] = adapter.planner_calls
+    assert planner.run_and_attempt is not None
+    assert planner.run_and_attempt[0] == result.run_id
+    assert len(adapter.participant_calls) == 2
+    assert len({call.execution_id for call in adapter.participant_calls}) == 2
+    for call in adapter.participant_calls:
+        assert call.run_and_attempt == planner.run_and_attempt
+        assert call.parent_execution_id == planner.execution_id
+        assert call.execution_id != planner.execution_id
+        assert call.tenant_id == "tenant-a"
+    assert adapter.ledger is not None
+    remaining = adapter.ledger.snapshot_root_available()
+    assert remaining.max_llm_calls == _MAX_LLM_CALLS - 2
+    assert remaining.max_total_tokens == _MAX_TOTAL_TOKENS - 2 * _PARTICIPANT_TOKENS
+
+
+@pytest.mark.asyncio
+async def test_a_host_run_ends_with_the_position_its_declared_council_chose(tmp_path: Path) -> None:
+    adapter = _HostRunAdapter(architect="contain", other="contain")
+
+    result = await _full_host_run(tmp_path, adapter)
+
+    assert result.state is TaskState.COMPLETED
+    # Neither step agent says this: only the Council can have answered.
+    assert result.answer == "contain"
+    _assert_participants_are_children_of_the_run(adapter, result)
+
+
+@pytest.mark.asyncio
+async def test_a_host_run_with_a_conflicting_council_waits_for_a_human(tmp_path: Path) -> None:
+    adapter = _HostRunAdapter(architect="contain", other="escalate")
+
+    result = await _full_host_run(tmp_path, adapter)
+
+    assert result.state is TaskState.WAITING_FOR_HUMAN
+    assert result.execution_result is not None
+    assert result.execution_result.status is AgentExecutionStatus.NEEDS_INPUT
+    assert result.execution_result.human_request is not None
+    assert result.execution_result.human_request.options == ["llm_step_1", "llm_step_2"]
+    assert "persistent_disagreement" in result.answer
+    assert "contain" not in result.answer and "escalate" not in result.answer
+    _assert_participants_are_children_of_the_run(adapter, result)
