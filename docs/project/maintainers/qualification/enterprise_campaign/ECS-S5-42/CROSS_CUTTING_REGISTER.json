@@ -1,5 +1,5 @@
 {
-  "input_revision": "a2c74305842d7836cc53727bb5c894a4339af6a4",
+  "input_revision": "4aa203fd8b01706ac9ca4514873dcefd3f76987b",
   "item": "ECS-S5-42-D",
   "rows": [
     {
@@ -1687,19 +1687,26 @@
       "title": "finalize_llm_tracker is pinned only by a source-text test (inspect.getsource of UAEPExecutor.execute) and called on the normal-completion path after the step loop; an aborted run is not shown to finalize, and other run paths do not call it"
     },
     {
+      "commit": "3edb225a0a189d08b851aeb35680e8b3892675c3",
       "group": "curated",
       "id": "R-J-REUSE-STALE",
-      "refs": [],
-      "settle": "ECS-S6-01 reruns the five cited tests (wl_03_hot_key_contention, wl_06_rabbit_broker_storm, wl_04_http_physical_qualification, wl_06_retry_storm) at the joint qualification revision and re-pins the J_REUSE_EVIDENCE shas; until then test_p5_j_reuse_contract_registered skips them as NOT RUN. Re-checked at ce1d02775: tests/qualification/dist_scale_x has no change since eb6cc42ef (git diff empty), so all 5 entries (J-01, J-02, J-04, J-07, J-08) are still stale.",
+      "note": "The five citations name 878edcfddc; P5 ran 9 passed, 0 skipped at 3edb225a0a. The contract holds only while 878edcfddc stays an ancestor: integration needs a merge commit, not a squash or rebase. The cited tests were not rerun by the contract; the run at the joint qualification revision is row R-J-REUSE-JOINT.",
+      "refs": [
+        {
+          "line": 33,
+          "path": "ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231_PART3.md",
+          "quote": "| P5 | 4 passed, 5 skipped | 9 passed, 0 failed, 0 skipped |"
+        }
+      ],
       "severity": "UNRATED",
       "source": {
         "line": 136,
         "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
         "quote": "- R-J-REUSE-STALE (UNRATED)"
       },
-      "status": "OPEN_EC",
-      "title": "All 5 dimension J reuse entries of p5_j_evidence_contract.py (J-01, J-02, J-04, J-07, J-08) are stale at eb6cc42ef since PR 1946: their test files changed after the cited SHAs, so the evidence is NOT RUN, not a pass",
-      "work": "waits"
+      "status": "FIXED",
+      "test": "tests/qualification/dist_scale_x/p5_j_evidence_contract.py",
+      "title": "All 5 dimension J reuse entries of p5_j_evidence_contract.py (J-01, J-02, J-04, J-07, J-08) are stale at eb6cc42ef since PR 1946: their test files changed after the cited SHAs, so the evidence is NOT RUN, not a pass"
     },
     {
       "decision": [],
@@ -6849,24 +6856,26 @@
       "title": "Other applications bind providers whose extras they do not declare"
     },
     {
-      "files": [
-        "pyproject.toml",
-        "tests/unit/applications/test_application_dependency_model.py"
-      ],
+      "commit": "7ce2f8f84ca1f7f34a9feaff3cb0abea832173ef",
       "group": "curated",
       "id": "FIXF-NO-EXTRA",
-      "refs": [],
-      "settle": "Add runtime extras to the root project for docling and requests and declare them, or change what the profiles bind.",
+      "note": "FIXR: extras parsing-docling and integrations-requests, declared by eight applications; the system libraries libgl1 and libglib2.0-0 are added to images and scaffold in f6ab7100b2. Limits: no image was built or pulled, no package was installed and no docling parse was run, so the libraries are not verified as sufficient; image size was not measured; whether every application runs the parsing path was not determined.",
+      "refs": [
+        {
+          "line": 52,
+          "path": "ECS-S5-42/FIXR_RECORD.md",
+          "quote": "- No image was built or pulled and no package was installed"
+        }
+      ],
       "severity": "UNRATED",
       "source": {
         "line": 570,
         "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
         "quote": "### Providers with no runtime extra to declare"
       },
-      "status": "OPEN_EC",
+      "status": "FIXED",
       "test": "tests/unit/applications/test_application_dependency_model.py",
-      "title": "docling, and the providers that import requests, have no runtime extra an application can declare",
-      "work": "now"
+      "title": "docling, and the providers that import requests, have no runtime extra an application can declare"
     },
     {
       "commit": "acfa19f27d9166dbe380e25507d53bfb160a69c1",
@@ -7593,12 +7602,17 @@
       "commit": "0027b77839fcf051aee4531b32bbd00f995716d7",
       "group": "curated",
       "id": "PGC-CONNECTION-PER-OPERATION",
-      "note": "Code repair only: no PostgreSQL server was contacted and the physical DIST-SCALE-X rerun is not claimed.",
+      "note": "Code repair; the physical run part 2 at 878edcfddc passed P3, which had failed with port exhaustion (307 sessions added). Reuse covers the document store only: P4 added 12983 sessions there, the callers were not measured and the effect on the one-hour WL-7 soak, not run, is not known.",
       "refs": [
         {
           "line": 5,
           "path": "ECS-S5-42/PG_CONNECTION_REUSE_RECORD.md",
           "quote": "The document store opened and closed one physical connection for every operation"
+        },
+        {
+          "line": 40,
+          "path": "ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231_PART2.md",
+          "quote": "- P3, which failed in part 1 with port exhaustion"
         }
       ],
       "severity": "UNRATED",
@@ -7631,12 +7645,17 @@
       "commit": "4cfecd0d04286335df5b224433c0e62676bba5eb",
       "group": "curated",
       "id": "RMQ-RECONNECT",
-      "note": "Code repair only: no live broker was used and the P5 outage and chaos N-03 were not rerun. The worker loop is row RMQ-WORKER-LOOP.",
+      "note": "Code repair; no live broker was used by the repair itself. The P5 RabbitMQ outage and chaos N-03 passed on a live broker at 878edcfddc (physical run part 2); the consumer and worker changed after that revision (FIXS) and were not rerun live. The worker loop is row RMQ-WORKER-LOOP.",
       "refs": [
         {
           "line": 15,
           "path": "ECS-S5-42/RABBITMQ_RECONNECT_RECORD.md",
           "quote": "channel in `__init__` and never replaced them."
+        },
+        {
+          "line": 32,
+          "path": "ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231_PART2.md",
+          "quote": "- P5 now runs all three targets"
         }
       ],
       "severity": "UNRATED",
@@ -7653,12 +7672,17 @@
       "commit": "e07946b0d10634aa785bca687ca3641b5d3371c7",
       "group": "curated",
       "id": "PGS-TENANT-SCHEMA",
-      "note": "Code repair only, checked on fake connections; the physical rerun is a later step. Direct construction of the decision store is row PGS-DECISION-DIRECT.",
+      "note": "Code repair, checked on fake connections by the repair; the pg-runtime tests passed on a live server at 878edcfddc (physical run part 2, 37 passed). Direct construction of the decision store is row PGS-DECISION-DIRECT.",
       "refs": [
         {
           "line": 5,
           "path": "ECS-S5-42/PG_CHECKPOINT_SCHEMA_RECORD.md",
           "quote": "With `tenant_schema` naming a schema that did not exist"
+        },
+        {
+          "line": 23,
+          "path": "ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231_PART2.md",
+          "quote": "| pg-runtime | RED (started marker) | passed | 37 passed |"
         }
       ],
       "severity": "UNRATED",
@@ -7760,42 +7784,48 @@
       "work": "waits"
     },
     {
-      "files": [
-        "intergrax/queueing/providers/rabbitmq/rabbitmq_worker.py"
-      ],
+      "commit": "947b70e615e41447210949bf89fb77aae7c4287b",
       "group": "curated",
       "id": "RMQ-WORKER-LOOP",
-      "refs": [],
-      "settle": "Handle a poll error in the worker loop, or record who restarts it.",
+      "note": "FIXS: a transient poll error is logged and polled again with a pause from 1 s to 30 s; the number of attempts is not bounded; a permanent error still ends the loop. Checked with test doubles only: no broker or database was started. The pika error cases skip where pika is not installed.",
+      "refs": [
+        {
+          "line": 14,
+          "path": "ECS-S5-42/FIXS_RECORD.md",
+          "quote": "| RMQ-WORKER-LOOP | Closed. |"
+        }
+      ],
       "severity": "UNRATED",
       "source": {
         "line": 45,
         "path": "ECS-S5-42/RABBITMQ_RECONNECT_RECORD.md",
         "quote": "`RabbitMQWorker.start()` has no error handling"
       },
-      "status": "OPEN_EC",
-      "test": "tests/unit/queueing/rabbitmq/test_rabbitmq_reconnect.py",
-      "title": "The RabbitMQ worker loop ends on a poll error",
-      "work": "now"
+      "status": "FIXED",
+      "test": "tests/unit/queueing/rabbitmq/test_rabbitmq_worker.py",
+      "title": "The RabbitMQ worker loop ends on a poll error"
     },
     {
-      "files": [
-        "intergrax/queueing/providers/rabbitmq/rabbitmq_worker.py"
-      ],
+      "commit": "947b70e615e41447210949bf89fb77aae7c4287b",
       "group": "curated",
       "id": "RMQ-WORKER-COVERAGE",
-      "refs": [],
-      "settle": "Give the RabbitMQ worker the refusal of an uncovered tenant that the Kafka worker has.",
+      "note": "FIXS: open_rabbitmq_worker and create_rabbitmq_worker take an optional tenant_coverage; the admission rule was tightened in 3650c5d35c. The transport bundle passes none (row FIXQ-COVERAGE-BINDING); a refused message does not return (row RMQ-AUTO-ACK-LOSS). Checked with test doubles only: no broker or database was started.",
+      "refs": [
+        {
+          "line": 15,
+          "path": "ECS-S5-42/FIXS_RECORD.md",
+          "quote": "| RMQ-WORKER-COVERAGE | Closed. |"
+        }
+      ],
       "severity": "UNRATED",
       "source": {
         "line": 29,
         "path": "ECS-S5-42/FIXQ_RECORD.md",
         "quote": "The RabbitMQ worker has no coverage"
       },
-      "status": "OPEN_EC",
-      "test": "tests/unit/queueing/rabbitmq/test_rabbitmq_reconnect.py",
-      "title": "The RabbitMQ worker has no tenant coverage",
-      "work": "now"
+      "status": "FIXED",
+      "test": "tests/unit/queueing/rabbitmq/test_rabbitmq_worker.py",
+      "title": "The RabbitMQ worker has no tenant coverage"
     },
     {
       "group": "curated",
@@ -7818,8 +7848,19 @@
       ],
       "group": "curated",
       "id": "PGC-CALLER-STATEMENTS",
-      "refs": [],
-      "settle": "Bound the caller's statements, commit and rollback, or obtain an Operator decision.",
+      "refs": [
+        {
+          "line": 19,
+          "path": "ECS-S5-42/FIXS_RECORD.md",
+          "quote": "| PGC-CALLER-STATEMENTS | Partly closed. |"
+        },
+        {
+          "line": 88,
+          "path": "ECS-S5-42/FIXS_RECORD.md",
+          "quote": "Still unbounded:"
+        }
+      ],
+      "settle": "Open after FIXS: (1) the statement timeout is off by default, so a slow or lock-waiting live server is unbounded; (2) with it, a network that stalls while sent data is unacknowledged, a server process that ignores the cancel and a commit waiting for a synchronous replica stay unbounded; (3) an injected connection_factory gets neither keepalives nor timeout; (4) on Windows libpq ignores keepalives_count (about 130 s instead of 60 s) and Unix sockets have no keepalives. Bound these cases or obtain an Operator decision that accepts them.",
       "severity": "UNRATED",
       "source": {
         "line": 73,
@@ -7827,39 +7868,53 @@
         "quote": "- Still unbounded, as before"
       },
       "status": "OPEN_EC",
-      "test": "tests/unit/integrations/providers/relational_store/test_postgresql_connection_reuse.py",
-      "title": "Statements inside a caller's own PostgreSQL block have no time limit",
+      "test": "tests/unit/integrations/providers/relational_store/test_postgresql_connection_bounds.py",
+      "title": "A caller's own PostgreSQL block is still not bounded in time in the cases FIXS leaves open",
       "work": "now"
     },
     {
+      "commit": "3650c5d35ce947b21997607ee804235c709f5c79",
       "group": "curated",
       "id": "FIXQ-COVERED-NONHOST",
-      "refs": [],
-      "settle": "Waits for an Operator decision: keep the FAILED host_tenant_mismatch row, or refuse such a record as an uncovered one.",
+      "note": "FIXS second round: a record of a covered tenant other than the host tenant runs only when its task is named; otherwise it is refused without a row under that tenant. The stricter contract is a decision of the orchestrating session, not of the Operator; two tests that required the FAILED row were changed. Checked with test doubles only: no broker or database was started.",
+      "refs": [
+        {
+          "line": 18,
+          "path": "ECS-S5-42/FIXS_RECORD.md",
+          "quote": "| FIXQ-COVERED-NONHOST | Closed (second round). |"
+        }
+      ],
       "severity": "UNRATED",
       "source": {
         "line": 27,
         "path": "ECS-S5-42/FIXQ_RECORD.md",
         "quote": "- A record of a covered tenant that is not the host tenant still writes"
       },
-      "status": "OPEN_EC",
-      "title": "A record of a covered non-host tenant still writes a FAILED row under that tenant",
-      "work": "waits"
+      "status": "FIXED",
+      "test": "applications/local_workspace_application/tests/host/test_lkw_background_foreign_tenant.py",
+      "title": "A record of a covered non-host tenant still writes a FAILED row under that tenant"
     },
     {
       "files": [
-        "applications/local_workspace_application/host/background_worker_factory.py"
+        "intergrax/integrations/providers/message_bus/kafka/bundle.py",
+        "intergrax/integrations/providers/message_bus/rabbitmq/bundle.py",
+        "intergrax/runtime/task/worker_bootstrap.py"
       ],
       "group": "curated",
       "id": "FIXQ-COVERAGE-BINDING",
       "refs": [
         {
-          "line": 31,
-          "path": "ECS-S5-42/FIXQ_RECORD.md",
-          "quote": "- Another composition that registers the retention sweep is unchanged"
+          "line": 17,
+          "path": "ECS-S5-42/FIXS_RECORD.md",
+          "quote": "| FIXQ-COVERAGE-BINDING | Closed for the Local Workspace injected constructor and the Nexus Celery composition with sweep tenants. |"
+        },
+        {
+          "line": 56,
+          "path": "ECS-S5-42/FIXS_RECORD.md",
+          "quote": "Not bound: a Nexus composition without sweep tenant ids"
         }
       ],
-      "settle": "Bind coverage and the sweep check for injected constructors and other compositions that register the sweep.",
+      "settle": "Open after FIXS: a Nexus composition without sweep tenant ids; the Kafka and RabbitMQ transport bundles (build_kafka_transport, build_rabbitmq_transport pass no coverage); the sweep handler returned in WorkerArtifactServices to a host that runs it directly; a constructor taking **kwargs can drop the coverage; intergrax/runtime/execution is frozen. Bind them or obtain an Operator decision that accepts them.",
       "severity": "UNRATED",
       "source": {
         "line": 28,
@@ -7867,27 +7922,132 @@
         "quote": "- The coverage is bound to the default worker constructor"
       },
       "status": "OPEN_EC",
-      "test": "applications/local_workspace_application/tests/host/test_lkw_background_foreign_tenant.py",
-      "title": "Tenant coverage and the sweep check exist only in the Local Workspace default composition; injected constructors and other sweep compositions get none",
+      "test": "tests/unit/queueing/test_worker_bootstrap_sweep_coverage.py",
+      "title": "Some compositions that run broker tasks or the retention sweep still get no tenant coverage or sweep check",
       "work": "now"
     },
     {
-      "files": [
-        "intergrax/queueing/providers/kafka/kafka_worker.py"
-      ],
+      "commit": "947b70e615e41447210949bf89fb77aae7c4287b",
       "group": "curated",
       "id": "FIXQ-REFUSAL-RETENTION",
-      "refs": [],
-      "settle": "Give refused-record entries a lifetime or a sweep.",
+      "note": "FIXS: refusal entries get a lifetime, 30 days by default. The Redis store applies it; the SQLite store ignores ttl_seconds, so entries kept there stay, and no sweep was added. Checked with test doubles only: no broker or database was started.",
+      "refs": [
+        {
+          "line": 16,
+          "path": "ECS-S5-42/FIXS_RECORD.md",
+          "quote": "| FIXQ-REFUSAL-RETENTION | Closed for stores with expiry; see the limit below. |"
+        }
+      ],
       "severity": "UNRATED",
       "source": {
         "line": 30,
         "path": "ECS-S5-42/FIXQ_RECORD.md",
         "quote": "- Refusal entries have no retention of their own."
       },
-      "status": "OPEN_EC",
+      "status": "FIXED",
       "test": "tests/unit/queueing/test_kafka_worker_tenant_coverage.py",
-      "title": "Refusal records of the Kafka worker have no retention",
+      "title": "Refusal records of the Kafka worker have no retention"
+    },
+    {
+      "commit": "3650c5d35ce947b21997607ee804235c709f5c79",
+      "group": "curated",
+      "id": "RMQ-EMPTY-POLL-SPIN",
+      "note": "FIXS second round: an empty queue is read every 0.1 s until the timeout is over, so an idle worker makes about 10 reads per second and a message waits up to 0.1 s. Checked with test doubles only: no broker or database was started.",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 111,
+        "path": "ECS-S5-42/FIXS_RECORD.md",
+        "quote": "`RabbitMQMessageConsumer.poll` used `basic_get` and ignored `timeout_seconds`"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/queueing/rabbitmq/test_rabbitmq_reconnect.py",
+      "title": "The RabbitMQ consumer ignored the poll timeout, so the worker loop spun on an empty queue"
+    },
+    {
+      "commit": "947b70e615e41447210949bf89fb77aae7c4287b",
+      "group": "curated",
+      "id": "PGC-DEAD-PEER-BOUND",
+      "note": "The closed part of PGC-CALLER-STATEMENTS: keepalives the DSN does not set, and an opt-in statement timeout. The remainder is row PGC-CALLER-STATEMENTS. Checked with test doubles only: no PostgreSQL server was contacted.",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 82,
+        "path": "ECS-S5-42/FIXS_RECORD.md",
+        "quote": "- Connections opened by `PostgreSQLConnectionProvider` get `keepalives_idle=30`"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/integrations/providers/relational_store/test_postgresql_connection_bounds.py",
+      "title": "Provider connections had no keepalives and no optional statement timeout"
+    },
+    {
+      "commit": "947b70e615e41447210949bf89fb77aae7c4287b",
+      "group": "curated",
+      "id": "FIXQ-COVERAGE-BINDING-LKW",
+      "note": "The closed part of FIXQ-COVERAGE-BINDING (Nexus Celery part: tests/unit/queueing/test_worker_bootstrap_sweep_coverage.py). An injected constructor without tenant_coverage no longer starts. Checked with test doubles only.",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 49,
+        "path": "ECS-S5-42/FIXS_RECORD.md",
+        "quote": "- Local Workspace: the factory now always passes `tenant_coverage` to the worker constructor"
+      },
+      "status": "FIXED",
+      "test": "applications/local_workspace_application/tests/host/test_lkw_background_injected_constructor.py",
+      "title": "An injected Local Workspace constructor and the Nexus Celery sweep composition got no tenant coverage or sweep check"
+    },
+    {
+      "files": [
+        "intergrax/queueing/providers/rabbitmq/rabbitmq_message_consumer.py",
+        "intergrax/queueing/providers/rabbitmq/rabbitmq_worker.py"
+      ],
+      "group": "curated",
+      "id": "RMQ-AUTO-ACK-LOSS",
+      "refs": [],
+      "settle": "Acknowledge after processing (and decide redelivery of a poisoned message), or obtain an Operator decision that accepts at-most-once delivery. No shipped application starts this worker (checked at 4aa203fd8b: no application calls create_rabbitmq_worker, open_rabbitmq_worker or build_transport, and the Tier-3 queue wiring refuses the RabbitMQ backend with BROKER_WIRING_NOT_BUILT); a framework user can start it through create_rabbitmq_worker or build_transport.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 44,
+        "path": "ECS-S5-42/RABBITMQ_RECONNECT_RECORD.md",
+        "quote": "`basic_get` keeps `auto_ack=True`"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/queueing/rabbitmq/test_rabbitmq_worker.py",
+      "title": "The RabbitMQ consumer acknowledges on receipt, so a message taken by a worker that dies before finishing is lost (at-most-once)",
+      "work": "now"
+    },
+    {
+      "group": "curated",
+      "id": "R-J-REUSE-JOINT",
+      "refs": [],
+      "settle": "Waits for the joint qualification run of ECS-S6-01: rerun wl_03_hot_key_contention, wl_06_rabbit_broker_storm, wl_04_http_physical_qualification and wl_06_retry_storm at the joint revision and re-point the J_REUSE_EVIDENCE shas, or record why the evidence of 878edcfddc stands. The cited test files are unchanged between 878edcfddc and 4aa203fd8b; queueing and worker code under intergrax/ is not.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 41,
+        "path": "ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231_PART3.md",
+        "quote": "- The five J entries are reuse checks"
+      },
+      "status": "OPEN_EC",
+      "title": "The physical evidence behind the five dimension J citations was produced at 878edcfddc and the code under test changed after it",
+      "work": "waits"
+    },
+    {
+      "files": [
+        "applications/local_workspace_application/docker/Dockerfile.linux-certification"
+      ],
+      "group": "curated",
+      "id": "LKW-CERT-WORKSPACE-MEMBERS",
+      "refs": [],
+      "settle": "Copy and list all agents the application depends on, then build the certification image to confirm. Read at 4aa203fd8b: the Dockerfile copies local_indexer, local_search and local_synthesizer only, while the application pyproject also depends on three qualifier agents; whether the image build fails was not run.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 53,
+        "path": "ECS-S5-42/FIXR_RECORD.md",
+        "quote": "Seen, not verified and not changed: the Linux certification Dockerfile keeps three agents"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/applications/test_application_dependency_model.py",
+      "title": "The Local Workspace certification Dockerfile keeps three agents as workspace members while the project depends on six",
       "work": "now"
     },
     {
@@ -9293,6 +9453,8 @@
       "ECS-S5-42/FIXM_RECORD.md",
       "ECS-S5-42/FIXO_RECORD.md",
       "ECS-S5-42/FIXQ_RECORD.md",
+      "ECS-S5-42/FIXR_RECORD.md",
+      "ECS-S5-42/FIXS_RECORD.md",
       "ECS-S5-42/INDEPENDENT_CHECK_FIXD.md",
       "ECS-S5-42/INDEPENDENT_CHECK_FIXF.md",
       "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
@@ -9384,6 +9546,8 @@
       "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_DELTA_2.md",
       "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_FINAL.md",
       "ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231.md",
+      "ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231_PART2.md",
+      "ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231_PART3.md",
       "ECS-S5-34/PHYSICAL_RERUN_20261213.md",
       "ECS-S5-34/TOOL_LIFE_X_CANCEL_DEFECT_RECORD.md",
       "ECS-S5-34/TOOL_LIFE_X_CANCEL_INDEPENDENT_VERDICT.md",
@@ -9430,6 +9594,7 @@
       "ECS-S2-01/REPIN_19.md",
       "ECS-S2-01/REPIN_2.md",
       "ECS-S2-01/REPIN_20.md",
+      "ECS-S2-01/REPIN_21.md",
       "ECS-S2-01/REPIN_2_INDEPENDENT_VERDICT.md",
       "ECS-S2-01/REPIN_3.md",
       "ECS-S2-01/REPIN_3_INDEPENDENT_VERDICT.md",
@@ -9487,6 +9652,8 @@
       "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_DELTA_2.md",
       "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_FINAL.md",
       "ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231.md",
+      "ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231_PART2.md",
+      "ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231_PART3.md",
       "ECS-S5-34/TOOL_LIFE_X_CANCEL_INDEPENDENT_VERDICT.md",
       "ECS-S5-35/A0_007_DISPOSITION_RECORD.md",
       "ECS-S5-36/A5_007_DISPOSITION_RECORD.md",
@@ -9606,6 +9773,10 @@
       "ECS-S2-01/REPIN_20.md": {
         "disposition": "no_finding",
         "statement": "Read. Implementer re-pin record of the repairs merged after RP19: fifty ledger rows and its runs; open findings are rows of this register."
+      },
+      "ECS-S2-01/REPIN_21.md": {
+        "disposition": "no_finding",
+        "statement": "Read. Implementer re-pin record of FIXR and FIXS: 35 ledger rows and its runs; open findings are rows of this register."
       },
       "ECS-S2-01/REPIN_3.md": {
         "disposition": "covered_by_rows",
@@ -9888,7 +10059,7 @@
     "acceptance": {
       "claim": "Producer view only. No clause is claimed as met by this record.",
       "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
-      "clause_1_reason": "37 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_1_reason": "34 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
       "clause_2_reason": "OPEN_EC rows with severity BLOCKER: none",
       "clause_2_zero_ec_owned_unresolved_blocker": "MET",
       "clause_3_independent_verification_recorded": "OPEN",
@@ -9901,23 +10072,21 @@
       "LOW": 109,
       "MEDIUM": 46,
       "MEDIUM-LOW": 1,
-      "UNRATED": 252
+      "UNRATED": 258
     },
     "by_status": {
       "DISPOSITIONED": 155,
       "EXACT_BLOCKED": 111,
-      "FIXED": 171,
-      "OPEN_EC": 37
+      "FIXED": 180,
+      "OPEN_EC": 34
     },
     "ec_owned_unresolved_blocker": [],
     "open_ec_now": [
-      "FIXF-NO-EXTRA",
       "FIXM-F14",
       "FIXQ-COVERAGE-BINDING",
-      "FIXQ-REFUSAL-RETENTION",
+      "LKW-CERT-WORKSPACE-MEMBERS",
       "PGC-CALLER-STATEMENTS",
-      "RMQ-WORKER-COVERAGE",
-      "RMQ-WORKER-LOOP"
+      "RMQ-AUTO-ACK-LOSS"
     ],
     "open_ec_waits": [
       "A2-001",
@@ -9941,9 +10110,8 @@
       "FIXM-F16",
       "FIXM-F9",
       "FIXO-V6",
-      "FIXQ-COVERED-NONHOST",
       "PGS-DECISION-DIRECT",
-      "R-J-REUSE-STALE",
+      "R-J-REUSE-JOINT",
       "R-REG6-A2029-CITING",
       "R-REG6-FRZ-EVOL",
       "REC-E2-G3",
@@ -9974,17 +10142,17 @@
         "INFO": 15,
         "LOW": 66,
         "MEDIUM": 22,
-        "UNRATED": 64
+        "UNRATED": 73
       },
       "OPEN_EC": {
         "HIGH": 2,
         "INFO": 4,
         "LOW": 4,
         "MEDIUM": 2,
-        "UNRATED": 25
+        "UNRATED": 22
       }
     },
-    "total": 474
+    "total": 480
   },
   "version": 1
 }

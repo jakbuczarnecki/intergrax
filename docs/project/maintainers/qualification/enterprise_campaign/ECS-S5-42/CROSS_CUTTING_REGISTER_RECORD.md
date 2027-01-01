@@ -835,3 +835,28 @@ Not verified: no live Kafka, RabbitMQ, DynamoDB or PostgreSQL server was used by
 reruns are not claimed. Rows that depend on them are unchanged.
 
 Counts: total 446 to 474; FIXED 149 to 171; OPEN_EC 31 to 37; DISPOSITIONED 155 and EXACT_BLOCKED 111 unchanged.
+
+## ECS-S5-42-RP21 (2027-01-01)
+
+Implementer update with re-pin RP21: not an independent verification and not an acceptance. `INPUT_REVISION` moved from
+`a2c7430584` to `4aa203fd8b01706ac9ca4514873dcefd3f76987b`. No builder rule changed.
+
+| Rows | Old state | New state | Basis |
+| --- | --- | --- | --- |
+| FIXF-NO-EXTRA | OPEN_EC | FIXED | FIXR. No image was built and no docling parse was run. |
+| RMQ-WORKER-LOOP, RMQ-WORKER-COVERAGE, FIXQ-REFUSAL-RETENTION, FIXQ-COVERED-NONHOST | OPEN_EC | FIXED | FIXS and the code; test doubles only. The SQLite store keeps refusal entries. The stricter FIXQ-COVERED-NONHOST contract is a decision of the orchestrating session, not of the Operator. |
+| R-J-REUSE-STALE | OPEN_EC | FIXED | Physical run part 3: citations re-pointed to `878edcfddc`, P5 9 passed, 0 skipped. Holds only while `878edcfddc` is an ancestor (merge commit). |
+| PGC-CALLER-STATEMENTS, FIXQ-COVERAGE-BINDING | OPEN_EC | OPEN_EC (remainder only) | FIXS reports the first as partly closed; the second leaves compositions unbound. |
+| RMQ-EMPTY-POLL-SPIN, PGC-DEAD-PEER-BOUND, FIXQ-COVERAGE-BINDING-LKW | - | FIXED (new) | The closed parts, from FIXS. |
+| R-J-REUSE-JOINT | - | OPEN_EC (new) | The joint-revision run of the five cited tests (ECS-S6-01). |
+| RMQ-AUTO-ACK-LOSS | - | OPEN_EC (new) | RabbitMQ reconnect record and the code. No shipped application starts this worker. Needs a repair or an Operator decision. |
+| LKW-CERT-WORKSPACE-MEMBERS | - | OPEN_EC (new) | Noted in FIXR_RECORD and confirmed by reading the Dockerfile and the application pyproject; the image was not built. |
+
+Also: the notes of RMQ-RECONNECT, PGC-CONNECTION-PER-OPERATION and PGS-TENANT-SCHEMA now cite physical run part 2 at
+`878edcfddc`; `ECS-S2-01/REPIN_21.md` is listed in `read_no_row`. No row became an accepted limitation.
+
+Not changed and left for an independent review: rows of the DSX group that are EXACT_BLOCKED on a physical run. Parts
+1 to 3 record physical runs, but which of those blockers they settle was not judged here. The one-hour WL-7 soak was
+not run.
+
+Counts: total 474 to 480; FIXED 171 to 180; OPEN_EC 37 to 34; DISPOSITIONED 155 and EXACT_BLOCKED 111 unchanged.
