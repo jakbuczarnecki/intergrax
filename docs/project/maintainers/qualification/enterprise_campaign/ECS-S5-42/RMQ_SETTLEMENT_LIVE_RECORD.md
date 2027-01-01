@@ -23,13 +23,21 @@ RabbitMQ acknowledgement after settlement (`FIXT_RECORD.md`), on a real broker. 
 
 The tests are marked `integration` and skip when no broker accepts a connection on localhost.
 
-## Existing live tests: 2 passed, 2 failed
+## Existing live tests: 4 passed
 
-- Passed: `test_rabbitmq_transport_roundtrip`, `test_rabbitmq_worker_end_to_end`.
-- Failed: `test_transport_switch_runtime[rabbitmq]`, `test_transport_concurrency_single_execution[rabbitmq]`.
-  Both stop while the worker is built (`AttemptLifecycleError: durable attempt lifecycle store required`,
-  `admission_wiring.py:48`): their in-memory store does not declare `survives_process_restart`. No message was
-  published, so they show nothing about the transport. Found, not repaired (outside this item).
+- Passed on the first run: `test_rabbitmq_transport_roundtrip`, `test_rabbitmq_worker_end_to_end`.
+- Failed on the first run: `test_transport_switch_runtime[rabbitmq]`,
+  `test_transport_concurrency_single_execution[rabbitmq]`. Both stopped while the worker was built
+  (`AttemptLifecycleError: durable attempt lifecycle store required`, `admission_wiring.py:48`). No message
+  was published, so that run showed nothing about the transport.
+- Cause: outdated test setup. Their in-memory store did not declare `survives_process_restart`, which the
+  worker admission path requires.
+- Change (test files only): the store in both files now declares it, as the store in
+  `test_rabbitmq_worker_integration.py` does. It stands in for the durable KV and proves nothing about KV
+  durability. No assertion and no product code changed.
+- Rerun of those two files with `-k rabbitmq`: 2 passed, 2 deselected. In the concurrency test two workers
+  were started on one queue and the handler ran once for the one task. The count is read when the task
+  reaches `SUCCEEDED`, and the test does not check that both consumers were attached by then.
 - Not run: the Kafka parameters of those two files.
 
 ## Not covered

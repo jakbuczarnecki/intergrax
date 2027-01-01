@@ -32,6 +32,15 @@ pytestmark = pytest.mark.integration
 
 
 class InMemoryKVStore(DistributedKVStore):
+    """Declares restart durability: the worker admission path refuses a KV that does not.
+
+    The test subject is the broker transport, not KV durability, so the in-process double
+    stands in for the durable KV the worker contract requires."""
+
+    @property
+    def survives_process_restart(self) -> bool:
+        return True
+
     def __init__(self) -> None:
         self._data: dict[tuple[str, str], bytes] = {}
 
