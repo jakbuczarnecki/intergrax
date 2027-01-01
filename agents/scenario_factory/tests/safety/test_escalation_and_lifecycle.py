@@ -327,6 +327,19 @@ ESCALATIONS = {
         "def g():\n    T = \"__import__('os').system('x')\"\n    class B(A):\n        pass\n    return B",
         "dynamic_code",
     ),
+    # The module postpones annotations, so a name without quotes is a text too.
+    "postponed_result_read_again": (
+        "from pydantic import BaseModel, computed_field\nT = int\nclass A(BaseModel):\n    x: int\n"
+        "    @computed_field\n    def s(self) -> T:\n        return self.x\n"
+        "def g():\n    T = \"__import__('os').system('x')\"\n    class B(A):\n        pass\n    return B",
+        "dynamic_code",
+    ),
+    "postponed_parameter_read_again": (
+        "from pydantic import validate_call\nT = int\n"
+        "def g():\n    T = \"__import__('os').system('x')\"\n"
+        "    @validate_call\n    def f(x: T):\n        return x\n    return f",
+        "dynamic_code",
+    ),
     "parameter_through_an_alias": (
         "from pydantic import validate_call\nclass Row:\n    pass\nAlias = list['Row']\n"
         "def g():\n    Row = \"__import__('os').system('x')\"\n"

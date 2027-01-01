@@ -550,6 +550,9 @@ def test_a_document_hidden_among_strings_is_quarantined() -> None:
         # Behind more text than the start that is looked at.
         _pdf(b"/Length 1", b"x") + outside,
         _pdf(b"/Length 1", b"<" + b"41" * 1100 + b"> Tj <" + hidden.hex().encode() + b"> Tj"),
+        # Encoded lines that are read as one run.
+        base64.b64encode(b"ABC" * 400) + b"\n" + base64.b64encode(hidden) + b"\n",
+        _pdf(b"/Length 1", b"<" + b"51554a44" * 400 + b"> Tj <" + base64.b64encode(hidden).hex().encode() + b"> Tj"),
         # In two pieces, neither of which is an archive.
         _pdf(b"/Length 1", b"<" + packed[:4] + b"> Tj <" + packed[4:] + b"> Tj"),
     ):

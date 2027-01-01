@@ -142,7 +142,8 @@ _RESERVED_SUFFIXES = (".example", ".invalid", ".test", ".example.com", ".example
 #: A string that does not end on its line goes on to the end of it: no quote in it is tried again.
 _JSON_STRING = re.compile(r'"(?:[^"\\\n]|\\.)*+(?:"|(?=\\?(?:\n|\Z)))')
 _ENDED_STRING = re.compile(r'"(?:[^"\\]|\\.)*+"')
-_QUOTED_MARK = re.compile(r'\\(["\\/])')
+#: A backslash with what it escapes; alone where JSON does not know the escape.
+_ESCAPE = re.compile(r'\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}|)')
 
 
 def sha256(content: bytes) -> str:
@@ -160,12 +161,13 @@ def _unescaped(text: str, depth: int = 3) -> Iterator[str]:
         literal = match.group(0)
         if "\\" not in literal:
             return literal
-        ended = _ENDED_STRING.fullmatch(literal) is not None
+        # An unknown escape stays as it is written, so that the others are still read.
+        known = _ESCAPE.sub(lambda found: found[0] if len(found[0]) > 1 else r"\\", literal)
         try:
-            value = json.loads(literal if ended else literal + '"', strict=False)
+            ended = _ENDED_STRING.fullmatch(known) is not None
+            value = json.loads(known if ended else known + '"', strict=False)
         except ValueError:
-            # An escape that JSON does not know: the quotes and backslashes are still read.
-            value = _QUOTED_MARK.sub(r"\1", literal[1:-1] if ended else literal[1:])
+            return literal
         nested.append(value)
         return f'"{value}"'
 

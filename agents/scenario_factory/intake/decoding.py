@@ -133,9 +133,13 @@ def _refuse_container(content: bytes) -> None:
         raise Undecodable("a document or an archive stands inside the document")
 
 
+def _holds_document(joined: bytes) -> bool:
+    """Strings or encoded lines read as one: a document in one of them may stand behind any length of others."""
+    return _PDF_HEADER.search(joined) is not None and _PDF_STRUCTURE.search(joined) is not None
+
+
 def _refuse_in_strings(joined: bytes) -> None:
-    """The strings of a document, joined: a document in one of them may stand behind any length of others."""
-    if _PDF_HEADER.search(joined) and _PDF_STRUCTURE.search(joined):
+    if _holds_document(joined):
         raise Undecodable("a document or an archive stands inside the document")
     _refuse_container(joined)
 
@@ -494,7 +498,7 @@ def _base64(document: bytes, budget: DecodeBudget, offset: int) -> bytes:
         decoded = base64.b64decode(run[offset : len(run) - (len(run) - offset) % 4])
         if offset == 0:
             budget.take(len(decoded))
-        if _holds_container(decoded):
+        if _holds_container(decoded) or _holds_document(decoded):
             raise Undecodable("a document or an archive stands inside the document")
         readings.append(decoded)
     return b"\n".join(readings)

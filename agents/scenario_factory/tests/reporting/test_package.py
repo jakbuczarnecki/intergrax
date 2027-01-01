@@ -214,6 +214,9 @@ def test_a_string_that_never_ends_is_read_once() -> None:
 def test_a_string_with_an_unknown_escape_is_read_all_the_same() -> None:
     assert leak_findings(rb'{"note": "\q {\"password\": \"changeme\"}"}')
     assert leak_findings(rb'{"note": "\q {\"password\": \"changeme')
+    assert leak_findings(rb'{"note": "\q\npassword: changeme"}')
+    assert leak_findings(rb'{"note": "\q p\u0061ssword=hunter2x"}')
+    assert leak_findings(rb'{"note": "p\u0061ssword=hunter2x \u00')
 
 
 def test_an_address_and_a_form_without_a_value_are_packaged(ref1: World) -> None:

@@ -230,9 +230,9 @@ class _Module:
         self.bind(node.name, _Binding(_Kind.FUNCTION, outer, definition=node), scope)
         for argument in self._parameters(node.args, body):
             if argument.annotation is not None:
-                self.types.append(_Part(argument.lineno, argument.annotation, outer))
+                self.types.append(_Part(argument.lineno, argument.annotation, outer, late=self.postponed))
         if node.returns is not None:
-            self.types.append(_Part(node.lineno, node.returns, outer))
+            self.types.append(_Part(node.lineno, node.returns, outer, late=self.postponed))
         outside = (*node.decorator_list, *node.args.defaults, *node.args.kw_defaults)
         yield from ((expression, scope) for expression in outside if expression is not None)
         yield from ((statement, body) for statement in node.body)
