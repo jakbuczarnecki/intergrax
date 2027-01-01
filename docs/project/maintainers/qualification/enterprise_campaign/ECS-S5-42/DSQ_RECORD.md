@@ -47,7 +47,16 @@ A failed concurrent build leaves an invalid index: drop it and run the statement
 
 ## Tests
 
-TESTS_PLACEHOLDER
+New: `tests/unit/integrations/providers/document_store/test_postgresql_query_pushdown.py` (4, the store's SQL on SQLite), `tests/integration/integrations/providers/document_store/test_postgresql_document_store_query_live.py` (6, PostgreSQL 16.6, each test with and without the index), shared cases in `testing_support/document_store_query_parity.py`.
+
+| Run | Result |
+|---|---|
+| Unchanged code, first version of the unit tests and live tests | 4 failed, 2 passed. Three parse-count tests failed as intended. The parity test failed on a wrong case of its own: a sort with ties and no `$row_key` field, whose order no store defines (see Limits). That case was replaced by a sort that ends in `$row_key` |
+| Unchanged code, corrected cases | 3 failed (parse count), 3 passed (parity twice, live paging: they guard the meaning, which the old code also met) |
+| Changed code, new tests | 10 passed |
+| Changed code, 25 unit files that name the store, the helper or the causal evidence store, plus the new tests | 375 passed, 0 skipped |
+
+Not run here: the physical DIST-SCALE-X tests that use this store.
 
 ## Measurement
 
