@@ -187,7 +187,7 @@ def test_the_budget_match_compares_adaptive_and_control_executions_only() -> Non
     spend = tuple(
         item.model_copy(update={"executions": 1, "tokens": 1.0, "monetary": 0.0})
         if item.arm is Arm.ADAPTIVE_EXPERIENCE
-        else item.model_copy(update={"tokens": item.tokens * 3})
+        else item.model_copy(update={"tokens": (item.tokens or 0.0) * 3})
         if item.arm is Arm.ADAPTIVE
         else item
         for item in bundle.spend

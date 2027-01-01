@@ -137,7 +137,7 @@ def _campaign(args: argparse.Namespace) -> int:
         for reason in refusal.reasons:
             print(f"REFUSED: {reason}", file=sys.stderr)
         return 1
-    summary = {"status": result.status, "reason": result.reason, "state": str(args.state)}
+    summary: dict[str, object] = {"status": result.status, "reason": result.reason, "state": str(args.state)}
     if result.bundle is not None:
         summary["dropped_arms"] = [arm.value for arm in result.bundle.dropped_arms]
     print(json.dumps(summary, indent=2))

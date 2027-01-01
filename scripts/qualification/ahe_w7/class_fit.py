@@ -56,7 +56,7 @@ def run_class_fit(
     code_sha: str = "0" * 40,
 ) -> dict[str, JsonValue]:
     """``dataset`` is the search partition; the caller checks that against its pin."""
-    results: list[JsonValue] = []
+    results: list[dict[str, JsonValue]] = []
     for merge, width in product(MergeStrategy, (None, *W2_ALLOWED_MAX_PARALLEL_NODES)):
         if merge not in (MergeStrategy.CONCAT, MergeStrategy.LAST_WINS):
             continue
@@ -108,10 +108,11 @@ def run_class_fit(
                     "max_parallel_nodes": width,
                     "tasks": len(ids),
                     "passed": sum(successes[i] for i in ids),
-                    "errors": sorted({error for i in ids if (error := outcomes[i].error) is not None}),
+                    "errors": [*sorted({error for i in ids if (error := outcomes[i].error) is not None})],
                     "mean_latency_ms": sum(known) / len(known) if len(known) == len(ids) else None,
                 }
             )
+    rows: list[JsonValue] = [*results]
     return {
         "kind": "class_fit",
         "measured_run": False,
@@ -119,5 +120,5 @@ def run_class_fit(
         "dataset_digest": dataset.content_digest,
         "model_id": model.model_id,
         "model_revision": model.revision,
-        "results": results,
+        "results": rows,
     }

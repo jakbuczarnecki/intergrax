@@ -847,7 +847,7 @@ def test_a_hung_local_server_ends_as_a_lost_attempt_and_is_not_retried_below_the
 @pytest.mark.parametrize("arm", [Arm.CONTROL, Arm.ADAPTIVE, Arm.ADAPTIVE_EXPERIENCE])
 def test_every_searching_arm_runs_three_candidates_and_ends_normally(tmp_path: Path, arm: Arm) -> None:
     datasets = _datasets()
-    consent = SQLiteExperienceConsentRegistry(tmp_path / "consent.db", environment=experience_environment_from_env)
+    consent = SQLiteExperienceConsentRegistry(str(tmp_path / "consent.db"), environment=experience_environment_from_env)
     consent.record_consent("consent-1", ExperienceScope(_TENANT, "ahe-w7"), granted_by="test")
     experienced = arm is Arm.ADAPTIVE_EXPERIENCE
     port = ProductionCampaignPort(
@@ -885,8 +885,10 @@ def test_class_fit_runs_the_search_partition_only_and_records_no_content(tmp_pat
 
     assert record["measured_run"] is False and record["partition"] == "search"
     assert record["dataset_digest"] == datasets[Partition.SEARCH].content_digest
-    assert len(record["results"]) == 8  # one task class, eight admitted configurations
-    assert {item["tasks"] for item in record["results"]} == {2}
+    rows = record["results"]
+    assert isinstance(rows, list)
+    assert len(rows) == 8  # one task class, eight admitted configurations
+    assert [row["tasks"] for row in rows if isinstance(row, dict)] == [2] * 8
     assert adapter.calls == 8 * 2 * MODEL_CALLS_PER_EXECUTION
     assert "task one" not in json.dumps(record) and "final-output" not in json.dumps(record)
 
