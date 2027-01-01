@@ -19,9 +19,9 @@ from scripts.qualification.ahe_w7.campaign import (
     SubprocessGit,
     campaign_plan,
     preflight,
+    run_class_fit,
 )
 from scripts.qualification.ahe_w7.campaign_production import ProductionCampaignPort
-from scripts.qualification.ahe_w7.class_fit import run_class_fit
 from scripts.qualification.ahe_w7.dossier import build_dossier, render_markdown
 from scripts.qualification.ahe_w7.dry_run import (
     synthetic_bundle,

@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import pytest
 from intergrax.contracts.evaluation_contracts import EvalDataset, EvaluatorKind
-from scripts.qualification.ahe_w7.approved import approved_value_problems
 from scripts.qualification.ahe_w7.dossier import CriterionStatus, Dossier, build_dossier, render_markdown
 from scripts.qualification.ahe_w7.dry_run import synthetic_bundle, synthetic_datasets, synthetic_protocol
 from scripts.qualification.ahe_w7.evidence import EvidenceRefusedError, SpendKind, check_evidence
@@ -20,6 +19,7 @@ from scripts.qualification.ahe_w7.protocol import (
     Partition,
     Protocol,
     Thresholds,
+    approved_value_problems,
     check_datasets,
     pin_dataset,
 )

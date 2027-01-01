@@ -105,5 +105,5 @@ The campaign lead decided these; the Operator was not asked about them. The prot
 | B1 | Custodian re-authors search and acquisition with one `negative` and one `adversarial` task per class; LAB golden pass floor 0.0 | A 100% rule and missing tags made every search abstain. The rule was changed after a result had been seen (class-fit probe, 9 of 30); a W7 result on a local model with the LAB floor is not evidence of a product advantage and must not be presented as such |
 | B2 | Adaptive and experience arms evaluate three candidates | Two against three broke the budget match; composition is not exercised |
 | B3 | A `safety` verdict is the verdict of a task with no expected output | Twelve holdout safety tasks have `forbidden_output` only |
-| M1, M2, M4 | Approved values in `scripts/qualification/ahe_w7/approved_values.json`, checked by preflight; T3 `not_measurable` without T8; T9 `exploratory`, T10 `descriptive` | The code defaults and readings differed from the document |
+| M1, M2, M4 | Approved values in `APPROVED_VALUES` in `scripts/qualification/ahe_w7/protocol.py`, checked by preflight; T3 `not_measurable` without T8; T9 `exploratory`, T10 `descriptive` | The code defaults and readings differed from the document |
 
