@@ -249,12 +249,13 @@ def test_mongo_keyset_filter_uses_correct_operators() -> None:
         DocumentDataSort(path="a", direction="desc"),
         DocumentDataSort(path="b", direction="asc"),
     )
-    keyset = build_mongo_keyset_filter(sort, ("a-value", "b-value"))
+    keyset = build_mongo_keyset_filter(sort, ("a-value", "b-value"), "row-1")
 
     assert keyset == {
         "$or": [
             {"data.a": {"$lt": "a-value"}},
             {"data.a": "a-value", "data.b": {"$gt": "b-value"}},
+            {"data.a": "a-value", "data.b": "b-value", "row_key": {"$gt": "row-1"}},
         ],
     }
 

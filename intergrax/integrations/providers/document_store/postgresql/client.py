@@ -12,6 +12,7 @@ from collections.abc import Sequence
 from intergrax.integrations._shared.document_store_query_support import (
     keyset_after_row_key,
     keyset_page,
+    prefix_end,
     query_documents_with_data_filters,
 )
 from intergrax.integrations.contracts.document_store import (
@@ -46,17 +47,6 @@ def _record_to_payload(document: DocumentRecord) -> str:
 
 def _payload_to_record(raw: str) -> DocumentRecord:
     return DocumentRecord.model_validate(json.loads(raw))
-
-
-def _prefix_end(prefix: str) -> str | None:
-    """Smallest string above every string with ``prefix``, in code point order; None when there is none."""
-    stem = prefix.rstrip("\U0010ffff")
-    if not stem:
-        return None
-    following = ord(stem[-1]) + 1
-    if following == 0xD800:  # surrogates are not characters
-        following = 0xE000
-    return stem[:-1] + chr(following)
 
 
 class PostgreSQLDocumentTableClient:
@@ -187,7 +177,7 @@ class PostgreSQLDocumentTableClient:
                 return []
             conditions.append('row_key COLLATE "C" >= %s')
             params.append(row_key_prefix)
-            end = _prefix_end(row_key_prefix)
+            end = prefix_end(row_key_prefix)
             if end is not None:
                 conditions.append('row_key COLLATE "C" < %s')
                 params.append(end)

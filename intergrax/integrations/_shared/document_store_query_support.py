@@ -33,6 +33,17 @@ def _decode_canonical_json_value(value_json: str) -> Any:
     return json.loads(value_json)
 
 
+def prefix_end(prefix: str) -> str | None:
+    """Smallest string above every string with ``prefix``, in code point order; None when there is none."""
+    stem = prefix.rstrip("\U0010ffff")
+    if not stem:
+        return None
+    following = ord(stem[-1]) + 1
+    if following == 0xD800:  # surrogates are not characters
+        following = 0xE000
+    return stem[:-1] + chr(following)
+
+
 def document_matches_equalities(
     document: DocumentRecord,
     equalities: Sequence[DocumentDataEquality],
@@ -75,19 +86,21 @@ def document_after_sort_cursor(
     document: DocumentRecord,
     sort: Sequence[DocumentDataSort],
     cursor_values: tuple[Any, ...],
+    cursor_row_key: str,
 ) -> bool:
     """Return True when ``document`` sorts strictly after the cursor position."""
     document_values = document_sort_key_values(document, sort)
-    return compare_document_sort_keys(document_values, cursor_values, sort) > 0
+    order = compare_document_sort_keys(document_values, cursor_values, sort)
+    return order > 0 or (order == 0 and document.row_key > cursor_row_key)
 
 
 def sort_documents(
     documents: Sequence[DocumentRecord],
     sort: Sequence[DocumentDataSort],
 ) -> list[DocumentRecord]:
-    rows = list(documents)
+    """Order by ``sort``; rows that tie on every field are in ascending row_key order."""
+    rows = sorted(documents, key=lambda doc: doc.row_key)
     if not sort:
-        rows.sort(key=lambda doc: doc.row_key)
         return rows
     rows.sort(
         key=cmp_to_key(
@@ -125,6 +138,7 @@ def build_mongo_equality_filter(
 def build_mongo_keyset_filter(
     sort: Sequence[DocumentDataSort],
     sort_values: tuple[Any, ...],
+    last_row_key: str,
 ) -> dict[str, Any]:
     if not sort:
         raise ValueError("document_store_data_sort_invalid")
@@ -141,6 +155,10 @@ def build_mongo_keyset_filter(
         else:
             clause[field] = {"$gt": value}
         clauses.append(clause)
+    if all(spec.path != _ROW_KEY_SORT_PATH for spec in sort):
+        tie = {build_mongo_data_field(spec.path): value for spec, value in zip(sort, sort_values, strict=True)}
+        tie["row_key"] = {"$gt": last_row_key}
+        clauses.append(tie)
     return {"$or": clauses}
 
 
@@ -250,7 +268,7 @@ def query_documents_with_data_filters(
             candidates = [
                 document
                 for document in candidates
-                if document_after_sort_cursor(document, normalized_sort, cursor_values)
+                if document_after_sort_cursor(document, normalized_sort, cursor_values, payload.last_row_key)
             ]
         page = candidates[:bounded_limit]
         has_more = len(candidates) > bounded_limit
