@@ -1,10 +1,12 @@
 // SCR-06 Configure: what each connection is bound to. Secrets appear as references only.
+import { SelectField } from "../../components/SelectField";
+import { TextField } from "../../components/TextField";
+import { Tech } from "../shared/parts";
 import { useCallback, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { SfxError } from "../../api/errors";
 import { Banner } from "../../components/Banner";
 import { Button } from "../../components/Button";
-import { Field } from "../../components/Field";
 import { StatusChip } from "../../components/StatusChip";
 import { stepPath } from "../../shell/steps";
 import { CarriedOver, carryOver, type Carried, type Names } from "../shared/CarriedOver";
@@ -114,12 +116,11 @@ function Connection({ purpose, setup }: { purpose: string; setup: IntegrationSet
               </li>
             ))}
           </ul>
-          <details>
-            <summary>Technical details</summary>
+          <Tech>
             <p>
               Connection ID {setup.integration_id}, adapter {setup.adapter_ref}, kind {setup.kind}
             </p>
-          </details>
+          </Tech>
         </>
       ) : null}
     </li>
@@ -274,59 +275,40 @@ function Settings({
         return (
           <fieldset key={item.integration_id}>
             <legend>{item.purpose}</legend>
-            <Field label="Connect to">
-              {(control) => (
-                <select
-                  {...control}
-                  value={value.kind}
-                  onChange={(event) => set(item.integration_id, { kind: event.target.value as Kind })}
-                >
-                  <option value="">choose</option>
-                  {OFFERED.map((kind) => (
-                    <option key={kind} value={kind}>
-                      {KINDS[kind]}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
-            <Field label="Adapter name" hint="The sandbox adapter's ID. The service does not list the adapters. Another connection or adapter starts without the stored settings and references.">
-              {(control) => (
-                <input
-                  {...control}
-                  type="text"
-                  value={value.adapter}
-                  onChange={(event) => set(item.integration_id, { adapter: event.target.value })}
-                />
-              )}
-            </Field>
+            <SelectField
+              label="Connect to"
+              value={value.kind}
+              options={[["", "choose"], ...OFFERED.map((kind) => [kind, KINDS[kind]] as const)]}
+              onChange={(kind) => set(item.integration_id, { kind: kind as Kind })}
+            />
+            <TextField
+              label="Adapter name"
+              hint="The sandbox adapter's ID. The service does not list the adapters. Another connection or adapter starts without the stored settings and references."
+              type="text"
+              value={value.adapter}
+              onChange={(adapter) => set(item.integration_id, { adapter })}
+            />
             {kept ? (
               <p className="user-text">
                 Stored with this adapter and kept: {kept}. A reference you enter below replaces the stored references.
               </p>
             ) : null}
-            <Field label="Secret reference name (optional)" hint="For example: mailbox_password_ref.">
-              {(control) => (
-                <input
-                  {...control}
-                  type="text"
-                  autoComplete="off"
-                  value={value.secretName}
-                  onChange={(event) => set(item.integration_id, { secretName: event.target.value })}
-                />
-              )}
-            </Field>
-            <Field label="Secret reference (optional)" hint="A name such as secretref:lab/mailbox, never the secret. It replaces the stored references.">
-              {(control) => (
-                <input
-                  {...control}
-                  type="text"
-                  autoComplete="off"
-                  value={value.secretRef}
-                  onChange={(event) => set(item.integration_id, { secretRef: event.target.value })}
-                />
-              )}
-            </Field>
+            <TextField
+              label="Secret reference name (optional)"
+              hint="For example: mailbox_password_ref."
+              type="text"
+              autoComplete="off"
+              value={value.secretName}
+              onChange={(secretName) => set(item.integration_id, { secretName })}
+            />
+            <TextField
+              label="Secret reference (optional)"
+              hint="A name such as secretref:lab/mailbox, never the secret. It replaces the stored references."
+              type="text"
+              autoComplete="off"
+              value={value.secretRef}
+              onChange={(secretRef) => set(item.integration_id, { secretRef })}
+            />
           </fieldset>
         );
       })}

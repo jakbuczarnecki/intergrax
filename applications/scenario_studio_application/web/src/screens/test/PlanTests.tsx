@@ -1,8 +1,11 @@
 // The acceptance cases of an approved design: a person states them once; the test plan and the mission get the same
 // value. The service gives the locked cases to nobody, so the person saves them as a file.
+import { Checkbox } from "../../components/Checkbox";
+import { Disclosure } from "../../components/Disclosure";
+import { SelectField } from "../../components/SelectField";
+import { TextField } from "../../components/TextField";
 import { Link } from "react-router";
 import { Button } from "../../components/Button";
-import { Field } from "../../components/Field";
 import { stepPath } from "../../shell/steps";
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "../../components/Dialog";
@@ -80,18 +83,12 @@ function CaseFields({
 }) {
   return (
     <>
-      <Field label={`${title}: kind of case`}>
-        {(control) => (
-          <select {...control} value={entry.kind} onChange={(event) => onChange({ ...entry, kind: event.target.value as Kind | "" })}>
-            <option value="">Choose</option>
-            {kinds.map(([kind, text]) => (
-              <option key={kind} value={kind}>
-                {text}
-              </option>
-            ))}
-          </select>
-        )}
-      </Field>
+      <SelectField
+        label={`${title}: kind of case`}
+        value={entry.kind}
+        options={[["", "Choose"], ...kinds]}
+        onChange={(kind) => onChange({ ...entry, kind: kind as Kind | "" })}
+      />
       {(
         [
           ["description", "what happens"],
@@ -99,11 +96,13 @@ function CaseFields({
           ["fixture", "released input it uses (optional)"],
         ] as const
       ).map(([key, text]) => (
-        <Field key={key} label={`${title}: ${text}`}>
-          {(control) => (
-            <input {...control} type="text" value={entry[key]} onChange={(event) => onChange({ ...entry, [key]: event.target.value })} />
-          )}
-        </Field>
+        <TextField
+          key={key}
+          label={`${title}: ${text}`}
+          type="text"
+          value={entry[key]}
+          onChange={(typed) => onChange({ ...entry, [key]: typed })}
+        />
       ))}
     </>
   );
@@ -261,8 +260,7 @@ function Form({ scope, design, planned, locked, onSent }: FormProps) {
               kinds={MAIN_KINDS}
               onChange={(main) => setEntries({ ...entries, [item.criterion_id]: { ...entry(item.criterion_id), main } })}
             />
-            <details>
-              <summary>Add a case that must be refused (optional)</summary>
+            <Disclosure summary="Add a case that must be refused (optional)">
               <CaseFields
                 title="Refused case"
                 entry={entry(item.criterion_id).refused}
@@ -271,7 +269,7 @@ function Form({ scope, design, planned, locked, onSent }: FormProps) {
                   setEntries({ ...entries, [item.criterion_id]: { ...entry(item.criterion_id), refused } })
                 }
               />
-            </details>
+            </Disclosure>
             <Tech>
               <p>
                 Criterion <code>{item.criterion_id}</code>
@@ -336,15 +334,16 @@ function Form({ scope, design, planned, locked, onSent }: FormProps) {
       )}
       {locked ? null : (
         <>
-          <Field label="How the work is led">
-            {(control) => (
-              <select {...control} value={mode} onChange={(event) => setMode(event.target.value as Mode)}>
-                <option value="">Choose</option>
-                <option value="MANUAL">A person does each step</option>
-                <option value="ASSISTED">A person leads, an assistant helps</option>
-              </select>
-            )}
-          </Field>
+          <SelectField
+            label="How the work is led"
+            value={mode}
+            options={[
+              ["", "Choose"],
+              ["MANUAL", "A person does each step"],
+              ["ASSISTED", "A person leads, an assistant helps"],
+            ]}
+            onChange={(chosen) => setMode(chosen as Mode)}
+          />
           <Button
             authority="L2"
             disabledReason={
@@ -367,10 +366,10 @@ function Form({ scope, design, planned, locked, onSent }: FormProps) {
       )}
       <Dialog open={asking} title="Lock the goal and the acceptance cases" onClose={() => setAsking(false)}>
         <p>The goal and the acceptance cases cannot be changed afterwards. Save the file of the cases first.</p>
-        <label>
-          <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} /> I reviewed these
-          cases and I lock them
-        </label>
+        <Checkbox checked={confirmed} onChange={setConfirmed}>
+          {" "}
+          I reviewed these cases and I lock them
+        </Checkbox>
         <p>
           <Button disabledReason={confirmed ? undefined : "Tick the confirmation first."} onClick={lock}>
             Lock goal and cases

@@ -1,8 +1,10 @@
 // The person who leads a mission names the candidate a delivered job is an attempt of. Every ID that exists is chosen
 // from the lists of the server; only a new attempt gets a name.
+import { SelectField } from "../../components/SelectField";
+import { TextArea } from "../../components/TextArea";
+import { TextField } from "../../components/TextField";
 import { useState } from "react";
 import { Button } from "../../components/Button";
-import { Field } from "../../components/Field";
 import type { Scope } from "../shared/api";
 import { useAction, useLoad } from "../shared/hooks";
 import { ActionFeedback, Load } from "../shared/parts";
@@ -61,44 +63,32 @@ export function Iteration({
                   setCandidate(NEW);
                 }}
               />
-              <Field label="Delivered build job">
-                {(control) => (
-                  <select {...control} value={chosenJob} onChange={(event) => setJob(event.target.value)}>
-                    {jobs.map((id) => (
-                      <option key={id} value={id}>
-                        {id}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Field>
-              <Field label="Attempt">
-                {(control) => (
-                  <select {...control} value={candidate} onChange={(event) => setCandidate(event.target.value)}>
-                    <option value={NEW}>A new attempt</option>
-                    {[...new Map((candidates.data ?? []).map((item) => [item.candidate_id, item])).values()].map((item) => (
-                      <option key={item.candidate_id} value={item.candidate_id}>
-                        {item.candidate_id}, {words(item.phase).toLowerCase()}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Field>
+              <SelectField
+                label="Delivered build job"
+                value={chosenJob}
+                options={jobs.map((id) => [id, id] as const)}
+                onChange={setJob}
+              />
+              <SelectField
+                label="Attempt"
+                value={candidate}
+                options={[
+                  [NEW, "A new attempt"],
+                  ...[...new Map((candidates.data ?? []).map((item) => [item.candidate_id, item])).values()].map(
+                    (item) => [item.candidate_id, `${item.candidate_id}, ${words(item.phase).toLowerCase()}`] as const,
+                  ),
+                ]}
+                onChange={setCandidate}
+              />
               {candidate === NEW ? (
-                <Field label="Name of the new attempt" hint="Letters, digits and . _ : / - only.">
-                  {(control) => <input {...control} type="text" value={name} onChange={(e) => setName(e.target.value)} />}
-                </Field>
+                <TextField label="Name of the new attempt" hint="Letters, digits and . _ : / - only." type="text" value={name} onChange={setName} />
               ) : null}
-              <Field label="What should be better this time (optional)">
-                {(control) => (
-                  <textarea
-                    {...control}
-                    maxLength={2000}
-                    value={hypothesis}
-                    onChange={(event) => setHypothesis(event.target.value)}
-                  />
-                )}
-              </Field>
+              <TextArea
+                label="What should be better this time (optional)"
+                maxLength={2000}
+                value={hypothesis}
+                onChange={setHypothesis}
+              />
             </>
           )
         }

@@ -1,9 +1,12 @@
 // SCR-13: change a rule, which gives a new version from the server, and compare blueprint versions.
+import { Checkbox } from "../../components/Checkbox";
+import { SelectField } from "../../components/SelectField";
+import { TextArea } from "../../components/TextArea";
+import { TextField } from "../../components/TextField";
 import { useState } from "react";
 import { Banner } from "../../components/Banner";
 import { Button } from "../../components/Button";
 import { Digest } from "../../components/Digest";
-import { Field } from "../../components/Field";
 import { EmptyState } from "../../components/states";
 import { Table } from "../../components/Table";
 import { latestOfKind, listArtifacts, listVersions, ofKind, type Schemas, type Scope } from "../shared/api";
@@ -253,47 +256,44 @@ function Editor({
       <h3>Business rules</h3>
       {spec.business_rules.map((rule) => (
         <div key={rule.rule_id}>
-          <Field label={`Rule ${rule.rule_id}`}>
-            {(control) => (
-              <textarea
-                {...control}
-                value={draft.rules[rule.rule_id] ?? rule.statement}
-                onChange={(e) => setDraft({ ...draft, rules: { ...draft.rules, [rule.rule_id]: e.target.value } })}
-              />
-            )}
-          </Field>
+          <TextArea
+            label={`Rule ${rule.rule_id}`}
+            value={draft.rules[rule.rule_id] ?? rule.statement}
+            onChange={(statement) => setDraft({ ...draft, rules: { ...draft.rules, [rule.rule_id]: statement } })}
+          />
           <Origin statement={sourceOf(sources, "business_rules", rule.rule_id)} discovery={sources.discovery} />
         </div>
       ))}
       <h3>Decisions</h3>
       {spec.decision_points.map((item) => (
         <p key={item.decision_id}>
-          <label>
-            <input
-              type="checkbox"
-              checked={draft.decisions[item.decision_id] ?? item.requires_human_approval}
-              onChange={(e) =>
-                setDraft({ ...draft, decisions: { ...draft.decisions, [item.decision_id]: e.target.checked } })
-              }
-            />{" "}
+          <Checkbox
+            checked={draft.decisions[item.decision_id] ?? item.requires_human_approval}
+            onChange={(required) =>
+              setDraft({ ...draft, decisions: { ...draft.decisions, [item.decision_id]: required } })
+            }
+          >
+            {" "}
             A person must approve: {item.description}
-          </label>{" "}
+          </Checkbox>{" "}
           <OriginMark statement={sourceOf(sources, "decision_points", item.decision_id)} />
         </p>
       ))}
       <h3>
         Targets <Provenance spec={spec} field="non_functional" />
       </h3>
-      <Field label="Slowest acceptable response time (ms)">
-        {(control) => (
-          <input {...control} inputMode="numeric" value={draft.latency} onChange={(e) => setDraft({ ...draft, latency: e.target.value })} />
-        )}
-      </Field>
-      <Field label="Cases per day">
-        {(control) => (
-          <input {...control} inputMode="numeric" value={draft.volume} onChange={(e) => setDraft({ ...draft, volume: e.target.value })} />
-        )}
-      </Field>
+      <TextField
+        label="Slowest acceptable response time (ms)"
+        inputMode="numeric"
+        value={draft.latency}
+        onChange={(latency) => setDraft({ ...draft, latency })}
+      />
+      <TextField
+        label="Cases per day"
+        inputMode="numeric"
+        value={draft.volume}
+        onChange={(volume) => setDraft({ ...draft, volume })}
+      />
       <Preview door={scope} scenarioId={scope.scenarioId} slug={spec.scenario_slug} edits={edits} />
       <p>
         A saved version is final: it cannot be changed or taken back. You can always save a further version. An earlier
@@ -393,24 +393,15 @@ function Compare({
   const first = from ?? versions.at(-2);
   const second = to ?? versions.at(-1);
   const picker = (label: string, value: number | undefined, set: (value: number) => void) => (
-    <Field label={label}>
-      {(control) => (
-        <select
-          {...control}
-          value={value}
-          onChange={(e) => {
-            set(Number(e.target.value));
-            setDiff(undefined);
-          }}
-        >
-          {versions.map((version) => (
-            <option key={version} value={version}>
-              Version {version}
-            </option>
-          ))}
-        </select>
-      )}
-    </Field>
+    <SelectField
+      label={label}
+      value={value === undefined ? undefined : String(value)}
+      options={versions.map((version) => [String(version), `Version ${version}`] as const)}
+      onChange={(chosen) => {
+        set(Number(chosen));
+        setDiff(undefined);
+      }}
+    />
   );
   if (versions.length < 2 || !artifactId) {
     return <p>There is only one {name} version or none, so there is nothing to compare.</p>;

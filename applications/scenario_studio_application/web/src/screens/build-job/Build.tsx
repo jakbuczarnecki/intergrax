@@ -1,4 +1,5 @@
 // SCR-09: the engineering job as the server records it, and the actions that move it.
+import { DescriptionList, Term } from "../../components/DescriptionList";
 import { useState } from "react";
 import { GeneratedNotCertifiedBanner } from "../../components/Banner";
 import { Button } from "../../components/Button";
@@ -86,36 +87,29 @@ function JobPanel({ scope, job, onChanged }: { scope: Scope; job: Job; onChanged
         <NotAvailable what="Package" why="The job has delivered no output." />
       )}
       <Tech>
-        <dl>
-          <dt>Job ID</dt>
-          <dd>
+        <DescriptionList>
+          <Term name="Job ID">
             <code>{jobId}</code>
-          </dd>
-          <dt>Request it builds</dt>
-          <dd>
+          </Term>
+          <Term name="Request it builds">
             <RefLine reference={job.handoff_request_ref} />
-          </dd>
+          </Term>
           {job.sef_job_ref ? (
-            <>
-              <dt>SEF job</dt>
-              <dd>
-                <code>{job.sef_job_ref.job_id}</code>
-              </dd>
-            </>
+            <Term name="SEF job">
+              <code>{job.sef_job_ref.job_id}</code>
+            </Term>
           ) : null}
           {job.output ? (
             <>
-              <dt>Package checksum</dt>
-              <dd>
+              <Term name="Package checksum">
                 <Digest value={job.output.package.package_checksum} />
-              </dd>
-              <dt>Generated files digest</dt>
-              <dd>
+              </Term>
+              <Term name="Generated files digest">
                 <Digest value={job.output.generated_tree_digest} />
-              </dd>
+              </Term>
             </>
           ) : null}
-        </dl>
+        </DescriptionList>
       </Tech>
       <Button
         authority="L2"

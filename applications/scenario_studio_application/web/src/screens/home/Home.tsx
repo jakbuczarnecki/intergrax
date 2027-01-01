@@ -1,9 +1,10 @@
 // SCR-01 Scenario home: the server's list, and a way back into each scenario.
+import { Disclosure } from "../../components/Disclosure";
+import { TextField } from "../../components/TextField";
 import { useCallback, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { useSession } from "../../auth/session";
 import { Button } from "../../components/Button";
-import { Field } from "../../components/Field";
 import { Table } from "../../components/Table";
 import { NeedsWorkspace, Load } from "../shared/parts";
 import { listScenarios } from "../shared/reads";
@@ -80,19 +81,14 @@ export function Home() {
       ) : (
         <NeedsWorkspace />
       )}
-      <details>
-        <summary>Open a scenario by its ID</summary>
+      <Disclosure summary="Open a scenario by its ID">
         <form onSubmit={open} noValidate>
-          <Field label="Scenario ID">
-            {(control) => (
-              <input {...control} type="text" value={scenarioId} onChange={(event) => setScenarioId(event.target.value)} />
-            )}
-          </Field>
+          <TextField label="Scenario ID" type="text" value={scenarioId} onChange={setScenarioId} />
           <Button type="submit" disabledReason={id ? undefined : "Enter a scenario ID."}>
             Open
           </Button>
         </form>
-      </details>
+      </Disclosure>
     </section>
   );
 }

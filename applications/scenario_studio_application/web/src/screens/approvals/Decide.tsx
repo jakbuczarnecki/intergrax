@@ -1,4 +1,5 @@
 // Approve or reject one version: a typed reason, then a confirmation that repeats version and digest.
+import { TextArea } from "../../components/TextArea";
 import { useState } from "react";
 import { SfxError } from "../../api/errors";
 import { Button } from "../../components/Button";
@@ -64,21 +65,18 @@ export function Decide({ door, pack, action, decided }: Props) {
   return (
     <section aria-label="Your decision" className="statement-group">
       <h2>Your decision</h2>
-      <div className="field">
-        <label htmlFor="decision-reason">Reason (required)</label>
-        <textarea
-          id="decision-reason"
-          rows={4}
-          maxLength={LIMIT}
-          value={reason}
-          // The decision is final, so text written while it is being sent would belong to nothing.
-          readOnly={action.busy}
-          onChange={(event) => {
-            setReason(event.target.value);
-            setAsked(undefined);
-          }}
-        />
-      </div>
+      <TextArea
+        label="Reason (required)"
+        rows={4}
+        maxLength={LIMIT}
+        value={reason}
+        // The decision is final, so text written while it is being sent would belong to nothing.
+        readOnly={action.busy}
+        onChange={(typed) => {
+          setReason(typed);
+          setAsked(undefined);
+        }}
+      />
       <p>
         A decision is final for this version: it can be decided once and not taken back. A changed design is a new
         version and gets its own decision.

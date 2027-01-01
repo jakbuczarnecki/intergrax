@@ -1,4 +1,5 @@
 // Where each statement comes from, and the answer it was written from, word for word.
+import { Disclosure } from "../../components/Disclosure";
 import type { components } from "../../api/schema.gen";
 import { SfxError } from "../../api/errors";
 import { StatusChip } from "../../components/StatusChip";
@@ -116,10 +117,7 @@ const OriginalAnswers = ({ turns }: { turns: Discovery["turns"] }) =>
           {turn.answered_by ? `, by ${who(turn.answered_by)}` : ", person not recorded"}:
         </p>
         {(turn.answer_text_untrusted ?? "").length > LONG ? (
-          <details>
-            <summary>Show the whole answer</summary>
-            {quote}
-          </details>
+          <Disclosure summary="Show the whole answer">{quote}</Disclosure>
         ) : (
           quote
         )}

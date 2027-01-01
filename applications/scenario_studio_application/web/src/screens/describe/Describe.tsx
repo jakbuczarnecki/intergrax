@@ -1,9 +1,14 @@
 // SCR-02 Describe: open a scenario from the problem statement, then add synthetic documents.
+import { Checkbox } from "../../components/Checkbox";
+import { Disclosure } from "../../components/Disclosure";
+import { FileField } from "../../components/FileField";
+import { SelectField } from "../../components/SelectField";
+import { TextArea } from "../../components/TextArea";
+import { TextField } from "../../components/TextField";
 import { useCallback, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useSession } from "../../auth/session";
 import { Button } from "../../components/Button";
-import { Field } from "../../components/Field";
 import { StatusChip, type Tone } from "../../components/StatusChip";
 import { Table } from "../../components/Table";
 import { stepPath } from "../../shell/steps";
@@ -87,30 +92,24 @@ export function OpenScenarioForm({ fixedId, onOpened }: { fixedId?: string; onOp
 
   // The description is stored once; text written while it is being stored would belong to nothing.
   const text = (name: keyof typeof EMPTY, label: string, hint?: string) => (
-    <Field label={label} {...(hint ? { hint } : {})}>
-      {(control) => (
-        <input
-          {...control}
-          type="text"
-          value={draft[name]}
-          readOnly={action.busy}
-          onChange={(event) => set({ [name]: event.target.value })}
-        />
-      )}
-    </Field>
+    <TextField
+      label={label}
+      hint={hint}
+      type="text"
+      value={draft[name]}
+      readOnly={action.busy}
+      onChange={(typed) => set({ [name]: typed })}
+    />
   );
   const area = (name: keyof typeof EMPTY, label: string, hint: string) => (
-    <Field label={label} hint={hint}>
-      {(control) => (
-        <textarea
-          {...control}
-          rows={4}
-          value={draft[name]}
-          readOnly={action.busy}
-          onChange={(event) => set({ [name]: event.target.value })}
-        />
-      )}
-    </Field>
+    <TextArea
+      label={label}
+      hint={hint}
+      rows={4}
+      value={draft[name]}
+      readOnly={action.busy}
+      onChange={(typed) => set({ [name]: typed })}
+    />
   );
 
   return (
@@ -119,14 +118,13 @@ export function OpenScenarioForm({ fixedId, onOpened }: { fixedId?: string; onOp
         <strong>Use no real customer data.</strong> This is a sandbox: describe the problem with invented names and
         figures.
       </p>
-      <details>
-        <summary>Example descriptions</summary>
+      <Disclosure summary="Example descriptions">
         <ul>
           {EXAMPLES.map((example) => (
             <li key={example}>{example}</li>
           ))}
         </ul>
-      </details>
+      </Disclosure>
       {fixedId ? null : text("scenarioId", "Scenario ID", "A short name without spaces or colons.")}
       {area("problem", "The business problem", "In your own words.")}
       {text("objective", "What should be achieved")}
@@ -134,22 +132,13 @@ export function OpenScenarioForm({ fixedId, onOpened }: { fixedId?: string; onOp
       {area("constraints", "Constraints (optional)", "One per line.")}
       {text("domain", "Business area", "For example: finance.")}
       {text("language", "Language of the description")}
-      <Field label="Data classification">
-        {(control) => (
-          <select
-            {...control}
-            value={draft.classification}
-            disabled={action.busy}
-            onChange={(event) => set({ classification: event.target.value as typeof draft.classification })}
-          >
-            {CLASSIFICATIONS.map((item) => (
-              <option key={item} value={item}>
-                {item.toLowerCase()}
-              </option>
-            ))}
-          </select>
-        )}
-      </Field>
+      <SelectField
+        label="Data classification"
+        value={draft.classification}
+        disabled={action.busy}
+        options={CLASSIFICATIONS.map((item) => [item, item.toLowerCase()] as const)}
+        onChange={(chosen) => set({ classification: chosen as typeof draft.classification })}
+      />
       {text("workItemId", "Work item ID", "The platform record that the scenario belongs to. Without spaces.")}
       {dirty ? (
         <p className="muted">
@@ -262,36 +251,24 @@ function Uploads({ onStored }: { onStored: () => void }) {
         Only synthetic (invented) documents. The service scans each upload; a document that has not passed the scan stays
         in quarantine, and Studio has no way around it.
       </p>
-      <Field label="Document file">
-        {(control) => <input {...control} type="file" onChange={(event) => setFile(event.target.files?.[0])} />}
-      </Field>
-      <Field label="Upload batch ID" hint="Groups the documents sent together. Without spaces.">
-        {(control) => <input {...control} type="text" value={batch} onChange={(event) => setBatch(event.target.value)} />}
-      </Field>
-      <Field label="Kind of document">
-        {(control) => (
-          <select {...control} value={kind} onChange={(event) => setKind(event.target.value)}>
-            {KINDS.map((item) => (
-              <option key={item}>{item}</option>
-            ))}
-          </select>
-        )}
-      </Field>
-      <Field label="Allowed use">
-        {(control) => (
-          <select {...control} value={use} onChange={(event) => setUse(event.target.value)}>
-            {USES.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        )}
-      </Field>
-      <label className="check">
-        <input type="checkbox" checked={synthetic} onChange={(event) => setSynthetic(event.target.checked)} />
+      <FileField label="Document file" onFile={setFile} />
+      <TextField
+        label="Upload batch ID"
+        hint="Groups the documents sent together. Without spaces."
+        type="text"
+        value={batch}
+        onChange={setBatch}
+      />
+      <SelectField
+        label="Kind of document"
+        value={kind}
+        options={KINDS.map((item) => [item, item] as const)}
+        onChange={setKind}
+      />
+      <SelectField label="Allowed use" value={use} options={USES} onChange={setUse} />
+      <Checkbox className="check" checked={synthetic} onChange={setSynthetic}>
         This document is synthetic: it holds no real customer data.
-      </label>
+      </Checkbox>
       <Button type="submit" disabledReason={reason}>
         Upload
       </Button>

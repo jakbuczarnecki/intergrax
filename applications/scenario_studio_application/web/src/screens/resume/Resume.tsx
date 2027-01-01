@@ -1,4 +1,6 @@
 // SCR-14 Resume: where the scenario stands, from the lifecycle summary and the saved session.
+import { DescriptionList, Term } from "../../components/DescriptionList";
+import { Tech } from "../shared/parts";
 import { useCallback } from "react";
 import { Link, useParams } from "react-router";
 import { SfxError } from "../../api/errors";
@@ -57,16 +59,15 @@ function Saved({ data }: { data: ScenarioData }) {
         return (
           <>
             <h2>Saved session</h2>
-            <dl>
-              <dt>Step</dt>
-              <dd>{stage?.label ?? state.current_stage}</dd>
-              <dt>Saved</dt>
-              <dd>
+            <DescriptionList>
+              <Term name="Step">{stage?.label ?? state.current_stage}</Term>
+              <Term name="Saved">
                 {when(state.created_at)} by {who(state.created_by)}, from {state.door}
-              </dd>
-              <dt>Open questions</dt>
-              <dd>{state.pending_question_ids.length === 0 ? "none" : state.pending_question_ids.length}</dd>
-            </dl>
+              </Term>
+              <Term name="Open questions">
+                {state.pending_question_ids.length === 0 ? "none" : state.pending_question_ids.length}
+              </Term>
+            </DescriptionList>
             {newer.length > 0 ? (
               <Banner tone="warning">
                 <p>The scenario changed after this session was saved. Nothing is merged; check these before you go on.</p>
@@ -87,12 +88,11 @@ function Saved({ data }: { data: ScenarioData }) {
             <p>
               In the IDE: <code>/sfx-session</code> resume for scenario <code>{scenarioId}</code>.
             </p>
-            <details>
-              <summary>Technical details</summary>
+            <Tech>
               <VersionLine name="Session" record={state} />
               <p>Question IDs: {state.pending_question_ids.join(", ") || "none"}</p>
               <p>Resume cursor: {state.resume_cursor ?? "none"}</p>
-            </details>
+            </Tech>
           </>
         );
       }}
@@ -110,16 +110,13 @@ function Body() {
       {(data) =>
         data.summary ? (
           <>
-            <dl>
-              <dt>State</dt>
-              <dd>{stateWords(data.summary.state)}</dd>
-              <dt>Last step</dt>
-              <dd>{data.summary.last_step ?? "not recorded"}</dd>
-              <dt>By</dt>
-              <dd>
+            <DescriptionList>
+              <Term name="State">{stateWords(data.summary.state)}</Term>
+              <Term name="Last step">{data.summary.last_step ?? "not recorded"}</Term>
+              <Term name="By">
                 {who(data.summary.last_actor)}, {when(data.summary.updated_at)}
-              </dd>
-            </dl>
+              </Term>
+            </DescriptionList>
             <ul className="step-links">
               {STEPS.map((step) => (
                 <li key={step.slug}>

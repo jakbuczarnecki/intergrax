@@ -17,6 +17,20 @@ export default tseslint.config(
     },
   },
   {
+    // Screens compose the shared components; raw controls and inline styles belong in src/components.
+    files: ["src/screens/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXOpeningElement[name.name=/^(input|select|textarea|label|details|dl)$/]",
+          message: "Use a component of src/components instead of a raw element.",
+        },
+        { selector: "JSXAttribute[name.name='style']", message: "No inline style in screens; use a class." },
+      ],
+    },
+  },
+  {
     files: ["scripts/**/*.mjs"],
     languageOptions: { globals: { process: "readonly", console: "readonly", URL: "readonly" } },
   },

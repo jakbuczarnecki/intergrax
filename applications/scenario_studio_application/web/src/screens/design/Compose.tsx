@@ -1,7 +1,8 @@
 // SCR-05 Design: a property form over the design. A person says which platform part, if any, meets each need; the
 // service resolves those claims against the capability catalog and publishes a design version. No free wiring.
+import { SelectField } from "../../components/SelectField";
+import { TextField } from "../../components/TextField";
 import { Button } from "../../components/Button";
-import { Field } from "../../components/Field";
 import { CarriedOver, carryOver, type Carried, type Names } from "../shared/CarriedOver";
 import { useDraft, useDraftStored } from "../shared/drafts";
 import { orReload, requireCurrent } from "../shared/reads";
@@ -145,40 +146,6 @@ function claimBody(requirement: string, claim: Claim): Schemas["CapabilityClaim"
   };
 }
 
-function TextField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-  return (
-    <Field label={label}>
-      {(control) => <input {...control} type="text" value={value} onChange={(event) => onChange(event.target.value)} />}
-    </Field>
-  );
-}
-
-function Select({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  options: readonly (readonly [string, string])[];
-  onChange: (value: string) => void;
-}) {
-  return (
-    <Field label={label}>
-      {(control) => (
-        <select {...control} value={value} onChange={(event) => onChange(event.target.value)}>
-          {options.map(([key, text]) => (
-            <option key={key} value={key}>
-              {text}
-            </option>
-          ))}
-        </select>
-      )}
-    </Field>
-  );
-}
-
 export function Compose({
   scenarioId,
   specification,
@@ -229,7 +196,7 @@ export function Compose({
       {rows.map(([id, text]) => (
         <fieldset key={id}>
           <legend className="user-text">{text}</legend>
-          <Select
+          <SelectField
             label={`How is it met: ${text}`}
             value={claim(id).how}
             options={[["", "Not decided"], ...HOW]}
@@ -237,20 +204,22 @@ export function Compose({
           />
           {reuses(claim(id)) ? (
             <>
-              <Select
+              <SelectField
                 label={`Kind of part: ${text}`}
                 value={claim(id).kind}
                 options={[["", "Choose"], ...KIND]}
                 onChange={(kind) => change(id, { kind: kind as Kind })}
               />
-              <TextField label={`Name of the part: ${text}`} value={claim(id).name} onChange={(name) => change(id, { name })} />
+              <TextField type="text" label={`Name of the part: ${text}`} value={claim(id).name} onChange={(name) => change(id, { name })} />
               <TextField
+                type="text"
                 label={`Source of the part (only if several offer it): ${text}`}
                 value={claim(id).source}
                 onChange={(source) => change(id, { source })}
               />
               {claim(id).how === "REUSE_WITH_CONFIGURATION" ? (
                 <TextField
+                type="text"
                   label={`Settings reference: ${text}`}
                   value={claim(id).settings}
                   onChange={(settings) => change(id, { settings })}
@@ -273,9 +242,9 @@ export function Compose({
         return (
           <fieldset key={index}>
             <legend>Agent {index + 1}</legend>
-            <TextField label={`Agent ${index + 1}: ID`} value={agent.id} onChange={(id) => set({ id })} />
-            <TextField label={`Agent ${index + 1}: what it does`} value={agent.role} onChange={(role) => set({ role })} />
-            <Select
+            <TextField type="text" label={`Agent ${index + 1}: ID`} value={agent.id} onChange={(id) => set({ id })} />
+            <TextField type="text" label={`Agent ${index + 1}: what it does`} value={agent.role} onChange={(role) => set({ role })} />
+            <SelectField
               label={`Agent ${index + 1}: maturity`}
               value={agent.stage}
               options={["experimental", "development", "candidate", "staging"].map((item) => [item, item] as const)}
@@ -298,8 +267,8 @@ export function Compose({
         return (
           <fieldset key={index}>
             <legend>Tool {index + 1}</legend>
-            <TextField label={`Tool ${index + 1}: ID`} value={tool.id} onChange={(id) => set({ id })} />
-            <Select
+            <TextField type="text" label={`Tool ${index + 1}: ID`} value={tool.id} onChange={(id) => set({ id })} />
+            <SelectField
               label={`Tool ${index + 1}: effect`}
               value={tool.effect}
               options={EFFECT}

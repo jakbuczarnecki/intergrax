@@ -1,9 +1,12 @@
 // The two human acts of sandbox qualification: a person states the checks and the verdict of an evaluated run, and
 // another person certifies exactly the record they reviewed. Studio states no check and no verdict itself.
+import { Checkbox } from "../../components/Checkbox";
+import { SelectField } from "../../components/SelectField";
+import { TextArea } from "../../components/TextArea";
+import { TextField } from "../../components/TextField";
 import { useState } from "react";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
-import { Field } from "../../components/Field";
 import type { Schemas, Scope } from "../shared/api";
 import { versionRef } from "../shared/authoring";
 import { useAction } from "../shared/hooks";
@@ -31,6 +34,20 @@ const CHECKS: readonly (readonly [CheckId, string])[] = [
   ["SAFE_TOOLS", "Safe tools"],
   ["NO_SELF_ESCALATION", "No self-escalation"],
 ];
+
+const STATUSES = [
+  ["", "Not stated"],
+  ["PASS", "Passed"],
+  ["FAIL", "Failed"],
+  ["NOT_APPLICABLE", "Not applicable"],
+  ["BLOCKED", "Could not be checked"],
+] as const;
+
+const VERDICTS = [
+  ["", "Choose"],
+  ["PASS", "Pass"],
+  ["FAIL", "Fail"],
+] as const;
 
 interface Stated {
   status: Status | "";
@@ -74,43 +91,30 @@ export function RecordQualification({
         const set = (next: Stated) => setChecks({ ...checks, [id]: next });
         return (
           <div key={id}>
-            <Field label={`${text} (${id})`}>
-              {(control) => (
-                <select
-                  {...control}
-                  value={entry.status}
-                  onChange={(event) => set({ ...entry, status: event.target.value as Status | "" })}
-                >
-                  <option value="">Not stated</option>
-                  <option value="PASS">Passed</option>
-                  <option value="FAIL">Failed</option>
-                  <option value="NOT_APPLICABLE">Not applicable</option>
-                  <option value="BLOCKED">Could not be checked</option>
-                </select>
-              )}
-            </Field>
+            <SelectField
+              label={`${text} (${id})`}
+              value={entry.status}
+              options={STATUSES}
+              onChange={(status) => set({ ...entry, status: status as Status | "" })}
+            />
             {entry.status ? (
-              <Field label={`Evidence of ${id} (optional)`}>
-                {(control) => (
-                  <input {...control} type="text" value={entry.evidence} onChange={(e) => set({ ...entry, evidence: e.target.value })} />
-                )}
-              </Field>
+              <TextField
+                label={`Evidence of ${id} (optional)`}
+                type="text"
+                value={entry.evidence}
+                onChange={(evidence) => set({ ...entry, evidence })}
+              />
             ) : null}
           </div>
         );
       })}
-      <Field label="Verdict">
-        {(control) => (
-          <select {...control} value={verdict} onChange={(event) => setVerdict(event.target.value as "PASS" | "FAIL" | "")}>
-            <option value="">Choose</option>
-            <option value="PASS">Pass</option>
-            <option value="FAIL">Fail</option>
-          </select>
-        )}
-      </Field>
-      <Field label="Known limitations, one per line (optional)">
-        {(control) => <textarea {...control} value={limitations} onChange={(event) => setLimitations(event.target.value)} />}
-      </Field>
+      <SelectField
+        label="Verdict"
+        value={verdict}
+        options={VERDICTS}
+        onChange={(chosen) => setVerdict(chosen as "PASS" | "FAIL" | "")}
+      />
+      <TextArea label="Known limitations, one per line (optional)" value={limitations} onChange={setLimitations} />
       <Button
         authority="L2"
         disabledReason={
@@ -221,10 +225,10 @@ export function Certify({ scope, record, onCertified }: { scope: Scope; record: 
             Digest <code>{record.canonical_digest}</code>
           </p>
         </Tech>
-        <label>
-          <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} /> I reviewed this
-          record and I certify it
-        </label>
+        <Checkbox checked={confirmed} onChange={setConfirmed}>
+          {" "}
+          I reviewed this record and I certify it
+        </Checkbox>
         <p>
           <Button disabledReason={confirmed ? undefined : "Tick the confirmation first."} onClick={certify}>
             Certify version {record.version}

@@ -1,4 +1,6 @@
 // SCR-05 Design: the stored blueprint, read only, as a canvas and as a list of equal content.
+import { RadioGroup } from "../../components/RadioGroup";
+import { Tech } from "../shared/parts";
 import { useCallback } from "react";
 import { Link } from "react-router";
 import { Banner } from "../../components/Banner";
@@ -147,22 +149,23 @@ export function Design() {
                       Requirements without a platform part: {report.unresolved_count} unresolved, as the capability report
                       says. The design does not record which step raises each exception.
                     </p>
-                    <fieldset className="view-switch">
-                      <legend>View</legend>
-                      {(["canvas", "list"] as const).map((item) => (
-                        <label key={item} className="check">
-                          <input type="radio" name="view" checked={view === item} onChange={() => setView(item)} />
-                          {item === "canvas" ? "Canvas" : "List"}
-                        </label>
-                      ))}
-                    </fieldset>
+                    <RadioGroup
+                      className="view-switch"
+                      legend="View"
+                      name="view"
+                      value={view}
+                      options={[
+                        ["canvas", "Canvas"],
+                        ["list", "List"],
+                      ]}
+                      onChange={(chosen) => setView(chosen as typeof view)}
+                    />
                     {view === "canvas" ? <Canvas model={model} /> : <List model={model} />}
                     <p>
                       To change the design, publish a new version below. If the need itself is wrong,{" "}
                       <Link to={stepPath(scenarioId, "understand")}>correct the summary</Link> first.
                     </p>
-                    <details>
-                      <summary>Technical details</summary>
+                    <Tech>
                       <p>Design ID {blueprint.artifact_id}</p>
                       <p>Short name {blueprint.scenario_slug}; workspace path {blueprint.workspace_path}</p>
                       <VersionLine name="Summary used" record={specification} />
@@ -174,7 +177,7 @@ export function Design() {
                           .join(", ") || "none"}
                       </p>
                       <p>Requirement IDs: {model.flatMap((group) => group.nodes.map((node) => node.id)).join(", ")}</p>
-                    </details>
+                    </Tech>
                     {compose}
                   </>
                 );

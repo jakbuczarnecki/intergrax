@@ -1,3 +1,5 @@
+import { Disclosure } from "../../components/Disclosure";
+import { StatusChip } from "../../components/StatusChip";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Banner } from "../../components/Banner";
@@ -64,12 +66,7 @@ export function ActionFeedback({ action, banner = false }: { action: Action; ban
 }
 
 export function Tech({ children }: { children: ReactNode }) {
-  return (
-    <details>
-      <summary>Technical details</summary>
-      {children}
-    </details>
-  );
+  return <Disclosure summary="Technical details">{children}</Disclosure>;
 }
 
 export function Code({ value }: { value: string }) {
@@ -137,7 +134,7 @@ export function ScreenFrame({
     <section aria-label={title}>
       <h1>{title}</h1>
       <p>
-        <span className="chip tone-warning">! Sandbox only</span>
+        <StatusChip tone="warning" label="Sandbox only" markInText />
       </p>
       <nav aria-label="Scenario records">
         <Link to={`${base}/timeline`}>Timeline</Link> <Link to={`${base}/dossier`}>Qualification and dossier</Link>{" "}

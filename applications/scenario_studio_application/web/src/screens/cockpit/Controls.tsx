@@ -1,5 +1,5 @@
+import { TextField } from "../../components/TextField";
 import { useState } from "react";
-import { Field } from "../../components/Field";
 import type { Scope } from "../shared/api";
 import { Confirmed } from "./Confirmed";
 import { sendMission, type MissionAddress, type MissionStatus } from "./requests";
@@ -66,11 +66,14 @@ function Control({
         return answered(status);
       }}
     >
-      <Field label={`Reason (required): ${control.name.toLowerCase()}`} hint="It is stored in the mission record.">
-        {(input) => (
-          <input {...input} type="text" maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} />
-        )}
-      </Field>
+      <TextField
+        label={`Reason (required): ${control.name.toLowerCase()}`}
+        hint="It is stored in the mission record."
+        type="text"
+        maxLength={500}
+        value={reason}
+        onChange={setReason}
+      />
     </Confirmed>
   );
 }

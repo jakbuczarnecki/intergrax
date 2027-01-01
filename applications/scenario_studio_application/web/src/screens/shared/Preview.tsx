@@ -7,7 +7,7 @@ import { Button } from "../../components/Button";
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { Fields } from "./record";
 import { Notices } from "./Notices";
-import { ActionFeedback } from "./parts";
+import { ActionFeedback, Tech } from "./parts";
 import { useAction, useLatest } from "./hooks";
 import type { Door } from "./reads";
 import { PreviousRun, RuleGaps } from "./rules";
@@ -95,10 +95,9 @@ function Shown({ view, discovery }: { view: View; discovery: Discovery | null })
       ) : (
         <p>The statements cannot be listed one by one until the points above are put right.</p>
       )}
-      <details>
-        <summary>Technical details</summary>
+      <Tech>
         <Fields value={view.document} />
-      </details>
+      </Tech>
     </section>
   );
 }

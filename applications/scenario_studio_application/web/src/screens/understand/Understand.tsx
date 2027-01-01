@@ -1,9 +1,11 @@
 // SCR-04 Understand: every statement can be confirmed or corrected; each change is a new version.
+import { FlagField } from "../../components/Checkbox";
+import { SelectField } from "../../components/SelectField";
+import { TextField } from "../../components/TextField";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import type { OperationBody } from "../../api/client";
 import { Button } from "../../components/Button";
-import { Field } from "../../components/Field";
 import { StatusChip } from "../../components/StatusChip";
 import { stepPath } from "../../shell/steps";
 import { useDraft, useDraftStored } from "../shared/drafts";
@@ -97,6 +99,43 @@ function Statement({ field, entry }: { field: FieldShape; entry: Entry }) {
   );
 }
 
+/** One member of an entry, in the control that fits its type. */
+function MemberField({
+  member,
+  value,
+  first,
+  onChange,
+}: {
+  member: Member;
+  value: unknown;
+  first: boolean;
+  onChange: (value: unknown) => void;
+}) {
+  if (member.type === "flag") {
+    return <FlagField label={member.label} checked={Boolean(value)} onChange={onChange} />;
+  }
+  if (member.type === "choice") {
+    return (
+      <SelectField
+        label={member.label}
+        autoFocus={first}
+        value={String(value ?? "")}
+        options={[["", "choose"], ...member.options.map((option) => [option, shown(member, option).toLowerCase()] as const)]}
+        onChange={onChange}
+      />
+    );
+  }
+  return (
+    <TextField
+      label={member.label}
+      autoFocus={first}
+      type={member.type === "number" ? "number" : "text"}
+      value={value === null || value === undefined ? "" : String(value)}
+      onChange={(typed) => onChange(member.type !== "number" ? typed : typed === "" ? null : Number(typed))}
+    />
+  );
+}
+
 function Editor({
   door,
   field,
@@ -167,58 +206,13 @@ function Editor({
         <fieldset key={index}>
           <legend>{field.shape === "list" ? `${field.label} ${index + 1}` : field.label}</legend>
           {field.members.map((member) => (
-            <Field key={member.key} label={member.label}>
-              {(control) => {
-                const value = entry[member.key];
-                const first = index === focus && member.key === (field.main ?? field.members[0]?.key);
-                if (member.type === "flag") {
-                  return (
-                    <input
-                      {...control}
-                      type="checkbox"
-                      checked={Boolean(value)}
-                      onChange={(event) => set(index, member.key, event.target.checked)}
-                    />
-                  );
-                }
-                if (member.type === "choice") {
-                  return (
-                    <select
-                      {...control}
-                      autoFocus={first}
-                      value={String(value ?? "")}
-                      onChange={(event) => set(index, member.key, event.target.value)}
-                    >
-                      <option value="">choose</option>
-                      {member.options.map((option) => (
-                        <option key={option} value={option}>
-                          {shown(member, option).toLowerCase()}
-                        </option>
-                      ))}
-                    </select>
-                  );
-                }
-                return (
-                  <input
-                    {...control}
-                    autoFocus={first}
-                    type={member.type === "number" ? "number" : "text"}
-                    value={value === null || value === undefined ? "" : String(value)}
-                    onChange={(event) =>
-                      set(
-                        index,
-                        member.key,
-                        member.type !== "number"
-                          ? event.target.value
-                          : event.target.value === ""
-                            ? null
-                            : Number(event.target.value),
-                      )
-                    }
-                  />
-                );
-              }}
-            </Field>
+            <MemberField
+              key={member.key}
+              member={member}
+              value={entry[member.key]}
+              first={index === focus && member.key === (field.main ?? field.members[0]?.key)}
+              onChange={(value) => set(index, member.key, value)}
+            />
           ))}
           {field.shape === "list" ? (
             <Button onClick={() => setEntries(entries.filter((_, at) => at !== index))}>
@@ -508,17 +502,14 @@ function Compose({
         No summary is recorded yet. Writing version 1 records it and moves the scenario on; every statement in it can
         then be corrected, and each correction is a new version.
       </p>
-      <Field label="Short technical name" hint="Lower-case letters, digits and underscores, for example invoice_check.">
-        {(control) => (
-          <input
-            {...control}
-            type="text"
-            value={slug}
-            readOnly={action.busy}
-            onChange={(event) => setSlug(event.target.value)}
-          />
-        )}
-      </Field>
+      <TextField
+        label="Short technical name"
+        hint="Lower-case letters, digits and underscores, for example invoice_check."
+        type="text"
+        value={slug}
+        readOnly={action.busy}
+        onChange={setSlug}
+      />
       <Preview door={door} scenarioId={discovery.scenario_id} slug={slug.trim()} edits={null} />
       <Button type="submit" disabledReason={slug.trim() && !action.busy ? undefined : "Enter a short technical name."}>
         Write the summary

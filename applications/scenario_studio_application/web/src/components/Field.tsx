@@ -6,11 +6,13 @@ export interface ControlProps {
   "aria-invalid": boolean | undefined;
 }
 
+export type FieldProps = Omit<Props, "children">;
+
 interface Props {
   label: string;
-  hint?: string;
+  hint?: string | undefined;
   /** "Why is this asked?" (UX DP-3). */
-  why?: string;
+  why?: string | undefined;
   /** Message of a refusal and the JSON Pointer it names. */
   error?: { message: string; pointer?: string } | undefined;
   children: (control: ControlProps) => ReactNode;

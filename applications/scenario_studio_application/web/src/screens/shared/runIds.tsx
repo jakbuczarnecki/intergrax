@@ -1,6 +1,7 @@
 // The evaluated run a screen works on, chosen from the lists of the server; kept per scenario.
+import { SelectField, type Option } from "../../components/SelectField";
+import { TextField } from "../../components/TextField";
 import type { ReactNode } from "react";
-import { Field } from "../../components/Field";
 import { when, missionPhase, words } from "./words";
 import { useDraft } from "./drafts";
 import type { Schemas, Scope } from "./api";
@@ -120,25 +121,12 @@ export function Choice({
 }: {
   label: string;
   value: string;
-  options: readonly (readonly [string, string])[];
+  options: readonly Option[];
   onChange: (value: string) => void;
 }) {
   const known = options.some(([key]) => key === value);
-  return (
-    <Field label={label}>
-      {(control) => (
-        <select {...control} value={value} onChange={(event) => onChange(event.target.value)}>
-          <option value="">Choose</option>
-          {value && !known ? <option value={value}>The ID typed below</option> : null}
-          {options.map(([key, text]) => (
-            <option key={key} value={key}>
-              {text}
-            </option>
-          ))}
-        </select>
-      )}
-    </Field>
-  );
+  const typed: Option[] = value && !known ? [[value, "The ID typed below"]] : [];
+  return <SelectField label={label} value={value} options={[["", "Choose"], ...typed, ...options]} onChange={onChange} />;
 }
 
 /** Shown only for a run without a recorded evaluation, which would have named both. */
@@ -288,16 +276,13 @@ export function RunChooser({
             ["runId", "Run ID"],
           ] as const
         ).map(([key, text]) => (
-          <Field key={key} label={text}>
-            {(control) => (
-              <input
-                {...control}
-                type="text"
-                value={ids[key]}
-                onChange={(event) => onChange({ ...ids, blueprintVersion: null, [key]: event.target.value })}
-              />
-            )}
-          </Field>
+          <TextField
+            key={key}
+            label={text}
+            type="text"
+            value={ids[key]}
+            onChange={(typed) => onChange({ ...ids, blueprintVersion: null, [key]: typed })}
+          />
         ))}
       </Tech>
     </fieldset>

@@ -1,9 +1,10 @@
 // SCR-15: qualification records, the admission dossier and its export.
+import { Checkbox } from "../../components/Checkbox";
+import { TextArea } from "../../components/TextArea";
 import { useState } from "react";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Digest } from "../../components/Digest";
-import { Field } from "../../components/Field";
 import { EmptyState } from "../../components/states";
 import { StatusChip } from "../../components/StatusChip";
 import { Table } from "../../components/Table";
@@ -138,15 +139,11 @@ function Export({ scope, dossier }: { scope: Scope; dossier: Dossier }) {
           Version {dossier.version}, digest <code>{dossier.canonical_digest}</code>
         </p>
         <p>Effect: sandbox only. This is not an admission.</p>
-        <Field label="Reason" hint="Recorded with your decision; required.">
-          {(control) => (
-            <textarea {...control} maxLength={2000} value={reason} onChange={(event) => setReason(event.target.value)} />
-          )}
-        </Field>
-        <label>
-          <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} /> I reviewed this
-          version and I approve its export
-        </label>
+        <TextArea label="Reason" hint="Recorded with your decision; required." maxLength={2000} value={reason} onChange={setReason} />
+        <Checkbox checked={confirmed} onChange={setConfirmed}>
+          {" "}
+          I reviewed this version and I approve its export
+        </Checkbox>
         <p>
           <Button
             disabledReason={

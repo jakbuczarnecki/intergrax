@@ -1,7 +1,9 @@
 // SCR-12: a value estimate from numbers a person states. No money is shown before they are stated.
+import { DescriptionList, Term } from "../../components/DescriptionList";
+import { SelectField } from "../../components/SelectField";
+import { TextField } from "../../components/TextField";
 import { useState } from "react";
 import { Button } from "../../components/Button";
-import { Field } from "../../components/Field";
 import { StatusChip } from "../../components/StatusChip";
 import { Table } from "../../components/Table";
 import type { Schemas } from "../shared/api";
@@ -73,14 +75,12 @@ function Estimate({ scenarioId, report, evidence }: { scenarioId: string; report
           { header: "How it is known", cell: (row) => <Code value={row.source} /> },
         ]}
       />
-      <dl>
-        <dt>Saving per month ({words(report.basis).toLowerCase()})</dt>
-        <dd>
+      <DescriptionList>
+        <Term name={<>Saving per month ({words(report.basis).toLowerCase()})</>}>
           {report.estimate.savings_per_month_minor_units} {report.currency}, in the smallest unit of the currency
-        </dd>
-        <dt>Months to pay back the one-off cost</dt>
-        <dd>{report.estimate.payback_months ?? "not available"}</dd>
-      </dl>
+        </Term>
+        <Term name="Months to pay back the one-off cost">{report.estimate.payback_months ?? "not available"}</Term>
+      </DescriptionList>
       <div>
         Evidence of the run behind it: <EvidenceLinks scenarioId={scenarioId} of="the value estimate" refs={evidence} />
       </div>
@@ -157,32 +157,31 @@ export function Present({ scenarioId }: { scenarioId: string }) {
         return (
           <fieldset key={key}>
             <legend>{text}</legend>
-            <Field label="Number">
-              {(control) => (
-                <input {...control} inputMode="numeric" value={entry.value} onChange={(e) => change({ value: e.target.value })} />
-              )}
-            </Field>
-            <Field label="How it is known">
-              {(control) => (
-                <select {...control} value={entry.source} onChange={(e) => change({ source: e.target.value })}>
-                  <option value="">Choose</option>
-                  <option value="OPERATOR_PROVIDED">{words("OPERATOR_PROVIDED")}</option>
-                  <option value="ESTIMATED">{words("ESTIMATED")}</option>
-                  <option value="MEASURED">{words("MEASURED")}</option>
-                </select>
-              )}
-            </Field>
-            <Field label="Where it comes from" hint="A reference without spaces, for example a document or ticket code.">
-              {(control) => (
-                <input {...control} value={entry.reference} onChange={(e) => change({ reference: e.target.value })} />
-              )}
-            </Field>
+            <TextField
+              label="Number"
+              inputMode="numeric"
+              value={entry.value}
+              onChange={(value) => change({ value })}
+            />
+            <SelectField
+              label="How it is known"
+              value={entry.source}
+              options={[
+                ["", "Choose"],
+                ...(["OPERATOR_PROVIDED", "ESTIMATED", "MEASURED"] as const).map((source) => [source, words(source)] as const),
+              ]}
+              onChange={(source) => change({ source })}
+            />
+            <TextField
+              label="Where it comes from"
+              hint="A reference without spaces, for example a document or ticket code."
+              value={entry.reference}
+              onChange={(reference) => change({ reference })}
+            />
           </fieldset>
         );
       })}
-      <Field label="Currency" hint="Three capital letters, for example EUR.">
-        {(control) => <input {...control} value={currency} onChange={(e) => setCurrency(e.target.value)} />}
-      </Field>
+      <TextField label="Currency" hint="Three capital letters, for example EUR." value={currency} onChange={setCurrency} />
       <p className="muted">Unsaved input stays while you are signed in; reloading the page loses it.</p>
       <Button authority="L2" disabledReason={missing ?? problem(entries, currency)} onClick={estimate}>
         Record the value estimate

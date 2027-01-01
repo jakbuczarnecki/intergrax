@@ -1,4 +1,7 @@
 // Shows the content of a stored record, and opens the exact version a reference names.
+import { DescriptionList, Term } from "../../components/DescriptionList";
+import { Disclosure } from "../../components/Disclosure";
+import { StatusChip } from "../../components/StatusChip";
 import { useState } from "react";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
@@ -42,16 +45,15 @@ export function Fields({ value }: { value: unknown }) {
   }
   if (typeof value === "object" && value !== null) {
     return (
-      <dl>
+      <DescriptionList>
         {Object.entries(value).map(([name, item]) => (
           <div key={name}>
-            <dt>{label(name)}</dt>
-            <dd>
+            <Term name={label(name)}>
               <Fields value={item} />
-            </dd>
+            </Term>
           </div>
         ))}
-      </dl>
+      </DescriptionList>
     );
   }
   if (value === null || value === undefined) {
@@ -192,7 +194,7 @@ const LINKS_IN_VIEW = 5;
 
 export function EvidenceLinks({ scenarioId, refs, of }: { scenarioId: string; refs: readonly string[]; of: string }) {
   if (refs.length === 0) {
-    return <span className="chip tone-warning">! No evidence</span>;
+    return <StatusChip tone="warning" label="No evidence" markInText />;
   }
   const links = refs.map((reference, index) => (
     <OpenRecord
@@ -203,12 +205,7 @@ export function EvidenceLinks({ scenarioId, refs, of }: { scenarioId: string; re
     />
   ));
   return refs.length > LINKS_IN_VIEW ? (
-    <details>
-      <summary>
-        {refs.length} evidence links for {of}
-      </summary>
-      {links}
-    </details>
+    <Disclosure summary={<>{refs.length} evidence links for {of}</>}>{links}</Disclosure>
   ) : (
     <>{links}</>
   );

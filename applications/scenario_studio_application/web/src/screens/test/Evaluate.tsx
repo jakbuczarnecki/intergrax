@@ -1,9 +1,9 @@
 // The evaluation of a recorded run against the locked acceptance cases. The service gives them to nobody: they come
 // from this browser or from the file saved when the mission was locked. The service judges whether they are the ones.
+import { FileField } from "../../components/FileField";
 import { useState } from "react";
 import { SfxError } from "../../api/errors";
 import { Button } from "../../components/Button";
-import { Field } from "../../components/Field";
 import type { Schemas, Scope } from "../shared/api";
 import { useAction } from "../shared/hooks";
 import { ActionFeedback } from "../shared/parts";
@@ -57,26 +57,18 @@ export function Evaluate({
         The evaluation compares the recorded run with the locked acceptance cases of the mission. It is recorded in your
         name.
       </p>
-      <Field
+      <FileField
         label="File of the acceptance cases"
         hint={stated ? "Not needed: the cases you sent are still in this browser." : "The file saved when the mission was locked."}
-      >
-        {(control) => (
-          <input
-            {...control}
-            type="file"
-            accept="application/json,.json"
-            onChange={(event) => {
-              const chosen = event.target.files?.[0];
-              if (!chosen) {
-                setFile(undefined);
-                return;
-              }
-              void readCases(chosen).then(setFile);
-            }}
-          />
-        )}
-      </Field>
+        accept="application/json,.json"
+        onFile={(chosen) => {
+          if (!chosen) {
+            setFile(undefined);
+            return;
+          }
+          void readCases(chosen).then(setFile);
+        }}
+      />
       {typeof file === "string" ? <p role="alert">{file}</p> : null}
       <Button
         authority="L2"

@@ -1,8 +1,9 @@
 // SCR-10: the test plan, one sandbox run (technical) and the evaluation record (business), never mixed.
+import { SelectField } from "../../components/SelectField";
+import { TextField } from "../../components/TextField";
 import { useState } from "react";
 import { Banner, GeneratedNotCertifiedBanner } from "../../components/Banner";
 import { Button } from "../../components/Button";
-import { Field } from "../../components/Field";
 import { EmptyState } from "../../components/states";
 import { StatusChip, type Tone } from "../../components/StatusChip";
 import { Table } from "../../components/Table";
@@ -343,17 +344,7 @@ export function Test({ scenarioId }: { scenarioId: string }) {
               )}
               <PlanTests scope={scope} onPlanned={tests.reload} />
               <h2>Run the sandbox tests</h2>
-              <Field label="Build job">
-                {(control) => (
-                  <select {...control} value={chosen} onChange={(e) => setJob(e.target.value)}>
-                    {jobs.map((id) => (
-                      <option key={id} value={id}>
-                        {id}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Field>
+              <SelectField label="Build job" value={chosen} options={jobs.map((id) => [id, id] as const)} onChange={setJob} />
               {started ? <StartedRun run={started} onReload={tests.reload} /> : null}
               {unfinished === null ? (
                 <Banner tone="warning">Studio cannot tell whether a run of this package is in progress.</Banner>
@@ -419,14 +410,13 @@ export function Test({ scenarioId }: { scenarioId: string }) {
                 </p>
               ) : null}
               <Tech>
-                <Field
+                <TextField
                   label="ID of the new run"
                   hint="Studio proposes one. After a failed attempt keep it, so the service knows it is the same run."
-                >
-                  {(control) => (
-                    <input {...control} type="text" value={newRunId} onChange={(event) => setNewRunId(event.target.value)} />
-                  )}
-                </Field>
+                  type="text"
+                  value={newRunId}
+                  onChange={setNewRunId}
+                />
               </Tech>
               <ActionFeedback action={runAction} />
               {shown ? <RunResult scope={scope} {...shown} /> : null}

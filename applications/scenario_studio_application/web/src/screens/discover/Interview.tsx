@@ -1,9 +1,11 @@
 // SCR-03 Interview: one question at a time, as the service chose it.
+import { Disclosure } from "../../components/Disclosure";
+import { TextArea } from "../../components/TextArea";
+import { Tech } from "../shared/parts";
 import { useCallback, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import type { OperationResult } from "../../api/client";
 import { Button } from "../../components/Button";
-import { Field } from "../../components/Field";
 import { stepPath } from "../../shell/steps";
 import { useDraft, useDraftChange } from "../shared/drafts";
 import { ActionFeedback, NeedsWorkspace, Load, VersionLine } from "../shared/parts";
@@ -35,8 +37,7 @@ const ANSWER_KIND: Record<string, string> = {
 
 function Transcript({ record }: { record: Discovery }) {
   return (
-    <details>
-      <summary>Show transcript ({record.turns.length})</summary>
+    <Disclosure summary={<>Show transcript ({record.turns.length})</>}>
       <ol>
         {record.turns.map((turn) => (
           <li key={turn.turn_index}>
@@ -49,7 +50,7 @@ function Transcript({ record }: { record: Discovery }) {
           </li>
         ))}
       </ol>
-    </details>
+    </Disclosure>
   );
 }
 
@@ -75,9 +76,7 @@ function Assumption({ fact, written, write, busy, settle }: AssumptionProps) {
       <Button disabledReason={wait} onClick={() => settle("confirm_assumption", fact, null)}>
         This is right <span className="visually-hidden">({fact.statement})</span>
       </Button>
-      <Field label="Or write what is right">
-        {(control) => <textarea {...control} rows={2} value={text} onChange={(event) => write(event.target.value)} />}
-      </Field>
+      <TextArea label="Or write what is right" rows={2} value={text} onChange={write} />
       <Button
         disabledReason={wait ?? (changed ? undefined : "Change the text first.")}
         onClick={() => settle("edit_discovery", fact, text)}
@@ -291,18 +290,13 @@ export function Interview() {
             className="question-card"
           >
             <h2>{open.text}</h2>
-            <Field label="Your answer" hint="One entry per line where the question asks for it.">
-              {(control) => (
-                <textarea
-                  {...control}
-                  rows={5}
-                  value={answer}
-                  onChange={(event) =>
-                    event.target.value ? write(open, event.target.value) : discard(keyOf(open))
-                  }
-                />
-              )}
-            </Field>
+            <TextArea
+              label="Your answer"
+              hint="One entry per line where the question asks for it."
+              rows={5}
+              value={answer}
+              onChange={(typed) => (typed ? write(open, typed) : discard(keyOf(open)))}
+            />
             {answer ? <p className="muted">Not stored yet.</p> : null}
             <Button type="submit" disabledReason={answer.trim() ? undefined : "Write an answer, or skip the question."}>
               Store answer
@@ -340,11 +334,10 @@ export function Interview() {
               </section>
             ) : null}
             <Transcript record={latest} />
-            <details>
-              <summary>Technical details</summary>
+            <Tech>
               <VersionLine name="Interview record" record={latest} />
               {open ? <p>Question ID {open.id}</p> : null}
-            </details>
+            </Tech>
           </>
         ) : null}
       </>

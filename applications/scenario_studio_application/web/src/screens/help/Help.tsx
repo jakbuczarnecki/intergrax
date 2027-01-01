@@ -1,4 +1,5 @@
 // The Help page: the same step texts the right rail shows, from the same operation.
+import { DescriptionList, Term } from "../../components/DescriptionList";
 import { useCallback } from "react";
 import { useSession } from "../../auth/session";
 import { Button } from "../../components/Button";
@@ -56,16 +57,13 @@ export function Help() {
         <LoadingState label="the steps" />
       )}
       <h2>What the status of a step means</h2>
-      <dl>
+      <DescriptionList>
         {MEANING.map(([status, text]) => (
           <div key={status}>
-            <dt>
-              <StepStatusChip status={status} />
-            </dt>
-            <dd>{text}</dd>
+            <Term name={<StepStatusChip status={status} />}>{text}</Term>
           </div>
         ))}
-      </dl>
+      </DescriptionList>
       <h2>About</h2>
       <p>
         Scenario Studio. {data ? `Version of the interface to the service: ${data.api_version}.` : null} Everything here

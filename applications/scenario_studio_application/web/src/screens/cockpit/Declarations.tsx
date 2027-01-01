@@ -1,8 +1,8 @@
 // The measures of a mission: what is declared, and the form that declares them once. No value is preset or suggested.
+import { TextField } from "../../components/TextField";
 import { useState } from "react";
 import { Button } from "../../components/Button";
 import { Digest } from "../../components/Digest";
-import { Field } from "../../components/Field";
 import { Table } from "../../components/Table";
 import { when, who } from "../shared/words";
 import type { Scope } from "../shared/api";
@@ -68,11 +68,14 @@ function Form({ scope, address, onChanged }: { scope: Scope; address: MissionAdd
     >
       <Choice label="Measure" value={metric} options={open} onChange={setMetric} />
       <Choice label="Direction" value={direction} options={Object.entries(DIRECTIONS)} onChange={setDirection} />
-      <Field label="Threshold" hint="A whole number, zero or more.">
-        {(input) => (
-          <input {...input} type="text" inputMode="numeric" value={text} onChange={(event) => setText(event.target.value)} />
-        )}
-      </Field>
+      <TextField
+        label="Threshold"
+        hint="A whole number, zero or more."
+        type="text"
+        inputMode="numeric"
+        value={text}
+        onChange={setText}
+      />
       <Button
         disabledReason={metric && direction && value !== null ? undefined : "Choose a measure, a direction and a threshold."}
         onClick={() => {
