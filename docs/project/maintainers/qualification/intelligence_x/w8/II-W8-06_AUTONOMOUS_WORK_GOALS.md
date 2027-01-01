@@ -2,7 +2,7 @@ Specification: docs/project/maintainers/delivery-specifications/INTERGRAX_INTELL
 
 # II-W8-06 - Autonomous Work persistent goals (phase A candidate)
 
-State: candidate prepared in phase A on `dc02a7c36d` (`ii-integration` plus `ii-w6-02-recovery-selection`).
+State: candidate prepared in phase A; outcome recording added on `ii-gap-aw` on `dc02a7c36d` (`ii-integration` plus `ii-w6-02-recovery-selection`).
 No test was run. **No host calls the composition**, so persistent goals stay off. Not qualified.
 
 `AS/` = `intergrax/applications/_shared/`, `AW/` = `intergrax/autonomous_work/`.
@@ -27,10 +27,12 @@ The new dispatch arguments default to off, so current callers keep their behavio
 | Port | State | Why |
 | --- | --- | --- |
 | dispatch | bound (adapter above) | existing dispatch service |
-| replan | **unbound**; episode is escalated as `replan_unavailable` | replan exists only inside a Nexus run |
+| replan | **unbound**; episode is escalated as `replan_unavailable` | replan exists only inside a Nexus run; no port prepares an alternative target |
 | human decision | **unbound** | `HumanDecisionPersistence` (`runtime/human/store.py`) records answers; nothing accepts a request for a worker |
-| escalation | **unbound** | `EscalationRouter` (`runtime/human/escalation.py`) is bound to a `Task` |
-| execution outcome | **unbound** | `ExecutionTerminalService` is keyed by tenant and task, not by execution id |
+| escalation | **unbound** | `EscalationRouter` (`runtime/human/escalation.py`) is bound to a `Task`; `NotificationAdapter` is async and needs a task id and channel, the port is synchronous and episode scoped; owner Autonomous Work |
+| execution outcome | bound by the shared host (section 3) | `HostTaskExecution` records each root ending in `ExecutionTerminalOutcomeByExecutionIdStore` |
+| usage provider | **unbound**; usage stays unknown | budget snapshots are keyed by tenant and run, not by execution id, and the shared host wires no run budget persistence; owner Execution |
+| live progress projection | **not bound** | the W2-04 goal completion is execution scoped and has no reader keyed by `WorkerGoal`; owner Autonomous Work |
 | capability acquisition and fulfilment | **not composed** | out of this item |
 
 A host may pass the first four ports. `unbound_recovery_ports` on the composed object lists what is missing.
@@ -53,9 +55,10 @@ from the application. No shipped application passes the settings (open product c
 | progress projection resolver | `MappingGoalProgressProjectionResolver`, declared values only; no projection from execution | application; a live one: Autonomous Work |
 | goal evaluator | `DeterministicThresholdGoalEvaluator` | application |
 | `task_for_execution` | none; it is the application's own mapping | application |
-| execution outcome read port (optional) | in-memory store only; the host task path does not write it | Execution |
+| execution outcome (optional read port) | the host document store if durable; in memory only outside production; else unbound | composed here, or application |
 | replan, human decision request, escalation (optional) | none | Autonomous Work |
-| usage provider, capability acquisition and fulfilment (optional) | none | Autonomous Work |
+| usage provider (optional) | none (no per-execution final usage) | Execution |
+| capability acquisition and fulfilment (optional) | none | Autonomous Work |
 
 ## 4. Limits and findings
 
@@ -64,6 +67,12 @@ from the application. No shipped application passes the settings (open product c
    process-local.
 2. Without an escalation port an episode is marked `ESCALATED` and nobody is told.
 3. Without an outcome reader an `IN_PROGRESS` episode reconciles to `UNAVAILABLE` and needs an operator.
+   With one, an execution with no recorded ending reads as `IN_PROGRESS`: still waiting, `EXPIRED` (not in the
+   shared state-to-outcome mapping), failed before the delegate started, killed or asyncio-cancelled, or the
+   store write failed (logged). `CANCELLED` is recorded as `FAILED`. A resume under a new execution id does
+   not settle the earlier id.
+6. The recovery retry path still treats a `DISPATCHED` attempt as successful without reading the recorded
+   outcome, although a `FAILED` task result also dispatches. Only reconciliation reads it. Owner: Autonomous Work.
 4. `WorkerGoal` has no reference to the accepted goal revision of W2-01/W2-02. The W2-04 completion projection
    and W2-05 goal checkpoint are execution scoped and do not feed AW evaluation; the host supplies the progress
    projection resolver. The identity kept here is the AW goal id, revision, responsibility and worker.

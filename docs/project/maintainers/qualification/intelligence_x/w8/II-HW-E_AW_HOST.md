@@ -36,15 +36,15 @@ still counts as a dispatched execution.
 | Port | State | Reason |
 | --- | --- | --- |
 | dispatch | bound | existing adapter |
-| execution outcome | bound only when the host passes `execution_outcome_read_port` | owner: `ExecutionTerminalOutcomeByExecutionIdReadPort` with `build_canonical_execution_outcome_reader` |
+| execution outcome | bound by the shared host | its durable document store, in memory only outside production, or the supplied port |
 | replan | unbound | replan exists only inside a Nexus run |
 | human decision | unbound | `HumanDecisionPersistence` records answers; nothing accepts a request for a worker |
 | escalation | unbound | `EscalationRouter.route` names a target for a `Task` and notifies nobody |
 | capability acquisition, fulfilment | not composed | unchanged |
 
-The host task path does not write to the outcome-by-execution-id store (its writers are qualified
-capability execution and suspended-operation re-entry). With a read port bound, an execution launched
-here therefore reads as `IN_PROGRESS`, never as success. A writer on this path is owed by Execution.
+`HostTaskExecution` records each root ending under its execution id when it holds a store; see
+II-W8-06 section 4 for the endings that stay unrecorded. A manual composition over an execution without a
+store and without a read port leaves the port unbound.
 
 ## 4. Unresolved reservation
 
