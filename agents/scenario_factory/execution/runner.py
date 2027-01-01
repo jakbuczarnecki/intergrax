@@ -60,18 +60,20 @@ from agents.scenario_factory.testplan import (
 
 from .admission import ApprovedPackageRun, PackageProof, admit, application_root, require_unchanged_tree
 from .bytecode import no_bytecode
-from .errors import CodedSandboxFailure, PackageRefused, TenantScopeRefused
+from .errors import CodedSandboxFailure, IsolationRefused, PackageRefused, TenantScopeRefused
 from .models import (
     BlockedReason,
     CaseFinding,
     CaseObservation,
     CaseStatus,
     CodeVerdict,
+    RunIsolation,
     SandboxRunResult,
 )
 from .ports import (
     BlueprintApprovalCheck,
     ExclusiveRuns,
+    IsolatedSandboxRuntime,
     PreparingSandboxRuntime,
     RuntimeExecution,
     SafetyGateSource,
@@ -300,8 +302,14 @@ class SandboxScenarioRunner:
         start = self._recorder.start(
             records_scope, scenario_id=plan.scenario_id, run_id=order.run_id, work_item_id=work_item_id
         )
+        isolation: RunIsolation | None = None
+        if isinstance(runtime, IsolatedSandboxRuntime):
+            if order.proof is not None:
+                # The proof suite runs in this host, outside the sandbox.
+                raise IsolationRefused("sfx.execution.proof_outside_isolation", "no proof suite for this package")
+            isolation = await runtime.require_isolation()
         if self._exclusive_runs is None:
-            return await self._run_started(records_scope, order, runtime, cases, received, start)
+            return await self._run_started(records_scope, order, runtime, cases, received, start, isolation)
         with self._exclusive_runs.exclusive(
             records_scope,
             scenario_id=plan.scenario_id,
@@ -312,7 +320,7 @@ class SandboxScenarioRunner:
             start = self._recorder.start(
                 records_scope, scenario_id=plan.scenario_id, run_id=order.run_id, work_item_id=work_item_id
             )
-            return await self._run_started(records_scope, order, runtime, cases, received, start)
+            return await self._run_started(records_scope, order, runtime, cases, received, start, isolation)
 
     async def _run_started(
         self,
@@ -322,6 +330,7 @@ class SandboxScenarioRunner:
         cases: Mapping[str, EvalCase],
         received: Mapping[str, CaseInputRef],
         start: RunStart,
+        isolation: RunIsolation | None,
     ) -> SandboxRunResult:
         """Execute the cases of an admitted order and record what they did."""
         plan = order.test_plan
@@ -380,6 +389,7 @@ class SandboxScenarioRunner:
             work_item_id=order.blueprint.work_item_id,
             case_latencies_ms=case_latencies_ms,
             usage=_run_usage(self._usage, self._prices, self._currency, usage_run_ids),
+            isolation=isolation,
         )
         return result
 

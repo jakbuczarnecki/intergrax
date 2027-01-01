@@ -153,21 +153,12 @@ class ChildExecution:
 
 
 @dataclass(frozen=True)
-class ScaffoldSandboxRuntime:
-    """One tenant's runtime of one delivered scaffold package."""
+class ChildProtocolRuntime:
+    """What every runtime behind the sandbox child protocol shares: the request and the answer checks."""
 
     tenant_id: str
     delivered: DeliveredPackage
     evidence: SandboxEvidence
-    #: Replaced only by tests of the process limits.
-    child: Path = field(default=CHILD_SCRIPT)
-
-    def __post_init__(self) -> None:
-        if self.delivered.mode != "DETERMINISTIC_SCAFFOLD":
-            raise PackageRefused(
-                "sfx.execution.package_not_scaffold",
-                "only a package the job record states as a deterministic scaffold runs in this host",
-            )
 
     @property
     def runtime_mode(self) -> str:
@@ -182,35 +173,21 @@ class ScaffoldSandboxRuntime:
     def aborts_on_budget(self) -> bool:
         return self._posture().aborts_on_budget
 
-    async def execute(self, *, message: str, user_id: str, task_id: TaskId) -> ChildExecution:
-        async with self.prepare(message=message, user_id=user_id, task_id=task_id) as case:
-            return await case.execute()
-
-    @asynccontextmanager
-    async def prepare(self, *, message: str, user_id: str, task_id: TaskId) -> AsyncIterator[_PreparedScaffoldCase]:
-        """``PermissionError`` and ``OSError`` keep the meaning they have for an in-process run."""
-        with tempfile.TemporaryDirectory(prefix="sfx-sbx-", ignore_cleanup_errors=True) as directory:
-            run_dir = Path(directory)
-            tree = self._verified_copy(run_dir / "tree")
-            request = wire.ChildRequest(
-                tenant_id=self.tenant_id,
-                package_root=str(tree),
-                package_id=self.delivered.package_id,
-                budget=self._budget(),
-                expected=self._posture(),
-                user_id=user_id,
-                message=message,
-                task_id=str(task_id),
-            )
-            payload = request.model_dump_json().encode("utf-8")
-            if len(payload) > wire.MAX_REQUEST_BYTES:
-                raise SandboxChildError("sfx.sandbox.request_oversized")
-            async with started_child(self.child, payload, run_dir) as child:
-                if not child.ready:
-                    # It ended without becoming ready: whatever it says, no scenario work ran.
-                    self._parse(await child.answer())
-                    raise SandboxChildError("sfx.sandbox.answer_before_ready")
-                yield _PreparedScaffoldCase(self, child, str(task_id))
+    def _request(self, *, package_root: str, message: str, user_id: str, task_id: TaskId) -> bytes:
+        request = wire.ChildRequest(
+            tenant_id=self.tenant_id,
+            package_root=package_root,
+            package_id=self.delivered.package_id,
+            budget=self._budget(),
+            expected=self._posture(),
+            user_id=user_id,
+            message=message,
+            task_id=str(task_id),
+        )
+        payload = request.model_dump_json().encode("utf-8")
+        if len(payload) > wire.MAX_REQUEST_BYTES:
+            raise SandboxChildError("sfx.sandbox.request_oversized")
+        return payload
 
     def _budget(self) -> wire.ChildBudget:
         budgets = self.delivered.budgets
@@ -283,6 +260,39 @@ class ScaffoldSandboxRuntime:
         return ChildExecution(
             task_result=ChildOutcome(state, answer.answer), task_id=TaskId(task_id), run_id=str(run_id)
         )
+
+
+@dataclass(frozen=True)
+class ScaffoldSandboxRuntime(ChildProtocolRuntime):
+    """One tenant's runtime of one delivered scaffold package."""
+
+    #: Replaced only by tests of the process limits.
+    child: Path = field(default=CHILD_SCRIPT)
+
+    def __post_init__(self) -> None:
+        if self.delivered.mode != "DETERMINISTIC_SCAFFOLD":
+            raise PackageRefused(
+                "sfx.execution.package_not_scaffold",
+                "only a package the job record states as a deterministic scaffold runs in this host",
+            )
+
+    async def execute(self, *, message: str, user_id: str, task_id: TaskId) -> ChildExecution:
+        async with self.prepare(message=message, user_id=user_id, task_id=task_id) as case:
+            return await case.execute()
+
+    @asynccontextmanager
+    async def prepare(self, *, message: str, user_id: str, task_id: TaskId) -> AsyncIterator[_PreparedScaffoldCase]:
+        """``PermissionError`` and ``OSError`` keep the meaning they have for an in-process run."""
+        with tempfile.TemporaryDirectory(prefix="sfx-sbx-", ignore_cleanup_errors=True) as directory:
+            run_dir = Path(directory)
+            tree = self._verified_copy(run_dir / "tree")
+            payload = self._request(package_root=str(tree), message=message, user_id=user_id, task_id=task_id)
+            async with started_child(self.child, payload, run_dir) as child:
+                if not child.ready:
+                    # It ended without becoming ready: whatever it says, no scenario work ran.
+                    self._parse(await child.answer())
+                    raise SandboxChildError("sfx.sandbox.answer_before_ready")
+                yield _PreparedScaffoldCase(self, child, str(task_id))
 
 
 def _persisted_run(tenant_id: str, run_id: str, answer: wire.ChildAnswer, events: Iterable[object]) -> PersistedRun:

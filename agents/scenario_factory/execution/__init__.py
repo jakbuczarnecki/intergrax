@@ -9,6 +9,7 @@ from .errors import (
     CodedSandboxFailure,
     DigestRefused,
     ExecutionRefused,
+    IsolationRefused,
     PackageRefused,
     RunApprovalRefused,
     RunInProgress,
@@ -17,10 +18,11 @@ from .errors import (
     SandboxProfileRefused,
     TenantScopeRefused,
 )
-from .models import BlockedReason, CaseObservation, CaseStatus, CodeVerdict, SandboxRunResult
+from .models import BlockedReason, CaseObservation, CaseStatus, CodeVerdict, RunIsolation, SandboxRunResult
 from .ports import (
     BlueprintApprovalCheck,
     DeliveredPackage,
+    IsolatedSandboxRuntime,
     PreparedCase,
     PreparingSandboxRuntime,
     RuntimeExecution,
@@ -48,6 +50,8 @@ __all__ = [
     "DeliveredPackage",
     "DigestRefused",
     "ExecutionRefused",
+    "IsolatedSandboxRuntime",
+    "IsolationRefused",
     "PackageProof",
     "MeasurementShaSource",
     "PREPARATION_LIMIT_SECONDS",
@@ -56,6 +60,7 @@ __all__ = [
     "PreparingSandboxRuntime",
     "RecordedSandboxRuns",
     "RunApprovalRefused",
+    "RunIsolation",
     "RunRecordCheck",
     "RunInProgress",
     "RunRecordRefused",

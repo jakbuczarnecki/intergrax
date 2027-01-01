@@ -162,10 +162,21 @@ the child composes the platform scenario runtime with the generated agents and c
 `execute_scenario_task`. All admission checks, the safety gates included, run in the host first
 (`semgrep` and `pip-audit` must be installed for those gates to pass).
 
-**Only deterministic scaffold packages run.** The host takes the mode and the tree digest from its
-own engineering job record and recomputes the digest of a private copy of the tree before each
-start. A child process is **not a security boundary for model-written code**: every other package
-is refused (`sfx.execution.package_not_scaffold`).
+**Only deterministic scaffold packages run in that child process.** The host takes the mode and the
+tree digest from its own engineering job record and recomputes the digest of a private copy of the
+tree before each start. A child process is **not a security boundary for model-written code**.
+
+**Every other package runs only in a platform sandbox** (`host/platform_sandbox.py`). The provider is
+the `sandbox_host` of the integration profile, else `INTERGRAX_INTEGRATION_SANDBOX_HOST`. The opened
+session must attest the tier `container` or `cloud`, an enforced denial of outgoing traffic and
+sandboxed execution; otherwise the run is refused with a `sfx.execution.isolation_*` code before
+anything is uploaded. The template of the provider holds Python 3.12 with the platform (`intergrax`)
+installed; the host uploads only the verified package copy, the two child protocol files and the
+request. The run record names the provider and the tier.
+
+**No shipped provider attests an enforced denial of egress today**, so such a run is refused. The
+probe of a real sandbox is
+`python -m tests.qualification.scenario_factory_x.sandbox_probe --output <file>`.
 
 - The child gets a new minimal environment (temporary directories; on Windows also `SYSTEMROOT` and
   the venv launcher variable), no store path, connection string, token or identity setting. It
