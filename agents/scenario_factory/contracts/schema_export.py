@@ -46,6 +46,7 @@ from ..execution.action_records import ActionApprovalRef, ActionOutcome, ActionP
 from ..execution.models import SandboxRunResult
 from ..execution.recorded import SandboxRunRecord
 from ..intake.manifest import SourceIntakeManifest
+from ..intake.quality_contracts import DataQualityProfile
 from ..mission.operations import MissionCommand, MissionStatusView
 from ..mission.receipts import MissionRunReceipt
 from ..mission.step_job import MissionStepView
@@ -53,6 +54,8 @@ from ..persistence.contracts import CandidateIteration, MissionRecord
 from ..resolution.inventory import SystemInventory
 from ..safety.recorded import SafetyReportRecord
 from ..services.lifecycle_read import LifecycleQuery, LifecycleStreamView
+from ..specification.domain_model import FamilyDomainModel
+from ..specification.semantic_mapping import SemanticMapping
 from ..specification.validation_record import SpecificationValidationRecord
 from ..takeover.records import ScenarioTakeoverRecord
 from ..value.contracts import CommercialHandoff, HandoffRequest, ValueRequest
@@ -78,7 +81,9 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     CatalogSetStateRequest,
     CommercialHandoff,
     DossierExportRequest,
+    DataQualityProfile,
     DossierRequest,
+    FamilyDomainModel,
     GrantQuery,
     GrantRequest,
     GrantRevocation,
@@ -101,6 +106,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     ScenarioEvaluationReport,
     ScenarioEvaluationVerdict,
     ScenarioTakeoverRecord,
+    SemanticMapping,
     SfxGrantRecord,
     SourceIntakeManifest,
     SystemInventory,
@@ -109,7 +115,11 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
 SCHEMA_CONTRACTS: Final = CONTRACTS + OWNER_CONTRACTS
 
 #: Deliberate differences from the design schemas: (schema_id, JSON path) -> reason.
-DESIGN_DIFFERENCES: Final[Mapping[tuple[str, str], str]] = {}
+DESIGN_DIFFERENCES: Final[Mapping[tuple[str, str], str]] = {
+    ("sfx.scenario_approval_ref.v1", "/properties/approval_kind/enum"): (
+        "Release 2 SFP-S7-05: a semantic mapping is approved through the same reference (SEMANTIC_MAPPING_APPROVAL)"
+    ),
+}
 
 
 def schema_file_name(contract: type[SfxRecord]) -> str:

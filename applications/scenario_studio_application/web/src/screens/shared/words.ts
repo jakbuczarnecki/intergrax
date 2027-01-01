@@ -122,6 +122,7 @@ const WORDS: Record<string, string> = {
   BLUEPRINT_APPROVAL: "Approval of the blueprint",
   SANDBOX_CERTIFICATION: "Sandbox certification",
   DOSSIER_EXPORT: "Approval to export the dossier",
+  SEMANTIC_MAPPING_APPROVAL: "Approval of the data mapping",
   SANDBOX_ONLY: "Sandbox only",
   STUDIO: "Scenario Studio",
   CLI: "the command line",

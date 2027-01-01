@@ -288,7 +288,8 @@
           "enum": [
             "BLUEPRINT_APPROVAL",
             "SANDBOX_CERTIFICATION",
-            "DOSSIER_EXPORT"
+            "DOSSIER_EXPORT",
+            "SEMANTIC_MAPPING_APPROVAL"
           ],
           "title": "Approval Kind",
           "type": "string"

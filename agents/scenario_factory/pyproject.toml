@@ -46,6 +46,7 @@ packages = [
   "scenario_factory.candidates",
   "scenario_factory.autonomy",
   "scenario_factory.value",
+  "scenario_factory.takeover",
 ]
 
 [tool.setuptools.package-dir]

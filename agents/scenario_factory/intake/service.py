@@ -115,11 +115,13 @@ class SourceIntakeService:
             raise IntakeRefused(IntakeRefusalCode.INVALID_SOURCE, "source identifiers must be unique")
         declared = [("tenant_id", scope.tenant_id), ("workspace_id", scope.workspace_id)]
         declared.append(("mission_id", scope.mission_id))
-        for upload in uploads:
+        for position, upload in enumerate(uploads, start=1):
             if upload.data_classification != SYNTHETIC_CLASSIFICATION:
                 raise IntakeRefused(IntakeRefusalCode.NOT_SYNTHETIC, "only declared synthetic sources are accepted")
             if len(upload.content) > self._limits.max_upload_bytes:
-                raise IntakeRefused(IntakeRefusalCode.SIZE_LIMIT, "upload exceeds the size limit")
+                raise IntakeRefused(
+                    IntakeRefusalCode.SIZE_LIMIT, f"upload {position} exceeds the size limit; split the file"
+                )
             declared.append(("source_id", upload.source_id))
             declared.append(("origin", upload.origin))
             declared.append(("retention_policy_ref", upload.retention_policy_ref or ""))

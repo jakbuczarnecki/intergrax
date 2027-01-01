@@ -4,7 +4,9 @@
 
 from __future__ import annotations
 
-from .errors import IntakeRefusalCode, IntakeRefused
+from .dataset import CellValue, Column, ColumnTotal, DataRecord, DataSet, DataTable, SourcePointer
+from .errors import ExportRefused, IntakeRefusalCode, IntakeRefused
+from .exports import ControlTotal, ExportControls, ExportImport, ExportSource, import_exports
 from .manifest import (
     SOURCE_INTAKE_MANIFEST_SCHEMA_ID,
     SourceIntakeManifest,
@@ -14,9 +16,22 @@ from .manifest import (
 from .scanner import MalwareScanner, MalwareScanResult, MalwareVerdict
 from .screening import ScreeningLimits, ScreeningReason, ScreeningResult, screen_upload
 from .service import IntakeOutcome, IntakeScope, SourceIntakeService, SourceUpload
+from .tabular import ExportLimits
 
 __all__ = [
     "SOURCE_INTAKE_MANIFEST_SCHEMA_ID",
+    "CellValue",
+    "Column",
+    "ColumnTotal",
+    "ControlTotal",
+    "DataRecord",
+    "DataSet",
+    "DataTable",
+    "ExportControls",
+    "ExportImport",
+    "ExportLimits",
+    "ExportRefused",
+    "ExportSource",
     "IntakeOutcome",
     "IntakeRefusalCode",
     "IntakeRefused",
@@ -29,8 +44,10 @@ __all__ = [
     "ScreeningResult",
     "SourceIntakeManifest",
     "SourceIntakeService",
+    "SourcePointer",
     "SourceRecord",
     "SourceUpload",
+    "import_exports",
     "require_released_source",
     "screen_upload",
 ]
