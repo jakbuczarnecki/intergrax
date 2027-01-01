@@ -5,6 +5,13 @@
 Same Memory persistence mechanism as the other ``sqlite_*`` stores (stdlib ``sqlite3``). Records,
 publication authorizations, publisher grants, legal holds and deletions survive a new instance.
 Every statement is keyed by tenant and workspace.
+
+Rollback safety: records and typed permissions live in ``trusted_experience_records`` and
+``trusted_experience_permissions``. Code older than typed permissions reads only ``trusted_experience`` and
+``trusted_experience_grants``, which every open empties, so rolled-back code sees no grants and no records at
+all and needs a backup restore to get them back. Rows it writes there are carried over at the next open, and
+what is already held here wins: a record id is never overwritten, and a principal that has a permission row,
+revoked ones included, gains nothing.
 """
 
 from __future__ import annotations
@@ -78,11 +85,19 @@ CREATE TABLE IF NOT EXISTS trusted_experience_tombstones (
     tenant_id TEXT NOT NULL, workspace_id TEXT NOT NULL, experience_id TEXT NOT NULL,
     PRIMARY KEY (tenant_id, workspace_id, experience_id)
 );
+CREATE TABLE IF NOT EXISTS trusted_experience_records (
+    tenant_id TEXT NOT NULL, workspace_id TEXT NOT NULL, experience_id TEXT NOT NULL,
+    status TEXT NOT NULL, authorization_id TEXT NOT NULL, expires_at TEXT NOT NULL, payload_json TEXT NOT NULL,
+    PRIMARY KEY (tenant_id, workspace_id, experience_id)
+);
 CREATE TABLE IF NOT EXISTS trusted_experience_grants (
     tenant_id TEXT NOT NULL, workspace_id TEXT NOT NULL, publisher_id TEXT NOT NULL,
-    may_publish INTEGER NOT NULL DEFAULT 1, may_read INTEGER NOT NULL DEFAULT 0,
-    may_administer INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (tenant_id, workspace_id, publisher_id)
+);
+CREATE TABLE IF NOT EXISTS trusted_experience_permissions (
+    tenant_id TEXT NOT NULL, workspace_id TEXT NOT NULL, principal_id TEXT NOT NULL,
+    may_publish INTEGER NOT NULL, may_read INTEGER NOT NULL, may_administer INTEGER NOT NULL,
+    PRIMARY KEY (tenant_id, workspace_id, principal_id)
 );
 CREATE TABLE IF NOT EXISTS trusted_experience_authorizations (
     authorization_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, workspace_id TEXT NOT NULL,
@@ -96,14 +111,11 @@ CREATE TABLE IF NOT EXISTS trusted_experience_quality (
 """
 
 
-# ``publisher_id`` of a grant row is the principal. A row written before typed permissions has none of these
-# columns; the added defaults make it mean publish only.
 _PERMISSION_COLUMN = {
     ExperiencePermission.PUBLISH: "may_publish",
     ExperiencePermission.READ: "may_read",
     ExperiencePermission.ADMINISTER: "may_administer",
 }
-_GRANT_COLUMNS = (("may_publish", 1), ("may_read", 0), ("may_administer", 0))
 
 
 def _utc_now() -> datetime:
@@ -167,21 +179,31 @@ class SQLiteTrustedExperienceService:
         with self._lock:
             self._conn.executescript(_SCHEMA)
             self._conn.commit()
-        self._add_grant_permission_columns()
+        self._carry_over_legacy_rows()
 
     @property
     def provenance_verifier(self) -> ExperienceProvenanceVerifier:
         """The verifier every publication is checked with; a composition may refuse a weaker one."""
         return self._verifier
 
-    def _add_grant_permission_columns(self) -> None:
+    def _carry_over_legacy_rows(self) -> None:
+        """Move rows of the tables older code reads into the current ones, atomically and repeatably."""
         with self._write():
-            present = {row[1] for row in self._conn.execute("PRAGMA table_info(trusted_experience_grants)")}
-            for column, default in _GRANT_COLUMNS:
-                if column not in present:
-                    self._conn.execute(
-                        f"ALTER TABLE trusted_experience_grants ADD COLUMN {column} INTEGER NOT NULL DEFAULT {default}"
-                    )
+            columns = {row[1] for row in self._conn.execute("PRAGMA table_info(trusted_experience_grants)")}
+            # A legacy row without permission columns means publish only.
+            typed = "may_publish" in columns
+            flags = "may_publish, may_read, may_administer" if typed else "1, 0, 0"
+            self._conn.execute(
+                "INSERT OR IGNORE INTO trusted_experience_permissions "
+                f"SELECT tenant_id, workspace_id, publisher_id, {flags} FROM trusted_experience_grants"
+            )
+            self._conn.execute("INSERT OR IGNORE INTO trusted_experience_records SELECT * FROM trusted_experience")
+            self._conn.execute("DELETE FROM trusted_experience")
+            self._conn.execute("DELETE FROM trusted_experience_grants")
+            if typed:
+                # Restore the three-column shape, so that rolled-back code can still write its own grants.
+                for column in ("may_publish", "may_read", "may_administer"):
+                    self._conn.execute(f"ALTER TABLE trusted_experience_grants DROP COLUMN {column}")
 
     def close(self) -> None:
         with self._lock:
@@ -208,14 +230,14 @@ class SQLiteTrustedExperienceService:
         column = _PERMISSION_COLUMN[permission]
         with self._write():
             self._conn.execute(
-                "INSERT OR IGNORE INTO trusted_experience_grants "
-                "(tenant_id, workspace_id, publisher_id, may_publish, may_read, may_administer) "
+                "INSERT OR IGNORE INTO trusted_experience_permissions "
+                "(tenant_id, workspace_id, principal_id, may_publish, may_read, may_administer) "
                 "VALUES (?, ?, ?, 0, 0, 0)",
                 key,
             )
             self._conn.execute(
-                f"UPDATE trusted_experience_grants SET {column}=1 "
-                "WHERE tenant_id=? AND workspace_id=? AND publisher_id=?",
+                f"UPDATE trusted_experience_permissions SET {column}=1 "
+                "WHERE tenant_id=? AND workspace_id=? AND principal_id=?",
                 key,
             )
 
@@ -226,8 +248,8 @@ class SQLiteTrustedExperienceService:
         column = _PERMISSION_COLUMN[permission]
         with self._write():
             cur = self._conn.execute(
-                f"UPDATE trusted_experience_grants SET {column}=0 "
-                f"WHERE tenant_id=? AND workspace_id=? AND publisher_id=? AND {column}=1",
+                f"UPDATE trusted_experience_permissions SET {column}=0 "
+                f"WHERE tenant_id=? AND workspace_id=? AND principal_id=? AND {column}=1",
                 (scope.tenant_id, scope.workspace_id, principal_id),
             )
         return cur.rowcount > 0
@@ -235,8 +257,8 @@ class SQLiteTrustedExperienceService:
     def _require_locked(self, scope: ExperienceScope, caller_id: str, permission: ExperiencePermission) -> None:
         caller = require_caller(caller_id)
         granted = self._conn.execute(
-            "SELECT 1 FROM trusted_experience_grants "
-            f"WHERE tenant_id=? AND workspace_id=? AND publisher_id=? AND {_PERMISSION_COLUMN[permission]}=1",
+            "SELECT 1 FROM trusted_experience_permissions "
+            f"WHERE tenant_id=? AND workspace_id=? AND principal_id=? AND {_PERMISSION_COLUMN[permission]}=1",
             (scope.tenant_id, scope.workspace_id, caller),
         ).fetchone()
         if granted is None:
@@ -275,7 +297,7 @@ class SQLiteTrustedExperienceService:
                 self._require_locked(request.scope, request.publisher_id, ExperiencePermission.PUBLISH)
                 # One statement: refused when the id exists or was deleted; never replaces a record.
                 cur = self._conn.execute(
-                    "INSERT INTO trusted_experience SELECT ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS ("
+                    "INSERT INTO trusted_experience_records SELECT ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS ("
                     "SELECT 1 FROM trusted_experience_tombstones "
                     "WHERE tenant_id=? AND workspace_id=? AND experience_id=?)",
                     (
@@ -387,7 +409,7 @@ class SQLiteTrustedExperienceService:
         with self._write():
             self._require_locked(scope, caller_id, ExperiencePermission.ADMINISTER)
             rows = self._conn.execute(
-                "SELECT experience_id, expires_at FROM trusted_experience WHERE tenant_id=? AND workspace_id=?",
+                "SELECT experience_id, expires_at FROM trusted_experience_records WHERE tenant_id=? AND workspace_id=?",
                 (scope.tenant_id, scope.workspace_id),
             ).fetchall()
             for eid, expires in rows:
@@ -401,7 +423,8 @@ class SQLiteTrustedExperienceService:
 
     def _delete_locked(self, scope: ExperienceScope, experience_id: str) -> bool:
         cur = self._conn.execute(
-            "DELETE FROM trusted_experience WHERE tenant_id=? AND workspace_id=? AND experience_id=? AND status=?",
+            "DELETE FROM trusted_experience_records "
+            "WHERE tenant_id=? AND workspace_id=? AND experience_id=? AND status=?",
             (scope.tenant_id, scope.workspace_id, experience_id, ExperienceRecordStatus.TRUSTED.value),
         )
         if cur.rowcount > 0:
@@ -421,7 +444,7 @@ class SQLiteTrustedExperienceService:
         try:
             with self._lock:
                 rows = self._conn.execute(
-                    "SELECT status, authorization_id, expires_at, payload_json FROM trusted_experience "
+                    "SELECT status, authorization_id, expires_at, payload_json FROM trusted_experience_records "
                     "WHERE tenant_id=? AND workspace_id=?",
                     (scope.tenant_id, scope.workspace_id),
                 ).fetchall()
@@ -458,7 +481,7 @@ class SQLiteTrustedExperienceService:
         with self._write():
             self._require_locked(scope, caller_id, ExperiencePermission.ADMINISTER)
             known = self._conn.execute(
-                "SELECT 1 FROM trusted_experience WHERE tenant_id=? AND workspace_id=? AND experience_id=?",
+                "SELECT 1 FROM trusted_experience_records WHERE tenant_id=? AND workspace_id=? AND experience_id=?",
                 (scope.tenant_id, scope.workspace_id, experience_id),
             ).fetchone()
             if known is None:
@@ -504,7 +527,7 @@ class SQLiteTrustedExperienceService:
         with self._write():
             self._require_locked(scope, caller_id, ExperiencePermission.ADMINISTER)
             cur = self._conn.execute(
-                "UPDATE trusted_experience SET status=? WHERE tenant_id=? AND workspace_id=? "
+                "UPDATE trusted_experience_records SET status=? WHERE tenant_id=? AND workspace_id=? "
                 "AND experience_id=? AND status=?",
                 (new.value, scope.tenant_id, scope.workspace_id, experience_id, expected.value),
             )

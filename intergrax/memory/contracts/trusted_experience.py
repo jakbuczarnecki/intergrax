@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
-from typing import Protocol
+from typing import Final, Protocol
 
 __all__ = [
     "ExperienceAuthorizationDenied",
@@ -26,10 +26,14 @@ __all__ = [
     "ExperienceRetrievalQuery",
     "ExperienceScope",
     "PublicationAuthorization",
+    "TRUSTED_EXPERIENCE_PORT_CONTRACT_VERSION",
     "TrustedExperiencePort",
     "TrustedExperienceRecord",
     "require_caller",
 ]
+
+
+TRUSTED_EXPERIENCE_PORT_CONTRACT_VERSION: Final = "trusted_experience_port.v2"
 
 
 class ExperienceMemoryError(ValueError):
@@ -162,7 +166,13 @@ class ExperienceRetrievalQuery:
 
 
 class TrustedExperiencePort(Protocol):
-    """``publish`` is authorized by ``request.publisher_id``; every other operation names its ``caller_id``."""
+    """``publish`` is authorized by ``request.publisher_id``; every other operation names its ``caller_id``.
+
+    Version ``TRUSTED_EXPERIENCE_PORT_CONTRACT_VERSION``. Incompatible with the previous, unversioned port,
+    and no shim is provided. A caller passes ``caller_id`` to ``retrieve``, ``delete``, ``place_legal_hold``
+    and ``release_legal_hold``, and that principal holds the Memory grant in the scope (``read`` to retrieve,
+    ``administer`` for the others). An implementer accepts ``caller_id`` and refuses a caller without the grant.
+    """
 
     def publish(self, request: ExperiencePublicationRequest) -> PublicationAuthorization: ...
 

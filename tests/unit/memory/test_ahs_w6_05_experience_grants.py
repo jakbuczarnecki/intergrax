@@ -13,6 +13,7 @@ import pytest
 from intergrax.memory.contracts.trusted_experience import (
     ExperienceAuthorizationDenied,
     ExperiencePermission,
+    ExperienceRecordStatus,
     ExperienceScope,
 )
 from intergrax.memory.experience_quality import CallerBoundExperienceQuality
@@ -101,6 +102,15 @@ def test_a_revoked_publisher_cannot_publish(store: _Store) -> None:
     assert store.revoke(_A, "pub", ExperiencePermission.PUBLISH)
     with pytest.raises(ExperienceAuthorizationDenied):
         store.publish(_req(eid="e2"))
+
+
+def test_the_in_memory_record_status_needs_a_read_grant() -> None:
+    service = InMemoryTrustedExperienceService(authorized_publishers={_A: frozenset({"pub"})})
+    service.publish(_req())
+    with pytest.raises(ExperienceAuthorizationDenied):
+        service.status_of(_A, "e1", caller_id="pub")
+    service.grant(_A, _OPS, ExperiencePermission.READ)
+    assert service.status_of(_A, "e1", caller_id=_OPS) is ExperienceRecordStatus.TRUSTED
 
 
 def test_the_caller_bound_quality_view_is_checked_on_every_call(store: _Store) -> None:

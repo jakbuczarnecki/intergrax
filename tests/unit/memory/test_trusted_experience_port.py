@@ -123,7 +123,7 @@ def test_republishing_a_held_record_is_refused_and_keeps_the_hold() -> None:
     assert svc.place_legal_hold(_A, "e1", caller_id=_OPS)
     with pytest.raises(ExperiencePublicationConflict):
         svc.publish(_changed(change_summary="overwrite"))
-    assert svc.status_of(_A, "e1") is ExperienceRecordStatus.LEGAL_HOLD
+    assert svc.status_of(_A, "e1", caller_id=_OPS) is ExperienceRecordStatus.LEGAL_HOLD
     assert svc.retrieve(_q(), caller_id=_OPS) == ()  # still suspended
     assert svc.delete(_A, "e1", at=_T0, caller_id=_OPS) is False  # hold still blocks deletion
     assert len(svc.authorizations) == 1
@@ -135,7 +135,7 @@ def test_republishing_a_deleted_record_is_refused_and_does_not_resurrect_it() ->
     assert svc.delete(_A, "e1", at=_T0, caller_id=_OPS)
     with pytest.raises(ExperiencePublicationConflict):
         svc.publish(_req())
-    assert svc.status_of(_A, "e1") is ExperienceRecordStatus.DELETED
+    assert svc.status_of(_A, "e1", caller_id=_OPS) is ExperienceRecordStatus.DELETED
     assert svc.retrieve(_q(), caller_id=_OPS) == ()
     assert len(svc.authorizations) == 1
 
