@@ -18,6 +18,7 @@ This file is the **Antigravity-native** counterpart to `CLAUDE.md` (loaded autom
 ### English-only VCS & GitHub · No AI attribution
 - `git commit` subject/body, PR titles/bodies, `gh pr create` text, and merge/PR commentary: **English only** (operator chat language is separate).
 - **No AI-tool signature** in commits or PR text: no `Generated with ...`, no `Co-Authored-By` / `Generated-by` / `Assisted-by` naming any AI tool.
+- **Plain hyphen**: never write the em dash (U+2014) in any text - docs, comments, commit, PR and issue text, chat; use `-` (core `Plain hyphen`).
 - Every commit touching `intergrax/`, `agents/`, `applications/`, or `scripts/` requires the ticket trailer `Ref: governance/tickets/T-IGX-<NN>-<L>.md`.
 
 ### Session artifacts · Test budget · Environment freeze (C10/C15)
