@@ -48,6 +48,7 @@ This document fixes the canonical form, the digest, the scope in which SFX claim
 | `sfx.scenario_lifecycle_record.v1` | `door` | The door of the request that caused the event |
 | `sfx.scenario_test_plan.v1` | `requirement_ids` of a test case (set, sorted lexicographically) | Rules and decisions the author states the case checks |
 | `sfx.scenario_test_plan.v1` | `expected_handling` of a test case | What the author states should happen |
+| `sfx.discovery_record.v1` | `turns[].model_use` (`provider`, `model`, `outcome`) | The model asked for assumptions in this turn and whether its reply could be used |
 
 ## 3. Determinism scope
 

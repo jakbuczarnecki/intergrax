@@ -14,6 +14,7 @@ from dataclasses import dataclass
 
 from agents.scenario_factory.contracts import (
     BusinessProblemStatement,
+    DiscoveryModelUse,
     DiscoveryRecord,
     DiscoveryTurn,
     InferredFact,
@@ -153,6 +154,7 @@ def submit_answer(
     created_at: str,
     assumptions: Iterable[Assumption] = (),
     question_text: str | None = None,
+    model_use: DiscoveryModelUse | None = None,
 ) -> DiscoveryRecord:
     """Record one turn as the next version. ``answer=None`` (or blank) means skipped.
 
@@ -171,6 +173,7 @@ def submit_answer(
         answer_text_untrusted=text,
         answered_by=answered_by,
         answer_kind="SKIPPED" if text is None else "ANSWERED",
+        model_use=model_use,
     )
     facts = list(record.inferred_facts)
     if text is not None:

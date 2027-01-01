@@ -44,7 +44,7 @@ from agents.scenario_factory.canonical import CanonicalizationError, parse_json_
 from agents.scenario_factory.contracts import ActorKind, PrincipalRef
 from agents.scenario_factory.persistence import SfxScope, SfxScopeViolation
 
-from .assumptions import propose_assumptions
+from .assumptions import assist_turn
 from .contract import AGENT_ID, CAPABILITY, build_agent_contract
 from .errors import DiscoveryError, ScopeMismatchError, require_records
 from .interview import next_question, require_admissible_answer, start_discovery, submit_answer
@@ -156,10 +156,10 @@ class DiscoveryAgent(ReflexAgent):
                 raise DiscoveryError("sfx.discovery.stale_question", "the answer is not for the open question")
             answer = command["answer"]
             require_admissible_answer(principal, question.question_id, answer)
-            assumptions = (
-                propose_assumptions(_run_model(step_ctx), problem, question, answer, run_id=step_ctx.run_id)
+            outcome = (
+                assist_turn(_run_model(step_ctx), problem, question, answer, run_id=step_ctx.run_id)
                 if answer is not None and answer.strip()
-                else ()
+                else None
             )
             record = submit_answer(
                 scope,
@@ -169,7 +169,8 @@ class DiscoveryAgent(ReflexAgent):
                 answer=answer,
                 answered_by=principal,
                 created_at=self._clock(),
-                assumptions=assumptions,
+                assumptions=() if outcome is None else outcome.assumptions,
+                model_use=None if outcome is None else outcome.use,
             )
             self._records.append_discovery(record)
 

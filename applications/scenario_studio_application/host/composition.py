@@ -88,6 +88,7 @@ from intergrax.collaborative_work.repository import (
 )
 from intergrax.contracts.execution_evidence.persistence_port import EvidencePersistencePort
 from intergrax.integrations.contracts.document_store import ConditionalDocumentStore
+from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.platform.enterprise_audit.repo_identity import read_repo_identity
 from intergrax.queueing.providers.document_store.document_store_task_queue import DocumentStoreTaskQueue
 from intergrax.queueing.worker.retry_policy import RetryPolicy
@@ -176,6 +177,7 @@ def compose_ports(
     sandbox_authority_level: str = "L2",
     measurement_repo_root: str | None = None,
     malware_scanner: MalwareScanner | None = None,
+    discovery_model: LLMAdapter | None = None,
 ) -> SfxPorts:
     budgets = None if sandbox_budgets is None else SandboxBudgets.model_validate_json(sandbox_budgets)
     if sandbox_authority_level != "L1" and sandbox_authority_level != "L2":
@@ -196,6 +198,7 @@ def compose_ports(
         sandbox_budgets=budgets,
         sandbox_authority_level=sandbox_authority_level,
         decision_approvals=resources.decisions,
+        discovery_model=discovery_model,
     )
     work = resources.collaborative_work
     if work is None:
