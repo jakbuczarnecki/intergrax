@@ -21,6 +21,13 @@ P2_READ_SHARE_TARGET = 0.30
 P2_READ_SHARE_TOLERANCE = 0.08
 
 
+def rate_from_counts(part: int, total: int) -> float:
+    """``part / total``; a rate over nothing is not a zero rate."""
+    if total <= 0:
+        raise ValueError("a rate needs a positive total")
+    return part / total
+
+
 @dataclass(slots=True)
 class OpenTask:
     handle: TaskHandle
@@ -40,11 +47,15 @@ class TaskLoadAccounting:
     completion_latencies_ms: list[float] = field(default_factory=list)
     completion_latencies_by_tenant: dict[str, list[float]] = field(default_factory=dict)
     completions_by_tenant: dict[str, int] = field(default_factory=dict)
+    submitted_by_tenant: dict[str, int] = field(default_factory=dict)
     max_in_flight_observed: int = 0
 
     @property
     def outstanding(self) -> int:
         return max(0, self.submitted - self.completed - self.failed - self.timed_out)
+
+    def submitted_share(self, tenant_id: str) -> float:
+        return rate_from_counts(self.submitted_by_tenant.get(tenant_id, 0), self.submitted)
 
     def useful_throughput_per_sec(self, duration_s: float) -> float:
         if duration_s <= 0:
@@ -149,6 +160,7 @@ def run_document_store_completed_work_load(
             )
         )
         accounting.submitted += 1
+        accounting.submitted_by_tenant[tenant] = accounting.submitted_by_tenant.get(tenant, 0) + 1
         open_tasks.append(
             OpenTask(handle=handle, submitted_at=time.monotonic(), kind=kind, tenant_id=tenant),
         )

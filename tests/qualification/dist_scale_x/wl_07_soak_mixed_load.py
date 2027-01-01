@@ -38,7 +38,10 @@ from tests.qualification.dist_scale_x.wl07_backends import (
     PersistenceSlice,
     QueueSlices,
 )
-from tests.qualification.dist_scale_x.wl07_monitoring import process_tree_rss_bytes
+from tests.qualification.dist_scale_x.wl07_monitoring import (
+    process_tree_rss_bytes,
+    process_tree_thread_count,
+)
 from tests.qualification.dist_scale_x.wl07_profile import (
     DRIVERS,
     HOT_KEY_BURST,
@@ -51,6 +54,7 @@ from tests.qualification.dist_scale_x.wl07_profile import (
     profile_violations,
     run_wl07_soak,
     select_envelope,
+    write_monitoring_samples,
 )
 
 pytestmark = [pytest.mark.qualification, pytest.mark.integration, pytest.mark.slow]
@@ -162,6 +166,7 @@ def drive_wl07(
         rss=process_tree_rss_bytes,
         rss_scope="harness process plus all descendants (launchers and workers), sum",
         wl6_faults=lambda: read_metric(state_db, INJECTED_FAULTS_METRIC),
+        threads=process_tree_thread_count,
         duration_s=float(duration),
         workers=WL7_WORKERS,
         rss_every_s=float(WL7_RSS_SAMPLE_SECONDS),
@@ -245,7 +250,7 @@ def test_p6_wl07_mixed_soak_stability(tmp_path: Path) -> None:
         f"{envelope.profile_text}"
     )
     disposition = disposition_for(result, envelope_complete=envelope_complete, envelope_profile=envelope_profile)
-    write_p6_manifest(
+    manifest_path = write_p6_manifest(
         run_id=run_id,
         topology_description=topology,
         records=(
@@ -267,6 +272,7 @@ def test_p6_wl07_mixed_soak_stability(tmp_path: Path) -> None:
             ),
         ),
     )
+    write_monitoring_samples(manifest_path, result)
     assert result.errors == 0, f"soak errors: {result.errors} {result.first_errors}"
     assert result.correctness_violations == ()
     assert profile_violations(result, envelope_complete=envelope_complete, envelope_profile=envelope_profile) == ()

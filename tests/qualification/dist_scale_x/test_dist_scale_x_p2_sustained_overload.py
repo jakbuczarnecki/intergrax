@@ -44,7 +44,11 @@ from tests.qualification.dist_scale_x.p2_dim_c_overload import (
     assert_overload_acceptance,
     run_rate_controlled_overload_step,
 )
-from tests.qualification.dist_scale_x.p2_task_load import P2_TASK_PAYLOAD_BYTES, pending_task_count
+from tests.qualification.dist_scale_x.p2_task_load import (
+    P2_TASK_PAYLOAD_BYTES,
+    pending_task_count,
+    rate_from_counts,
+)
 from tests.qualification.dist_scale_x.test_dist_scale_x_p2_l3_l4_qualification import (
     _REPO_ROOT,
     _TASK_NAME,
@@ -306,7 +310,7 @@ def test_p2_dim_c_supplementary_sustained_overload() -> None:
         duration_seconds=float(_CAPACITY_WINDOW_SECONDS + OVERLOAD_STEP_SECONDS),
         metrics=DistScaleXMetricsSnapshot(
             max_queue_depth=overload.max_queue_depth,
-            error_rate=0.0,
+            error_rate=rate_from_counts(overload.submitted - observed["succeeded"], overload.submitted),
             extra={
                 "saturated_capacity_per_sec": capacity["capacity_per_sec"],
                 "target_offered_per_sec": overload.target_offered_per_sec,

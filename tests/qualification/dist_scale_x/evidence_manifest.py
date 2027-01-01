@@ -8,7 +8,7 @@ import hashlib
 import json
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -45,9 +45,19 @@ class DistScaleXEvidenceManifest:
     topology_description: str
     qualification_phase: str
     records: tuple[DistScaleXEvidenceRecord, ...]
+    #: Read from the running servers and the tree by ``write_manifest``; apart from the declared profile.
+    detected_postgresql_version: str | None = None
+    detected_rabbitmq_version: str | None = None
+    tree_clean: bool | None = None
 
     def to_dict(self) -> dict[str, Any]:
+        detected = {
+            key: value
+            for key in ("detected_postgresql_version", "detected_rabbitmq_version", "tree_clean")
+            if (value := getattr(self, key)) is not None
+        }
         return {
+            **detected,
             "schema_version": self.schema_version,
             "run_id": self.run_id,
             "code_sha": self.code_sha,
@@ -314,21 +324,66 @@ def environment_claim_violations(environment_definition: str, detected_server_ve
     return ()
 
 
+#: Phases whose evidence comes from real servers; P0, P1 and P7 carry metadata only.
+PHYSICAL_QUALIFICATION_PHASES = frozenset({"P2", "P3", "P4", "P5", "P6"})
+_LOCKED_RABBITMQ_VERSION = re.compile(r"^3\.13(?!\d)")
+_VERSION_TOKEN = re.compile(r"^\d+(?:\.\d+)*")
+
+
+def _version_token(detected: str | None) -> str | None:
+    """The numeric part only: a distribution suffix or a banner never enters the manifest."""
+    match = _VERSION_TOKEN.match(detected.strip()) if detected else None
+    return match.group(0) if match else None
+
+
+def physical_run_violations(
+    postgresql: str | None, rabbitmq: str | None, tree_changes: tuple[str, ...] | None
+) -> tuple[str, ...]:
+    """A physical run is evidence only on the locked servers and on a tree equal to its commit."""
+    found: list[str] = []
+    for name, version, locked, label in (
+        ("PostgreSQL", postgresql, _LOCKED_PG_VERSION, "16.6"),
+        ("RabbitMQ", rabbitmq, _LOCKED_RABBITMQ_VERSION, "3.13"),
+    ):
+        if version is None:
+            found.append(f"{name} server version was not detected")
+        elif not locked.match(version):
+            found.append(f"detected {name} {version} is not the locked {label}")
+    if tree_changes is None:
+        found.append("the state of the tree could not be read")
+    elif tree_changes:
+        found.append(f"the tree under test has {len(tree_changes)} tracked changes under the code and test roots")
+    return tuple(found)
+
+
 def write_manifest(
     repo_root: Path,
     manifest: DistScaleXEvidenceManifest,
     *,
     detected_server_version: str | None | object = _UNDETECTED,
 ) -> Path:
+    from tests.qualification.dist_scale_x import _p2_support
+
     detected: str | None
     if detected_server_version is _UNDETECTED:
-        from tests.qualification.dist_scale_x._p2_support import detect_pg_server_version
-
-        detected = detect_pg_server_version()
+        detected = _p2_support.detect_pg_server_version()
     else:
         detected = detected_server_version if isinstance(detected_server_version, str) else None
+    physical: tuple[str, ...] = ()
+    if manifest.qualification_phase in PHYSICAL_QUALIFICATION_PHASES:
+        postgresql = _version_token(detected)
+        rabbitmq = _version_token(_p2_support.detect_rabbitmq_server_version())
+        changes = _p2_support.detect_tree_changes()
+        physical = physical_run_violations(postgresql, rabbitmq, changes)
+        manifest = replace(
+            manifest,
+            detected_postgresql_version=postgresql,
+            detected_rabbitmq_version=rabbitmq,
+            tree_clean=changes == (),
+        )
     violations = list(validate_manifest_mapping(manifest.to_dict(), expected_run_id=manifest.run_id))
     violations.extend(environment_claim_violations(manifest.environment_definition, detected))
+    violations.extend(physical)
     if violations:
         raise DistScaleXManifestInvalidError(
             f"refusing to write invalid manifest {manifest.run_id}: {'; '.join(violations)}",

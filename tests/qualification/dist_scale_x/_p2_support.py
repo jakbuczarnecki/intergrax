@@ -86,6 +86,53 @@ def detect_pg_server_version(dsn: str | None = None) -> str | None:
         return None
 
 
+def detect_rabbitmq_server_version() -> str | None:
+    """The version the broker reports in the AMQP server properties, or None when it cannot be read.
+
+    Only the ``version`` property is returned: the others (cluster name) carry host names.
+    """
+    if not rabbit_port_open():
+        return None
+    try:
+        import pika  # type: ignore[import-untyped]
+
+        params = pika.ConnectionParameters(
+            host=P2_RABBIT_HOST,
+            port=P2_RABBIT_PORT,
+            credentials=pika.PlainCredentials(P2_RABBIT_USER, P2_RABBIT_PASS),
+            socket_timeout=3.0,
+        )
+        connection = pika.BlockingConnection(params)
+        try:
+            # BlockingConnection does not re-export the properties of the underlying connection.
+            version = connection._impl.server_properties.get("version")
+        finally:
+            connection.close()
+        if isinstance(version, bytes):
+            version = version.decode("utf-8", "replace")
+        return str(version).strip() or None if version else None
+    except Exception:
+        return None
+
+
+#: Code and test roots whose tracked changes make the tree under test differ from its commit.
+TREE_UNDER_TEST_ROOTS = ("intergrax", "agents", "applications", "testing_support", "tests", "conftest.py")
+
+
+def detect_tree_changes(repo_root: Path | None = None) -> tuple[str, ...] | None:
+    """Tracked changes (staged or not) under the code and test roots; None when git cannot say."""
+    try:
+        out = subprocess.check_output(
+            ["git", "status", "--porcelain", "--untracked-files=no", "--", *TREE_UNDER_TEST_ROOTS],
+            cwd=repo_root or _REPO_ROOT,
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return tuple(line for line in out.splitlines() if line.strip())
+
+
 def pg_port_open(dsn: str | None = None) -> bool:
     """PostgreSQL readiness — protocol handshake (TCP-only check is insufficient on Docker Desktop)."""
     dsn = dsn or resolve_pg_dsn()

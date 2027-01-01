@@ -34,6 +34,10 @@ pytestmark = [pytest.mark.qualification, pytest.mark.integration]
 
 
 _OUTAGE_ATTEMPT_BOUND_SECONDS = 30.0
+_BACKLOG_BEFORE_OUTAGE = 100
+_PUBLISHED_AFTER_OUTAGE = 20
+_HANDLING_SECONDS = 0.3
+_DELIVERY_DEADLINE_SECONDS = 180.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -251,6 +255,110 @@ def test_p5_i_rabbit_outage_bounded_recovery(tmp_path: Path) -> None:
                         "publish_attempts": float(outcome.attempts),
                         "publish_errors": float(outcome.errors),
                         "max_attempt_seconds": outcome.max_attempt_seconds,
+                    },
+                ),
+                fault_description=f"docker stop intergrax-rabbitmq {P5_BROKER_OUTAGE_SECONDS}s",
+            ),
+        ),
+    )
+
+
+def test_p5_i_rabbit_outage_confirmed_messages_are_delivered(tmp_path: Path) -> None:
+    """Every message the broker confirmed, before and after a restart, reaches a real consumer."""
+    require_p5_infra()
+    require_p5_docker()
+    from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
+    from intergrax.integrations.providers.message_bus.rabbitmq.bundle import (
+        create_rabbitmq_integration,
+    )
+    from intergrax.queueing.contracts.task_queue import TaskRequest
+    from tests.qualification.dist_scale_x._p2_support import (
+        P2_RABBIT_HOST,
+        P2_RABBIT_PASS,
+        P2_RABBIT_USER,
+        rabbit_broker_ready,
+    )
+    from tests.qualification.dist_scale_x.rabbit_delivery_accounting import (
+        account_delivery,
+        drain_deliveries,
+    )
+
+    assert rabbit_broker_ready()
+    run_id = new_run_id("p5-i-delivery")
+    bundle = create_rabbitmq_integration(
+        kv_store=SqliteDistributedKVStore(tmp_path / "broker_kv.db"),
+        host=P2_RABBIT_HOST,
+        username=P2_RABBIT_USER,
+        password=P2_RABBIT_PASS,
+        queue=f"dist-scale-x-p5-{run_id}",
+    )
+    confirmed: list[str] = []
+    delivered: list[str] = []
+    publishing_done = threading.Event()
+
+    def _publish() -> None:
+        # enqueue returns only after the broker confirmed the publish
+        handle = bundle.message_bus.enqueue(
+            TaskRequest(
+                tenant_id="tenant-a",
+                run_id=f"r-{time.monotonic_ns()}",
+                task_name="dist_scale_x.p5.delivery",
+                payload=b"x" * 512,
+            ),
+        )
+        confirmed.append(handle.task_id)
+
+    for _ in range(_BACKLOG_BEFORE_OUTAGE):
+        _publish()
+    confirmed_before = len(confirmed)
+    consumer_thread = threading.Thread(
+        target=drain_deliveries,
+        args=(bundle.consumer, delivered),
+        kwargs={
+            # slow enough that the backlog is still queued when the broker stops
+            "handling_seconds": _HANDLING_SECONDS,
+            "until": lambda: publishing_done.is_set() and set(confirmed) <= set(delivered),
+            "deadline": time.monotonic() + _DELIVERY_DEADLINE_SECONDS,
+        },
+        daemon=True,
+    )
+    consumer_thread.start()
+    outcome = run_outage_workload(
+        outage=lambda: bounded_rabbit_outage(P5_BROKER_OUTAGE_SECONDS),
+        publish=_publish,
+    )
+    assert rabbit_broker_ready()
+    confirmed_through_outage = len(confirmed)
+    for _ in range(_PUBLISHED_AFTER_OUTAGE):
+        _publish()
+    publishing_done.set()
+    consumer_thread.join(timeout=_DELIVERY_DEADLINE_SECONDS)
+    assert not consumer_thread.is_alive()
+
+    accounting = account_delivery(confirmed, delivered)
+    assert confirmed_before > 0 and len(confirmed) - confirmed_through_outage == _PUBLISHED_AFTER_OUTAGE
+    assert outcome.errors, "expected publish errors during the outage"
+    assert accounting.missing == (), f"confirmed and never delivered: {len(accounting.missing)}"
+
+    topo = "I-01 Rabbit stop/start; product producer with confirms and consumer with ack after receipt"
+    write_p5_manifest(
+        run_id=run_id,
+        topology_description=topo,
+        records=(
+            p5_record(
+                record_id=f"{run_id}-dlv",
+                workload_id="WL-6",
+                dimension_ids=("I",),
+                duration_seconds=outcome.duration_seconds,
+                topology_description=topo,
+                metrics=DistScaleXMetricsSnapshot(
+                    extra={
+                        "confirmed": float(accounting.confirmed),
+                        "confirmed_before_outage": float(confirmed_before),
+                        "delivered_confirmed": float(accounting.delivered_confirmed),
+                        "duplicate_deliveries": float(accounting.duplicates),
+                        "unconfirmed_delivered": float(accounting.unconfirmed_delivered),
+                        "publish_errors": float(outcome.errors),
                     },
                 ),
                 fault_description=f"docker stop intergrax-rabbitmq {P5_BROKER_OUTAGE_SECONDS}s",

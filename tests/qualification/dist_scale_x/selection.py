@@ -4,12 +4,19 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
+import tempfile
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
+from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
 from tests.qualification.dist_scale_x.catalog import DIST_SCALE_X_P1_SELECTION_BATCH
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 class DistScaleXQualificationLayer(StrEnum):
@@ -44,6 +51,7 @@ DIST_SCALE_X_P3_L3_L4_PYTEST_TARGETS: tuple[str, ...] = (
     "tests/qualification/dist_scale_x/wl_04_http_physical_qualification.py",
     "tests/qualification/dist_scale_x/wl_06_retry_storm.py",
     "tests/qualification/dist_scale_x/wl_06_rabbit_broker_storm.py",
+    "tests/qualification/dist_scale_x/wl_06_rabbitmq_worker_load.py",
 )
 
 DIST_SCALE_X_P3_SELECTION_BATCH: tuple[str, ...] = DIST_SCALE_X_P3_L3_L4_PYTEST_TARGETS
@@ -111,13 +119,42 @@ class _OutcomeTally:
             self.passed += 1
 
 
-def run_selection_batch(targets: Sequence[str], *, argv: Sequence[str]) -> None:
-    """Fail on a failed target; report the batch NOT RUN when any target skipped tests."""
+def _run_isolated(target: str, argv: Sequence[str]) -> tuple[int, _OutcomeTally, str]:
+    """One target in its own pytest process; the outcomes are read from its JUnit report."""
+    tally = _OutcomeTally()
+    with tempfile.TemporaryDirectory() as directory:
+        report = Path(directory) / "outcome.xml"
+        proc = subprocess.run(
+            [sys.executable, "-m", "pytest", *argv, target, "-q", "--tb=short", f"--junitxml={report}"],
+            cwd=_REPO_ROOT,
+            capture_output=True,
+            text=True,
+            errors="replace",
+            check=False,
+        )
+        if report.is_file():
+            for suite in ElementTree.parse(report).getroot().iter("testsuite"):
+                counts = {key: int(suite.get(key, "0")) for key in ("tests", "skipped", "failures", "errors")}
+                tally.skipped += counts["skipped"]
+                tally.passed += counts["tests"] - counts["skipped"] - counts["failures"] - counts["errors"]
+    return proc.returncode, tally, proc.stdout + proc.stderr
+
+
+def run_selection_batch(targets: Sequence[str], *, argv: Sequence[str], isolated: bool = False) -> None:
+    """Fail on a failed target; report the batch NOT RUN when any target skipped tests.
+
+    ``isolated`` runs every target in its own process, with the repository fixtures.
+    """
     not_run: list[str] = []
     for target in targets:
-        tally = _OutcomeTally()
-        exit_code = pytest.main([*argv, target, "-q", "--tb=short"], plugins=[tally])
-        assert exit_code == 0, f"selection target failed: {target} (exit={exit_code})"
+        output = ""
+        if isolated:
+            exit_code, tally, output = _run_isolated(target, argv)
+        else:
+            tally = _OutcomeTally()
+            exit_code = pytest.main([*argv, target, "-q", "--tb=short"], plugins=[tally])
+        # exit 5 ("no tests collected") is a target that ran nothing, which the skip below reports
+        assert exit_code == 0, f"selection target failed: {target} (exit={exit_code})\n{output}"
         if tally.skipped or not tally.passed:
             not_run.append(f"{target} (passed={tally.passed}, skipped={tally.skipped})")
     if not_run:
