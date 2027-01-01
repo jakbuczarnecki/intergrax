@@ -8,10 +8,10 @@ Every statement is keyed by tenant and workspace.
 
 Rollback safety: records and typed permissions live in ``trusted_experience_records`` and
 ``trusted_experience_permissions``. Code older than typed permissions reads only ``trusted_experience`` and
-``trusted_experience_grants``, which every open empties, so rolled-back code finds no grant and no record
-(it denies; restore a backup to get the old data back). Rows it writes there are carried over at the next
-open, and what is already held here wins: a record id is never overwritten, and a principal that has a
-permission row, revoked ones included, gains nothing.
+``trusted_experience_grants``, which every open empties, so rolled-back code sees no grants and no records at
+all and needs a backup restore to get them back. Rows it writes there are carried over at the next open, and
+what is already held here wins: a record id is never overwritten, and a principal that has a permission row,
+revoked ones included, gains nothing.
 """
 
 from __future__ import annotations
