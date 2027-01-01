@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import sys
+import tomllib
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -14,15 +16,9 @@ import pytest
 pytestmark = [pytest.mark.unit]
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_ORCH = (
-    _REPO_ROOT
-    / "applications/local_workspace_application/scripts/"
-    / "run-lkw-linux-container-certification.py"
-)
+_ORCH = _REPO_ROOT / "applications/local_workspace_application/scripts/" / "run-lkw-linux-container-certification.py"
 _INSIDE = (
-    _REPO_ROOT
-    / "applications/local_workspace_application/scripts/"
-    / "run-lkw-linux-container-certification-inside.py"
+    _REPO_ROOT / "applications/local_workspace_application/scripts/" / "run-lkw-linux-container-certification-inside.py"
 )
 
 
@@ -111,9 +107,7 @@ def test_rejects_windows_container_mode(
         return _R()
 
     monkeypatch.setattr(orch, "_run", _fake_run)
-    with pytest.raises(
-        orch.CertificationOrchestratorError, match="windows_container_mode"
-    ):
+    with pytest.raises(orch.CertificationOrchestratorError, match="windows_container_mode"):
         orch.inspect_docker_engine()
 
 
@@ -167,9 +161,7 @@ def test_empty_repo_digests_yields_unavailable(
 
     monkeypatch.setattr(orch, "_run", _fake_run)
     meta = orch.resolve_image_metadata("intergrax-lkw-linux-certification:local")
-    assert meta["certification_image_reference"] == (
-        "intergrax-lkw-linux-certification:local"
-    )
+    assert meta["certification_image_reference"] == ("intergrax-lkw-linux-certification:local")
     assert meta["certification_image_id"] == "sha256:abc123"
     assert meta["certification_image_repo_digest"] == "unavailable"
     assert meta["raw_repo_digests"] == []
@@ -189,9 +181,7 @@ def test_real_repo_digest_is_parsed(
                 if "{{.Id}}" in args:
                     self.stdout = "sha256:localimageid\n"
                 elif "RepoDigests" in args[-1]:
-                    self.stdout = (
-                        '["registry.example/intergrax@sha256:repodigest99"]\n'
-                    )
+                    self.stdout = '["registry.example/intergrax@sha256:repodigest99"]\n'
                 else:
                     self.stdout = "\n"
 
@@ -201,9 +191,7 @@ def test_real_repo_digest_is_parsed(
     meta = orch.resolve_image_metadata("intergrax-lkw-linux-certification:local")
     assert meta["certification_image_id"] == "sha256:localimageid"
     assert meta["certification_image_repo_digest"] == "sha256:repodigest99"
-    assert meta["raw_repo_digests"] == [
-        "registry.example/intergrax@sha256:repodigest99"
-    ]
+    assert meta["raw_repo_digests"] == ["registry.example/intergrax@sha256:repodigest99"]
     assert meta["certification_image_repo_digest"] != meta["certification_image_id"]
 
 
@@ -251,43 +239,33 @@ def test_distinguishes_host_and_execution_os(orch: ModuleType) -> None:
 
 
 def test_rejects_malformed_inside_output(orch: ModuleType) -> None:
-    with pytest.raises(
-        orch.CertificationOrchestratorError, match="malformed_in_container_output"
-    ):
+    with pytest.raises(orch.CertificationOrchestratorError, match="malformed_in_container_output"):
         orch.extract_json_summary("not json at all")
 
 
 def test_rejects_failed_application_hosting_and_interaction(orch: ModuleType) -> None:
     bad_hosting = _pass_summary()
     bad_hosting["application_hosting_proof"]["result"] = "FAIL"
-    with pytest.raises(
-        orch.CertificationOrchestratorError, match="application_hosting_proof_failed"
-    ):
+    with pytest.raises(orch.CertificationOrchestratorError, match="application_hosting_proof_failed"):
         orch.validate_inside_summary(bad_hosting)
 
     bad_ix = _pass_summary()
     bad_ix["interaction_proof"]["receipt_verified"] = False
-    with pytest.raises(
-        orch.CertificationOrchestratorError, match="interaction_false_receipt_flag"
-    ):
+    with pytest.raises(orch.CertificationOrchestratorError, match="interaction_false_receipt_flag"):
         orch.validate_inside_summary(bad_ix)
 
 
 def test_rejects_legacy_core_proof_only_summary(orch: ModuleType) -> None:
     legacy = _pass_summary()
     legacy["core_proof"] = legacy.pop("application_hosting_proof")
-    with pytest.raises(
-        orch.CertificationOrchestratorError, match="missing_application_hosting_proof"
-    ):
+    with pytest.raises(orch.CertificationOrchestratorError, match="missing_application_hosting_proof"):
         orch.validate_inside_summary(legacy)
 
 
 def test_rejects_missing_interaction_proof(orch: ModuleType) -> None:
     bad = _pass_summary()
     del bad["interaction_proof"]
-    with pytest.raises(
-        orch.CertificationOrchestratorError, match="missing_interaction_proof"
-    ):
+    with pytest.raises(orch.CertificationOrchestratorError, match="missing_interaction_proof"):
         orch.validate_inside_summary(bad)
 
 
@@ -335,12 +313,8 @@ def test_evidence_schema_deterministic(orch: ModuleType) -> None:
     assert "certification_image_reference" in text
     assert '"core_proof"' not in text
     assert "mongodb://" not in text.lower()
-    assert evidence["application_hosting_proof"]["proof_kind"] == (
-        "platform_application_hosting"
-    )
-    assert evidence["application_hosting_proof"]["certified_scope"] == (
-        "application_hosting_phase"
-    )
+    assert evidence["application_hosting_proof"]["proof_kind"] == ("platform_application_hosting")
+    assert evidence["application_hosting_proof"]["certified_scope"] == ("application_hosting_phase")
     assert evidence["application_hosting_proof"]["full_core_platform_proof"] is False
 
 
@@ -422,14 +396,32 @@ def test_inside_build_summary_uses_application_hosting_fields(inside: ModuleType
     assert "application_hosting_proof" in summary
     assert "core_proof" not in summary
     assert summary["full_core_platform_proof_certified"] is False
-    assert summary["application_hosting_proof"]["proof_kind"] == (
-        "platform_application_hosting"
-    )
-    assert summary["application_hosting_proof"]["certified_scope"] == (
-        "application_hosting_phase"
-    )
+    assert summary["application_hosting_proof"]["proof_kind"] == ("platform_application_hosting")
+    assert summary["application_hosting_proof"]["certified_scope"] == ("application_hosting_phase")
     assert summary["application_hosting_proof"]["full_core_platform_proof"] is False
     assert summary["interaction_proof"]["adapter_id"] == "lkw.linux_shell"
     assert summary["interaction_proof"]["source"] == "linux_shell"
     assert summary["interaction_proof"]["client_runtime"] == "python"
     assert summary["interaction_proof"]["wrapper_runtime"] == "posix_sh"
+
+
+def test_certification_dockerfile_carries_exactly_the_agents_the_application_depends_on() -> None:
+    application = "applications/local_workspace_application"
+    project = tomllib.loads((_REPO_ROOT / application / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    folders_by_name = {
+        tomllib.loads(path.read_text(encoding="utf-8"))["project"]["name"]: path.parent.relative_to(
+            _REPO_ROOT
+        ).as_posix()
+        for path in _REPO_ROOT.glob("agents/*/pyproject.toml")
+    }
+    required = {folders_by_name[name] for name in project["dependencies"] if name in folders_by_name}
+    dockerfile = (_REPO_ROOT / application / "docker/Dockerfile.linux-certification").read_text(encoding="utf-8")
+
+    copied = set(re.findall(r"^COPY (agents/[a-z0-9_]+)/ ", dockerfile, flags=re.M))
+    members_literal = re.search(r"m='members = \[(.*?)\]'", dockerfile)
+    assert members_literal is not None
+    members = re.findall(r'\\"([^"\\]+)\\"', members_literal.group(1))
+
+    assert required
+    assert copied == required
+    assert sorted(members) == sorted({application, *required})
