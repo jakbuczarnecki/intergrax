@@ -71,6 +71,7 @@ from intergrax.applications._shared.evaluation_wiring import (
     ApplicationEvaluationWiring,
     wire_application_evaluation,
 )
+from intergrax.applications._shared.goal_result_projection import goal_consumption_result
 from intergrax.applications._shared.guardrail_assembly_resolver import (
     assert_guardrail_assembly_valid,
 )
@@ -211,7 +212,6 @@ from intergrax.contracts.goal_consumption import (
     GoalConsumptionRequest,
     GoalConsumptionResult,
     GoalCostFacts,
-    goal_consumption_result,
 )
 from intergrax.contracts.host_observability_stores import HostObservabilityStores
 from intergrax.contracts.meaningful_side_effect_authorization import (

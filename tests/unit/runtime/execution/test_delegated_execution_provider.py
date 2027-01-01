@@ -10,7 +10,6 @@ from typing import Any
 
 import pytest
 from intergrax.contracts.delegated_execution_provider import (
-    DelegatedExecutionBudgetBounds,
     DelegatedExecutionBudgetMode,
     DelegatedExecutionBudgetProjection,
     DelegatedExecutionCapabilities,
@@ -50,14 +49,13 @@ from intergrax.runtime.execution.budget.models import (
     ExecutionBudgetReservationGrant,
 )
 from intergrax.runtime.execution.delegated_execution.context_projection import (
-    _map_budget_bounds,
     project_delegated_execution_context_from_parts,
 )
 from intergrax.runtime.execution.delegated_execution.local_provider import (
     LocalDelegatedExecutionProvider,
 )
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -80,7 +78,7 @@ class EchoResult:
 def _budget_projection(
     *,
     mode: DelegatedExecutionBudgetMode = DelegatedExecutionBudgetMode.SHARED,
-    allowance: DelegatedExecutionBudgetBounds | None = None,
+    allowance: RunBudget | None = None,
 ) -> DelegatedExecutionBudgetProjection:
     return DelegatedExecutionBudgetProjection(
         allocation_mode=mode,
@@ -306,7 +304,7 @@ async def test_local_provider_preserves_effective_authority_context() -> None:
 
 
 def test_budget_projection_is_readonly_reference() -> None:
-    allowance = DelegatedExecutionBudgetBounds(max_total_tokens=100)
+    allowance = RunBudget(max_total_tokens=100)
     projection = _budget_projection(
         mode=DelegatedExecutionBudgetMode.RESERVED,
         allowance=allowance,
@@ -627,11 +625,19 @@ def test_request_digest_is_tenant_independent_and_every_lookup_is_tenant_scoped(
     assert correlation_record_in_tenant(record, "tenant-b") is None
 
 
-def test_budget_bounds_carry_the_cost_limit_and_omit_an_absent_one() -> None:
-    bounds = _map_budget_bounds(RunBudget(max_cost_micros=500))
+def test_budget_projection_carries_the_cost_limit_and_omits_an_absent_one() -> None:
+    limited = _budget_projection(allowance=RunBudget(max_cost_micros=500))
+    without = _budget_projection(allowance=RunBudget(max_llm_calls=2))
 
-    assert bounds is not None
-    assert bounds.max_cost_micros == 500
-    without = DelegatedExecutionBudgetBounds(max_llm_calls=2)
-    assert "max_cost_micros" not in without.model_dump()
-    assert DelegatedExecutionBudgetBounds.model_validate(without.model_dump()).max_cost_micros is None
+    assert limited.model_dump()["reservation_allowance"]["max_cost_micros"] == 500
+    assert "max_cost_micros" not in without.model_dump()["reservation_allowance"]
+    restored = DelegatedExecutionBudgetProjection.model_validate(without.model_dump())
+    assert restored == without
+
+
+@pytest.mark.parametrize("allowance", [{"max_llm_calls": -1}, {"max_llm_calls": 1, "max_tokens": 2}])
+def test_budget_projection_refuses_negative_and_unknown_limits(allowance: dict[str, int]) -> None:
+    with pytest.raises(ValidationError):
+        DelegatedExecutionBudgetProjection.model_validate(
+            {"allocation_mode": "shared", "reservation_allowance": allowance}
+        )

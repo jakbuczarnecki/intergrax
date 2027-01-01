@@ -30,6 +30,7 @@ from intergrax.runtime.adaptive.adaptation_executor import (
     RollbackProfileResult,
 )
 from intergrax.runtime.adaptive.adaptation_models import AdaptationProposalPackage
+from intergrax.runtime.adaptive.agent_design_search.contracts import AdasDomainBinding
 from intergrax.runtime.adaptive.canary_traffic import should_route_canary_traffic
 from intergrax.runtime.adaptive.contracts import (
     ProfileArtifactType,
@@ -86,13 +87,6 @@ class ControlledPromotionRefusedError(ValueError):
 
 
 @dataclass(frozen=True, slots=True)
-class PromotionScope:
-    tenant_id: str
-    workspace_id: str
-    task_class: str
-
-
-@dataclass(frozen=True, slots=True)
 class QualityBound:
     """Inclusive caller-supplied limits of one metric."""
 
@@ -116,7 +110,7 @@ class QualityBound:
 class StageMeasurement:
     """Result of one evaluated stage, produced by the host's experiment run."""
 
-    scope: PromotionScope
+    scope: AdasDomainBinding
     run_ids: tuple[str, ...]
     case_ids: tuple[str, ...]
     metrics: Mapping[str, float]
@@ -149,7 +143,7 @@ class ControlledPromotion:
     def __init__(
         self,
         *,
-        scope: PromotionScope,
+        scope: AdasDomainBinding,
         experiments: ExperimentSession,
         approval_store: SQLiteStageApprovalStore,
         proposal_store: SQLiteProposalStore,
@@ -491,7 +485,7 @@ class PromotionTrial:
 
 def wire_controlled_promotion(
     *,
-    scope: PromotionScope,
+    scope: AdasDomainBinding,
     experiments: ExperimentSession,
     approval_store: SQLiteStageApprovalStore,
     proposal_store: SQLiteProposalStore,

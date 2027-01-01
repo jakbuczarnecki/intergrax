@@ -3,10 +3,9 @@
 
 """One consumer request and result for goal-bound work, shared by all applications (IIS-W2-06).
 
-The result is read from the facts one run left on its result metadata. It stores nothing and
-verifies nothing: criterion verdicts come from the goal completion projection. A fact the run
-did not record is ``None``, never zero, and a goal without its mandatory evidence is
-``INCOMPLETE``, never a success.
+A fact the run did not record is ``None``, never zero, and a goal without its mandatory evidence
+is ``INCOMPLETE``, never a success. The result is projected from run metadata by the consumer
+(``applications/_shared/goal_result_projection.py``).
 
 The request has a versioned wire form (IIS-W8-07). Each revision has one exact field set;
 anything else is refused, never read as another revision. Revision 1 is the IIS-W2-06 field
@@ -25,16 +24,11 @@ from intergrax.contracts.accepted_goal import (
     GoalRevisionRef,
     accepted_goal_from_wire,
 )
-from intergrax.contracts.structured_json_value import StructuredJsonObject
+from intergrax.contracts.structured_json_value import JsonValue, StructuredJsonObject
 
 GOAL_COMPLETION_KEY = "goal_completion.v1"
 GOAL_REFUSAL_KEY = "goal_refusal.v1"
 GOAL_OUTCOME_KEY = "goal_outcome.v1"
-_PROGRESS_VERDICT_KEY = "progress_verdict.v1"
-# Written by root Execution admission, before any run exists.
-_ADMISSION_REFUSAL_KEY = "goal_admission_refusal"
-_VERIFIED_VERDICT = "verified_complete"
-_SATISFIED = "satisfied"
 
 GOAL_CONSUMER_CONTRACT_REVISION = 2
 _REVISION_KEY = "contract_revision"
@@ -82,8 +76,12 @@ class GoalConsumptionRequest:
     human_submission_ref: str | None = None
 
     def __post_init__(self) -> None:
-        for name in ("message", "user_id", "workspace_id"):
-            if not getattr(self, name).strip():
+        for name, value in (
+            ("message", self.message),
+            ("user_id", self.user_id),
+            ("workspace_id", self.workspace_id),
+        ):
+            if not value.strip():
                 raise ValueError(f"GoalConsumptionRequest.{name} must be non-empty")
         if self.human_submission_ref is not None and not self.human_submission_ref.strip():
             raise ValueError("GoalConsumptionRequest.human_submission_ref must be non-empty")
@@ -108,7 +106,7 @@ class GoalConsumptionRequest:
         }
 
 
-def goal_consumption_request_from_wire(payload: Mapping[str, object]) -> GoalConsumptionRequest:
+def goal_consumption_request_from_wire(payload: Mapping[str, JsonValue]) -> GoalConsumptionRequest:
     """Decode a request of the current or the previous revision, strictly."""
     if _REVISION_KEY in payload:
         revision = payload[_REVISION_KEY]
@@ -122,14 +120,15 @@ def goal_consumption_request_from_wire(payload: Mapping[str, object]) -> GoalCon
         expected = _REVISION_1_FIELDS
     if set(payload) != expected:
         raise _incompatible(f"fields {sorted(payload)!r}, expected {sorted(expected)!r}")
-    goal = payload["goal"]
+    goal = payload.get("goal")
+    message, user_id, workspace_id = (payload.get(name) for name in ("message", "user_id", "workspace_id"))
     submission = payload.get("human_submission_ref")
-    texts = [payload[name] for name in ("message", "user_id", "workspace_id")]
-    if not isinstance(goal, Mapping) or not all(isinstance(text, str) for text in texts):
-        raise _incompatible("goal must be a mapping; message, user_id and workspace_id must be text")
+    if not isinstance(goal, Mapping):
+        raise _incompatible("goal must be a mapping")
+    if not (isinstance(message, str) and isinstance(user_id, str) and isinstance(workspace_id, str)):
+        raise _incompatible("message, user_id and workspace_id must be text")
     if submission is not None and not isinstance(submission, str):
         raise _incompatible("human_submission_ref must be text or null")
-    message, user_id, workspace_id = texts
     try:
         return GoalConsumptionRequest(
             goal=accepted_goal_from_wire(goal),
@@ -174,56 +173,6 @@ class GoalConsumptionResult:
             raise ValueError("a verified goal result cannot carry unmet criteria")
 
 
-def goal_consumption_result(
-    goal: AcceptedGoal,
-    metadata: Mapping[str, object],
-    *,
-    plan_id: str | None = None,
-    plan_revision: int | None = None,
-    cost: GoalCostFacts | None = None,
-) -> GoalConsumptionResult:
-    """Project the metadata of one finished run onto the shared consumer result."""
-    completion = metadata.get(GOAL_COMPLETION_KEY)
-    if not isinstance(completion, Mapping) or completion.get("goal_digest") != goal.digest:
-        completion = {}
-    criteria = [item for item in completion.get("criteria", ()) if isinstance(item, Mapping)]
-    verified = tuple(str(item["criterion_id"]) for item in criteria if item.get("status") == _SATISFIED)
-    unmet = tuple(
-        str(item.criterion_id)
-        for item in goal.success_criteria
-        if item.mandatory and str(item.criterion_id) not in verified
-    )
-    evidence = tuple(str(ref) for item in criteria for ref in item.get("evidence_refs", ()))
-    refusal = _text(metadata.get(GOAL_REFUSAL_KEY)) or _text(metadata.get(_ADMISSION_REFUSAL_KEY))
-    verdict = metadata.get(_PROGRESS_VERDICT_KEY)
-    stopped = isinstance(verdict, Mapping) and verdict.get("action") == "stop"
-    stop = _text(verdict.get("kind")) if stopped else None
-    if refusal is not None:
-        status = GoalConsumptionStatus.REFUSED
-    elif completion.get("verdict") == _VERIFIED_VERDICT and not unmet:
-        status = GoalConsumptionStatus.VERIFIED
-    elif stop is not None:
-        status = GoalConsumptionStatus.STOPPED
-    else:
-        status = GoalConsumptionStatus.INCOMPLETE
-    return GoalConsumptionResult(
-        goal_ref=goal.revision_ref,
-        status=status,
-        verified_criteria=verified,
-        unmet_criteria=unmet,
-        evidence_refs=evidence,
-        plan_id=plan_id,
-        plan_revision=plan_revision,
-        cost=cost or GoalCostFacts(),
-        refusal_reason=refusal,
-        stop_reason=stop,
-    )
-
-
-def _text(value: object) -> str | None:
-    return value if isinstance(value, str) and value else None
-
-
 __all__ = [
     "GOAL_COMPLETION_KEY",
     "GOAL_CONSUMER_CONTRACT_REVISION",
@@ -236,5 +185,4 @@ __all__ = [
     "GoalSubmissionRefusalReason",
     "GoalSubmissionRefusedError",
     "goal_consumption_request_from_wire",
-    "goal_consumption_result",
 ]

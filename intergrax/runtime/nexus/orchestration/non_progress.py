@@ -18,6 +18,8 @@ from collections.abc import Iterable, MutableMapping, Sequence
 from dataclasses import replace
 from typing import Any
 
+from pydantic import TypeAdapter
+
 from intergrax.contracts.agent_run_trace import GatewayCallStatus, ToolCallRecord
 from intergrax.contracts.canonical_payload_hash import stable_payload_hash
 from intergrax.contracts.external_operation_cancellation import (
@@ -234,11 +236,14 @@ def assess_progress(history: Sequence[ProgressObservation], policy: PlanLoopPoli
     )
 
 
+_HISTORY = TypeAdapter(tuple[ProgressObservation, ...])
+
+
 def history_from_plan(plan: NexusPlan) -> tuple[ProgressObservation, ...]:
     raw = plan.plan_metadata.get(PROGRESS_HISTORY_PLAN_METADATA_KEY)
     if not raw:
         return ()
-    return tuple(ProgressObservation.from_wire(item) for item in json.loads(raw))
+    return _HISTORY.validate_json(raw)
 
 
 def with_history(plan: NexusPlan, history: Sequence[ProgressObservation]) -> NexusPlan:

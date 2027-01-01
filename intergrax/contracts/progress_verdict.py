@@ -11,10 +11,10 @@ defines no store.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from enum import StrEnum
-from typing import Any
+
+from intergrax.contracts.structured_json_value import StructuredJsonObject
 
 
 class ProgressAction(StrEnum):
@@ -64,26 +64,8 @@ class ProgressObservation:
     planning_attempts: int | None = None
     planning_latency_ms: float | None = None
 
-    def to_wire(self) -> dict[str, Any]:
+    def to_wire(self) -> StructuredJsonObject:
         return asdict(self)
-
-    @classmethod
-    def from_wire(cls, value: Mapping[str, Any]) -> ProgressObservation:
-        satisfied = value.get("satisfied_criteria")
-        return cls(
-            plan_id=str(value["plan_id"]),
-            plan_revision=int(value["plan_revision"]),
-            plan_signature=str(value["plan_signature"]),
-            admitted=bool(value.get("admitted")),
-            satisfied_criteria=None if satisfied is None else tuple(satisfied),
-            unmet_criteria=tuple(value.get("unmet_criteria") or ()),
-            evidence=tuple(value.get("evidence") or ()),
-            tool_attempts=tuple(ToolAttemptFact(**item) for item in value.get("tool_attempts") or ()),
-            running_operations=tuple(value.get("running_operations") or ()),
-            alternative_for=value.get("alternative_for"),
-            planning_attempts=value.get("planning_attempts"),
-            planning_latency_ms=value.get("planning_latency_ms"),
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,7 +88,7 @@ class ProgressVerdict:
     unmet_criteria: tuple[str, ...] = ()
     reason: str = ""
 
-    def to_metadata(self) -> dict[str, Any]:
+    def to_metadata(self) -> StructuredJsonObject:
         return {
             "action": self.action.value,
             "kind": None if self.kind is None else self.kind.value,

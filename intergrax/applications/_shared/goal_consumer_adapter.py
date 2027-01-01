@@ -30,6 +30,7 @@ from intergrax.contracts.goal_consumption import (
     GoalSubmissionRefusedError,
     goal_consumption_request_from_wire,
 )
+from intergrax.contracts.structured_json_value import JsonValue
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,7 +65,7 @@ class GoalConsumerAdapter:
 
     async def submit_payload(
         self,
-        payload: Mapping[str, object],
+        payload: Mapping[str, JsonValue],
         *,
         actor: ActorIdentity,
     ) -> GoalConsumptionResult:

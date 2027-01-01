@@ -20,9 +20,8 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    SerializerFunctionWrapHandler,
+    field_serializer,
     field_validator,
-    model_serializer,
     model_validator,
 )
 
@@ -43,6 +42,8 @@ from intergrax.contracts.provider_invocation import (
     ProviderInvocationOutcome,
     ProviderInvocationStatus,
 )
+from intergrax.contracts.run_budget import RunBudget
+from intergrax.contracts.structured_json_value import StructuredJsonObject
 
 SCHEMA_DELEGATED_EXECUTION_CAPABILITIES_V1: Final = "delegated_execution_capabilities.v1"
 SCHEMA_DELEGATED_EXECUTION_CONTEXT_V1: Final = "delegated_execution_context.v1"
@@ -92,32 +93,6 @@ class DelegatedExecutionOutcomeCategory(StrEnum):
     PLATFORM_FAILURE = "platform_failure"
 
 
-class DelegatedExecutionBudgetBounds(BaseModel):
-    """Readonly bounded budget allowance — not a ledger mutation surface."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    max_input_tokens: int | None = Field(default=None, ge=0)
-    max_output_tokens: int | None = Field(default=None, ge=0)
-    max_total_tokens: int | None = Field(default=None, ge=0)
-    max_llm_calls: int | None = Field(default=None, ge=0)
-    max_tool_calls: int | None = Field(default=None, ge=0)
-    max_rag_invocations: int | None = Field(default=None, ge=0)
-    max_websearch_invocations: int | None = Field(default=None, ge=0)
-    max_wall_time_seconds: float | None = Field(default=None, ge=0.0)
-    max_planner_iterations: int | None = Field(default=None, ge=0)
-    max_replans: int | None = Field(default=None, ge=0)
-    max_cost_micros: int | None = Field(default=None, ge=0)
-
-    @model_serializer(mode="wrap")
-    def _omit_absent_cost_limit(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
-        """A projection without a cost limit serializes exactly as before the field existed."""
-        data = handler(self)
-        if self.max_cost_micros is None:
-            data.pop("max_cost_micros", None)
-        return data
-
-
 class DelegatedExecutionBudgetProjection(BaseModel):
     """Effective child budget evidence already resolved by UER."""
 
@@ -127,7 +102,24 @@ class DelegatedExecutionBudgetProjection(BaseModel):
         SCHEMA_DELEGATED_EXECUTION_BUDGET_PROJECTION_V1
     )
     allocation_mode: DelegatedExecutionBudgetMode
-    reservation_allowance: DelegatedExecutionBudgetBounds | None = None
+    reservation_allowance: RunBudget | None = None
+
+    @field_validator("reservation_allowance")
+    @classmethod
+    def _non_negative_limits(cls, value: RunBudget | None) -> RunBudget | None:
+        if value is not None:
+            value.validate()
+        return value
+
+    @field_serializer("reservation_allowance")
+    def _omit_absent_cost_limit(self, value: RunBudget | None) -> StructuredJsonObject | None:
+        """A projection without a cost limit serializes exactly as before the field existed."""
+        if value is None:
+            return None
+        limits = asdict(value)
+        if value.max_cost_micros is None:
+            limits.pop("max_cost_micros")
+        return limits
 
 
 class DelegatedExecutionCapabilities(BaseModel):
@@ -474,7 +466,6 @@ def delegated_failure_outcome(
 
 
 __all__ = [
-    "DelegatedExecutionBudgetBounds",
     "DelegatedExecutionBudgetMode",
     "DelegatedExecutionBudgetProjection",
     "DelegatedExecutionCapabilities",

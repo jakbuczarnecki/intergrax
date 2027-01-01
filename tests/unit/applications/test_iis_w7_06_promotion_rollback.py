@@ -13,7 +13,6 @@ from intergrax.applications._shared.controlled_promotion_wiring import (
     ControlledPromotion,
     ControlledPromotionRefusedError,
     PromotionRefusal,
-    PromotionScope,
     PromotionTrial,
     QualityBound,
     StageMeasurement,
@@ -27,6 +26,7 @@ from intergrax.runtime.adaptive.adaptation_models import (
     AdaptationProposalCandidate,
     AdaptationProposalPackage,
 )
+from intergrax.runtime.adaptive.agent_design_search.contracts import AdasDomainBinding
 from intergrax.runtime.adaptive.contracts import (
     ProfileArtifactType,
     ProfileVersionDraft,
@@ -55,7 +55,7 @@ from tests.unit.runtime.adaptive.promotion_support import EVIDENCE
 
 pytestmark = [pytest.mark.unit]
 
-_SCOPE = PromotionScope(tenant_id="tenant_a", workspace_id="ws-1", task_class="echo.basic")
+_SCOPE = AdasDomainBinding(tenant_id="tenant_a", workspace_id="ws-1", task_class="echo.basic")
 _ARTIFACT = ProfileArtifactType.RAG
 _ENGINE = "policy_engine"
 _PRODUCER = "experiment:runner"
@@ -311,7 +311,7 @@ def test_measurement_of_another_scope_is_refused(tmp_path: Path, changes: dict[s
     host = _Host(tmp_path)
     host.seed_baseline()
     trial = _start(host.wire(), host.issue(_package("p1", "v1")))
-    foreign = _measure(_GOOD, scope=replace(_SCOPE, **changes))
+    foreign = _measure(_GOOD, scope=_SCOPE.model_copy(update=changes))
 
     _refused(PromotionRefusal.SCOPE_MISMATCH, lambda: trial.record_shadow(foreign))
 
