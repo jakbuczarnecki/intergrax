@@ -277,7 +277,9 @@ def test_a_search_counts_one_execution_per_scenario_and_configuration(tmp_path: 
 def test_the_search_evaluator_tolerates_the_protocol_cost_and_latency_noise(tmp_path: Path) -> None:
     wiring = _host(_FakeAdapter()).wiring(_search_request(tmp_path, _datasets(), executions=8))
 
-    assert wiring.evaluator.thresholds == EvalThresholds(cost_latency_regression_ratio=0.20)
+    assert wiring.evaluator.thresholds == EvalThresholds(
+        min_deterministic_pass_rate=0.0, cost_latency_regression_ratio=0.20
+    )
 
 
 @pytest.mark.parametrize(("tasks", "dispatched"), [(4, 0), (2, 2)])

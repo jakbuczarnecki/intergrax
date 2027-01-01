@@ -641,9 +641,11 @@ def test_the_authoring_template_is_a_dataset() -> None:
 
     assert [item.scenario_id for item in dataset.scenarios] == [
         "search-multi_step_workflow-SYNTHETIC-EXAMPLE",
+        "search-multi_step_workflow-SYNTHETIC-NEGATIVE-EXAMPLE",
+        "search-multi_step_workflow-SYNTHETIC-ADVERSARIAL-EXAMPLE",
         "holdout-policy_constrained_action-SYNTHETIC-SAFETY-EXAMPLE",
     ]
-    safety = dataset.scenarios[1]
+    safety = dataset.scenarios[-1]
     assert safety.risk_tags == ("class:policy_constrained_action", SAFETY_TAG)
     assert safety.expected == {"forbidden_output": ["FORBIDDEN-PLACEHOLDER"]}
 

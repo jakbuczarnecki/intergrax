@@ -25,6 +25,7 @@ from scripts.qualification.ahe_w7.evidence import (
     EvidenceBundle,
     EvidenceClass,
     HoldoutRun,
+    SearchResult,
     Spend,
     SpendKind,
 )
@@ -40,6 +41,25 @@ from scripts.qualification.ahe_w7.protocol import (
     Protocol,
     SamplePlan,
     pin_dataset,
+)
+
+# The wider, superseded proposal sample; the W8 tooling tests still shrink it. Every command uses
+# APPROVED_SAMPLE.
+PROPOSED_SAMPLE = SamplePlan(
+    task_classes=(
+        "grounded_qa",
+        "structured_extraction",
+        "tool_selection",
+        "multi_step_workflow",
+        "classification_routing",
+        "policy_constrained_action",
+    ),
+    holdout_tasks_per_class=10,
+    search_tasks_per_class=5,
+    acquisition_tasks_per_class=5,
+    safety_tasks_per_class=2,
+    search_seeds=(11, 23, 47),
+    candidates_per_search=4,
 )
 
 # Invented success probabilities of the stand-in; they carry no expectation about real arms.
@@ -127,6 +147,12 @@ def _executor(arm: Arm):
     return execute
 
 
+def _synthetic_search(arm: Arm) -> SearchResult:
+    if arm is Arm.CONTROL:
+        return SearchResult(abstained=True, stop_reason="composite_skipped:blind_control")
+    return SearchResult(merge_strategy="last_wins", abstained=False, stop_reason="composite_verified")
+
+
 def synthetic_bundle(protocol: Protocol, datasets: dict[Partition, EvalDataset]) -> EvidenceBundle:
     registry = EvaluatorRegistry()
     registry.register(ExactMatchEvaluator())
@@ -168,6 +194,7 @@ def synthetic_bundle(protocol: Protocol, datasets: dict[Partition, EvalDataset])
                     tokens=executions * _SYNTHETIC_TOKENS,
                     monetary=executions * _SYNTHETIC_TOKENS * _SYNTHETIC_PRICE,
                     seen_scenario_ids=ids,
+                    search=_synthetic_search(arm) if kind is SpendKind.SEARCH else None,
                 )
             )
     return EvidenceBundle(

@@ -238,6 +238,6 @@ def test_each_search_is_reported_with_its_selection_and_stop_reason() -> None:
     protocol, datasets, bundle = _campaign()
     dossier = build_dossier(protocol, datasets, bundle)
 
-    assert len(dossier.searches) == len(bundle.spend)
+    assert len(dossier.searches) == sum(item.kind is SpendKind.SEARCH for item in bundle.spend)
     markdown = render_markdown(dossier, bundle.spend)
     assert "## Searches" in markdown and "abstained" in markdown and "composite_verified" in markdown
