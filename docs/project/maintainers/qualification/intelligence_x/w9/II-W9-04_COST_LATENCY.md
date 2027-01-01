@@ -65,4 +65,4 @@ An evaluation or observability reviewer other than whoever ran the measurement.
 ## 8. Gaps in tooling
 
 1. No runner for the load profiles of `benchmarks/intelligence_x/load_profiles.py`.
-2. `check_w9_04_claim` is a function only; no command calls it.
+2. Closed in tooling: `python -m benchmarks.intelligence_x w9-04-claim --candidate <report or open run> [--baseline <...>] [--claim PROFILE:concurrency:seconds:tenants]... [--measured <json>]`. Exit 1 lists the refusals; exit 0 grants no pass. It takes only values the report holds, so load-only metrics stay refused unless a report carries them.

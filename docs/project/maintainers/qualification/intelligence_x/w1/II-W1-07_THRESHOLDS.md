@@ -4,6 +4,8 @@ Base: `6583821a16`. Every value here is a proposal until the deciding authority 
 
 Metric definitions, sample rules and load numbers come from II-W1-05 (integrated candidate: `II-W1-05_WORKLOAD_SUITE.md` sections 7 and 8, `benchmarks/intelligence_x/metrics.py`).
 
+Section 2 is also held as data in `benchmarks/intelligence_x/kpi_rules.json` (version, digest, state `proposed`), applied by the `judge` command. A change here needs the same change there; locking needs the deciding authority. Tool reading: Wilson 90% interval; a row below the judged minimum sample, on an unmatched condition or with a suppressed total does not pass.
+
 ## 1. Common rules
 
 - Trial: one task version, seed, product SHA and profile. 5 trials per non-deterministic task; 2 identical trials for a deterministic one.
