@@ -23,6 +23,33 @@ under `intergrax/`, `agents/` and `applications/` that differs from `a2c7430584`
 row head `af2952782b308222b5a9986695c5335666c2b981`. `_without_p27_rows_for` also drops RP21 rows (no assertion
 changed).
 
+## TRACE-X and COMPAT-X
+
+All green. No counter, exclusion id or pinned value moved, and no fixture changed.
+
+## Register
+
+Rows 474 to 480; FIXED 171 to 181; DISPOSITIONED 155 and EXACT_BLOCKED 111 unchanged; OPEN_EC 37 to 33. Detail:
+section ECS-S5-42-RP21 of `ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md`.
+
+## Runs
+
+| Name | Files | Revision | Result | Seconds |
+|---|---|---|---|---|
+| rp21-tx1 | TRACE-X files 1-15 | `bb30810f01` | 315 passed | 128 |
+| rp21-red | the new certification Dockerfile test, before the repair | `bb30810f01` plus the uncommitted test | 1 failed (expected) | 15 |
+| rp21-unit | certification, platform proof contract and dependency model tests | `bb30810f01` plus the uncommitted repair | 83 passed, 1 skipped | 84 |
+| rp21-unit2 | certification test file after formatting | as committed in `af2952782b` | 18 passed | 21 |
+| rp21-tx2 | TRACE-X files 16-29 | `5f287bbd86` | 285 passed | 1164 |
+| rp21-tx3 | TRACE-X files 30-43 | `5f287bbd86` | 143 passed | 60 |
+| rp21-cx1 | COMPAT-X files 1-9 | `5f287bbd86` | 166 passed | 1262 |
+| rp21-cx2 | COMPAT-X files 10-18 | `5f287bbd86` | 131 passed | 163 |
+| rp21-cx3 | COMPAT-X files 19-27 | `5f287bbd86` | 139 passed | 783 |
+| rp21-replay | replay ledger files without the freshness gate, s5_42 register test, s5_27 closure tests | `5f287bbd86` | 504 passed | 195 |
+| rp21-gate | row-head freshness gate | `5f287bbd86` | 16 passed | 2902 |
+
+The commit that adds these results changes this record only.
+
 ## Publication condition
 
 The row head and `878edcfddc` (J reuse citations) must stay reachable from `development` after publication: merge by
