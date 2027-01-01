@@ -1,7 +1,7 @@
 {
   "schema_version": "held_path_freeze.v1",
   "status": "ACTIVE",
-  "phase": "FREEZE_HOLD",
+  "phase": "POST_FREEZE",
   "g2_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999",
   "history": [
     {
@@ -93,7 +93,498 @@
     },
     {
       "operator_decision": "docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-99-G2-PIN-4d605cc0-2026-12-27.md"
+    },
+    {
+      "operator_decision": "docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AHE-01-POST-FREEZE-EXCEPTION-2027-01-01.md"
     }
   ],
-  "exceptions": []
+  "exceptions": [
+    {
+      "id": "HPX-0001",
+      "paths": [
+        {
+          "path": "agents/lab/plan_agents.py",
+          "result": "d4509a56f82feb08a53f7b83399ac77561d13790"
+        },
+        {
+          "path": "intergrax/applications/_shared/adaptive_runtime_bridge.py",
+          "result": "dc731545ebe08dd9cd3d14c8b51af923d761e118"
+        },
+        {
+          "path": "intergrax/applications/_shared/adaptive_wiring.py",
+          "result": "b1ce00157344a0ae8cdd62c67537e7c47098ea96"
+        },
+        {
+          "path": "intergrax/applications/_shared/application_composition_context.py",
+          "result": "00e4914f802db49ff5e4b35db1c8605e9555e099"
+        },
+        {
+          "path": "intergrax/applications/_shared/environment_wiring.py",
+          "result": "3eb0d869501dae2d02f3d4fab19abc1030d7a4d5"
+        },
+        {
+          "path": "intergrax/applications/_shared/runtime_config_bridge.py",
+          "result": "21b1925263f3e72dc632522d39057f7d0257435a"
+        },
+        {
+          "path": "intergrax/memory/contracts/experience_quality.py",
+          "result": "e1e83d2b328872cf55119108b16d1e344c55c4b2"
+        },
+        {
+          "path": "intergrax/memory/contracts/trusted_experience.py",
+          "result": "c5c47f15f2d948555e8fd12de66361e116050748"
+        },
+        {
+          "path": "intergrax/memory/experience_quality.py",
+          "result": "5a610b11e0e024cb125b0527ff8573799893774c"
+        },
+        {
+          "path": "intergrax/memory/stores/sqlite_trusted_experience_store.py",
+          "result": "69eedca268e699880006639992c70278185275e8"
+        },
+        {
+          "path": "intergrax/memory/trusted_experience_service.py",
+          "result": "76c5e917aee2314e38da2233ab0db38d64bee8f4"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/adaptive_stopping.py",
+          "result": "34e6da5cc55d95f86b29e85d201556013279cac7"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/archive.py",
+          "result": "8fe4c8e3f5209513f4678c09b4bb40e58e3752e8"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/candidate_evaluator.py",
+          "result": "3b1649aa2187cf338877408eaa0010c4448a036b"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/candidate_selection.py",
+          "result": "31d1e3ce71a3903d2806a6e18df59c2c8fab29ce"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/canonical_execution_adapter.py",
+          "result": "1922eab25ce7742ac995774fb23c9db0ccf4c6ee"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/composition.py",
+          "result": "4890cd2251ac83dd2d4d0195bffc8cbc5dafc237"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/consumer_contracts.py",
+          "result": "021533b39010c2f6292fadc6542bef92c218343c"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/contract_mapping.py",
+          "result": "d9ad12c49268547a1078f4d2fdb984599366dce9"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/contracts.py",
+          "result": "2689f0b9d6d4ef88a97866f76222b1d6650218b4"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/data_authorization.py",
+          "result": "8df17f18e11d6127b90c06664cd9751576171466"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/data_lifecycle.py",
+          "result": "9d4151a3b19b8ca69166b11b8f940b889ad4a765"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/data_lifecycle_composition.py",
+          "result": "c6deac29e16ad70aa388e70f217b0c290b4bf47a"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/economic_evaluation.py",
+          "result": "13ebd3ff24e80620ea1926301ce2b2ab1f3a5315"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/evidence_export.py",
+          "result": "14ace3e7843e8e9c2ae1c0760ee83574bb40b1ba"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/experience_completion.py",
+          "result": "3397d0c06e62e50b18f7c37e449404ee9652092c"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/experience_contracts.py",
+          "result": "c2b2ea8f7b7990154863f8825eac2870cd61b749"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/experience_effect.py",
+          "result": "632d4bb84f3daa77a902413d60c5ce851711f506"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/experience_feedback.py",
+          "result": "762bd2b8f3ec4835c53f45ddcea244641b4162b0"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/experience_memory.py",
+          "result": "06237f53123216708038aacaaea14b51a23d29bf"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/experience_port_adapter.py",
+          "result": "d6416cdf2442d6790561d981136d6ed5853e6310"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/experience_strategy.py",
+          "result": "63bed61ec8a05664a1e484b0b61888449081425f"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/experience_usage.py",
+          "result": "318b71ec801e56147b9f691096b1681e33dd7ad1"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/experiment_allocation.py",
+          "result": "51ac4ae982b0925115e230d3e8e8235d8d61db6b"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/experiment_bridge.py",
+          "result": "dcae13c1b66aede48ac1e2be0fb06e26128eb948"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/experiment_budget.py",
+          "result": "71755a4c5f00b72154a533dc85808fbbe9f22a71"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/hooks.py",
+          "result": "ad454c45b50d11975b993f32e06234c61f97f920"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/intelligence_evidence.py",
+          "result": "043dcc893ce7691a719b064cabf72df22ded95f7"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/lab_experience_composition.py",
+          "result": "82128bd5e1e2cfcb1ba9b8dd71bb4d9eb7e0381e"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/model_call_accounting.py",
+          "result": "47b1595bccf357893dcbb208b5e1ad5e12a99496"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/multi_criteria.py",
+          "result": "31fcb5c15a2a1fbcbfdd89fb8f878a14df0230b8"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/owner_accounting_adapter.py",
+          "result": "9a75c1ca9a803c0dcd8a08155ee90ad8e8d177ed"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/paired_statistics.py",
+          "result": "6a83e7e423c21eb6277c66defbcfd666f499610f"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/pattern_objective_source.py",
+          "result": "65485563f49b35b0f046741a79e838f6aade1c45"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/promotion_approvals.py",
+          "result": "3efafdd2c0d5dace7569012e55424b59abcf033f"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/promotion_bridge.py",
+          "result": "607dd436b19fb98839a6576f3207c559925de212"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/promotion_composition.py",
+          "result": "2ca9687e08cd976f57c9be2362263a061278f048"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/promotion_contracts.py",
+          "result": "7650bfb1322853073f857a37a9f9f2d493a514ad"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/promotion_evidence.py",
+          "result": "5aa0c10ef9cb392d365f3807cca809ea2fdbf38b"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/promotion_journal.py",
+          "result": "6d6f598ce6ebb21d708c3f16a1a313b477662fdd"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/promotion_owner_adapters.py",
+          "result": "a7dc324f1d0f27ee1e7249ffb2edd3025ec139fa"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/promotion_rollback_monitor.py",
+          "result": "8c2e3cfe3b7c490307d6f9d3d23040d319f4e6f2"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/promotion_shadow.py",
+          "result": "09cf05a3d34865c2f3d2989626d969a59c9946f8"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/public_contract.py",
+          "result": "6278c9ef41be28e4c2b4e603cd6ec70078025f28"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/resource_economics.py",
+          "result": "221b85a198fa0cb3cb78b8f63d210ee39b9ce479"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/scenario_design.py",
+          "result": "94285fb7ed482d0d5cdef26c616650509c5348ab"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/search_budget_store.py",
+          "result": "ec0a1160f91cd63375d2064e779c4082c38827ce"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
+          "result": "e30e06f27ac58688c29a0a59df6b9c98c03c22e1"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/search_envelope.py",
+          "result": "ab00f133eb1739bd9b58835419c659509c6ca88a"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/search_policy.py",
+          "result": "fa3b80fffb41c5da5d3ce2abeda2068bfadb7509"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/secret_rule.py",
+          "result": "5f5e0e7da014f9a3a73e9e742c845bba3eab3f6a"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/selection_report.py",
+          "result": "753923821c208328f480f0160ab7f39bb15b57b6"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/selection_robustness.py",
+          "result": "8bfde0d26d75d56ee4f451f3c3dc862c911381fe"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/shared_selection.py",
+          "result": "f7510fe721991a0408f51a24db87bb6aa017e6d2"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/sqlite_archive.py",
+          "result": "421cae05a1ffac44ccf7f69a082d5021a60c81d4"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/sqlite_experience_store.py",
+          "result": "a37cc7ba76d2be6825557bd245f1a6fbc5881030"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/sqlite_experience_usage_journal.py",
+          "result": "402c0b4e24da823feb9cb5ab1895897362802f3d"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/sqlite_trial_journal.py",
+          "result": "55b0967f70b4e72c04ba3c0d98760b5e24501c79"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/stage_completeness.py",
+          "result": "3c0d27be084f2e4d3753d3b47c5b8c789800520c"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/stage_lifecycle.py",
+          "result": "81c5a90a1512703f1f12bc80224b9e3fc51e1e76"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/stage_records.py",
+          "result": "38730e0e53bd0c6740b79a2e1dc8b80c5dbb97a7"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/static_gate.py",
+          "result": "7365b28d34c29f8bcea78c87b51ae1c2f27145db"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/strategies.py",
+          "result": "becc5a99e87166fcc3cbe676248042a0a8fb7459"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/trials.py",
+          "result": "57688eedc0e9a399413006c411d188efc66250f8"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/w2_evidence.py",
+          "result": "01c31386f479a5768599cdc5a0486bfcd0b10161"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
+          "result": "6b5ba9accb1e41074f9a7e8f19f15135afd6b3c2"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/w2_settings.py",
+          "result": "9f675155ec02d959d03a7f99eb6ee37241fc210f"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/w2_store.py",
+          "result": "2224fdeab7ddda9484763902b5da1ed96aec1f00"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/canary_traffic.py",
+          "result": "d1ae5ccd11370d3b526c5db201f4748c85243cae"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/contracts.py",
+          "result": "bd80f6b22d944a1c3be3ec6a2cdca331fafc3168"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/profile_mutation_store.py",
+          "result": "59bd205a923fea8cff8644b59716d988b98466e0"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/profile_resolution.py",
+          "result": "d1c9c3ea799cbef0ba2d5103ed0a83ab4fdecda1"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/profile_version_store.py",
+          "result": "414847196a8b91810e9439514194b68526b2ac3e"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/promotion_authority.py",
+          "result": "1d56903ba52d5d51cd3a1473eb9a1b39e0245190"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/signal_collector.py",
+          "result": "62623f40668b62bf34dbcb4e38a9132c954f6f6a"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/signal_emission.py",
+          "result": "217e8af6a255905a0d4763c039adef9f596413a7"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/verification_loop.py",
+          "result": "7e7e4e2912181d4f430b58b6a3ce5a0ef7df5c23"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/verification_models.py",
+          "result": "e0a6c0860bcdb800825ec9fcdaab8bb0aa6e244a"
+        },
+        {
+          "path": "intergrax/runtime/execution/budget/aggregate_accounting.py",
+          "result": "f5a515c9c015264b0cd7c2003db801972046e2b9"
+        },
+        {
+          "path": "intergrax/runtime/execution/budget/owner_accounting_factory.py",
+          "result": "f4de4b50e56e426a2f4df758e3a83fca934f5bd4"
+        },
+        {
+          "path": "intergrax/runtime/execution/external_effect_scope.py",
+          "result": "21e941f42f5d519fe2804f0e0eee2fb80bb21ec0"
+        },
+        {
+          "path": "intergrax/runtime/execution/root_execution_production_composition.py",
+          "result": "91acc569fd6e2cd349f3c6f5cf29a5ce82596af7"
+        },
+        {
+          "path": "intergrax/runtime/nexus/tools/invoker.py",
+          "result": "089a3f97cd269adde1baa1738c0f494b47f5cb04"
+        },
+        {
+          "path": "intergrax/runtime/task/root_execution_port.py",
+          "result": "06065f8aa0255c4760a312f969d0f85aab28d358"
+        },
+        {
+          "path": "scripts/qualification/ahe_w4/__init__.py",
+          "result": "18fdea901c51eee26a3606c65f0ef4399ce1e631"
+        },
+        {
+          "path": "scripts/qualification/ahe_w4/__main__.py",
+          "result": "2dd1406ab0628d220117a279c8cc9a2a3e02f1ef"
+        },
+        {
+          "path": "scripts/qualification/ahe_w4/design.v1.json",
+          "result": "39dd4fa301e0e0152e020baca1780bd22a7f09e3"
+        },
+        {
+          "path": "scripts/qualification/ahe_w4/design.v2.json",
+          "result": "ab167d915fd80575da1fcefd504a9409263b4c7e"
+        },
+        {
+          "path": "scripts/qualification/ahe_w4/experience_effect_run.py",
+          "result": "bca24bcd427f5e582c784767238b54e4d589946e"
+        },
+        {
+          "path": "scripts/qualification/ahe_w4/lab_model.py",
+          "result": "280931c92d856da1e1e7232f2ea14f9328eb4d88"
+        },
+        {
+          "path": "scripts/qualification/ahe_w7/__main__.py",
+          "result": "d546c97d4d28e56c1e72e834f88e3d293595f9de"
+        },
+        {
+          "path": "scripts/qualification/ahe_w7/authoring.py",
+          "result": "1eef2de43d382bc7534a49e3418991ae8a1dd5d6"
+        },
+        {
+          "path": "scripts/qualification/ahe_w7/campaign.py",
+          "result": "b2e956dd7b9eb54eb8f85e62a6cf0b77fa2ee979"
+        },
+        {
+          "path": "scripts/qualification/ahe_w7/campaign_journal.py",
+          "result": "7aa5feb3f9580d8b99604590ebd91c5a15899ab9"
+        },
+        {
+          "path": "scripts/qualification/ahe_w7/campaign_production.py",
+          "result": "1613871325688f33ad482c540ee74314e4f02128"
+        },
+        {
+          "path": "scripts/qualification/ahe_w7/dossier.py",
+          "result": "0dae7edbf89c25d92d94f6f9df34810e14a9db21"
+        },
+        {
+          "path": "scripts/qualification/ahe_w7/dry_run.py",
+          "result": "24c4c01a3cf7d255786f1502fc7d554bc9776160"
+        },
+        {
+          "path": "scripts/qualification/ahe_w7/evidence.py",
+          "result": "b2e1add5773e00671ebd1f2becb517faca5f07be"
+        },
+        {
+          "path": "scripts/qualification/ahe_w7/lab_host.py",
+          "result": "3fc10090efbeb9d5b6d42fd7dfeae0d7466ed910"
+        },
+        {
+          "path": "scripts/qualification/ahe_w7/lab_plan.py",
+          "result": "c130c0e02090250cd79f76b0c6e529a459f159ba"
+        },
+        {
+          "path": "scripts/qualification/ahe_w7/lab_reference_price_table.json",
+          "result": "074ff4be5ab0d582183a25bfb13b992a4d40e5c0"
+        },
+        {
+          "path": "scripts/qualification/ahe_w7/local_model.py",
+          "result": "f37ff8d80505c6159643d180b523a8ac753e3a10"
+        },
+        {
+          "path": "scripts/qualification/ahe_w7/protocol.py",
+          "result": "a993ff6813a768c160d8d9c5fe6bd57d111d0d1c"
+        },
+        {
+          "path": "scripts/qualification/ahe_w8/__main__.py",
+          "result": "f6640838a31008091c8c39891ac9cf54ae1af0be"
+        },
+        {
+          "path": "scripts/qualification/ahe_w8/reference_scenario.py",
+          "result": "78feb13b2e9177e246924256586a5bb18aba9370"
+        },
+        {
+          "path": "scripts/qualification/ahe_w8/scenario_evidence.py",
+          "result": "37a3544e8b7db40a9c23f2de98951ad82c88eba9"
+        },
+        {
+          "path": "scripts/qualification/ahe_w8/scenario_report.py",
+          "result": "60633bb63793cf17b5fb6a68440aae8cda6a1d30"
+        },
+        {
+          "path": "scripts/qualification/ahe_w8/scenario_runner.py",
+          "result": "e3c99af1b362759187f77b24e9605b6811f37e8f"
+        },
+        {
+          "path": "scripts/qualification/ahe_w8/w7_reference.py",
+          "result": "ac9c9c30ec7be02351babe88292e7e1116633415"
+        }
+      ],
+      "change_class": "C",
+      "adr": "docs/project/maintainers/qualification/ARCHITECTURE_REOPEN_AHE.md",
+      "review": "docs/project/maintainers/qualification/AHE_POST_FREEZE_INDEPENDENT_REVIEW.md",
+      "approval": "docs/project/maintainers/qualification/AHE_POST_FREEZE_OPERATOR_APPROVAL.md",
+      "recertification": "docs/project/maintainers/qualification/AHE_POST_FREEZE_RECERTIFICATION.md",
+      "base_sha": "fb1c4a0d09b9fb1df0ab5ce72383dc5e877b3503"
+    }
+  ]
 }
