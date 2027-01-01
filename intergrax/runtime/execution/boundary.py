@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Generic, Protocol, TypeVar
 
 from intergrax.contracts.delegation_authority import (
@@ -24,6 +25,8 @@ from intergrax.contracts.execution_identity import (
     RunId,
     TaskId,
     bind_active_execution_identity,
+    peek_active_execution_id,
+    peek_active_execution_identity,
     reset_active_execution_identity,
 )
 from intergrax.runtime.execution.active_execution_continuation_store import (
@@ -194,6 +197,19 @@ class ExecutionBoundary(Generic[RequestT, ResultT]):  # noqa: UP046
         result = await self._delegate.execute(request)
 
         if store is not None and continuation_identity is not None:
+            active_identity = peek_active_execution_identity()
+            active_execution_id = peek_active_execution_id()
+            if (
+                active_identity is not None
+                and active_execution_id is not None
+                and active_execution_id != continuation_identity.execution_id
+            ):
+                # A retry inside this invocation moved it to the new attempt's root.
+                continuation_identity = replace(
+                    continuation_identity,
+                    attempt_id=active_identity[1],
+                    execution_id=active_execution_id,
+                )
             self._record_safe_pause_after_quiescence(
                 store=store,
                 continuation_identity=continuation_identity,

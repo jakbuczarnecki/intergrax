@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -16,6 +17,11 @@ from intergrax.contracts.accepted_goal import GoalRevisionRef, mint_accepted_goa
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.contracts.autonomous_work.obstacle_recovery import RecoveryStrategy
 from intergrax.contracts.budget_usage_totals import BudgetUsageTotals
+from intergrax.contracts.execution_continuation import (
+    ExecutionContinuationIdentity,
+    ExecutionContinuationLifecycleState,
+    PendingExecutionContinuation,
+)
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     mint_attempt_id,
@@ -32,11 +38,16 @@ from intergrax.contracts.execution_retry import (
     ExecutionRetryEligibilityRequest,
     ObstacleClass,
 )
+from intergrax.contracts.governed_continuation_correlation import ContinuationReason
 from intergrax.contracts.progress_verdict import NonProgressKind, ProgressAction, ProgressVerdict
 from intergrax.contracts.resilience_policy import FailureClass
 from intergrax.runtime.execution.active_execution_budget import (
     bind_root_execution_budget,
     reset_active_execution_budget,
+)
+from intergrax.runtime.execution.active_execution_continuation_store import (
+    bind_active_execution_continuation_state_store,
+    reset_active_execution_continuation_state_store,
 )
 from intergrax.runtime.execution.attempt_lifecycle.persistence import InMemoryAttemptLifecycleStore
 from intergrax.runtime.execution.attempt_lifecycle.service import AttemptLifecycleService
@@ -45,7 +56,11 @@ from intergrax.runtime.execution.budget.ledger import create_execution_budget_le
 from intergrax.runtime.execution.budget.models import (
     ChildBudgetAllocationDecision,
     ExecutionBudgetAllocationMode,
+    ExecutionBudgetError,
     ExecutionBudgetReservationError,
+)
+from intergrax.runtime.execution.continuation.durable_serialized_seal_store import (
+    open_serialized_seal_execution_continuation_state_store,
 )
 from intergrax.runtime.execution.lineage.active_lineage import require_active_execution_lineage
 from intergrax.runtime.execution.lineage.persistence import InMemoryExecutionLineagePersistence
@@ -244,8 +259,8 @@ async def test_run_retry_runs_in_the_new_attempt_under_its_own_root_execution(
     assert second_execution != first_execution
 
 
-@pytest.mark.parametrize("bound_to", ["root", "goal", "child"])
-def test_retry_transition_opens_lineage_and_budget_of_the_new_attempt(bound_to: str) -> None:
+@pytest.mark.parametrize("bound_to", ["root", "goal", "child", "paused"])
+def test_retry_transition_opens_lineage_and_budget_of_the_new_attempt(bound_to: str, tmp_path: Path) -> None:
     tenant_id, task_id, run_id, first_attempt = "t1", mint_task_id(), mint_run_id(), mint_attempt_id()
     first_root = mint_execution_id()
     lifecycle = AttemptLifecycleService(InMemoryAttemptLifecycleStore())
@@ -262,6 +277,24 @@ def test_retry_transition_opens_lineage_and_budget_of_the_new_attempt(bound_to: 
     budget_token = bind_root_execution_budget(execution_id=first_root, ledger=ledger)
     goal_ref = GoalRevisionRef(goal_id=mint_accepted_goal_id(), revision=1, digest="sha256:" + "a" * 64)
     goal_token = bind_root_goal_binding(goal_ref if bound_to == "goal" else None, execution_id=first_root)
+    continuations = open_serialized_seal_execution_continuation_state_store(
+        tmp_path / "continuations.json", missing_file_policy="empty"
+    )
+    if bound_to == "paused":
+        assert continuations.begin_current_episode_if_predecessor_allows(
+            PendingExecutionContinuation(
+                continuation_id="cont_retry",
+                identity=ExecutionContinuationIdentity(
+                    task_id=task_id, run_id=run_id, attempt_id=first_attempt, execution_id=first_root
+                ),
+                lifecycle_state=ExecutionContinuationLifecycleState.WAITING_FOR_HUMAN,
+                revision=1,
+                reason=ContinuationReason.SECURITY,
+                pause_id="pause",
+                human_request_id="hr",
+            )
+        )
+    continuation_token = bind_active_execution_continuation_state_store(continuations)
     first_scope = build_execution_lineage_attempt_scope(
         tenant_id=tenant_id, task_id=task_id, run_id=run_id, attempt_id=first_attempt
     )
@@ -278,7 +311,7 @@ def test_retry_transition_opens_lineage_and_budget_of_the_new_attempt(bound_to: 
             request=_request(failure_class=FailureClass.QUALITY_ERROR),
         )
         if bound_to != "root":
-            # Nothing re-establishes a goal binding or a parent edge: no attempt is opened.
+            # Goal binding, parent edge and a pending pause name the old root: no attempt is opened.
             assert transition is None
             assert lifecycle.get_active_attempt_id(tenant_id=tenant_id, run_id=run_id) == first_attempt
             return
@@ -293,7 +326,7 @@ def test_retry_transition_opens_lineage_and_budget_of_the_new_attempt(bound_to: 
         ]
         # One run budget: what the new attempt spends counts for the run and for the root still held.
         ledger.consume_budget(new_root, BudgetUsageTotals(tool_calls=1))
-        with pytest.raises(ExecutionBudgetReservationError):
+        with pytest.raises(ExecutionBudgetError, match="exceeds effective grant"):
             ledger.consume_budget(first_root, BudgetUsageTotals(tool_calls=1))
         ledger.close_execution(first_root)
         with pytest.raises(ExecutionBudgetReservationError):
@@ -303,6 +336,8 @@ def test_retry_transition_opens_lineage_and_budget_of_the_new_attempt(bound_to: 
                 decision=ChildBudgetAllocationDecision(mode=ExecutionBudgetAllocationMode.SHARED),
             )
     finally:
+        reset_active_execution_continuation_state_store(continuation_token)
+        continuations.close()
         deactivate_root_execution_lineage(lineage_token, degradation_token)
         reset_goal_binding(goal_token)
         reset_active_execution_budget(budget_token)

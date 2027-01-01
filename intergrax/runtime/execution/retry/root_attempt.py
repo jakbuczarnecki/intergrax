@@ -7,6 +7,10 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from intergrax.contracts.child_execution_context_inheritance import (
+    ChildExecutionContextInheritancePort,
+    ChildExecutionContextInheritanceRequest,
+)
 from intergrax.contracts.execution_identity import AttemptId, ExecutionId, RunId, TaskId
 from intergrax.contracts.execution_lineage import build_execution_lineage_attempt_scope
 from intergrax.runtime.execution.active_execution_budget import peek_active_execution_budget
@@ -26,6 +30,7 @@ def open_retry_attempt_root_execution(
     attempt_id: AttemptId,
     task_id: TaskId,
     previous_execution_id: ExecutionId,
+    context_inheritance: ChildExecutionContextInheritancePort | None = None,
 ) -> ExecutionId:
     """Give the new attempt its own root ``ExecutionId``; a segment root is never reused across attempts.
 
@@ -34,6 +39,14 @@ def open_retry_attempt_root_execution(
     bound here when the invocation ends.
     """
     execution_id = mint_root_execution_identity(run_id=run_id, attempt_id=attempt_id).execution_id
+    if context_inheritance is not None:
+        # What was pinned for the previous root (the profile revision) stays; nothing is resolved anew.
+        context_inheritance.inherit_child_context(
+            ChildExecutionContextInheritanceRequest(
+                parent_execution_id=previous_execution_id,
+                child_execution_id=execution_id,
+            )
+        )
     bind_retry_attempt_root_identity(
         run_id=run_id,
         attempt_id=attempt_id,

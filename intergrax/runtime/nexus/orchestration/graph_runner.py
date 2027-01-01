@@ -668,6 +668,7 @@ class NexusGraphRunner:
                 run_id=run_id,
                 expected_attempt_id=expected_attempt_id,
                 request=request,
+                context_inheritance=self.graph_executor.child_context_inheritance,
             )
         except AttemptLifecycleError as exc:
             if str(exc) == DURABLE_ATTEMPT_LIFECYCLE_REQUIRED_MSG:

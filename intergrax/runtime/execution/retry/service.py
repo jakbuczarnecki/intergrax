@@ -13,6 +13,8 @@ from intergrax.contracts.attempt_lifecycle import (
     AttemptTransitionReason,
 )
 from intergrax.contracts.autonomous_work.obstacle_recovery import RecoveryStrategy
+from intergrax.contracts.child_execution_context_inheritance import ChildExecutionContextInheritancePort
+from intergrax.contracts.execution_continuation import ExecutionContinuationIdentity
 from intergrax.contracts.execution_identity import (
     AttemptId,
     RunId,
@@ -45,6 +47,9 @@ from intergrax.contracts.execution_retry import (
 from intergrax.contracts.progress_verdict import ProgressAction, ProgressVerdict
 from intergrax.contracts.resilience_policy import FailureClass, ResiliencePolicy
 from intergrax.runtime.execution.active_execution_budget import peek_active_execution_budget
+from intergrax.runtime.execution.active_execution_continuation_store import (
+    peek_active_execution_continuation_state_store,
+)
 from intergrax.runtime.execution.attempt_lifecycle.durability_policy import (
     DURABLE_ATTEMPT_LIFECYCLE_REQUIRED_MSG,
 )
@@ -52,6 +57,7 @@ from intergrax.runtime.execution.attempt_lifecycle.service import (
     AttemptLifecycleService,
 )
 from intergrax.runtime.execution.authority.goal_binding import peek_active_goal_binding
+from intergrax.runtime.execution.continuation.progress_gate import load_pending_for_execution_progress
 from intergrax.runtime.execution.lineage.seal import seal_lineage_attempt
 from intergrax.runtime.execution.reliability.default_failure_classifier import (
     default_execution_failure_classifier,
@@ -307,6 +313,7 @@ class ExecutionAttemptRetryService:
         signal: Enum | BaseException | None = None,
         progress: ProgressVerdict | None = None,
         identical_failure: bool = False,
+        context_inheritance: ChildExecutionContextInheritancePort | None = None,
     ) -> ExecutionAttemptRetryTransitionResult | None:
         selection = self.select_recovery(
             request,
@@ -326,6 +333,24 @@ class ExecutionAttemptRetryService:
         # new one, so such an execution is not retried in place.
         if previous_execution_id is not None and (
             peek_active_goal_binding() is not None or peek_active_parent_execution_id() is not None
+        ):
+            return None
+
+        # A pending pause names the previous root; a new root would run past it.
+        store = peek_active_execution_continuation_state_store()
+        if (
+            store is not None
+            and previous_execution_id is not None
+            and load_pending_for_execution_progress(
+                store=store,
+                identity=ExecutionContinuationIdentity(
+                    task_id=task_id,
+                    run_id=run_id,
+                    attempt_id=expected_attempt_id,
+                    execution_id=previous_execution_id,
+                ),
+            )
+            is not None
         ):
             return None
 
@@ -366,6 +391,7 @@ class ExecutionAttemptRetryService:
                     attempt_id=transition.active_attempt_id,
                     task_id=task_id,
                     previous_execution_id=previous_execution_id,
+                    context_inheritance=context_inheritance,
                 )
 
         return ExecutionAttemptRetryTransitionResult(

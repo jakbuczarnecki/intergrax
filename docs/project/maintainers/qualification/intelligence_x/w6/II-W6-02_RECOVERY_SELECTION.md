@@ -86,4 +86,8 @@ IMPLEMENTED: the whole-run retry refuses when a failed node has an effect that m
 
 IMPLEMENTED: a retried root execution gets a new root `ExecutionId` for its new attempt (`runtime/execution/retry/root_attempt.py`): identity, a shared participant of the same run budget under the previous root, failure-evidence attempt and the lineage segment of the new attempt.
 
-Open: a goal-bound or child execution is not retried in place and the run ends with its failure. Its goal binding and parent edge name the ExecutionId; `runtime/execution/authority/goal_binding.py` (`bind_root_goal_binding`, `root_goal_refusal`) offers no rebinding of a goal to a new attempt's root.
+What the new root carries, each through its owner: the effective profile revision pin (the same revision and fingerprint, `ChildExecutionContextInheritancePort.inherit_child_context` from the previous root, never a fresh resolution); the budget (shared participant of the run ledger); the failure-evidence context; the lineage segment; and the identity a later safe pause is recorded under (`runtime/execution/boundary.py`). Skill pins are taken at first use, not at admission.
+
+IMPLEMENTED: a middleware hook `BLOCK` is recorded on the agent result as a denial, so local retry, role exchange and run retry do not repeat the blocked step.
+
+Open: a goal-bound, child or paused execution is not retried in place and the run ends with its failure. The goal binding, the parent edge and a pending continuation name the ExecutionId; `runtime/execution/authority/goal_binding.py` (`bind_root_goal_binding`, `root_goal_refusal`) offers no rebinding of a goal to a new attempt's root.

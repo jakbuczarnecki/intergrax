@@ -498,6 +498,7 @@ class GraphExecutor:
             budget_policy=budget_allocation_policy,
             child_context_inheritance=child_context_inheritance,
         )
+        self.child_context_inheritance = child_context_inheritance
         self._execution_tree_recorder: ExecutionTreeRecorder | None = None
         self._graph_node_child_delegate = _GraphNodeChildDelegate(self)
         self._strategy_router = StrategyExecutionRouter(
