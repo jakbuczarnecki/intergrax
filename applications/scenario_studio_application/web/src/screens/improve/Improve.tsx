@@ -1,6 +1,5 @@
 // SCR-13: change a rule, which gives a new version from the server, and compare blueprint versions.
 
-import { useState } from "react";
 import { Digest } from "../../components/Digest";
 import { EmptyState } from "../../components/states";
 import { Table } from "../../components/Table";
@@ -15,15 +14,9 @@ import { Compare } from "./Compare";
 export function Improve({ scenarioId }: { scenarioId: string }) {
   const scope = useScope(scenarioId);
   const data = useLoad(`improve ${scope.workspace} ${scenarioId}`, () => readImprove(scope));
-  const [shown, setShown] = useState<Awaited<ReturnType<typeof readImprove>>>();
-  // The editor stays mounted while a reload is under way, so its message is not lost.
-  if (data.data && data.data !== shown) {
-    setShown(data.data);
-  }
-  const view = data.data ?? shown;
   return (
     <ScreenFrame title="Improve and versions" scenarioId={scenarioId}>
-      <Load state={view && !data.error ? { ...data, data: view, loading: false } : data} label="versions">
+      <Load state={data} label="versions">
         {({ spec, interview, sources, versions, approvals }) => (
           <>
             {spec && sources ? (

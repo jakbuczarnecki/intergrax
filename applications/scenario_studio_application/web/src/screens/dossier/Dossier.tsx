@@ -13,7 +13,8 @@ import { EvidenceLinks, OpenRecord } from "../shared/record";
 import { RunChooser, useRunIds, type RunIds } from "../shared/runIds";
 import { makeRunReport } from "../shared/runReport";
 import { Certify, RecordQualification } from "./Qualify";
-import { checkStatusWords, kindWords, label, words } from "../shared/words";
+import { checkStatusWords, kindWords, words } from "../shared/words";
+import { missingReason, partWords, serverText } from "../shared/serverCodes";
 import { Export } from "./ExportDossier";
 import { versionRef } from "../shared/authoring";
 import { type Admission, type Qualification } from "./records";
@@ -130,7 +131,7 @@ function DossierView({ scope, dossier }: { scope: Scope; dossier: Admission }) {
       <h3>Known limitations</h3>
       <ul>
         {dossier.known_limitations.map((text) => (
-          <li key={text}>{text}</li>
+          <li key={text}>{serverText(text)}</li>
         ))}
       </ul>
       <h3>Still needed before production</h3>
@@ -243,8 +244,8 @@ export function Dossier({ scenarioId }: { scenarioId: string }) {
                 rowKey={(row) => `${row.part}:${row.reason}`}
                 emptyText="Nothing is missing."
                 columns={[
-                  { header: "Part", cell: (row) => label(row.part) },
-                  { header: "Why", cell: (row) => row.reason },
+                  { header: "Part", cell: (row) => partWords(row.part) },
+                  { header: "Why", cell: (row) => missingReason(row.reason) },
                 ]}
               />
             ) : null}

@@ -162,10 +162,14 @@ function Form({ scope, design, onSubmitted }: { scope: Scope; design: Approved; 
 
 /** Shown while the scenario is at "Design approved": that is when the service accepts a submission. */
 export function Submit({ scope, turn, onSubmitted }: { scope: Scope; turn: number; onSubmitted: () => void }) {
-  const state = useLoad(`submit ${scope.workspace} ${scope.scenarioId} ${turn}`, async () => {
-    const head = await lifecycleHead(scope);
-    return { state: head?.to, design: head?.to === "APPROVED" ? await readApprovedDesign(scope) : null };
-  });
+  const state = useLoad(
+    `submit ${scope.workspace} ${scope.scenarioId}`,
+    async () => {
+      const head = await lifecycleHead(scope);
+      return { state: head?.to, design: head?.to === "APPROVED" ? await readApprovedDesign(scope) : null };
+    },
+    turn,
+  );
   return (
     <Load state={state} label="what can be submitted">
       {({ state: reached, design }) => {

@@ -7,13 +7,14 @@ import { Button } from "../../components/Button";
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { Fields } from "./record";
 import { Notices } from "./Notices";
-import { ActionFeedback, Tech } from "./parts";
+import { ActionFeedback, Tech, OldContent } from "./parts";
 import { useAction, useLatest } from "./hooks";
 import type { Door } from "./reads";
 import { PreviousRun, RuleGaps } from "./rules";
 import { NOT_CONFIRMED_MEANS, Origin, readDiscovery } from "./statements";
 import { ENTRY_ID, partName } from "./summaryParts";
 import type { Discovery } from "./types";
+import { serverText } from "./serverCodes";
 
 type View = components["schemas"]["SpecificationPreviewView"];
 
@@ -52,7 +53,7 @@ function Shown({ view, discovery }: { view: View; discovery: Discovery | null })
             {view.pending_question_id ? <li>A question of the interview is still open.</li> : null}
             {issues.map((issue) => (
               <li key={`${issue.pointer} ${issue.code}`} className="user-text">
-                {issue.message} <span className="muted">(at {issue.pointer || "the whole summary"})</span>
+                {serverText(issue.message)} <span className="muted">(at {issue.pointer || "the whole summary"})</span>
               </li>
             ))}
           </ul>
@@ -136,13 +137,21 @@ export function KnownFailures({ door, scenarioId, slug, edits }: Input) {
     [client, workspace, scenarioId, slug, stored],
   );
   const view = useLatest(load);
-  if (view.error) {
-    return (
-      <>
-        <p>The failures of the last run could not be read.</p>
-        <ErrorPanel error={view.error} />
-      </>
-    );
-  }
-  return view.data ? <PreviousRun run={view.data.previous_run} /> : null;
+  return (
+    <>
+      {view.error ? (
+        <>
+          <p>The failures of the last run could not be read.</p>
+          <ErrorPanel error={view.error} />
+          <Button onClick={view.reload}>Try again</Button>
+        </>
+      ) : null}
+      {view.data ? (
+        <>
+          {view.stale ? <OldContent label="the failures of the last run" error={view.error} /> : null}
+          <PreviousRun run={view.data.previous_run} />
+        </>
+      ) : null}
+    </>
+  );
 }

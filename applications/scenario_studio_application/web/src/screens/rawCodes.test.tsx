@@ -1,54 +1,10 @@
-// No screen shows a code of the contract to a person: the words of the shared tables stand there instead. Text inside a
-// <code> element, a technical disclosure and the authority
-// badge of a button is a technical detail that is meant to show.
+// No screen shows a code of the contract to a person: the words of the shared tables stand there instead. The screens
+// of a mission, a run, a report, the catalog, the inbox and the models do the same check in their own tests.
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import openapi from "../../../openapi.json";
-import { missionCodes, say } from "./cockpit/words";
+import { RAW, SENT, shownCodes } from "./shared/testing/codes";
 import { open, problem, ref, scenarioHost, serve, type Handlers } from "./shared/testing/host";
-import { contractCodes, words } from "./shared/words";
-
-/** Every code in capitals that the service may send: read from its contract, so a new code without words fails here. */
-function codesIn(node: unknown, found = new Set<string>()): Set<string> {
-  if (Array.isArray(node)) {
-    node.forEach((item) => codesIn(item, found));
-  } else if (typeof node === "object" && node !== null) {
-    const { enum: several, const: one } = node as { enum?: unknown; const?: unknown };
-    for (const value of [...(Array.isArray(several) ? several : []), one]) {
-      if (typeof value === "string" && /^[A-Z][A-Z0-9_]+$/.test(value)) {
-        found.add(value);
-      }
-    }
-    Object.values(node).forEach((item) => codesIn(item, found));
-  }
-  return found;
-}
-
-const SENT = codesIn(openapi);
-const CODES = [...new Set([...SENT, ...contractCodes(), ...missionCodes()])];
-
-const tokens = (text: string) => text.split(/[^A-Za-z0-9_-]+/);
-
-/** What a person would recognize as a code: capitals or an underscore, and in none of the wordings. */
-const WORDING = new Set(CODES.flatMap((code) => tokens(say(code) === code ? words(code) : say(code))));
-const RAW = new Set(
-  CODES.filter((code) => (/^[A-Z0-9_-]{2,}$/.test(code) || code.includes("_")) && !WORDING.has(code)),
-);
-
-/** Names the service uses in its own texts for what the screens call the summary, the design and the build request. */
-const OLD_NAME = /\b(specification|blueprint|engineering submission)\b/i;
-
-function shownCodes(): string[] {
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  const found: string[] = [];
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    if (!node.parentElement?.closest("code, details, .badge")) {
-      const text = node.textContent ?? "";
-      found.push(...tokens(text).filter((token) => RAW.has(token)), ...(OLD_NAME.test(text) ? [text] : []));
-    }
-  }
-  return found;
-}
+import { contractCodes } from "./shared/words";
 
 const lifecycle: Handlers = {
   lifecycle_read: () => ({

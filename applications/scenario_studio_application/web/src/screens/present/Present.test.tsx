@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Schemas } from "../shared/api";
 import { button, click, digest, installDom, notPermitted, refuse, renderSignedIn, store, type, typeRunIds } from "../testHarness";
 import { Present } from "./Present";
+import { shownCodes } from "../shared/testing/codes";
 
 installDom();
 
@@ -113,7 +114,7 @@ describe("Report and value", () => {
 
     click("Record the value estimate");
 
-    expect(await screen.findByText(/An estimate needs a run whose business result is PASS/)).toBeTruthy();
+    expect(await screen.findByText(/An estimate needs a run whose business result is Passed/)).toBeTruthy();
     expect(screen.queryByText("Correct the input and try again.")).toBeNull();
     expect(screen.getByText("No value report is loaded.")).toBeTruthy();
   });
@@ -145,5 +146,18 @@ describe("A value estimate sent again after a lost answer", () => {
 
     expect(sent()[1]).toEqual(sent()[0]);
     expect(sent()[2]?.["requested_at"]).not.toBe(sent()[0]?.["requested_at"]);
+  });
+});
+
+describe("Report and value with the values the service writes", () => {
+  it("shows none of them as a code", async () => {
+    renderSignedIn(<Present scenarioId="REF-1" />, { ...reads, run_report: runReport, value_estimate: () => value });
+    await screen.findByRole("heading", { name: "Report and value" });
+    fill();
+
+    click("Record the value estimate");
+    await screen.findByText("Estimate, not a measured result");
+
+    expect(shownCodes()).toEqual([]);
   });
 });

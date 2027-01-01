@@ -9,8 +9,9 @@ import { useDraft, useDraftStored } from "../shared/drafts";
 import { useAction, useLoad } from "../shared/hooks";
 import { ActionFeedback, Load } from "../shared/parts";
 import { Choice, listCandidates, listMissions } from "../shared/runIds";
-import { missionPhase, words, when } from "../shared/words";
+import { when } from "../shared/words";
 import { humanLed } from "./PlanTests";
+import { codeText, missionPhase } from "../shared/serverCodes";
 
 const NEW = "new";
 
@@ -33,13 +34,17 @@ export function Iteration({
   const { mission, job, candidate, name, hypothesis } = draft;
   const change = (next: Partial<typeof EMPTY>) => setDraft({ ...draft, ...next });
   const action = useAction();
-  const missions = useLoad(`iteration missions ${scope.workspace} ${scope.scenarioId} ${turn}`, async () =>
-    (await listMissions(scope)).filter(humanLed),
+  const missions = useLoad(
+    `iteration missions ${scope.workspace} ${scope.scenarioId}`,
+    async () => (await listMissions(scope)).filter(humanLed),
+    turn,
   );
   const chosenMission = mission || (missions.data ?? missions.kept)?.at(-1)?.mission_id || "";
   const chosenJob = job || jobs.at(-1) || "";
-  const candidates = useLoad(`iteration candidates ${scope.scenarioId} ${chosenMission} ${turn}`, async () =>
-    chosenMission ? listCandidates(scope, chosenMission) : [],
+  const candidates = useLoad(
+    `iteration candidates ${scope.workspace} ${scope.scenarioId} ${chosenMission}`,
+    async () => (chosenMission ? listCandidates(scope, chosenMission) : []),
+    turn,
   );
   const candidateId = (candidate === NEW ? name : candidate).trim();
 
@@ -68,17 +73,21 @@ export function Iteration({
                 options={jobs.map((id) => [id, id] as const)}
                 onChange={(value) => change({ job: value })}
               />
-              <SelectField
-                label="Attempt"
-                value={candidate}
-                options={[
-                  [NEW, "A new attempt"],
-                  ...[...new Map((candidates.data ?? []).map((item) => [item.candidate_id, item])).values()].map(
-                    (item) => [item.candidate_id, `${item.candidate_id}, ${words(item.phase).toLowerCase()}`] as const,
-                  ),
-                ]}
-                onChange={(value) => change({ candidate: value })}
-              />
+              <Load state={candidates} label="the earlier attempts">
+                {(items) => (
+                  <SelectField
+                    label="Attempt"
+                    value={candidate}
+                    options={[
+                      [NEW, "A new attempt"],
+                      ...[...new Map(items.map((item) => [item.candidate_id, item])).values()].map(
+                        (item) => [item.candidate_id, `${item.candidate_id}, ${codeText(item.phase).toLowerCase()}`] as const,
+                      ),
+                    ]}
+                    onChange={(value) => change({ candidate: value })}
+                  />
+                )}
+              </Load>
               {candidate === NEW ? (
                 <TextField label="Name of the new attempt" hint="Letters, digits and . _ : / - only." type="text" value={name} onChange={(value) => change({ name: value })} />
               ) : null}

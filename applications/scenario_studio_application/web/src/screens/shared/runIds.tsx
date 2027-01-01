@@ -2,12 +2,13 @@
 import type { ReactNode } from "react";
 import { SelectField, type Option } from "../../components/SelectField";
 import { TextField } from "../../components/TextField";
-import { designVersion, missionPhase, when, words } from "./words";
+import { designVersion, when, words } from "./words";
 import { useDraft } from "./drafts";
 import type { Schemas, Scope } from "./api";
 import { useLoad, useScope } from "./hooks";
 import { Load, Tech } from "./parts";
 import { OpenRecord } from "./record";
+import { codeText, missionPhase } from "./serverCodes";
 
 export type RunSummary = Schemas["SandboxRunSummary"];
 
@@ -139,9 +140,11 @@ function CandidateChoice({
   turn: number;
   onChange: (ids: RunIds) => void;
 }) {
-  const missions = useLoad(`missions ${scope.workspace} ${scope.scenarioId} ${turn}`, () => listMissions(scope));
-  const candidates = useLoad(`candidates ${scope.workspace} ${scope.scenarioId} ${ids.missionId} ${turn}`, async () =>
-    ids.missionId ? listCandidates(scope, ids.missionId) : [],
+  const missions = useLoad(`missions ${scope.workspace} ${scope.scenarioId}`, () => listMissions(scope), turn);
+  const candidates = useLoad(
+    `candidates ${scope.workspace} ${scope.scenarioId} ${ids.missionId}`,
+    async () => (ids.missionId ? listCandidates(scope, ids.missionId) : []),
+    turn,
   );
   return (
     <Load state={missions} label="the missions">
@@ -173,7 +176,7 @@ function CandidateChoice({
                       value={ids.candidateId}
                       options={items.map((item) => [
                         item.candidate_id,
-                        `Attempt ${item.candidate_revision} of ${when(item.created_at)}, ${words(item.phase).toLowerCase()}, ${designVersion(item.blueprint_version)}`,
+                        `Attempt ${item.candidate_revision} of ${when(item.created_at)}, ${codeText(item.phase).toLowerCase()}, ${designVersion(item.blueprint_version)}`,
                       ])}
                       onChange={(candidateId) => onChange({ ...ids, candidateId })}
                     />
@@ -212,7 +215,7 @@ export function RunChooser({
   turn?: number;
 }) {
   const scope = useScope(scenarioId);
-  const runs = useLoad(`runs ${scope.workspace} ${scenarioId} ${turn}`, () => listRuns(scope));
+  const runs = useLoad(`runs ${scope.workspace} ${scenarioId}`, () => listRuns(scope), turn);
 
   function choose(found: RunSummary[], runId: string) {
     const run = found.find((item) => item.run_id === runId);

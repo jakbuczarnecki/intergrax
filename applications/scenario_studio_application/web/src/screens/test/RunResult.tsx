@@ -10,6 +10,7 @@ import { useLoad } from "../shared/hooks";
 import { Load, Tech } from "../shared/parts";
 import { EvidenceLinks } from "../shared/record";
 import { SUCCESS_CHECK } from "../shared/summaryParts";
+import { serverText } from "../shared/serverCodes";
 
 /** The criteria in the words of the summary the run was made from; none when the run records no design version. */
 export async function criteriaOfRun(scope: Scope, runId: string): Promise<ReadonlyMap<string, string> | null> {
@@ -165,7 +166,7 @@ export function RuleChecks({ scope, runId }: { scope: Scope; runId: string }) {
                     {unchecked.map(({ rule, run_note }) => (
                       <li key={`${rule.kind} ${rule.requirement_id}`} className="user-text">
                         {rule.text} - {run_note}
-                        {rule.test_note ? `, ${rule.test_note}` : ""}
+                        {rule.test_note ? `, ${serverText(rule.test_note)}` : ""}
                       </li>
                     ))}
                   </ul>
@@ -183,7 +184,7 @@ export function RuleChecks({ scope, runId }: { scope: Scope; runId: string }) {
                     header: "Cases",
                     cell: (row) =>
                       row.results.length === 0
-                        ? (row.rule.test_note ?? "no test case is linked")
+                        ? serverText(row.rule.test_note ?? "no test case is linked")
                         : row.results.map((item) => (
                             <p key={item.test_id}>
                               <code>{item.test_id}</code>:{" "}
@@ -193,7 +194,7 @@ export function RuleChecks({ scope, runId }: { scope: Scope; runId: string }) {
                             </p>
                           )),
                   },
-                  { header: "This run", cell: (row) => row.run_note ?? "ran at least one linked case" },
+                  { header: "This run", cell: (row) => serverText(row.run_note ?? "ran at least one linked case") },
                 ]}
               />
             </>

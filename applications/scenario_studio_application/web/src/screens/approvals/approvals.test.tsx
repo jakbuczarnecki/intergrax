@@ -17,6 +17,7 @@ import {
 import type { RuleCheck } from "../shared/rules";
 import type { ApprovalPackage, Decision } from "../shared/types";
 import { answerKindWords, words } from "../shared/words";
+import { shownCodes } from "../shared/testing/codes";
 
 afterEach(() => {
   cleanup();
@@ -670,5 +671,16 @@ describe("approve step (SCR-07)", () => {
     serve(scenarioHost(["specification"]));
     open("/scenarios/inv/approve");
     expect(await screen.findByText(/No design is recorded yet/)).toBeTruthy();
+  });
+});
+
+describe("the inbox with the values the service writes", () => {
+  it("shows none of them as a code", async () => {
+    host();
+    open("/approvals");
+    await screen.findAllByText(/invoice/i);
+    await waitFor(() => expect(screen.queryByText(/^Loading/)).toBeNull());
+
+    expect(shownCodes()).toEqual([]);
   });
 });

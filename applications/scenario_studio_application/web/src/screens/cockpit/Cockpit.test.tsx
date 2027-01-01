@@ -19,6 +19,7 @@ import {
   type Handlers,
 } from "../testHarness";
 import { Cockpit } from "./Cockpit";
+import { shownCodes } from "../shared/testing/codes";
 
 installDom();
 
@@ -124,7 +125,7 @@ const criteria = [
 ];
 
 const evaluation = {
-  cases: [{ test_id: "T1", criterion_id: "A1", result: "FAIL", reason: "One invoice was paid", kind: "NEGATIVE" }],
+  cases: [{ test_id: "T1", criterion_id: "A1", result: "FAIL", reason: "outcome_mismatch", kind: "NEGATIVE" }],
 };
 
 const declaration = (
@@ -219,7 +220,9 @@ describe("what the page shows", () => {
 
     const checklist = await part("Acceptance checklist");
     expect(within(checklist).getByText(/the goal this mission is locked to/)).toBeTruthy();
-    expect(within(checklist).getByRole("row", { name: /Doubtful invoices/ }).textContent).toContain("Failed: One invoice was paid");
+    expect(within(checklist).getByRole("row", { name: /Doubtful invoices/ }).textContent).toContain(
+      "Failed: The result differs from the expected one",
+    );
     expect(within(checklist).getByRole("row", { name: /Every invoice/ }).textContent).toContain("Not recorded");
   });
 
@@ -340,7 +343,9 @@ describe("what the page shows", () => {
     const state = await part("Mission state");
     expect(await within(state).findAllByText("Paused")).toHaveLength(2);
     expect(within(state).getByText(/Recorded reason: Checked by a person/)).toBeTruthy();
-    expect(within(state).getByRole("table", { name: "When the mission was held or ended" }).textContent).toContain("The next step was outside the grantStill in this state");
+    expect(within(state).getByRole("table", { name: "When the mission was held or ended" }).textContent).toContain(
+      "The next step was outside the grantStill in this state",
+    );
   });
 
   test("a stopped mission", async () => {
@@ -352,7 +357,12 @@ describe("what the page shows", () => {
     open({
       mission_status: () => status({ state: "PAUSED", stop_code: "STOP-REVOKE", reason: "grant_revoked" }),
       autonomy_read: () =>
-        grant({ state: "REVOKED", revoked_at: "2026-01-02T04:00:00.000000Z", revoked_by: person, revocation_reason: "Too costly" }),
+        grant({
+          state: "REVOKED",
+          revoked_at: "2026-01-02T04:00:00.000000Z",
+          revoked_by: person,
+          revocation_reason: "Too costly",
+        }),
       autonomy_status: () => grantStatus({ state: "REVOKED" }),
     });
     const limits = await part("Grant and limits");
@@ -377,7 +387,9 @@ describe("what the page shows", () => {
   });
 
   test("a mission without a locked goal says so", async () => {
-    open({ list_missions: () => ({ scenario_id: "REF-1", missions: [mission({ goal_digest: null })], next_after_id: null }) });
+    open({
+      list_missions: () => ({ scenario_id: "REF-1", missions: [mission({ goal_digest: null })], next_after_id: null }),
+    });
     await loaded();
     expect(screen.getByText("Goal of this mission: not recorded")).toBeTruthy();
     expect(screen.getByText(/The mission has not locked a goal/)).toBeTruthy();
@@ -438,11 +450,7 @@ describe("controls", () => {
     expect(screen.queryByText(/The server answered: Paused/)).toBeNull();
 
     const sent = calls.find((call) => call.operation === "mission_pause")?.body;
-    expect(sent).toMatchObject({
-      work_item_id: "work-1",
-      mission_id: "mission-7",
-      reason: "Checked by a person",
-    });
+    expect(sent).toMatchObject({ work_item_id: "work-1", mission_id: "mission-7", reason: "Checked by a person" });
     await waitFor(() => expect(calls.filter((call) => call.operation === "mission_status")).toHaveLength(2));
   });
 
@@ -456,6 +464,34 @@ describe("controls", () => {
     expect(await within(control).findByText("only an authenticated human may do this")).toBeTruthy();
     expect(within(await part("Grant and limits")).getByText("In force")).toBeTruthy();
     expect(calls.filter((call) => call.operation === "mission_status")).toHaveLength(1);
+  });
+
+  test("what was read stays, marked as old, when reading it again after an order fails", async () => {
+    let down = false;
+    const unless = <T,>(answer: T) =>
+      down ? refuse("sfx.port.unavailable", "The store is not available.", 503) : answer;
+    open({
+      mission_pause: () => {
+        down = true;
+        return status({ state: "PAUSED" });
+      },
+      mission_status: () => unless(status()),
+      autonomy_read: () => unless(grant()),
+      list_metric_declarations: () =>
+        unless({ scenario_id: "REF-1", declarations: [declaration()], next_after_id: null }),
+    });
+    await loaded();
+
+    order("Pause the mission", "Yes, pause it");
+
+    for (const what of ["the mission state", "the grant"]) {
+      await screen.findByText(new RegExp(`What you see of ${what} was read earlier and is not current`));
+    }
+    expect(within(await part("Grant and limits")).getByText("In force")).toBeTruthy();
+    const compare = await part("Compare candidates");
+    await waitFor(() => expect(within(compare).getAllByText(/is not current/).length).toBeGreaterThan(0));
+    expect(within(compare).getByRole("option", { name: /^Declared 2026-01-02/ })).toBeTruthy();
+    expect(within(compare).queryByText("The declared measures are not read yet.")).toBeNull();
   });
 
   test("resume shows the refusal of the server", async () => {
@@ -530,7 +566,9 @@ describe("comparison", () => {
     click("Yes, compare and record");
     const table = await screen.findByRole("table", { name: /Findings for each candidate/ });
     const rows = within(table).getAllByRole("row").slice(1);
-    expect(rows[0]?.textContent).toMatch(/candidate-7.*Ruled out.*blocked by policy.*A security test case failed.*Safety report: not recorded/);
+    expect(rows[0]?.textContent).toMatch(
+      /candidate-7.*Ruled out.*blocked by policy.*A security test case failed.*Safety report: not recorded/,
+    );
     expect(rows[0]?.textContent).not.toMatch(/than in the champion/);
     expect(rows[1]?.textContent).toMatch(/candidate-9.*May be the champion.*No reason against it/);
     expect(screen.getByText(/Not compared.*candidate-8/)).toBeTruthy();
@@ -550,7 +588,9 @@ describe("comparison", () => {
       await waitFor(() => expect(calls.filter((call) => call.operation === "compare_candidates")).toHaveLength(count));
       await screen.findByText("Not reachable.");
     }
-    const ids = calls.filter((call) => call.operation === "compare_candidates").map((call) => call.body["comparison_id"]);
+    const ids = calls
+      .filter((call) => call.operation === "compare_candidates")
+      .map((call) => call.body["comparison_id"]);
     expect(new Set(ids).size).toBe(1);
   });
 
@@ -559,9 +599,7 @@ describe("comparison", () => {
       const [shown, setShown] = useState(true);
       return (
         <>
-          <Button onClick={() => setShown(!shown)}>
-            Leave or come back
-          </Button>
+          <Button onClick={() => setShown(!shown)}>Leave or come back</Button>
           {shown ? <Cockpit scenarioId="REF-1" /> : null}
         </>
       );
@@ -585,10 +623,7 @@ describe("comparison", () => {
   });
 
   test("a champion ruled out by the server is marked wherever it is named", async () => {
-    const ruled = {
-      ...report,
-      champion_after: "candidate-7",
-    } as Schemas["CandidateComparisonReport"];
+    const ruled = { ...report, champion_after: "candidate-7" } as Schemas["CandidateComparisonReport"];
     open({
       list_missions: () => ({
         scenario_id: "REF-1",
@@ -643,9 +678,7 @@ describe("comparison", () => {
       }),
       read_comparison: () => ({
         scenario_id: "REF-1",
-        comparison: {
-          candidates: [{ candidate_id: "candidate-9", business_metrics: { runtime_ms_p50: 840 } }],
-        },
+        comparison: { candidates: [{ candidate_id: "candidate-9", business_metrics: { runtime_ms_p50: 840 } }] },
         report,
       }),
     });
@@ -654,7 +687,9 @@ describe("comparison", () => {
     expect(list.textContent).toContain("candidate-9");
     click(/^Show/);
     const values = await screen.findByRole("table", { name: "Measured values of the compared candidates" });
-    expect(within(values).getByRole("row", { name: /candidate-9/ }).textContent).toBe("candidate-9Not recorded840 msNot recorded");
+    expect(within(values).getByRole("row", { name: /candidate-9/ }).textContent).toBe(
+      "candidate-9Not recorded840 msNot recorded",
+    );
     expect(calls.find((call) => call.operation === "read_comparison")?.body).toMatchObject({
       mission_id: "mission-7",
       comparison_id: "comparison-1",
@@ -722,5 +757,87 @@ describe("declaring the measures", () => {
     const table = await screen.findByRole("table", { name: "Declared measures of this mission" });
     expect(table.textContent).toContain("900");
     expect(screen.queryByRole("button", { name: "Declare the measures" })).toBeNull();
+  });
+});
+
+describe("the codes the server writes for a mission", () => {
+  test.each([
+    ["STOPPED", "STOP-SAFE", "safety_gates_rejected,security_regression", "grant_refused:no_grant"],
+    ["ESCALATED", null, "state_unreadable:safety_verdict", "state_unreadable:grant_state"],
+    ["BOUND_REACHED", "STOP-STAGNATE", "no_metric_delta", "max_iterations"],
+    ["STOPPED", "STOP-REVOKE", "grant_revoked", "grant_expired"],
+  ] as const)("%s %s is said in words", async (state, stopCode, reason, reasonCode) => {
+    open({
+      mission_status: () =>
+        status({
+          state,
+          stop_code: stopCode,
+          reason,
+          interventions: [
+            {
+              mission_version: 3,
+              state,
+              reason_code: reasonCode,
+              raised_at: "2026-01-02T04:00:00.000000Z",
+              requested_by: "anna",
+              resolved_at: null,
+              resolved_by: null,
+            },
+          ],
+        }),
+    });
+    await loaded();
+    expect(shownCodes()).toEqual([]);
+  });
+
+  test("a comparison and an evaluation show every reason in words; an unknown one stays a detail", async () => {
+    const reasons = [
+      "metric_missing:runtime_ms_p50",
+      "threshold_missed:cost_total_minor",
+      "safety_unreadable",
+      "safety_foreign",
+      "a_reason_added_later",
+    ];
+    const report = {
+      comparison_id: "comparison-1",
+      canonical_digest: digest("c"),
+      decision: "NO_CHAMPION",
+      champion_before: null,
+      champion_after: null,
+      not_evaluated: [],
+      findings: [
+        {
+          candidate_id: "candidate-7",
+          status: "DISQUALIFIED",
+          reasons,
+          verdict_digest: null,
+          evaluation_report_ref: null,
+          safety_report_ref: null,
+        },
+      ],
+    };
+    open({
+      list_comparisons: () => ({
+        scenario_id: "REF-1",
+        comparisons: [
+          {
+            comparison_id: "comparison-1",
+            compared_at: "2026-01-02T04:00:00.000000Z",
+            compared_by: person,
+            decision: "NO_CHAMPION",
+          },
+        ],
+        next_after_id: null,
+      }),
+      read_comparison: () => ({ scenario_id: "REF-1", comparison: { candidates: [] }, report }),
+    });
+    await loaded();
+    click("Show the comparison of 2026-01-02 04:00 UTC");
+
+    const table = await screen.findByRole("table", { name: /Findings for each candidate/ });
+    expect(table.textContent).toContain("No measure of the typical run time");
+    expect(table.textContent).toContain("Below the limit set for the total cost");
+    expect(within(table).getByText("a_reason_added_later").closest("details")).toBeTruthy();
+    expect(shownCodes()).toEqual([]);
   });
 });

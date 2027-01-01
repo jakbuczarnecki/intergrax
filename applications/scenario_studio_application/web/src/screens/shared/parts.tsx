@@ -11,6 +11,23 @@ import { useScenarioIfAny } from "./scenario";
 import type { VersionRef } from "./api";
 import type { Action, Loaded } from "./hooks";
 import { words } from "./words";
+import type { SfxError } from "../../api/errors";
+
+/**
+ * Says that what stands here was read earlier: the last read failed for a passing reason, or, without `error`, it is
+ * being read again. Every place that keeps old content shows this one notice.
+ */
+export function OldContent({ label, error }: { label: string; error: SfxError | undefined }) {
+  return (
+    <Banner tone="warning">
+      {error?.status === 401
+        ? `What you see of ${label} was read before your token expired and is not current. Sign in again to read it again.`
+        : `What you see of ${label} was read earlier and is not current. ${
+            error ? "Reading it again failed." : "It is being read again."
+          }`}
+    </Banner>
+  );
+}
 
 /** Loading, refusal or the content. */
 export function Load<T>({
@@ -43,15 +60,7 @@ export function Load<T>({
     <LoadingState label={label} />
   ) : (
     <>
-      {old ? (
-        <Banner tone="warning">
-          {expired
-            ? `What you see of ${label} was read before your token expired and is not current. Sign in again to read it again.`
-            : `What you see of ${label} was read earlier and is not current. ${
-                state.loading ? "It is being read again." : "Reading it again failed."
-              }`}
-        </Banner>
-      ) : null}
+      {old ? <OldContent label={label} error={state.error} /> : null}
       {old && !expired ? failure : null}
       {children(shown as T)}
     </>

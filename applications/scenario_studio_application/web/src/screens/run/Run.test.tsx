@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Schemas } from "../shared/api";
 import { artifact, click, digest, installDom, recordedRun, refuse, renderSignedIn, store, type, typeRunIds } from "../testHarness";
 import { Run } from "./Run";
+import { shownCodes } from "../shared/testing/codes";
 
 installDom();
 
@@ -221,5 +222,22 @@ describe("Run results of an older run", () => {
 
     expect(await screen.findByText(/The case that ran/)).toBeTruthy();
     expect(screen.queryByText(/A newer case/)).toBeNull();
+  });
+});
+
+describe("Run results with the values the service writes", () => {
+  it("shows none of them as a code", async () => {
+    const real = {
+      ...report(["sandbox-run:run-1"]),
+      outcome: "INSUFFICIENT_EVIDENCE",
+      test_results: [{ test_id: "T1", result: "INSUFFICIENT_EVIDENCE", evidence_ref: "evaluation:T1" }],
+    };
+    renderSignedIn(<Run scenarioId="REF-1" />, { ...reads, run_report: () => real });
+    await screen.findByText("No run report is loaded.");
+
+    await show();
+    await screen.findByText("1234");
+
+    expect(shownCodes()).toEqual([]);
   });
 });

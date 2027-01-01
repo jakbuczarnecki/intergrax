@@ -1,6 +1,7 @@
 // The mission cockpit (SFS-W4-03): what a mission may do, what it did, and the controls a person has over it.
 import { useState, type ReactNode } from "react";
-import { designVersion, missionPhase, when } from "../shared/words";
+import { missionPhase } from "../shared/serverCodes";
+import { designVersion, when } from "../shared/words";
 import type { Scope } from "../shared/api";
 import { useLoad, useScope } from "../shared/hooks";
 import { Load, NotAvailable, ScreenFrame } from "../shared/parts";
@@ -33,10 +34,10 @@ function MissionView({ scope, known, address }: { scope: Scope; known: Mission; 
   // Every change reads the server again: no state is assumed from the click.
   const [turn, setTurn] = useState(0);
   const changed = () => setTurn((value) => value + 1);
-  const key = `${turn} ${scope.workspace} ${scope.scenarioId} ${address.missionId}`;
-  const status = useLoad(key, () => sendMission(scope, address, "mission_status", "Read by the Studio"));
-  const grant = useLoad(key, () => readGrant(scope, address));
-  const progress = useLoad(key, () => readProgress(scope, known));
+  const key = `${scope.workspace} ${scope.scenarioId} ${address.missionId}`;
+  const status = useLoad(key, () => sendMission(scope, address, "mission_status", "Read by the Studio"), turn);
+  const grant = useLoad(key, () => readGrant(scope, address), turn);
+  const progress = useLoad(key, () => readProgress(scope, known), turn);
 
   return (
     <>
@@ -80,6 +81,7 @@ function MissionView({ scope, known, address }: { scope: Scope; known: Mission; 
           scope={scope}
           address={address}
           readKey={key}
+          turn={turn}
           ruledOut={progress.data?.championRuledOut ? (progress.data.mission.champion_candidate_id ?? null) : null}
           onChanged={changed}
         />
@@ -97,7 +99,8 @@ function Criteria({
   readKey: string;
   progress: Parameters<typeof readChecklist>[1];
 }) {
-  const state = useLoad(readKey, () => readChecklist(scope, progress));
+  // New progress of the same mission asks for its results again.
+  const state = useLoad(readKey, () => readChecklist(scope, progress), progress);
   return (
     <Load state={state} label="the success checks">
       {(found) => <AcceptanceChecklist

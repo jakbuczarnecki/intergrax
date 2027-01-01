@@ -10,6 +10,7 @@ import type { StepStatus } from "../shared/steps";
 import { NeedsWorkspace } from "../shared/parts";
 import { useLatest } from "../shared/hooks";
 import type { Schemas } from "../shared/api";
+import { OldContent } from "../shared/parts";
 
 const MEANING: [StepStatus, string][] = [
   ["not_started", "Nothing is stored for the step yet."],
@@ -25,7 +26,7 @@ export function Help() {
     const { record } = await client.call("read_steps", { workspace_id: workspace, scenario_id: null }, { workspace });
     return record;
   }, [client, workspace]);
-  const { data, error, reload } = useLatest(workspace ? load : undefined);
+  const { data, error, stale, reload } = useLatest(workspace ? load : undefined);
 
   return (
     <section aria-label="Help">
@@ -41,6 +42,7 @@ export function Help() {
           <Button onClick={reload}>Try again</Button>
         </>
       ) : null}
+      {data && stale ? <OldContent label="the steps" error={error} /> : null}
       {!workspace ? (
         <NeedsWorkspace />
       ) : data ? (

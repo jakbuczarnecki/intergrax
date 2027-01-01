@@ -9,12 +9,14 @@ import { OpenRecord } from "../screens/shared/record";
 import { StepStatusChip } from "../screens/shared/ScenarioState";
 import type { StepSlug } from "../screens/shared/steps";
 import { useSteps, type StepView } from "./useSteps";
+import { serverText } from "../screens/shared/serverCodes";
+import { OldContent } from "../screens/shared/parts";
 
 const ISSUES_IN_VIEW = 5;
 
 export function RightRail({ slug, version }: { slug: StepSlug; version: string | undefined }) {
   const { data: scenario } = useScenario();
-  const { data, error, reload } = useSteps();
+  const { data, error, stale, reload } = useSteps();
   const step = data?.steps.find((item) => item.step_id === slug);
   return (
     <aside className="right-rail" aria-label="Context">
@@ -24,6 +26,7 @@ export function RightRail({ slug, version }: { slug: StepSlug; version: string |
           <Button onClick={reload}>Read the steps again</Button>
         </>
       ) : null}
+      {step && stale ? <OldContent label="the explanation of this step" error={error} /> : null}
       {step ? (
         <Context step={step} />
       ) : (
@@ -52,14 +55,14 @@ function Context({ step }: { step: StepView }) {
   return (
     <>
       <h2>Why?</h2>
-      <p>{step.purpose}</p>
+      <p>{serverText(step.purpose)}</p>
       <p>
         {step.status ? <StepStatusChip status={step.status} /> : <StatusChip tone="neutral" label="Status not known" />}
       </p>
-      {step.reason ? <p>{step.reason}</p> : null}
+      {step.reason ? <p>{serverText(step.reason)}</p> : null}
       {step.since ? <p>Since {when(step.since)}.</p> : null}
       <h3>Needed to go on</h3>
-      <p>{step.needed}</p>
+      <p>{serverText(step.needed)}</p>
       <h2>Validation issues</h2>
       <Issues issues={step.issues} />
       <h2>Evidence</h2>
@@ -89,7 +92,7 @@ function Issues({ issues }: { issues: StepView["issues"] }) {
     <ul>
       {issues.map((issue, index) => (
         <li key={index} className="user-text">
-          {issue.message}
+          {serverText(issue.message)}
         </li>
       ))}
     </ul>
