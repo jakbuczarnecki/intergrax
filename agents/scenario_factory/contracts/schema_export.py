@@ -49,6 +49,7 @@ from ..mission.operations import MissionCommand, MissionStatusView
 from ..mission.receipts import MissionRunReceipt
 from ..mission.step_job import MissionStepView
 from ..persistence.contracts import CandidateIteration, MissionRecord
+from ..resolution.inventory import SystemInventory
 from ..safety.recorded import SafetyReportRecord
 from ..services.lifecycle_read import LifecycleQuery, LifecycleStreamView
 from ..specification.validation_record import SpecificationValidationRecord
@@ -96,6 +97,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     ScenarioEvaluationVerdict,
     SfxGrantRecord,
     SourceIntakeManifest,
+    SystemInventory,
     ValueRequest,
 )
 SCHEMA_CONTRACTS: Final = CONTRACTS + OWNER_CONTRACTS
