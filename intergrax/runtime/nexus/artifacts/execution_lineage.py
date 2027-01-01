@@ -11,12 +11,30 @@ receipt (IIS-W6-07).
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
+
 from intergrax.contracts.artifact_ref import ArtifactLineage
 from intergrax.contracts.execution_identity import (
     peek_active_execution_id,
     peek_active_execution_identity,
     peek_active_execution_task_id,
 )
+
+# Execution ids stamped on artifacts written inside the current collection scope (child work included).
+_WRITING_EXECUTIONS: ContextVar[set[str] | None] = ContextVar("artifact_writing_executions", default=None)
+
+
+@contextmanager
+def collect_writing_executions() -> Iterator[set[str]]:
+    """Collect the execution ids under which artifacts are written until the scope ends."""
+    written: set[str] = set()
+    token = _WRITING_EXECUTIONS.set(written)
+    try:
+        yield written
+    finally:
+        _WRITING_EXECUTIONS.reset(token)
 
 
 def active_artifact_lineage(
@@ -33,6 +51,9 @@ def active_artifact_lineage(
     if active_task is not None:
         task_id = None if task_id is not None and task_id != str(active_task) else str(active_task)
     execution_id = peek_active_execution_id()
+    written = _WRITING_EXECUTIONS.get()
+    if written is not None and execution_id is not None:
+        written.add(str(execution_id))
     return ArtifactLineage(
         run_id=run_id,
         task_id=task_id,

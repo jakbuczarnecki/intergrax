@@ -17,7 +17,9 @@ State: candidate prepared in phase A. Base `11efcf2ac7` (`ii-bundle-03`). No tes
 
 Under an accepted revision, a reference or message of another revision, or of unknown revision, is left out or refused. Without one (`accepted_revision=None`, the default) no revision filter applies.
 
-Wired to a host: assembly yes (`graph_executor.py` already calls `build_agent_context_async` and `apply_to_task`); `put_artifact`, `read_shared_artifact` and `accepted_revision` have no production caller. Behaviour proven: no.
+Wired (IMPLEMENTED, not qualified): `graph_executor.py` passes `accepted_revision` at both assembly sites and `_share_node_artifacts` calls `put_artifact` after a completed node with the producer id and goal revision. With an `artifact_store` on the host (`build_harness_host_runtime(artifact_store=...)`) the store-proven tool artifacts cited by the result are shared too; a reference of another task, or of another producer's label, is refused and recorded in `node.metadata["shared_artifact_refusals"]`.
+
+Open: `read_shared_artifact` has no production caller. The read port is composed only by `compose_worker_artifact_services` (`runtime/execution/agent_runtime_context.py`); handing it to an agent that reads shared references belongs to host and agent runtime composition. The handoff coordinator passes no accepted revision.
 
 ## 2. Calls needed outside the write scope
 

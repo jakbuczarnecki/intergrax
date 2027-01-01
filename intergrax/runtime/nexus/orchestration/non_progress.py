@@ -34,6 +34,7 @@ from intergrax.contracts.progress_verdict import (
     ProgressVerdict,
     ToolAttemptFact,
 )
+from intergrax.runtime.nexus.artifacts.citation import comparable_evidence
 from intergrax.runtime.nexus.execution.execution_graph import ExecutionGraph, ExecutionNodeStatus
 from intergrax.runtime.nexus.orchestration.goal_completion import CriterionStatus, GoalCompletionProjection
 from intergrax.runtime.nexus.planning.plan_loop_models import PlanLoopPolicy
@@ -90,7 +91,7 @@ def node_evidence(graph: ExecutionGraph) -> tuple[str, ...]:
             {
                 "agent_id": node.agent_id,
                 "capability": node.capability,
-                "evidence": node.execution_result.evidence,
+                "evidence": [comparable_evidence(entry) for entry in node.execution_result.evidence],
                 "artifacts": node.execution_result.artifacts,
             }
         )

@@ -25,11 +25,11 @@ from intergrax.contracts.decision_verification_stage import (
 from intergrax.contracts.evidence_claims import EvidenceReferenceId
 from intergrax.runtime.decision_verification_stages.receipt import CitedReceipt, ReceiptVerificationStage
 from intergrax.runtime.execution.council_deliberation import EvidenceAdmission
+from intergrax.runtime.nexus.artifacts.citation import ARTIFACT_REFERENCE_EVIDENCE_KEY
 from intergrax.runtime.nexus.artifacts.context_reference import ArtifactReferenceToken
 from intergrax.runtime.nexus.artifacts.models import Artifact
 from intergrax.runtime.nexus.artifacts.store_base import ArtifactStore
 
-ARTIFACT_REFERENCE_EVIDENCE_KEY = "artifact_ref"
 _MALFORMED = CitedReceipt(reference="malformed artifact reference", digest="")
 
 

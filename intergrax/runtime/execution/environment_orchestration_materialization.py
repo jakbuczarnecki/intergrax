@@ -85,6 +85,7 @@ def materialize_host_orchestration_backend(
         compensation_queue_store=spec.compensation_queue_store,
         idempotency_store=spec.idempotency_store,
         declarative_tool_invoker=spec.declarative_tool_invoker,
+        artifact_store=spec.artifact_store,
         notification_adapter=spec.notification_adapter,
         runtime_events_db_path=spec.runtime_events_db_path,
         task_memory_store=spec.task_memory_store,

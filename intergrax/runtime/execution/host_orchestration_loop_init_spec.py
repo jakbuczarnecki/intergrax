@@ -27,6 +27,7 @@ from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
 from intergrax.runtime.adaptive.signal_collector import SignalCollector
 from intergrax.runtime.events.event_bus import RuntimeEventBus
+from intergrax.runtime.execution.agent_runtime_context import ArtifactStore
 from intergrax.runtime.human.persistence_contract import HumanDecisionPersistence
 from intergrax.runtime.long_running.notification import NotificationAdapter
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointPersistence
@@ -84,6 +85,7 @@ class HostOrchestrationLoopInitSpec:
     compensation_queue_store: CompensationQueueStore | None = None
     idempotency_store: IdempotencyStore | None = None
     declarative_tool_invoker: ExecutionBoundDeclarativeToolInvoker | None = None
+    artifact_store: ArtifactStore | None = None
     notification_adapter: NotificationAdapter | None = None
     runtime_events_db_path: Path | None = None
     task_memory_store: TaskMemoryPersistence | None = None

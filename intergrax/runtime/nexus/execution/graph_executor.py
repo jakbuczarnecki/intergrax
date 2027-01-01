@@ -28,7 +28,7 @@ from intergrax.contracts.agent_execution_validation_engine import (
     AgentExecutionValidationEnginePort,
 )
 from intergrax.contracts.agent_handoff import AgentHandoff, resolve_handoff_from_execution
-from intergrax.contracts.artifact_ref import DurableArtifactRef
+from intergrax.contracts.artifact_ref import ArtifactDigestMismatchError, DurableArtifactRef
 from intergrax.contracts.canonical_payload_hash import stable_payload_hash
 from intergrax.contracts.child_execution_context_inheritance import (
     ChildExecutionContextInheritancePort,
@@ -139,12 +139,14 @@ from intergrax.runtime.nexus.agents.catalog_declarative_invoker import (
     CatalogHostDeclarativeToolInvoker,
     CatalogHostPolicyBundleCarrier,
 )
+from intergrax.runtime.nexus.artifacts.citation import cited_reference, produced_by_attempt
+from intergrax.runtime.nexus.artifacts.store_base import ArtifactStore
 from intergrax.runtime.nexus.budget.budget_enforcer import BudgetExceededError
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
 from intergrax.runtime.nexus.context.context_distribution import ContextDistributionRefused
 from intergrax.runtime.nexus.context.context_manager import ContextManager
 from intergrax.runtime.nexus.context.metadata_keys import HANDOFF_STRUCTURED_OUTPUT_PREFIX
-from intergrax.runtime.nexus.context.shared_task_context import SharedArtifactRefused
+from intergrax.runtime.nexus.context.shared_task_context import SharedArtifactRefusal, SharedArtifactRefused
 from intergrax.runtime.nexus.execution.evaluator_loop_metadata import (
     current_evaluator_loop_iteration,
     evaluator_loop_spec_from_node,
@@ -453,6 +455,7 @@ class GraphExecutor:
         compensation_queue_store: CompensationQueueStore | None = None,
         idempotency_store: IdempotencyStore | None = None,
         declarative_tool_invoker: ExecutionBoundDeclarativeToolInvoker | None = None,
+        artifact_store: ArtifactStore | None = None,
         runtime_config: RuntimeConfig | None = None,
         execution_identity: ActiveExecutionIdentity | None = None,
         authority_policy: ExecutionAuthorityPolicy | None = None,
@@ -474,6 +477,7 @@ class GraphExecutor:
         self._engine = engine or AgentEngine(
             registry,
             agent_checkpoint_store=agent_checkpoint_store,
+            artifact_store=artifact_store,
         )
         self._router = router or AgentRouter(registry, production_mode=False, event_bus=event_bus)
         self._validation_engine = validation_engine or NexusValidationEngine()
@@ -494,6 +498,7 @@ class GraphExecutor:
                 if supplied is not None:
                     require_production_collaborator("GraphExecutor", role, supplied)
         self._event_bus = event_bus
+        self._artifact_store = artifact_store
         self._middleware = middleware or MiddlewarePipeline()
         self._decision_flow_gate = decision_flow_gate
         self._child_runner = ChildExecutionRunner[
@@ -2326,15 +2331,23 @@ class GraphExecutor:
         """
         Publish the durable artifact references of a completed node, as their producer.
 
-        Other artifact payloads carry no digest and are left on the result. A rerun rewrites the
-        same label; a refused reference is recorded on the node and does not fail it.
+        These are the durable references on the result and the cited artifacts the store proves this
+        producer wrote for this task, run and attempt. Other payloads carry no digest and are left on
+        the result. A rerun rewrites the same label; a refused reference is recorded on the node and
+        does not fail it.
         """
         refusals: list[str] = []
-        for payload in execution.artifacts:
-            if payload.get("schema_version") != DurableArtifactRef.model_fields["schema_version"].default:
-                continue
+        payloads = [
+            payload
+            for payload in execution.artifacts
+            if payload.get("schema_version") == DurableArtifactRef.model_fields["schema_version"].default
+        ]
+        payloads.extend(self._proven_cited_artifacts(task, execution, refusals))
+        for payload in payloads:
             try:
                 artifact = DurableArtifactRef.model_validate(payload)
+                if artifact.lineage.task_id not in (None, task.task_id):
+                    raise SharedArtifactRefused(SharedArtifactRefusal.FOREIGN_TASK, artifact.artifact_id)
                 self._context_manager.put_artifact(
                     task,
                     label=f"{node.node_id}:{artifact.artifact_id}",
@@ -2348,6 +2361,42 @@ class GraphExecutor:
             node.metadata["shared_artifact_refusals"] = refusals
         else:
             node.metadata.pop("shared_artifact_refusals", None)
+
+    def _proven_cited_artifacts(
+        self,
+        task: Task,
+        execution: AgentExecutionResult,
+        refusals: list[str],
+    ) -> list[JsonObject]:
+        """Durable references of the cited artifacts the store proves ``execution`` produced."""
+        identity = peek_active_execution_identity()
+        if self._artifact_store is None or identity is None:
+            return []
+        proven: list[JsonObject] = []
+        for entry in execution.evidence:
+            token = cited_reference(entry)
+            if token is None or token.tenant_id != task.tenant_id:
+                continue
+            try:
+                artifact = self._artifact_store.get_version(token.tenant_id, token.artifact_id, token.version)
+            except (OSError, RuntimeError, ValueError, KeyError, ArtifactDigestMismatchError):
+                refusals.append(f"cited artifact {token.artifact_id!r} could not be read")
+                continue
+            if (
+                artifact.content_digest != token.content_digest
+                or artifact.producer is None
+                or artifact.producer.created_by_agent_id != execution.agent_id
+                or not produced_by_attempt(
+                    artifact,
+                    tenant_id=task.tenant_id,
+                    task_id=task.task_id,
+                    run_id=str(identity[0]),
+                    attempt_id=str(identity[1]),
+                )
+            ):
+                continue
+            proven.append(artifact.to_durable_ref().model_dump(mode="json"))
+        return proven
 
     async def _maybe_execute_handoff(
         self,
