@@ -33,6 +33,13 @@ Each receives: the four manifests above at G2, the post-freeze policy, the ENT b
 | SEF-X | `docs/project/maintainers/plans/satellites/ASF_SEF_MASTER_ARCHITECTURE_AND_IMPLEMENTATION_PLAN.md` | recorded here; `<S>` pending |
 | SCENARIO-READINESS-X | `docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md` section 3.0.7 | recorded here; `<S>` pending |
 
+## State before `<S>` (2027-01-01, at `43b7b3f80890eb2393a0b9ee39b27bda8efaa1f3`)
+
+- The four manifest files hash to the SHA-256 values in the table above.
+- The handoff itself, and the acceptance "each receiving programme references the frozen contracts", are IMPLEMENTED - PENDING VERIFICATION (AFS-W8-07 depends on AFS-W8-06).
+- Fields to fill after `<S>`: `FORMAL_CLOSURE_PUBLICATION_SHA`, the CLOSED declaration and the reference state of the three programmes.
+- Also travelling with the handoff: DF-305 (six `FRZ-EVOL` rows keep `SCOPED` labels) and DF-307 (the ENT-AUDIT-X closure preflight fails).
+
 ## After CLOSED
 
 Deferred corrections keep their rows in [`ARCH_FREEZE_DEFERRED_FINDINGS.md`](ARCH_FREEZE_DEFERRED_FINDINGS.md) (among them DF-128, DF-297, DF-299, DF-300, DF-301, DF-302).
