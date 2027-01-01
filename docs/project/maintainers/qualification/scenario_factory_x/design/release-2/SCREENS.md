@@ -67,7 +67,7 @@ New (none of them exists today):
 | `AppLayout`, `SideNav` | base | the three regions and the area navigation | all screens |
 | `NextStepPanel` | domain | next step, who it waits for, who may act | all screens |
 | `StateView` | base | waiting and refused, next to `states` and `ErrorPanel` | all screens |
-| `ActionGate` | base | button that stays visible and explains a refusal | 2, 3, 7, 8, 10, 12, 13 |
+| `ActionGate` | base | button that stays visible, with the reason for a refusal beside it | 2, 3, 7, 8, 10, 12, 13 |
 | `LanguageSwitch` and language catalogue | base | texts apart from logic (SFP-S13-02) | all screens |
 | `Figure` | base | titled picture with legend and text alternative | 2, 5, 6, 8, 10, 11, 12, 13 |
 | `ThresholdBars` | base | bars with a limit line | 2 |
@@ -79,7 +79,8 @@ New (none of them exists today):
 | `AccessLadder` | domain | how far each connection reaches | 10 |
 | `ScenarioGraph` | domain | scenarios of one customer and their links | 13 |
 | `EstimateValue`, `ProofLevelChip` | domain | amount with range and estimate mark; proof level | 6, 7, 11 |
-| `ReasonDialog` | base | `Dialog` plus a required `TextArea` | 7, 8, 12 |
+| `ReasonDialog` | base | `Dialog` that names what is decided, with a required `TextArea` where the record needs a reason | 2, 7, 8, 10, 12 |
+| `SignedBy` | domain | who decided and when, next to every decision | 2, 3, 4, 7, 8, 10, 12 |
 
 The pictures are inline SVG written by hand; no chart library is needed. Each new base or domain component needs its own test.
 
@@ -153,7 +154,7 @@ Data is named as a contract (`CON-P-nn`) or an existing record under `agents/sce
 ### 8. Solution design
 
 - **Question:** What exactly will the solution do and what may it not do?
-- **Form:** flow picture of one case with the human decision marked; table of permissions (allowed, only after approval, never); the spending limit; approve or reject with a reason.
+- **Form:** flow picture of one case with the human decision marked, derived from the way chosen on screen 7 (no choice: no design; a way that builds nothing: nothing to approve; a changed choice cancels the approval); what changed since the previous version; table of permissions (allowed, only after approval, never); the spending limit; approve or reject with a reason.
 - **Data:** the Release 1 design and blueprint records; `IntegrationSetupPlan` (`contracts/design.py`).
 - **Who may act:** the customer's finance lead approves or rejects the exact version; the author cannot.
 - **Components:** existing `Banner`, `Table`, `StatusChip`, `VersionLine`, `Dialog`; new `Figure`, `FlowDiagram`, `ReasonDialog`, `ActionGate`.
@@ -171,7 +172,7 @@ Data is named as a contract (`CON-P-nn`) or an existing record under `agents/sce
 ### 10. Connections and approvals
 
 - **Question:** What is connected, and should this change in the customer's system happen?
-- **Form:** table of exact pending changes (change, dry run, how to undo, approve), because a person approves one row; ladder picture of how far each connection reaches.
+- **Form:** table of exact pending changes (change with the field before and after, dry run, how to undo, approve), because a person approves one row; the kinds of writes the systems owner agreed to; ladder picture of how far each connection reaches.
 - **Data:** `SystemInventory` (CON-P-09), CON-P-10 integration qualification reference (no record yet), `ActionProposal` (`execution/action_records.py`, CON-P-11).
 - **Who may act:** the systems owner enters access outside the factory; the finance lead approves changes, only after a dry run.
 - **Components:** existing `Table`, `StatusChip`, `Button`; new `Figure`, `AccessLadder`, `ActionGate`.
@@ -189,7 +190,7 @@ Data is named as a contract (`CON-P-nn`) or an existing record under `agents/sce
 ### 12. Operation and monitoring
 
 - **Question:** Does it still work as it should, and do we stop it?
-- **Form:** alert banner; state, version, scope and cost as a description list (unknown cost shown as not measured); weekly line with the alert limit; stop with a reason, roll back, resume.
+- **Form:** alert banner; state, version, scope and cost as a description list (unknown cost shown as not measured); weekly line with the alert limit; stop with a reason, roll back, resume. A stop shows reason, person and time, blocks waiting writes on screen 10 and changes the state on screen 13.
 - **Data:** CON-P-15 admission decision reference (read, never issued here), CON-P-16 deployment record, CON-P-17 production evaluation record (no records yet).
 - **Who may act:** delivery engineer, finance lead and systems owner stop; the independent reviewer only reads. Who exactly may stop is for SFP-S11-05 to fix.
 - **Components:** existing `Banner`, `DescriptionList`, `StatusChip`, `Dialog`, `TextArea`; new `Figure`, `TrendLine`, `ReasonDialog`, `ActionGate`.

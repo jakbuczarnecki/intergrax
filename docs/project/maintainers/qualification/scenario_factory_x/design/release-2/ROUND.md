@@ -1,6 +1,6 @@
 # Round on the prototype (SFP-S13-06)
 
-Status: prepared, not run. The lead session runs it and records the results. Participants played by agents are recorded as `SIMULATED`.
+Status: round 1 run on 2027-01-01 (`SIMULATED`), prototype repaired, affected tasks to be repeated. Results: [ROUND_RECORD.md](ROUND_RECORD.md). The lead session runs it and records the results. Participants played by agents are recorded as `SIMULATED`.
 
 ## Participants
 
@@ -59,9 +59,9 @@ Read the Polish or the English wording, nothing more. Each participant does all 
 | B1 | a reasoned choice; the returns form is not built |
 | B2 | an alternative is chosen with a written reason |
 | B3 | 90 to 180 thousand PLN, most likely 135, an estimate not yet confirmed; not realized value |
-| C1 | sees why it is blocked, adds the corrected export, then starts |
+| C1 | sees why it is blocked, adds the corrected export, gets the field meanings approved by the finance lead, then starts and sees what changed |
 | C2 | understands that the author cannot approve, and that the finance lead can |
-| C3 | runs the dry run first, then approves in the role that may |
+| C3 | runs the dry run first, then approves in the role that may, and names the field before and after |
 | C4 | finds the alert, stops or rolls back, gives a reason |
 | After | next step read from the right panel; no number is a promise; the data is synthetic |
 

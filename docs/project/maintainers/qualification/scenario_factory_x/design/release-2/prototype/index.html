@@ -20,7 +20,7 @@ a{color:var(--accent)}
 button,select,textarea{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
 min-height:32px;padding:var(--space-1) var(--space-3);max-width:100%}
 button{cursor:pointer}
-button[aria-disabled=true]{border-style:dashed;color:var(--text-muted);cursor:not-allowed}
+td button+small,.row button+small{display:block;max-width:44ch}button[aria-disabled=true]{border-style:dashed;color:var(--text-muted);cursor:not-allowed}
 button[aria-pressed=true]{border-width:2px;font-weight:700}
 .skip-link{position:absolute;left:-100vw}.skip-link:focus{left:var(--space-2);top:var(--space-2);background:var(--surface)}
 .global-bar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-4);padding:var(--space-3) var(--space-4);
@@ -71,6 +71,29 @@ const D = {
 "app.skip":["Przejdź do treści","Skip to content"],"app.lang":["Język","Language"],"app.as":["Patrzysz jako","You are"],
 "app.nav":["Obszary aplikacji","Areas of the application"],"app.question":["Pytanie, na które odpowiada ten ekran","The question this screen answers"],
 "app.who":["Kto może tu działać","Who may act here"],"app.next":["Następny krok","Next step"],"app.waits":["Czeka na","Waiting for"],
+"app.proto":["Przełącznik „Patrzysz jako” istnieje tylko w prototypie. W produkcie każdy loguje się jako on sam.","The “You are” switch exists only in the prototype. In the product each person signs in as themselves."],
+"app.first":["Najpierw: alarm","First: an alert"],"n.eng":["Ola","Ola"],"n.fin":["Marta","Marta"],"n.it":["Piotr","Piotr"],"n.rev":["Jan","Jan"],
+"data.addQ":["Plik: przelewy-2026-grudzien-poprawione.csv, 7 310 wierszy, przysłał Piotr 27 grudnia. W prototypie plik jest już wskazany; w produkcie wybierasz go z dysku.","File: transfers-2026-december-corrected.csv, 7,310 rows, sent by Piotr on 27 December. In the prototype the file is already picked; in the product you choose it from your disk."],
+"data.diagMap":["Nie można uruchomić: znaczenie pól nowego pliku nie jest zatwierdzone. Zatwierdza Marta na ekranie znaczenia pól.","Cannot run: the meaning of the fields of the new file is not approved. Marta approves it on the field meaning screen."],
+"fd.old":["Kwoty pochodzą z diagnozy z 3 grudnia, z plików z listopada. Nowa diagnoza, z plikiem z grudnia, jeszcze nie ruszyła.","These amounts come from the diagnosis of 3 December, on the November files. The new diagnosis, on the December file, has not run yet."],
+"fd.new":["Diagnoza zakończona. Niejasne płatności: było 96 400 zł (42 rekordy), jest 98 150 zł (43 rekordy). Pozostałe ustalenia bez zmian.","The diagnosis is finished. Unclear payments: PLN 96,400 (42 records) before, PLN 98,150 (43 records) now. The other findings did not change."],
+"fd.b1n":["43 rekordy","43 records"],"fd.note":["Nierozliczone nie znaczy stracone: to kwoty, o których nie wiadomo, czego dotyczą.","Unsettled does not mean lost: these are amounts nobody can yet match to an invoice."],
+"st.noOpp":["Najpierw Marta wybiera szansę na ekranie szans.","First Marta chooses the opportunity on the opportunities screen."],"st.reset":["Zmiana sposobu unieważniła zatwierdzony projekt. Nowy czeka na decyzję.","Changing the way cancelled the approved design. The new one waits for a decision."],
+"ds.none":["Projektu jeszcze nie ma: najpierw trzeba wybrać sposób rozwiązania.","There is no design yet: first a way to solve must be chosen."],
+"ds.nobuild":["Wybrany sposób nie wymaga budowania, więc nie ma projektu do zatwierdzenia:","The chosen way needs no building, so there is no design to approve:"],
+"ds.noModel":["Bez agenta i modelu językowego, więc bez kosztu modelu. Czego reguły nie dopasują, trafia do człowieka.","No agent and no language model, so no model cost. What the rules cannot match goes to a person."],
+"ds.diff":["Co zmieniło się od wersji 1","What changed since version 1"],"ds.diffv":["Wersja 1 pozwalała zapisywać bez zgody kwoty do 500 zł. W wersji 2 każdy zapis zatwierdza człowiek.","Version 1 allowed writing amounts up to PLN 500 without approval. In version 2 a person approves every write."],
+"ds.dlg":["Zatwierdzasz projekt w wersji 2 dla sposobu:","You approve design version 2 for the way:"],
+"cn.f1":["Pole „status”: „do zapłaty” → „sporna”","Field “status”: “to be paid” → “disputed”"],"cn.f2":["Pole „przypomnienie”: „31 grudnia” → „wstrzymane”","Field “reminder”: “31 December” → “on hold”"],
+"cn.undoTest":["sposób sprawdzi próba na sucho","the dry run will test this"],"cn.undoOk":["sprawdzone w próbie","tested in the dry run"],"cn.undo":["Cofnij tę zmianę","Undo this change"],"cn.undone":["cofnięto","undone"],
+"cn.stopped":["Pilotaż jest zatrzymany, więc nic nie można zapisać. Zmiana czeka.","The pilot is stopped, so nothing can be written. The change waits."],
+"cn.writeQ":["To zmieni jeden rekord w systemie klienta:","This changes one record in the customer's system:"],"cn.undoQ":["Poprzednia wartość wróci do systemu klienta:","The earlier value returns to the customer's system:"],
+"cn.kinds":["Rodzaje zapisów, na które zgodził się właściciel systemu (Piotr, 12 grudnia)","Kinds of writes the system owner agreed to (Piotr, 12 December)"],"cn.k1":["Oznaczenie faktury jako spornej","Marking an invoice as disputed"],"cn.k2":["Wstrzymanie przypomnienia o zapłacie","Holding a payment reminder"],"cn.k3":["Wszystko inne","Anything else"],
+"mo.stopBy":["Pilotaż zatrzymany. Powód:","The pilot is stopped. Reason:"],"mo.stopNext":["Ola wyjaśnia przyczynę spadku do 64%. Zmiany czekające na zgodę są wstrzymane, zapisane wcześniej zostają.","Ola looks for the cause of the drop to 64%. Changes waiting for approval are on hold, those already written stay."],
+"mo.backBy":["Działa poprzednia wersja. Powód:","The previous version is running. Reason:"],"mo.resumeQ":["Pilotaż znowu będzie sprawdzał nowe faktury. Każdy zapis nadal zatwierdza człowiek.","The pilot will check new invoices again. A person still approves every write."],
+"mo.stopQ":["Zatrzymanie działa od razu: nowe faktury nie są sprawdzane, nic nie zostanie zapisane.","Stopping works at once: new invoices are not checked and nothing will be written."],"mo.rollbackQ":["Od razu zacznie działać wersja 1.","Version 1 starts running at once."],
+"mp.stopped":["pilotaż zatrzymany","pilot stopped"],"v.nmh":["bez oceny","not rated"],"c.5":["Oddane do decyzji człowiekowi","Left for a person to decide"],
+"vl.as3":["Test na historii liczy wszystkie różnice (cena, ilość, brak rabatu). Ustalenie na 27 850 zł dotyczy tylko faktur z ceną wyższą niż na zamówieniu.","The test on history counts all differences (price, quantity, missing discount). The finding of PLN 27,850 covers only invoices priced above the order."],
 "app.close":["Anuluj","Cancel"],"app.confirm":["Potwierdź","Confirm"],"app.reason":["Powód (wymagany)","Reason (required)"],
 "app.reasonNeeded":["Wpisz powód, potem potwierdź.","Write a reason, then confirm."],
 "app.mod":["Dla prowadzącego badanie","For the facilitator"],"app.state":["Pokaż stan ekranu","Show the screen state"],"app.reset":["Zacznij od początku","Start over"],
@@ -124,16 +147,16 @@ const D = {
 "p.masked":["ukryte przed modelem","hidden from the model"],"p.none":["brak","none"],
 "q.ok":["wystarczająca","sufficient"],"q.low":["za niska - blokuje","too low - blocks"],"q.nm":["nie zmierzono","not measured"],
 "data.chart":["Powtórzone wiersze w plikach (próg: najwyżej 2%)","Repeated rows in the files (limit: at most 2%)"],"data.limit":["próg 2%","limit 2%"],
-"data.blocked":["Diagnoza płatności jest wstrzymana: w pliku przelewów powtarza się 7,1% wierszy, więc kwoty byłyby liczone dwa razy. Poproś klienta o eksport bez powtórzeń i dodaj go.","The payment diagnosis is on hold: 7.1% of the rows in the transfer file are repeated, so amounts would be counted twice. Ask the customer for an export without repeats and add it."],
-"data.fixed":["Poprawiony plik przelewów przyjęty. Powtórzenia: 0,2%. Diagnoza płatności może ruszyć.","The corrected transfer file is in. Repeats: 0.2%. The payment diagnosis can run."],
+"data.blocked":["Nowa diagnoza płatności jest wstrzymana: w pliku przelewów z grudnia powtarza się 7,1% wierszy, więc kwoty byłyby liczone dwa razy. Poproś klienta o eksport bez powtórzeń i dodaj go.", "The new payment diagnosis is on hold: 7.1% of the rows in the December transfer file are repeated, so amounts would be counted twice. Ask the customer for an export without repeats and add it."],
+"data.fixed":["Poprawiony plik przelewów przyjęty. Powtórzenia: 0,2%.", "The corrected transfer file is in. Repeats: 0.2%."],
 "data.add":["Dodaj poprawiony eksport przelewów","Add the corrected transfer export"],"data.runDiag":["Uruchom diagnozę płatności","Run the payment diagnosis"],
-"data.diagNo":["Nie można uruchomić: plik przelewów ma za dużo powtórzeń. Dodaj poprawiony eksport (przycisk obok).","Cannot run: the transfer file has too many repeats. Add the corrected export (button beside)."],
+"data.diagNo":["Nie można uruchomić: plik przelewów ma za dużo powtórzeń. Najpierw dodaj poprawiony eksport.", "Cannot run: the transfer file has too many repeats. Add the corrected export first."],
 "map.caption":["Propozycja znaczenia pól z pliku przelewów","Proposed meaning of the fields of the transfer file"],
 "h.field":["Pole u klienta","Customer field"],"h.sample":["Przykład (wymyślony)","Example (invented)"],"h.meaning":["Znaczenie","Meaning"],"h.sure":["Pewność propozycji","How sure the proposal is"],
 "m.amount":["Kwota przelewu","Transfer amount"],"m.date":["Data księgowania","Booking date"],"m.title":["Numer faktury w tytule","Invoice number in the title"],"m.payer":["Nazwa płacącego (dane osobowe)","Payer name (personal data)"],
 "sure.high":["wysoka","high"],"sure.mid":["średnia - sprawdź","medium - check"],"s.hidden":["ukryte","hidden"],
-"map.proposed":["Propozycja Oli, jeszcze niezatwierdzona. Nie jest używana.","Ola's proposal, not approved yet. It is not used."],
-"map.approved":["Zatwierdzone przez Martę. Ta wersja jest używana.","Approved by Marta. This version is in use."],
+"map.proposed":["Propozycja Oli, jeszcze niezatwierdzona. Do zatwierdzenia nowa diagnoza płatności nie ruszy.", "Ola's proposal, not approved yet. Until it is approved the new payment diagnosis cannot run."],
+"map.approved":["Zatwierdzone. Tej wersji używa diagnoza płatności.", "Approved. The payment diagnosis uses this version."],
 "map.approve":["Zatwierdź to znaczenie pól","Approve this meaning of fields"],
 "map.no":["Nie możesz zatwierdzić: propozycję przygotowała Ola i nikt nie zatwierdza własnej pracy. Zatwierdza Marta - przełącz „Patrzysz jako”.","You cannot approve: Ola prepared the proposal and nobody approves their own work. Marta approves - switch “You are”."],
 "map.noOther":["Znaczenie pól zatwierdza kierownik finansów klienta (Marta).","The customer's finance lead (Marta) approves the meaning of fields."],
@@ -145,7 +168,7 @@ const D = {
 "fd.b1":["42 rekordy","42 records"],"fd.b2":["31 pozycji faktur","31 invoice lines"],"fd.b3":["rozmowa z magazynem","a talk with the warehouse"],
 "fd.show":["Pokaż 3 przykładowe rekordy pierwszego ustalenia","Show 3 sample records of the first finding"],"h.record":["Rekord","Record"],"h.days":["Dni bez rozliczenia","Days unsettled"],
 "fd.cause":["Dlaczego płatności zostają niejasne? (hipoteza)","Why do payments stay unclear? (hypothesis)"],
-"fd.h":["Bank ucina numer faktury do 16 znaków i system nie umie go dopasować.","The bank cuts the invoice number to 16 characters and the system cannot match it."],
+"fd.h":["Bank ucina numer faktury do 13 znaków i system nie umie go dopasować.", "The bank cuts the invoice number to 13 characters and the system cannot match it."],
 "fd.for":["Za","For"],"fd.forv":["29 z 42 przypadków ma ucięty numer.","29 of 42 cases have a cut number."],
 "fd.against":["Przeciw","Against"],"fd.againstv":["13 przypadków ma pełny numer i też zostało niejasnych.","13 cases have the full number and also stayed unclear."],
 "fd.open":["Pytanie otwarte","Open question"],"fd.openv":["Marta: kto i kiedy sprawdza te przelewy ręcznie?","Marta: who checks these transfers by hand, and when?"],
@@ -178,12 +201,12 @@ const D = {
 "st.noOther":["Rodzaj rozwiązania wybiera kierownik finansów klienta (Marta).","The customer's finance lead (Marta) chooses the kind of solution."],
 "st.dlg":["Wybór sposobu","Choose the way"],
 "ds.flow":["Co dzieje się z jedną niejasną płatnością","What happens to one unclear payment"],
-"ds.1a":["Przelew","Transfer"],"ds.1b":["bez dopasowania","unmatched"],"ds.2a":["Reguły","Rules"],"ds.2b":["dopasowują","match"],"ds.3a":["Agent proponuje","Agent proposes"],"ds.3b":["fakturę","an invoice"],"ds.4a":["Człowiek","A person"],"ds.4b":["zatwierdza","approves"],"ds.5a":["Zapis","Written"],"ds.5b":["w systemie","to the system"],
+"ds.1a":["Przelew","Transfer"],"ds.1b":["bez dopasowania","unmatched"],"ds.2a":["Reguły","Rules"],"ds.2b":["dopasowują","match"],"ds.3a":["Agent proponuje", "Agent proposes"],"ds.3b":["fakturę","an invoice"],"ds.4a":["Człowiek","A person"],"ds.4b":["zatwierdza","approves"],"ds.5a":["Zapis","Written"],"ds.5b":["w systemie","to the system"],
 "ds.may":["Wolno i nie wolno","Allowed and not allowed"],"h.perm":["Czynność","Action"],"h.rule":["Zasada","Rule"],
 "pm.read":["Czytać faktury i przelewy","Read invoices and transfers"],"pm.prop":["Zaproponować dopasowanie","Propose a match"],"pm.write":["Zapisać rozliczenie","Write the settlement"],"pm.pay":["Wykonać przelew lub zwrot","Make a transfer or a refund"],
 "r.yes":["wolno","allowed"],"r.appr":["tylko po zgodzie człowieka","only after a person approves"],"r.never":["nigdy","never"],
 "ds.budget":["Limit: najwyżej 200 zł miesięcznie na model językowy; po przekroczeniu praca staje.","Limit: at most PLN 200 a month for the language model; above it the work stops."],
-"ds.pending":["Projekt w wersji 2 czeka na zatwierdzenie.","Design version 2 waits for approval."],"ds.done":["Wersja 2 zatwierdzona przez Martę.","Version 2 approved by Marta."],
+"ds.pending":["Projekt w wersji 2 czeka na zatwierdzenie. Powstał z wybranego sposobu:", "Design version 2 waits for approval. It follows the chosen way:"],"ds.done":["Wersja 2 zatwierdzona.", "Version 2 approved."],
 "ds.approve":["Zatwierdź wersję 2","Approve version 2"],"ds.reject":["Odrzuć z powodem","Reject with a reason"],"ds.rejected":["Odrzucono. Powód:","Rejected. Reason:"],
 "ds.no":["Projekt zatwierdza kierownik finansów (Marta), nie jego autor.","The finance lead (Marta) approves the design, not its author."],
 "rg.caption":["Scenariusze, które fabryka ma wytworzyć od nowa","Scenarios the factory has to produce again"],"h.order":["Kolejność","Order"],"h.scn":["Scenariusz","Scenario"],"h.who":["Następny ruch","Next move by"],
@@ -193,30 +216,30 @@ const D = {
 "rg.cmp":["Porównanie z wersją pisaną ręcznie: pierwszy scenariusz","Comparison with the hand-written version: first scenario"],"h.crit":["Kryterium ustalone przed budową","Criterion fixed before building"],"h.fact":["Fabryka","Factory"],"h.hand":["Ręcznie","Hand-written"],"h.verdict":["Ocena","Verdict"],
 "c.1":["Poprawnie rozstrzygnięte przypadki testowe","Test cases decided correctly"],"c.2":["Błędne rozstrzygnięcia","Wrong decisions"],"c.3":["Czas na jeden przypadek","Time per case"],"c.4":["Koszt budowy","Cost of building"],
 "v.better":["fabryka lepsza","factory better"],"v.worse":["fabryka gorsza","factory worse"],"v.nm":["nie da się porównać - nie zapisano","cannot compare - not recorded"],"u.s":["s","s"],
-"rg.more":["Ta lista dotyczy samej fabryki (dane próbne), nie jednego klienta. Kolejne 13 scenariuszy ma tylko opis; fabryka przejmuje je po jednym i nie wstrzymują one pozostałych.","This list is about the factory itself (test data), not one customer. 13 more scenarios have only a description; the factory takes them over one by one and they do not hold back the others."],
+"rg.more":["Fabryka to ten program: z opisu potrzeby buduje scenariusz. Ta lista dotyczy jej samej (dane próbne), nie jednego klienta. Kolejne 13 scenariuszy ma tylko opis; fabryka przejmuje je po jednym i nie wstrzymują one pozostałych.", "The factory is this program: it builds a scenario from a description of a need. This list is about the factory itself (test data), not one customer. 13 more scenarios have only a description; the factory takes them over one by one and they do not hold back the others."],
 "cn.ladder":["Jak daleko sięga każde połączenie","How far each connection reaches"],
 "cn.actions":["Zmiany czekające na zgodę","Changes waiting for approval"],"h.change":["Dokładna zmiana","Exact change"],"h.dry":["Próba na sucho","Dry run"],"h.undo":["Jak cofnąć","How to undo"],
 "cn.a1":["Oznaczyć fakturę FV/2026/11/0412 jako sporną (o 320,00 zł więcej niż na zamówieniu)","Mark invoice FV/2026/11/0412 as disputed (PLN 320.00 more than the order)"],"cn.a2":["Wstrzymać przypomnienie o zapłacie dla klienta K-208","Hold the payment reminder for customer K-208"],
-"cn.u1":["usunięcie oznaczenia, sprawdzone w próbie","removing the mark, tested in a trial"],"cn.u2":["przywrócenie przypomnienia","restoring the reminder"],
-"cn.dryDo":["Wykonaj próbę","Run the dry run"],"cn.dryOk":["zgodna: zmieni 1 rekord","matches: will change 1 record"],"cn.dryNo":["nie wykonano","not run"],
-"cn.approve":["Zatwierdź tę zmianę","Approve this change"],"cn.done":["zapisano 1 raz","written once"],
+"cn.u1":["usunięcie oznaczenia", "removing the mark"],"cn.u2":["przywrócenie przypomnienia","restoring the reminder"],
+"cn.dryDo":["Wykonaj próbę","Run the dry run"],"cn.dryOk":["zgodna: zmieni 1 rekord","matches: will change 1 record"],"cn.dryNo":["nie wykonano", "not run"],
+"cn.approve":["Zatwierdź tę zmianę","Approve this change"],"cn.done":["zapisano", "written"],
 "cn.needDry":["Najpierw wykonaj próbę na sucho - bez niej nie wiadomo, co się zmieni.","Run the dry run first - without it nobody knows what will change."],
 "cn.no":["Zmiany w systemie klienta zatwierdza kierownik finansów (Marta).","The finance lead (Marta) approves changes in the customer's system."],
 "cn.secret":["Hasła i klucze wpisuje właściciel systemu poza fabryką. Fabryka zna tylko ich nazwę.","The system owner enters passwords and keys outside the factory. The factory knows only their name."],
 "vl.checks":["Sprawdzenia: kontrola faktur z zamówieniami","Checks: invoices checked against orders"],"h.level":["Poziom dowodu","Level of proof"],"h.result":["Wynik","Result"],
 "lv.tech":["Technicznie działa","Works technically"],"lv.biz":["Spełnia cel biznesowy w teście","Meets the business goal in a test"],"lv.est":["Szacunek wartości","Value estimate"],"lv.real":["Wartość rzeczywista","Realized value"],
-"res.pass":["potwierdzone","confirmed"],"res.est":["szacunek, niepodpisany przez klienta","estimate, not signed by the customer"],"res.nm":["nie zmierzono - pełny cykl pilotażu kończy się 31 stycznia","not measured - the full pilot cycle ends on 31 January"],
+"res.pass":["potwierdzone","confirmed"],"res.est":["szacunek, niepodpisany przez klienta","estimate, not signed by the customer"],"res.nm":["nie zmierzono - pomiar kończy się 31 stycznia", "not measured - measuring ends on 31 January"],
 "vl.range":["Szacunek rocznej wartości po odjęciu kosztów utrzymania (tys. zł)","Estimated yearly value net of upkeep (thousand PLN)"],"vl.low":["ostrożnie","cautious"],"vl.mid":["najbardziej prawdopodobnie","most likely"],"vl.high":["optymistycznie","optimistic"],
 "vl.back":["Test na historii: kwoty, które można było wychwycić przed wysłaniem faktury (tys. zł, potencjał, nie odzyskane)","Test on history: amounts that could have been caught before the invoice went out (thousand PLN, potential, not recovered)"],
-"vl.assume":["Założenia","Assumptions"],"vl.as1":["Liczba faktur jak w 2026 roku.","The number of invoices as in 2026."],"vl.as2":["Koszt utrzymania 18–30 tys. zł rocznie (szacunek). Koszt jednorazowy nie jest odjęty.","Upkeep of 18–30 thousand PLN a year (estimate). The one-off cost is not deducted."],
-"mo.line":["Faktury sprawdzone bez udziału człowieka, % w tygodniu","Invoices checked without a person, % per week"],"mo.limit":["próg alarmu 70%","alert below 70%"],"mo.week":["tydz.","wk"],
-"mo.alert":["Alarm: w ostatnim tygodniu 64%, poniżej progu 70%. Sprawdź, co zmieniło się w plikach, albo zatrzymaj.","Alert: 64% last week, below the limit of 70%. Check what changed in the files, or stop."],
-"mo.k.state":["Stan","State"],"mo.running":["pilotaż: każde działanie za zgodą","pilot: every action approved by a person"],"mo.stopped":["zatrzymany - żaden nowy zapis nie rusza","stopped - no new write starts"],"mo.back":["pilotaż na poprzedniej wersji","pilot on the previous version"],
-"mo.k.ver":["Wersja","Version"],"mo.k.scope":["Granice","Limits"],"mo.scope":["faktury do 20 000 zł, najwyżej 50 działań dziennie","invoices up to PLN 20,000, at most 50 actions a day"],
+"vl.assume":["Założenia","Assumptions"],"vl.as1":["Liczba faktur jak w 2026 roku.","The number of invoices as in 2026."],"vl.as2":["Od wartości z rankingu (120–200 tys. zł) odjęto utrzymanie 18–30 tys. zł rocznie i zaokrąglono. Koszt jednorazowy nie jest odjęty.", "Upkeep of 18–30 thousand PLN a year is deducted from the value in the ranking (120–200 thousand PLN), then rounded. The one-off cost is not deducted."],
+"mo.line":["Faktury, których sprawdzenia nikt nie musiał poprawiać, % w tygodniu", "Invoices whose check nobody had to correct, % per week"],"mo.limit":["próg alarmu 70%","alert below 70%"],"mo.week":["tydz.","wk"],
+"mo.alert":["Alarm: w ostatnim tygodniu 64%, poniżej progu 70%. Ola sprawdza, co zmieniło się w plikach. Do wyjaśnienia możesz zatrzymać pilotaż.", "Alert: 64% last week, below the limit of 70%. Ola checks what changed in the files. Until this is explained you can stop the pilot."],
+"mo.k.state":["Stan","State"],"mo.running":["pilotaż: sprawdza sam, każdy zapis w systemie klienta zatwierdza człowiek", "pilot: checks on its own, a person approves every write to the customer's system"],"mo.stopped":["zatrzymany: nie sprawdza nowych faktur i nic nie zapisuje", "stopped: no new invoices are checked and nothing is written"],"mo.back":["pilotaż na poprzedniej wersji","pilot on the previous version"],
+"mo.k.ver":["Wersja","Version"],"mo.k.scope":["Granice","Limits"],"mo.scope":["faktury do 20 000 zł, najwyżej 50 zapisów dziennie, każdy zatwierdzony", "invoices up to PLN 20,000, at most 50 writes a day, each one approved"],
 "mo.k.cost":["Koszt w grudniu","Cost in December"],"mo.cost":["model językowy: 112 zł; praca ludzi: nieznany","language model: PLN 112; people's time: unknown"],
 "mo.stop":["Zatrzymaj teraz","Stop now"],"mo.rollback":["Wróć do poprzedniej wersji","Return to the previous version"],"mo.resume":["Wznów pilotaż","Resume the pilot"],
-"mo.admit":["O dopuszczeniu na produkcję decyduje osoba spoza fabryki. Tu widać tylko jej decyzję: pilotaż do 28 lutego (w tym przykładzie decyzja próbna).","A person outside the factory decides on production. Only that decision is shown here: pilot until 28 February (a test decision in this example)."],
-"mo.no":["Oceniający nie zatrzymuje pracy. Zrobi to Marta, Piotr albo Ola.","The reviewer does not stop operation. Marta, Piotr or Ola can."],
+"mo.admit":["O dopuszczeniu na produkcję decyduje osoba spoza fabryki. Tu widać tylko jej decyzję: pilotaż wolno prowadzić do 28 lutego, a pomiar wartości kończy się wcześniej, 31 stycznia (w tym przykładzie decyzja próbna).", "A person outside the factory decides on production. Only that decision is shown here: the pilot may run until 28 February, and measuring the value ends earlier, on 31 January (a test decision in this example)."],
+"mo.no":["Oceniający nie steruje pilotażem. Może to zrobić Marta, Piotr albo Ola.", "The reviewer does not control the pilot. Marta, Piotr or Ola can."],
 "mp.title":["Scenariusze Hurtowni Bursztyn i to, co sobie przekazują","Scenarios of Bursztyn Wholesale and what they pass to each other"],
 "mp.pilot":["w pilotażu","in pilot"],"mp.ready":["czeka na dopuszczenie","waits for admission"],"mp.prop":["propozycja","proposal"],"mp.need":["potrzeba bez scenariusza","need without a scenario"],
 "mp.prep":["w przygotowaniu","in preparation"],"mp.l1":["sporne faktury","disputed invoices"],"mp.l2":["potwierdzona zapłata","confirmed payment"],
@@ -284,7 +307,7 @@ const STATES = ["normal","empty","waiting","refused","failed"];
 const AREAS = [["org",["org"]],["disc",["data","mapping","findings"]],["proc",["processes"]],["opp",["opps","strategy"]],["design",["design"]],
  ["eng",["regen"]],["int",["connections"]],["eval",["value"]],["dep",["monitor"]],["map",["map"]]];
 const SCREENS = AREAS.flatMap(a => a[1]);
-const fresh = () => ({screen:"org",view:"normal",msg:null,fixed:false,mapped:false,chosen:false,way:null,reason:"",design:null,why:"",dry:{},done:{},step:"match",sched:true,mon:"run",next:false});
+const fresh = () => ({screen:"org",view:"normal",msg:null,fixed:false,mapped:false,chosen:false,way:null,reason:"",design:null,why:"",dry:{},done:{},step:"match",sched:true,mon:"run",next:false,diag:false,log:{},undone:{},tick:0});
 let S = fresh(), lang = "pl", role = "eng";
 /* ---------- base components (mirror web/src/components; new ones are listed in SCREENS.md) ---------- */
 const li = () => lang === "pl" ? 0 : 1;
@@ -296,7 +319,13 @@ const range = (a, b) => num(a) + "–" + num(b) + (lang === "pl" ? " tys. zł" :
 const MARK = {ok:"✓",warning:"!",danger:"✕",info:"i",neutral:"–"};
 const chip = (tone, key) => `<span class="chip tone-${tone}"><span aria-hidden="true">${MARK[tone]}</span> ${t(key)}</span>`;
 const banner = (tone, html) => `<div class="banner tone-${tone}" role="${tone === "danger" ? "alert" : "status"}"><p>${html}</p></div>`;
-const button = (act, label, o = {}) => `<button type="button" data-act="${act}" data-f="${act}"${o.disabled ? ' aria-disabled="true"' : ""}>${label}</button>`;
+/* One rule says both whether a control refuses and why; the reason stands beside the control. */
+const whyNot = act => { const [name, arg] = act.split(":"); return RULES[name] ? RULES[name](arg) : null; };
+const button = (act, label, about = "") => { const no = whyNot(act), id = "why-" + act.replace(":", "-");
+  return `<button type="button" data-act="${act}" data-f="${act}"${about ? ` aria-label="${label}: ${esc(about)}"` : ""}${no ? ` aria-disabled="true" aria-describedby="${id}"` : ""}>${label}</button>${no ? `<small class="muted" id="${id}">${t(no)}</small>` : ""}`; };
+/* Who decided and when; the clock of the prototype is invented. */
+const sign = key => { S.tick += 1; S.log[key] = [role, "28.12.2026, 10:" + String(S.tick * 4).padStart(2, "0")]; };
+const signed = key => S.log[key] ? ` ${t("n." + S.log[key][0])}, ${S.log[key][1]}.` : "";
 const table = (caption, heads, rows) => `<div class="table-scroll"><table><caption>${t(caption)}</caption><thead><tr>${heads.map(h => `<th scope="col">${t(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 const terms = pairs => `<dl>${pairs.map(([k, v]) => `<dt>${t(k)}</dt><dd>${v}</dd>`).join("")}</dl>`;
 const disclosure = (key, html) => `<details><summary data-f="${key}">${t(key)}</summary>${html}</details>`;
@@ -318,19 +347,19 @@ V.data = () => {
   const chart = rep.map(([f, v], i) => { const y = 20 + i * 38; return txt(0, y + 15, t(f)) + (v === null ? txt(230, y + 15, t("q.nm")) :
     `<rect x="230" y="${y}" width="${Math.max(v * 60, 3)}" height="20" fill="var(--${v > 2 ? "danger" : "info"})"/>` + txt(238 + v * 60, y + 15, num(v, 1) + "%" + (v > 2 ? " ✕" : ""))); }).join("") +
     line(350, 8, 350, 165, "e d") + txt(356, 180, t("data.limit"));
-  return banner(S.fixed ? "ok" : "warning", t(S.fixed ? "data.fixed" : "data.blocked")) +
-  `<div class="row">${S.fixed ? "" : button("fix", t("data.add"))}${button("diag", t("data.runDiag"), {disabled:!S.fixed})}</div>` +
+  return banner(S.fixed ? "ok" : "warning", t(S.fixed ? "data.fixed" : "data.blocked") + signed("fix")) +
+  `<div class="row">${S.fixed ? "" : button("fix", t("data.add"))}${button("diag", t("data.runDiag"))}</div>` +
   table("data.files", ["h.file","h.records","h.personal","h.quality"], [["f.inv",8412,"p.masked",chip("ok","q.ok")],["f.ord",9077,"p.masked",chip("ok","q.ok")],
     ["f.pay",S.fixed ? 7310 : 7868,"p.masked",S.fixed ? chip("ok","q.ok") : chip("danger","q.low")],["f.scan",null,"p.none",chip("neutral","q.nm")]]
     .map(([f, n, p, q]) => [t(f), n === null ? t("q.nm") : num(n), t(p), q])) + figure("data.chart", 760, 190, chart);
 };
-V.mapping = () => banner(S.mapped ? "ok" : "warning", t(S.mapped ? "map.approved" : "map.proposed")) +
+V.mapping = () => banner(S.mapped ? "ok" : "warning", t(S.mapped ? "map.approved" : "map.proposed") + signed("map")) +
   table("map.caption", ["h.field","h.sample","h.meaning","h.sure"], [["kwota","4920,00","m.amount","sure.high"],["data_ks","2026-11-18","m.date","sure.high"],["tytul","FV/2026/11/04","m.title","sure.mid"],["nadawca",null,"m.payer","sure.high"]]
   .map(([f, s, m, c]) => [`<code>${f}</code>`, s || t("s.hidden"), t(m), c === "sure.mid" ? chip("warning", c) : chip("ok", c)])) +
-  (S.mapped ? "" : `<div class="row">${button("map", t("map.approve"), {disabled:role !== "fin"})}</div>`);
-V.findings = () => table("fd.caption", ["h.finding","h.amount","h.kind","h.basis"], [
-    [t("fd.1"), pln(96400), chip("ok","kind.fact"), t("fd.b1")], [t("fd.2"), pln(27850), chip("ok","kind.fact"), t("fd.b2")],
-    [t("fd.3"), t("fd.noamount"), chip("warning","kind.hyp"), t("fd.b3")]]) +
+  (S.mapped ? "" : `<div class="row">${button("map", t("map.approve"))}</div>`);
+V.findings = () => banner(S.diag ? "ok" : "info", t(S.diag ? "fd.new" : "fd.old") + signed("diag")) + table("fd.caption", ["h.finding","h.amount","h.kind","h.basis"], [
+    [t("fd.1"), pln(S.diag ? 98150 : 96400), chip("ok","kind.fact"), t(S.diag ? "fd.b1n" : "fd.b1")], [t("fd.2"), pln(27850), chip("ok","kind.fact"), t("fd.b2")],
+    [t("fd.3"), t("fd.noamount"), chip("warning","kind.hyp"), t("fd.b3")]]) + `<p class="muted">${t("fd.note")}</p>` +
   disclosure("fd.show", table("fd.1", ["h.record","h.amount","h.days"], [["P-2026-10-0031",4920,41],["P-2026-11-0007",1230,33],["P-2026-11-0119",8610,19]].map(([r, a, d]) => [r, pln(a), num(d)]))) +
   `<h2>${t("fd.cause")}</h2><p>${t("fd.h")}</p>` + terms([["fd.for",t("fd.forv")],["fd.against",t("fd.againstv")],["fd.open",t("fd.openv")]]);
 const PROC = [["order",1400,0.2,"sys.shop"],["credit",1400,0.5,"sys.erp"],["pick",1360,1.1,"sys.erp"],["invoice",1340,0.3,"sys.erp"],["match",1290,3.8,"sys.bank"],["remind",210,1.0,"sys.erp"]];
@@ -357,32 +386,39 @@ V.opps = () => {
     return line(x, Y(vl), x, Y(vh)) + line(X(cl), y, X(ch), y) + `<g role="button" tabindex="0" data-act="opp:${k}" data-f="opp:${k}" aria-label="${t("o." + k)}: ${t("h.value")} ${range(vl, vh)}, ${t("h.cost")} ${range(cl, ch)}, ${t("h.risk")} ${t("risk." + r)}">${shape}${txt(x, y + 5, n, mid)}</g>` +
       (k === "f" ? txt(x - 12, y - 22, t("o." + k)) : txt(x + 18, y - 14, t("o." + k))); }).join("");
   const st = k => k === "a" ? (S.chosen ? "os.chosen" : "os.open") : {b:"os.pilot",c:"os.open",d:"os.open",e:"os.wide",f:"os.nobuild"}[k];
-  const act = k => k !== "a" ? "" : S.chosen ? button("goto:strategy", t("op.open")) : button("choose", t("op.choose"), {disabled:role !== "fin"});
+  const act = k => k !== "a" ? "" : S.chosen ? button("goto:strategy", t("op.open")) : button("choose", t("op.choose"), t("o.a"));
   return `<p class="muted">${t("op.weights")}</p>` + figure("op.chart", 960, 375, body, t("op.legend")) +
     table("op.rank", ["h.rank","h.opp","h.value","h.cost","h.effort","h.risk","h.status"], OPPS.map(([n, k, vl, vh, cl, ch, w, r]) =>
       [n, t("o." + k), range(vl, vh), range(cl, ch), num(w) + " " + t("w"), t("risk." + r), t(st(k)) + (act(k) ? "<br>" + act(k) : "")])) +
     `<div class="box"><p>${t(S.sched ? "op.sched" : "op.stopped")}</p><p>${button("sched", t(S.sched ? "op.stop" : "op.resume"))}</p></div>`;
 };
-V.strategy = () => `<p>${t("st.author")}</p>` + (S.way ? banner("ok", `${t("way." + S.way)}. ${t("st.chosen")} ${esc(S.reason)}`) : "") +
+V.strategy = () => `<p>${t("st.author")}</p>` + (S.way ? banner("ok", `${t("way." + S.way)}. ${t("st.chosen")} ${esc(S.reason)}.${signed("way")}`) : "") +
   table("st.caption", ["h.way","h.goal","h.cost","h.time","h.keep","h.risk","h.action"],
     [["process","g.part",5,10,"t.2w","risk.low","low"],["rules","g.most",30,45,"t.4w","risk.low","low"],["hybrid","g.yes",60,90,"t.8w","risk.mid","mid"],["none","g.no",0,0,"t.0","t.0","low"]]
-    .map(([k, g, lo, hi, tm, keep, r]) => [t("way." + k), t(g), hi ? range(lo, hi) : num(0) + (lang === "pl" ? " zł" : " PLN"), t(tm), t(keep), t("risk." + r), S.way === k ? chip("ok","os.chosen") : button("way:" + k, t("st.choose"), {disabled:role !== "fin"})]));
+    .map(([k, g, lo, hi, tm, keep, r]) => [t("way." + k), t(g), hi ? range(lo, hi) : num(0) + (lang === "pl" ? " zł" : " PLN"), t(tm), t(keep), t("risk." + r), S.way === k ? chip("ok","os.chosen") : button("way:" + k, t("st.choose"), t("way." + k))]));
 V.design = () => {
-  const body = [1,2,3,4,5].map(i => { const x = 5 + (i - 1) * 200; return box(x, 20, 170, 56, [t("ds." + i + "a"), t("ds." + i + "b")], "n" + (i === 4 ? " sel" : "")) + (i < 5 ? arrow(x + 170, 48, x + 198, 48) : ""); }).join("");
-  const status = S.design === "ok" ? banner("ok", t("ds.done")) : S.design === "no" ? banner("warning", t("ds.rejected") + " " + esc(S.why)) : banner("info", t("ds.pending"));
-  return status + figure("ds.flow", 980, 90, body) + table("ds.may", ["h.perm","h.rule"], [["pm.read",chip("ok","r.yes")],["pm.prop",chip("ok","r.yes")],["pm.write",chip("warning","r.appr")],["pm.pay",chip("danger","r.never")]].map(([a, r]) => [t(a), r])) +
-    `<p>${t("ds.budget")}</p>` + (S.design ? "" : `<div class="row">${button("design", t("ds.approve"), {disabled:role !== "fin"})}${button("reject", t("ds.reject"), {disabled:role !== "fin"})}</div>`);
+  if (!S.way) return banner("info", t("ds.none"));
+  if (!BUILT.includes(S.way)) return banner("info", `${t("ds.nobuild")} ${t("way." + S.way)}.`);
+  const steps = S.way === "rules" ? [1,2,4,5] : [1,2,3,4,5];
+  const body = steps.map((n, i) => { const x = 5 + i * 200; return box(x, 20, 170, 56, [t("ds." + n + "a"), t("ds." + n + "b")], "n" + (n === 4 ? " sel" : "")) + (i < steps.length - 1 ? arrow(x + 170, 48, x + 198, 48) : ""); }).join("");
+  const way = ` ${t("way." + S.way)}.`;
+  const status = S.design === "ok" ? banner("ok", t("ds.done") + way + signed("design")) : S.design === "no" ? banner("warning", `${t("ds.rejected")} ${esc(S.why)}.${signed("design")}`) : banner("info", t("ds.pending") + way);
+  return status + (S.design ? "" : `<div class="row">${button("design", t("ds.approve"))}${button("reject", t("ds.reject"))}</div>`) +
+    figure("ds.flow", 980, 90, body) + `<p>${t(S.way === "rules" ? "ds.noModel" : "ds.budget")}</p><h2>${t("ds.diff")}</h2><p>${t("ds.diffv")}</p>` +
+    table("ds.may", ["h.perm","h.rule"], [["pm.read",chip("ok","r.yes")],["pm.prop",chip("ok","r.yes")],["pm.write",chip("warning","r.appr")],["pm.pay",chip("danger","r.never")]].map(([a, r]) => [t(a), r]));
 };
 V.regen = () => table("rg.caption", ["h.order","h.scn","h.status","h.who"], [["pay","rs.adm","who.gate"],["prod","rs.gen","who.factory"],["inc","rs.wait","who.rev"],["inj","rs.wait","who.rev"],["disp","rs.no","who.eng"],["contr","rs.no","who.eng"],["legal","rs.no","who.eng"],["res","rs.no","who.eng"]]
   .map(([s, st, w], i) => [num(i + 1), t("s." + s), chip(st === "rs.adm" ? "ok" : st === "rs.gen" ? "info" : "neutral", st), t(w)])) +
-  table("rg.cmp", ["h.crit","h.fact","h.hand","h.verdict"], [["c.1","39 / 40","37 / 40",chip("ok","v.better")],["c.2","1","0",chip("warning","v.worse")],["c.3",num(14) + " " + t("u.s"),num(9) + " " + t("u.s"),chip("warning","v.worse")],["c.4",pln(1900),t("q.nm"),chip("neutral","v.nm")]]
+  table("rg.cmp", ["h.crit","h.fact","h.hand","h.verdict"], [["c.1","39 / 40","37 / 40",chip("ok","v.better")],["c.2","1","0",chip("warning","v.worse")],["c.5","0","3",chip("neutral","v.nmh")],["c.3",num(14) + " " + t("u.s"),num(9) + " " + t("u.s"),chip("warning","v.worse")],["c.4",pln(1900),t("q.nm"),chip("neutral","v.nm")]]
   .map(([c, a, b, v]) => [t(c), a, b, v])) + `<p class="muted">${t("rg.more")}</p>`;
 V.connections = () => {
   const ladder = [["erp",3],["shop",1],["bank",1],["drive",2]].map(([s, n], i) => { const y = 10 + i * 40; return txt(0, y + 20, t("sys." + s)) +
     ["files","read","write"].map((l, j) => box(260 + j * 220, y, 200, 30, [(j < n ? "✓ " : "– ") + t("lad." + l)], j < n ? "n sel" : "n e d")).join(""); }).join("");
-  const rows = ["1","2"].map(i => [t("cn.a" + i), S.dry[i] ? chip("ok","cn.dryOk") : chip("neutral","cn.dryNo") + "<br>" + button("dry:" + i, t("cn.dryDo")), t("cn.u" + i),
-    S.done[i] ? chip("ok","cn.done") : button("write:" + i, t("cn.approve"), {disabled:role !== "fin" || !S.dry[i]})]);
-  return table("cn.actions", ["h.change","h.dry","h.undo","h.action"], rows) + figure("cn.ladder", 920, 170, ladder, t("cn.secret"));
+  const rows = ["1","2"].map(i => [`${t("cn.a" + i)}<br><strong>${t("cn.f" + i)}</strong>`,
+    S.dry[i] ? chip("ok","cn.dryOk") : chip("neutral","cn.dryNo") + "<br>" + button("dry:" + i, t("cn.dryDo"), t("cn.a" + i)), `${t("cn.u" + i)} <small class="muted">(${t(S.dry[i] ? "cn.undoOk" : "cn.undoTest")})</small>`,
+    S.undone[i] ? chip("neutral","cn.undone") + signed("undo" + i) : S.done[i] ? chip("ok","cn.done") + signed("write" + i) + "<br>" + button("undo:" + i, t("cn.undo"), t("cn.a" + i)) : button("write:" + i, t("cn.approve"), t("cn.a" + i))]);
+  return table("cn.actions", ["h.change","h.dry","h.undo","h.action"], rows) +
+    table("cn.kinds", ["h.perm","h.rule"], [["cn.k1",chip("warning","r.appr")],["cn.k2",chip("warning","r.appr")],["cn.k3",chip("danger","r.never")]].map(([a, r]) => [t(a), r])) + figure("cn.ladder", 920, 170, ladder, t("cn.secret"));
 };
 V.value = () => {
   const P = v => 40 + v * 2.6;
@@ -391,30 +427,30 @@ V.value = () => {
     txt(P(90), 25, t("vl.low") + " 90", 'text-anchor="end"') + txt(P(135), 112, t("vl.mid") + " 135", mid) + txt(P(180), 25, t("vl.high") + " 180");
   const back = [6,11,8,14,9,12].map((v, i) => { const x = 40 + i * 90; return `<rect x="${x}" y="${140 - v * 8}" width="50" height="${v * 8}" fill="var(--info)"/>` + txt(x + 25, 132 - v * 8, v, mid) + txt(x + 25, 160, String(i + 6).padStart(2, "0") + "/2026", mid); }).join("");
   return table("vl.checks", ["h.level","h.result"], [["lv.tech",chip("ok","res.pass")],["lv.biz",chip("ok","res.pass")],["lv.est",chip("warning","res.est")],["lv.real",chip("neutral","res.nm")]].map(([l, r]) => [t(l), r])) +
-    figure("vl.range", 900, 120, est) + figure("vl.back", 600, 170, back) + `<h2>${t("vl.assume")}</h2><ul><li>${t("vl.as1")}</li><li>${t("vl.as2")}</li></ul>`;
+    figure("vl.range", 900, 120, est) + figure("vl.back", 600, 170, back) + `<h2>${t("vl.assume")}</h2><ul><li>${t("vl.as1")}</li><li>${t("vl.as2")}</li><li>${t("vl.as3")}</li></ul>`;
 };
 V.monitor = () => {
   const pts = [71,74,76,75,78,73,64], X = i => 60 + i * 120, Y = v => 190 - (v - 55) * 6;
   const body = line(40, Y(70), 820, Y(70), "e d") + txt(830, Y(70) + 5, t("mo.limit")) + `<polyline class="e" style="stroke:var(--info);stroke-width:3" points="${pts.map((v, i) => X(i) + "," + Y(v)).join(" ")}"/>` +
     pts.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="5" fill="var(--${v < 70 ? "danger" : "info"})"/>` + txt(X(i), Y(v) - 12, v + "%" + (v < 70 ? " ✕" : ""), mid) + txt(X(i), 212, t("mo.week") + " " + (46 + i), mid)).join("");
-  const no = role === "rev";
   const state = S.mon === "stop" ? chip("danger","mo.stopped") : S.mon === "back" ? chip("info","mo.back") : chip("info","mo.running");
-  return banner("warning", t("mo.alert")) + `<h2>${t("o.b")}</h2>` + terms([["mo.k.state",state],["mo.k.ver",S.mon === "back" ? "1" : "2"],["mo.k.scope",t("mo.scope")],["mo.k.cost",t("mo.cost")]]) +
-    `<div class="row">${S.mon === "stop" ? button("resume", t("mo.resume"), {disabled:no}) : button("stop", t("mo.stop"), {disabled:no})}${button("rollback", t("mo.rollback"), {disabled:no})}</div>` +
+  const note = S.mon === "stop" ? banner("info", `${t("mo.stopBy")} ${esc(S.monWhy)}.${signed("mon")}<br>${t("mo.stopNext")}`) : S.mon === "back" ? banner("info", `${t("mo.backBy")} ${esc(S.monWhy)}.${signed("mon")}`) : banner("warning", t("mo.alert"));
+  return note + `<h2>${t("o.b")}</h2>` + terms([["mo.k.state",state],["mo.k.ver",S.mon === "back" ? "1" : "2"],["mo.k.scope",t("mo.scope")],["mo.k.cost",t("mo.cost")]]) +
+    `<div class="row">${S.mon === "stop" ? button("resume", t("mo.resume")) : button("stop", t("mo.stop"))}${S.mon === "back" ? "" : button("rollback", t("mo.rollback"))}</div>` +
     figure("mo.line", 960, 220, body) + `<p class="muted">${t("mo.admit")}</p>`;
 };
 V.map = () => {
-  const ready = S.design === "ok" ? "mp.ready" : "mp.prep";
-  const body = box(20, 40, 280, 62, [t("o.b"), "✓ " + t("mp.pilot")]) + box(390, 40, 300, 62, [t("o.a"), "… " + t(ready)]) +
+  const ready = S.design === "ok" ? "mp.ready" : "mp.prep", pilot = S.mon === "stop" ? "mp.stopped" : "mp.pilot";
+  const body = box(20, 40, 280, 62, [t("o.b"), (S.mon === "stop" ? "✕ " : "✓ ") + t(pilot)]) + box(390, 40, 300, 62, [t("o.a"), "… " + t(ready)]) +
     box(390, 190, 300, 62, [t("o.c"), t(S.next ? "mp.chosen" : "mp.prop")], S.next ? "n sel" : "n e d") + box(730, 190, 260, 62, [t("o.e"), "? " + t("mp.need")], "n e d") +
     arrow(300, 70, 388, 70, "e d") + txt(344, 25, t("mp.l1"), mid) + arrow(540, 102, 540, 188, "e d") + txt(550, 150, t("mp.l2"));
-  const rows = [["b","mp.pilot"],["a",ready],["c",S.next ? "mp.chosen" : "mp.prop"]];
+  const rows = [["b",pilot],["a",ready],["c",S.next ? "mp.chosen" : "mp.prop"]];
   return figure("mp.title", 1000, 265, body) + table("mp.table", ["h.scn","h.makes","h.needs","h.status"], rows.map(([k, s]) => [t("o." + k), t("mk." + k), t("nd." + k), t(s)])) +
-    `<div class="box"><p>${t("mp.next")}</p><p>${S.next ? chip("ok","mp.chosen") : button("next", t("mp.choose"), {disabled:role !== "fin"})}</p></div>`;
+    `<div class="box"><p>${t("mp.next")}</p><p>${S.next ? chip("ok","mp.chosen") : button("next", t("mp.choose"))}</p></div>`;
 };
 /* ---------- shell ---------- */
 const nextStep = () => !S.fixed ? ["nx.data","data","who.eng"] : !S.mapped ? ["nx.map","mapping","role.fin"] : !S.chosen ? ["nx.opp","opps","role.fin"] :
-  !S.way ? ["nx.strategy","strategy","role.fin"] : !S.design ? ["nx.design","design","role.fin"] : !(S.done[1] && S.done[2]) ? ["nx.write","connections","role.fin"] : ["nx.alert","monitor","who.eng"];
+  !S.way ? ["nx.strategy","strategy","role.fin"] : BUILT.includes(S.way) && !S.design ? ["nx.design","design","role.fin"] : !(S.done[1] && S.done[2]) && S.mon !== "stop" ? ["nx.write","connections","role.fin"] : ["nx.alert","monitor","who.eng"];
 const stateView = () => { const [title, body, act] = t(`x.${S.screen}.${S.view}`);
   const tone = {empty:"neutral", waiting:"info", refused:"warning", failed:"danger"}[S.view];
   return `<section class="banner tone-${tone}" role="${tone === "danger" ? "alert" : "status"}"><h2><span aria-hidden="true">${MARK[tone]}</span> ${title}</h2><p>${body}</p><p>${button("recover", act)}</p></section>`; };
@@ -425,11 +461,11 @@ function page() {
   return `<header class="global-bar"><strong>${t("app.name")}</strong><span>${t("app.customer")}</span><span class="grow"></span>
 ${select("role", "app.as", ["eng","fin","it","rev"].map(r => [r, t("role." + r)]), role)}
 <span role="group" aria-label="${t("app.lang")}">${["pl","en"].map(l => `<button type="button" data-act="lang:${l}" data-f="lang:${l}" aria-pressed="${l === lang}">${l.toUpperCase()}</button>`).join(" ")}</span></header>
-<p class="synthetic" role="note">! ${t("app.synthetic")}</p>
+<p class="synthetic" role="note">! ${t("app.synthetic")} ${t("app.proto")}</p>
 <div class="app"><nav class="side" aria-label="${t("app.nav")}">${nav}</nav>
 <main id="content"><h1 tabindex="-1">${t("scr." + S.screen)}</h1><p class="muted">${t("app.question")}: ${t("q." + S.screen)}</p>
 ${S.msg ? banner(S.msg[0], t(S.msg[1])) : ""}${S.view === "normal" ? V[S.screen]() : stateView()}</main>
-<aside class="rail"><div class="box"><h2>${t("app.next")}</h2><p>${t(nk)}</p><p class="muted">${t("app.waits")}: ${t(nw)}</p><p>${button("goto:" + ns, t("nx.go"))}</p></div>
+<aside class="rail">${S.mon === "run" ? `<div class="box"><h2>${t("app.first")}</h2><p>${t("nx.alert")}</p><p class="muted">${t("app.waits")}: ${t("who.eng")}, ${t("n.fin")}</p><p>${button("goto:monitor", t("nx.go"), t("nx.alert"))}</p></div>` : ""}<div class="box"><h2>${t("app.next")}</h2><p>${t(nk)}</p><p class="muted">${t("app.waits")}: ${t(nw)}</p><p>${button("goto:" + ns, t("nx.go"), t(nk))}</p></div>
 <div class="box"><h2>${t("app.who")}</h2><p>${t("w." + S.screen)}</p></div></aside></div>
 <div class="moderator"><strong>${t("app.mod")}:</strong> ${select("view", "app.state", STATES.map(s => [s, t("state." + s)]), S.view)} ${button("reset", t("app.reset"))}</div>`;
 }
@@ -439,46 +475,59 @@ function render(focusTitle) {
   document.getElementById("skip").textContent = t("app.skip");
   root.innerHTML = page();
   const back = held && !focusTitle ? root.querySelector(`[data-f="${held}"]`) : null;
-  if (back) back.focus(); else if (focusTitle || held) root.querySelector("h1").focus();
+  if (back) back.focus(); else if (focusTitle || held) { const said = focusTitle ? null : root.querySelector("main .banner"); if (said) said.tabIndex = -1; (said || root.querySelector("h1")).focus(); }
 }
 /* A control that refuses still answers a press: it says why and who can. */
-const REFUSAL = {map:() => role === "eng" ? "map.no" : "map.noOther", way:() => role === "eng" ? "st.no" : "st.noOther", choose:() => "op.no", design:() => "ds.no", reject:() => "ds.no",
-  write:() => role !== "fin" ? "cn.no" : "cn.needDry", diag:() => "data.diagNo", next:() => "mp.no", stop:() => "mo.no", resume:() => "mo.no", rollback:() => "mo.no"};
-function ask(title, done) {
+const BUILT = ["rules","hybrid"];
+const onlyFin = key => role === "fin" ? null : key;
+const pilot = () => role === "rev" ? "mo.no" : null;
+const RULES = {
+  diag:() => !S.fixed ? "data.diagNo" : !S.mapped ? "data.diagMap" : null,
+  map:() => onlyFin(role === "eng" ? "map.no" : "map.noOther"),
+  choose:() => onlyFin("op.no"),
+  way:() => onlyFin(role === "eng" ? "st.no" : "st.noOther") || (S.chosen ? null : "st.noOpp"),
+  design:() => onlyFin("ds.no"), reject:() => onlyFin("ds.no"),
+  write:i => S.mon === "stop" ? "cn.stopped" : onlyFin("cn.no") || (S.dry[i] ? null : "cn.needDry"),
+  undo:() => onlyFin("cn.no"), next:() => onlyFin("mp.no"), stop:pilot, resume:pilot, rollback:pilot};
+/* A decision names what is decided; a reason is asked only where the record needs one. */
+function ask(title, body, needsReason, done) {
   const d = document.getElementById("dlg");
-  d.innerHTML = `<form method="dialog"><h2 id="dlg-title">${t(title)}</h2><p><label>${t("app.reason")}<br><textarea id="why"></textarea></label></p><p class="tone-danger" role="alert" id="need"></p>
+  d.innerHTML = `<form method="dialog"><h2 id="dlg-title">${t(title)}</h2><p>${body}</p>${needsReason ? `<p><label>${t("app.reason")}<br><textarea id="why"></textarea></label></p>` : ""}<p class="tone-danger" role="alert" id="need"></p>
 <div class="row"><button value="ok">${t("app.confirm")}</button><button value="no" formnovalidate>${t("app.close")}</button></div></form>`;
   d.querySelector("form").addEventListener("submit", e => {
     if (e.submitter && e.submitter.value === "ok") {
-      const why = d.querySelector("#why").value.trim();
-      if (!why) { e.preventDefault(); d.querySelector("#need").textContent = t("app.reasonNeeded"); return; }
-      done(why); setTimeout(() => render(true), 0);
+      const why = needsReason ? d.querySelector("#why").value.trim().replace(/\.+$/, "") : "";
+      if (needsReason && !why) { e.preventDefault(); d.querySelector("#need").textContent = t("app.reasonNeeded"); return; }
+      done(why); setTimeout(() => render(), 0);
     }
   });
   d.showModal();
 }
-function act(name, arg, refused) {
+const change = i => `${t("cn.a" + i)}.<br><strong>${t("cn.f" + i)}</strong>`;
+function act(name, arg) {
   S.msg = null;
-  if (refused) { S.msg = ["warning", REFUSAL[name]()]; return render(); }
+  const no = whyNot(arg === undefined ? name : name + ":" + arg);
+  if (no) { S.msg = ["warning", no]; return render(); }
   if (name === "lang") lang = arg;
   else if (name === "goto") { location.hash = arg; return; }
   else if (name === "reset") { S = fresh(); role = "eng"; if (!location.hash || location.hash === "#org") return render(true); location.hash = "org"; return; }
   else if (name === "recover") S.view = "normal";
-  else if (name === "fix") S.fixed = true;
-  else if (name === "diag") { location.hash = "findings"; return; }
-  else if (name === "map") S.mapped = true;
+  else if (name === "fix") return ask("data.add", t("data.addQ"), false, () => { S.fixed = true; sign("fix"); });
+  else if (name === "diag") { S.diag = true; sign("diag"); location.hash = "findings"; return; }
+  else if (name === "map") { S.mapped = true; sign("map"); }
   else if (name === "step") S.step = arg;
-  else if (name === "choose") S.chosen = true;
+  else if (name === "choose") { S.chosen = true; sign("choose"); }
   else if (name === "opp") S.msg = ["info", "o." + arg];
   else if (name === "sched") S.sched = !S.sched;
-  else if (name === "way") return ask("st.dlg", why => { S.way = arg; S.reason = why; S.chosen = true; });
-  else if (name === "design") S.design = "ok";
-  else if (name === "reject") return ask("ds.reject", why => { S.design = "no"; S.why = why; });
+  else if (name === "way") return ask("st.dlg", `<strong>${t("way." + arg)}</strong>`, true, why => { if (S.design === "ok") S.msg = ["warning", "st.reset"]; S.way = arg; S.reason = why; S.design = null; sign("way"); });
+  else if (name === "design") return ask("ds.approve", `${t("ds.dlg")} <strong>${t("way." + S.way)}</strong>. ${t("ds.diffv")}`, false, () => { S.design = "ok"; sign("design"); });
+  else if (name === "reject") return ask("ds.reject", t("way." + S.way), true, why => { S.design = "no"; S.why = why; sign("design"); });
   else if (name === "dry") S.dry[arg] = true;
-  else if (name === "write") S.done[arg] = true;
-  else if (name === "stop") return ask("mo.stop", () => { S.mon = "stop"; });
-  else if (name === "rollback") return ask("mo.rollback", () => { S.mon = "back"; });
-  else if (name === "resume") S.mon = "run";
+  else if (name === "write") return ask("cn.approve", `${t("cn.writeQ")} ${change(arg)}`, false, () => { S.done[arg] = true; sign("write" + arg); });
+  else if (name === "undo") return ask("cn.undo", `${t("cn.undoQ")} ${change(arg)}`, true, () => { S.undone[arg] = true; sign("undo" + arg); });
+  else if (name === "stop") return ask("mo.stop", t("mo.stopQ"), true, why => { S.mon = "stop"; S.monWhy = why; sign("mon"); });
+  else if (name === "rollback") return ask("mo.rollback", t("mo.rollbackQ"), true, why => { S.mon = "back"; S.monWhy = why; sign("mon"); });
+  else if (name === "resume") return ask("mo.resume", t("mo.resumeQ"), false, () => { S.mon = "run"; });
   else if (name === "next") S.next = true;
   render();
 }
@@ -487,7 +536,7 @@ function route(first) {
   if (id === "content") { document.querySelector("#content h1").focus(); return; }
   S.screen = SCREENS.includes(id) ? id : "org"; S.view = "normal"; S.msg = null; render(first !== true);
 }
-const press = el => { const [name, arg] = el.dataset.act.split(":"); act(name, arg, el.getAttribute("aria-disabled") === "true"); };
+const press = el => { const [name, arg] = el.dataset.act.split(":"); act(name, arg); };
 document.addEventListener("click", e => { const el = e.target.closest("[data-act]"); if (el) press(el); });
 document.addEventListener("keydown", e => { const el = e.target.closest && e.target.closest("g[data-act]"); if (el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); press(el); } });
 document.addEventListener("change", e => {
