@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NoReturn
 from uuid import uuid4
 
 from intergrax.contracts.agent_decision import AgentDecision, AgentDecisionType, HumanRequest
@@ -138,7 +138,7 @@ def raise_hitl_pause_from_tool_invocation(
     agent_id: str,
     interrupt_handler: ExecutionInterruptHandler | None = None,
     policy_provenance_digest: str | None = None,
-) -> None:
+) -> NoReturn:
     task_id = state.task_id
     signal = signal_from_error(
         error,

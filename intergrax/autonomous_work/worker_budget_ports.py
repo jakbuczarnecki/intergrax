@@ -8,6 +8,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Protocol, runtime_checkable
 
+from intergrax.autonomous_work.repository import AutonomousWorkRepositoryCapabilities
 from intergrax.contracts.autonomous_work.profile_reference import BudgetProfileRef
 from intergrax.contracts.autonomous_work.worker_budget_accounting import (
     BudgetUsageTotals,
@@ -54,6 +55,10 @@ class WorkerAccountingNotFound(Exception):
 @runtime_checkable
 class WorkerAccountingRepository(Protocol):
     """Atomic worker accounting persistence port."""
+
+    @property
+    def capabilities(self) -> AutonomousWorkRepositoryCapabilities:
+        """Declare persistence durability and atomicity characteristics."""
 
     def reserve(self, request: WorkerBudgetReserveRequest) -> WorkerBudgetAdmissionResult:
         """Atomically check quotas and reserve one concurrency slot."""

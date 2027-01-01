@@ -659,8 +659,12 @@ class HostTaskExecution:
                 goal_ref=goal_ref,
             )
             return await launcher.launch(
-                replace(
-                    launch,
+                RootExecutionLaunchRequest(
+                    admitted_governance_identity=launch.admitted_governance_identity,
+                    root_execution_operation=launch.root_execution_operation,
+                    collaborative_authority_scopes=launch.collaborative_authority_scopes,
+                    effective_authority_decision=launch.effective_authority_decision,
+                    segment_predecessor_root_execution_id=launch.segment_predecessor_root_execution_id,
                     payload=HostRootExecutionIntakePayload(
                         execution_request=launch.payload,
                         authority_ceiling=root_authority_ceiling(

@@ -130,7 +130,7 @@ def _replan_feedback(checkpoint: RuntimeCheckpoint | None) -> list[str]:
     """
     nodes = None if checkpoint is None else (checkpoint.graph_snapshot or {}).get("nodes")
     found: dict[str, None] = {}
-    for node in nodes or ():
+    for node in nodes if isinstance(nodes, list) else ():
         metadata = node.get("metadata") if isinstance(node, dict) else None
         items = metadata.get("replan_feedback") if isinstance(metadata, dict) else None
         if isinstance(items, list):
@@ -764,7 +764,10 @@ class NexusPlanningRunner:
         return (
             bool(checkpoint.prior_node_outputs)
             or "completed" in checkpoint.node_states.values()
-            or any(isinstance(node, dict) and node.get("status") == "completed" for node in nodes or ())
+            or (
+                isinstance(nodes, list)
+                and any(isinstance(node, dict) and node.get("status") == "completed" for node in nodes)
+            )
         )
 
     def _react_to_non_progress(
@@ -938,7 +941,7 @@ class NexusPlanningRunner:
                 denied_planner_model_ids=self.denied_planner_model_ids,
             ),
         )
-        digest_payload: dict[str, object] = {
+        digest_payload: dict[str, str | int | bool] = {
             "task_id": str(task.task_id),
             "tenant_id": governance_scope.tenant_id,
             "agent_id": task.agent_id or "",

@@ -273,7 +273,7 @@ def _drive_goal(report: dict[str, Any], recorder: HopRecorder) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "IIS-W1-03 probe").splitlines()[0])
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     parser.add_argument("--out", type=Path, default=REPO_ROOT / ".tmp" / "session" / "ii-w1-03" / f"probe-{stamp}")
     out = parser.parse_args().out.resolve()

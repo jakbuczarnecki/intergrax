@@ -42,6 +42,7 @@ from intergrax.runtime.execution.host_goal_runtime import (
     verified_goal_request,
 )
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
+from intergrax.runtime.execution.verified_outcome_feed import VerifiedOutcomeFeed
 from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.metrics.export import RunMetricsExport, export_run_metrics
 from intergrax.runtime.task.task import Task, TaskResult, TaskState
@@ -61,6 +62,15 @@ class PatternPublication:
     scan_limit: int
     # Signals that must not support a pattern: revoked ones and held-out evidence.
     excluded_signal_ids: Callable[[], frozenset[str]]
+
+
+@dataclass(frozen=True, slots=True)
+class _OutcomeFeeding:
+    """The verified outcome feed with the inputs it cannot run without."""
+
+    feed: VerifiedOutcomeFeed
+    goals: AcceptedGoalSource
+    is_held_out: Callable[[Task], bool]
 
 
 class HostLearningLoop:
@@ -83,13 +93,14 @@ class HostLearningLoop:
         ``ExperienceAwarePlanner`` of the host's scope.
         """
         self._collector = None if adaptive is None else adaptive.signal_collector
-        self._feed = None if adaptive is None else wire_verified_outcome_feed(adaptive, tenant_id=tenant_id)
-        if self._feed is not None and (goals is None or is_held_out is None):
-            raise ValueError("the verified outcome feed requires goals and is_held_out")
-        if publication is not None and self._feed is None:
+        feed = None if adaptive is None else wire_verified_outcome_feed(adaptive, tenant_id=tenant_id)
+        self._feeding: _OutcomeFeeding | None = None
+        if feed is not None:
+            if goals is None or is_held_out is None:
+                raise ValueError("the verified outcome feed requires goals and is_held_out")
+            self._feeding = _OutcomeFeeding(feed=feed, goals=goals, is_held_out=is_held_out)
+        if publication is not None and self._feeding is None:
             raise ValueError("pattern publication requires the verified outcome feed")
-        self._goals = goals
-        self._is_held_out = is_held_out
         self._publication = publication
         self._experience = experience
         self._run_budget = run_budget
@@ -105,11 +116,11 @@ class HostLearningLoop:
             return inner
 
     def observe(self, verifiers: GoalVerifiers) -> GoalVerifiers:
-        return verifiers if self._feed is None else self._capture.observe(verifiers)
+        return verifiers if self._feeding is None else self._capture.observe(verifiers)
 
     def execution(self, inner: HostTaskExecutionPort, *, traces: RunTraceReader) -> HostTaskExecutionPort:
         """The host execution that learns from each finished run; ``inner`` itself without a feed."""
-        return inner if self._feed is None else _LearningExecution(inner, self, traces)
+        return inner if self._feeding is None else _LearningExecution(inner, self, traces)
 
     def recommender(
         self, *, qualification: StrategyQualification, proposal_builder: ProposalBuilder
@@ -133,7 +144,8 @@ class HostLearningLoop:
 
     def _learn(self, task: Task, result: TaskResult, traces: RunTraceReader) -> VerifiedOutcomeFeedResult | None:
         completion = result.metadata.get(GOAL_COMPLETION_KEY)
-        if self._feed is None or not isinstance(completion, dict):
+        feeding = self._feeding
+        if feeding is None or not isinstance(completion, dict):
             return None
         execution = DecisionExecutionLineage(
             task_id=completion["task_id"],
@@ -148,13 +160,13 @@ class HostLearningLoop:
             goal_ref is None
             or result.state is not TaskState.COMPLETED
             or result.metadata.get(GOAL_OUTCOME_KEY) != DecisionResolution.ACCEPTED.value
-            or self._is_held_out(task)
+            or feeding.is_held_out(task)
         ):
             return None
-        goal = self._goals.load_current_accepted_goal(tenant_id=task.tenant_id, goal_id=goal_ref.goal_id)
+        goal = feeding.goals.load_current_accepted_goal(tenant_id=task.tenant_id, goal_id=goal_ref.goal_id)
         if goal is None:
             return None
-        outcome = self._feed.feed(
+        outcome = feeding.feed.feed(
             task=task,
             result=result,
             goal_request=verified_goal_request(goal, records),
@@ -185,6 +197,8 @@ class HostLearningLoop:
 
 def _run_metrics(traces: RunTraceReader, task: Task, result: TaskResult) -> RunMetricsExport | None:
     """``None`` when the trace cannot be read, which the feed refuses as unmeasured."""
+    if result.run_id is None:
+        return None
     try:
         return export_run_metrics(traces.read_run(result.run_id, task.tenant_id), agent_id=result.agent_id)
     except Exception:

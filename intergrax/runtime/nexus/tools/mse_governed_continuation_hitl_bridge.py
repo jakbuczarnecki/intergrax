@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NoReturn
 
 from intergrax.contracts.frozen_exception import interpreter_settable
 from intergrax.contracts.governed_continuation import GovernedContinuationRequest
@@ -51,7 +51,7 @@ def raise_mse_governed_continuation_hitl_pause(
     state: RuntimeState,
     request: ToolExecutionRequest[object],
     agent_id: str,
-) -> None:
+) -> NoReturn:
     """Materialize canonical HITL pause from MSE continuation request, then raise."""
     continuation = error.governed_continuation_request
     if continuation is None:

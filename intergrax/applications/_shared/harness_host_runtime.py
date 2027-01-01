@@ -844,7 +844,10 @@ def build_harness_host_runtime(
         if post_run_governance is not None:
             orchestration_spec = replace(orchestration_spec, post_run_governance=post_run_governance)
         if learning is not None:
-            orchestration_spec = replace(orchestration_spec, planner=learning.planner(orchestration_spec.planner))
+            planner = orchestration_spec.planner
+            if planner is None:
+                raise ValueError("learning is configured but the orchestration spec carries no planner")
+            orchestration_spec = replace(orchestration_spec, planner=learning.planner(planner))
         orchestration = materialize_host_orchestration_backend(
             resolved_registry,
             orchestration_spec,

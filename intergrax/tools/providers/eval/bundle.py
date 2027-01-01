@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel
+from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel, typed_result_invariant
 from intergrax.tools.providers.eval.contracts import (
     EvalCompareReleasesInput,
     EvalCompareReleasesOutput,
@@ -107,7 +107,11 @@ def register_eval_tools(registry: ToolRegistry, ctx: ToolWiringContext) -> None:
             description_short="Summarize release eval.",
             input_schema=EvalSummarizeReleaseInput,
             output_schema=EvalSummarizeReleaseOutput,
-            result_invariants=(_release_summary_is_consistent,),
+            result_invariants=(
+                typed_result_invariant(
+                    EvalSummarizeReleaseInput, EvalSummarizeReleaseOutput, _release_summary_is_consistent
+                ),
+            ),
             error_mapping={},
             side_effects=False,
             category="eval",

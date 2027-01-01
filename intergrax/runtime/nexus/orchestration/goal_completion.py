@@ -22,7 +22,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Protocol
+from typing import Protocol, final
 
 from intergrax.contracts.accepted_goal import (
     AcceptedGoal,
@@ -48,7 +48,7 @@ from intergrax.contracts.decision_verification import (
     VerificationStageOutcome,
     validate_verification_result,
 )
-from intergrax.contracts.structured_json_value import StructuredJsonObject
+from intergrax.contracts.structured_json_value import StructuredJsonObject, StructuredJsonValue
 from intergrax.runtime.decision_verification import VerificationPipeline
 from intergrax.runtime.decision_verification_stages.domain import IndependentDomainVerificationStage
 from intergrax.runtime.decision_verification_stages.structural import STRUCTURAL_VERIFICATION_STAGE_KIND
@@ -105,6 +105,7 @@ class EvidenceRefusal(StrEnum):
     SELF_VERIFICATION = "self_verification"
 
 
+@final
 @dataclass(frozen=True, slots=True)
 class UnresolvedGoalEvidence:
     """Evidence cited for a criterion that the reader could not resolve to a record."""
@@ -516,7 +517,7 @@ def _refused_key(item: RefusedEvidence) -> tuple[str, str]:
     return item.reference, item.reason.value
 
 
-def _refused_to_metadata(items: tuple[RefusedEvidence, ...]) -> list[StructuredJsonObject]:
+def _refused_to_metadata(items: tuple[RefusedEvidence, ...]) -> list[StructuredJsonValue]:
     return [{"reference": item.reference, "reason": item.reason.value} for item in items]
 
 

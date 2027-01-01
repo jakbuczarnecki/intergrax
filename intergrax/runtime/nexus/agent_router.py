@@ -439,7 +439,7 @@ class AgentRouter:
         task: Task,
         selection: AgentRouteSelection,
         *,
-        run_id: str,
+        run_id: str | None,
         node_id: str | None,
     ) -> None:
         if self._event_bus is None:

@@ -54,6 +54,7 @@ from intergrax.contracts.autonomous_work.worker_budget_accounting import (
 )
 from intergrax.contracts.execution_identity import ExecutionId
 from intergrax.contracts.execution_intake import CanonicalExecutionInvocationFailed
+from intergrax.contracts.execution_request import ExecutionRequest
 from intergrax.contracts.root_execution_launch import (
     RootExecutionLaunchDisposition,
     RootExecutionLaunchPort,
@@ -85,7 +86,7 @@ class WorkerExecutionDispatchService[InputT, OutputT]:
         responsibility_repository: ResponsibilityRepository,
         worker_goal_repository: WorkerGoalRepository,
         admission_service: WorkerExecutionAdmissionService,
-        root_execution_launcher: RootExecutionLaunchPort[InputT, OutputT],
+        root_execution_launcher: RootExecutionLaunchPort[ExecutionRequest[InputT, OutputT], OutputT],
         budget_admission_service: WorkerBudgetAdmissionService | None = None,
         execution_accounting_service: WorkerExecutionAccountingService | None = None,
         clock: Callable[[], datetime] | None = None,

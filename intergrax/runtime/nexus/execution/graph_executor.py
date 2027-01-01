@@ -10,7 +10,6 @@ from typing import TYPE_CHECKING, TypeVar
 
 from pydantic import ValidationError
 
-from intergrax.agents.agent_contract import Agent
 from intergrax.agents.persistence.checkpoint_store import AgentCheckpointStore
 from intergrax.agents.persistence.checkpoint_wiring import inject_acp_checkpoint_metadata
 from intergrax.agents.persistence.compensation_queue_store import CompensationQueueStore
@@ -83,6 +82,7 @@ from intergrax.contracts.progress_verdict import (
 from intergrax.contracts.reasoning_failure import ReasoningFailureKind
 from intergrax.contracts.resilience_policy import FailureClass, FailureResponse, ResiliencePolicy
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
+from intergrax.contracts.tier2_agent import Tier2Agent
 from intergrax.contracts.validation import ValidationResult
 from intergrax.knowledge.contracts.validation import JsonObject
 from intergrax.runtime.architecture.multi_agent_coordination import CoordinationPattern
@@ -203,8 +203,8 @@ if TYPE_CHECKING:
     from intergrax.runtime.execution.budget.policy import ExecutionBudgetAllocationPolicy
     from intergrax.runtime.nexus.config import RuntimeConfig
 
-ExecuteFn = Callable[[Agent, Task, ExecutionNode], Awaitable[AgentExecutionResult]]
-ValidateFn = Callable[[AgentExecutionResult, Agent, ExecutionNode], ValidationResult]
+ExecuteFn = Callable[[Tier2Agent, Task, ExecutionNode], Awaitable[AgentExecutionResult]]
+ValidateFn = Callable[[AgentExecutionResult, Tier2Agent, ExecutionNode], ValidationResult]
 RetryCallback = Callable[[RetryRecord], Awaitable[None]]
 HandoffExtra = tuple[str, AgentExecutionResult]
 
@@ -229,6 +229,12 @@ _NODE_LOCAL_ERRORS = (
     OrchestrationConsequentialEffectUncertaintyError,
     TimeoutError,
 )
+
+
+def _replaced_agents(role: dict[str, object]) -> list[str]:
+    """Agents a role record names as already replaced."""
+    replaced = role.get("replaced")
+    return [item for item in replaced if isinstance(item, str)] if isinstance(replaced, list) else []
 
 
 def _digest_or_none(payload: dict[str, object]) -> str | None:
@@ -382,7 +388,7 @@ class _GraphNodeChildRequest:
     on_retry: RetryCallback | None
     on_node_complete: Callable[[ExecutionNode], None] | None
     root_execution_authority: ParentExecutionAuthority
-    agent: Agent
+    agent: Tier2Agent
     node_task: Task
     # A substitute runs the node once; it is never exchanged again inside the child.
     substitute: bool = False
@@ -731,7 +737,11 @@ class GraphExecutor:
         active_run_id, active_attempt_id = require_active_execution_identity()
         runtime_ckpt = resolve_task_runtime_checkpoint(task)
         # Taken before the checkpoint is applied: it rebuilds results from summaries and drops pauses.
-        held = [(node, node.status, node.execution_result) for node in graph.nodes if graph.holds(node)]
+        held = [
+            (node, node.status, held_result)
+            for node in graph.nodes
+            if (held_result := node.execution_result) is not None and graph.holds(node)
+        ]
         if runtime_ckpt is not None:
             runtime_ckpt.validate_canonical()
             restore_error = self._restore_checkpoint_topology(graph, task, runtime_ckpt)
@@ -885,7 +895,9 @@ class GraphExecutor:
     ) -> tuple[list[AgentExecutionResult], list[RetryRecord], ExecutionGraph, bool]:
         if graph.stopped_reason is not None:
             # A retry of a stopped run observes nothing again and runs nothing.
-            all_executions.extend(node.execution_result for node in graph.nodes if graph.holds(node))
+            all_executions.extend(
+                result for node in graph.nodes if (result := node.execution_result) is not None and graph.holds(node)
+            )
             self._stop_for_non_progress(graph, graph.stopped_reason, all_executions=all_executions)
             return all_executions, all_retries, graph, False
         self._reopen_after_stop(task)
@@ -906,9 +918,9 @@ class GraphExecutor:
 
             # A node that already ran here is not run again; its result is reported once.
             for node in batch:
-                if not graph.holds(node):
-                    continue
                 result = node.execution_result
+                if result is None or not graph.holds(node):
+                    continue
                 if node.has_current_result:
                     prior_outputs[node.node_id] = result
                 else:
@@ -1401,7 +1413,7 @@ class GraphExecutor:
     ) -> tuple[AgentExecutionResult, list[RetryRecord], bool, bool, list[HandoffExtra]]:
         role = self._role_record(task, graph, node)
         restored = prior_outputs.get(node.node_id)
-        if restored is not None and restored.agent_id in role.get("replaced", []):
+        if restored is not None and restored.agent_id in _replaced_agents(role):
             # A late result of a replaced agent is stale: it never completes the node.
             del prior_outputs[node.node_id]
             node.metadata["stale_result_refused"] = restored.agent_id
@@ -1689,7 +1701,7 @@ class GraphExecutor:
         failed_agent_id: str,
         tried: frozenset[str],
         cause: str,
-    ) -> Agent | None:
+    ) -> Tier2Agent | None:
         """
         Agent that takes over the role of ``failed_agent_id``, or ``None`` with a typed refusal.
 
@@ -1700,7 +1712,7 @@ class GraphExecutor:
         if CancellationCoordinator.is_requested(task.metadata):
             return None
         role = self._role_record(task, graph, node)
-        replaced = list(role.get("replaced", []))
+        replaced = _replaced_agents(role)
         tried = tried | frozenset(replaced) | {failed_agent_id}
         capability = node_task.context.capability or ""
         raw_policy = task.metadata.get("resilience_policy.v1")
@@ -1880,7 +1892,7 @@ class GraphExecutor:
 
         def validate_fn(
             execution: AgentExecutionResult,
-            current_agent: Agent,
+            current_agent: Tier2Agent,
         ) -> ValidationResult:
             contract = current_agent.get_contract()
             cap = node.capability or task.context.capability
@@ -1891,7 +1903,7 @@ class GraphExecutor:
                 plan_criteria=plan_criteria,
             )
 
-        async def execute_fn(current_agent: Agent) -> AgentExecutionResult:
+        async def execute_fn(current_agent: Tier2Agent) -> AgentExecutionResult:
             nonlocal producer_agent_id
             active_run_id = self._require_run_id()
             selected_agent_id = current_agent.get_contract().id

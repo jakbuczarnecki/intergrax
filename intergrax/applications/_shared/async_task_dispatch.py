@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from intergrax.applications._shared.async_task_index_protocol import AsyncTaskIndexProtocol
 
+from intergrax.contracts.execution_identity import RunId, TaskId
 from intergrax.contracts.execution_reconstruction import ExecutionReconstructionReader
 from intergrax.runtime.human.escalation import reconstruct_stop
 from intergrax.runtime.interactions.task_executor import TaskExecutor
@@ -177,7 +178,7 @@ def _stop_report(reader: ExecutionReconstructionReader | None, handle: AsyncTask
     if not handle.tenant_id or not run_id:
         return _not_reconstructable("the tenant or run identity of this task is not known")
     try:
-        reconstruction = reader.reconstruct_execution(handle.tenant_id, handle.task_id, run_id)
+        reconstruction = reader.reconstruct_execution(handle.tenant_id, TaskId(handle.task_id), RunId(run_id))
         owners = {reconstruction.tenant_id, *(item.event.tenant_id for item in reconstruction.positioned_events)}
         if owners != {handle.tenant_id}:
             return _not_reconstructable("recorded history does not belong to the tenant of this task")

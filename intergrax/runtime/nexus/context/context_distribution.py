@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
-from intergrax.contracts.accepted_goal import AcceptedGoal, GoalRevisionRef
+from intergrax.contracts.accepted_goal import AcceptedGoal, GoalRevisionRef, GoalSuccessCriterion
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.runtime.nexus.context.context_budget import (
     ContextBudgetPolicy,
@@ -156,7 +156,9 @@ def scope_agent_context(
     if not own_part and accepted_goal is not None and accepted_goal.objective != task.message:
         _add("objective", accepted_goal.goal_id, f"Goal objective: {accepted_goal.objective}")
     if plan_step is not None:
-        criteria = {} if accepted_goal is None else {c.criterion_id: c for c in accepted_goal.success_criteria}
+        criteria: dict[str, GoalSuccessCriterion] = (
+            {} if accepted_goal is None else {c.criterion_id: c for c in accepted_goal.success_criteria}
+        )
         for criterion_id in plan_step.covers_criteria:
             criterion = criteria.get(criterion_id)
             if criterion is None and accepted_goal is not None:

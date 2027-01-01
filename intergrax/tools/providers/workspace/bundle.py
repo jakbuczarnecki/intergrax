@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel
+from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel, typed_result_invariant
 from intergrax.tools.providers.invocation_requirements import REQUIRE_SHADOW_WORKSPACE
 from intergrax.tools.providers.workspace.contracts import (
     WorkspaceArtifactOutput,
@@ -159,7 +159,9 @@ def register_workspace_tools(registry: ToolRegistry, ctx: ToolWiringContext) -> 
             description_short="Search shadow workspace files.",
             input_schema=WorkspaceSearchInput,
             output_schema=WorkspaceSearchOutput,
-            result_invariants=(_search_count_within_limit,),
+            result_invariants=(
+                typed_result_invariant(WorkspaceSearchInput, WorkspaceSearchOutput, _search_count_within_limit),
+            ),
             error_mapping={},
             side_effects=False,
             category="workspace",

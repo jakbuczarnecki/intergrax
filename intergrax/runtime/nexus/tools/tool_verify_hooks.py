@@ -24,7 +24,7 @@ from intergrax.tools.execution_models import ToolEffectCertainty, ToolExecutionR
 if TYPE_CHECKING:
     from intergrax.runtime.nexus.engine.runtime_state import RuntimeState, ToolCallTrace
     from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
-    from intergrax.tools.registry.runtime import ToolRegistryRead
+    from intergrax.tools.registry.read import ToolRegistryRead
 
 _REFERENCE_PREVIEW_LIMIT = 200
 

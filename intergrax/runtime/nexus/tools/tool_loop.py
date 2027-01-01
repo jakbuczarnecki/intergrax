@@ -19,6 +19,7 @@ from intergrax.contracts.execution_identity import (
     require_active_execution_identity,
 )
 from intergrax.contracts.model_visible_evidence import ModelVisibleEvidenceReference
+from intergrax.contracts.structured_json_value import StructuredJsonValue
 from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters.contracts.tool_call import LLMToolCall
@@ -181,7 +182,7 @@ def _finish_canonical_tool_invocation(
 
     base_key = request.idempotency_key
     base_step = call.step_id or f"tool-{index}"
-    attempts: list[dict[str, object]] = []
+    attempts: list[dict[str, StructuredJsonValue]] = []
     # Alternatives are bounded by the existing tool iteration limit; each one is admitted and
     # budgeted like any other call.
     while len(attempts) < state.context.config.max_tool_iterations:

@@ -11,6 +11,12 @@ from intergrax.llm_adapters.contracts.llm_profile import LLMProfile
 from intergrax.llm_adapters.contracts.llm_provider import llm_provider_slug
 
 
+def _availability_label(available: bool | None) -> str:
+    if available is None:
+        return "unknown"
+    return "available" if available else "unavailable"
+
+
 @dataclass(frozen=True, slots=True)
 class ModelRoutingDecision:
     """Resolved model route for a single inference call."""
@@ -140,10 +146,8 @@ class ModelRouter:
                 rejections[profile_id] = "unavailable"
             elif floor_missing:
                 rejections[profile_id] = "no_quality_floor_for_complexity"
-            elif required is not None and quality is None:
-                rejections[profile_id] = "quality_unknown"
-            elif required is not None and quality < required:
-                rejections[profile_id] = "below_required_quality"
+            elif required is not None and (quality is None or quality < required):
+                rejections[profile_id] = "quality_unknown" if quality is None else "below_required_quality"
 
         quality_first = self._policy_route_hint == "quality"
 
@@ -164,7 +168,7 @@ class ModelRouter:
                 "rank": ranked.index(profile_id) + 1 if profile_id in ranked else None,
                 "declared_quality": declared_quality.get(profile_id, "unknown"),
                 "declared_cost": declared_cost.get(profile_id, "unknown"),
-                "availability": {True: "available", False: "unavailable"}.get(availability.get(profile_id), "unknown"),
+                "availability": _availability_label(availability.get(profile_id)),
             }
             for profile_id in profiles
         )

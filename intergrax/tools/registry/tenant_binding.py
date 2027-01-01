@@ -33,6 +33,14 @@ def require_run_tenant(ctx: ToolWiringContext, asserted_tenant_id: str) -> str:
     return tenant_id
 
 
+def principal_user_id(identity: RequestIdentity) -> str:
+    """The non-blank ``user_id`` of a canonical request identity."""
+    user_id = (identity.user_id or "").strip()
+    if not user_id:
+        raise MemoryControlAccessDenied("tool requires a canonical request identity")
+    return user_id
+
+
 def require_run_principal(
     ctx: ToolWiringContext,
     *,
@@ -45,12 +53,13 @@ def require_run_principal(
     """
     tenant_id = require_run_tenant(ctx, asserted_tenant_id)
     identity = ctx.extras.get("request_identity")
-    if not isinstance(identity, RequestIdentity) or not (identity.user_id or "").strip():
+    if not isinstance(identity, RequestIdentity):
         raise MemoryControlAccessDenied("tool requires a canonical request identity")
+    user_id = principal_user_id(identity)
     if identity.tenant_id != tenant_id:
         raise MemoryControlAccessDenied("request identity does not belong to the run tenant")
     asserted_user = asserted_user_id.strip()
-    if asserted_user and asserted_user != identity.user_id.strip():
+    if asserted_user and asserted_user != user_id:
         raise MemoryControlAccessDenied("tool input user_id does not match the canonical principal")
     return tenant_id, identity
 
@@ -74,4 +83,4 @@ def bind_run_owner[ParamsT: BaseModel](ctx: ToolWiringContext, params: ParamsT) 
     if not user_id.strip():
         return params
     _, identity = require_run_principal(ctx, asserted_tenant_id=tenant_id, asserted_user_id=user_id)
-    return params.model_copy(update={"user_id": identity.user_id.strip()})
+    return params.model_copy(update={"user_id": principal_user_id(identity)})

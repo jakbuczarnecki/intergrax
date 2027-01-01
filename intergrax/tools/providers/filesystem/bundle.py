@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel
+from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel, typed_result_invariant
 from intergrax.tools.providers.filesystem.contracts import (
     FilesystemGlobInput,
     FilesystemGlobOutput,
@@ -76,7 +76,9 @@ def register_filesystem_tools(registry: ToolRegistry, ctx: ToolWiringContext) ->
             description_short="List allowlisted directory.",
             input_schema=FilesystemListInput,
             output_schema=FilesystemListOutput,
-            result_invariants=(_list_total_within_limit,),
+            result_invariants=(
+                typed_result_invariant(FilesystemListInput, FilesystemListOutput, _list_total_within_limit),
+            ),
             error_mapping={},
             side_effects=False,
             category="filesystem",
@@ -93,7 +95,9 @@ def register_filesystem_tools(registry: ToolRegistry, ctx: ToolWiringContext) ->
             description_short="Glob allowlisted paths.",
             input_schema=FilesystemGlobInput,
             output_schema=FilesystemGlobOutput,
-            result_invariants=(_glob_total_within_limit,),
+            result_invariants=(
+                typed_result_invariant(FilesystemGlobInput, FilesystemGlobOutput, _glob_total_within_limit),
+            ),
             error_mapping={},
             side_effects=False,
             category="filesystem",
@@ -110,7 +114,9 @@ def register_filesystem_tools(registry: ToolRegistry, ctx: ToolWiringContext) ->
             description_short="Read allowlisted text file.",
             input_schema=FilesystemReadTextInput,
             output_schema=FilesystemReadTextOutput,
-            result_invariants=(_read_text_within_byte_cap,),
+            result_invariants=(
+                typed_result_invariant(FilesystemReadTextInput, FilesystemReadTextOutput, _read_text_within_byte_cap),
+            ),
             error_mapping={},
             side_effects=False,
             category="filesystem",
@@ -143,7 +149,9 @@ def register_filesystem_tools(registry: ToolRegistry, ctx: ToolWiringContext) ->
             description_short="Write allowlisted text file.",
             input_schema=FilesystemWriteTextInput,
             output_schema=FilesystemWriteTextOutput,
-            result_invariants=(_write_text_wrote_content,),
+            result_invariants=(
+                typed_result_invariant(FilesystemWriteTextInput, FilesystemWriteTextOutput, _write_text_wrote_content),
+            ),
             result_reference_fields=("path",),
             error_mapping={},
             side_effects=True,

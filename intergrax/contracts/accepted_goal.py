@@ -108,7 +108,7 @@ def validate_goal_criterion_id(value: str) -> GoalCriterionId:
     return GoalCriterionId(_require_match(value, _CRITERION_ID, "criterion_id"))
 
 
-def _require_text(value: str, label: str) -> str:
+def _require_text(value: StructuredJsonValue, label: str) -> str:
     if type(value) is not str:
         raise InvalidGoalFieldError(f"{label} must be str, got {type(value).__name__}")
     if not value or value != value.strip():
@@ -116,26 +116,32 @@ def _require_text(value: str, label: str) -> str:
     return value
 
 
-def _require_match(value: str, pattern: re.Pattern[str], label: str) -> str:
+def _require_match(value: StructuredJsonValue, pattern: re.Pattern[str], label: str) -> str:
     text = _require_text(value, label)
     if pattern.fullmatch(text) is None:
         raise InvalidGoalFieldError(f"{label} is not well-formed: {text!r}")
     return text
 
 
-def _require_reference(value: str, label: str) -> str:
+def _require_reference(value: StructuredJsonValue, label: str) -> str:
     return _require_match(value, _REFERENCE, label)
 
 
-def _require_revision(value: int, label: str) -> int:
+def _require_revision(value: StructuredJsonValue, label: str) -> int:
     if type(value) is not int or value < 1:
         raise InvalidGoalFieldError(f"{label} must be an int >= 1")
     return value
 
 
-def _require_schema_version(value: int) -> int:
+def _require_schema_version(value: StructuredJsonValue) -> int:
     if type(value) is not int or value != ACCEPTED_GOAL_SCHEMA_VERSION:
         raise UnknownGoalSchemaVersionError(f"unknown schema_version: {value!r}")
+    return value
+
+
+def _require_bool(value: StructuredJsonValue, label: str) -> bool:
+    if type(value) is not bool:
+        raise InvalidGoalFieldError(f"{label} must be bool")
     return value
 
 
@@ -185,8 +191,7 @@ class GoalSuccessCriterion:
     def __post_init__(self) -> None:
         validate_goal_criterion_id(self.criterion_id)
         _require_text(self.statement, "statement")
-        if type(self.mandatory) is not bool:
-            raise InvalidGoalFieldError("mandatory must be bool")
+        _require_bool(self.mandatory, "mandatory")
         _require_text(self.verification_stage_kind, "verification_stage_kind")
         validate_verification_stage_kind(self.verification_stage_kind)
         _require_reference(self.verification_ref, "verification_ref")
@@ -465,7 +470,7 @@ def _require_fields(value: StructuredJsonValue, names: tuple[str, ...], label: s
     return dict(value)
 
 
-def _actor_kind_from_wire(value: str) -> ActorKind:
+def _actor_kind_from_wire(value: StructuredJsonValue) -> ActorKind:
     text = _require_text(value, "accepted_by_kind")
     try:
         return ActorKind(text)
@@ -473,7 +478,7 @@ def _actor_kind_from_wire(value: str) -> ActorKind:
         raise InvalidGoalFieldError(f"unknown accepted_by_kind: {text!r}") from exc
 
 
-def _datetime_from_wire(value: str) -> datetime:
+def _datetime_from_wire(value: StructuredJsonValue) -> datetime:
     text = _require_text(value, "accepted_at")
     try:
         parsed = datetime.fromisoformat(text)
@@ -490,28 +495,98 @@ def accepted_goal_from_wire(wire: Mapping[str, StructuredJsonValue]) -> Accepted
     # Version first: another schema may legitimately have another field set.
     if "schema_version" not in wire:
         raise MissingGoalFieldError("goal lacks fields: ['schema_version']")
-    _require_schema_version(wire.get("schema_version"))
-    values = _require_fields(dict(wire), (*_GOAL_FIELDS, "digest"), "goal")
-    declared = _require_match(values.pop("digest"), _DIGEST, "digest")
+    schema_version = _require_schema_version(wire.get("schema_version"))
+    fields_read = _WireObject.read(dict(wire), (*_GOAL_FIELDS, "digest"), "goal")
+    declared = fields_read.match("digest", _DIGEST)
 
-    parent_wire = values.pop("parent")
-    parent = None if parent_wire is None else GoalRevisionRef(**_require_fields(parent_wire, _PARENT_FIELDS, "parent"))
-    criteria = tuple(
-        GoalSuccessCriterion(**_require_fields(item, _CRITERION_FIELDS, "success criterion"))
-        for item in _require_sequence(values.pop("success_criteria"), "success_criteria")
-    )
-    accepted_by_kind = _actor_kind_from_wire(values.pop("accepted_by_kind"))
-    accepted_at = _datetime_from_wire(values.pop("accepted_at"))
+    parent_wire = fields_read.value("parent")
+    parent = None if parent_wire is None else _parent_from_wire(parent_wire)
+    criteria = tuple(_criterion_from_wire(item) for item in fields_read.items("success_criteria"))
+    accepted_by_kind = _actor_kind_from_wire(fields_read.value("accepted_by_kind"))
+    accepted_at = _datetime_from_wire(fields_read.value("accepted_at"))
     goal = AcceptedGoal(
-        **values,
+        goal_id=validate_accepted_goal_id(fields_read.text("goal_id")),
+        tenant_id=fields_read.text("tenant_id"),
+        revision=fields_read.revision("revision"),
         parent=parent,
+        objective=fields_read.text("objective"),
         success_criteria=criteria,
+        constraints=fields_read.texts("constraints"),
+        scope_refs=fields_read.texts("scope_refs"),
+        input_refs=fields_read.texts("input_refs"),
+        budget_ref=fields_read.reference("budget_ref"),
+        policy_refs=fields_read.texts("policy_refs"),
         accepted_by_kind=accepted_by_kind,
+        accepted_by_actor_id=fields_read.text("accepted_by_actor_id"),
         accepted_at=accepted_at,
+        change_authority_ref=fields_read.optional_reference("change_authority_ref"),
+        schema_version=schema_version,
     )
     if goal.digest != declared:
         raise GoalDigestMismatchError(f"declared digest {declared} does not match content {goal.digest}")
     return goal
+
+
+@dataclass(frozen=True, slots=True)
+class _WireObject:
+    """A wire mapping with exactly the expected fields, read by their expected type."""
+
+    values: StructuredJsonObject
+
+    @classmethod
+    def read(cls, wire: StructuredJsonValue, names: tuple[str, ...], label: str) -> _WireObject:
+        return cls(_require_fields(wire, names, label))
+
+    def value(self, name: str) -> StructuredJsonValue:
+        return self.values[name]
+
+    def text(self, name: str) -> str:
+        return _require_text(self.value(name), name)
+
+    def match(self, name: str, pattern: re.Pattern[str]) -> str:
+        return _require_match(self.value(name), pattern, name)
+
+    def reference(self, name: str) -> str:
+        return _require_reference(self.value(name), name)
+
+    def optional_reference(self, name: str) -> str | None:
+        return None if self.value(name) is None else self.reference(name)
+
+    def revision(self, name: str) -> int:
+        return _require_revision(self.value(name), name)
+
+    def boolean(self, name: str) -> bool:
+        return _require_bool(self.value(name), name)
+
+    def items(self, name: str) -> tuple[StructuredJsonValue, ...]:
+        value = self.value(name)
+        if not isinstance(value, (list, tuple)):
+            raise InvalidGoalFieldError(f"{name} must be a list")
+        return _require_sequence(value, name)
+
+    def texts(self, name: str) -> tuple[str, ...]:
+        return tuple(_require_text(item, name) for item in self.items(name))
+
+
+def _parent_from_wire(wire: StructuredJsonValue) -> GoalRevisionRef:
+    fields_read = _WireObject.read(wire, _PARENT_FIELDS, "parent")
+    return GoalRevisionRef(
+        goal_id=validate_accepted_goal_id(fields_read.text("goal_id")),
+        revision=fields_read.revision("revision"),
+        digest=fields_read.match("digest", _DIGEST),
+    )
+
+
+def _criterion_from_wire(wire: StructuredJsonValue) -> GoalSuccessCriterion:
+    fields_read = _WireObject.read(wire, _CRITERION_FIELDS, "success criterion")
+    return GoalSuccessCriterion(
+        criterion_id=validate_goal_criterion_id(fields_read.text("criterion_id")),
+        statement=fields_read.text("statement"),
+        mandatory=fields_read.boolean("mandatory"),
+        verification_stage_kind=validate_verification_stage_kind(fields_read.text("verification_stage_kind")),
+        verification_ref=fields_read.reference("verification_ref"),
+        evidence_expectation=fields_read.text("evidence_expectation"),
+    )
 
 
 class AcceptedGoalRecorder(Protocol):

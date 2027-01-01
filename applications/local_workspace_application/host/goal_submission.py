@@ -18,6 +18,7 @@ from intergrax.contracts.goal_consumption import (
     GoalSubmissionRefusalReason,
     GoalSubmissionRefusedError,
 )
+from intergrax.contracts.structured_json_value import JsonValue
 from intergrax.fastapi_core.context import get_request_context
 from starlette.requests import Request
 
@@ -29,7 +30,7 @@ LKW_GOAL_CONSUMER = GoalConsumer("local_workspace_application", requires_human_s
 class LkwGoalSubmission:
     adapter: GoalConsumerAdapter
 
-    async def submit(self, request: Request, payload: Mapping[str, object]) -> GoalConsumptionResult:
+    async def submit(self, request: Request, payload: Mapping[str, JsonValue]) -> GoalConsumptionResult:
         return await self.adapter.submit_payload(payload, actor=_authenticated_actor(request))
 
 

@@ -74,6 +74,7 @@ from intergrax.contracts.autonomous_work.worker import WorkerInstance
 from intergrax.contracts.autonomous_work.worker_budget_accounting import (
     WorkerBudgetAdmissionDisposition,
 )
+from intergrax.contracts.execution_request import ExecutionRequest
 from intergrax.contracts.execution_retry import ExecutionRecoverySelection
 from intergrax.contracts.root_execution_launch import RootExecutionLaunchPort
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
@@ -316,7 +317,7 @@ def compose_autonomous_work_goals[InputT, OutputT](
     repositories: AutonomousWorkRepositories,
     authority_resolver: CollaborativeWorkAuthorityResolverPort,
     budget_profile_resolver: WorkerBudgetProfileResolver,
-    root_execution_launcher: RootExecutionLaunchPort[InputT, OutputT],
+    root_execution_launcher: RootExecutionLaunchPort[ExecutionRequest[InputT, OutputT], OutputT],
     cadence_resolver: GoalEvaluationCadenceResolver,
     progress_projection_resolver: GoalProgressProjectionResolver,
     goal_evaluator: WorkerGoalEvaluator,

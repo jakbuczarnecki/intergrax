@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel
+from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel, typed_result_invariant
 from intergrax.tools.providers.health.category_probes import (
     HEALTH_CHECK_CODECRAFT_TOOL_ID,
     HEALTH_CHECK_GRAPH_STORE_TOOL_ID,
@@ -146,7 +146,11 @@ def register_health_tools(registry: ToolRegistry, ctx: ToolWiringContext) -> Non
             description_short="Probe integration profile.",
             input_schema=HealthCheckProfileInput,
             output_schema=HealthCheckProfileOutput,
-            result_invariants=(_profile_counts_match_statuses,),
+            result_invariants=(
+                typed_result_invariant(
+                    HealthCheckProfileInput, HealthCheckProfileOutput, _profile_counts_match_statuses
+                ),
+            ),
             error_mapping={},
             side_effects=False,
             category="health",

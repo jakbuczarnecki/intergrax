@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel
+from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel, typed_result_invariant
 from intergrax.tools.providers.security.contracts import (
     SecurityScanInput,
     SecurityScanOutput,
@@ -56,7 +56,11 @@ def register_security_tools(registry: ToolRegistry, ctx: ToolWiringContext) -> N
             description_short="Summarize scan findings.",
             input_schema=SecuritySummarizeFindingsInput,
             output_schema=SecuritySummarizeFindingsOutput,
-            result_invariants=(_summary_matches_findings,),
+            result_invariants=(
+                typed_result_invariant(
+                    SecuritySummarizeFindingsInput, SecuritySummarizeFindingsOutput, _summary_matches_findings
+                ),
+            ),
             error_mapping={},
             side_effects=False,
             category="security",

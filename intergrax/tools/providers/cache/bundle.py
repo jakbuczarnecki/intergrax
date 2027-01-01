@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel
+from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel, typed_result_invariant
 from intergrax.tools.providers.cache.contracts import (
     CacheDeleteInput,
     CacheDeleteOutput,
@@ -53,7 +53,7 @@ def register_cache_tools(registry: ToolRegistry, ctx: ToolWiringContext) -> None
             description_short="Get cache key.",
             input_schema=CacheGetInput,
             output_schema=CacheGetOutput,
-            result_invariants=(_get_answers_requested_key,),
+            result_invariants=(typed_result_invariant(CacheGetInput, CacheGetOutput, _get_answers_requested_key),),
             error_mapping={},
             side_effects=False,
             category="cache",

@@ -16,7 +16,7 @@ from intergrax.runtime.nexus.tools.tool_chain_spec import (
     ToolChainSpec,
 )
 from intergrax.tools.core.contracts import ToolContract
-from intergrax.tools.registry import ToolRegistry
+from intergrax.tools.registry.read import ToolRegistryRead
 
 
 def resolve_mapping_value(
@@ -67,7 +67,7 @@ def step_dependencies(step: ChainStep) -> tuple[int, ...]:
     return tuple(sorted({s.step for s in step.input_mappings.values() if isinstance(s, FieldRef)}))
 
 
-def validate_chain(chain: ToolChainSpec, *, registry: ToolRegistry, user_query: str) -> None:
+def validate_chain(chain: ToolChainSpec, *, registry: ToolRegistryRead, user_query: str) -> None:
     """
     Refuse a chain that cannot be wired, before any of its steps runs.
 

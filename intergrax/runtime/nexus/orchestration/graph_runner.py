@@ -388,9 +388,13 @@ def _recorded_alternative_outcome(
     checkpoint = task.runtime.orchestration.runtime_checkpoint
     snapshot = None if checkpoint is None else checkpoint.graph_snapshot
     if snapshot and snapshot.get("graph_id") == graph.graph_id:
-        metadata.extend(
-            node.get("metadata") or {} for node in snapshot.get("nodes", []) if node.get("node_id") in member_ids
-        )
+        nodes = snapshot.get("nodes")
+        if isinstance(nodes, list):
+            metadata.extend(
+                node.get("metadata") or {}
+                for node in nodes
+                if isinstance(node, dict) and node.get("node_id") in member_ids
+            )
     for item in metadata:
         record = item.get(ALTERNATIVE_RESOLUTION_NODE_KEY)
         if (
@@ -1139,7 +1143,8 @@ class NexusGraphRunner:
         nodes, so a resumed run does not deliberate again.
         """
         group = [step for step in plan.steps if step.alternative_group is not None]
-        if not group:
+        group_name = next((step.alternative_group for step in group), None)
+        if group_name is None:
             return None
         member_ids = tuple(sorted(step.step_id for step in group))
         nodes = {node.node_id: node for node in graph.nodes if node.node_id in member_ids}
@@ -1166,7 +1171,7 @@ class NexusGraphRunner:
             if len(digests) == 1 and None not in digests:
                 record = {"outcome": "agreed"}
             else:
-                record = await self._deliberate_alternatives(task, graph, group[0].alternative_group, results)
+                record = await self._deliberate_alternatives(task, graph, group_name, results)
                 if record is None:
                     return None
             record |= {

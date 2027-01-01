@@ -24,6 +24,7 @@ from benchmarks.intelligence_x.schema import Submission, TaskSpec
 from benchmarks.intelligence_x.vocabulary import ClaimedStatus
 from intergrax.applications._shared.application_owned_tool_conformance import application_owned_tool_declarations
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
+from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.environment_profile.sub_profiles import PolicyRulesProfile
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
@@ -112,7 +113,7 @@ class AdmittedRuntimeTrialRunner:
         directory.mkdir(parents=True)
         adapter = build_adapter(self._profile)
 
-        def build_agent(*_: object) -> BaselineAgent:
+        def build_agent(ctx: ApplicationBuildContext[object], binding: AgentBinding) -> BaselineAgent:
             return BaselineAgent(
                 brief=brief,
                 sandbox=sandbox,

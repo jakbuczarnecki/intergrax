@@ -32,6 +32,7 @@ from intergrax.contracts.goal_consumption import (
     GoalSubmissionRefusalReason,
     GoalSubmissionRefusedError,
 )
+from intergrax.contracts.structured_json_value import JsonValue
 from intergrax.fastapi_core.context import get_request_context
 
 
@@ -40,7 +41,7 @@ class StrictServingGoalSubmission:
     adapter: GoalConsumerAdapter
     binding: StrictProductionServingExecutionTenantBinding
 
-    async def submit(self, request: Request, payload: Mapping[str, object]) -> GoalConsumptionResult:
+    async def submit(self, request: Request, payload: Mapping[str, JsonValue]) -> GoalConsumptionResult:
         auth = get_request_context(request).auth
         if auth is None or not auth.is_authenticated:
             raise GoalSubmissionRefusedError(
@@ -49,6 +50,11 @@ class StrictServingGoalSubmission:
             )
         authorize_strict_production_serving_http_caller(auth, binding=self.binding)
         principal = request_identity_from_strict_production_http_auth(auth)
+        if principal.user_id is None:
+            raise GoalSubmissionRefusedError(
+                GoalSubmissionRefusalReason.HUMAN_SUBMISSION_REQUIRED,
+                "the request carries no authenticated user",
+            )
         actor = ActorIdentity(
             kind=ActorKind.USER,
             actor_id=principal.user_id,

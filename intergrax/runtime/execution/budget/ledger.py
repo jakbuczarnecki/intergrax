@@ -105,12 +105,14 @@ class ExecutionBudgetLedger(Protocol):
 
     def snapshot_reservation_remaining(self, execution_id: ExecutionId) -> RunBudget:
         """Return remaining capacity of the reservation held by ``execution_id``."""
+        ...
 
     def close_execution(self, execution_id: ExecutionId) -> None:
         """Refuse new grants and new work of an execution and its descendants (cancel, deadline)."""
 
     def cost_tracked(self) -> bool:
         """True when a cost limit, a cost reservation or a price source exists."""
+        ...
 
     def cost_admission_error(self, execution_id: ExecutionId) -> str | None:
         """Why no new priced work may start for this execution; None when it may."""
@@ -170,6 +172,7 @@ class ExecutionBudgetLedgerFactory(Protocol):
         attempt_id: AttemptId | None = None,
     ) -> ExecutionBudgetLedger:
         """Return a fresh ledger for the active Run."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)

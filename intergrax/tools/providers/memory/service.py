@@ -39,7 +39,7 @@ from intergrax.tools.providers.memory.tool_ids import (
     MEMORY_WRITE_TOOL_ID,  # noqa: F401
 )
 from intergrax.tools.registry.runtime_bindings import TaskMemoryViewBinding
-from intergrax.tools.registry.tenant_binding import bound_tenant_id, require_run_principal
+from intergrax.tools.registry.tenant_binding import bound_tenant_id, principal_user_id, require_run_principal
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 
@@ -244,5 +244,5 @@ def memory_semantic_search_for_run(
         asserted_tenant_id=params.tenant_id,
         asserted_user_id=params.user_id,
     )
-    bound = params.model_copy(update={"tenant_id": tenant_id, "user_id": identity.user_id.strip()})
+    bound = params.model_copy(update={"tenant_id": tenant_id, "user_id": principal_user_id(identity)})
     return memory_semantic_search(ctx, bound)

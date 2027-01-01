@@ -61,7 +61,7 @@ from intergrax.contracts.decision_record import (
 )
 from intergrax.contracts.evidence_claims import EvidenceReferenceId
 from intergrax.llm.messages import ChatMessage
-from intergrax.runtime.execution.budget.ledger import ExecutionBudgetLedger
+from intergrax.runtime.execution.budget.ledger import ROOT_BUDGET_POOL_PARENT, ExecutionBudgetLedger
 from intergrax.runtime.execution.concurrent_execution_work import (
     ConcurrentExecutionWorkDisposition,
     execute_concurrent_execution_work,
@@ -431,7 +431,9 @@ def _execution_budget_allows_work(
 ) -> bool:
     if ledger is None:
         return True
-    if ledger.cost_tracked() and ledger.cost_admission_error(identity.execution.execution_id) is not None:
+    # A decision created before its Execution exists is admitted against the Run root pool.
+    execution_id = identity.execution.execution_id or ROOT_BUDGET_POOL_PARENT
+    if ledger.cost_tracked() and ledger.cost_admission_error(execution_id) is not None:
         return False
     available = ledger.snapshot_root_available()
     limits = (

@@ -60,6 +60,21 @@ class ToolRetryPolicy:
             raise ValueError("ToolRetryPolicy.backoff_ms must be >= 0")
 
 
+def typed_result_invariant[ArgsT: BaseModel, OutputT: BaseModel](
+    args_model: type[ArgsT],
+    output_model: type[OutputT],
+    check: Callable[[ArgsT, OutputT], str | None],
+) -> Callable[[BaseModel, BaseModel], str | None]:
+    """A ``result_invariants`` entry for one tool's models; other models make the check fail to run."""
+
+    def _typed(args: BaseModel, out: BaseModel) -> str | None:
+        if not isinstance(args, args_model) or not isinstance(out, output_model):
+            raise TypeError(f"result invariant expects {args_model.__name__} and {output_model.__name__}")
+        return check(args, out)
+
+    return _typed
+
+
 @dataclass(frozen=True, slots=True)
 class ToolContract:
     """

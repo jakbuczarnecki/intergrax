@@ -48,12 +48,12 @@ def _handle(params_task_id: str, provider: str, tenant_id: str | None) -> TaskHa
     return TaskHandle(task_id=params_task_id.strip(), provider=provider.strip(), tenant_id=tenant_id)
 
 
-def _caller_identity(tenant_id: str) -> TaskExecutionIdentity:
+def _caller_user_id(tenant_id: str) -> str:
     """Principal of the governed task invoking the tool; never minted or defaulted."""
     task = current_governed_execution_task()
     if task is None or task.tenant_id != tenant_id or not (task.user_id or "").strip():
         raise RuntimeError("producer_identity_required")
-    return TaskExecutionIdentity(principal_id=task.user_id)
+    return task.user_id
 
 
 def _run_user_idempotency_key(principal_id: str, params: MessageBusEnqueueInput) -> str | None:
@@ -83,8 +83,9 @@ def message_bus_enqueue(
     payload = base64.b64decode(params.payload_base64)
     idempotency_key = params.idempotency_key
     if identity is None:
-        identity = _caller_identity(params.tenant_id.strip())
-        idempotency_key = _run_user_idempotency_key(identity.principal_id, params)
+        user_id = _caller_user_id(params.tenant_id.strip())
+        identity = TaskExecutionIdentity(principal_id=user_id)
+        idempotency_key = _run_user_idempotency_key(user_id, params)
     handle = bus.enqueue(
         TaskRequest(
             tenant_id=params.tenant_id.strip(),

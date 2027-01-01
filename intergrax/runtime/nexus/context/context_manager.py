@@ -691,7 +691,7 @@ class ContextManager:
         execution_id = durable.lineage.execution_id if durable is not None else peek_active_execution_id()
         shared.artifacts[key] = SharedArtifactEntry(
             artifact_id=artifact.artifact_id,
-            kind=durable.type if durable is not None else artifact.kind,
+            kind=artifact.type if isinstance(artifact, DurableArtifactRef) else artifact.kind,
             size_bytes=artifact.size_bytes,
             tenant_id=task.tenant_id,
             task_id=task.task_id,

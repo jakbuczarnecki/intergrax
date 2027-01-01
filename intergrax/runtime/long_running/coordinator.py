@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-from intergrax.contracts.accepted_goal import GoalRevisionRef
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.execution_capacity_admission import (
     ExecutionCapacityAdmissionPort,
@@ -230,9 +229,8 @@ class LongRunningCoordinator:
             )
         else:
             task.execution_authority = None
-        declared_goal = checkpoint.task_snapshot.get("accepted_goal_ref")
-        if task.accepted_goal_ref is None and declared_goal is not None:
-            task.accepted_goal_ref = GoalRevisionRef(**declared_goal)
+        if task.accepted_goal_ref is None:
+            task.accepted_goal_ref = restored.accepted_goal_ref
         task.runtime.orchestration.checkpoint_id = checkpoint.checkpoint_id
         task.runtime.orchestration.checkpoint_revision = checkpoint.revision
         task.runtime.orchestration.resume_token = checkpoint.resume_token

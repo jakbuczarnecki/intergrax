@@ -172,17 +172,18 @@ class _NeverCancelledView:
 
 def _wall_time_projection(max_wall_time_seconds: float, clock: MonotonicClockPort) -> ExecutionDeadlineProjection:
     """Process-local deadline of a wall-time limit that has no durable deadline authority."""
+    deadline_monotonic = clock.monotonic() + max_wall_time_seconds
     own = ExecutionDeadlineProjection(
         deadline_at_utc=SystemUtcClock().now_utc() + timedelta(seconds=max_wall_time_seconds),
         remaining_seconds=max_wall_time_seconds,
         is_expired=max_wall_time_seconds <= 0,
-        global_deadline_monotonic=clock.monotonic() + max_wall_time_seconds,
+        global_deadline_monotonic=deadline_monotonic,
     )
     outer = peek_active_execution_deadline_projection()
     if (
         outer is not None
         and outer.global_deadline_monotonic is not None
-        and outer.global_deadline_monotonic < own.global_deadline_monotonic
+        and outer.global_deadline_monotonic < deadline_monotonic
     ):
         # A nested root never outlives the enclosing deadline.
         return outer

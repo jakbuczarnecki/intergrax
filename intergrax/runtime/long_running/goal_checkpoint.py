@@ -28,6 +28,7 @@ from intergrax.contracts.accepted_goal import (
     accepted_goal_from_wire,
     revise_accepted_goal,
 )
+from intergrax.contracts.structured_json_value import StructuredJsonObject
 from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.long_running.persistence_contract import (
     TaskCheckpointPersistence,
@@ -99,7 +100,7 @@ class GoalCheckpointState(BaseModel):
 
     schema_version: str = GOAL_CHECKPOINT_SCHEMA_VERSION
     task_id: str
-    goal: dict[str, object]
+    goal: StructuredJsonObject
     execution_id: str | None = None
     parent_execution_id: str | None = None
     plan_id: str | None = None
@@ -203,7 +204,8 @@ def resume_goal_from_checkpoint(
         raise GoalCheckpointRefusedError(GoalCheckpointRefusal.MISSING_GOAL)
     goal = stored.goal
     _require_current_ref(goal, expected_ref)
-    criteria = {item.criterion_id: item.verification_ref for item in goal.success_criteria}
+    # Recorded results name criteria by plain text, so the lookup key is ``str``.
+    criteria: dict[str, str] = {item.criterion_id: item.verification_ref for item in goal.success_criteria}
     verified = tuple(
         result
         for result in stored.state.criterion_results
@@ -287,7 +289,8 @@ def record_goal_progress(
     latest, stored = _require_goal(store, tenant_id=tenant_id, task_id=task_id)
     goal = stored.goal
     _require_current_ref(goal, goal_ref)
-    criteria = {item.criterion_id: item.verification_ref for item in goal.success_criteria}
+    # Recorded results name criteria by plain text, so the lookup key is ``str``.
+    criteria: dict[str, str] = {item.criterion_id: item.verification_ref for item in goal.success_criteria}
     merged = {item.criterion_id: item for item in stored.state.criterion_results}
     for result in results:
         if result.criterion_id not in criteria:
@@ -438,11 +441,13 @@ def _append(
     assert latest.runtime is not None
     checkpoint_id = f"ckpt_{uuid4().hex[:16]}"
     previous = latest.runtime.goal_state
-    chained = previous is not None and previous.get("append_checkpoint_id") == latest.checkpoint_id
+    base_revision = latest.revision
+    if previous is not None and previous.get("append_checkpoint_id") == latest.checkpoint_id:
+        base_revision = previous.get("append_base_revision")
     state = state.model_copy(
         update={
             "append_checkpoint_id": checkpoint_id,
-            "append_base_revision": previous.get("append_base_revision") if chained else latest.revision,
+            "append_base_revision": base_revision,
         }
     )
     checkpoint = latest.model_copy(
