@@ -68,8 +68,8 @@ if TYPE_CHECKING:
     from intergrax.contracts.execution_identity import RunId
 
 
-def _unverified_goal_run_status(state: TaskState) -> AgentRunStatus:
-    """Run status of a task with an unverified goal; it agrees with the task state."""
+def _unsuccessful_run_status(state: TaskState) -> AgentRunStatus:
+    """Run status of a task that did not complete; it agrees with the task state."""
     if state is TaskState.CANCELLED:
         return AgentRunStatus.CANCELLED
     waiting = task_states_for_stop_reason(ControlledStopReason.WAITING_FOR_HUMAN)
@@ -216,13 +216,9 @@ def build_nexus_task_result(
         graph_id=graph_id,
         executions=executions,
     )
-    # The last agent result alone must not report an unverified goal as succeeded.
-    if (
-        goal_completion is not None
-        and not goal_completion.verified
-        and app_summary.terminal_status is AgentRunStatus.SUCCEEDED
-    ):
-        app_summary.terminal_status = _unverified_goal_run_status(task.state)
+    # The last agent result alone must not report a task that did not complete as succeeded.
+    if task.state is not TaskState.COMPLETED and app_summary.terminal_status is AgentRunStatus.SUCCEEDED:
+        app_summary.terminal_status = _unsuccessful_run_status(task.state)
     app_summary.metadata[RUN_ARTIFACT_BUNDLE_METADATA_KEY] = bundle_payload
     result.metadata[TaskResultMetadataKey.APPLICATION_RUN_SUMMARY] = app_summary.model_dump(mode="json")
     result.metadata[TaskResultMetadataKey.RUN_ARTIFACT_BUNDLE] = bundle_payload

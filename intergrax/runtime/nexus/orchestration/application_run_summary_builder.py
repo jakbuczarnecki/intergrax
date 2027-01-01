@@ -14,7 +14,8 @@ from intergrax.contracts.application_run_summary import AgentInvocationSummary, 
 _EXECUTION_TO_RUN_STATUS: dict[AgentExecutionStatus, AgentRunStatus] = {
     AgentExecutionStatus.COMPLETED: AgentRunStatus.SUCCEEDED,
     AgentExecutionStatus.FAILED: AgentRunStatus.FAILED,
-    AgentExecutionStatus.PARTIAL: AgentRunStatus.SUCCEEDED,
+    # AgentRunStatus has no partial member; unfinished work is not a success.
+    AgentExecutionStatus.PARTIAL: AgentRunStatus.FAILED,
     AgentExecutionStatus.NEEDS_INPUT: AgentRunStatus.PAUSED,
 }
 
@@ -60,12 +61,11 @@ def build_application_run_summary(
 
     resolved_terminal = terminal_status
     if resolved_terminal is None:
-        if executions and executions[-1].status == AgentExecutionStatus.FAILED:
-            resolved_terminal = AgentRunStatus.FAILED
-        elif executions and executions[-1].status == AgentExecutionStatus.NEEDS_INPUT:
-            resolved_terminal = AgentRunStatus.PAUSED
-        else:
-            resolved_terminal = AgentRunStatus.SUCCEEDED
+        resolved_terminal = (
+            _EXECUTION_TO_RUN_STATUS.get(executions[-1].status, AgentRunStatus.FAILED)
+            if executions
+            else AgentRunStatus.SUCCEEDED
+        )
 
     return ApplicationRunSummary(
         task_id=task_id,

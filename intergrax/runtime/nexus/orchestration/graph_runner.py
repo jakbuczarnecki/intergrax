@@ -1095,7 +1095,9 @@ class NexusGraphRunner:
         lifecycle.transition(task, TaskState.VALIDATING)
         if not final_validation.valid:
             final_state = TaskState.FAILED
-        elif len(executions) > 1 and not all(e.status == AgentExecutionStatus.COMPLETED for e in executions):
+        elif any(e.status == AgentExecutionStatus.PARTIAL for e in executions) or (
+            len(executions) > 1 and not all(e.status == AgentExecutionStatus.COMPLETED for e in executions)
+        ):
             final_state = _partial_completion_state(task)
         elif task.runtime.orchestration.needs_more_information:
             final_state = TaskState.NEEDS_MORE_INFORMATION

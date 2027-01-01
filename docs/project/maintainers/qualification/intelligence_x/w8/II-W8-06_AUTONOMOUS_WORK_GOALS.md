@@ -85,6 +85,7 @@ from the application. No shipped application passes the settings (open product c
    - `intergrax/runtime/nexus/orchestration/application_run_summary_builder.py:17,68`: `PARTIAL`, and any last
      result other than failed or waiting, summarises as `SUCCEEDED`. Without an accepted goal,
      `task_finisher.py` can report that beside a task state that is not completed. Owner Runtime.
+     Closed since (not verified): see `II-W2-04_COMPLETION_PROJECTION.md` section 8.
    - `intergrax/runtime/execution/host_task.py:231`: on the direct agent path `NEEDS_INPUT` ends the task as
      `FAILED`, so recovery would count a waiting run as a failed attempt. Not a false success. Owner Execution.
 

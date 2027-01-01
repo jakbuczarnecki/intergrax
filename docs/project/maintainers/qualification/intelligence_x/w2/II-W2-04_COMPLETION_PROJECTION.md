@@ -62,3 +62,9 @@ Until these exist, a projection cannot be rebuilt after process loss; the stored
 ## 7. Ends before verification
 
 IMPLEMENTED: `NexusLoop` reports every end of a goal-bound run that stops before verification (planning stop, failure, pause, cancellation, goal or resume refusal): `goal_completion.v1` with every criterion unmet and `goal_end_reason.v1`. Refused invocations do not commit a run outcome. Not covered: refusals made by the host before `NexusLoop` (`runtime/execution/host_task.py`).
+
+## 8. Partial work and the run summary
+
+IMPLEMENTED (not verified): a `PARTIAL` agent result ends a graph run `PARTIALLY_COMPLETED` (or `FAILED` when
+partial results are forbidden) and reads `failed` in `application_run_summary.v1`; `AgentRunStatus` has no
+partial member. With or without a goal the summary no longer reads `succeeded` for a task that is not `COMPLETED`.
