@@ -50,6 +50,7 @@ packages = [
   "scenario_factory.regeneration",
   "scenario_factory.model_configuration",
   "scenario_factory.deployment",
+  "scenario_factory.backtest",
   "scenario_factory.measurement",
 ]
 

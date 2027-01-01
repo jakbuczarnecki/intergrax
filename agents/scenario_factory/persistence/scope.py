@@ -52,6 +52,8 @@ DELETION_PROOF_KIND = "data-deletion-proof"
 DEPLOYMENT_RECORD_KIND = "deployment-record"
 #: The measurement plan of a scenario (SFP-S10-04); written only by its service.
 MEASUREMENT_PLAN_KIND = "measurement-plan"
+#: One back-test run (SFP-S10-01); written only by the harness.
+BACK_TEST_RUN_KIND = "back-test"
 RESERVED_KINDS = frozenset(
     {
         LIFECYCLE_KIND,
@@ -88,6 +90,7 @@ RESERVED_KINDS = frozenset(
         MODEL_CONFIGURATION_KIND,
         DEPLOYMENT_RECORD_KIND,
         MEASUREMENT_PLAN_KIND,
+        BACK_TEST_RUN_KIND,
     }
 )
 

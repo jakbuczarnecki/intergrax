@@ -30,6 +30,7 @@ from ..autonomy.contracts import (
     GrantStatus,
     SfxGrantRecord,
 )
+from ..backtest.contracts import BackTestRecord
 from ..candidates.contracts import CandidateComparison, CandidateComparisonReport, MetricDeclaration
 from ..catalog.family_records import FamilyAssetEntry
 from ..catalog.operations import (
@@ -92,6 +93,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     CatalogListRequest,
     CatalogLookupRequest,
     CatalogSetStateRequest,
+    BackTestRecord,
     CommercialHandoff,
     CustomerDataProcessingRecord,
     DataDeletionProof,

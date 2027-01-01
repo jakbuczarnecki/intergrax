@@ -150,6 +150,7 @@ LEVEL_FREE_SCHEMAS: Final[frozenset[str]] = frozenset(
         "sfx.autonomy_grant_record.v1",
         "sfx.autonomy_grant_request.v1",
         "sfx.autonomy_grant_revocation.v1",
+        "sfx.back_test_run_record.v1",
         "sfx.autonomy_grant_status.v1",
         "sfx.blueprint_diff.v1",
         "sfx.business_problem_statement.v1",
