@@ -1,7 +1,7 @@
-# ENT-AUDIT-X — Complete Enterprise Certification & Formal Closure: Master Plan
+# ENT-AUDIT-X - Complete Enterprise Certification & Formal Closure: Master Plan
 
 > Plan date 2026-11-08 · Mode: PLAN ONLY · Target status (exact IIAC vocabulary, `INTEGRAX_INTERNAL_INDEPENDENT_AGENT_CERTIFICATION_PROTOCOL.md` L22-30):
-> **`ENT-AUDIT-X — CLOSED — INDEPENDENTLY AUDITED (INTERNAL AGENT CERTIFICATION) — PUBLISHED`**
+> **`ENT-AUDIT-X - CLOSED - INDEPENDENTLY AUDITED (INTERNAL AGENT CERTIFICATION) - PUBLISHED`**
 > Scope qualifiers (SCOPED, COMPENSATING, process_enforced) go in the IIAC manifest `limitations` and the pass-record body, never in the roadmap headline.
 > Operator decisions taken for this plan: **OD-ENT-02 = COMPENSATING primary** (LIVE kept as a pre-wired alternative); **OD-ENT-00/01/08 signed by operator-delegated signing sessions** (IIAC Amendment 01, `process_enforced`).
 
@@ -39,7 +39,7 @@ This plan closes them in the minimum number of waves, reopens nothing that is al
 
 - `enterprise-audit.yml` PR runs: all latest 8 = `failure`. Run 42452693215 (head `360a4ed91`): `ent-audit-fast` failed at "L1/L2/L3 qualification" with 2 failed / 182 passed / **94 skipped**. `ent-audit-pr-gate` succeeded.
 - Nightly: 2026-11-07 scheduled run on `development` failed identically (2 failed). Last successes: dispatch run 42015310879 (head `162acea3`) and scheduled run on `main` 2026-11-06.
-- Root cause (the same in every failing run): `tests/qualification/ent_audit_x/unit/test_validate_post_implementation_master_plan.py::{test_validator_passes_on_canonical_ssot, test_validator_cli_passes}`. The validator constants `scripts/enterprise_audit/master_plan_ssot_lib.py:90-94` and the check at `:433` don't know the post-`477017f15` disposition "INTERNALLY CLOSED — AUTOMATED INTERNAL AUDIT ACCEPTED — PUBLISHED". **Closure PRs cannot go green until this is fixed.**
+- Root cause (the same in every failing run): `tests/qualification/ent_audit_x/unit/test_validate_post_implementation_master_plan.py::{test_validator_passes_on_canonical_ssot, test_validator_cli_passes}`. The validator constants `scripts/enterprise_audit/master_plan_ssot_lib.py:90-94` and the check at `:433` don't know the post-`477017f15` disposition "INTERNALLY CLOSED - AUTOMATED INTERNAL AUDIT ACCEPTED - PUBLISHED". **Closure PRs cannot go green until this is fixed.**
 - Branch protection: `GET …/branches/development/protection` → 404. Rulesets: `Protect development` (id 26771061, created 2026-11-07 20:59) = `deletion` + `non_fast_forward` only, no required checks, no PR rule, `bypass_actors: []`. `Protect main` has ci-smoke/governance-* checks only.
 
 ## 2. Canonical authority & SSOT reconciliation
@@ -49,7 +49,7 @@ This plan closes them in the minimum number of waves, reopens nothing that is al
 1. IIAC activation record, protocol, `iiac-v1` manifest schema.
 2. Active operator decisions (delegated record 2026-11-07, `IIAC_OD_ACTIVATION_*`).
 3. Roadmap §5 and the FRZ checklist (patched to IN_FORCE at `5d74453af`).
-4. `ENT_AUDIT_X_POST_IMPLEMENTATION_FINAL_CLOSURE_MASTER_PLAN.md` — technical execution SSOT, Matrices C/D/E. Its footer, §18 and Matrix A are stale (cite TES `b8bb88c9`).
+4. `ENT_AUDIT_X_POST_IMPLEMENTATION_FINAL_CLOSURE_MASTER_PLAN.md` - technical execution SSOT, Matrices C/D/E. Its footer, §18 and Matrix A are stale (cite TES `b8bb88c9`).
 5. Exact-SHA evidence (ladder, status JSON, `b6_independent_handoff/qualification_at_89c76eb7…`).
 6. Everything else is historical evidence, never rewritten, only annotated.
 
@@ -84,7 +84,7 @@ This plan closes them in the minimum number of waves, reopens nothing that is al
 
 **New findings**
 
-- **Matrix C lives in the master plan** (L53-132, "Matrix C — 75 TaskID"), not in Annex C. Annex C is the 85-check control matrix. The task statement's "Matrix C 69/6" refers to the master-plan matrix.
+- **Matrix C lives in the master plan** (L53-132, "Matrix C - 75 TaskID"), not in Annex C. Annex C is the 85-check control matrix. The task statement's "Matrix C 69/6" refers to the master-plan matrix.
 - `OPEN-BP-01` is defined in `OD_ENT_02_COMPENSATING_CONTROL_PACKAGE.md:7` and `OD_ENT_02_THREAT_MODEL.md:5`, but **not** in `ENT_AUDIT_X_ARCH_FREEZE_HANDOFF.md`, as the package claims. It is also absent from the roadmap, the FRZ checklist and the WBS.
 - `ENT_AUDIT_X_CLOSURE_EXECUTION_STATUS.json` has no `od_ent_02_mode` and no IIAC fields.
 - The ladder lacks rows for the IIAC activation `f8c29fb8`, `4d54dfa9e`, `116fb6a2a` and the EVOL formal-closure and handoff pins.
@@ -94,7 +94,7 @@ This plan closes them in the minimum number of waves, reopens nothing that is al
 Columns carried in the ledger: `TASK_ID · CANONICAL_REQUIREMENT · CURRENT_STATUS · EVIDENCE_SOURCE · EVIDENCE_SHA · GAP · IMPLEMENTATION_PATH · REQUIRED_ACTION · OWNER_ROLE · DEPENDENCIES · TESTS · ACCEPTANCE_CRITERIA · INDEPENDENT_AUDIT_REQUIRED · OPERATOR_DECISION_REQUIRED · PARALLELIZATION_ELIGIBILITY · FINAL_DISPOSITION`.
 Below: compact working form; `Par` = parallel-eligible; `Aud` = independent audit required; `OD` = operator decision.
 
-**Class 1 — fully qualified, re-verify only (no new tasks)**
+**Class 1 - fully qualified, re-verify only (no new tasks)**
 
 | ID | Requirement | Status | Evidence @SHA | Action | WBS | Aud |
 |---|---|---|---|---|---|---|
@@ -106,18 +106,18 @@ Below: compact working form; `Par` = parallel-eligible; `Aud` = independent audi
 | M-06 | EVOL-X predecessor | CLOSED | `be77b3a5`, `7a4f279fd`, D10 | validate only; OD-ENT-00 | W0-03, W3-01 | no |
 | M-07 | IIAC IN_FORCE | CLOSED | `f8c29fb8` | gate re-run at each publication | all | no |
 
-**Class 3 — real implementation defects (the only code work)**
+**Class 3 - real implementation defects (the only code work)**
 
 | ID | Defect | Evidence | Action | Par |
 |---|---|---|---|---|
 | D-1 | Validator rejects the current disposition → CI red on every PR and the nightly | `master_plan_ssot_lib.py:90-94,433`; runs 42452693215, 42359724126 | Add the current internal-closure disposition (and the future IIAC-closed one) as accepted constants. Don't weaken the other checks. Add a negative test that an unknown disposition is still rejected | lane A |
 | D-2 | **Baseline promotion is human-only**: `baseline.py:176-246` requires `operator_origin:true`, `record_origin ∉ {agent,cursor,automation}`, a record in `operator_records/`, a ladder B6 pin. A delegated signing session (an agent) can never satisfy it. This is the root of GAP-RC-OD-TRUST and C001/C002/C003/C042/C057/C065 (`IIAC_REQUIREMENT_MIGRATION_MATRIX.md:24-33`) | | Add an IIAC-aware path: an accepted-baseline manifest plus auditor replay, or a delegated `operator-delegate` record with a `Delegation:` line resolving to a published delegation. Keep the human path. Negative tests: forged delegate, agent origin with no delegation, missing B6 pin, wrong TES/evidence SHA, expired delegation, non-ancestor SHA | lane B |
-| D-3 | **Closure preflight unusable**: `scripts/qualification/ent_audit_x_formal_closure_preflight.py` (a) reads the EVOL key `formal_closure_status`, which does not exist (`N-10` always fails; real keys: `parent_evol_x_status`, `protocol_03=SUPERSEDED_BY_IIAC_B6_ACCEPTANCE`, `w7_06_handoff_publication_sha`); (b) looks for the manifest at `ent_audit_x/*iiac*manifest*.json`, but the EVOL precedent keeps it at `iiac_evidence/<STAGE>/certification/iiac_audit_session_manifest.<STAGE>.json` (the pass record sits in the stage dir, which matches); (c) **fails open on unset pins**: `_ladder_sha_unset` (L33-41) matches only a bare `unset`/`null`/`PENDING`/`—` cell, not the ladder's `*unset*`, so a row without the word "PENDING" is not detected as unset (verified in W0-06 by direct read); (d) rejects the old CLOSED string but not the IIAC one; (e) requires `FORMAL_CLOSURE_PUBLICATION_SHA` set, but that is only set in the post-closure pin commit, a chicken-and-egg problem | | Split into **Gate A** (pre-closure: everything except the roadmap CLOSED headline and `FORMAL_CLOSURE_PUBLICATION_SHA`) and **Gate B** (post-pin: all), mirroring the EVOL two-gate preflight. Read the real EVOL keys plus the IIAC B6 record and ladder pins. Accept the IIAC headline string in the guard. Fix `*unset*` parsing. Require `od_ent_02_mode ∈ {live,compensating}` and, for compensating, a real verifier PASS | lane C |
+| D-3 | **Closure preflight unusable**: `scripts/qualification/ent_audit_x_formal_closure_preflight.py` (a) reads the EVOL key `formal_closure_status`, which does not exist (`N-10` always fails; real keys: `parent_evol_x_status`, `protocol_03=SUPERSEDED_BY_IIAC_B6_ACCEPTANCE`, `w7_06_handoff_publication_sha`); (b) looks for the manifest at `ent_audit_x/*iiac*manifest*.json`, but the EVOL precedent keeps it at `iiac_evidence/<STAGE>/certification/iiac_audit_session_manifest.<STAGE>.json` (the pass record sits in the stage dir, which matches); (c) **fails open on unset pins**: `_ladder_sha_unset` (L33-41) matches only a bare `unset`/`null`/`PENDING`/`-` cell, not the ladder's `*unset*`, so a row without the word "PENDING" is not detected as unset (verified in W0-06 by direct read); (d) rejects the old CLOSED string but not the IIAC one; (e) requires `FORMAL_CLOSURE_PUBLICATION_SHA` set, but that is only set in the post-closure pin commit, a chicken-and-egg problem | | Split into **Gate A** (pre-closure: everything except the roadmap CLOSED headline and `FORMAL_CLOSURE_PUBLICATION_SHA`) and **Gate B** (post-pin: all), mirroring the EVOL two-gate preflight. Read the real EVOL keys plus the IIAC B6 record and ladder pins. Accept the IIAC headline string in the guard. Fix `*unset*` parsing. Require `od_ent_02_mode ∈ {live,compensating}` and, for compensating, a real verifier PASS | lane C |
 | D-5 | OD-ENT-02 verifiers: `verify_od_ent_02_compensating_control.py` only greps marker strings ("PASS (package draft)"); `verify_ent_audit_branch_protection.py` reads only `/protection`, not rulesets | | The compensating verifier must check real, live evidence: ruleset API payload, required ENT/regression workflow run IDs on the publication SHA, Gate-A/B wiring and the OPEN-BP-01 register entry. The live verifier must also read rulesets. Neither may print PASS from marker text alone | lane C |
 | D-6 | State/ladder gaps: no `od_ent_02_mode`/IIAC fields in the status JSON; ladder rows missing. **Parser concern closed in W0-06:** `parse_sha_ladder_table` (`baseline.py:139`) matches the first cell exactly, so suffixed historical rows ("TEST_EXECUTION_SHA (historical)") are ignored. Exactly one row each of `TEST_EXECUTION_SHA` (L42) and `EVIDENCE_PUBLICATION_SHA` (L41) exists, so there is no ambiguity today. **Constraint:** W1-06 must append TES′/EVIDENCE′ as *new* exact-name rows *below* the current ones (last wins) and re-label the old ones with a suffix. A test must pin this | | Extend the JSON additively. Append ladder rows under the constraint above. Make D-3's preflight reuse `parse_sha_ladder_table` instead of its own substring matcher | lane C |
 | D-7 | `mechanical_readiness_check.py:369-370` requires a "Protocol 03 dossier" with the substrings "no pass declared" and "## External blockers (GAP-B)". The test `test_mechanical_readiness.py:21-22` pins `formally_certified is False` | | **Verdict (W0-06): not blocking today, but it constrains later edits.** `_verify_dossier_complete` (L368-384) requires in `ENT_AUDIT_X_PROTOCOL_03_DOSSIER.md`: the TES pin, an `Audited IMPLEMENTATION_SHA \`<40hex>\`` that is an ancestor of HEAD, `b6_independent_handoff`, `## External blockers (GAP-B)` and the text "no pass declared". `ent-audit-pr-gate` runs this via `test_mechanical_readiness.py`. So: after W1-06 the dossier TES pin and the Audited IMPLEMENTATION_SHA must be moved to TES′; the five substrings must survive every later edit (record the IIAC pass in a separate section or file, never by deleting "no pass declared"). The check also needs a green CI at HEAD or a "doc-only HEAD" proof | W1-06, W5 |
 
-**Class 4/5/6 — missing evidence, decisions, publications (no code)**
+**Class 4/5/6 - missing evidence, decisions, publications (no code)**
 
 | ID | Item | Owner | Dep | OD | Aud |
 |---|---|---|---|---|---|
@@ -133,7 +133,7 @@ Below: compact working form; `Par` = parallel-eligible; `Aud` = independent audi
 | P-3 | `FORMAL_CLOSURE_PUBLICATION_SHA` | certifier | E-7, Gate A | | |
 | P-4 | roadmap §5 / ledger, FRZ checklist, WBS (via the generator script), ladder, status JSON, terminal dossier | certifier | P-3 | | |
 
-**Class 7 — superseded (disposition SUPERSEDED, annotate only)** is in §2.
+**Class 7 - superseded (disposition SUPERSEDED, annotate only)** is in §2.
 
 ## 5. Architecture & qualification findings
 
@@ -141,7 +141,7 @@ Below: compact working form; `Par` = parallel-eligible; `Aud` = independent audi
 2. D-2 is the only change under `intergrax/platform/enterprise_audit/` (`baseline.py`), so it **forces a new TES′** (the audited implementation SHA changes). D-1/D-3/D-5/D-6 change `scripts/` and `tests/` only, but they are inside the qualified surface (`scripts/enterprise_audit/`).
 3. The 94 CI skips need explanation. W1-05 and the auditor must classify them (environment-gated vs. silently dead). `test_ent_audit_cannot_exit_clean_with_skipped_mandatory.py` exists and must stay green.
 4. The "latest CI PASS" is unknown: the last clean nightly (42015310879) is at `162acea3`, 169 commits before the remote tip. W1 produces new CI proof on TES′ (nightly `workflow_dispatch` FULL, the same pattern as run 42015310879), and the plan reads the actual run, never a prior claim.
-5. Amendment 01 contradicts itself (L3 "in force as operator-adopted policy text 2026-11-07, not audited, not mechanically enforced"; L51/121/140 and the template "proposed — not in force"). No validator recognises `operator-delegate`. Mitigation: the operator explicitly confirms the status in the delegation record (O-1). The closure manifest records it as a `process_enforced` limitation.
+5. Amendment 01 contradicts itself (L3 "in force as operator-adopted policy text 2026-11-07, not audited, not mechanically enforced"; L51/121/140 and the template "proposed - not in force"). No validator recognises `operator-delegate`. Mitigation: the operator explicitly confirms the status in the delegation record (O-1). The closure manifest records it as a `process_enforced` limitation.
 6. The role registry has no certification-agent or signer role. W0 checks whether `verify_iiac_role_separation.py` needs a registry change. If not, roles are mapped in the handoff records (the operator attests them), as EVOL-X did.
 7. Not verified: Mode C semantics (confirm in ECAP text at W0); whether `ent_audit_x_formal_closure_preflight.py` is a `MATERIAL_GOVERNANCE_PATH` (W0 check, since it drives the D-3 process); the full contents of Session B/C instructions.
 
@@ -151,14 +151,14 @@ All rows: status **OPEN** today. Implementation exists at TES; the missing artif
 
 | FRZ-AUD | Requirement | Positive / negative test (Annex B) | Evidence artifact | Extra dependency |
 |---|---|---|---|---|
-| 01 | Runner + CLI | `…runner_exists` / `…runner_missing_neg` | L2 log, manifest | — |
-| 02 | Modular `AuditCheck` registry | `…registry_contract` / `…monolith_script_neg` | registry unit output | — |
-| 03 | FRZ/invariant coverage matrix | `…frz_coverage_complete` / `…unmapped_frz_neg` | `frz_coverage.v1.json` | — |
-| 04 | JSON+MD reports, schemas | `…report_schemas` / `…report_schema_drift_neg` | report artifacts | — |
-| 05 | Exact SHA attribution | `…manifest_sha_fields` / `…stale_sha_neg` | `evidence_manifest.v1.json` | — |
+| 01 | Runner + CLI | `…runner_exists` / `…runner_missing_neg` | L2 log, manifest | - |
+| 02 | Modular `AuditCheck` registry | `…registry_contract` / `…monolith_script_neg` | registry unit output | - |
+| 03 | FRZ/invariant coverage matrix | `…frz_coverage_complete` / `…unmapped_frz_neg` | `frz_coverage.v1.json` | - |
+| 04 | JSON+MD reports, schemas | `…report_schemas` / `…report_schema_drift_neg` | report artifacts | - |
+| 05 | Exact SHA attribution | `…manifest_sha_fields` / `…stale_sha_neg` | `evidence_manifest.v1.json` | - |
 | 06 | Baseline vs current | `…baseline_compare` / `…non_ancestor_baseline_neg` | `baseline_comparison.v1.json` | **accepted baseline (E-2)** |
 | 07 | NEW/RESOLVED/REGRESSED/UNCHANGED | `…drift_semantics` / `…invalid_drift_class_neg` | drift section | E-3 |
-| 08 | Exit codes 0–3 | `…exit_code_contract` / `…false_pass_neg` | CLI transcript | — |
+| 08 | Exit codes 0–3 | `…exit_code_contract` / `…false_pass_neg` | CLI transcript | - |
 | 09 | FAST/FULL/FREEZE/CHANGED-SINCE | `…mode_policy_matrix` / `…partial_labeled_full_neg` | mode manifests | E-3 (certifying FREEZE) |
 | 10 | Post-freeze enforcement | `…ci_policy_documented` + workflow run / `…branch_protection_required_neg` | **LIVE**: `verify_ent_audit_branch_protection.py` exit 0 + `gh api …/protection`. **COMPENSATING**: refreshed package + Session D acceptance + `verify_od_ent_02_compensating_control.py` real PASS | OD-ENT-02 |
 
@@ -169,7 +169,7 @@ Annex B test names are abbreviated in the source, so the exact IDs come from `te
 
 Convention: ticket-first. Next ticket IDs are **T-IGX-024-A…** (confirm against `governance/tickets/` after pulling; remote may be newer). Each product-path commit carries `Ref: governance/tickets/T-IGX-0xx-x.md`. Quality gate before every push: `uv run python -m scripts.governance.igx_gov ticket`. Plan approval per `igx-devos-plan-ticket-scope` (operator "Approved" line).
 
-### W0 — AS-IS reconciliation (orchestrator, read-mostly)
+### W0 - AS-IS reconciliation (orchestrator, read-mostly)
 
 | Task | DONE criteria |
 |---|---|
@@ -181,7 +181,7 @@ Convention: ticket-first. Next ticket IDs are **T-IGX-024-A…** (confirm agains
 | W0-06 Probes | Read the `--help` of `run_enterprise_audit.py`, `iiac_activation_gate.py` material paths, `verify_iiac_*`, ECAP Mode A/B/C text, the EVOL precedent layout for IIAC artifacts (`iiac_evidence/EVOL-X/`), `parse_sha_ladder_table` last-wins behaviour, D-7 verdict, the role-separation verifier's registry needs |
 | W0-07 Tickets | T-IGX-024-A (W1 corrective) scaffolded and approved; branch/PR names listed for operator approval |
 
-### W1 — Technical readiness (implementer; lanes in isolated worktrees)
+### W1 - Technical readiness (implementer; lanes in isolated worktrees)
 
 Worktrees: `<parent>/_wt/intergrax/<slug>` with slugs `ent-w1-a`, `ent-w1-b`, `ent-w1-c`. Scratch goes under `_wt/intergrax/_scratch/<slug>`. Branch creation needs operator approval (branch-safety), which the plan approval covers. Merge order A → B → C by PR.
 
@@ -196,15 +196,15 @@ Worktrees: `<parent>/_wt/intergrax/<slug>` with slugs `ent-w1-a`, `ent-w1-b`, `e
 
 **DONE for W1:** the implementer hands over (TES′, EVIDENCE′, CI run IDs, candidate baseline, change delta TES→TES′ classified). The implementer declares **no** PASS.
 
-### W2 — Independent IIAC certification (two separate sessions)
+### W2 - Independent IIAC certification (two separate sessions)
 
 - **W2-01 Handoff record** (operator attests: new chat, registry roles, distinct session IDs, scoped write surface). Template `IIAC_SESSION_HANDOFF_RECORD.template.md`.
-- **W2-02 Session D, auditor** — protocol in §10. Output: audit report, findings, the `iiac_audit_session_manifest.v1` draft, the digests. Written under `.tmp/session/ent-w2-audit/`; the auditor does not commit and edits no product path.
-- **W2-03 Findings loop** — if findings exist: implementer corrective (W1 pattern), requalify the delta, a **new** auditor session re-audits (or a delta-audit like T-IGX-022-B). Max 2 loops, then REJECT procedure (§15).
+- **W2-02 Session D, auditor** - protocol in §10. Output: audit report, findings, the `iiac_audit_session_manifest.v1` draft, the digests. Written under `.tmp/session/ent-w2-audit/`; the auditor does not commit and edits no product path.
+- **W2-03 Findings loop** - if findings exist: implementer corrective (W1 pattern), requalify the delta, a **new** auditor session re-audits (or a delta-audit like T-IGX-022-B). Max 2 loops, then REJECT procedure (§15).
 - **W2-04 Certifier session** (not the implementer or the auditor; R-4 allows it to be the signer too): runs `verify_iiac_audit_manifest.py <manifest> --require-handoff-template`, `verify_iiac_role_separation.py`, `verify_iiac_policy_activation --require-in-force`. Publishes **phase 1**: the pass record + manifest + certification record + `ENT_AUDIT_X_CLOSURE_EXECUTION_STATUS.json` (`formal_b6_status=ACCEPTED_VIA_IIAC…`) with **no** CLOSED text, per the EBH-7 rule (publication-contract L21).
-- **W2-05 Phase 2 pin** — commit that sets ladder `B6_ACCEPTANCE_PUBLICATION_SHA` = the phase-1 SHA (non-self-referential, the EVOL pattern).
+- **W2-05 Phase 2 pin** - commit that sets ladder `B6_ACCEPTANCE_PUBLICATION_SHA` = the phase-1 SHA (non-self-referential, the EVOL pattern).
 
-### W3 — Baseline, authority, enforcement
+### W3 - Baseline, authority, enforcement
 
 | Task | DONE |
 |---|---|
@@ -214,13 +214,13 @@ Worktrees: `<parent>/_wt/intergrax/<slug>` with slugs `ent-w1-a`, `ent-w1-b`, `e
 | W3-03 OD-ENT-02 compensating | Package + threat model refreshed per §12. The auditor issues a sufficiency verdict (Session D step 2). The signing session records OD-ENT-02 with `od_ent_02_mode=compensating`. OPEN-BP-01 is registered in the handoff, the roadmap OD register and the threat model |
 | W3-04 (conditional) LIVE | If a repo admin applies protection before W5, flip to `live`. See §12 |
 
-### W4 — Formal FREEZE and FRZ-AUD
+### W4 - Formal FREEZE and FRZ-AUD
 
 - **W4-01** Certifying `FREEZE` run on a clean tree vs the accepted baseline (no `--bootstrap-candidate`). Freshness assertion: `git diff --stat TES′..HEAD -- intergrax agents applications scripts/enterprise_audit .github/workflows/enterprise-audit*.yml` is empty. If not, requalify (§13). New bundle published with the manifest split (`qualification_sha` ≠ `audit_execution_sha`).
 - **W4-02** The auditor (Session D) evaluates the FRZ-AUD-01..10 rows individually (§6), issues row verdicts, and records limitations.
-- **W4-03** The certifier promotes each row in dedicated commits (checklist rows plus ladder), with citations to manifest evidence. FRZ-AUD-10 reads `PASS — COMPENSATING (SCOPED)` (or `PASS — LIVE`). Preserve exclusions.
+- **W4-03** The certifier promotes each row in dedicated commits (checklist rows plus ladder), with citations to manifest evidence. FRZ-AUD-10 reads `PASS - COMPENSATING (SCOPED)` (or `PASS - LIVE`). Preserve exclusions.
 
-### W5 — Formal closure
+### W5 - Formal closure
 
 1. **Gate A** (`ent_audit_x_formal_closure_preflight.py --gate A`) green. Resolves the contradiction between the historical (Protocol 03) and IIAC logic via D-3.
 2. The signing session records **OD-ENT-08**.
@@ -229,7 +229,7 @@ Worktrees: `<parent>/_wt/intergrax/<slug>` with slugs `ent-w1-a`, `ent-w1-b`, `e
 5. **Closure phase 2**: pin `FORMAL_CLOSURE_PUBLICATION_SHA` = the phase-1 merge SHA in the ladder. **Gate B** green.
 6. Verify: `git ls-remote origin development` equals the local tip, the artifacts exist on the remote, and the roadmap headline matches character for character. Session-end branch-safety check.
 
-### W6 — ARCH-FREEZE handoff (docs-only)
+### W6 - ARCH-FREEZE handoff (docs-only)
 
 Update `ENT_AUDIT_X_ARCH_FREEZE_HANDOFF.md` in place (it is the handoff contract; it must also gain the OPEN-BP-01 entry the package already claims). Contents in §17. Add the `ARCH_FREEZE_WBS_AND_DEPENDENCY_DAG.md` ENT-side updates through its generator. **Do not execute ARCH-FREEZE.**
 
@@ -255,7 +255,7 @@ Critical path: W0 → W1(B lane + requal) → W2 audit → W3-02 baseline → W4
 | S2 Independent IIAC auditor (`independent-quality-auditor`), new chat | W2-02, W4-02 | edits to product paths between `audited_implementation_sha` and `audit_execution_sha`, accepting its own commits |
 | S3 Certification/governance agent (mapped in the handoff; no registry role exists), new chat | W2-04/05, P-1..P-4, W4-03, W5 | replacing the audit with a checklist, certifying validators it authored without review, overriding fail-closed |
 | S4 Operator-designated signing session, new, dedicated (R-2) | OD-ENT-00/01/02/08 records | any other action; fabricated signatures |
-| Operator (human) | O-1 delegation, plan approval, branch approval, optional OD-X1, GitHub admin if LIVE | — |
+| Operator (human) | O-1 delegation, plan approval, branch approval, optional OD-X1, GitHub admin if LIVE | - |
 
 No agent certifies its own implementation. The signer and certifier may coincide (R-4). The implementer and auditor may never.
 
@@ -268,7 +268,7 @@ No agent certifies its own implementation. The signer and certifier may coincide
 | OD-ENT-01 | Accepted baseline | delegated session | W3 (after B6 pin) | OPEN |
 | OD-ENT-02 | Mode = compensating (primary); live alternative | delegated session | W3 | OPEN |
 | OD-ENT-08 | Authorise formal closure | delegated session | W5 | OPEN |
-| OD-ENT-03 | Auditor appointment | superseded by IIAC (session manifest) | — | SUPERSEDED |
+| OD-ENT-03 | Auditor appointment | superseded by IIAC (session manifest) | - | SUPERSEDED |
 | OD-X1 | (optional) a policy-version patch of the stale IIAC protocol L4/L91 | operator | none | non-blocking |
 | Branch/PR approvals | feature branches for lanes A/B/C and phases | operator via plan approval | W1 | requested at plan exit |
 
@@ -323,7 +323,7 @@ Exact flags are confirmed from `--help` at W0-06. One `uv run pytest` per verifi
 | Today's state | Not met (404; the ruleset has deletion + non-ff only) | Package + threat model exist as drafts. Verifier is marker-only (D-5) |
 | Who acts | A repo admin (GitHub) | Implementer drafts, auditor accepts, signing session records OD-ENT-02 |
 | Evidence | `gh api …/protection` (+ rulesets) payload, the verifier exit 0 | Rulesets payload (C1), PR+green-run evidence per publication SHA (C2), Gate A/B in the publication process (C3), nightly FULL/FREEZE (C4), ladder append-only + parser tests (C5), OPEN-BP-01 register (C6). *(Final control list is the one in `OD_ENT_02_COMPENSATING_CONTROL_PACKAGE.md`, refreshed at W3-03.)* |
-| FRZ-AUD-10 disposition | `PASS — LIVE` | `PASS — COMPENSATING (SCOPED)` |
+| FRZ-AUD-10 disposition | `PASS - LIVE` | `PASS - COMPENSATING (SCOPED)` |
 | Debt | none | OPEN-BP-01 → ARCH-FREEZE handoff, with an owner and a trigger (admin enables protection) |
 | Switch rule | If protection becomes live before W5, re-run the live verifier, record `od_ent_02_mode=live`, and the auditor re-evaluates row 10 only | Switching back is disallowed once published |
 
@@ -429,7 +429,7 @@ Common preamble for every session: use `agent-env/rules/*` always-on rules; stat
 
 **Genuinely open / unverified (owner → resolution):**
 
-- ~~Mode C semantics, role-separation registry needs, D-7, ENT preflight as a material path, FRZ-EVOL promotion~~ — **resolved in W0-03/W0-06, see §21.**
+- ~~Mode C semantics, role-separation registry needs, D-7, ENT preflight as a material path, FRZ-EVOL promotion~~ - **resolved in W0-03/W0-06, see §21.**
 - Amendment 01's unaudited status: it is not mechanically enforced and independence is not provable from git. It is accepted as a declared `process_enforced` limitation. The operator confirms in O-1; a stronger mechanism is outside ENT scope.
 - The 94 CI skips (S1/S2 → W1-05, §10 step 4).
 - The ticket-ID collision pattern seen in the delegated record (T-IGX-023-A is used for both an EVOL ticket and a TLX reference): confirm the numbering at W0-07.
@@ -451,7 +451,7 @@ After approval, W0 executes first and its outputs are the check on this plan:
 
 **W0-03/06 findings (read-only):**
 
-1. **FRZ-EVOL-01..10 are already promoted** in the FRZ checklist (L273-282): 02-05 `PASS`; 01, 06, 08, 09, 10 `PASS — SCOPED`; 07 `PASS (EVOL-X SCOPED)`. The note "FRZ-EVOL OPEN until EVOL B6" is stale. No EVOL residual blocks ENT. The limitations LIM-01..07 must be carried into the ENT handoff.
+1. **FRZ-EVOL-01..10 are already promoted** in the FRZ checklist (L273-282): 02-05 `PASS`; 01, 06, 08, 09, 10 `PASS - SCOPED`; 07 `PASS (EVOL-X SCOPED)`. The note "FRZ-EVOL OPEN until EVOL B6" is stale. No EVOL residual blocks ENT. The limitations LIM-01..07 must be carried into the ENT handoff.
 2. **`MATERIAL_GOVERNANCE_PATHS` has exactly six entries** (`iiac_activation_gate.py:40-49`): `verify_iiac_policy_activation.py`, `iiac_activation_gate.py`, `iiac_common.py`, `verify_iiac_audit_manifest.py`, `verify_iiac_role_separation.py` and the IIAC protocol. **`ent_audit_x_formal_closure_preflight.py` and the two OD-ENT-02 verifiers are not material**, so lane C needs no activation pathway. Lanes must not touch the six.
 3. The `_CLOSURE` regex (`iiac_activation_gate.py:35`) is applied only to the activation record text (L198), so it does not interact with the roadmap closure headline.
 4. **`verify_iiac_role_separation.py` needs no registry**: it checks session inequality and the product-path diff between `audited_implementation_sha` and `audit_execution_sha`. It only *warns* unless `--strict-product-diff` is passed, so **the ENT audit and certifier must always pass `--strict-product-diff`** (added to T-10). No `role_registry.yaml` change is needed.

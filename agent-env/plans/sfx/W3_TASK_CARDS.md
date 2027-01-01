@@ -1,6 +1,6 @@
 # SFX W3 task cards
 
-**DRAFT — NOT IMPLEMENTATION_AUTHORIZED (GATE-SFX-ENTRY not met)**
+**DRAFT - NOT IMPLEMENTATION_AUTHORIZED (GATE-SFX-ENTRY not met)**
 
 Ticket-ready cards for SFX wave W3: R1 SFX-P5-01..07 plus R2-W3-01..05. These cards are not an authorization. Implementation needs ARCH-FREEZE CLOSED, GATE-SFX-ENTRY and a per-card ticket `governance/tickets/T-IGX-<NN>-<L>.md` (commit trailer `Ref:`).
 
@@ -60,7 +60,7 @@ Parallel lanes:
 
 ## 2. Cards
 
-### SFX-P5-01 — Tier-2 package skeleton
+### SFX-P5-01 - Tier-2 package skeleton
 - **Rows:** `SFX_WBS:65`.
 - **Write set:** `agents/scenario_factory/{__init__.py,pyproject.toml,README.md}`, generated via `intergrax.scaffold new-agent`. Test file: `tests/unit/agents/scenario_factory/test_package_boundaries.py`.
 - **Consumes:** tier rules in AGENTS.md; ADR-SFX-002 (`MASTER:499`, workspace and package location).
@@ -69,7 +69,7 @@ Parallel lanes:
 - **Acceptance:** boundaries green; the package imports nothing from `applications/`; the `SFX_WBS:65` acceptance is met.
 - **Deps / lane:** GATE; L0 (blocks every other card).
 
-### SFX-P5-02 — Contracts CON-01..07
+### SFX-P5-02 - Contracts CON-01..07
 - **Rows:** `SFX_WBS:66`.
 - **Write set:** `agents/scenario_factory/contracts/{problem,discovery,specification,resolution,blueprint,integration,testing}.py`. Tests: `tests/unit/agents/scenario_factory/contracts/`.
 - **Consumes:** the seven `sfx.*.v1.schema.json` files for CON-01..07 (`SFX_DOCS/design/schemas/`), and `r2/SFX_R2_LIFECYCLE_STAGE_SPEC.md:7-14`.
@@ -78,7 +78,7 @@ Parallel lanes:
 - **Acceptance:** 100% schema round-trip (`SFX_WBS:66`). Contract surface stays open for R2-W3-01 extension fields.
 - **Deps / lane:** P5-01; lane A (∥ P5-03, P5-06).
 
-### SFX-P5-03 — Contracts CON-08..17
+### SFX-P5-03 - Contracts CON-08..17
 - **Rows:** `SFX_WBS:67`.
 - **Write set:** `agents/scenario_factory/contracts/{handoff,reporting,catalog,session,lifecycle,approval,job,qualification,admission}.py`. Tests: `tests/unit/agents/scenario_factory/contracts/`.
 - **Consumes:** the schemas for engineering_handoff_request, run_report, value_report, catalog_entry, session_state, lifecycle_record, approval_ref, job_record, qualification_record, admission_dossier (`SFX_DOCS/design/schemas/`). Engineering handoff semantics: GATE-SEF-CONSUME stays external (`r2/SFX_R2_LIFECYCLE_STAGE_SPEC.md:16`).
@@ -87,7 +87,7 @@ Parallel lanes:
 - **Acceptance:** 100% schema round-trip.
 - **Deps / lane:** P5-01; lane B (∥ P5-02).
 
-### SFX-P5-06 — Tier-3 host
+### SFX-P5-06 - Tier-3 host
 - **Rows:** `SFX_WBS:70`.
 - **Write set:** `applications/scenario_studio_application/{host/factory.py,serving/fastapi_router.py,manifest.py,package.json,pyproject.toml}`. Tests: `tests/unit/applications/scenario_studio_application/`.
 - **Outside the stated write set (requires explicit ticket write-set approval):** root `pyproject.toml` (workspace member), `.gitignore` (`node_modules/`), `web/` package-discovery exclusion.
@@ -97,7 +97,7 @@ Parallel lanes:
 - **Acceptance:** host boots LAB (`SFX_WBS:70`); `web/` excluded from package discovery.
 - **Deps / lane:** P5-01; lane E (∥ P5-02/03).
 
-### R2-W3-01 — Measurable goals in CON-01/03
+### R2-W3-01 - Measurable goals in CON-01/03
 - **Rows:** `R2_AMEND:54`; `R2_READY:48`; REQ-R2-004 `R2_READY:28`.
 - **Write set:** `agents/scenario_factory/contracts/{problem,specification}.py` (amends P5-02 output; same files). Tests: `tests/unit/agents/scenario_factory/contracts/test_measurable_goals.py`.
 - **Consumes:** CON-01/03 schemas; R2 contract catalog (`r2/SFX_R2_CONTRACT_CATALOG.md`); validator golden-test requirement in `R2_READY:28`.
@@ -106,7 +106,7 @@ Parallel lanes:
 - **Acceptance:** round-trip green; evidence `.tmp/proof/sfx/R2-W3-01/`.
 - **Deps / lane:** canonical = GATE-SFX-ENTRY only (`R2_AMEND:54`); added P5-02 for conflict avoidance (shared write set), see D1. Lane A.
 
-### R2-W3-02 — SourceIntakeManifest (schema only)
+### R2-W3-02 - SourceIntakeManifest (schema only)
 - **Rows:** `R2_AMEND:55`; `R2_READY:49`; REQ-R2-005 `R2_READY:29`.
 - **Write set:** `agents/scenario_factory/contracts/` (PROPOSED module `source_intake.py`) and schema export entry (via P5-04 tooling once available). Tests: `tests/unit/agents/scenario_factory/contracts/test_source_intake.py`.
 - **Consumes:** `SFX_DOCS/design/schemas/proposed/sfx.source_intake_manifest.v1.schema.json` (CON-R2-03).
@@ -115,7 +115,7 @@ Parallel lanes:
 - **Acceptance:** schema valid; no secret material in manifest fields.
 - **Deps / lane:** R2-W3-01 (canonical); lane A2. The W4 consumers (R2-W4-01, SFX-P6 and P7-03) stay out of W3 (see D3).
 
-### R2-W3-03 — AutonomyEnvelope adapters
+### R2-W3-03 - AutonomyEnvelope adapters
 - **Rows:** `R2_AMEND:56`; `R2_READY:50`; REQ-R2-003 `R2_READY:27`.
 - **Write set:** `agents/scenario_factory/mission/envelope.py` (PROPOSED path, anchored to `contracts/lifecycle.py` and `contracts/approval.py`). Tests: `tests/unit/agents/scenario_factory/mission/test_autonomy_envelope.py`.
 - **Consumes:** `SFX_DOCS/design/schemas/proposed/sfx.autonomy_envelope.v1.schema.json` (CON-R2-02); `sfx.scenario_lifecycle_record` and `sfx.scenario_approval_ref` (the CON-13 binding; OI-1).
@@ -124,7 +124,7 @@ Parallel lanes:
 - **Acceptance:** fail-closed budgets; no executive authority in the adapter (R2 risk).
 - **Deps / lane:** R2-W3-01 (canonical); added P5-03 (D6, contracts it binds to). Lane C. Risk H: escalate if a new authorization concept would be needed (`/igx-autonomy`).
 
-### SFX-P5-04 — Canonicalizer, schema export, drift test
+### SFX-P5-04 - Canonicalizer, schema export, drift test
 - **Rows:** `SFX_WBS:68`.
 - **Write set:** `agents/scenario_factory/{canonical.py,schemas/*.schema.json}`. Tests: `tests/unit/agents/scenario_factory/{test_schema_drift.py,test_canonical.py}`.
 - **Consumes:** `SFX_DOCS/design/SFX_CANONICALIZATION.md` (rules CF-1..CF-11 `:18-24`, determinism scope `:43`, vectors `:68`; RFC 8785 JCS at CF-3); all contracts from P5-02/03 and R2-W3-01.
@@ -133,7 +133,7 @@ Parallel lanes:
 - **Acceptance:** deterministic digests (`SFX_WBS:68`).
 - **Deps / lane:** P5-02, P5-03 (canonical, `SFX_WBS:68`); added R2-W3-01 (D2, shared write set). Join J1.
 
-### SFX-P5-05 — Persistence adapters over CW, Session and LR
+### SFX-P5-05 - Persistence adapters over CW, Session and LR
 - **Rows:** `SFX_WBS:69`; REQ-R2-002 `R2_READY:26` (shared with R2-W3-04).
 - **Write set:** `agents/scenario_factory/persistence/{work_items,artifacts,lifecycle,decisions,jobs}.py`. Tests: `tests/unit/agents/scenario_factory/persistence/`.
 - **Consumes:** `MASTER:394-409` (§7.5 mapping); schemas for lifecycle_record, session_state, job_record; canonical digest from P5-04.
@@ -145,7 +145,7 @@ Parallel lanes:
 - **Acceptance:** append-only, CAS and tenant isolation (`SFX_WBS:69`).
 - **Deps / lane:** P5-04 (canonical); lane D. Risk H: CW requalification is REQUALIFICATION_REQUIRED (`MASTER:409`, SFX-P1-03).
 
-### R2-W3-04 — Iteration/eval/compare views
+### R2-W3-04 - Iteration/eval/compare views
 - **Rows:** `R2_AMEND:57`; `R2_READY:51`; REQ-R2-002 `R2_READY:26`, REQ-R2-006 `R2_READY:30`.
 - **Write set:** `agents/scenario_factory/persistence/views.py` (PROPOSED path, anchored in P5-05 `persistence/`). Tests: `tests/unit/agents/scenario_factory/persistence/test_mission_views.py`.
 - **Consumes:** proposed schemas CON-R2-04 candidate_iteration, CON-R2-05 evaluation_verdict, CON-R2-06 candidate_comparison (`SFX_DOCS/design/schemas/proposed/`).
@@ -154,7 +154,7 @@ Parallel lanes:
 - **Acceptance:** append-only; identical replay yields identical views.
 - **Deps / lane:** R2-W3-01 (canonical); added P5-05 (D4: one store, shared write area). Lane D2.
 
-### SFX-P5-07 — Service layer and CLI v0
+### SFX-P5-07 - Service layer and CLI v0
 - **Rows:** `SFX_WBS:71`.
 - **Write set:** `agents/scenario_factory/service/*.py`, `applications/scenario_studio_application/cli/__main__.py`. Tests: `tests/unit/agents/scenario_factory/service/`, `tests/unit/applications/scenario_studio_application/test_cli_v0.py`.
 - **Consumes:** P5-04 canonicalizer; PC-2 (`SFX_DOCS/design/SFX_CANONICALIZATION.md:62`); `SFX_DOCS/SFX_UX_DESIGN.md:315`.
@@ -163,7 +163,7 @@ Parallel lanes:
 - **Acceptance:** PC-2 for the CLI (`SFX_WBS:71`).
 - **Deps / lane:** P5-04 and P5-06 (canonical); join J2.
 
-### R2-W3-05 — Mission API op catalog (L0/L1 only)
+### R2-W3-05 - Mission API op catalog (L0/L1 only)
 - **Rows:** `R2_AMEND:58`; `R2_READY:52`; REQ-R2-010 `R2_READY:34`.
 - **Write set:** `applications/scenario_studio_application/serving/mission_ops.py` (PROPOSED path). Service side: `agents/scenario_factory/service/mission_ops.py` (PROPOSED). Tests: `tests/unit/applications/scenario_studio_application/test_mission_ops_parity.py`.
 - **Consumes:** mission_record (CON-R2-01) and autonomy_envelope (CON-R2-02) schemas; `r2/SFX_R2_UX_MISSION_EXTENSION.md:27` (parity); PC-1..6 (`SFX_CANONICALIZATION.md:57-62`).

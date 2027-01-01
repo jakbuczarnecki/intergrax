@@ -1,4 +1,4 @@
-# EQO pre-FCS fast path — integration waves 13–14
+# EQO pre-FCS fast path - integration waves 13–14
 
 **Ticket:** `governance/tickets/T-IGX-046-F.md`  
 **Baseline:** `origin/development` post waves 1–12 (~`94f4c6cf`); **pins:** DOC_PIN `8cee3c5a`, TRAIN_PIN `28c27cb`  
@@ -11,7 +11,7 @@
 | **13** | Remaining W3 EXE @ TRAIN_PIN + doc-only disposition lanes | Closes the only executable pytest gap before honest CLS refresh (WB02/03/05/08/12 not in wave-6/10 bundles). |
 | **14** | W3 terminal CLS band + matrix/W9-01 prep + ticket checkpoint | Depends on wave-13 logs; mirrors wave-5 (CLS) + wave-12 (matrix) without repeating COR/DRV (wave 9 done). |
 
-**Do not** fold W7/W8 into pre-FCS waves (`EQO_W7_W8_DEFERRED_BLOCKERS.md`). **Do not** add wave 15 for W9 terminal — that waits post-FCS.
+**Do not** fold W7/W8 into pre-FCS waves (`EQO_W7_W8_DEFERRED_BLOCKERS.md`). **Do not** add wave 15 for W9 terminal - that waits post-FCS.
 
 ### Wave 13 parallel lanes
 
@@ -41,9 +41,9 @@
 | Batch | Tasks | Wave | Notes |
 |-------|-------|------|-------|
 | **W3 terminal CLS** | `EQO-W3-WBNN-CLS` (×12) | 14 | Compose from `AUD_SESSION_E` + latest EXE + `COR_DRV`; aggregate remains 0 PASS @ pin |
-| **Remaining EXE** | WB02,03,05,08,12 `-EXE` → `-EVD` | 13 | WB06 `0` @ wave-10 — EVD refresh optional, not blocking others |
+| **Remaining EXE** | WB02,03,05,08,12 `-EXE` → `-EVD` | 13 | WB06 `0` @ wave-10 - EVD refresh optional, not blocking others |
 | **DRV doc-only** | `EQO-W3-WBNN-DRV` | 14 | Satisfy WBS with documented deferral to train/operator; no pytest DRV |
-| **B-2 / W4-03** | `EQO-W4-03`, W4-CLS follow-up | 13 (doc) | Registry complete; operator packet `WAIT_FOR_OPERATOR` — memo only |
+| **B-2 / W4-03** | `EQO-W4-03`, W4-CLS follow-up | 13 (doc) | Registry complete; operator packet `WAIT_FOR_OPERATOR` - memo only |
 | **EDER no-apply** | `EQO-E-03`…`E-05`, route memos | 13 | E-01 done; E-02 triage exists; **block** register steward PR |
 | **C-04 doc** | `EQO-C-04` | 13 | Keep `BLOCKED`; cite existing `c04_targeted_replay.log` exit 1 |
 
@@ -52,11 +52,11 @@
 ## 3. Critical path vs parallelizable
 
 ```text
-[CRITICAL — serial in practice]
+[CRITICAL - serial in practice]
   WB08 DES (if missing) → WB08 EXE → WB08 W3_CLS
   pytest lock: EXE lanes queue one process at a time
 
-[CRITICAL — logical]
+[CRITICAL - logical]
   Wave-13 EXE merge → Wave-14 CLS lanes (read fresh logs)
   W4-03 terminal W4-CLS row → operator OD (cannot fake in EQO)
 
@@ -95,7 +95,7 @@
 | **Docs-fast (recommended)** | Maximizes WBS rows closed as `DISPOSITIONED_NOT_CLOSED`; fresh EXE evidence for C08 partial | Operators may misread CLS as “green”; mitigate with wave-5 aggregate language (0 PASS) |
 | **Honest-blocker-first** | C01–C25 stay NOT_MET/PARTIALLY_MET; `EQO_NOT_CLOSED_EXACT_BLOCKERS` stable | Slower perceived progress; fewer rework cycles |
 | **Skip WB08 EXE** | Saves one heavy slice | Violates pre-FCS instruction §3; leaves WB08 as only missing EXE log |
-| **Fake DRV/C-04/E apply** | — | **Reject** — violates ticket write set and E-02 guard |
+| **Fake DRV/C-04/E apply** | - | **Reject** - violates ticket write set and E-02 guard |
 
 ## Implementation steps (orchestrator)
 

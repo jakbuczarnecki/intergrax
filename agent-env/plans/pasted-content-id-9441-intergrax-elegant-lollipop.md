@@ -1,4 +1,4 @@
-# EQO-B — Campaign B: Critical Enterprise Invariants Audit — execution plan
+# EQO-B - Campaign B: Critical Enterprise Invariants Audit - execution plan
 
 Plan author: planning session (Opus, PLAN MODE, 2026-11-17). Executor: a NEW Claude Sonnet session in Agent Mode ("EQO-B-EXEC"). Independent auditor: a separate NEW Opus session ("EQO-B-INDEPENDENT-AUDITOR" = WP-12 node PT-BA). This file is a plan, not evidence, not a certificate, and closes nothing.
 
@@ -18,7 +18,7 @@ EQO-B therefore: (1) independently reproduces and **extends** the alpha evidence
 
 Campaign B is optimized to find real violations, not to produce PASS. A finished, independently accepted Campaign B may (and probably will) report that critical invariants are violated.
 
-## 2. Actual repository state (planning snapshot — executor re-derives in W0)
+## 2. Actual repository state (planning snapshot - executor re-derives in W0)
 
 | Item | Value at planning |
 |---|---|
@@ -30,7 +30,7 @@ Campaign B is optimized to find real violations, not to produce PASS. A finished
 | PT-WA (lane 0) | `origin/af2/pt-wa`, PR #642 draft, ~45 product files (12 runtime modules inversion, agent seams, LKW facades) |
 | ARCH-FREEZE | not entered; OD-ARCH-FREEZE-01 OPEN; SCOPE passed 2026-11-17 |
 | PDC-X | roadmap: CLOSED (IIAC SCOPED); `PDC_INDEX.md` L44–49 still "awaiting Operator final confirmation" (conflict → record, do not resolve) |
-| FRZ checklist | 225 rows / 26 families: OPEN 109, PASS 108, off-vocabulary 8 (PASS — SCOPED ×6, PASS (EVOL-X SCOPED) ×1, PASS — COMPENSATING (SCOPED) ×1); regex `^\| *FRZ-[A-Z0-9]+-[0-9]+[a-z]? *\|`, status = 5th cell |
+| FRZ checklist | 225 rows / 26 families: OPEN 109, PASS 108, off-vocabulary 8 (PASS - SCOPED ×6, PASS (EVOL-X SCOPED) ×1, PASS - COMPENSATING (SCOPED) ×1); regex `^\| *FRZ-[A-Z0-9]+-[0-9]+[a-z]? *\|`, status = 5th cell |
 | EDER | DRAFT, 1069 rows all `INGESTED` (239 FINDING, 636 DEBT_ENTRY, 194 EXCEPTION); impact BLOCKS 112 / CONDITIONS 325 / NONE 147 / UNKNOWN 485 |
 | Campaign A findings | 240 rows (239 OPEN + 1 MERGED); BLOCKER 3, HIGH 5; next_action CAMPAIGN_B 51, CAMPAIGN_C 2 |
 | Pytest lock | `D:/Projekty/_wt/_locks/pytest.lock` (mkdir lock, ≤15 min hold, one pytest process machine-wide) |
@@ -43,7 +43,7 @@ Read with `git show <B>:<path>` or from the B worktree; read hubs by grep/offset
 |---|---|---|
 | Roadmap | `docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md` (L499 entry conditions, L572, L2155–2164 ledger) | stage status, entry conditions |
 | FRZ | `docs/project/maintainers/qualification/PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md` (L66 = only Path B authority, DP-34) | criteria, owners |
-| Campaign A | `…/enterprise_quality_oversight/campaign_a/` — README, CAMPAIGN_A_CHARTER, MANIFEST.json, FINDINGS_REGISTER, `findings/FINDINGS.jsonl`, `briefs/COMMON.md` (L17 E-levels, L21 schema, L22 severity), `deliverables/*` (all 11 listed in the brief + STAGE_INVENTORY), `audit_replay/EQOA_INDEPENDENT_AUDIT_REPORT.md`, `handoff/CORRECTIONS_LOG.md`, `tools/*.py.txt`, `logs/`, `A4/boundary_scan.md` | input findings, method, tools |
+| Campaign A | `…/enterprise_quality_oversight/campaign_a/` - README, CAMPAIGN_A_CHARTER, MANIFEST.json, FINDINGS_REGISTER, `findings/FINDINGS.jsonl`, `briefs/COMMON.md` (L17 E-levels, L21 schema, L22 severity), `deliverables/*` (all 11 listed in the brief + STAGE_INVENTORY), `audit_replay/EQOA_INDEPENDENT_AUDIT_REPORT.md`, `handoff/CORRECTIONS_LOG.md`, `tools/*.py.txt`, `logs/`, `A4/boundary_scan.md` | input findings, method, tools |
 | A-REM | `…/qualification/eqo_a_remediation/{OPERATOR_DECISIONS_EQOA_REMEDIATION.md, OPERATOR_ANSWERS_CODE_WAVE_TRANSCRIPTION.md (addenda 1–4), README.md}`; tickets `governance/tickets/T-IGX-04[0-7]-*.md`, `T-IGX-050-*.md`, `governance/tickets/plans/PLAN_T-IGX-*.md` | OD-REM-01..08, C1–C10, DP-01..68, ticket write sets |
 | ARCH-FREEZE | `…/qualification/arch_freeze_program/{MEP-AF2_v2.1.md, WP12_DAG.md, WP12_TICKETS_DRAFT.md, WP12_AUTHORIZATION_REQUESTS.md, WP12_OPEN_QUESTIONS.md, RM499_ENTRY_MAP.md, KNOWN_RED_REGISTER.md, known_red_register.v1.json, ECAP_REVISION_DRAFT.md, manifests/}`; `…/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md` | DAG nodes, SHA ladder (AUDIT_BASELINE_2 → G2 → R → FCS → M3), known-red set, authorizations |
 | EDER | `…/qualification/enterprise_debt_register/{README.md, register_schema.json, register.jsonl, reconciliation.json, exclusions.jsonl, owner_vocabulary.proposed.json}` | owner/impact vocabularies; new rows only as `EDER-N-*` proposals |
@@ -51,7 +51,7 @@ Read with `git show <B>:<path>` or from the B worktree; read hubs by grep/offset
 | ECAP / ENT-AUDIT-X | `…/qualification/ENTERPRISE_CONTINUOUS_ARCHITECTURE_ASSURANCE_PROTOCOL.md` (§2.C L160, §13 classes L1017, §15 L1088); engine `intergrax/platform/enterprise_audit/` (runner, modes, changed_since, impact_map, `data/`); CLI `scripts/enterprise_audit/run_enterprise_audit.py`, `build_impact_map.py` | assurance under test (WB11) |
 | Architecture canon | `docs/project/architecture/{INTERGRAX_ARCHITECTURE_PRINCIPLES, PLATFORM_FOUNDATION, GOVERNED_EXECUTION, AGENT_CONTRACTS_AND_ASSEMBLY, ENTERPRISE_RELIABILITY_LAYER}.md` (+ `satellites/*_production_gates.md`), plans pairs under `docs/project/maintainers/plans/` | canonical contracts/owners |
 | Stage certifications | grep `docs/project/maintainers/qualification/` for TENANT-X, GOV-X, CONFIG-X, COMPAT-X, EVOL-X, TRACE-X, STATE-X, CTRL-X, DUP-X, ROADMAP-REPLAY-X, TOOL-LIFE-X, SKILL-X, DIST-SCALE-X, EBH-5/6/7, MCP-SERVER-X, PDC-X (`platform_domain_completeness/`), PROD-Q (`PROD_Q_R1_R7_*`), `VENDOR_BACKEND_NEUTRALITY_AND_REPLACEABILITY_EVIDENCE.md` | claims to challenge |
-| Alpha evidence (non-tracked) | `<MAIN>/.tmp/session/arch-freeze/b1-alpha/` (PREREG.md sha256 `f9f6532003a9…`, RESULTS_B1_ALPHA.md, probes/, runs/*/SHA256SUMS, runner.py) and `b2-alpha/` (PREREG sha256 `2b7d3f07b453…`); erratum: B-1 table titles for A4-026/027/031/037 are shifted — PREREG and probe docstrings are authoritative | reusable probes + E3 input |
+| Alpha evidence (non-tracked) | `<MAIN>/.tmp/session/arch-freeze/b1-alpha/` (PREREG.md sha256 `f9f6532003a9…`, RESULTS_B1_ALPHA.md, probes/, runs/*/SHA256SUMS, runner.py) and `b2-alpha/` (PREREG sha256 `2b7d3f07b453…`); erratum: B-1 table titles for A4-026/027/031/037 are shifted - PREREG and probe docstrings are authoritative | reusable probes + E3 input |
 
 Discovery of further sources: `git grep -n -l` over `docs/project/maintainers/qualification` and `docs/project/capabilities` for each stage ID; record every source actually used. No alternative document hierarchy; on conflict apply COMMON.md L25 authority order and record in `AUTHORITY_CONFLICT_REGISTER.md`.
 
@@ -77,7 +77,7 @@ Legend: **P** = B-1/B-2; **WB** = primary (secondary); **α** = alpha class at `
 | 6 | A1-012 COMPAT-X-R5 single gate | L | B-2 | 06 | C (rule) | none | STABLE_FOR_AUDIT | COMPAT gates once at B and FCS (E4) |
 | 7 | A1-015 PROD-Q-P0 untracked log | L | B-2 | 11 | I | PT-D03 | STABLE_FOR_AUDIT | reproduce totals from per-file counts; else EVIDENCE_INSUFFICIENT |
 | 8 | A1-021 FREEZE-CONTROL-01 audit artefact absent | M | B-2 | 11 | – | PT-D04 relabel | WAIT_FOR_DEPENDENCY | repo/history search (`git log -S`), record result |
-| 9 | A2-043 W4 permit/cancellation races drift | M | B-1 | 01 (07) | NR (gates) | none | STABLE_FOR_AUDIT | concurrency probes: permit revoked/cancelled between admission and side effect (safe: no effect) — beyond existing gates |
+| 9 | A2-043 W4 permit/cancellation races drift | M | B-1 | 01 (07) | NR (gates) | none | STABLE_FOR_AUDIT | concurrency probes: permit revoked/cancelled between admission and side effect (safe: no effect) - beyond existing gates |
 | 10 | A2-009 EBH-3 `integrations._shared` leakage | M | B-1 | 05 | – | PT-WA S8b, PT-G01 (DP-20) | ACTIVE_CHANGE | AST scan agents/ + applications/ (static + dynamic) vs exception list |
 | 11 | A2-047 15 security qualification tests red | M | B-1 | 04 | C (3 of 15) | KNOWN_RED_REGISTER | STABLE_FOR_AUDIT | rerun 15 nodes at B/FCS; root-cause each red (fixture vs real defect) |
 | 12 | A2-049 TRACE-X P6 classifier defaults dirs | M | B-1 | 10 (07) | C | PT-Q06 | REVALIDATION_REQUIRED | synthetic unclassified restart file (safe: classifier fails) |
@@ -95,12 +95,12 @@ Legend: **P** = B-1/B-2; **WB** = primary (secondary); **α** = alpha class at `
 | 24 | A4-015 relaxed production_mode sites | M | B-1 | 03 (01) | C | PT-FC1 | ACTIVE_CHANGE | enumerate all `production_mode=False` reaching RuntimeContext on product paths (10 sites + 33 defaults) |
 | 25 | A4-020 provider imports + enum switches | M | B-1 | 06 (05) | – | PT-WB (DP-18) | ACTIVE_CHANGE | classify 65+16 files: sanctioned root / constant-only / bypass |
 | 26 | A4-025 CONFIG-X ambient env reads | M | B-1 | 06 (03) | – | PT-FC3 + T-IGX-043-F | ACTIVE_CHANGE | full census (27 runtime, 179 applications lines); security-relevant ones under PRODUCT |
-| 27 | A4-026 inbound verifier no-op | M | B-1 | 03 (04) | C | PT-FC3 (DP-25) | ACTIVE_CHANGE | unsigned/forged Slack/Teams request on PRODUCT intake (safe: 401/403, no execution) — see H-01 |
+| 27 | A4-026 inbound verifier no-op | M | B-1 | 03 (04) | C | PT-FC3 (DP-25) | ACTIVE_CHANGE | unsigned/forged Slack/Teams request on PRODUCT intake (safe: 401/403, no execution) - see H-01 |
 | 28 | A4-027 Tier-3 client tenant_id + 'default' | M | B-1 | 02 | C (BLOCKS) | PT-WF (G-09, DP-23) | ACTIVE_CHANGE | tenant-from-payload probes on all 9 routers + detector kw-arg/field-default gap |
 | 29 | A4-031 UAEP skips context assembly | L | B-1 | 08 (03) | C (probe v6) | PT-FC1 conditional | ACTIVE_CHANGE | PRODUCT composition without engine/adapter (safe: fail closed) |
 | 30 | A4-034 dormant retry budgets | L | B-2 | 07 | – | DP-32 docs | STABLE_FOR_AUDIT | confirm dormancy (no product caller) |
 | 31 | A4-037 Nexus HITL persistence no-op | M | B-1 | 01 (10) | C | PT-FC1 | ACTIVE_CHANGE | reject/escalate run E2E; durable record assertion |
-| 32 | A4-039 two ProofReceipt models | L | B-2 | 10 | – | PDC-D8 | STABLE_FOR_AUDIT | + H-09 (mutable, untenanted) — promote if evidence can be forged |
+| 32 | A4-039 two ProofReceipt models | L | B-2 | 10 | – | PDC-D8 | STABLE_FOR_AUDIT | + H-09 (mutable, untenanted) - promote if evidence can be forged |
 | 33 | A4-040 direct uvicorn.run | M | B-1 | 03 (04) | – | PT-WB (DP-19) | ACTIVE_CHANGE | prove PRODUCT profile cannot be served via direct entrypoints; default bind |
 | 34 | A4-042 globals Poland defaults | L | B-2 | 06 | – | none | STABLE_FOR_AUDIT | census of import-time defaults |
 | 35 | A4-045 artifact ref vocabularies | L | B-2 | 10 | – | PDC-D8 | STABLE_FOR_AUDIT | mapping + digest requirement per ref |
@@ -127,11 +127,11 @@ Promotion rule B-2 → B-1 (mechanical): a B-2 item is promoted when its evidenc
 
 ## 6. Additional scope beyond the 51 (all in B-1 unless stated)
 
-**6a. Related Campaign A findings (verification of A-REM fixes; EQO-B never repairs):** A4-003 (BLOCKER, SYS-INV-01, PT-WA), A4-004 (HIGH, registry bypass, PT-WA/PT-G01), A0-007 (HIGH, IIAC activation vs ACT-N11, RB-2), A3-012 (HIGH, TENANT-X TASK memory namespace), A5-007 (HIGH, RRX counters, PT-Q05), A2-001/A1-017/A2-002/A2-025 (L499 TOOL-LIFE-X/SKILL-X/DIST-SCALE-X independence — EQO-B checks evidence currency only; PT-Q08/Q09 own the re-audits), OD-REM-03 fail-closed set A4-009/016/017/019/024/030/032/035/036/002, validator set A6-002/A2-037/A2-038/A6-006 (WB11), A8-003 profile projection, A3-016 seams, A3-021 (41 OPEN OBS/RPL/SEC/REL/REG rows: C8 architecture-vs-live split check, WB12). Admin-only (impact tracking, no tests): A2-017, A7-005, A7-029.
+**6a. Related Campaign A findings (verification of A-REM fixes; EQO-B never repairs):** A4-003 (BLOCKER, SYS-INV-01, PT-WA), A4-004 (HIGH, registry bypass, PT-WA/PT-G01), A0-007 (HIGH, IIAC activation vs ACT-N11, RB-2), A3-012 (HIGH, TENANT-X TASK memory namespace), A5-007 (HIGH, RRX counters, PT-Q05), A2-001/A1-017/A2-002/A2-025 (L499 TOOL-LIFE-X/SKILL-X/DIST-SCALE-X independence - EQO-B checks evidence currency only; PT-Q08/Q09 own the re-audits), OD-REM-03 fail-closed set A4-009/016/017/019/024/030/032/035/036/002, validator set A6-002/A2-037/A2-038/A6-006 (WB11), A8-003 profile projection, A3-016 seams, A3-021 (41 OPEN OBS/RPL/SEC/REL/REG rows: C8 architecture-vs-live split check, WB12). Admin-only (impact tracking, no tests): A2-017, A7-005, A7-029.
 
 **6b. Alpha-raised IDs (carry as `AX-*` rows):** X-A4-004, X-A4-016, X-A4-024, X-A5-011 (G-09 strict wiring tenant None), X-A5-007, X-A8-003, X-ESC-E1 (child authority narrowing), X-ESC-E2 (durable binder concurrent finalization), X-ESC-E4/E5 (debug surfaces cross-tenant), X-A2-037 (required checks absent), X-A6-003, X-A4-046 (VBN gate blind spot), X-A0-008 (F10 STALE), "R03 v6 extra", G-09b (INCONCLUSIVE), X-S2b, X-A8-022, X-TLX.
 
-**6c. New hypotheses from planning recon (`H-*`, UNVERIFIED — executor must verify before any finding):**
+**6c. New hypotheses from planning recon (`H-*`, UNVERIFIED - executor must verify before any finding):**
 
 | H | Hypothesis | WB |
 |---|---|---|
@@ -139,7 +139,7 @@ Promotion rule B-2 → B-1 (mechanical): a B-2 item is promoted when its evidenc
 | H-02 | 5 Tier-3 routers (attestation_demo, dispute_sim, intergrax_assistant, lab, poc_template) take `body.tenant_id` without auth cross-check; governed_contractor/legal fall back to body when no auth context; research L53 branch; LKW `workspace_routes.py:410-424` body wins; `functional_evidence_qualification_routes.py:26` tenant via query | 02 |
 | H-03 | `strict_production_serving_execution_tenant_authority.py`: authoritative tenant = `application_environment_id`; control-plane tenant stored but never compared; binding optional in `harness_host_runtime.py:339/701`, passed only by governed_contractor | 02 |
 | H-04 | `AgentRouter`: unknown `task.agent_id` silently falls through to capability match / `fallback_first_routable`, also in production_mode | 01/03 |
-| H-05 | `llm_routing_wiring.py:108`: `env.llm_profile or LLMProfile.lab()` — PRODUCT host silently uses LAB LLM profile | 03/06 |
+| H-05 | `llm_routing_wiring.py:108`: `env.llm_profile or LLMProfile.lab()` - PRODUCT host silently uses LAB LLM profile | 03/06 |
 | H-06 | `ollama_adapter.py` `generate_messages` (L349) / `generate_structured` (L614) bypass `_execute` → no provider guard, no retry budget (regression class of A5-002) | 08 |
 | H-07 | `fastapi_core` `NoOpJwtVerifier` default of `JwtAuthProvider(verifier=None)` → authenticated with tenant None; NoOp budget/rate-limit defaults (`app_factory.py:61,68`) | 04/03 |
 | H-08 | `applications/_shared/integrations/persistence.py:454,709` Kv* stores `is_durable` hard True regardless of backend | 07 |
@@ -150,15 +150,15 @@ Promotion rule B-2 → B-1 (mechanical): a B-2 item is promoted when its evidenc
 | H-13 | `__import__` inside a route handler (`local_workspace_application/serving/workspace_routes.py:770`) | 04/05 |
 | H-14 | `identity_wiring.py:57` tenant from env `INTERGRAX_HARNESS_TENANT_ID` | 02/06 |
 | H-15 | MSE authorization port `None` when execution_mode ≠ strict; `RuntimePolicyEngine()` fallback with no rules ALLOWs decision/pre_llm/pre_output/interrupt | 01/03 |
-| H-16 | `delegation_authority._intersect_parent_authorities` drops "unrestricted" authorities before intersecting — can a child obtain wider authority than a restricted parent? (with X-ESC-E1) | 01 |
+| H-16 | `delegation_authority._intersect_parent_authorities` drops "unrestricted" authorities before intersecting - can a child obtain wider authority than a restricted parent? (with X-ESC-E1) | 01 |
 | H-17 | delegation budget no-op unless `enforcement_enabled` | 01 |
 | H-18 | untenanted credential ref resolves for any tenant (alpha A7-031 observation) | 02/04 |
-| H-19 | `RuntimeEvent.tenant_id` Optional None default — events without tenant on tenant paths | 10/02 |
+| H-19 | `RuntimeEvent.tenant_id` Optional None default - events without tenant on tenant paths | 10/02 |
 | H-20 | tenant fallbacks: retrieval metrics `"_platform"`, profile_resolution `"_global"`, collaborative_work schema `"public"`, dashboard falls back to `env.profile_id` | 02 |
 | H-21 | debug routers (`intergrax/debug/*`, `_shared/*_routes.py` admin/replay/trace explorer/checkpoint introspection) mountable in PRODUCT hosts | 04/02 |
 | H-22 | 33 `production_mode=False` defaults + hard-coded False in `context_manager.py:239`, `uaep_assemble.py:66`, `nexus_llm_plan_builder.py:31`, `nexus_plan_bridge.py:101`, `organization_worker_agent.py:114` | 03 |
 | H-23 | `DurableArtifactRef` parse `retention_class or "default"`; artifact digest verification on every read path? | 10/04 |
-| H-24 | idempotency: Redis/SQLite/in-memory idempotency stores — claim atomicity under concurrent workers | 07 |
+| H-24 | idempotency: Redis/SQLite/in-memory idempotency stores - claim atomicity under concurrent workers | 07 |
 
 ## 7. B-1 / B-2 scope and prioritization
 
@@ -206,7 +206,7 @@ Adversaries: **T1** unauthenticated network client; **T2** authenticated user of
 
 Surfaces (from planning recon, executor completes in W1): Tier-3 HTTP routers (37 files, ~134 routes), `/intake` interactions, MCP (`_shared/mcp_*`, 8 `applications/*/mcp/server.py`), debug routers, background workers (`intergrax/queueing/*`, `runtime/long_running/*`, LKW `background_worker_main.py`, kafka ingest), tool invocation (`runtime/nexus/tools/*`), skills (`intergrax/skills/*`, dynamic acquisition), plugins (`core/plugins/discovery.py` entry points), integrations registries (`integrations/registry/*`, `runtime/integrations/registry_v2.py`), provider adapters (`llm_adapters/*`), RAG ingestion/retrieval, artifact import/export, workspace operations, credentials resolution, hosting (`intergrax/hosting/runner.py`), CLI (`intergrax/cli/run.py`, `intergrax/harness/app.py`).
 
-Per surface × STRIDE: Spoofing (forged identity/signature), Tampering (artifact identity, checkpoint, manifest), Repudiation (missing trace/HITL record), Information disclosure (cross-tenant, secrets in errors), Denial of service (config-level only — **no load testing**), Elevation (authority widening, confused deputy, dynamic load). Each cell → invariant(s) → probe ID or explicit "not tested + reason".
+Per surface × STRIDE: Spoofing (forged identity/signature), Tampering (artifact identity, checkpoint, manifest), Repudiation (missing trace/HITL record), Information disclosure (cross-tenant, secrets in errors), Denial of service (config-level only - **no load testing**), Elevation (authority widening, confused deputy, dynamic load). Each cell → invariant(s) → probe ID or explicit "not tested + reason".
 
 ## 10. Production reachability strategy
 
@@ -215,7 +215,7 @@ Classes: `PRODUCT_REACHABLE`, `STRICT_REACHABLE`, `LAB_ONLY`, `TEST_ONLY`, `LEGA
 Method per surface (DP-33: reachability first for E3/E4 findings):
 1. **Static:** callers via `git grep -n` + AST call graph from every composition root (353 `*wiring*/*composition*/*bootstrap*` files; key: `intergrax/applications/_shared/harness_host_runtime.py`, `production_host_composition.py`, governed_contractor strict roots, `intergrax/hosting/runner.py`).
 2. **Profile:** which `ApplicationProfile` (LAB/PRODUCT, `applications/contracts/application_host.py:12`), `ExecutionMode` (STRICT/BALANCED/EXPLORATORY), `ScenarioRuntimeMode` reach it; PRODUCT hosts list from `applications/shipped_product_manifest_catalog.py` + PROD-Q scope + DP-19 (direct `uvicorn.run` entrypoints declared non-production).
-3. **Runtime (E4):** build the host through its canonical composition root in-process under PRODUCT/STRICT with synthetic config and assert the concrete instance (e.g. verifier class, authorization port not None, router production_mode) — `UNREACHABLE_WITH_EVIDENCE` requires a failing construction or a proof that no root wires it.
+3. **Runtime (E4):** build the host through its canonical composition root in-process under PRODUCT/STRICT with synthetic config and assert the concrete instance (e.g. verifier class, authorization port not None, router production_mode) - `UNREACHABLE_WITH_EVIDENCE` requires a failing construction or a proof that no root wires it.
 4. Exclusion classes need a written justification row in `EXCLUSIONS.jsonl`.
 
 ## 11. Workstreams WB01–WB12
@@ -234,7 +234,7 @@ Common for every WB: inputs = scope rows with that WB primary + section 6 rows +
 
 **WB06 Configuration & Vendor/Backend Neutrality → `B_CONFIGURATION_REPLACEABILITY_AUDIT.md`.** Typed config contracts, `integrations/registry/factory.py` (`build_profile_from_env`, `resolve_slug`, `resolve_from_profile`), second registry `runtime/integrations/registry_v2.py`, string/enum factories (speech, vision, llm_guardrail, `_FACTORIES` maps), ambient env census, tenant-scoped provider config. Tests: missing / invalid config, non-existent provider slug, unsupported capability, version mismatch, backend swap (two fakes behind the same contract), unauthorized activation, primary failure, invalid fallback config. Keep provider-neutral architecture apart from live-provider qualification (PROD-Q Path B, checklist L66 only). Rows: A4-020, A4-025, A4-042, A3-011, A5-002(sec.), A7-007, A1-012, A2-051, A8-003, X-A4-046, H-05, H-14.
 
-**WB07 Reliability, Recovery & Durable Execution → `B_RELIABILITY_RECOVERY_AUDIT.md`.** Code: `runtime/long_running/*`, `runtime/execution/continuation/*`, `contracts/lease_claim.py`, `contracts/idempotency_store.py` + implementations, retry models (`contracts/retry_budget.py`, `runtime/resilience/local_provider_retry_budget.py`, dormant `fastapi_core/.../RetryBudget`, `StepRetryBudget`), reconciliation (`runtime/enterprise_reliability/*`), existing crash seams (`NoOpExecutionSuspendedWorkReentryCrashInjection`, `NoOpToolRuntimeEffectCrashInjection` — use their test doubles to inject crashes). Fault tests: interrupt before side effect; after side effect before result persisted; process restart (new store instance on same SQLite file); lease loss; two workers racing (threads, deterministic barriers); duplicate event delivery; storage error during recovery; corrupt checkpoint; revocation during retry; failure while writing execution evidence. Isolated SQLite under basetemp, fake providers; no Postgres/Redis/Docker. Rows: A2-019, A2-043, A2-049, A4-034, A4-040(sec.), A5-012, X-ESC-E2, H-08, H-24.
+**WB07 Reliability, Recovery & Durable Execution → `B_RELIABILITY_RECOVERY_AUDIT.md`.** Code: `runtime/long_running/*`, `runtime/execution/continuation/*`, `contracts/lease_claim.py`, `contracts/idempotency_store.py` + implementations, retry models (`contracts/retry_budget.py`, `runtime/resilience/local_provider_retry_budget.py`, dormant `fastapi_core/.../RetryBudget`, `StepRetryBudget`), reconciliation (`runtime/enterprise_reliability/*`), existing crash seams (`NoOpExecutionSuspendedWorkReentryCrashInjection`, `NoOpToolRuntimeEffectCrashInjection` - use their test doubles to inject crashes). Fault tests: interrupt before side effect; after side effect before result persisted; process restart (new store instance on same SQLite file); lease loss; two workers racing (threads, deterministic barriers); duplicate event delivery; storage error during recovery; corrupt checkpoint; revocation during retry; failure while writing execution evidence. Isolated SQLite under basetemp, fake providers; no Postgres/Redis/Docker. Rows: A2-019, A2-043, A2-049, A4-034, A4-040(sec.), A5-012, X-ESC-E2, H-08, H-24.
 
 **WB08 Model, Context, Memory & RAG → `B_MODEL_CONTEXT_MEMORY_AUDIT.md`.** Provider-call census: every adapter method that reaches a vendor SDK vs `base_llm_adapter._execute/_execute_streaming` and `deadline_provider_guard.assert_protected_provider_call_allowed` (H-06); usage enforcement (`llm_adapters/governance/quota.py`, `usage_log.begin_call`, `budget_ticks`); capability matching; mandatory instructions; context budget; CE-01 (`context/assembly_runtime.py`); UAEP (`runtime/nexus/uaep/uaep_executor.py`); memory namespaces/retention/deletion (`memory/*`, `retention_sweep.py`); RAG tenant scope and foreign metadata (A8-020); provenance; untrusted context (H-11). Fake LLM adapter is the external system; the guard, context assembly and memory are real. Rows: A4-027(sec.), A4-031, A5-002, A8-020, A3-011, A3-012, H-06, H-11.
 
@@ -242,7 +242,7 @@ Common for every WB: inputs = scope rows with that WB primary + section 6 rows +
 
 **WB10 Trace, Evidence & Observability Integrity → `B_TRACE_EVIDENCE_INTEGRITY_AUDIT.md`.** `contracts/runtime_event.py` (correlation, `parent_event_id` as causation, traceparent), `runtime/events/*`, both ProofReceipt models, `contracts/artifact_ref.py::DurableArtifactRef`, redaction (`privacy_redaction.py`, `runtime_inspection/redaction.py`, `_SECRET_PATTERNS` ×3). Find: effects without trace; traces implying effects that did not happen (emit-before-commit); tenant/execution identity missing; tamperable evidence; observability failure (exporter error) swallowing audit events; secret leakage. Rows: A4-006(sec.), A4-037(sec.), A4-039, A4-045, A2-019(sec.), A5-012(sec.), H-09, H-10, H-19, H-23.
 
-**WB11 Enterprise Assurance System Adversarial → `B_ASSURANCE_SYSTEM_ADVERSARIAL_AUDIT.md`.** Targets: ENT-AUDIT-X (`run_enterprise_audit.py`, `changed_since.py`, `impact_map.py`, check manifest 85 checks), ECAP, IIAC verifiers (`verify_iiac_{audit_manifest,delegation_refs,g0_inventory_completeness,manifest_artifacts,manifest_corpus,policy_activation,role_separation}.py`, `iiac_activation_gate.py` ACT-N11), ticket validators (`scripts/governance/ticket_approval.py`, `verify_ticket_approvals.py`, `verify_plan_approval.py`, `verify_ticket_lifecycle.py`, `verify_commit_ticket_refs.py --ci`), `legacy_approval_exceptions.json`, skip/xfail classification, architecture gates, required-check verifier (`scripts.governance.verify_ent_audit_branch_protection`, read-only). Synthetic corpus (copies under WS, never the repo): wrong manifest accepted? wrong SHA (short SHA, non-ancestor, tag/branch name, uppercase) accepted? incomplete evidence passes? missing env ⇒ silent skip (e.g. `ENT_AUDIT_X_SEMANTIC` unset)? new package not selected (A6-007)? classifier change hides violation? PASS after skipped path? forged `Approved:` / delegate line accepted (A6-002, A2-038 after T-IGX-044-C/E)? option-like git operand injection? No GitHub setting change, no ruleset touch (AR-45 trial PRs #647/#649/#652 belong to another session — read only). Rows: A6-007, A5-003, A5-015, A7-037, A7-031, A2-031, A2-030, A1-015, A1-021, A1-008, A7-003, A6-002/A2-037/A2-038/A6-006, X-A2-037, X-A6-003, X-A0-008.
+**WB11 Enterprise Assurance System Adversarial → `B_ASSURANCE_SYSTEM_ADVERSARIAL_AUDIT.md`.** Targets: ENT-AUDIT-X (`run_enterprise_audit.py`, `changed_since.py`, `impact_map.py`, check manifest 85 checks), ECAP, IIAC verifiers (`verify_iiac_{audit_manifest,delegation_refs,g0_inventory_completeness,manifest_artifacts,manifest_corpus,policy_activation,role_separation}.py`, `iiac_activation_gate.py` ACT-N11), ticket validators (`scripts/governance/ticket_approval.py`, `verify_ticket_approvals.py`, `verify_plan_approval.py`, `verify_ticket_lifecycle.py`, `verify_commit_ticket_refs.py --ci`), `legacy_approval_exceptions.json`, skip/xfail classification, architecture gates, required-check verifier (`scripts.governance.verify_ent_audit_branch_protection`, read-only). Synthetic corpus (copies under WS, never the repo): wrong manifest accepted? wrong SHA (short SHA, non-ancestor, tag/branch name, uppercase) accepted? incomplete evidence passes? missing env ⇒ silent skip (e.g. `ENT_AUDIT_X_SEMANTIC` unset)? new package not selected (A6-007)? classifier change hides violation? PASS after skipped path? forged `Approved:` / delegate line accepted (A6-002, A2-038 after T-IGX-044-C/E)? option-like git operand injection? No GitHub setting change, no ruleset touch (AR-45 trial PRs #647/#649/#652 belong to another session - read only). Rows: A6-007, A5-003, A5-015, A7-037, A7-031, A2-031, A2-030, A1-015, A1-021, A1-008, A7-003, A6-002/A2-037/A2-038/A6-006, X-A2-037, X-A6-003, X-A0-008.
 
 **WB12 Cross-Domain Enterprise Invariants → `B_CROSS_DOMAIN_INVARIANTS_AUDIT.md`.** Flows through real canonical composition roots (no mock of the mechanism under test; only external systems faked):
 
@@ -262,7 +262,7 @@ Common for every WB: inputs = scope rows with that WB primary + section 6 rows +
 | F12 | Background ingest worker → tenant → storage | LKW `background_worker_main.py` with fake consumer | TEN-04 |
 | F13 | Skill/plugin acquisition → trust → execution | `skills/dynamic_acquisition.py`, `core/plugins/discovery.py` | SEC-05, GOV-05 |
 
-Each flow row: canonical contract, owner, reachability, invariants, expectation, positive control, negative control, fault injection, evidence, acceptance criteria. Also: C8 per-row architecture/live/mixed check of the 41 OPEN OBS/RPL/SEC/REL/REG rows (A3-021) — no architectural obligation may sit in Path B.
+Each flow row: canonical contract, owner, reachability, invariants, expectation, positive control, negative control, fault injection, evidence, acceptance criteria. Also: C8 per-row architecture/live/mixed check of the 41 OPEN OBS/RPL/SEC/REL/REG rows (A3-021) - no architectural obligation may sit in Path B.
 
 ## 12. Adversarial test strategy
 
@@ -276,8 +276,8 @@ Tracked negative tests (PT-T01, NT-01..16 + new NT-17..): EQO-B writes specs and
 
 ## 13. Resource and execution budget
 
-- One pytest process machine-wide via `D:/Projekty/_wt/_locks/pytest.lock` (mkdir; hold ≤ 15 min; stale-lock rule: only if older than 20 min AND no `python.exe` with pytest in the command line — otherwise wait). Chunk long suites; per-chunk kill limit 840 s; always `-p no:xdist`.
-- Before heavy runs: free RAM ≥ 6 GB (PowerShell `Get-CimInstance Win32_OperatingSystem`); otherwise wait. After every run: confirm no orphan `python.exe` from EQO-B (by recorded PID tree) — kill only own PIDs.
+- One pytest process machine-wide via `D:/Projekty/_wt/_locks/pytest.lock` (mkdir; hold ≤ 15 min; stale-lock rule: only if older than 20 min AND no `python.exe` with pytest in the command line - otherwise wait). Chunk long suites; per-chunk kill limit 840 s; always `-p no:xdist`.
+- Before heavy runs: free RAM ≥ 6 GB (PowerShell `Get-CimInstance Win32_OperatingSystem`); otherwise wait. After every run: confirm no orphan `python.exe` from EQO-B (by recorded PID tree) - kill only own PIDs.
 - No Docker/WSL (C10/C15 freeze), no bound ports (ASGI TestClient only; if unavoidable, port 0 on 127.0.0.1), SQLite under `--basetemp=D:/Projekty/_wt/intergrax/_scratch/eqob/<run>`; disk check ≥ 10 GB free.
 - **B-1 budget:** 36 run slots + 8 reserve at B; 30 + 6 at FCS; heavy suites (`tests/qualification/trace_x` ~830 s, `state_x` ~340 s, `tenant_x` ~75 s, ebh_7 tenant E2E ~190 s) at most once per SHA each. **B-2 budget:** 20 + 4 at B, 16 + 3 at FCS (family sweeps FS-1..FS-6 at FCS only). ENT-AUDIT FULL non-certifying: 1 at FCS. Escalation: +25% slots only with a written evidence-gap reason in `BUDGET_LOG.md` and Operator notice.
 - Subagents: ≤ 4 concurrent in-session subagents, each briefed with ≤ 2 000 words + file list; reports ≤ 1 500 words; bulk data goes to `data/*.jsonl`, never into the chat. Do not exceed MEP-AF2's ≤ 6 live sub-sessions machine-wide (EQO-B uses 1 session).
@@ -301,9 +301,9 @@ Evidence transfer rule: a run at G2 counts for FCS only if `git diff G2 FCS` is 
 ## 15. Safe parallelism policy
 
 - Workspace: `MAIN=D:/Projekty/intergrax`, `WT_BASE=D:/Projekty/_wt/intergrax` (per CLAUDE.md formula). Worktrees (detached, created by EQO-B only): `$WT_BASE/eqob-b` (at B), `$WT_BASE/eqob-a` (at `258bbf6ab`, historical reproduction), later `$WT_BASE/eqob-g2`, `$WT_BASE/eqob-fcs`. Scratch: `$WT_BASE/_scratch/eqob/`. Dossier workspace: `$MAIN/.tmp/session/eqo-b/` (gitignored). Probes and scratch copies live in WS/scratch, never in a worktree; worktrees stay porcelain-clean.
-- venv: dedicated `uv` environment for the EQO-B worktree (`uv sync --frozen --extra dev-ci --extra mcp` + `integrations-duckdb` if needed) — needs EQOB-AR-03; never `uv sync` in the main checkout `.venv`.
+- venv: dedicated `uv` environment for the EQO-B worktree (`uv sync --frozen --extra dev-ci --extra mcp` + `integrations-duckdb` if needed) - needs EQOB-AR-03; never `uv sync` in the main checkout `.venv`.
 - Never touch others' worktrees (`af2-*`, `041*`, `_scratch/b1-alpha|b2-alpha|closed-world|s1-diag|pt-wa-base`), the main checkout state, shared DBs, GitHub settings or rulesets. No push, no PR until publication authorization.
-- Change-impact registry (`CAMPAIGN_B_CHANGE_IMPACT_REGISTER.md`): per scope row → linked findings, tickets, PRs/branches (`af2/*`, `arch-freeze/rw-train`, `ci/eqo-a-*`), changed code areas, expected test conflicts, contract changes, IIAC dependency (ACT-N11/RB-2), mechanism owner, final revalidation condition; status ∈ `STABLE_FOR_AUDIT | ACTIVE_CHANGE | AUDITABLE_HISTORICAL_BASELINE | WAIT_FOR_DEPENDENCY | REVALIDATION_REQUIRED | INTEGRATED_VERIFICATION_REQUIRED`. Refresh weekly and at every G2/FCS/M3 event (`git fetch`; `git log`/`git diff --stat` of train branches only — read-only). File non-overlap is never proof of no semantic impact: check contracts, DI, composition roots, config and the whole flow.
+- Change-impact registry (`CAMPAIGN_B_CHANGE_IMPACT_REGISTER.md`): per scope row → linked findings, tickets, PRs/branches (`af2/*`, `arch-freeze/rw-train`, `ci/eqo-a-*`), changed code areas, expected test conflicts, contract changes, IIAC dependency (ACT-N11/RB-2), mechanism owner, final revalidation condition; status ∈ `STABLE_FOR_AUDIT | ACTIVE_CHANGE | AUDITABLE_HISTORICAL_BASELINE | WAIT_FOR_DEPENDENCY | REVALIDATION_REQUIRED | INTEGRATED_VERIFICATION_REQUIRED`. Refresh weekly and at every G2/FCS/M3 event (`git fetch`; `git log`/`git diff --stat` of train branches only - read-only). File non-overlap is never proof of no semantic impact: check contracts, DI, composition roots, config and the whole flow.
 - Testing an ACTIVE_CHANGE mechanism at B is allowed; its verdict is labelled `PRE_REMEDIATION@B` and never counts as post-fix confirmation.
 
 ## 16. A-REM / PDC / ARCH-FREEZE dependency matrix (initial; W0 completes it)
@@ -384,8 +384,8 @@ W0 init (day 1) → W1 discovery/threat model/PREREG (days 1–3) → W2 securit
 ## 20. Subagent delegation strategy
 
 EQO-B-EXEC (Sonnet main session) is the Campaign Execution Orchestrator: owns WS, PREREG, the lock-runner, all pytest execution, consolidation, dedup, budget, handoffs. Subagents (Agent tool, in-session):
-- `Explore` — discovery sweeps (T01-01, census tasks), read-only.
-- `general-purpose` — one per WB analysis/probe authoring; writes only under `WS/probes/wbXX/` and `WS/data/wbXX_*.jsonl`; does not run pytest (submits run requests to the orchestrator queue); one WB per subagent, never two subagents on the same WB at once.
+- `Explore` - discovery sweeps (T01-01, census tasks), read-only.
+- `general-purpose` - one per WB analysis/probe authoring; writes only under `WS/probes/wbXX/` and `WS/data/wbXX_*.jsonl`; does not run pytest (submits run requests to the orchestrator queue); one WB per subagent, never two subagents on the same WB at once.
 - Fresh `general-purpose` "devil's advocate" reviewer per WB report (did not author it) and for the dossier (T08-03).
 Brief template (each ≤ 2 000 words): workstream, assigned scope rows + INV IDs, SHA + worktree path, sources (paths + line ranges), forbidden actions (section 22), probe contract (section 12), report schema (section 21 fields), acceptance criteria, budget, stop conditions. The orchestrator verifies every subagent claim it promotes to a verdict (spot-check the cited lines).
 
@@ -393,7 +393,7 @@ Brief template (each ≤ 2 000 words): workstream, assigned scope rows + INV IDs
 
 E-levels exactly as Campaign A `briefs/COMMON.md` L17: E0 none; E1 claim; E2 + resolvable SHA and existing artefact; E3 + content checked against claim; E4 re-executed **by EQO-B** (alpha = E3 max, `ALPHA_NON_INDEPENDENT`). Formats L18: `path@<40-hex>:<line>`, `ws:<rel>`, `E1:<text>`. Critical invariants require E4 where a safe execution exists; otherwise an explicit `EVIDENCE_GAP` row.
 
-Finding verdicts: `REPRODUCED | NOT_REPRODUCED_WITHIN_SCOPE | FIXED_VERIFIED | PARTIALLY_FIXED | REGRESSION_DETECTED | NOT_REACHABLE_WITH_EVIDENCE | EVIDENCE_INSUFFICIENT | WAITING_FOR_DEPENDENCY | REVALIDATION_REQUIRED | ACCEPTED_SCOPED_LIMITATION` (the last only when an accepting authority record exists — EQO-B never accepts). Each verdict: scope, SHA, test conditions, limits. `FIXED_VERIFIED` only at FCS with a red-first negative test.
+Finding verdicts: `REPRODUCED | NOT_REPRODUCED_WITHIN_SCOPE | FIXED_VERIFIED | PARTIALLY_FIXED | REGRESSION_DETECTED | NOT_REACHABLE_WITH_EVIDENCE | EVIDENCE_INSUFFICIENT | WAITING_FOR_DEPENDENCY | REVALIDATION_REQUIRED | ACCEPTED_SCOPED_LIMITATION` (the last only when an accepting authority record exists - EQO-B never accepts). Each verdict: scope, SHA, test conditions, limits. `FIXED_VERIFIED` only at FCS with a red-first negative test.
 
 New findings `EQOB-WBxx-NNN` (deterministic numbering with Campaign A `fl.py` logic). Fields: the 18 of the brief section 13 + `class` (Campaign A vocabulary: CONFIRMED_DEFECT, ARCHITECTURE_RISK, EVIDENCE_DEFICIENCY, CERTIFICATION_DRIFT, GOVERNANCE_INCONSISTENCY, UNVERIFIED_HYPOTHESIS, ACCEPTED_SCOPED_LIMITATION) + `b_subclass` (SECURITY_VULNERABILITY, TENANT_ISOLATION_VIOLATION, GOVERNANCE_BYPASS, ARCHITECTURE_VIOLATION, FAIL_CLOSED_VIOLATION, RELIABILITY_DEFECT, TEST_COVERAGE_GAP, CERTIFICATION_DRIFT, EVIDENCE_DEFICIENCY, UNVERIFIED_HYPOTHESIS) + `eder_register_class` + `ecap_class` (mapping table from T00-08). Severity rule = COMMON L22 + AUD-06 gate rule; BLOCKER/HIGH need ≥ E3 (B-1 critical: E4 where safe). EDER: proposals only, as `EDER-N-*` rows in `data/eder_proposals.jsonl` (schema-valid against `register_schema.json`, lifecycle `INGESTED`); no write to `register.jsonl`.
 
@@ -428,11 +428,11 @@ Allowed: read anything; write only WS/scratch/own worktrees' untracked venv; run
 | CB15 | MANIFEST sha256 of every dossier file matches |
 | CB16 | alpha-origin evidence never at E4; every alpha row cited has a digest check record |
 
-The checker certifies inventory completeness and internal consistency only — never technical correctness (stated in its output header).
+The checker certifies inventory completeness and internal consistency only - never technical correctness (stated in its output header).
 
 ## 24. Risk and blocker handling
 
-On BLOCKER/HIGH or any security/tenant/unauthorized-effect defect: (1) preserve evidence (run dir + digests); (2) minimal deterministic reproduction; (3) exact SHA; (4) confirm the invariant impact; (5) reachability (section 10); (6) canonical owner; (7) check A-REM/WP-12 coverage (change-impact registry); (8) ARCH-FREEZE impact; (9) consolidated fix recommendation + required regression test (NT spec); (10) continue unaffected WBs. Notify the Operator **immediately** in the EQO-B chat with an `ALERTS.md` entry (ID, SHA, invariant, reachability, covered-by vehicle or UNOWNED_FIX, pre-G2 decision needed: add to train / RB-3 / second wave — WP12-Q03). EQO-B does not message other sessions; the Operator forwards. Pause only the tasks the blocker invalidates. Other risks: lock starvation by other sessions (wait, then report); FCS slipping (stop at AT-B statuses); alpha/EQO-B disagreement (record both, never overwrite); evidence contamination by a dirty tree (discard run).
+On BLOCKER/HIGH or any security/tenant/unauthorized-effect defect: (1) preserve evidence (run dir + digests); (2) minimal deterministic reproduction; (3) exact SHA; (4) confirm the invariant impact; (5) reachability (section 10); (6) canonical owner; (7) check A-REM/WP-12 coverage (change-impact registry); (8) ARCH-FREEZE impact; (9) consolidated fix recommendation + required regression test (NT spec); (10) continue unaffected WBs. Notify the Operator **immediately** in the EQO-B chat with an `ALERTS.md` entry (ID, SHA, invariant, reachability, covered-by vehicle or UNOWNED_FIX, pre-G2 decision needed: add to train / RB-3 / second wave - WP12-Q03). EQO-B does not message other sessions; the Operator forwards. Pause only the tasks the blocker invalidates. Other risks: lock starvation by other sessions (wait, then report); FCS slipping (stop at AT-B statuses); alpha/EQO-B disagreement (record both, never overwrite); evidence contamination by a dirty tree (discard run).
 
 ## 25. Delta revalidation strategy
 
@@ -453,13 +453,13 @@ Plus: required corrections (open UNOWNED_FIX and vehicle-covered defects) and fi
 
 Campaign C handoff: certifications contradicted by new evidence, areas needing full requalification, insufficient gate coverage, changes affecting historical guarantees, findings requiring FRZ re-assessment. Campaign D handoff: every unresolved BLOCKER, conditional requirements, remaining critical invariants, integrated revalidation results, security evidence, unresolved exceptions, residual risk, exact-SHA freeze impact. Nothing moves implicitly: each handed-off item names the receiving campaign row.
 
-## 28. Authorization requests (Operator; map to existing AR/AB where they overlap — check the decision register, never assume a grant)
+## 28. Authorization requests (Operator; map to existing AR/AB where they overlap - check the decision register, never assume a grant)
 
 | AR | What | Overlaps |
 |---|---|---|
 | EQOB-AR-01 | Start the EQO-B-EXEC Sonnet session (independent of ARCH-FREEZE/A-REM/PDC sessions) | AB-03, AR-61 |
 | EQOB-AR-02 | Create detached worktrees eqob-b, eqob-a (later eqob-g2, eqob-fcs) | AB-01 |
-| EQOB-AR-03 | Dedicated uv environment with `--extra dev-ci --extra mcp` (+ duckdb) — package-index network once | AB-12 |
+| EQOB-AR-03 | Dedicated uv environment with `--extra dev-ci --extra mcp` (+ duckdb) - package-index network once | AB-12 |
 | EQOB-AR-04 | B-1 run budget at B (44 slots) and FCS (36) | AB-05..09, AB-14, AR-08 |
 | EQOB-AR-05 | B-2 run budget at B (24) and FCS (19), incl. `ENT_AUDIT_X_SEMANTIC=1` measured run (A6-006) | AB-10, AR-13 |
 | EQOB-AR-06 | Read-only `gh` GET calls (CI runs, branch-protection read) | AB-11 |
@@ -517,7 +517,7 @@ Report to the Operator at the end of each wave in at most 12 lines: status per d
 BLOCKER/HIGH, decisions needed.
 ```
 
-## 30. Self-review (planner) — gaps found and how the plan covers them
+## 30. Self-review (planner) - gaps found and how the plan covers them
 
 - **Independence gap of WP-11 alpha** (run by the ARCH-FREEZE program) → alpha capped at E3, independent rerun required (sections 4, 21, CB16).
 - **SCOPE already passed** → pre-G2 handoff window and WP12-Q03 route (sections 7, 24).
@@ -527,7 +527,7 @@ BLOCKER/HIGH, decisions needed.
 - **DoS / load** → explicitly out of scope (config-level only), recorded in LIMITATIONS.md.
 - **Live vendor qualification** → out of scope except architecture split (PROD-Q Path B, L66 only).
 - **PDC_INDEX vs roadmap conflict** → recorded, not resolved by EQO-B.
-- **Residual planning uncertainty:** WP-11 original files (`WP-11/AUTHORIZATION_REQUESTS.md`, omega W00..W35 list) are session artefacts not in the repo — the executor locates them under `.tmp/session/arch-freeze/` and reconciles; if absent, this plan's WBS is authoritative.
+- **Residual planning uncertainty:** WP-11 original files (`WP-11/AUTHORIZATION_REQUESTS.md`, omega W00..W35 list) are session artefacts not in the repo - the executor locates them under `.tmp/session/arch-freeze/` and reconciles; if absent, this plan's WBS is authoritative.
 
 ## Verification of this plan (by the executor, before W1)
 

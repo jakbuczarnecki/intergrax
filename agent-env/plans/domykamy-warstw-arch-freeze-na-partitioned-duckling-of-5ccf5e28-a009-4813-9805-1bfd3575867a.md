@@ -1,4 +1,4 @@
-# AF-CLOSE — ARCH-FREEZE closure master orchestration plan
+# AF-CLOSE - ARCH-FREEZE closure master orchestration plan
 
 Date: 2026-11-26. Read pin: local `development` `bea81c492` (origin `1c0b12035`, diverged 5/4).
 Owner: this session = **AF-CLOSE orchestrator**. Sub-sessions (model `sonnet`) plan first, implement only on `GO`.
@@ -11,7 +11,7 @@ and the enterprise quality canon (FRZ checklist/matrix, MEP-AF2 v2.1 N1–N13, E
 Earlier sessions delivered a lot (R0 re-entry, REV-MASTER, PT-FRZ-RR, DS-4, red-first V5, packages A–F of
 T-IGX-076-A), but several of them ran in parallel under different plans, so the state is fragmented and the
 MEP ladder no longer matches git reality. This plan audits where we are and lays out every remaining step
-to `ARCH-FREEZE — CLOSED — CERTIFIED`, cut into categories and tasks that can run as parallel waves.
+to `ARCH-FREEZE - CLOSED - CERTIFIED`, cut into categories and tasks that can run as parallel waves.
 
 ## 2. Audit summary (2026-11-26)
 
@@ -30,7 +30,7 @@ Operator signatures OD-ARCH-FREEZE-01, OD-AF-15, OD-AF-16b.
 | Node ledger | 149 rows; W0 bookkeeping rows still REQ though done in fact; SCOPE/RW-PLAN-AUDIT PARTIAL; W3–W8 essentially all open |
 | Ladder | G2, R, FCS, M3, IMPLEMENTATION, FREEZE_CERT, TEST_EXEC, EVIDENCE_PUB, FORMAL_CLOSURE: NOT SET; AUDIT_EXECUTION / CERTIFICATION_PUBLICATION rungs missing |
 | Product | T-IGX-076-A packages A–F merged; package G (green/dispositioned full gate) open. RW plan: 39 CODE_FIX rows, none implemented-qualified. Gap register FIND-AF2-01..18/20/22/23 OPEN (runtime→applications imports, agents→integrations, PDC residuals tenant/supply/trust/runtime/recovery, dormant contracts, DEBT-04/05). Known-red FIX rows KR-04/07/13–20/23/24/26–28 |
-| Gate / CI | Local unit gate @ `bea81c492`: **545 failed / 25 errors / 13560 passed**. ≥140 from package F regression (`intergrax/runtime/nexus/tools/invoker.py:1149-1163`, duplicated `@staticmethod`, lost on `_requires_idempotency_coordination`) — already on origin. GitHub `development`: last 10 runs red (governance-fast ACT-N11, ci-smoke invoker, evol-x-b4 preflight). 13/15 package A–F test files not gate-marked |
+| Gate / CI | Local unit gate @ `bea81c492`: **545 failed / 25 errors / 13560 passed**. ≥140 from package F regression (`intergrax/runtime/nexus/tools/invoker.py:1149-1163`, duplicated `@staticmethod`, lost on `_requires_idempotency_coordination`) - already on origin. GitHub `development`: last 10 runs red (governance-fast ACT-N11, ci-smoke invoker, evol-x-b4 preflight). 13/15 package A–F test files not gate-marked |
 | IIAC | Last RB-2 rebind bound to product tree `9d3a042fc` (11-23); 87 product files drift since → ACT-N11 red until a new rebind |
 | Operator queue | OPEN: OD-ARCH-FREEZE-01, OD-AF-10, -12, -14, -15, -16b, -17, -23, DS-ADM; OD-AF-16a delegation file unpublished; GitHub ruleset S01–S07, AR-51 not granted |
 | Parallel work | EC-V7-A residuals (schedule-store ports, enqueue sites), T-IGX-077-A/B/C (seam ledger, CW-12, trace gate) on origin only, EC campaign F packet still assumes the dead train |
@@ -53,7 +53,7 @@ status differs across ledger, disposition, decision record and register. (3) RW-
   no other session merges product into development until G2.
 - **D-3** The orchestrator merges reviewed worktree branches into local `development` (merge commit, `Ref:` trailer);
   the Operator pushes in batches from `.tmp/session/arch-freeze/close/queue/`. Needs an explicit role-registry
-  override record (orchestrator `may_commit` = merge-only) — task K0.3.
+  override record (orchestrator `may_commit` = merge-only) - task K0.3.
 - **D-4** Max 6 live sub-sessions, max 2 writing (disjoint write sets), one `uv run pytest` at a time
   (`D:/Projekty/_wt/_locks/pytest.lock`).
 
@@ -61,7 +61,7 @@ status differs across ledger, disposition, decision record and register. (3) RW-
 
 **Sessions.** Each task (or task bundle) runs in its own sub-session started with `start_session`
 (model `sonnet`, worktree for writers per `/igx-worktree`: `D:\Projekty\_wt\intergrax\<slug>`, slug ≤ 24 chars).
-Harness constraint: sub-sessions can be started only in a turn begun by the Operator's own message — so each wave
+Harness constraint: sub-sessions can be started only in a turn begun by the Operator's own message - so each wave
 starts with an Operator line `GO WAVE <n>`; between waves the orchestrator proposes cards.
 
 **Life-cycle of a sub-session.**
@@ -90,7 +90,7 @@ refreshes the ARCH-FREEZE dashboard artifact at wave boundaries only (no polling
 Kind: PC product code · TL tooling (scripts/.github) · DOC docs/registers · QR qualification run · IA independent
 audit · OS Operator signature/human step. All PC/TL must land **before G2** (N2: `git diff G2 R` docs-only).
 
-### K0 — Stabilise and re-baseline (wave 0)
+### K0 - Stabilise and re-baseline (wave 0)
 - **K0.1 Invoker hotfix (PC).** Fix the package F decorator regression in `invoker.py`; add `pytest.mark.gate`
   to the 13 A–F package test files; run the affected package tests + ci-smoke subset. Ticket under 076-A (package G).
 - **K0.2 Integration baseline (OS + merge).** Orchestrator merges `origin/development` (T-IGX-077-A/B/C) into local
@@ -104,13 +104,13 @@ audit · OS Operator signature/human step. All PC/TL must land **before G2** (N2
   39 RW CODE_FIX rows, FIND-AF2-* and the 545-failure clusters into one de-duplicated work list with write sets,
   mapped to lanes K1-A..F below. Output: `.tmp/session/arch-freeze/close/WORKLIST.md`.
 
-### Gate GA — SCOPE (wave 1)
+### Gate GA - SCOPE (wave 1)
 - **GA.1 (QR)** phase-check 3 rerun on the V5 inventory with RED-CLASSES decision applied.
 - **GA.2 (IA)** fresh independent RW-PLAN-AUDIT (new auditor session) on `RW_PLAN.md`/`rw_plan.v1.json` at the
   new read pin.
 - **GA.3 (DOC+OS)** SCOPE record; withdraw stale `READY_TO_RECORD` lines. K1 implementation starts only after GA.3.
 
-### K1 — Product remediation (waves 2–3), lanes by write-set ownership
+### K1 - Product remediation (waves 2–3), lanes by write-set ownership
 Each lane = one planning session in wave 1 (parallel), then implementation sub-tasks, ≤ 2 lanes writing at once.
 - **K1-A Runtime execution / effects / queue / recovery** (`intergrax/runtime/nexus/**`, queueing, recovery):
   076-A package G clusters (creation-reservation owner kw, `NexusLoop._finish_task` metric scope,
@@ -130,19 +130,19 @@ Each lane = one planning session in wave 1 (parallel), then implementation sub-t
   KR-26 `verify_b5_publication_tree`, KR-28, DEBT-04/05 (FIND-AF2-15), ENV proof for L3 PostgreSQL rows
   (ENV only with evidence; no skip/xfail; expected-red set may only shrink).
 
-### K3 — Governance tooling (waves 2–3, before G2; needs one-time Operator authorization for scripts/.github)
+### K3 - Governance tooling (waves 2–3, before G2; needs one-time Operator authorization for scripts/.github)
 - **K3.1** T-B7-PFP-ACTIVATE: post-freeze change policy (FRZ-FRZ-10), incl. the held-path CI guard used after G2.
 - **K3.2** ECAP executable (DP-54) for §2.C C1–C5 and §15 confirmations.
 - **K3.3** Validators/ladder tooling: phase-check, plan-digest, ladder rung checks for D-1 definitions,
   `verify_b5_publication_tree` if not in K1-F.
 - **K3.4** IIAC RB-2 rebind tooling readiness for the G2 tree (no rebind before G2).
 
-### Gate G2 — Product freeze cut (wave 4)
+### Gate G2 - Product freeze cut (wave 4)
 - **G2.1 (QR)** full unit gate (`-m "gate and not no_ci"`) green or 100 % dispositioned ENV/OUT; 8 leaf proofs;
   package tests; GitHub CI green on pushed head (governance-fast after rebind is W5).
 - **G2.2 (DOC+OS)** record G2 SHA; activate held-path guard; Operator confirms the cut (OP-D).
 
-### K2 — Qualification and audit (waves 5–6)
+### K2 - Qualification and audit (waves 5–6)
 - **W4/5:** PT-Q02 independent audit at G2 (two distinct auditors) → PT-Q03 RB-2 IIAC rebind, OD-AF-12 activation
   line (Operator/delegate) → **R** → **FCS** confirmation (D-1) → PT-S04 (053-I).
 - **W5 docs/audits:** PT-Q04, PT-PB (Operator), PT-D09/D10 (Operator-only files), PT-AUD-DOC, PT-D11, PT-S05/S06,
@@ -150,19 +150,19 @@ Each lane = one planning session in wave 1 (parallel), then implementation sub-t
 - **W6 qualification:** PT-B1W, B2W, BA, D13, Q05–Q09, C01, Q12 (052-F/G) → **PT-Q11 = M3** (EBH-7 independent B6;
   OD-AF-14, OD-AF-17 before pin).
 
-### K5 — Certification (wave 7)
+### K5 - Certification (wave 7)
 T-B7-LOCK-FREEZE-SHA → PT-Q13 (L3-ENT-FREEZE @ FREEZE_SHA) → T-B7-ECAP-2C (auditor A3 ≠ A2) → PT-VBN (7 verdicts)
 → REQUAL-HIST-PASS, TEN-REVAL, CMP-REVAL → 13× T-B7-PROMOTE-* (92 FRZ rows; RPL only after VBN accept) →
 COORD-ARCH-FRZ → **ENTRY** (Operator, OD-ARCH-FREEZE-01 admission). Promotion packets prepared by docs sessions,
 promotions signed only per register.
 
-### K6 — Closure (wave 8)
+### K6 - Closure (wave 8)
 T-B7-PFP-VERIFY (CHANGED-SINCE smoke @ FREEZE_SHA) → T-AF2-POST-BASELINE (OD-AF-17 location) →
 T-AF2-W8-INDEP-CONFIRM → T-B7-FRZ-FRZ (ECAP §15 admission, FRZ-FRZ-01/02/09/10/13) → DS-ADM (EDER-D-0170/0172/0173)
-→ T-B8-ROADMAP (§5 `ARCH-FREEZE — CLOSED — CERTIFIED`, OD-AF-15) → T-B8-ECAP-16 handoff (OD-AF-16b) → N13 →
+→ T-B8-ROADMAP (§5 `ARCH-FREEZE - CLOSED - CERTIFIED`, OD-AF-15) → T-B8-ECAP-16 handoff (OD-AF-16b) → N13 →
 FORMAL_CLOSURE_PUBLICATION rung.
 
-### K4 — Docs and registers (continuous, OD-AF-20 standing scope)
+### K4 - Docs and registers (continuous, OD-AF-20 standing scope)
 Per wave: ledger recount, FRZ matrix/checklist evidence prep, closed-world gap register, KR register, RM499 entry map,
 EDER freeze prep, dashboard refresh. Docs-only PRs follow OD-AF-20/21a.
 
@@ -178,7 +178,7 @@ EDER freeze prep, dashboard refresh. Docs-only PRs follow OD-AF-20/21a.
 | 5 | PT-Q02 (2 auditors), PT-Q03, W5 docs/audits | R, FCS, W5 rows closed |
 | 6 | W6 qualification runs (serialised pytest), EBH-7 B6 auditor | M3 set |
 | 7 | LOCK, Q13, ECAP-2C, VBN, PROMOTE packets (docs sessions in parallel) | ENTRY signed |
-| 8 | W8 chain | roadmap §5 CLOSED — CERTIFIED, ECAP §16 handoff, N13 |
+| 8 | W8 chain | roadmap §5 CLOSED - CERTIFIED, ECAP §16 handoff, N13 |
 
 ## 7. Operator sittings (human-only steps, batched)
 
@@ -205,7 +205,7 @@ push/PR/merge-to-origin/GitHub settings (human).
 - Per wave: ledger recount and FRZ counts (OPEN must only fall), gate delta vs previous wave, held-path diff check.
 - G2: full unit gate green/dispositioned; GitHub CI green on the pushed head.
 - R/FCS/M3: `git diff G2 <rung> -- <held paths>` empty; IIAC governance-fast green after RB-2.
-- Final: R:499 mechanical check — predecessors CLOSED, FRZ architecture-scoped OPEN = 0 (Path B only), ladder
+- Final: R:499 mechanical check - predecessors CLOSED, FRZ architecture-scoped OPEN = 0 (Path B only), ladder
   fully set, all N1–N13 satisfied, Operator signatures recorded; independent W8 confirmation PASS.
 
 ## 10. First actions after approval
