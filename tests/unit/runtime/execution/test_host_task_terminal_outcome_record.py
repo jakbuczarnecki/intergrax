@@ -91,7 +91,14 @@ def _result(task: Task, state: TaskState) -> TaskResult:
         agent_id=task.agent_id,
         authoritative_decision_exposure=(
             terminal_task_result_exposure_no_decision_gate()
-            if state in {TaskState.COMPLETED, TaskState.PARTIALLY_COMPLETED, TaskState.FAILED, TaskState.CANCELLED}
+            if state
+            in {
+                TaskState.COMPLETED,
+                TaskState.PARTIALLY_COMPLETED,
+                TaskState.FAILED,
+                TaskState.CANCELLED,
+                TaskState.EXPIRED,
+            }
             else None
         ),
     )
@@ -111,6 +118,7 @@ async def _run(execution: HostTaskExecution, state: TaskState, **identity: objec
         (TaskState.PARTIALLY_COMPLETED, _SUCCEEDED),
         (TaskState.FAILED, _FAILED),
         (TaskState.CANCELLED, _FAILED),
+        (TaskState.EXPIRED, _FAILED),
     ],
 )
 async def test_ending_is_recorded_under_the_execution_id(state, expected) -> None:

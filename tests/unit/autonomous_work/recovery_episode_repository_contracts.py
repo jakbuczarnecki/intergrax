@@ -13,6 +13,7 @@ from intergrax.autonomous_work.repository import (
     WorkerRecoveryEpisodeCreateStatus,
     WorkerRecoveryEpisodeRepository,
 )
+from intergrax.contracts.autonomous_work.ids import mint_wake_up_id
 from intergrax.contracts.autonomous_work.obstacle_recovery import (
     DECISION_POLICY_VERSION,
     RecoveryStrategy,
@@ -28,7 +29,6 @@ from intergrax.contracts.autonomous_work.recovery_orchestration import (
     recovery_episodes_logically_equivalent,
 )
 from intergrax.contracts.autonomous_work.revision import Revision, initial_revision
-from intergrax.contracts.autonomous_work.ids import mint_wake_up_id
 from intergrax.contracts.execution_identity import ExecutionId, mint_execution_id
 from tests.unit.autonomous_work import repository_contracts as contract_suite
 
@@ -157,6 +157,44 @@ def test_recovery_episode_orphaned_claim_blocks_next_attempt(
     )
     assert next_claim.status is WorkerRecoveryEpisodeClaimStatus.ALREADY_CLAIMED
     assert next_claim.episode.last_execution_id is None
+
+
+def test_recovery_episode_next_claim_drops_the_previous_execution(
+    factory: Callable[[], WorkerRecoveryEpisodeRepository],
+) -> None:
+    repo = factory()
+    seed = recovery_episode()
+    created = repo.create_or_get(seed)
+    first = repo.claim_attempt(
+        recovery_episode_id=seed.recovery_episode_id,
+        attempt_number=1,
+        expected_revision=created.episode.revision,
+        claimed_at=_NOW,
+    ).episode
+    bound = repo.record_execution(
+        recovery_episode_id=seed.recovery_episode_id,
+        attempt_number=1,
+        expected_revision=first.revision,
+        execution_id=mint_execution_id(),
+        recorded_at=_NOW,
+    )
+    released = repo.record_attempt_outcome(
+        recovery_episode_id=seed.recovery_episode_id,
+        expected_revision=bound.revision,
+        attempt_number=1,
+        finished_at=_NOW,
+        last_failure_ref="failed",
+        next_retry_at=None,
+        status=RecoveryEpisodeStatus.PENDING,
+    )
+    second = repo.claim_attempt(
+        recovery_episode_id=seed.recovery_episode_id,
+        attempt_number=2,
+        expected_revision=released.revision,
+        claimed_at=_NOW,
+    )
+    assert second.status is WorkerRecoveryEpisodeClaimStatus.CLAIMED
+    assert second.episode.last_execution_id is None
 
 
 def test_recovery_episode_concurrent_create_same_payload(

@@ -486,7 +486,7 @@ class _HostTaskTerminalPublishingDelegate:
     def _record_terminal_outcome(self, state: TaskState) -> None:
         """Keep how this execution ended; a waiting state is not an ending.
 
-        CANCELLED is FAILED: the work was not produced, and an unrecorded execution would
+        CANCELLED and EXPIRED are FAILED: the work was not produced, and an unrecorded execution would
         read as still running. A failed write never changes the run's own result: it is
         logged, and readers keep seeing no ending.
         """
@@ -494,7 +494,8 @@ class _HostTaskTerminalPublishingDelegate:
         if store is None:
             return
         outcome = terminal_outcome_from_task_state(state)
-        if outcome is None:
+        # EXPIRED has no published terminal outcome but is a final state of a task.
+        if outcome is None and state is not TaskState.EXPIRED:
             return
         disposition = (
             ExecutionTerminalOutcomeByExecutionIdDisposition.SUCCEEDED

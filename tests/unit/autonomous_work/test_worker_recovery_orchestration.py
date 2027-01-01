@@ -6,11 +6,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
-
 from unittest.mock import patch
 
 import pytest
-
 from intergrax.autonomous_work.in_memory_recovery_episode_repository import (
     InMemoryWorkerRecoveryEpisodeRepository,
 )
@@ -43,6 +41,7 @@ from intergrax.contracts.autonomous_work.execution_dispatch import (
     WorkerExecutionSource,
     WorkerExecutionSourceKind,
 )
+from intergrax.contracts.autonomous_work.ids import mint_wake_up_id
 from intergrax.contracts.autonomous_work.lifecycle import WorkerLifecycleState
 from intergrax.contracts.autonomous_work.obstacle_recovery import (
     RecoveryDecisionReasonCode,
@@ -70,7 +69,6 @@ from intergrax.contracts.autonomous_work.references import (
 from intergrax.contracts.autonomous_work.revision import Revision
 from intergrax.contracts.execution_identity import ExecutionId, mint_attempt_id, mint_execution_id, mint_run_id
 from intergrax.runtime.execution.request import ExecutionCapability, ExecutionRequest
-from intergrax.contracts.autonomous_work.ids import mint_wake_up_id
 from tests.unit.autonomous_work import repository_contracts as contract_suite
 
 pytestmark = pytest.mark.unit
@@ -103,9 +101,7 @@ class RecordingRecoveryDispatchPort:
     def __init__(
         self,
         *,
-        disposition: WorkerExecutionDispatchDisposition = (
-            WorkerExecutionDispatchDisposition.DISPATCHED
-        ),
+        disposition: WorkerExecutionDispatchDisposition = (WorkerExecutionDispatchDisposition.DISPATCHED),
         rejection_reason: WorkerExecutionDispatchRejectionReason | None = None,
     ) -> None:
         self.calls: list[object] = []
@@ -149,9 +145,7 @@ class RecordingRecoveryDispatchPort:
             ),
             rejection_reason=self._rejection_reason,
             failure_reason=(
-                "dispatch_failed"
-                if self._disposition is WorkerExecutionDispatchDisposition.FAILED
-                else None
+                "dispatch_failed" if self._disposition is WorkerExecutionDispatchDisposition.FAILED else None
             ),
         )
 
@@ -618,10 +612,10 @@ async def test_orphaned_claim_requires_reconciliation() -> None:
         recovery_decision_id=request.decision.decision_id,
     )
     episode_repo = ctx["episode_repo"]
+    from intergrax.contracts.autonomous_work.obstacle_recovery import DECISION_POLICY_VERSION
     from intergrax.contracts.autonomous_work.recovery_orchestration import (
         WorkerRecoveryEpisode,
     )
-    from intergrax.contracts.autonomous_work.obstacle_recovery import DECISION_POLICY_VERSION
     from intergrax.contracts.autonomous_work.revision import initial_revision
 
     seed = WorkerRecoveryEpisode(
@@ -1009,3 +1003,80 @@ async def test_partial_resume_survives_restart_between_continuity_and_lifecycle(
     assert second.resume_intent.continuity_revision == persisted_episode.continuity_resume_revision
     assert continuity_replace_calls == 0
 
+
+def _judged_by(disposition: CanonicalExecutionTerminalDisposition):
+    service, ctx = _harness()
+    service._execution_outcome_reader = StubExecutionOutcomeReader(disposition)
+    return service, ctx
+
+
+@pytest.mark.asyncio
+async def test_dispatched_run_that_failed_is_a_failed_attempt_until_the_limit() -> None:
+    service, ctx = _judged_by(CanonicalExecutionTerminalDisposition.FAILED)
+    request = _orchestration_request()
+
+    first = await service.orchestrate(request, dispatch_request=_dispatch_request())
+
+    assert first.disposition is WorkerRecoveryOrchestrationDisposition.FAILED
+    assert first.resume_intent is None
+    assert first.episode.status is RecoveryEpisodeStatus.PENDING
+    assert first.episode.attempt_count == 1
+    assert first.episode.last_failure_ref == "execution_terminal_failure"
+
+    second = await service.orchestrate(request, dispatch_request=_dispatch_request())
+
+    assert second.disposition is WorkerRecoveryOrchestrationDisposition.LIMIT_EXCEEDED
+    assert second.resume_intent is None
+    assert second.episode.status is RecoveryEpisodeStatus.FAILED
+    assert second.episode.terminal_reason == "attempt_failed_terminal"
+    assert len(ctx["dispatch"].calls) == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("ended", "disposition", "status"),
+    [
+        (
+            CanonicalExecutionTerminalDisposition.SUCCEEDED,
+            WorkerRecoveryOrchestrationDisposition.RESUMED,
+            RecoveryEpisodeStatus.SUCCEEDED,
+        ),
+        (
+            CanonicalExecutionTerminalDisposition.FAILED,
+            WorkerRecoveryOrchestrationDisposition.FAILED,
+            RecoveryEpisodeStatus.PENDING,
+        ),
+    ],
+)
+async def test_dispatched_run_still_going_is_settled_by_reconciliation(ended, disposition, status) -> None:
+    service, ctx = _judged_by(CanonicalExecutionTerminalDisposition.IN_PROGRESS)
+    request = _orchestration_request()
+
+    waiting = await service.orchestrate(request, dispatch_request=_dispatch_request())
+
+    assert waiting.disposition is WorkerRecoveryOrchestrationDisposition.ATTEMPT_DISPATCHED
+    assert waiting.resume_intent is None
+    assert waiting.episode.status is RecoveryEpisodeStatus.IN_PROGRESS
+
+    service._execution_outcome_reader = StubExecutionOutcomeReader(ended)
+    settled = await service.orchestrate(request, dispatch_request=_dispatch_request())
+
+    assert settled.disposition is disposition
+    assert settled.episode.status is status
+    assert settled.episode.attempt_count == 1
+    assert len(ctx["dispatch"].calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_reconciled_failure_of_the_last_attempt_fails_the_episode() -> None:
+    service, ctx = _judged_by(CanonicalExecutionTerminalDisposition.IN_PROGRESS)
+    request = _orchestration_request(decision=_decision(max_attempts=1))
+    await service.orchestrate(request, dispatch_request=_dispatch_request())
+
+    service._execution_outcome_reader = StubExecutionOutcomeReader(CanonicalExecutionTerminalDisposition.FAILED)
+    settled = await service.orchestrate(request, dispatch_request=_dispatch_request())
+
+    assert settled.disposition is WorkerRecoveryOrchestrationDisposition.FAILED
+    assert settled.episode.status is RecoveryEpisodeStatus.FAILED
+    assert settled.episode.terminal_reason == "execution_terminal_failure"
+    assert len(ctx["dispatch"].calls) == 1

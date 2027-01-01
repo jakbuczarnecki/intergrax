@@ -23,8 +23,13 @@ from intergrax.contracts.autonomous_work import (
     WorkerLifecycleState,
 )
 from intergrax.contracts.autonomous_work.recovery_orchestration import (
+    RecoveryEpisodeStatus,
     WorkerRecoveryOrchestrationDisposition,
 )
+from intergrax.contracts.execution.execution_terminal_outcome_by_execution_id import (
+    ExecutionTerminalOutcomeByExecutionIdDisposition,
+)
+from intergrax.contracts.execution_identity import require_active_execution_identity
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.runtime.execution.document_store_execution_terminal_outcome_by_execution_id import (
@@ -37,7 +42,10 @@ from intergrax.runtime.execution.host_task import HostTaskExecution, TaskBoundAg
 from intergrax.runtime.governance.default_root_execution_launcher import (
     DefaultRootExecutionLauncher,
 )
-from intergrax.runtime.task.task import Task, TaskContext
+from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
+from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
+    terminal_task_result_exposure_no_decision_gate,
+)
 from tests.unit.autonomous_work.test_iis_w8_06_goal_integration import _Host, _recovery_request, _woken
 from tests.unit.autonomous_work.test_worker_execution_dispatch import (
     _TENANT,
@@ -232,27 +240,22 @@ def _recovery_of(host: _Host, goals, execution_id):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("fails", "disposition", "reason"),
+    ("fails", "disposition", "status", "reason"),
     [
-        (False, WorkerRecoveryOrchestrationDisposition.RESUMED, "execution_terminal_success"),
-        (True, WorkerRecoveryOrchestrationDisposition.FAILED, "execution_terminal_failure"),
+        (
+            False,
+            WorkerRecoveryOrchestrationDisposition.RESUMED,
+            RecoveryEpisodeStatus.SUCCEEDED,
+            "execution_terminal_success",
+        ),
+        (True, WorkerRecoveryOrchestrationDisposition.FAILED, RecoveryEpisodeStatus.PENDING, None),
     ],
 )
 async def test_recovery_reads_how_the_host_execution_really_ended(
-    stub_llm: None, monkeypatch: pytest.MonkeyPatch, fails: bool, disposition, reason: str
+    stub_llm: None, monkeypatch: pytest.MonkeyPatch, fails: bool, disposition, status, reason
 ) -> None:
     host = _Host(lifecycle_state=WorkerLifecycleState.WORKING)
-    settings = _settings(
-        host,
-        production_mode=False,
-        task_for_execution=lambda request, identity: Task(
-            tenant_id=_TENANT,
-            user_id=identity.principal_id,
-            message="persistent goal",
-            agent_id="echo",
-            context=TaskContext(capability="echo.basic"),
-        ),
-    )
+    settings = _goal_settings(host)
     if fails:
 
         async def explode(self, request):
@@ -276,7 +279,133 @@ async def test_recovery_reads_how_the_host_execution_really_ended(
         result = await _recovery_of(host, goals, execution_id)
 
         assert result.disposition is disposition
+        assert result.episode.status is status
         assert result.episode.terminal_reason == reason
+    finally:
+        runtime.close()
+
+
+def _goal_settings(host: _Host) -> HostAutonomousWorkSettings:
+    return _settings(
+        host,
+        production_mode=False,
+        task_for_execution=lambda request, identity: Task(
+            tenant_id=_TENANT,
+            user_id=identity.principal_id,
+            message="persistent goal",
+            agent_id="echo",
+            context=TaskContext(capability="echo.basic"),
+        ),
+    )
+
+
+def _end_host_runs_in(monkeypatch: pytest.MonkeyPatch, state: TaskState) -> None:
+    """The real host launches the run; only the delegated work's result is chosen."""
+
+    async def finish(self, request):
+        return TaskResult(
+            task_id=self._task.task_id,
+            run_id=require_active_execution_identity()[0],
+            state=state,
+            answer=state.value,
+            agent_id=self._task.agent_id,
+            authoritative_decision_exposure=(
+                None if state is TaskState.WAITING_FOR_HUMAN else terminal_task_result_exposure_no_decision_gate()
+            ),
+        )
+
+    monkeypatch.setattr(TaskBoundAgenticDelegate, "execute", finish)
+
+
+@pytest.mark.asyncio
+async def test_recovery_attempt_that_succeeds_resumes_the_goal(stub_llm: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    host = _Host(lifecycle_state=WorkerLifecycleState.WORKING)
+    _end_host_runs_in(monkeypatch, TaskState.COMPLETED)
+    runtime = _build_host(_goal_settings(host))
+    try:
+        request, dispatch_request = _recovery_request(host)
+
+        result = await runtime.autonomous_work.recover(request, dispatch_request=dispatch_request)
+
+        assert result.disposition is WorkerRecoveryOrchestrationDisposition.RESUMED
+        assert result.episode.status is RecoveryEpisodeStatus.SUCCEEDED
+        assert result.episode.attempt_count == 1
+    finally:
+        runtime.close()
+
+
+@pytest.mark.asyncio
+async def test_recovery_attempt_whose_task_fails_is_counted_and_not_resumed(
+    stub_llm: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    host = _Host(lifecycle_state=WorkerLifecycleState.WORKING)
+    _end_host_runs_in(monkeypatch, TaskState.FAILED)
+    runtime = _build_host(_goal_settings(host))
+    try:
+        goals = runtime.autonomous_work
+        request, dispatch_request = _recovery_request(host)
+
+        first = await goals.recover(request, dispatch_request=dispatch_request)
+
+        assert first.disposition is WorkerRecoveryOrchestrationDisposition.FAILED
+        assert first.resume_intent is None
+        assert first.episode.status is RecoveryEpisodeStatus.PENDING
+        assert first.episode.attempt_count == 1
+        assert first.episode.last_failure_ref is not None
+
+        second = await goals.recover(request, dispatch_request=dispatch_request)
+
+        assert second.disposition is WorkerRecoveryOrchestrationDisposition.LIMIT_EXCEEDED
+        assert second.resume_intent is None
+        assert second.episode.status is RecoveryEpisodeStatus.FAILED
+        assert second.episode.attempt_count == 2
+        assert second.episode.last_execution_id != first.episode.last_execution_id
+    finally:
+        runtime.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("ended", "disposition", "status"),
+    [
+        (
+            ExecutionTerminalOutcomeByExecutionIdDisposition.SUCCEEDED,
+            WorkerRecoveryOrchestrationDisposition.RESUMED,
+            RecoveryEpisodeStatus.SUCCEEDED,
+        ),
+        (
+            ExecutionTerminalOutcomeByExecutionIdDisposition.FAILED,
+            WorkerRecoveryOrchestrationDisposition.FAILED,
+            RecoveryEpisodeStatus.PENDING,
+        ),
+    ],
+)
+async def test_recovery_attempt_waiting_for_a_person_is_settled_later(
+    stub_llm: None, monkeypatch: pytest.MonkeyPatch, ended, disposition, status
+) -> None:
+    host = _Host(lifecycle_state=WorkerLifecycleState.WORKING)
+    _end_host_runs_in(monkeypatch, TaskState.WAITING_FOR_HUMAN)
+    runtime = _build_host(_goal_settings(host))
+    try:
+        goals = runtime.autonomous_work
+        request, dispatch_request = _recovery_request(host)
+
+        waiting = await goals.recover(request, dispatch_request=dispatch_request)
+        again = await goals.recover(request, dispatch_request=dispatch_request)
+
+        for result in (waiting, again):
+            assert result.disposition is WorkerRecoveryOrchestrationDisposition.ATTEMPT_DISPATCHED
+            assert result.resume_intent is None
+            assert result.episode.status is RecoveryEpisodeStatus.IN_PROGRESS
+            assert result.episode.attempt_count == 1
+
+        # The answered run ends; its ending is written to the host's own store.
+        runtime.execution.terminal_outcome_store.record_terminal_disposition(waiting.episode.last_execution_id, ended)
+        settled = await goals.recover(request, dispatch_request=dispatch_request)
+
+        assert settled.disposition is disposition
+        assert settled.episode.status is status
+        assert settled.episode.attempt_count == 1
     finally:
         runtime.close()
 

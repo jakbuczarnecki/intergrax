@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.autonomous_work.in_memory_recovery_episode_repository import (
     InMemoryWorkerRecoveryEpisodeRepository,
 )
@@ -32,3 +31,7 @@ def test_in_memory_recovery_episode_concurrent_create() -> None:
 
 def test_in_memory_recovery_episode_terminal_restart() -> None:
     contracts.test_recovery_episode_terminal_restart(_factory)
+
+
+def test_in_memory_recovery_episode_next_claim_is_unbound() -> None:
+    contracts.test_recovery_episode_next_claim_drops_the_previous_execution(_factory)

@@ -34,40 +34,35 @@ from intergrax.autonomous_work.recovery_orchestration_ports import (
     UnavailableWorkerRecoveryCapabilityFulfillmentPort,
     UnavailableWorkerRecoveryReplanPort,
     WorkerCapabilityAcquisitionPort,
-    WorkerRecoveryCapabilityFulfillmentPort,
-    WorkerRecoveryCapabilityFulfillmentAsyncPort,
-    WorkerRecoveryCapabilityFulfillmentRequest,
-    WorkerRecoveryCapabilityFulfillmentRequestBuilderPort,
     WorkerCapabilityAcquisitionRequest,
     WorkerEscalationPort,
     WorkerEscalationRequest,
+    WorkerRecoveryCapabilityFulfillmentAsyncPort,
+    WorkerRecoveryCapabilityFulfillmentPort,
+    WorkerRecoveryCapabilityFulfillmentRequest,
+    WorkerRecoveryCapabilityFulfillmentRequestBuilderPort,
     WorkerRecoveryExecutionDispatchPort,
     WorkerRecoveryReplanPort,
     WorkerRecoveryReplanRequest,
 )
-from intergrax.contracts.autonomous_work.worker_capability_fulfillment import (
-    WorkerCapabilityFulfillmentDisposition,
-    WorkerCapabilityFulfillmentResult,
-)
 from intergrax.autonomous_work.repository import (
     AutonomousWorkEntityNotFound,
     AutonomousWorkRevisionConflict,
+    WorkContinuityStateRepository,
     WorkerGoalRepository,
     WorkerInstanceRepository,
     WorkerRecoveryEpisodeClaimStatus,
     WorkerRecoveryEpisodeCreateStatus,
     WorkerRecoveryEpisodeRepository,
-    WorkContinuityStateRepository,
 )
 from intergrax.contracts.autonomous_work.execution_dispatch import (
     WorkerExecutionDispatchDisposition,
-    WorkerExecutionDispatchRequest,
     WorkerExecutionDispatchRejectionReason,
+    WorkerExecutionDispatchRequest,
     WorkerExecutionSourceKind,
 )
 from intergrax.contracts.autonomous_work.goal import WorkerGoalStatus
 from intergrax.contracts.autonomous_work.ids import WorkerInstanceId
-from intergrax.contracts.execution_identity import ExecutionId
 from intergrax.contracts.autonomous_work.lifecycle import WorkerLifecycleState
 from intergrax.contracts.autonomous_work.obstacle_recovery import RecoveryStrategy
 from intergrax.contracts.autonomous_work.recovery_orchestration import (
@@ -88,7 +83,14 @@ from intergrax.contracts.autonomous_work.recovery_orchestration import (
 )
 from intergrax.contracts.autonomous_work.revision import Revision, initial_revision
 from intergrax.contracts.autonomous_work.worker import WorkerInstance
+from intergrax.contracts.autonomous_work.worker_capability_fulfillment import (
+    WorkerCapabilityFulfillmentDisposition,
+    WorkerCapabilityFulfillmentResult,
+)
+from intergrax.contracts.execution_identity import ExecutionId
 
+_EXECUTION_FAILURE_REF = "execution_terminal_failure"
+_ATTEMPT_BOUNDED_STRATEGIES = frozenset({RecoveryStrategy.RETRY, RecoveryStrategy.REPLAN})
 _INELIGIBLE_WORKER_LIFECYCLE_STATES: frozenset[WorkerLifecycleState] = frozenset(
     {
         WorkerLifecycleState.PAUSED,
@@ -138,12 +140,8 @@ class WorkerRecoveryOrchestrationService[InputT, OutputT]:
         dispatch_port: WorkerRecoveryExecutionDispatchPort,
         replan_port: WorkerRecoveryReplanPort | None = None,
         capability_port: WorkerCapabilityAcquisitionPort | None = None,
-        recovery_capability_fulfillment_port: (
-            WorkerRecoveryCapabilityFulfillmentPort | None
-        ) = None,
-        recovery_capability_fulfillment_async_port: (
-            WorkerRecoveryCapabilityFulfillmentAsyncPort | None
-        ) = None,
+        recovery_capability_fulfillment_port: (WorkerRecoveryCapabilityFulfillmentPort | None) = None,
+        recovery_capability_fulfillment_async_port: (WorkerRecoveryCapabilityFulfillmentAsyncPort | None) = None,
         recovery_capability_fulfillment_request_builder: (
             WorkerRecoveryCapabilityFulfillmentRequestBuilderPort | None
         ) = None,
@@ -159,26 +157,15 @@ class WorkerRecoveryOrchestrationService[InputT, OutputT]:
         self._lifecycle_service = lifecycle_service
         self._dispatch_port = dispatch_port
         self._replan_port = replan_port or UnavailableWorkerRecoveryReplanPort()
-        self._capability_port = (
-            capability_port or UnavailableWorkerCapabilityAcquisitionPort()
-        )
+        self._capability_port = capability_port or UnavailableWorkerCapabilityAcquisitionPort()
         self._recovery_capability_fulfillment = (
-            recovery_capability_fulfillment_port
-            or UnavailableWorkerRecoveryCapabilityFulfillmentPort()
+            recovery_capability_fulfillment_port or UnavailableWorkerRecoveryCapabilityFulfillmentPort()
         )
-        self._recovery_capability_fulfillment_async = (
-            recovery_capability_fulfillment_async_port
-        )
-        self._recovery_capability_fulfillment_request_builder = (
-            recovery_capability_fulfillment_request_builder
-        )
-        self._human_decision_port = (
-            human_decision_port or UnavailableHumanDecisionRequestPort()
-        )
+        self._recovery_capability_fulfillment_async = recovery_capability_fulfillment_async_port
+        self._recovery_capability_fulfillment_request_builder = recovery_capability_fulfillment_request_builder
+        self._human_decision_port = human_decision_port or UnavailableHumanDecisionRequestPort()
         self._escalation_port = escalation_port or UnavailableWorkerEscalationPort()
-        self._execution_outcome_reader = (
-            execution_outcome_reader or UnavailableCanonicalExecutionOutcomeReader()
-        )
+        self._execution_outcome_reader = execution_outcome_reader or UnavailableCanonicalExecutionOutcomeReader()
         self._clock = clock or _utc_now
 
     async def orchestrate(
@@ -488,16 +475,12 @@ class WorkerRecoveryOrchestrationService[InputT, OutputT]:
                 fulfillment_request=fulfillment_request,
             )
             if self._recovery_capability_fulfillment_async is not None:
-                fulfillment = (
-                    await self._recovery_capability_fulfillment_async.fulfill_recovery_capability_async(
-                        handoff,
-                    )
+                fulfillment = await self._recovery_capability_fulfillment_async.fulfill_recovery_capability_async(
+                    handoff,
                 )
             else:
-                fulfillment = (
-                    self._recovery_capability_fulfillment.fulfill_recovery_capability(
-                        handoff,
-                    )
+                fulfillment = self._recovery_capability_fulfillment.fulfill_recovery_capability(
+                    handoff,
                 )
             if fulfillment.disposition is PortAvailabilityDisposition.UNAVAILABLE:
                 episode = self._episode_repository.mark_escalated(
@@ -692,10 +675,7 @@ class WorkerRecoveryOrchestrationService[InputT, OutputT]:
         replan = self._replan_port.prepare_alternative(
             WorkerRecoveryReplanRequest(episode=episode, alternative_path_ref=alt_ref),
         )
-        if (
-            replan.disposition is PortAvailabilityDisposition.UNAVAILABLE
-            or replan.resume_target is None
-        ):
+        if replan.disposition is PortAvailabilityDisposition.UNAVAILABLE or replan.resume_target is None:
             episode = self._episode_repository.mark_escalated(
                 recovery_episode_id=episode.recovery_episode_id,
                 expected_revision=episode.revision,
@@ -851,10 +831,7 @@ class WorkerRecoveryOrchestrationService[InputT, OutputT]:
                 ),
             )
 
-        if (
-            dispatch_request.source.source_kind
-            is not WorkerExecutionSourceKind.RECOVERY
-        ):
+        if dispatch_request.source.source_kind is not WorkerExecutionSourceKind.RECOVERY:
             episode = self._episode_repository.record_attempt_outcome(
                 recovery_episode_id=episode.recovery_episode_id,
                 expected_revision=episode.revision,
@@ -887,6 +864,26 @@ class WorkerRecoveryOrchestrationService[InputT, OutputT]:
                     execution_id=execution_id,
                     recorded_at=now,
                 )
+                # DISPATCHED says the run was launched, not how it ended. An unbound
+                # reader (UNAVAILABLE) leaves DISPATCHED as the only evidence.
+                terminal = self._execution_outcome_reader.get_terminal_outcome(
+                    execution_id,
+                )
+                if terminal.disposition is CanonicalExecutionTerminalDisposition.IN_PROGRESS:
+                    return _awaiting_terminal_result(episode)
+                if terminal.disposition is CanonicalExecutionTerminalDisposition.FAILED:
+                    return self._close_failed_attempt(
+                        episode,
+                        request=request,
+                        attempt_number=attempt_number,
+                        max_attempts=max_attempts,
+                        strategy=strategy,
+                        now=now,
+                        failure_ref=terminal.failure_ref or _EXECUTION_FAILURE_REF,
+                        attempt_disposition=WorkerRecoveryAttemptDisposition.FAILED,
+                        orchestration_disposition=(WorkerRecoveryOrchestrationDisposition.FAILED),
+                        execution_id=execution_id,
+                    )
             episode, resume_result = self._resume_original_work(
                 episode=episode,
                 request=request,
@@ -915,10 +912,7 @@ class WorkerRecoveryOrchestrationService[InputT, OutputT]:
                     attempt_result=attempt,
                     resume_intent=resume_result.resume_intent,
                 )
-            if (
-                resume_result.disposition
-                is WorkerOriginalWorkResumeDisposition.CONFLICT
-            ):
+            if resume_result.disposition is WorkerOriginalWorkResumeDisposition.CONFLICT:
                 return WorkerRecoveryOrchestrationResult(
                     disposition=_orchestration_disposition_for_resume(
                         episode,
@@ -946,28 +940,13 @@ class WorkerRecoveryOrchestrationService[InputT, OutputT]:
         if dispatch_result.disposition is WorkerExecutionDispatchDisposition.REJECTED:
             attempt_disposition = WorkerRecoveryAttemptDisposition.REJECTED
             orchestration_disposition = WorkerRecoveryOrchestrationDisposition.FAILED
-            if (
-                dispatch_result.rejection_reason
-                is WorkerExecutionDispatchRejectionReason.BUDGET_DENIED
-            ):
-                orchestration_disposition = (
-                    WorkerRecoveryOrchestrationDisposition.LIMIT_EXCEEDED
-                )
-            if (
-                dispatch_result.rejection_reason
-                is WorkerExecutionDispatchRejectionReason.STALE_SOURCE
-            ):
-                orchestration_disposition = (
-                    WorkerRecoveryOrchestrationDisposition.STALE_SOURCE
-                )
-        elif (
-            dispatch_result.disposition
-            is WorkerExecutionDispatchDisposition.UNAVAILABLE
-        ):
+            if dispatch_result.rejection_reason is WorkerExecutionDispatchRejectionReason.BUDGET_DENIED:
+                orchestration_disposition = WorkerRecoveryOrchestrationDisposition.LIMIT_EXCEEDED
+            if dispatch_result.rejection_reason is WorkerExecutionDispatchRejectionReason.STALE_SOURCE:
+                orchestration_disposition = WorkerRecoveryOrchestrationDisposition.STALE_SOURCE
+        elif dispatch_result.disposition is WorkerExecutionDispatchDisposition.UNAVAILABLE:
             attempt_disposition = WorkerRecoveryAttemptDisposition.UNAVAILABLE
-            orchestration_disposition = (
-                WorkerRecoveryOrchestrationDisposition.UNAVAILABLE
-            )
+            orchestration_disposition = WorkerRecoveryOrchestrationDisposition.UNAVAILABLE
 
         execution_id = dispatch_result.correlation.execution_id
         if execution_id is not None:
@@ -979,7 +958,34 @@ class WorkerRecoveryOrchestrationService[InputT, OutputT]:
                 recorded_at=now,
             )
 
-        next_status = RecoveryEpisodeStatus.PENDING
+        return self._close_failed_attempt(
+            episode,
+            request=request,
+            attempt_number=attempt_number,
+            max_attempts=max_attempts,
+            strategy=strategy,
+            now=now,
+            failure_ref=failure_ref,
+            attempt_disposition=attempt_disposition,
+            orchestration_disposition=orchestration_disposition,
+            execution_id=execution_id,
+        )
+
+    def _close_failed_attempt(
+        self,
+        episode: WorkerRecoveryEpisode,
+        *,
+        request: WorkerRecoveryOrchestrationRequest,
+        attempt_number: int,
+        max_attempts: int,
+        strategy: RecoveryStrategy,
+        now: datetime,
+        failure_ref: str,
+        attempt_disposition: WorkerRecoveryAttemptDisposition,
+        orchestration_disposition: WorkerRecoveryOrchestrationDisposition,
+        execution_id: ExecutionId | None,
+    ) -> WorkerRecoveryOrchestrationResult:
+        """Count one failed attempt: retry later, or fail the episode at the limit."""
         if attempt_number >= max_attempts:
             episode = self._episode_repository.mark_failed(
                 recovery_episode_id=episode.recovery_episode_id,
@@ -988,9 +994,7 @@ class WorkerRecoveryOrchestrationService[InputT, OutputT]:
                 terminal_reason="attempt_failed_terminal",
                 last_failure_ref=failure_ref,
             )
-            orchestration_disposition = (
-                WorkerRecoveryOrchestrationDisposition.LIMIT_EXCEEDED
-            )
+            orchestration_disposition = WorkerRecoveryOrchestrationDisposition.LIMIT_EXCEEDED
         else:
             episode = self._episode_repository.record_attempt_outcome(
                 recovery_episode_id=episode.recovery_episode_id,
@@ -999,7 +1003,7 @@ class WorkerRecoveryOrchestrationService[InputT, OutputT]:
                 finished_at=now,
                 last_failure_ref=failure_ref,
                 next_retry_at=request.decision.retry_after,
-                status=next_status,
+                status=RecoveryEpisodeStatus.PENDING,
             )
 
         return WorkerRecoveryOrchestrationResult(
@@ -1044,10 +1048,7 @@ class WorkerRecoveryOrchestrationService[InputT, OutputT]:
             episode.last_execution_id,
         )
         if terminal.disposition is CanonicalExecutionTerminalDisposition.IN_PROGRESS:
-            return WorkerRecoveryOrchestrationResult(
-                disposition=WorkerRecoveryOrchestrationDisposition.ATTEMPT_DISPATCHED,
-                episode=episode,
-            )
+            return _awaiting_terminal_result(episode)
         if terminal.disposition is CanonicalExecutionTerminalDisposition.UNAVAILABLE:
             return WorkerRecoveryOrchestrationResult(
                 disposition=WorkerRecoveryOrchestrationDisposition.UNAVAILABLE,
@@ -1084,10 +1085,7 @@ class WorkerRecoveryOrchestrationService[InputT, OutputT]:
                     episode=episode,
                     resume_intent=resume_result.resume_intent,
                 )
-            if (
-                resume_result.disposition
-                is WorkerOriginalWorkResumeDisposition.CONFLICT
-            ):
+            if resume_result.disposition is WorkerOriginalWorkResumeDisposition.CONFLICT:
                 return WorkerRecoveryOrchestrationResult(
                     disposition=_orchestration_disposition_for_resume(
                         episode,
@@ -1098,6 +1096,25 @@ class WorkerRecoveryOrchestrationService[InputT, OutputT]:
             return WorkerRecoveryOrchestrationResult(
                 disposition=WorkerRecoveryOrchestrationDisposition.UNAVAILABLE,
                 episode=episode,
+            )
+        # A failed run is one failed attempt, whenever it is observed.
+        max_attempts = episode.max_attempts or request.decision.max_attempts
+        if (
+            episode.strategy in _ATTEMPT_BOUNDED_STRATEGIES
+            and max_attempts is not None
+            and episode.attempt_count < max_attempts
+        ):
+            return self._close_failed_attempt(
+                episode,
+                request=request,
+                attempt_number=episode.attempt_count,
+                max_attempts=max_attempts,
+                strategy=episode.strategy,
+                now=now,
+                failure_ref=terminal.failure_ref or _EXECUTION_FAILURE_REF,
+                attempt_disposition=WorkerRecoveryAttemptDisposition.FAILED,
+                orchestration_disposition=WorkerRecoveryOrchestrationDisposition.FAILED,
+                execution_id=episode.last_execution_id,
             )
         episode = self._episode_repository.mark_failed(
             recovery_episode_id=episode.recovery_episode_id,
@@ -1161,12 +1178,10 @@ class WorkerRecoveryOrchestrationService[InputT, OutputT]:
         now: datetime,
         worker: WorkerInstance,
     ) -> tuple[WorkerRecoveryEpisode, WorkerOriginalWorkResumeResult]:
-        episode, continuity_revision, continuity_conflict = (
-            self._apply_continuity_for_resume(
-                episode=episode,
-                request=request,
-                now=now,
-            )
+        episode, continuity_revision, continuity_conflict = self._apply_continuity_for_resume(
+            episode=episode,
+            request=request,
+            now=now,
         )
         if continuity_conflict:
             return episode, WorkerOriginalWorkResumeResult(
@@ -1216,9 +1231,7 @@ class WorkerRecoveryOrchestrationService[InputT, OutputT]:
         continuity = self._continuity_repository.get(
             worker_instance_id=episode.worker_instance_id,
         )
-        continuity_revision = (
-            continuity.revision if continuity is not None else initial_revision()
-        )
+        continuity_revision = continuity.revision if continuity is not None else initial_revision()
         if episode.continuity_resume_completed:
             assert episode.continuity_resume_revision is not None
             return episode, episode.continuity_resume_revision, False
@@ -1226,9 +1239,7 @@ class WorkerRecoveryOrchestrationService[InputT, OutputT]:
             return episode, continuity_revision, False
 
         owned_refs = frozenset(request.evidence_refs)
-        refs_to_clear = tuple(
-            ref for ref in owned_refs if ref in continuity.unresolved_problem_refs
-        )
+        refs_to_clear = tuple(ref for ref in owned_refs if ref in continuity.unresolved_problem_refs)
         if not refs_to_clear:
             episode = self._episode_repository.record_continuity_resume(
                 recovery_episode_id=episode.recovery_episode_id,
@@ -1242,9 +1253,7 @@ class WorkerRecoveryOrchestrationService[InputT, OutputT]:
             updated = replace(
                 continuity,
                 unresolved_problem_refs=tuple(
-                    ref
-                    for ref in continuity.unresolved_problem_refs
-                    if ref not in owned_refs
+                    ref for ref in continuity.unresolved_problem_refs if ref not in owned_refs
                 ),
                 revision=continuity.revision,
             )
@@ -1282,12 +1291,8 @@ class WorkerRecoveryOrchestrationService[InputT, OutputT]:
             return WorkerRecoveryOrchestrationDisposition.STALE_SOURCE
         return None
 
-    def _load_worker(
-        self, worker_instance_id: WorkerInstanceId
-    ) -> WorkerInstance | None:
-        return self._worker_instance_repository.get(
-            worker_instance_id=worker_instance_id
-        )
+    def _load_worker(self, worker_instance_id: WorkerInstanceId) -> WorkerInstance | None:
+        return self._worker_instance_repository.get(worker_instance_id=worker_instance_id)
 
     def _transition_lifecycle(
         self,
@@ -1349,11 +1354,7 @@ def _resolve_fulfillment_execution_correlation(
 ) -> _FulfillmentExecutionCorrelation:
     direct = semantic.execution_result
     resume = semantic.resume_result
-    resume_execution = (
-        resume.execution_result
-        if resume is not None and resume.execution_result is not None
-        else None
-    )
+    resume_execution = resume.execution_result if resume is not None and resume.execution_result is not None else None
     has_direct = direct is not None
     has_resume = resume_execution is not None
     if has_direct and has_resume:
@@ -1382,6 +1383,16 @@ def _orchestration_disposition_for_resume(
     return WorkerRecoveryOrchestrationDisposition.STALE_CONTINUITY
 
 
+def _awaiting_terminal_result(
+    episode: WorkerRecoveryEpisode,
+) -> WorkerRecoveryOrchestrationResult:
+    """The launched run has not ended; a later call reconciles it."""
+    return WorkerRecoveryOrchestrationResult(
+        disposition=WorkerRecoveryOrchestrationDisposition.ATTEMPT_DISPATCHED,
+        episode=episode,
+    )
+
+
 def _episode_requires_reconciliation(episode: WorkerRecoveryEpisode) -> bool:
     """Return whether a claimed attempt lacks canonical execution binding."""
     return (
@@ -1402,11 +1413,7 @@ def _episode_from_request(
         obstacle_id=decision.obstacle_id,
         recovery_decision_id=decision.decision_id,
     )
-    human_ref = (
-        str(decision.human_decision_ref)
-        if decision.human_decision_ref is not None
-        else None
-    )
+    human_ref = str(decision.human_decision_ref) if decision.human_decision_ref is not None else None
     return WorkerRecoveryEpisode(
         recovery_episode_id=episode_id,
         worker_instance_id=request.original_source.worker_instance_id,
@@ -1460,10 +1467,7 @@ def _resume_lifecycle_state(
     pre_recovery: WorkerLifecycleState | None,
     worker: WorkerInstance,
 ) -> WorkerLifecycleState:
-    if (
-        pre_recovery is not None
-        and pre_recovery not in _INELIGIBLE_WORKER_LIFECYCLE_STATES
-    ):
+    if pre_recovery is not None and pre_recovery not in _INELIGIBLE_WORKER_LIFECYCLE_STATES:
         return pre_recovery
     if worker.lifecycle_state is WorkerLifecycleState.IDLE:
         return WorkerLifecycleState.IDLE

@@ -14,8 +14,8 @@ from intergrax.autonomous_work.recovery_episode_claim import (
     resolve_recovery_episode_create,
 )
 from intergrax.autonomous_work.repository import (
-    AutonomousWorkRevisionConflict,
     AutonomousWorkRepositoryCapabilities,
+    AutonomousWorkRevisionConflict,
     WorkerRecoveryEpisodeClaim,
     WorkerRecoveryEpisodeClaimStatus,
     WorkerRecoveryEpisodeCreateResult,
@@ -27,7 +27,7 @@ from intergrax.contracts.autonomous_work.recovery_orchestration import (
     is_terminal_recovery_episode_status,
 )
 from intergrax.contracts.autonomous_work.references import ExternalDependencyReference
-from intergrax.contracts.autonomous_work.revision import Revision, initial_revision
+from intergrax.contracts.autonomous_work.revision import Revision
 from intergrax.contracts.execution_identity import ExecutionId
 
 
@@ -88,10 +88,7 @@ class InMemoryWorkerRecoveryEpisodeRepository:
                     status=WorkerRecoveryEpisodeClaimStatus.ALREADY_CLAIMED,
                     episode=stored,
                 )
-            if (
-                stored.claimed_attempt_number is not None
-                and stored.last_execution_id is None
-            ):
+            if stored.claimed_attempt_number is not None and stored.last_execution_id is None:
                 return WorkerRecoveryEpisodeClaim(
                     status=WorkerRecoveryEpisodeClaimStatus.ALREADY_CLAIMED,
                     episode=stored,
@@ -101,6 +98,7 @@ class InMemoryWorkerRecoveryEpisodeRepository:
                 status=RecoveryEpisodeStatus.IN_PROGRESS,
                 attempt_count=attempt_number,
                 claimed_attempt_number=attempt_number,
+                last_execution_id=None,
                 last_attempt_at=claimed_at,
                 revision=Revision(stored.revision.value + 1),
             )

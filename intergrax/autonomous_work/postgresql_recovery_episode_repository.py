@@ -139,10 +139,7 @@ class PostgreSQLWorkerRecoveryEpisodeRepository:
                     status=WorkerRecoveryEpisodeClaimStatus.ALREADY_CLAIMED,
                     episode=stored,
                 )
-            if (
-                stored.claimed_attempt_number is not None
-                and stored.last_execution_id is None
-            ):
+            if stored.claimed_attempt_number is not None and stored.last_execution_id is None:
                 return WorkerRecoveryEpisodeClaim(
                     status=WorkerRecoveryEpisodeClaimStatus.ALREADY_CLAIMED,
                     episode=stored,
@@ -152,6 +149,7 @@ class PostgreSQLWorkerRecoveryEpisodeRepository:
                 status=RecoveryEpisodeStatus.IN_PROGRESS,
                 attempt_count=attempt_number,
                 claimed_attempt_number=attempt_number,
+                last_execution_id=None,
                 last_attempt_at=claimed_at,
                 revision=Revision(stored.revision.value + 1),
             )
@@ -421,10 +419,7 @@ class PostgreSQLWorkerRecoveryEpisodeRepository:
             stored = worker_recovery_episode_from_json(row["record_json"])
             if stored.revision != expected_revision:
                 raise AutonomousWorkRevisionConflict(
-                    (
-                        f"WorkerRecoveryEpisode revision conflict for "
-                        f"{recovery_episode_id}"
-                    ),
+                    (f"WorkerRecoveryEpisode revision conflict for {recovery_episode_id}"),
                     entity_kind="WorkerRecoveryEpisode",
                     entity_id=recovery_episode_id,
                     expected_revision=expected_revision,

@@ -3,7 +3,7 @@ Specification: docs/project/maintainers/delivery-specifications/INTERGRAX_INTELL
 # II-W8-06 - Autonomous Work persistent goals (phase A candidate)
 
 State: candidate prepared in phase A; outcome recording added on `ii-gap-aw` on `dc02a7c36d` (`ii-integration` plus `ii-w6-02-recovery-selection`).
-No test was run. **No host calls the composition**, so persistent goals stay off. Not qualified.
+Only the targeted files of section 5 were run. **No host calls the composition**, so persistent goals stay off. Not qualified.
 
 `AS/` = `intergrax/applications/_shared/`, `AW/` = `intergrax/autonomous_work/`.
 
@@ -67,24 +67,39 @@ from the application. No shipped application passes the settings (open product c
    process-local.
 2. Without an escalation port an episode is marked `ESCALATED` and nobody is told.
 3. Without an outcome reader an `IN_PROGRESS` episode reconciles to `UNAVAILABLE` and needs an operator.
-   With one, an execution with no recorded ending reads as `IN_PROGRESS`: still waiting, `EXPIRED` (not in the
-   shared state-to-outcome mapping), failed before the delegate started, killed or asyncio-cancelled, or the
-   store write failed (logged). `CANCELLED` is recorded as `FAILED`. A resume under a new execution id does
-   not settle the earlier id.
-6. The recovery retry path still treats a `DISPATCHED` attempt as successful without reading the recorded
-   outcome, although a `FAILED` task result also dispatches. Only reconciliation reads it. Owner: Autonomous Work.
+   With one, an execution with no recorded ending reads as `IN_PROGRESS`: still waiting, failed before the
+   delegate started, killed or asyncio-cancelled, or the store write failed (logged). `CANCELLED` and `EXPIRED`
+   are recorded as `FAILED`; the published terminal event and the shared state mapping are unchanged. A resume
+   under a new execution id does not settle the earlier id.
 4. `WorkerGoal` has no reference to the accepted goal revision of W2-01/W2-02. The W2-04 completion projection
    and W2-05 goal checkpoint are execution scoped and do not feed AW evaluation; the host supplies the progress
    projection resolver. The identity kept here is the AW goal id, revision, responsibility and worker.
 5. Direct users of the recovery or dispatch services bypass these checks; they apply to the composed object.
+6. Without a bound outcome reader, or on an `UNAVAILABLE` read, `DISPATCHED` is still taken as success, even
+   when the run's own result was `FAILED`: the generic service does not inspect the launcher's result type.
+   A `DISPATCHED` result without an execution id is treated the same way.
+
+## 4a. How a recovery attempt is judged (retry and replan)
+
+| Recorded ending after `DISPATCHED` | Result |
+| --- | --- |
+| `SUCCEEDED` | original work resumed, episode `SUCCEEDED` |
+| `FAILED` | failed attempt: episode `PENDING` for the next one, `FAILED` at the limit; nothing is resumed |
+| none yet (for example waiting for a person) | `ATTEMPT_DISPATCHED`, episode `IN_PROGRESS`; a later call reconciles it |
+| `UNAVAILABLE` | as before: `DISPATCHED` counts as success |
+
+Reconciliation applies the same rule: a failed run is one failed attempt, so while attempts remain the episode
+returns to `PENDING`; before, the first failure observed by reconciliation failed the whole episode. Other
+strategies (capability fulfilment) still fail on it; their dispatch path already leaves the episode
+`IN_PROGRESS`. A new attempt claim now clears `last_execution_id` in both repositories, so reconciliation
+cannot judge an unbound attempt by the previous run; such a claim reads as `RECONCILIATION_REQUIRED`.
 
 ## 5. Phase B
 
 | Run or confirm | Note |
 | --- | --- |
-| `tests/unit/autonomous_work/test_iis_w8_06_goal_integration.py` | written, never run |
-| `tests/unit/autonomous_work` dispatch, budget, recovery and architecture gate files | dispatch service changed |
-| PostgreSQL repositories, two processes | replay limit 1 |
+| `tests/unit/autonomous_work` goal integration, dispatch, budget, recovery and gate files; host composition and outcome tests | run on `ii-gap-aw`, passed |
+| PostgreSQL repositories, two processes | replay limit 1; the claim change was not run on PostgreSQL |
 | Type check; a real host wiring with the launcher of section 3 | not done |
 
 Rollback: do not call the composition, or revert the commit; no stored data or schema changes.
