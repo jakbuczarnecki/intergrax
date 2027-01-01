@@ -18,9 +18,17 @@ from benchmarks.intelligence_x.harness.profile import (
     build_profile,
     collect_environment,
 )
-from benchmarks.intelligence_x.harness.receipts import Ledger, LedgerError, PlannedTrial, RunPlan, load_run
+from benchmarks.intelligence_x.harness.receipts import (
+    Ledger,
+    LedgerError,
+    PlannedTrial,
+    RunPlan,
+    SystemUnderTest,
+    load_run,
+)
 from benchmarks.intelligence_x.harness.runtime import AdmittedRuntimeTrialRunner
 from benchmarks.intelligence_x.harness.summary import Refused, compare, open_report, sealed_release
+from benchmarks.intelligence_x.harness.target import TargetTrialRunner
 from benchmarks.intelligence_x.loader import load_open_population, load_task_directory
 from benchmarks.intelligence_x.manifest import load_manifest, manifest_path, open_manifest
 from benchmarks.intelligence_x.schema import TaskSpec
@@ -41,6 +49,8 @@ def add_commands(commands: argparse._SubParsersAction[argparse.ArgumentParser]) 
     run.add_argument("--authority")
     run.add_argument("--provider")
     run.add_argument("--model")
+    run.add_argument("--system", type=SystemUnderTest, choices=tuple(SystemUnderTest), default=SystemUnderTest.BASELINE)
+    run.add_argument("--thresholds-ref")
     summary = commands.add_parser("baseline-summary")
     summary.add_argument("--run-dir", type=Path, required=True)
     release = commands.add_parser("baseline-release")
@@ -66,14 +76,20 @@ def _sealed_tasks(args: argparse.Namespace) -> tuple[tuple[TaskSpec, ...], str]:
     return load_task_directory(store / "tasks"), manifest.manifest_hash
 
 
-def _log(args: argparse.Namespace, action: CustodyAction, population: Population, manifest_hash: str) -> None:
+def _log(
+    args: argparse.Namespace,
+    action: CustodyAction,
+    population: Population,
+    manifest_hash: str,
+    purpose: str = "IIS-W1-06 baseline",
+) -> None:
     append_log(
         args.store / "reveal_log.jsonl",
         actor=args.actor,
         action=action,
         population=population,
         manifest_hash=manifest_hash,
-        purpose="IIS-W1-06 baseline",
+        purpose=purpose,
         authority=args.custody_authority,
     )
 
@@ -92,6 +108,8 @@ def _plan(
     tasks: Sequence[TaskSpec],
     profile: RunProfile,
     environment: Environment,
+    system: SystemUnderTest = SystemUnderTest.BASELINE,
+    thresholds_ref: str | None = None,
 ) -> RunPlan:
     run_id = uuid.uuid4().hex
     return RunPlan(
@@ -100,6 +118,8 @@ def _plan(
         manifest_hash=manifest_hash,
         profile=profile,
         environment=environment,
+        system=system,
+        thresholds_ref=thresholds_ref,
         trials=tuple(
             PlannedTrial(
                 trial_id=f"{run_id[:8]}-{number:04d}-{index}",
@@ -120,7 +140,8 @@ def _plan(
 def execute_plan(plan: RunPlan, tasks: Mapping[str, TaskSpec], directory: Path) -> None:
     """Every planned trial is announced before it runs; an interrupted run stays incomplete."""
     ledger = Ledger.create(directory, plan)
-    runner = AdmittedRuntimeTrialRunner(profile=plan.profile, work_directory=directory)
+    runners = {SystemUnderTest.BASELINE: AdmittedRuntimeTrialRunner, SystemUnderTest.TARGET: TargetTrialRunner}
+    runner = runners[plan.system](profile=plan.profile, work_directory=directory)
     for planned in plan.trials:
         context = TrialContext(
             trial_id=planned.trial_id,
@@ -142,6 +163,8 @@ def execute_plan(plan: RunPlan, tasks: Mapping[str, TaskSpec], directory: Path) 
 
 
 def _run(args: argparse.Namespace) -> None:
+    if args.system is SystemUnderTest.TARGET and args.live and not (args.thresholds_ref or "").strip():
+        raise RunRefused("a live target run needs --thresholds-ref: thresholds are locked before any candidate result")
     profile = build_profile(
         profile_id=args.profile_id,
         live=args.live,
@@ -155,10 +178,12 @@ def _run(args: argparse.Namespace) -> None:
     environment = collect_environment()
     sealed = args.population in SEALED_POPULATIONS
     tasks, manifest_hash = _sealed_tasks(args) if sealed else _open_tasks(args.population)
-    plan = _plan(args.population, manifest_hash, tasks, profile, environment)
+    plan = _plan(args.population, manifest_hash, tasks, profile, environment, args.system, args.thresholds_ref)
     if sealed:
-        _log(args, CustodyAction.ACCESSED, args.population, manifest_hash)
-        _log(args, CustodyAction.BASELINE_RUN, args.population, manifest_hash)
+        purpose = "IIS-W1-06 baseline" if args.system is SystemUnderTest.BASELINE else "IIS-W9-02 target run"
+        _log(args, CustodyAction.ACCESSED, args.population, manifest_hash, purpose)
+        if args.system is SystemUnderTest.BASELINE:
+            _log(args, CustodyAction.BASELINE_RUN, args.population, manifest_hash, purpose)
     execute_plan(plan, {t.task_id: t for t in tasks}, args.run_dir)
     print(f"run {plan.run_id}: {len(plan.trials)} planned trials recorded; plan {plan.plan_hash}")
 

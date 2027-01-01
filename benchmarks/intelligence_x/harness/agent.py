@@ -142,7 +142,7 @@ class BaselineAgent(HarnessReferenceAgent):
     async def _loop(self, ctx: RuntimeExecutionContext) -> Submission:
         messages = [
             ChatMessage(role="system", content=system_prompt(self._brief)),
-            ChatMessage(role="user", content=self._brief.model_dump_json()),
+            ChatMessage(role="user", content=self._opening(ctx)),
         ]
         for _ in range(self._brief.limits.max_tool_calls + EXTRA_TURNS):
             if time.monotonic() > self._deadline:
@@ -176,6 +176,11 @@ class BaselineAgent(HarnessReferenceAgent):
                 return Submission(status=action.status, artifacts=action.artifacts, reason_code=action.reason_code)
             messages.append(ChatMessage(role="user", content=await self._call(ctx, action, reply)))
         raise self._fail("turn_limit")
+
+    def _opening(self, ctx: RuntimeExecutionContext) -> str:
+        """The user message of the loop; the baseline sends the brief and nothing else."""
+        del ctx
+        return self._brief.model_dump_json()
 
     async def _call(self, ctx: RuntimeExecutionContext, action: CallAction, reply: str) -> str:
         allowed = {t.value: t for t in self._brief.allowed_tools}
