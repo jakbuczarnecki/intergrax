@@ -47,6 +47,7 @@ packages = [
   "scenario_factory.autonomy",
   "scenario_factory.value",
   "scenario_factory.takeover",
+  "scenario_factory.regeneration",
 ]
 
 [tool.setuptools.package-dir]

@@ -31,6 +31,7 @@ from ..autonomy.contracts import (
     SfxGrantRecord,
 )
 from ..candidates.contracts import CandidateComparison, CandidateComparisonReport, MetricDeclaration
+from ..catalog.family_records import FamilyAssetEntry
 from ..catalog.operations import (
     CatalogListPackageRequest,
     CatalogListRequest,
@@ -52,6 +53,7 @@ from ..mission.operations import MissionCommand, MissionStatusView
 from ..mission.receipts import MissionRunReceipt
 from ..mission.step_job import MissionStepView
 from ..persistence.contracts import CandidateIteration, MissionRecord
+from ..regeneration.records import RegenerationComparisonRecord
 from ..resolution.inventory import SystemInventory
 from ..resolution.strategy import SolutionStrategyComparison, StrategyCriteria
 from ..resolution.strategy_decision import StrategyDecision
@@ -87,6 +89,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     DossierExportRequest,
     DataQualityProfile,
     DossierRequest,
+    FamilyAssetEntry,
     FamilyDomainModel,
     GrantQuery,
     GrantRequest,
@@ -104,6 +107,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     OpportunityAssessment,
     OpportunityCriteria,
     RootCauseRecord,
+    RegenerationComparisonRecord,
     SafetyReportRecord,
     SpecificationValidationRecord,
     SandboxRunRecord,

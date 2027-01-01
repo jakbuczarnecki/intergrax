@@ -10,6 +10,10 @@ from .errors import SfxScopeViolation
 
 #: The one work item of a workspace that holds catalog entries and nothing else (ADR-SFX-005).
 CATALOG_WORK_ITEM = "sfx-catalog"
+#: The family assets of a workspace (SFP-S12-01): their own work item, so scenario listing stays as it is.
+FAMILY_ASSET_WORK_ITEM = "sfx-family-assets"
+FAMILY_ASSET_SCHEMA_ID = "sfx.family_asset_entry.v1"
+FAMILY_ASSET_KIND = "family-asset"
 LIFECYCLE_KIND = "lifecycle"
 SESSION_STATE_KIND = "session-state"
 MISSION_KIND = "mission"
@@ -37,6 +41,7 @@ OPPORTUNITY_ASSESSMENT_KIND = "opportunity-assessment"
 STRATEGY_CRITERIA_KIND = "strategy-criteria"
 STRATEGY_COMPARISON_KIND = "strategy-comparison"
 STRATEGY_DECISION_KIND = "strategy-decision"
+REGENERATION_COMPARISON_KIND = "regeneration-comparison"
 RESERVED_KINDS = frozenset(
     {
         LIFECYCLE_KIND,
@@ -65,6 +70,8 @@ RESERVED_KINDS = frozenset(
         STRATEGY_CRITERIA_KIND,
         STRATEGY_COMPARISON_KIND,
         STRATEGY_DECISION_KIND,
+        REGENERATION_COMPARISON_KIND,
+        FAMILY_ASSET_KIND,
     }
 )
 

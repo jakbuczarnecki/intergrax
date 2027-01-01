@@ -1,0 +1,526 @@
+{
+  "$defs": {
+    "CriterionVerdict": {
+      "additionalProperties": false,
+      "properties": {
+        "criterion_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Criterion Id",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "default": [],
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "result": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "INSUFFICIENT_EVIDENCE",
+            "BLOCKED_POLICY",
+            "BLOCKED_ENVIRONMENT"
+          ],
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "criterion_id",
+        "result"
+      ],
+      "title": "CriterionVerdict",
+      "type": "object"
+    },
+    "FrozenCriterion": {
+      "additionalProperties": false,
+      "properties": {
+        "criterion_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Criterion Id",
+          "type": "string"
+        },
+        "statement": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Statement",
+          "type": "string"
+        }
+      },
+      "required": [
+        "criterion_id",
+        "statement"
+      ],
+      "title": "FrozenCriterion",
+      "type": "object"
+    },
+    "FrozenData": {
+      "additionalProperties": false,
+      "properties": {
+        "content_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Content Digest",
+          "type": "string"
+        },
+        "data_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Data Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "data_id",
+        "content_digest"
+      ],
+      "title": "FrozenData",
+      "type": "object"
+    },
+    "FrozenExpectations": {
+      "additionalProperties": false,
+      "description": "What the result is judged against, written by a party that neither built nor generates it.",
+      "properties": {
+        "authored_by": {
+          "$ref": "#/$defs/PrincipalRef"
+        },
+        "criteria": {
+          "items": {
+            "$ref": "#/$defs/FrozenCriterion"
+          },
+          "minItems": 1,
+          "title": "Criteria",
+          "type": "array"
+        },
+        "data": {
+          "items": {
+            "$ref": "#/$defs/FrozenData"
+          },
+          "minItems": 1,
+          "title": "Data",
+          "type": "array"
+        },
+        "frozen_at": {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+          "title": "Frozen At",
+          "type": "string"
+        },
+        "hand_built": {
+          "items": {
+            "$ref": "#/$defs/Measurement"
+          },
+          "minItems": 1,
+          "title": "Hand Built",
+          "type": "array"
+        },
+        "hand_built_by": {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Hand Built By",
+          "type": "array"
+        },
+        "hidden_paths": {
+          "items": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Hidden Paths",
+          "type": "array"
+        },
+        "measures": {
+          "items": {
+            "$ref": "#/$defs/FrozenMeasure"
+          },
+          "title": "Measures",
+          "type": "array"
+        },
+        "scenario_name": {
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Scenario Name",
+          "type": "string"
+        },
+        "scenario_path": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Scenario Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scenario_name",
+        "scenario_path",
+        "criteria",
+        "data",
+        "measures",
+        "hidden_paths",
+        "hand_built",
+        "hand_built_by",
+        "authored_by",
+        "frozen_at"
+      ],
+      "title": "FrozenExpectations",
+      "type": "object"
+    },
+    "FrozenMeasure": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "measure_id": {
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Measure Id",
+          "type": "string"
+        },
+        "unit": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "measure_id",
+        "unit",
+        "description"
+      ],
+      "title": "FrozenMeasure",
+      "type": "object"
+    },
+    "GenerationRun": {
+      "additionalProperties": false,
+      "properties": {
+        "criteria_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Criteria Digest",
+          "type": "string"
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Finished At"
+        },
+        "generator": {
+          "$ref": "#/$defs/PrincipalRef"
+        },
+        "judged_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PrincipalRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "measures": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Measurement"
+          },
+          "title": "Measures",
+          "type": "array"
+        },
+        "refused_reads": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/RefusedRead"
+          },
+          "title": "Refused Reads",
+          "type": "array"
+        },
+        "results": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CriterionVerdict"
+          },
+          "title": "Results",
+          "type": "array"
+        },
+        "run_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "started_at": {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+          "title": "Started At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "generator",
+        "criteria_digest",
+        "started_at"
+      ],
+      "title": "GenerationRun",
+      "type": "object"
+    },
+    "Measurement": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence_ref": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Evidence Ref"
+        },
+        "measure_id": {
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Measure Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "RECORDED",
+            "NOT_RECORDED"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unit"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "measure_id",
+        "status",
+        "value",
+        "unit",
+        "evidence_ref"
+      ],
+      "title": "Measurement",
+      "type": "object"
+    },
+    "PrincipalRef": {
+      "additionalProperties": false,
+      "description": "Harness principal reference.",
+      "properties": {
+        "actor_kind": {
+          "enum": [
+            "HUMAN",
+            "AGENT",
+            "SYSTEM"
+          ],
+          "title": "Actor Kind",
+          "type": "string"
+        },
+        "principal_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Principal Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "principal_id",
+        "actor_kind"
+      ],
+      "title": "PrincipalRef",
+      "type": "object"
+    },
+    "RefusedRead": {
+      "additionalProperties": false,
+      "properties": {
+        "attempts": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Attempts",
+          "type": "integer"
+        },
+        "first_at": {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+          "title": "First At",
+          "type": "string"
+        },
+        "path": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "reason": {
+          "enum": [
+            "HAND_BUILT",
+            "OUTSIDE_TREE"
+          ],
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "reason",
+        "first_at",
+        "attempts"
+      ],
+      "title": "RefusedRead",
+      "type": "object"
+    }
+  },
+  "$id": "sfx.regeneration_comparison_record.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "artifact_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Artifact Id",
+      "type": "string"
+    },
+    "canonical_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Canonical Digest",
+      "type": "string"
+    },
+    "created_at": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+      "title": "Created At",
+      "type": "string"
+    },
+    "created_by": {
+      "$ref": "#/$defs/PrincipalRef"
+    },
+    "criteria_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Criteria Digest",
+      "type": "string"
+    },
+    "frozen": {
+      "$ref": "#/$defs/FrozenExpectations"
+    },
+    "runs": {
+      "items": {
+        "$ref": "#/$defs/GenerationRun"
+      },
+      "title": "Runs",
+      "type": "array"
+    },
+    "scenario_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Scenario Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "sfx.regeneration_comparison_record.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tenant_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "version": {
+      "maximum": 9007199254740991,
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "work_item_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Work Item Id",
+      "type": "string"
+    },
+    "workspace_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Workspace Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "canonical_digest",
+    "tenant_id",
+    "workspace_id",
+    "work_item_id",
+    "scenario_id",
+    "artifact_id",
+    "version",
+    "created_at",
+    "created_by",
+    "schema_version",
+    "frozen",
+    "criteria_digest",
+    "runs"
+  ],
+  "title": "RegenerationComparisonRecord",
+  "type": "object"
+}
