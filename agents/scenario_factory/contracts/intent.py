@@ -56,6 +56,24 @@ class BusinessProblemStatement(SfxArtifactRecord):
     source_door: Door
 
 
+#: Why a provider call failed; no text of the provider is kept.
+ModelFailure = Literal[
+    "KEY_MISSING",
+    "DEPENDENCY_MISSING",
+    "AUTHENTICATION",
+    "PERMISSION",
+    "MODEL_NOT_FOUND",
+    "CONNECTION",
+    "TIMEOUT",
+    "RATE_LIMIT",
+    "QUOTA_EXHAUSTED",
+    "OVERLOADED",
+    "SERVER_ERROR",
+    "INVALID_REQUEST",
+    "UNKNOWN",
+]
+
+
 class DiscoveryModelUse(SfxContractModel):
     """The model asked for assumptions from one answer, and what came of it."""
 
@@ -63,6 +81,20 @@ class DiscoveryModelUse(SfxContractModel):
     model: Annotated[str, bounded(200)]
     #: ``PROPOSED`` also when the model proposed nothing; otherwise the turn holds no assumption.
     outcome: Literal["PROPOSED", "INVALID_REPLY", "FAILED"]
+    #: Version of the workspace's model configuration that chose the model; ``None``: the host's own setting.
+    configuration_version: PositiveInt | None = None
+    #: The cause of ``FAILED`` of a configured model.
+    failure: ModelFailure | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_unset(self, handler: SerializerFunctionWrapHandler):
+        # A use recorded without these members keeps the canonical digest it had before them.
+        data = handler(self)
+        if self.configuration_version is None:
+            data.pop("configuration_version", None)
+        if self.failure is None:
+            data.pop("failure", None)
+        return data
 
 
 class DiscoveryTurn(SfxContractModel):

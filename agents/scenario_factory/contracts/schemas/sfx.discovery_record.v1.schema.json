@@ -41,6 +41,47 @@
       "additionalProperties": false,
       "description": "The model asked for assumptions from one answer, and what came of it.",
       "properties": {
+        "configuration_version": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Configuration Version"
+        },
+        "failure": {
+          "anyOf": [
+            {
+              "enum": [
+                "KEY_MISSING",
+                "DEPENDENCY_MISSING",
+                "AUTHENTICATION",
+                "PERMISSION",
+                "MODEL_NOT_FOUND",
+                "CONNECTION",
+                "TIMEOUT",
+                "RATE_LIMIT",
+                "QUOTA_EXHAUSTED",
+                "OVERLOADED",
+                "SERVER_ERROR",
+                "INVALID_REQUEST",
+                "UNKNOWN"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Failure"
+        },
         "model": {
           "maxLength": 200,
           "minLength": 1,

@@ -48,6 +48,7 @@ packages = [
   "scenario_factory.value",
   "scenario_factory.takeover",
   "scenario_factory.regeneration",
+  "scenario_factory.model_configuration",
 ]
 
 [tool.setuptools.package-dir]

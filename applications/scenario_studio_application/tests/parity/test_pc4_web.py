@@ -155,6 +155,8 @@ def _world(entry: dict[str, Any], operation_id: str) -> tuple[str, str]:
         return ("sfx.submit_agentic_handoff" if body["sef_intent_draft"] else "sfx.submit_engineering"), ""
     if operation_id == "sfx.discovery_turn" and body["action"] == "ANSWER":
         return operation_id, "interview"
+    if operation_id == "sfx.model_configure" and body["action"] != "SET_CONNECTION":
+        return "sfx.model_test", ""  # the world that already holds the connection the screen names
     if operation_id == "sfx.edit_discovery" and body["set_facts"]:
         return "sfx.confirm_assumption", ""
     return operation_id, ""

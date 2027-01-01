@@ -39,7 +39,7 @@ from ..persistence import (
     SfxTransitionRejected,
     sfx_artifact_id,
 )
-from ..persistence.scope import CATALOG_WORK_ITEM
+from ..persistence.scope import CATALOG_WORK_ITEM, MODEL_CONFIGURATION_WORK_ITEM
 from ..resolution.resolver import resolve_capabilities
 from ..resolution.strategy_decision import require_strategy_decision
 from ..specification.author import compose_specification
@@ -50,6 +50,7 @@ from ..specification.validation_record import (
 )
 from ..specification.validator import SpecificationInvalidError
 from . import commands as c
+from .discovery_models import turn_model
 from .errors import SfxError
 from .layer import SfxResult
 from .lifecycle import ScenarioProgress
@@ -162,8 +163,8 @@ def _open_scenario(ports: SfxPorts, command: c.OpenScenarioCommand, context: Sfx
         data_classification=command.data_classification,
         source_door=context.door if stored is None else stored.source_door,
     )
-    if command.work_item_id == CATALOG_WORK_ITEM:
-        raise SfxError("sfx.persistence.scope_violation", "the catalog work item is reserved", pointer="/work_item_id")
+    if command.work_item_id in (CATALOG_WORK_ITEM, MODEL_CONFIGURATION_WORK_ITEM):
+        raise SfxError("sfx.persistence.scope_violation", "this work item id is reserved", pointer="/work_item_id")
     if stored is None:
         principal_id = principal_of(context)
         # An interrupted opening with this request leaves an empty work item; any other one is refused.
@@ -285,11 +286,21 @@ def _discovery_turn(ports: SfxPorts, command: c.DiscoveryTurnCommand, context: S
         # Refuses what may not be answered before any model sees it.
         record = turn()
         answer = command.answer
-        if ports.discovery_model is not None and asked is not None and answer is not None and answer.strip():
-            outcome = assist_turn(
-                ports.discovery_model, problem, asked, answer, run_id=f"{artifact_id}@{record.version}"
-            )
-            record = turn(assumptions=outcome.assumptions, model_use=outcome.use)
+        if asked is not None and answer is not None and answer.strip():
+            # Refuses a data class the assigned provider may not receive, before any text is sent.
+            chosen = turn_model(ports, scope, problem.data_classification)
+            if chosen is not None:
+                outcome = assist_turn(
+                    chosen.adapter,
+                    problem,
+                    asked,
+                    answer,
+                    run_id=f"{artifact_id}@{record.version}",
+                    max_tokens=chosen.max_output_tokens,
+                    classify=chosen.classify,
+                )
+                use = outcome.use.model_copy(update={"configuration_version": chosen.configuration_version})
+                record = turn(assumptions=outcome.assumptions, model_use=use)
     return keep_discovery(ports, stored, progress, scope, problem, record, "sfx.discovery_turn")
 
 

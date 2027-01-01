@@ -11,6 +11,7 @@ what went wrong is named in its ``DiscoveryModelUse``, never as text of the mode
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from intergrax.llm.messages import ChatMessage
@@ -20,6 +21,7 @@ from intergrax.llm_adapters.contracts.llm_provider import llm_provider_slug
 
 from agents.scenario_factory.canonical import CanonicalizationError, parse_json_strict
 from agents.scenario_factory.contracts import BusinessProblemStatement, DiscoveryModelUse
+from agents.scenario_factory.contracts.intent import ModelFailure
 from agents.scenario_factory.intake.masking import active_masker, masked_logger
 from agents.scenario_factory.intake.secrets import content_holds_secret
 
@@ -53,17 +55,20 @@ def assist_turn(
     answer: str,
     *,
     run_id: str | None = None,
+    max_tokens: int | None = None,
+    classify: Callable[[Exception], ModelFailure] | None = None,
 ) -> ModelTurn:
     """``propose_assumptions`` for a turn whose answer is kept whatever the model does."""
     provider, model = llm_provider_slug(llm.provider), llm.model
     assumptions: tuple[Assumption, ...] = ()
     try:
-        response = _ask(llm, problem, question, answer, run_id)
+        response = _ask(llm, problem, question, answer, run_id, max_tokens)
     except Exception as error:  # every provider failure; its message may quote the prompt
         _LOGGER.warning(
             "discovery model call failed: provider=%s model=%s error=%s", provider, model, type(error).__name__
         )
-        return ModelTurn((), DiscoveryModelUse(provider=provider, model=model, outcome="FAILED"))
+        failure = None if classify is None else classify(error)
+        return ModelTurn((), DiscoveryModelUse(provider=provider, model=model, outcome="FAILED", failure=failure))
     # A failover or routing adapter names the one that answered.
     provider, model = response.provider or provider, response.model or model
     try:
@@ -87,7 +92,12 @@ def propose_assumptions(
 
 
 def _ask(
-    llm: LLMAdapter, problem: BusinessProblemStatement, question: Question, answer: str, run_id: str | None
+    llm: LLMAdapter,
+    problem: BusinessProblemStatement,
+    question: Question,
+    answer: str,
+    run_id: str | None,
+    max_tokens: int | None = None,
 ) -> LLMAdapterResponse:
     # The one model call boundary of the factory: nothing personal goes past it.
     masker = active_masker()
@@ -102,6 +112,7 @@ def _ask(
     return llm.generate_messages(
         [ChatMessage(role="system", content=SYSTEM_PROMPT), ChatMessage(role="user", content=data)],
         temperature=0.0,
+        max_tokens=max_tokens,
         run_id=run_id,
     )
 

@@ -14,6 +14,9 @@ CATALOG_WORK_ITEM = "sfx-catalog"
 FAMILY_ASSET_WORK_ITEM = "sfx-family-assets"
 FAMILY_ASSET_SCHEMA_ID = "sfx.family_asset_entry.v1"
 FAMILY_ASSET_KIND = "family-asset"
+#: The one work item of a workspace that holds its model choices and nothing else.
+MODEL_CONFIGURATION_WORK_ITEM = "sfx-model-configuration"
+MODEL_CONFIGURATION_KIND = "model-configuration"
 LIFECYCLE_KIND = "lifecycle"
 SESSION_STATE_KIND = "session-state"
 MISSION_KIND = "mission"
@@ -78,6 +81,7 @@ RESERVED_KINDS = frozenset(
         PROCESSING_RECORD_KIND,
         DATA_HOLDING_KIND,
         DELETION_PROOF_KIND,
+        MODEL_CONFIGURATION_KIND,
     }
 )
 

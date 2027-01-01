@@ -655,6 +655,82 @@
     }
   },
   {
+    "operation": "model_configuration",
+    "method": "POST",
+    "path": "/v1/sfx/model_configuration?workspace=workspace-a",
+    "body": {
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "model_configure",
+    "method": "POST",
+    "path": "/v1/sfx/model_configure?workspace=workspace-a",
+    "body": {
+      "action": "ASSIGN",
+      "choices": [
+        {
+          "connection_id": "local",
+          "model": "llama3.1:8b"
+        }
+      ],
+      "connection": null,
+      "connection_id": null,
+      "expected_version": 1,
+      "purpose": "DISCOVERY",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "model_configure",
+    "method": "POST",
+    "path": "/v1/sfx/model_configure?workspace=workspace-a",
+    "body": {
+      "action": "SET_CONNECTION",
+      "choices": null,
+      "connection": {
+        "connection_id": "second",
+        "data_classes": [
+          "INTERNAL"
+        ],
+        "endpoint": null,
+        "key_reference": null,
+        "max_output_tokens": 1024,
+        "max_retries": 2,
+        "provider": "ollama",
+        "timeout_seconds": 120
+      },
+      "connection_id": null,
+      "expected_version": 1,
+      "purpose": null,
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "model_configure",
+    "method": "POST",
+    "path": "/v1/sfx/model_configure?workspace=workspace-a",
+    "body": {
+      "action": "REMOVE_CONNECTION",
+      "choices": null,
+      "connection": null,
+      "connection_id": "local",
+      "expected_version": 1,
+      "purpose": null,
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "model_test",
+    "method": "POST",
+    "path": "/v1/sfx/model_test?workspace=workspace-a",
+    "body": {
+      "connection_id": "local",
+      "model": "llama3.1:8b",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "open_scenario",
     "method": "POST",
     "path": "/v1/sfx/open_scenario?workspace=workspace-a",

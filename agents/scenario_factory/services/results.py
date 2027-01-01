@@ -41,6 +41,7 @@ from ..execution.models import SandboxRunResult
 from ..intake.manifest import SourceIntakeManifest
 from ..mission.operations import MissionStatusView
 from ..mission.step_job import MissionStepView
+from ..model_configuration.contracts import ModelConfigurationRecord
 from ..persistence.contracts import CandidateIteration, MissionRecord
 from ..safety.recorded import SafetyReportRecord
 from ..value.contracts import CommercialHandoff
@@ -59,6 +60,8 @@ from .history_reads import (
 )
 from .interview_reads import InterviewView, SpecificationPreviewView, StatementSourceListView
 from .lifecycle_read import LifecycleStreamView
+from .model_operations import ModelTestView
+from .model_views import ModelConfigurationView
 from .package_export import PocPackageView
 from .product import DiscoveryTurnView
 from .reads import (
@@ -147,6 +150,9 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.read_interview": (InterviewView,),
     "sfx.preview_specification": (SpecificationPreviewView,),
     "sfx.read_statement_sources": (StatementSourceListView,),
+    "sfx.model_configuration": (ModelConfigurationView,),
+    "sfx.model_configure": (ModelConfigurationRecord,),
+    "sfx.model_test": (ModelTestView,),
     "sfx.store_specification": (BusinessScenarioSpecification,),
     "sfx.store_blueprint": (ScenarioBlueprint,),
     "sfx.store_mission": (MissionRecord,),

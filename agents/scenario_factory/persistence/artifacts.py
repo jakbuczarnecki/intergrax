@@ -48,6 +48,8 @@ from .scope import (
     CATALOG_WORK_ITEM,
     FAMILY_ASSET_SCHEMA_ID,
     FAMILY_ASSET_WORK_ITEM,
+    MODEL_CONFIGURATION_KIND,
+    MODEL_CONFIGURATION_WORK_ITEM,
     RESERVED_KINDS,
     SfxScope,
     require_scenario_artifact,
@@ -196,6 +198,8 @@ class SfxArtifactStore:
             raise SfxScopeViolation("the catalog work item holds catalog entries and nothing else")
         if (work_item_id == FAMILY_ASSET_WORK_ITEM) != (record.SCHEMA_ID == FAMILY_ASSET_SCHEMA_ID):
             raise SfxScopeViolation("the family asset work item holds family assets and nothing else")
+        if (work_item_id == MODEL_CONFIGURATION_WORK_ITEM) != artifact_id.endswith(f":{MODEL_CONFIGURATION_KIND}"):
+            raise SfxScopeViolation("the model configuration work item holds the model configuration only")
         self.require_work_item(scope, work_item_id)
         media_type = media_type_for(type(record))
         current = self._artifacts.get(
