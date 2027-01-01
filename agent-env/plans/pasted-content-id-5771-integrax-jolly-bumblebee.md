@@ -1,4 +1,4 @@
-# SCENARIO-FACTORY-X (SFX) — Master Campaign Plan · Revision R1 (corrective review)
+# SCENARIO-FACTORY-X (SFX) - Master Campaign Plan · Revision R1 (corrective review)
 
 > **Status:** plan for operator approval. It is planning only; no product code.
 > **Scope:** R1 corrects R0 (approved 2026-11-12) along the 12 operator findings. The R1 deltas are listed in §17 `CORRECTION_MATRIX`.
@@ -79,7 +79,7 @@ The positions, the structure and the "no predecessor change" rule are unchanged 
 | Authority | SFX handoff adapter writes only inside its job workspace (§13). | SEF-X: `WorkspaceLease` (CON-N-03), `CodingExecutionBackend` (CON-N-05), engineering FSM, DevOS ticket and PR, no auto-merge (T-P9-005). |
 | Available | After GATE-SFX-ENTRY (W4). | Only after **GATE-SEF-CONSUME** (§3.3). |
 | Certifies | Factory determinism and conformance. | **Required for SFX closure** (GATE-SFX-FULL): REF-1..3 plus the generalization set (§8). |
-| Fallback | — | The deterministic scaffold may still be used. A scaffold-only result can never reach SANDBOX_CERTIFIED with business logic. |
+| Fallback | - | The deterministic scaffold may still be used. A scaffold-only result can never reach SANDBOX_CERTIFIED with business logic. |
 
 ### 3.2 Certifiable end-to-end engineering handoff (SFX → SEF-X → SFX)
 
@@ -130,7 +130,7 @@ All of the following must hold:
 
 ---
 
-## 4. Competitive research — plan and evidence matrix (unchanged; findings MISSING_EVIDENCE, scheduled for SFX-P1-01)
+## 4. Competitive research - plan and evidence matrix (unchanged; findings MISSING_EVIDENCE, scheduled for SFX-P1-01)
 
 **Products:** n8n, Copilot Studio, Dify, Flowise, Langflow, Retool, Zapier, Make, plus AI-native builders (OpenAI Agent Builder/AgentKit, Google Vertex Agent Builder, AWS Bedrock Agents, Relevance AI, Vellum, Gumloop, StackAI). Each AI-native builder's inclusion is confirmed by a primary source.
 
@@ -197,7 +197,7 @@ Same as R0: A (core domain) rejected; **B preferred**; C (external) rejected; D 
 
 ```mermaid
 flowchart TB
-  subgraph FD[Front doors — adapters only]
+  subgraph FD[Front doors - adapters only]
     ST[Studio SPA React+TS]
     IDE[Claude Code / Cursor skills+agents]
   end
@@ -209,14 +209,14 @@ flowchart TB
   subgraph T2[Tier-2 agents/scenario_factory]
     SVC[Service layer = single semantic implementation]
     CON[Contracts + JSON Schemas + canonicalizer]
-    AG[Discovery / Spec agents — STAGING, NexusLoop]
+    AG[Discovery / Spec agents - STAGING, NexusLoop]
     RES[Resolver] --- BP[Blueprint/Profile composer] --- INT[Integration setup]
     HO[EngineeringHandoffPort<br/>DETERMINISTIC_SCAFFOLD · AGENTIC_ENGINEERING]
     QUAL[Scenario qualification + security gates]
     REP[Reporter / ROI] --- CATS[Catalog sidecar]
     PERS[Persistence adapters → existing owners]
   end
-  subgraph P[Frozen platform — reuse only]
+  subgraph P[Frozen platform - reuse only]
     EXE[execute_scenario_task → HostTaskExecutionPort → NexusLoop → PolicyEngine → ToolRuntime]
     CW[Collaborative Work: WorkItem · WorkArtifact(Version) · DecisionBinding · ContentStore]
     SES[SessionManager / SessionStorage]
@@ -225,7 +225,7 @@ flowchart TB
     CATP[FederatedCapabilityCatalog + UCA]
     SCAF[intergrax.scaffold + init_scenario_implementation]
   end
-  SEF[SEF-X EEA — after GATE-SEF-CONSUME]
+  SEF[SEF-X EEA - after GATE-SEF-CONSUME]
   ADM[Scenario programme admission owner (OD-SFX-13) + PROD-Q]
   ST-->API; IDE-->CLI; IDE-.->MCP
   API & CLI & MCP --> SVC
@@ -270,19 +270,19 @@ As in R0 §7.3. ▲ Changed rows:
 
 **Names avoided:** CON-X-01/02 and CON-R-06.
 
-### 7.5 Durable, versioned lifecycle (▲ new — reuses existing owners only)
+### 7.5 Durable, versioned lifecycle (▲ new - reuses existing owners only)
 
 | Record | Owner (existing) | Versioning | Lifecycle / state | Tenant scope | Retention |
 |---|---|---|---|---|---|
 | Scenario container | `WorkItem` (one per scenario) | `revision` | `WorkItemState` OPEN→ACTIVE→COMPLETED/CANCELLED (coarse) | tenant + workspace | business class |
-| Session | `SessionManager` + `SessionStorage`; `ChatSession.metadata` = {sfx_scenario_id, work_item_id} | — (conversation) | OPEN/CLOSED | tenant | MemoryControlPlane sweep (ADR-PDC-02) |
+| Session | `SessionManager` + `SessionStorage`; `ChatSession.metadata` = {sfx_scenario_id, work_item_id} | - (conversation) | OPEN/CLOSED | tenant | MemoryControlPlane sweep (ADR-PDC-02) |
 | Session resume state (`SfxSessionState`) | `WorkArtifact` "sfx-session-state" | append-only versions | current pointer (CAS) | tenant + workspace | business |
 | Spec, blueprint, test plan, integration plan | `WorkArtifact` + `WorkArtifactVersion` + `ArtifactContentStore` | immutable versions, `publish_version` CAS, content digest = canonical digest (§7.7) | via lifecycle record | tenant + workspace | business, never deleted while referenced |
 | SFX lifecycle (DRAFT…ADMISSION_DOSSIER_READY) | `WorkArtifact` "sfx-lifecycle". Each transition is a new `WorkArtifactVersion` with `ScenarioLifecycleRecord{from,to,actor,evidence_refs}`; the current state is the current pointer | append-only | FSM §7.9; gated transitions require a decision binding | tenant + workspace | audit-grade (no delete) |
 | Approval | `CollaborativeDecisionBindingRepository` (binds a WorkArtifactVersion to a `DecisionProposalRef`); runtime pauses go through `HumanDecisionPersistence` | append-only | proposed→approved/rejected | tenant | audit evidence (ADR-PDC-08: never deleted) |
 | Engineering job | `Assignment` + `WorkItemExecutionLink`; scaffold job execution through long-running `TaskCheckpoint`; agentic job state **remains in SEF** `EngineeringExecutionRecord` (referenced) | checkpoint `revision` | QUEUED/RUNNING/WAITING/SUCCEEDED/FAILED/DEAD_LETTERED (mapped onto LR states) | tenant | per LR policy |
-| Run facts | Evidence plane (`EvidencePersistencePort`) | append-only | — | tenant | evidence class |
-| Run / ROI report | `WorkArtifactVersion` with `execution` provenance → evidence refs | immutable | — | tenant + workspace | business |
+| Run facts | Evidence plane (`EvidencePersistencePort`) | append-only | - | tenant | evidence class |
+| Run / ROI report | `WorkArtifactVersion` with `execution` provenance → evidence refs | immutable | - | tenant + workspace | business |
 | Catalog sidecar | `WorkArtifactVersion` keyed by `ApplicationPackage.package_id` + version + package checksum | immutable | listed / deprecated / retired (inside the sidecar) | tenant + workspace | business |
 
 **Limits.** `WorkArtifact` has no lifecycle field, and `WorkItemState` is coarse; the lifecycle-artifact pattern above covers both. There is no new store and no new state engine. The CW qualification state is REQUALIFICATION_REQUIRED (SFX-P1-03).
@@ -354,7 +354,7 @@ stateDiagram-v2
   SANDBOX_TESTED --> SANDBOX_CERTIFIED: independent check (not implementer)
   SANDBOX_CERTIFIED --> ADMISSION_DOSSIER_READY: dossier export
   SANDBOX_TESTED --> BLUEPRINTED: improve (new version)
-  ADMISSION_DOSSIER_READY --> [*]: outside SFX — admission owner (OD-SFX-13) + PROD-Q
+  ADMISSION_DOSSIER_READY --> [*]: outside SFX - admission owner (OD-SFX-13) + PROD-Q
 ```
 
 **Mapping to `scenario_lifecycle.py`:**
@@ -447,11 +447,11 @@ The R0 rows REQ-SFX-001..040 are unchanged. The full matrix lives in `SFX_REQUIR
 
 | ID | Description | Files | Deps | Tests | Evidence | Acceptance | Owner·Risk·Par |
 |---|---|---|---|---|---|---|---|
-| SFX-P0-01 | Ticket T-IGX-037-A, plan, digest, OD-SFX-01..04 records | `governance/tickets/T-IGX-037-A.md`, `…/plans/PLAN_T-IGX-037-A.md`, `…/scenario_factory_x/operator_decisions/OD-SFX-0{1..4}.md` | — | `verify_plan_approval` | ticket | Approved line by operator/delegate | architect · L · — |
-| SFX-P0-02 | Roadmap A1–A10 | roadmap | P0-01 | `roadmap_replay_x` | log | no new failures vs `eadb1c21` | architect · M · — |
+| SFX-P0-01 | Ticket T-IGX-037-A, plan, digest, OD-SFX-01..04 records | `governance/tickets/T-IGX-037-A.md`, `…/plans/PLAN_T-IGX-037-A.md`, `…/scenario_factory_x/operator_decisions/OD-SFX-0{1..4}.md` | - | `verify_plan_approval` | ticket | Approved line by operator/delegate | architect · L · - |
+| SFX-P0-02 | Roadmap A1–A10 | roadmap | P0-01 | `roadmap_replay_x` | log | no new failures vs `eadb1c21` | architect · M · - |
 | SFX-P0-03 | SSOT plan + capability pair + dossier skeleton | `governance/tickets/plans/SFX-MASTER-PLAN.md`; `docs/project/capabilities/{architecture,plan}/SCENARIO_FACTORY.md`; `capabilities/README.md`; `qualification/scenario_factory_x/{SFX_INDEX,SFX_WBS,SFX_GAP_REGISTER,SFX_SHA_LADDER}.md`, `SFX_REQUIREMENTS_TRACEABILITY.json` | P0-01 | `tests/unit/governance` | log | links valid | architect · L · ∥P0-02 |
 | SFX-P1-01 | Competitive evidence matrix | `…/satellites/scenario_factory/SFX_COMPETITIVE_EVIDENCE_MATRIX.md` | W0 | citation check (each cell has URL+date or UNKNOWN) | matrix | 100% cited/UNKNOWN | research ×3 lanes · M |
-| SFX-P1-02 | IDE + MCP client facts | `…/SFX_IDE_TOOLING_FACTS.md` | W0 | — | cited | resolves GAP-07/ME | research · L · ∥ |
+| SFX-P1-02 | IDE + MCP client facts | `…/SFX_IDE_TOOLING_FACTS.md` | W0 | - | cited | resolves GAP-07/ME | research · L · ∥ |
 | SFX-P1-03 | Inventory re-pin incl. CW qualification status | `…/SFX_CAPABILITY_INVENTORY.json` | W0 | JSON schema check | inventory | every CAP classified | architect · M · ∥ |
 | SFX-P2-01 | ADR-SFX-001..006 + ownership review (ToolRegistry, ECAP §16) | `docs/project/technical/adr/entries/<date>/ADR-SFX-00{1..6}.md` | P1 | `check_harness_adr.py` | ADRs | independent review (reviewer session) | architect · M |
 | SFX-P2-02 | Contract drafts as JSON Schema (docs) + canonicalization spec + metric definitions G-1..5 | `…/scenario_factory/design/schemas/*.schema.json`, `SFX_CANONICALIZATION.md`, `SFX_METRICS.md` | P2-01 | JSON schema lint | files | review | architect · M · ∥P3 |
@@ -473,7 +473,7 @@ All of the following must hold:
 
 Every wave ends with **REBIND-Wn**: ECAP A1–A8 delta audit, D1–D6 classification (default C), the IIAC ACT-N11 audited re-bind, and an independent reviewer session.
 
-**W3 — foundations (P5)**
+**W3 - foundations (P5)**
 
 | ID | Description | Files | Deps | Tests | Evidence | Acceptance | Owner·Risk·Par |
 |---|---|---|---|---|---|---|---|
@@ -487,7 +487,7 @@ Every wave ends with **REBIND-Wn**: ECAP A1–A8 delta audit, D1–D6 classifica
 | SFX-P5-06 | Tier-3 host via `new-application`; root workspace member; `.gitignore` `node_modules/`; `web/` excluded from package discovery | `applications/scenario_studio_application/{host/factory.py,serving/fastapi_router.py,manifest.py,package.json,pyproject.toml}`, root `pyproject.toml`, `.gitignore` | P5-01 | host build + `check_application_package` | log | host boots LAB | implementer · M · ∥P5-02 |
 | SFX-P5-07 | Service layer + CLI v0 (validate/show/canonicalize; offline L0/L1) | `agents/scenario_factory/service/*.py`, `applications/scenario_studio_application/cli/__main__.py` | P5-04, P5-06 | CLI tests | log | PC-2 for CLI | implementer · M |
 
-**W4 — discovery, design, engineering handoff (P6–P8)**
+**W4 - discovery, design, engineering handoff (P6–P8)**
 
 | ID | Description | Files | Deps | Tests | Evidence | Acceptance | Owner·Risk·Par |
 |---|---|---|---|---|---|---|---|
@@ -502,7 +502,7 @@ Every wave ends with **REBIND-Wn**: ECAP A1–A8 delta audit, D1–D6 classifica
 | SFX-P8-02 | Engineering job lifecycle (Assignment, ExecutionLink, LR checkpoint, DLQ) | `…/handoff/jobs.py` | P8-01, P5-05 | retry/DLQ/idempotency | log | no duplicate job effects | implementer · M |
 | SFX-P8-03 | `AGENTIC_ENGINEERING` adapter: intent draft, human submit, SEF record tracking, bundle verification (HO-1..7); flag-gated | `…/handoff/sef_adapter.py` | P8-02 + **GATE-SEF-CONSUME** | contract tests vs SEF schemas; HO tests | log | HO-1..7 green on SEF fixtures | implementer · H |
 
-**W5 — qualification and front doors (P9, P10)**
+**W5 - qualification and front doors (P9, P10)**
 
 | ID | Description | Files | Deps | Tests | Evidence | Acceptance | Owner·Risk·Par |
 |---|---|---|---|---|---|---|---|
@@ -520,7 +520,7 @@ Every wave ends with **REBIND-Wn**: ECAP A1–A8 delta audit, D1–D6 classifica
 | SFX-P10-07 | SPA hosting (dev proxy + build mount in Tier-3 host) | `…/host/spa_mount.py` | P10-04 | host tests | log | no `fastapi_core` change | implementer · L |
 | SFX-P10-08 | IDE toolkit v1 (skills call CLI/MCP) | `agent-env/skills/sfx-*` + adapters | P10-02, P4-B01 | sync + parity | log | IDE ≡ Studio artifacts | implementer · M |
 
-**W6 — reporting, catalog, admission dossier (P11)**
+**W6 - reporting, catalog, admission dossier (P11)**
 
 | ID | Description | Files | Deps | Tests | Evidence | Acceptance | Owner·Risk·Par |
 |---|---|---|---|---|---|---|---|
@@ -529,7 +529,7 @@ Every wave ends with **REBIND-Wn**: ECAP A1–A8 delta audit, D1–D6 classifica
 | SFX-P11-03 | Catalog sidecar + reuse/clone | `…/catalog/` | W5 | unit + "manifest unchanged" gate | log | no `ApplicationManifest` diff | implementer · M · ∥ |
 | SFX-P11-04 | Admission dossier export (§14.3) | `…/qualification/admission_dossier.py` | P9-*, P11-01 | dossier completeness | log | dossier ≠ admission | implementer · M |
 
-**W7 — pilots (P12)**
+**W7 - pilots (P12)**
 
 | ID | Description | Deps | Evidence | Acceptance |
 |---|---|---|---|---|
@@ -538,13 +538,13 @@ Every wave ends with **REBIND-Wn**: ECAP A1–A8 delta audit, D1–D6 classifica
 | SFX-P12-05 | Usability rounds 1–3 + refinement backlog burn-down | P10-06 | reports | 0 critical defects |
 | SFX-P12-06 | Performance measurement §13 | P12-01..03 | metrics @ SHA | recorded with artifacts |
 
-**W8 — closure (P13)**
+**W8 - closure (P13)**
 
 | ID | Description | Acceptance |
 |---|---|---|
 | SFX-P13-01 | Evidence publication + SHA ladder | complete ladder |
 | SFX-P13-02 | ENT-AUDIT CHANGED-SINCE + "manifest unchanged" + no-new-authority checks | 0 new violations |
-| SFX-P13-03 | IIAC independent **product** certification (separate session) | `SCENARIO-FACTORY-X — CLOSED — INDEPENDENTLY AUDITED (INTERNAL AGENT CERTIFICATION) — PUBLISHED` |
+| SFX-P13-03 | IIAC independent **product** certification (separate session) | `SCENARIO-FACTORY-X - CLOSED - INDEPENDENTLY AUDITED (INTERNAL AGENT CERTIFICATION) - PUBLISHED` |
 | SFX-P13-04 | Operator closure OD-SFX-11 + roadmap row update | signed |
 
 **Separation of duties per unit:**

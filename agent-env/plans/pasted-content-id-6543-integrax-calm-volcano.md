@@ -1,4 +1,4 @@
-# PLATFORM-DOMAIN-COMPLETENESS-X (PDC-X) — Master Plan P0–P9
+# PLATFORM-DOMAIN-COMPLETENESS-X (PDC-X) - Master Plan P0–P9
 
 > Roadmap: `docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md` · Stage: **PDC-X** (new, mandatory) · Predecessor: **MCP-SERVER-X** · Successor: **ARCH-FREEZE** · Program goal: certified, freeze-ready Enterprise AI Harness · No layer crossing (`intergrax/` ↛ `agents/` ↛ `applications/`), no scope expansion beyond the accepted gaps below.
 
@@ -29,8 +29,8 @@ The intended outcome: every requirement gets a verifiable disposition, only the 
 | FRZ checklist | **225** criteria / **26** families (recounted). PASS 108, OPEN 109, scoped 8. All FRZ-SEC OPEN; FRZ-TEN all PASS. No cardinality-change protocol (stable-ID rule only). Precedent: OD-MCP-07 Option A = no new FRZ family |
 | ECAP | `ECAP-1`, 1194 lines. Change Delta (§2.A), Parent Closure (§2.B, B6=IIAC-B6), Full Platform (§2.C), Freeze Admission (§15). Runner: `scripts/enterprise_audit/run_enterprise_audit.py` + `intergrax/platform/enterprise_audit/data/*.json` |
 | ARCH-FREEZE WBS | 54 tasks. **Generated** by `scripts/governance/verify_arch_freeze_plan_traceability.py --sync-wbs` (`EXPECTED_WBS_TASKS = 54`, FRZ 225/26 pinned). MCP is a header note (line 6), not a row. B5/B6 statuses stale |
-| EVOL-X | Contradiction: §3 cell (line 492) "FORMAL PROTOCOL 03 B6 — PENDING_AUTHORITY" vs line 567 / §5 line 2069 "CLOSED — INDEPENDENTLY ACCEPTED (AUTOMATION_FIRST SCOPED) — PUBLISHED" |
-| ENT-AUDIT-X | CLOSED — INDEPENDENTLY AUDITED (IIAC PASS_SCOPED; OPEN-BP-01, F-W3-001, Path B limitations) |
+| EVOL-X | Contradiction: §3 cell (line 492) "FORMAL PROTOCOL 03 B6 - PENDING_AUTHORITY" vs line 567 / §5 line 2069 "CLOSED - INDEPENDENTLY ACCEPTED (AUTOMATION_FIRST SCOPED) - PUBLISHED" |
+| ENT-AUDIT-X | CLOSED - INDEPENDENTLY AUDITED (IIAC PASS_SCOPED; OPEN-BP-01, F-W3-001, Path B limitations) |
 | Next ticket | `T-IGX-036-A` (highest in use: T-IGX-035-G) |
 | Runtime hub | `docs/project/architecture/intergrax_runtime_architecture.md` (308 lines). Headings only so far; **remains UNINSPECTED for semantics → PDC-P1-03** |
 
@@ -301,68 +301,68 @@ Key to the table columns:
 - **Parallelism:** S = serial; P = parallel-safe.
 - **Tickets:** `T-IGX-036-A` (P0), `-B` (P1), `-C` (P2), `-D` (P3), `-E` (P4), `-F..-M` (P5 lanes D1..D8), `-N` (P6), `-O` (P7), `-P` (P8), `-Q` (P9).
 
-### PDC-P0 — Bootstrap & governance (docs/governance only; no product code) — ticket T-IGX-036-A
+### PDC-P0 - Bootstrap & governance (docs/governance only; no product code) - ticket T-IGX-036-A
 
 | TASK_ID | DOMAIN | ACTION | OWNER | FILES | DEPS | TESTS | EVIDENCE | ACCEPTANCE | RISK | PAR | BLOCKER |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| PDC-P0-01 | ALL | Create worktree `_wt/intergrax/pdc-x-p0` from `origin/development` on new branch `pdc-x-p0`; record baseline | ORCH | — | plan approval | `git rev-parse` | SHA ladder BASELINE | HEAD = fetched `origin/development` | Main checkout holds MCP work | S | — |
-| PDC-P0-02 | ALL | Scaffold ticket + plan (digest, Approved line) | ORCH | `governance/tickets/T-IGX-036-A.md`, `governance/tickets/plans/PLAN_T-IGX-036-A.md` | 01 | `verify_plan_approval.py`, `verify_ticket_lifecycle.py` | ticket | lifecycle `plan_approved` | — | S | OP Approved line |
-| PDC-P0-03 | ALL | Add PDC-X §3 row (`[ ] PLANNED / MANDATORY / CURRENT`, Depends on MCP-SERVER-X, Next ARCH-FREEZE) between lines 494/495; add a §3.2 PDC-X definition section after §3.1 ENT-AUDIT-X (§3.0.8 is already the VBN section; scope D1–D8, exit = §L) | ORCH | roadmap | 02 | roadmap_replay_x drift tests | diff | Row parses; no other row changed | Concurrent MCP roadmap edits | S | — |
-| PDC-P0-04 | ALL | §2.0.2 linkage row (FRZ families: CTR, OWN, TYP, SEC, REL, REC, OBS, TRC, AUD, PLG, EVOL, CMP, TEN); §5 ledger row; update the order chains (lines 565, 567, 642, 757, 967, 1216, 1235, 1574) to `… MCP-SERVER-X → PDC-X → ARCH-FREEZE`; ARCH-FREEZE row requires `PDC-X = CLOSED` | ORCH | roadmap | 03 | same | diff | Every chain is consistent (grep count) | Missed chain | S | — |
+| PDC-P0-01 | ALL | Create worktree `_wt/intergrax/pdc-x-p0` from `origin/development` on new branch `pdc-x-p0`; record baseline | ORCH | - | plan approval | `git rev-parse` | SHA ladder BASELINE | HEAD = fetched `origin/development` | Main checkout holds MCP work | S | - |
+| PDC-P0-02 | ALL | Scaffold ticket + plan (digest, Approved line) | ORCH | `governance/tickets/T-IGX-036-A.md`, `governance/tickets/plans/PLAN_T-IGX-036-A.md` | 01 | `verify_plan_approval.py`, `verify_ticket_lifecycle.py` | ticket | lifecycle `plan_approved` | - | S | OP Approved line |
+| PDC-P0-03 | ALL | Add PDC-X §3 row (`[ ] PLANNED / MANDATORY / CURRENT`, Depends on MCP-SERVER-X, Next ARCH-FREEZE) between lines 494/495; add a §3.2 PDC-X definition section after §3.1 ENT-AUDIT-X (§3.0.8 is already the VBN section; scope D1–D8, exit = §L) | ORCH | roadmap | 02 | roadmap_replay_x drift tests | diff | Row parses; no other row changed | Concurrent MCP roadmap edits | S | - |
+| PDC-P0-04 | ALL | §2.0.2 linkage row (FRZ families: CTR, OWN, TYP, SEC, REL, REC, OBS, TRC, AUD, PLG, EVOL, CMP, TEN); §5 ledger row; update the order chains (lines 565, 567, 642, 757, 967, 1216, 1235, 1574) to `… MCP-SERVER-X → PDC-X → ARCH-FREEZE`; ARCH-FREEZE row requires `PDC-X = CLOSED` | ORCH | roadmap | 03 | same | diff | Every chain is consistent (grep count) | Missed chain | S | - |
 | PDC-P0-05 | ALL | ARCH-FREEZE predecessor amendment, **note-only** (MCP precedent, task count stays 54); if the header is generated, edit the generator template text and re-run `--sync-wbs` | ORCH | `ARCH_FREEZE_WBS_AND_DEPENDENCY_DAG.md` (+ `scripts/governance/verify_arch_freeze_plan_traceability.py` only if the header is generated) | 04 | `verify_arch_freeze_plan_traceability.py` | log | 54 tasks; DAG valid; PDC-X listed as a predecessor | `scripts/` needs Ref trailer | S | OD-PDC-ARCHF-01 if a row is required |
-| PDC-P0-06 | ALL | Create dossier hub + P0 documents | ORCH | `docs/project/maintainers/qualification/platform_domain_completeness/{PDC_INDEX,PDC_MASTER_PLAN,PDC_BASELINE_AND_SCOPE,PDC_SHA_LADDER,PDC_OPERATOR_DECISIONS}.md` | 01 | — | files | INDEX lists all 17 dossier artifacts with the owning phase; no SSOT duplication (links only) | — | P | — |
-| PDC-P0-07 | ALL | Draft ODs (PENDING) | ORCH | `.../platform_domain_completeness/operator_decisions/OD-PDC-{IIAC-SCOPE,SEQ-01,FRZ-01,ARCHF-01}.md` | 06 | — | files | Field-table format as in OD-MCP-* | — | P | — |
-| PDC-P0-08 | ALL | Register 8 workstreams D1–D8 + preliminary requirement IDs in BASELINE_AND_SCOPE | ORCH | dossier | 06 | — | file | 164 preliminary IDs listed | — | P | — |
-| PDC-P0-09 | IIAC | Record the IIAC header contradiction + stale activation as findings **without editing** the protocol `.md` (material governance path → ACT-N11). Route the fix to OD-PDC-IIAC-SCOPE / MCP rebind | ORCH | BASELINE_AND_SCOPE | 06 | `verify_iiac_policy_activation.py --require-in-force` (record result) | log | Contradiction tracked, not silently rewritten | Accidental activation invalidation | P | — |
-| PDC-P0-10 | EVOL | Reconcile the EVOL-X §3 cell vs §5/line 567 **only if** the published closure record proves CLOSED; otherwise record it as a finding | ORCH | roadmap line 492 | 04 | roadmap_replay_x | link to EVOL-X closure record | Single consistent EVOL-X status, or tracked finding | Rewriting history | S | — |
-| PDC-P0-11 | ALL | Run validation set (§M) | ORCH | — | 03–10 | §M | `.tmp/session/pdc-x-p0/*.log` | All green | Pinned tests | S | — |
-| PDC-P0-12 | ALL | Commit (Ref trailer), push (set upstream first), PR → `development`, CI, merge; record publication SHA | ORCH | — | 11 | CI | SHA ladder `P0_PUBLICATION` | Merged; `headRefOid` = pushed SHA | Merging without fix commit | S | OP merge |
+| PDC-P0-06 | ALL | Create dossier hub + P0 documents | ORCH | `docs/project/maintainers/qualification/platform_domain_completeness/{PDC_INDEX,PDC_MASTER_PLAN,PDC_BASELINE_AND_SCOPE,PDC_SHA_LADDER,PDC_OPERATOR_DECISIONS}.md` | 01 | - | files | INDEX lists all 17 dossier artifacts with the owning phase; no SSOT duplication (links only) | - | P | - |
+| PDC-P0-07 | ALL | Draft ODs (PENDING) | ORCH | `.../platform_domain_completeness/operator_decisions/OD-PDC-{IIAC-SCOPE,SEQ-01,FRZ-01,ARCHF-01}.md` | 06 | - | files | Field-table format as in OD-MCP-* | - | P | - |
+| PDC-P0-08 | ALL | Register 8 workstreams D1–D8 + preliminary requirement IDs in BASELINE_AND_SCOPE | ORCH | dossier | 06 | - | file | 164 preliminary IDs listed | - | P | - |
+| PDC-P0-09 | IIAC | Record the IIAC header contradiction + stale activation as findings **without editing** the protocol `.md` (material governance path → ACT-N11). Route the fix to OD-PDC-IIAC-SCOPE / MCP rebind | ORCH | BASELINE_AND_SCOPE | 06 | `verify_iiac_policy_activation.py --require-in-force` (record result) | log | Contradiction tracked, not silently rewritten | Accidental activation invalidation | P | - |
+| PDC-P0-10 | EVOL | Reconcile the EVOL-X §3 cell vs §5/line 567 **only if** the published closure record proves CLOSED; otherwise record it as a finding | ORCH | roadmap line 492 | 04 | roadmap_replay_x | link to EVOL-X closure record | Single consistent EVOL-X status, or tracked finding | Rewriting history | S | - |
+| PDC-P0-11 | ALL | Run validation set (§M) | ORCH | - | 03–10 | §M | `.tmp/session/pdc-x-p0/*.log` | All green | Pinned tests | S | - |
+| PDC-P0-12 | ALL | Commit (Ref trailer), push (set upstream first), PR → `development`, CI, merge; record publication SHA | ORCH | - | 11 | CI | SHA ladder `P0_PUBLICATION` | Merged; `headRefOid` = pushed SHA | Merging without fix commit | S | OP merge |
 
 **Exit:** `PDC-X PLANNED / MANDATORY / CURRENT` published on `development`.
 
-### PDC-P1 — Closed-world inventory — T-IGX-036-B (docs only)
+### PDC-P1 - Closed-world inventory - T-IGX-036-B (docs only)
 
 | TASK_ID | DOMAIN | ACTION | OWNER | FILES | DEPS | TESTS | EVIDENCE | ACCEPTANCE | RISK | PAR | BLOCKER |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| PDC-P1-01 | ALL | Pass A structural index: arch/plan/capability docs, `intergrax/**` packages (§B mapping), `agents/`, `applications/`, qualification dirs, enterprise-audit manifests, debt registries. Each item gets INSPECTED / INDEX_ONLY / UNINSPECTED | ORCH + ≤3 Explore subagents (DCP) | `PDC_CLOSED_WORLD_INVENTORY.md` (+ machine-readable `.json`) | P0 | mechanical script `scripts/qualification/pdc_x_inventory.py` (AST + glob, excludes `docker/runtime-context`) | json + md | Zero unclassified mandatory surfaces | Token blow-up | P (by domain) | — |
-| PDC-P1-02 | ALL | Doc ↔ code ↔ test ↔ owner ↔ config/runtime owner links + evidence SHAs | ORCH | inventory | 01 | script | json | Every requirement anchor resolves | Stale anchors | P | — |
-| PDC-P1-03 | ALL | Semantically inspect `intergrax_runtime_architecture.md` + Principles §14/15 + Evolution Roadmap initiatives touching D1–D8 + GAP_AUDIT §16 "DO NOT REBUILD" | ORCH | inventory | 01 | — | md | Hub = INSPECTED | — | S | — |
-| PDC-P1-04 | ALL | Discover supersession chains (Protocol 03, OD registers, SHA ladders, FRZ promotion) | ORCH | inventory | 01 | — | md | Paths + supersedes recorded | — | P | — |
-| PDC-P1-05 | ALL | Publish (docs PR) | ORCH | — | 01–04 | igx_gov | SHA | Merged | — | S | — |
+| PDC-P1-01 | ALL | Pass A structural index: arch/plan/capability docs, `intergrax/**` packages (§B mapping), `agents/`, `applications/`, qualification dirs, enterprise-audit manifests, debt registries. Each item gets INSPECTED / INDEX_ONLY / UNINSPECTED | ORCH + ≤3 Explore subagents (DCP) | `PDC_CLOSED_WORLD_INVENTORY.md` (+ machine-readable `.json`) | P0 | mechanical script `scripts/qualification/pdc_x_inventory.py` (AST + glob, excludes `docker/runtime-context`) | json + md | Zero unclassified mandatory surfaces | Token blow-up | P (by domain) | - |
+| PDC-P1-02 | ALL | Doc ↔ code ↔ test ↔ owner ↔ config/runtime owner links + evidence SHAs | ORCH | inventory | 01 | script | json | Every requirement anchor resolves | Stale anchors | P | - |
+| PDC-P1-03 | ALL | Semantically inspect `intergrax_runtime_architecture.md` + Principles §14/15 + Evolution Roadmap initiatives touching D1–D8 + GAP_AUDIT §16 "DO NOT REBUILD" | ORCH | inventory | 01 | - | md | Hub = INSPECTED | - | S | - |
+| PDC-P1-04 | ALL | Discover supersession chains (Protocol 03, OD registers, SHA ladders, FRZ promotion) | ORCH | inventory | 01 | - | md | Paths + supersedes recorded | - | P | - |
+| PDC-P1-05 | ALL | Publish (docs PR) | ORCH | - | 01–04 | igx_gov | SHA | Merged | - | S | - |
 
-### PDC-P2 — Requirements & gap audit — T-IGX-036-C (docs + read-only test replays)
+### PDC-P2 - Requirements & gap audit - T-IGX-036-C (docs + read-only test replays)
 
 | TASK_ID | DOMAIN | ACTION | OWNER | FILES | DEPS | TESTS | EVIDENCE | ACCEPTANCE | RISK | PAR | BLOCKER |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| PDC-P2-01..08 | D1..D8 | Finalize requirements (`PDC-Dn-Rnnn`), resolve every `TRACKED_UNKNOWN`, fill all 23 matrix fields | ORCH (lane analysts) | `PDC_DOMAIN_REQUIREMENTS_MATRIX.md` (+ `.json`) | P1 | Replay existing suites per domain (one pytest per domain) | `.tmp/proof/pdc-x-p2/<Dn>/` | No UNKNOWN left; no PASS without evidence | Over-reading | P (≤3) | — |
-| PDC-P2-09 | ALL | Historical certification reuse check: accepted SHA → HEAD change delta per reused row (enterprise-audit `changed_since` impact map) | ORCH | matrix | 01–08 | `run_enterprise_audit.py --changed-since <sha>` | json | Every "Reuse" row has delta evidence | Ancestor ≠ PASS | S | — |
+| PDC-P2-01..08 | D1..D8 | Finalize requirements (`PDC-Dn-Rnnn`), resolve every `TRACKED_UNKNOWN`, fill all 23 matrix fields | ORCH (lane analysts) | `PDC_DOMAIN_REQUIREMENTS_MATRIX.md` (+ `.json`) | P1 | Replay existing suites per domain (one pytest per domain) | `.tmp/proof/pdc-x-p2/<Dn>/` | No UNKNOWN left; no PASS without evidence | Over-reading | P (≤3) | - |
+| PDC-P2-09 | ALL | Historical certification reuse check: accepted SHA → HEAD change delta per reused row (enterprise-audit `changed_since` impact map) | ORCH | matrix | 01–08 | `run_enterprise_audit.py --changed-since <sha>` | json | Every "Reuse" row has delta evidence | Ancestor ≠ PASS | S | - |
 | PDC-P2-10 | ALL | FRZ crosswalk (existing IDs only; 225/26 unchanged) | ORCH | `PDC_FRZ_COVERAGE_MATRIX.md` | 01–08 | count assert | md | Every mandatory requirement maps to ≥1 FRZ or N/A with reason | Cardinality drift | S | OD-PDC-FRZ-01 |
-| PDC-P2-11 | ALL | Gap register (duplication risk, unsupported claims, regression risk; owner + disposition) | ORCH | `PDC_GAP_REGISTER.md` | 01–10 | — | md | Every non-reuse row has a closure path | — | S | — |
-| PDC-P2-12 | ALL | Publish | ORCH | — | 11 | igx_gov | SHA | Merged | — | S | — |
+| PDC-P2-11 | ALL | Gap register (duplication risk, unsupported claims, regression risk; owner + disposition) | ORCH | `PDC_GAP_REGISTER.md` | 01–10 | - | md | Every non-reuse row has a closure path | - | S | - |
+| PDC-P2-12 | ALL | Publish | ORCH | - | 11 | igx_gov | SHA | Merged | - | S | - |
 
-### PDC-P3 — Ownership & decision lock — T-IGX-036-D (docs only)
-
-| TASK_ID | DOMAIN | ACTION | OWNER | FILES | DEPS | TESTS | EVIDENCE | ACCEPTANCE | RISK | PAR | BLOCKER |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| PDC-P3-01 | ALL | Exactly-one ownership + composition-root matrix (incl. D7-R022, D8-R017/R018, D2-R017) | ORCH | `PDC_OWNERSHIP_MATRIX.md` | P2 | DUP-X gate replay | md | No dual owner left undecided | — | S | — |
-| PDC-P3-02 | D1,D3–D8 | Write ADR-PDC-01, 03..08 (Proposed) | ORCH (architect role) | `docs/project/maintainers/architecture/ADR_PDC_*.md`, `PDC_ARCHITECTURE_DECISIONS.md` | 01 | — | md | Each ADR cites gap IDs + reused mechanism | Over-design | P | — |
-| PDC-P3-03 | ALL | In/out-of-freeze scope ODs: OD-PDC-SCOPE-01 (SKILL F-04), -02 (APP-HOST-6/7/9E), -03 (LLM provider plugin, OCI factory), -04 (D8 secure download), -05 (D7 recurrence) | ORCH → OP | `operator_decisions/` | 02 | — | signed ODs | Each DEFER legitimately allowed by the architecture boundary | Debt disguised as deferral | S | **OP** |
-| PDC-P3-04 | IIAC | OD-PDC-IIAC-SCOPE: extend IIAC-2026-11-05.1 to PDC-X (8 domain auditor sessions + 1 certifier + 1 global auditor); ACT-N11 rebind at P7 and P8; decide whether the protocol header fix belongs to the MCP rebind | ORCH → OP | OD + (later) activation OD file | P0 | `verify_iiac_role_separation.py` | OD | AUTHORIZED | — | S | **OP** |
-| PDC-P3-05 | ALL | Path B exclusions confirmed (D3-R021, D6-R026, D6-R010 live, D7-R021) | ORCH → OP | OD-PDC-PATHB-01 | 03 | — | OD | No Path B expansion | — | S | OP |
-| PDC-P3-06 | D8 | Principles §14 domain-creation check → artifact doc pair `docs/project/capabilities/architecture/ARTIFACT_LIFECYCLE.md` ↔ `capabilities/plan/ARTIFACT_LIFECYCLE.md` (feature doc; domain ownership stays with the owning domains) | ORCH | new docs | 02 | — | md | Principles-compliant | New SSOT conflict | S | OD (ADR-PDC-08) |
-| PDC-P3-07 | ALL | ECAP §16 impact: decide whether ECAP needs D5/D8 sections (separate governance ticket if so) | ORCH | — | 02 | — | note | Decision recorded | — | S | — |
-| PDC-P3-08 | ALL | Accept ADRs (OD-PDC-ADR-01) and publish | OP / ORCH | — | 02–07 | igx_gov | SHA | **Architecture locked** | — | S | **OP** |
-
-### PDC-P4 — Implementation design — T-IGX-036-E (docs only)
+### PDC-P3 - Ownership & decision lock - T-IGX-036-D (docs only)
 
 | TASK_ID | DOMAIN | ACTION | OWNER | FILES | DEPS | TESTS | EVIDENCE | ACCEPTANCE | RISK | PAR | BLOCKER |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| PDC-P4-01 | ALL | One implementation matrix: every IMPL/INTEG/ADV row → batch, files, tests, migration/COMPAT step, docs | ORCH | `PDC_IMPLEMENTATION_WBS.md` | P3 | — | md | 100% of non-reuse rows mapped | Fragmented replanning | S | — |
-| PDC-P4-02 | ALL | File-ownership matrix + DAG (§I); integration owner for the shared hotspots `applications/_shared/**`, `intergrax/contracts/**` | ORCH | `PDC_DEPENDENCY_DAG.md` | 01 | — | md | No two lanes write the same file concurrently | Merge conflicts | S | — |
-| PDC-P4-03 | ALL | Cross-domain test matrix (§H) → concrete test files `tests/qualification/pdc_x/xd_*.py` | ORCH | `PDC_CROSS_DOMAIN_TEST_MATRIX.md` | 01 | — | md | Each XD row has a real-integration test spec | Mock happy paths | S | — |
-| PDC-P4-04 | ALL | Audit checkpoints + exact-SHA evidence spec per batch; per-lane tickets T-IGX-036-F..M scaffolded | ORCH | tickets | 01–03 | `verify_ticket_lifecycle.py` | tickets | Ready for P5 | — | S | OP Approved lines |
+| PDC-P3-01 | ALL | Exactly-one ownership + composition-root matrix (incl. D7-R022, D8-R017/R018, D2-R017) | ORCH | `PDC_OWNERSHIP_MATRIX.md` | P2 | DUP-X gate replay | md | No dual owner left undecided | - | S | - |
+| PDC-P3-02 | D1,D3–D8 | Write ADR-PDC-01, 03..08 (Proposed) | ORCH (architect role) | `docs/project/maintainers/architecture/ADR_PDC_*.md`, `PDC_ARCHITECTURE_DECISIONS.md` | 01 | - | md | Each ADR cites gap IDs + reused mechanism | Over-design | P | - |
+| PDC-P3-03 | ALL | In/out-of-freeze scope ODs: OD-PDC-SCOPE-01 (SKILL F-04), -02 (APP-HOST-6/7/9E), -03 (LLM provider plugin, OCI factory), -04 (D8 secure download), -05 (D7 recurrence) | ORCH → OP | `operator_decisions/` | 02 | - | signed ODs | Each DEFER legitimately allowed by the architecture boundary | Debt disguised as deferral | S | **OP** |
+| PDC-P3-04 | IIAC | OD-PDC-IIAC-SCOPE: extend IIAC-2026-11-05.1 to PDC-X (8 domain auditor sessions + 1 certifier + 1 global auditor); ACT-N11 rebind at P7 and P8; decide whether the protocol header fix belongs to the MCP rebind | ORCH → OP | OD + (later) activation OD file | P0 | `verify_iiac_role_separation.py` | OD | AUTHORIZED | - | S | **OP** |
+| PDC-P3-05 | ALL | Path B exclusions confirmed (D3-R021, D6-R026, D6-R010 live, D7-R021) | ORCH → OP | OD-PDC-PATHB-01 | 03 | - | OD | No Path B expansion | - | S | OP |
+| PDC-P3-06 | D8 | Principles §14 domain-creation check → artifact doc pair `docs/project/capabilities/architecture/ARTIFACT_LIFECYCLE.md` ↔ `capabilities/plan/ARTIFACT_LIFECYCLE.md` (feature doc; domain ownership stays with the owning domains) | ORCH | new docs | 02 | - | md | Principles-compliant | New SSOT conflict | S | OD (ADR-PDC-08) |
+| PDC-P3-07 | ALL | ECAP §16 impact: decide whether ECAP needs D5/D8 sections (separate governance ticket if so) | ORCH | - | 02 | - | note | Decision recorded | - | S | - |
+| PDC-P3-08 | ALL | Accept ADRs (OD-PDC-ADR-01) and publish | OP / ORCH | - | 02–07 | igx_gov | SHA | **Architecture locked** | - | S | **OP** |
 
-### PDC-P5 — Domain implementation (product code) — T-IGX-036-F..M
+### PDC-P4 - Implementation design - T-IGX-036-E (docs only)
+
+| TASK_ID | DOMAIN | ACTION | OWNER | FILES | DEPS | TESTS | EVIDENCE | ACCEPTANCE | RISK | PAR | BLOCKER |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| PDC-P4-01 | ALL | One implementation matrix: every IMPL/INTEG/ADV row → batch, files, tests, migration/COMPAT step, docs | ORCH | `PDC_IMPLEMENTATION_WBS.md` | P3 | - | md | 100% of non-reuse rows mapped | Fragmented replanning | S | - |
+| PDC-P4-02 | ALL | File-ownership matrix + DAG (§I); integration owner for the shared hotspots `applications/_shared/**`, `intergrax/contracts/**` | ORCH | `PDC_DEPENDENCY_DAG.md` | 01 | - | md | No two lanes write the same file concurrently | Merge conflicts | S | - |
+| PDC-P4-03 | ALL | Cross-domain test matrix (§H) → concrete test files `tests/qualification/pdc_x/xd_*.py` | ORCH | `PDC_CROSS_DOMAIN_TEST_MATRIX.md` | 01 | - | md | Each XD row has a real-integration test spec | Mock happy paths | S | - |
+| PDC-P4-04 | ALL | Audit checkpoints + exact-SHA evidence spec per batch; per-lane tickets T-IGX-036-F..M scaffolded | ORCH | tickets | 01–03 | `verify_ticket_lifecycle.py` | tickets | Ready for P5 | - | S | OP Approved lines |
+
+### PDC-P5 - Domain implementation (product code) - T-IGX-036-F..M
 
 Common batch protocol for every row:
 
@@ -378,26 +378,26 @@ Common batch protocol for every row:
 
 | TASK_ID | DOMAIN | ACTION (scope = accepted gap IDs only) | OWNER | FILES (lane ownership) | DEPS | TESTS | ACCEPTANCE | RISK | PAR | BLOCKER |
 |---|---|---|---|---|---|---|---|---|---|---|
-| PDC-P5-D1 | D1 | R011 upgrade, R014 retire, R007/R013/R017 adversarial + evidence | IMPL-D1 | `intergrax/agent_distribution/**`, `runtime/registry/agent_routing_policy.py` | P4, SEQ-01 | `pdc_x/d1/` lifecycle walk AUTHOR→RETIRE, cross-tenant install, revoke-during-execution | All D1 rows green | Registry shadowing | Wave 1 | — |
-| PDC-P5-D3 | D3 | R006/R008 streaming capability contract + fail-closed, R011 cancel, R015 mismatch, R019 vendor gate | IMPL-D3 | `intergrax/llm_adapters/**` | P4 | `pdc_x/d3/` fake-provider adversarial (stream break, cancel, refusal, mismatch) | ABI unchanged for agents | ABI break | Wave 1 | — |
-| PDC-P5-D7 | D7 | R006–R008 recurrence on SchedulerLedger, R013 DLQ, R016 identity on enqueue, R022 registry convergence, R012 multi-process lease proof | IMPL-D7 | `intergrax/queueing/**`, `intergrax/background_tasks/**`, `intergrax/runtime/long_running/**` | P4 | `pdc_x/d7/` DST/misfire, duplicate fire, 2-process fencing (SQLite), DLQ | No second engine (gate) | Removing a registry breaks kafka | Wave 1 | — |
-| PDC-P5-D2 | D2 | R011 trim fidelity, R012 durable compaction, R007/R009/R014/R018 adversarial, R017 dedupe | IMPL-D2 | `intergrax/context/**`, `runtime/nexus/context/**`, `runtime/token_optimization/**`, `runtime/context_lifecycle/**` | P4 | `pdc_x/d2/` + CE-02 replay | CE-02 owner table intact | Token regression | Wave 2 | — |
-| PDC-P5-D5 | D5 | R001–R004, R009–R015 typed eval contracts, provenance, comparison, advisory gates | IMPL-D5 | `intergrax/eval/**`, `intergrax/experiments/**`, `runtime/architecture/evaluation*`, `runtime/evidence/eval_*`, new `intergrax/contracts/evaluation_*.py` | P4, D3 merged (model refs) | `pdc_x/d5/` baseline vs candidate reproducibility, gate-cannot-authorize | Reproducible digest-identical rerun | Scope creep | Wave 2 | — |
+| PDC-P5-D1 | D1 | R011 upgrade, R014 retire, R007/R013/R017 adversarial + evidence | IMPL-D1 | `intergrax/agent_distribution/**`, `runtime/registry/agent_routing_policy.py` | P4, SEQ-01 | `pdc_x/d1/` lifecycle walk AUTHOR→RETIRE, cross-tenant install, revoke-during-execution | All D1 rows green | Registry shadowing | Wave 1 | - |
+| PDC-P5-D3 | D3 | R006/R008 streaming capability contract + fail-closed, R011 cancel, R015 mismatch, R019 vendor gate | IMPL-D3 | `intergrax/llm_adapters/**` | P4 | `pdc_x/d3/` fake-provider adversarial (stream break, cancel, refusal, mismatch) | ABI unchanged for agents | ABI break | Wave 1 | - |
+| PDC-P5-D7 | D7 | R006–R008 recurrence on SchedulerLedger, R013 DLQ, R016 identity on enqueue, R022 registry convergence, R012 multi-process lease proof | IMPL-D7 | `intergrax/queueing/**`, `intergrax/background_tasks/**`, `intergrax/runtime/long_running/**` | P4 | `pdc_x/d7/` DST/misfire, duplicate fire, 2-process fencing (SQLite), DLQ | No second engine (gate) | Removing a registry breaks kafka | Wave 1 | - |
+| PDC-P5-D2 | D2 | R011 trim fidelity, R012 durable compaction, R007/R009/R014/R018 adversarial, R017 dedupe | IMPL-D2 | `intergrax/context/**`, `runtime/nexus/context/**`, `runtime/token_optimization/**`, `runtime/context_lifecycle/**` | P4 | `pdc_x/d2/` + CE-02 replay | CE-02 owner table intact | Token regression | Wave 2 | - |
+| PDC-P5-D5 | D5 | R001–R004, R009–R015 typed eval contracts, provenance, comparison, advisory gates | IMPL-D5 | `intergrax/eval/**`, `intergrax/experiments/**`, `runtime/architecture/evaluation*`, `runtime/evidence/eval_*`, new `intergrax/contracts/evaluation_*.py` | P4, D3 merged (model refs) | `pdc_x/d5/` baseline vs candidate reproducibility, gate-cannot-authorize | Reproducible digest-identical rerun | Scope creep | Wave 2 | - |
 | PDC-P5-D6 | D6 | R008 signing fail-closed, R013 tool guard, R014 poisoning mount (also D2-R008), R020 durable audit trail, R006/R007/R009/R015/R016 adversarial | IMPL-D6 | `intergrax/runtime/security/**`, `applications/_shared/{critical_action_signing_wiring,security_*,application_security_wiring}.py` | P4 | `pdc_x/d6/` secret leakage scan, missing-secret fail-closed, injection corpus, plugin provenance | All FRZ-SEC architecture rows evidenced | Breaking dev setups | Wave 3a | integration owner (`_shared`) |
 | PDC-P5-D8 | D8 | R002/R006–R009/R012/R016–R018 digest, governed store, retention, spill, dedupe | IMPL-D8 | `intergrax/contracts/{artifact_ref,task_artifacts}.py`, `applications/contracts/application_artifacts.py` (COMPAT shim), `runtime/nexus/artifacts/**`, new artifact module | P4, D6 merged (access port) | `pdc_x/d8/` tenant cross-read denial, TTL expiry, evidence undeletable, spill round-trip, restart | COMPAT-X shim policy honored | Public contract break | Wave 3b | integration owner |
 | PDC-P5-D4 | D4 | R003–R007 lifecycle suite, R009 metrics, R010 digest, R014 stable API, R015/R016 fixes | IMPL-D4 | `intergrax/hosting/**`, `applications/_shared/environment_wiring.py` | P4, D7 merged (drain), D6/D8 merged (`_shared`) | `pdc_x/d4/` start/ready/degrade/drain/crash-restart (subprocess) | Generic, not LKW-specific | Flaky process tests | Wave 3c | integration owner |
-| PDC-P5-DOC | ALL | Doc reconciliations (D5-R016/R017, D6-R021/R023/R025, D7-R011/R023, plan statuses) | ORCH | arch/plan docs | per lane | igx_gov | No stale Done/Planned labels | — | P (docs) | — |
+| PDC-P5-DOC | ALL | Doc reconciliations (D5-R016/R017, D6-R021/R023/R025, D7-R011/R023, plan statuses) | ORCH | arch/plan docs | per lane | igx_gov | No stale Done/Planned labels | - | P (docs) | - |
 
-### PDC-P6 — Cross-domain integration & hardening — T-IGX-036-N
+### PDC-P6 - Cross-domain integration & hardening - T-IGX-036-N
 
 | TASK_ID | ACTION | OWNER | FILES | DEPS | TESTS | ACCEPTANCE | PAR |
 |---|---|---|---|---|---|---|---|
 | PDC-P6-01 | Implement XD-01..XD-12 (§H) as real-integration qualification | IMPL-INT | `tests/qualification/pdc_x/xd_*.py` | all P5 | one pytest over `tests/qualification/pdc_x` | All XD green, no mocks on mandatory paths | S |
 | PDC-P6-02 | Duplicate-authority / bypass gates (DUP-X, EBH-4 replay) | IMPL-INT | existing gates | 01 | DUP-X + EBH-4 qualification replay | 0 new duplicates | S |
-| PDC-P6-03 | Full ECAP Change-Delta run on the integrated baseline | IMPL-INT | — | 01 | `run_enterprise_audit.py` (full) | Report A–K clean or findings routed | S |
+| PDC-P6-03 | Full ECAP Change-Delta run on the integrated baseline | IMPL-INT | - | 01 | `run_enterprise_audit.py` (full) | Report A–K clean or findings routed | S |
 | PDC-P6-04 | Repair findings (implementer lanes) and republish integrated evidence | IMPL-* | per finding | 03 | rerun | `INTEGRATED_BASELINE_SHA` recorded | S |
 
-### PDC-P7 — Independent domain certification — T-IGX-036-O (evidence only)
+### PDC-P7 - Independent domain certification - T-IGX-036-O (evidence only)
 
 | TASK_ID | ACTION | OWNER | DEPS | ACCEPTANCE | PAR |
 |---|---|---|---|---|---|
@@ -406,7 +406,7 @@ Common batch protocol for every row:
 | PDC-P7-R | Findings → corrective tickets to the implementer lane → re-audit by a fresh auditor on the corrected SHA | IMPL-* / IA-* | D* | Loop until PASS/PASS_SCOPED | S per domain |
 | PDC-P7-CERT | Certifier consolidates `PDC_DOMAIN_CERTIFICATION_MATRIX.md` | CERT | all | 8 accepted | S |
 
-### PDC-P8 — Global enterprise cross-audit — T-IGX-036-P
+### PDC-P8 - Global enterprise cross-audit - T-IGX-036-P
 
 | TASK_ID | ACTION | OWNER | DEPS | ACCEPTANCE |
 |---|---|---|---|---|
@@ -417,14 +417,14 @@ Common batch protocol for every row:
 
 It explicitly does **not** perform the freeze-SHA audit or VBN acceptance; those belong to ARCH-FREEZE.
 
-### PDC-P9 — Formal closure & ARCH-FREEZE handoff — T-IGX-036-Q
+### PDC-P9 - Formal closure & ARCH-FREEZE handoff - T-IGX-036-Q
 
 | TASK_ID | ACTION | OWNER | DEPS | ACCEPTANCE |
 |---|---|---|---|---|
 | PDC-P9-01 | Consolidate certifications, findings, approved limitations, final requirement coverage | CERT | P8 | `PDC_FINAL_ACCEPTANCE_REPORT.md` |
 | PDC-P9-02 | Final SHA ladder + OD register complete | CERT | 01 | Every role SHA set; ancestry verified |
 | PDC-P9-03 | FRZ promotions only for rows whose evidence PDC produced, following the checklist update protocol (no cardinality change) | CERT + OP | 01 | Counts still 225/26 |
-| PDC-P9-04 | Roadmap: PDC-X → `[x] CLOSED — INDEPENDENTLY ACCEPTED (…SCOPED if applicable) — PUBLISHED` via Protocol 03 B6 / IIAC-B6 | CERT + OP | 01–03 | Authorized vocabulary only |
+| PDC-P9-04 | Roadmap: PDC-X → `[x] CLOSED - INDEPENDENTLY ACCEPTED (…SCOPED if applicable) - PUBLISHED` via Protocol 03 B6 / IIAC-B6 | CERT + OP | 01–03 | Authorized vocabulary only |
 | PDC-P9-05 | `PDC_ARCH_FREEZE_HANDOFF.md`; ARCH-FREEZE predecessor note satisfied | CERT | 04 | Handoff lists limitations + exact SHAs |
 | PDC-P9-06 | Publish; verify merged remote HEAD + CI; session end branch check | ORCH | 05 | Terminal state or `PARTIAL_EXACT_BLOCKERS` |
 

@@ -1,4 +1,4 @@
-# INTELLIGENCE-X W3-W5 (planning, collaboration, tools/context/resources) — launch-ready package plans
+# INTELLIGENCE-X W3-W5 (planning, collaboration, tools/context/resources) - launch-ready package plans
 
 Status: DRAFT orchestration aid; MP wins on conflict. Approves nothing, opens no gate, adds no scope. Planning only (2026-12-04).
 
@@ -28,7 +28,7 @@ Abbreviations. `MP` = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md`; 
 - Execution order (serial; one active SPEC, one uv/pytest at a time): W3-01 -> W3-02 -> W3-03 -> W3-04 -> W3-05 -> W3-06. Rationale: MP:3462 puts W3-01->02->03->04 on the structural path and W3-04 unlocks W4-07 (MP:1536) and W6-04 (MP:1998); W3-05 needs only W3-01 and W3-06 needs only W3-02, so either may move earlier without breaking an edge (logical lanes: 02, 05, 06 after 01; 03 after 02; 04 after 03).
 - Wave exit evidence checklist (templates and thresholds UNKNOWN until W1-07, DEC-15): (a) six package acceptance records with raw evidence per package field H+34; (b) II-AC-03 evidence set W3-01..04 (MP:3240) and the W3-06 contribution to II-AC-07 (MP:3244); (c) wave-held-out disjointness proof for W3-03 (MP:1124, MP:3364); (d) atomic obligations closed at the W3 implementation level: II-OPR-06.02, 05.03, 06.03, 05.02, 03.04, 06.13 (qualification packages named per package below); (e) integrated wave evidence per the W1-07 template; (f) REG rows updated only through an approved ticket scope (HUB section 4 step 10).
 
-### II-W3-01 — Improve Nexus plan generation (MP:1020)
+### II-W3-01 - Improve Nexus plan generation (MP:1020)
 
 - Ticket / plan file / worktree slug: T-IGX-122-A (reservation; re-check free at scaffold) / `governance/tickets/plans/PLAN_T-IGX-122-A.md` / `ii-w3-01`.
 - Entry checks: ENTRY-W3 open (EXIT-W2). Explicit deps W2-01, W2-02, W2-03, W2-04, W2-05, W2-06 accepted with evidence (MP:1032). Extra: W1-07 record accepted (DEC-13); sealed baseline task types and plan-quality baseline exist from W1-05/W1-06 (the objective names "sealed baseline task types", MP:1024; the baseline artifact itself is UNVERIFIED until W1); W1 verified existing NexusPlan/validators, typed cognition and the W2 slice (MP:1034).
@@ -41,7 +41,7 @@ Abbreviations. `MP` = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md`; 
 - Agents and authority: `igx-implementer` (worktree `ii-w3-01`); `igx-reviewer`; `independent-quality-auditor`; Operator approves the plan digest; acceptance by proper authority (unnamed, MP:156); gate opening: none (Operator opens only GATE-II-*, T-IGX-079-G DEC-01).
 - Exclusions (MP:1038): no competing owner/runtime, unauthorized side effect, unapproved frozen-contract change or premature certification. Rollback (MP:1052): planner drift may degrade reliable deterministic cases; retain previous qualified strategy. Escalation triggers: standard set; improvement shown only on easy tasks; baseline absent or not sealed; deterministic case regresses. Lane: first, alone (HUB W3).
 
-### II-W3-02 — Iterative plan validation and repair (MP:1062)
+### II-W3-02 - Iterative plan validation and repair (MP:1062)
 
 - Ticket / plan file / worktree slug: T-IGX-122-B / `governance/tickets/plans/PLAN_T-IGX-122-B.md` / `ii-w3-02`.
 - Entry checks: ENTRY-W3 open. Explicit dep W3-01 accepted (MP:1074). Extra: W1-07 record accepted (DEC-13); validators and Execution admission paths verified by W1 (MP:1076).
@@ -54,7 +54,7 @@ Abbreviations. `MP` = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md`; 
 - Agents and authority: as W3-01.
 - Exclusions (MP:1080): as W3-01 common text. Rollback (MP:1094): repair may hide invalid semantics; revert repair strategy and keep validator strict. Escalation triggers: standard set; any change that relaxes an existing validator; repair loop without a numeric bound (bound is a W1-07 threshold, UNKNOWN). Lane: after W3-01; then with 03, 05, 06 (HUB W3).
 
-### II-W3-03 — Dynamic decomposition (MP:1104)
+### II-W3-03 - Dynamic decomposition (MP:1104)
 
 - Ticket / plan file / worktree slug: T-IGX-122-C / `governance/tickets/plans/PLAN_T-IGX-122-C.md` / `ii-w3-03`.
 - Entry checks: ENTRY-W3 open. Explicit dep W3-02 accepted (MP:1116). Extra: W1-07 record accepted (DEC-13); W1-05 four-population manifests and custody sealed, W1-07 locked them (MP:3364; DEC-18); a wave-qualification population exists and is disjoint from the final W9 population; an independent rubric owner is named in the ticket before `Approved:` (MP:1124; DEC-10; identity UNKNOWN).
@@ -67,7 +67,7 @@ Abbreviations. `MP` = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md`; 
 - Agents and authority: as W3-01; custody party per W1-05 binding; no agent may read the final W9 population.
 - Exclusions (MP:1122). Rollback (MP:1136): over-decomposition increases cost or loses scope; retain validated previous plan method. Escalation triggers: standard set; any contact with the final W9 population or an equivalent task; rubric party not named; semantic-equivalence check fails. Lane: after W3-02; with 05, 06 (HUB W3).
 
-### II-W3-04 — Dependency and ordering revision (MP:1146)
+### II-W3-04 - Dependency and ordering revision (MP:1146)
 
 - Ticket / plan file / worktree slug: T-IGX-122-D / `governance/tickets/plans/PLAN_T-IGX-122-D.md` / `ii-w3-04`.
 - Entry checks: ENTRY-W3 open. Explicit dep W3-03 accepted (MP:1158). Extra: W1-07 record accepted (DEC-13); canonical version control of plan revisions verified by W1 (MP:85, MP:1178). Cross-wave note: W4-07 depends on this package (MP:1536) and W6-04 depends on it (MP:1998); keep the accepted evidence reusable for both.
@@ -80,7 +80,7 @@ Abbreviations. `MP` = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md`; 
 - Agents and authority: as W3-01.
 - Exclusions (MP:1164). Rollback (MP:1178): concurrent revisions may duplicate effects; restore the prior accepted revision only through canonical version control and reconcile active work. Escalation triggers: standard set; a revision path that bypasses Execution admission; frozen-contract change needed for versioning. Lane: after W3-03; with 05, 06 (HUB W3). Critical for W4-07 and W6-04.
 
-### II-W3-05 — Three-plane cognition integration (MP:1188)
+### II-W3-05 - Three-plane cognition integration (MP:1188)
 
 - Ticket / plan file / worktree slug: T-IGX-122-E / `governance/tickets/plans/PLAN_T-IGX-122-E.md` / `ii-w3-05`.
 - Entry checks: ENTRY-W3 open. Explicit dep W3-01 accepted (MP:1200). Extra: W1-07 record accepted (DEC-13); typed cognition carriers for strategic, agent-step and tool planes identified by W1 (MP:1204, MP:85).
@@ -93,7 +93,7 @@ Abbreviations. `MP` = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md`; 
 - Agents and authority: as W3-01.
 - Exclusions (MP:1206). Rollback (MP:1220): cross-plane authority conflation; remove new wiring while retaining existing typed boundaries. Escalation triggers: standard set; any design that lets a child mutate topology or lets text act as policy; storing private reasoning. Lane: after W3-01; with 02..04, 06 (HUB W3).
 
-### II-W3-06 — Non-progress detection (MP:1230)
+### II-W3-06 - Non-progress detection (MP:1230)
 
 - Ticket / plan file / worktree slug: T-IGX-122-F / `governance/tickets/plans/PLAN_T-IGX-122-F.md` / `ii-w3-06`.
 - Entry checks: ENTRY-W3 open. Explicit dep W3-02 accepted (MP:1242). Extra: W1-07 record accepted (DEC-13); progress projection from W2-04 available as W2 evidence (the atomic oracle needs "progress projection", MP:3339).
@@ -116,7 +116,7 @@ Abbreviations. `MP` = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md`; 
 - Execution order (serial): W4-01 -> W4-02 -> W4-03 -> W4-04 -> W4-05 -> W4-06 -> W4-07. W4-07 depends only on W3-04 and W4-02 (MP:1536) and may move earlier once DEC-04 is settled; it is placed last because its DEC-04 amendment may take longest (plan choice, not an MP rule). Logical lanes (HUB W4): 02 and 06 after 01/02; 03 after 02; 04 after 03; 05 after 04; 07 with 03..06.
 - Wave exit evidence checklist (templates and thresholds UNKNOWN until W1-07, DEC-15): (a) seven package acceptance records; (b) II-AC-04 evidence set W4-01..07 plus mandatory sub-obligation II-OPR-02.03 (MP:3241); (c) correlated agent and tool selection evidence for II-OPR-05.04 produced for the agent half here (combined only at qualification, MP:3354); (d) Budget-owned receipts for W4-07 (MP:1544); (e) communication overhead and duplicate-work measurements (MP:1544); (f) DEC-04 amendment record or W1-07 statement that no split is needed; (g) integrated wave evidence per the W1-07 template; (h) REG rows updated only through approved ticket scope.
 
-### II-W4-01 — Capability-based agent selection (MP:1272)
+### II-W4-01 - Capability-based agent selection (MP:1272)
 
 - Ticket / plan file / worktree slug: T-IGX-123-A / `governance/tickets/plans/PLAN_T-IGX-123-A.md` / `ii-w4-01`.
 - Entry checks: ENTRY-W4 open (EXIT-W2 + EXIT-W3). Explicit deps W2-01, W2-02, W2-03, W2-04, W2-05, W2-06 accepted (MP:1284). Extra: W1-07 record accepted (DEC-13); W1 verified catalog, assembly, topology, context, decision and minimum aggregate resource controls (MP:1286).
@@ -129,7 +129,7 @@ Abbreviations. `MP` = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md`; 
 - Agents and authority: as W3-01 chain (worktree `ii-w4-01`).
 - Exclusions (MP:1290). Rollback (MP:1304): bad selection creates privilege or competence gaps; retain configured qualified team. Escalation triggers: standard set; a new agent import path or vendor integration (environment freeze); role treated as principal. Lane: first (HUB W4).
 
-### II-W4-02 — Delegation and responsibility hierarchy (MP:1314)
+### II-W4-02 - Delegation and responsibility hierarchy (MP:1314)
 
 - Ticket / plan file / worktree slug: T-IGX-123-B / `governance/tickets/plans/PLAN_T-IGX-123-B.md` / `ii-w4-02`.
 - Entry checks: ENTRY-W4 open. Explicit dep W4-01 accepted (MP:1326). Extra: W1-07 record accepted (DEC-13) and it binds the owner path of the `ExecutionAuthorityPolicy` and Governance checkpoints (not named by path in MP, MP:1330, MP:1324; UNKNOWN until W1-07).
@@ -142,7 +142,7 @@ Abbreviations. `MP` = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md`; 
 - Agents and authority: as W3-01 chain (worktree `ii-w4-02`).
 - Exclusions (MP:1332). Rollback (MP:1346): delegation bypass; remove the new topology route and preserve canonical child admission. Escalation triggers: standard set; checkpoint made optional or disableable; policy owner path unresolved. Lane: after W4-01; then 03, 06 (HUB W4).
 
-### II-W4-03 — SharedTaskContext and artifact cooperation (MP:1356)
+### II-W4-03 - SharedTaskContext and artifact cooperation (MP:1356)
 
 - Ticket / plan file / worktree slug: T-IGX-123-C / `governance/tickets/plans/PLAN_T-IGX-123-C.md` / `ii-w4-03`.
 - Entry checks: ENTRY-W4 open. Explicit dep W4-02 accepted (MP:1368). Extra: W1-07 record accepted (DEC-13); tenant/ACL fixtures from the W1 baseline workload set available.
@@ -155,7 +155,7 @@ Abbreviations. `MP` = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md`; 
 - Agents and authority: as W3-01 chain (worktree `ii-w4-03`).
 - Exclusions (MP:1374). Rollback (MP:1388): leakage or stale artifacts corrupt outcomes; revoke affected sharing and retain scoped stores. Escalation triggers: standard set; any cross-tenant read observed; a new shared store proposed (duplicate owner). Lane: after W4-02; with 06, 07 (HUB W4).
 
-### II-W4-04 — Typed questions, answers and handoffs (MP:1398)
+### II-W4-04 - Typed questions, answers and handoffs (MP:1398)
 
 - Ticket / plan file / worktree slug: T-IGX-123-D / `governance/tickets/plans/PLAN_T-IGX-123-D.md` / `ii-w4-04`.
 - Entry checks: ENTRY-W4 open. Explicit dep W4-03 accepted (MP:1410). Extra: W1-07 record accepted (DEC-13).
@@ -168,7 +168,7 @@ Abbreviations. `MP` = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md`; 
 - Agents and authority: as W3-01 chain (worktree `ii-w4-04`).
 - Exclusions (MP:1416). Rollback (MP:1430): replay may duplicate work; withdraw the unsafe protocol extension and reconcile admitted tasks. Escalation triggers: standard set; message content that carries permissions; agent-to-agent execution path found. Lane: after W4-03; with 06, 07 (HUB W4).
 
-### II-W4-05 — Conflict and disagreement resolution (MP:1440)
+### II-W4-05 - Conflict and disagreement resolution (MP:1440)
 
 - Ticket / plan file / worktree slug: T-IGX-123-E / `governance/tickets/plans/PLAN_T-IGX-123-E.md` / `ii-w4-05`.
 - Entry checks: ENTRY-W4 open. Explicit dep W4-04 accepted (MP:1452). Extra: W1-07 record accepted (DEC-13); Decision Deliberation and Verification mechanisms verified by W1 (MP:86 "deliberation"). Cross-wave note: W6-07 depends on this package (MP:2124).
@@ -181,7 +181,7 @@ Abbreviations. `MP` = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md`; 
 - Agents and authority: as W3-01 chain (worktree `ii-w4-05`).
 - Exclusions (MP:1458). Rollback (MP:1472): false consensus; retain all competing artifacts and revert the unqualified evaluator strategy. Escalation triggers: standard set; a vote-based resolution without proof; contrary evidence dropped. Lane: after W4-04; with 06, 07 (HUB W4).
 
-### II-W4-06 — Dynamic team replacement (MP:1482)
+### II-W4-06 - Dynamic team replacement (MP:1482)
 
 - Ticket / plan file / worktree slug: T-IGX-123-F / `governance/tickets/plans/PLAN_T-IGX-123-F.md` / `ii-w4-06`.
 - Entry checks: ENTRY-W4 open. Explicit deps W4-01 and W4-02 accepted (MP:1494). Extra: W1-07 record accepted (DEC-13).
@@ -194,7 +194,7 @@ Abbreviations. `MP` = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md`; 
 - Agents and authority: as W3-01 chain (worktree `ii-w4-06`).
 - Exclusions (MP:1500). Rollback (MP:1514): duplicate active agent effects; cancel or reconcile the prior assignment before replacement. Escalation triggers: standard set; replacement needs authority beyond the original; prior assignment cannot be proven settled. Lane: after W4-01 and W4-02; with 03..05, 07 (HUB W4).
 
-### II-W4-07 — Local blocker isolation and safe parallelism (MP:1524)
+### II-W4-07 - Local blocker isolation and safe parallelism (MP:1524)
 
 - Ticket / plan file / worktree slug: T-IGX-123-G / `governance/tickets/plans/PLAN_T-IGX-123-G.md` / `ii-w4-07`.
 - Entry checks: ENTRY-W4 open. Explicit deps W3-04 and W4-02 accepted (MP:1536); W3-04 is the cross-wave edge. Extra: W1-07 record accepted (DEC-13). **DEC-04 (W4-07 versus W5-07), adopted default:** the W1-07 record for this package must (a) bind the canonical Budget subsystem owner paths used for RunBudget enforcement, reservations, accounting, consumption, release and reconciliation (not named by path in MP, MP:1540; UNKNOWN until W1-07); (b) state that the minimum parent budget, cancellation and concurrency admission needed for W4-07 already exist (MP:86); (c) if W5-07 enhancement is required for W4-07, an approved split/resequence amendment, without renumbering, must exist before the W4 batch starts (MP:86; MP:3415). W4-07 must never be treated as satisfied by the future W5-07 (MP:86). If (b) or (c) is missing the package is BLOCKED and escalated to the Operator; do not scaffold an `Approved:` line.
@@ -217,7 +217,7 @@ Abbreviations. `MP` = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md`; 
 - Execution order (serial): W5-01 -> W5-02 -> W5-03 -> W5-04 -> W5-05 -> W5-06 -> W5-07. W5-01 is the gateway; W5-02, 03, 04, 06, 07 depend only on W5-01 and W5-05 on W5-04 (MP:1620, 1662, 1704, 1746, 1788, 1830), so only 05-after-04 is a fixed order; W5-07 sits last so the DEC-04 outcome and W4-07 acceptance are available (plan choice).
 - Wave exit evidence checklist (templates and thresholds UNKNOWN until W1-07, DEC-15): (a) seven package acceptance records; (b) II-AC-05 set W5-01..03 (MP:3242) and II-AC-06 set W5-04..05 (MP:3243); (c) W5-06 and W5-07 contributions to II-AC-07/10/11 (MP:3194, 3195); (d) canonical model/tool invocation counts across W5-01/02/03/06 with workload denominator for II-OPR-03.11 (MP:3295, 3354); (e) Budget-owned receipts for W5-07 (MP:1838); (f) DEC-04 consistency check against the W4-07 evidence (no competing ledger); (g) integrated wave evidence per the W1-07 template; (h) REG rows updated only through approved ticket scope.
 
-### II-W5-01 — Tool selection quality (MP:1566)
+### II-W5-01 - Tool selection quality (MP:1566)
 
 - Ticket / plan file / worktree slug: T-IGX-124-A / `governance/tickets/plans/PLAN_T-IGX-124-A.md` / `ii-w5-01`.
 - Entry checks: ENTRY-W5 = GATE-II-CORE decision recorded (T-IGX-130-C). Explicit deps W3-01..06 and W4-01..07 all accepted (MP:1578). Extra: W1-07 record accepted (DEC-13); W1 verified tool/runtime, UCL, Memory, routing and aggregate accounting paths and qualified W3/W4 contracts (MP:1580); locked rubric and distractor sets from W1-05 (MP:1590; content UNVERIFIED until W1).
@@ -230,7 +230,7 @@ Abbreviations. `MP` = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md`; 
 - Agents and authority: as W3-01 chain (worktree `ii-w5-01`). Gate opening: none; this package is gated by Operator-opened GATE-II-CORE.
 - Exclusions (MP:1584). Rollback (MP:1598): selection bias can enable unsafe tools; retain the qualified selector configuration. Escalation triggers: standard set; GATE-II-CORE not recorded; any new vendor or tool integration (environment freeze); selection that makes a denied tool executable. Lane: gateway, first (HUB W5).
 
-### II-W5-02 — Intelligent tool operation composition (MP:1608)
+### II-W5-02 - Intelligent tool operation composition (MP:1608)
 
 - Ticket / plan file / worktree slug: T-IGX-124-B / `governance/tickets/plans/PLAN_T-IGX-124-B.md` / `ii-w5-02`.
 - Entry checks: ENTRY-W5 open (GATE-II-CORE recorded). Explicit dep W5-01 accepted (MP:1620). Extra: W1-07 record accepted (DEC-13).
@@ -243,7 +243,7 @@ Abbreviations. `MP` = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md`; 
 - Agents and authority: as W3-01 chain (worktree `ii-w5-02`).
 - Exclusions (MP:1626). Rollback (MP:1640): batch partial failure may obscure effects; settle individual receipts and revert the composition policy. Escalation triggers: standard set; a batch path that skips individual admission. Lane: after W5-01; parallel with 03, 04, 06, 07 (HUB W5).
 
-### II-W5-03 — Result verification and alternatives (MP:1650)
+### II-W5-03 - Result verification and alternatives (MP:1650)
 
 - Ticket / plan file / worktree slug: T-IGX-124-C / `governance/tickets/plans/PLAN_T-IGX-124-C.md` / `ii-w5-03`.
 - Entry checks: ENTRY-W5 open. Explicit dep W5-01 accepted (MP:1662). Extra: W1-07 record accepted (DEC-13).
@@ -256,7 +256,7 @@ Abbreviations. `MP` = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md`; 
 - Agents and authority: as W3-01 chain (worktree `ii-w5-03`).
 - Exclusions (MP:1668). Rollback (MP:1682): false result acceptance propagates downstream; fail closed and restore the prior validator. Escalation triggers: standard set; fallback not independently permitted; retry of an effect of unknown status. Lane: after W5-01; parallel with 02, 04, 06, 07 (HUB W5).
 
-### II-W5-04 — Dynamic context distribution (MP:1692)
+### II-W5-04 - Dynamic context distribution (MP:1692)
 
 - Ticket / plan file / worktree slug: T-IGX-124-D / `governance/tickets/plans/PLAN_T-IGX-124-D.md` / `ii-w5-04`.
 - Entry checks: ENTRY-W5 open. Explicit dep W5-01 accepted (MP:1704). Extra: W1-07 record accepted (DEC-13); UCL, Memory and RAG paths verified by W1 (MP:1706).
@@ -269,7 +269,7 @@ Abbreviations. `MP` = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md`; 
 - Agents and authority: as W3-01 chain (worktree `ii-w5-04`).
 - Exclusions (MP:1710). Rollback (MP:1724): context leakage or loss; revert the assembly policy and preserve original source records. Escalation triggers: standard set; any cross-tenant retrieval; new context store proposed. Lane: after W5-01; parallel; W5-05 follows (HUB W5).
 
-### II-W5-05 — Evidence-preserving compaction (MP:1734)
+### II-W5-05 - Evidence-preserving compaction (MP:1734)
 
 - Ticket / plan file / worktree slug: T-IGX-124-E / `governance/tickets/plans/PLAN_T-IGX-124-E.md` / `ii-w5-05`.
 - Entry checks: ENTRY-W5 open. Explicit dep W5-04 accepted (MP:1746). Extra: W1-07 record accepted (DEC-13); the "locked quality bound" and matched uncompacted baseline come from W1 (MP:1758; value UNKNOWN until W1-07).
@@ -282,7 +282,7 @@ Abbreviations. `MP` = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md`; 
 - Agents and authority: as W3-01 chain (worktree `ii-w5-05`).
 - Exclusions (MP:1752). Rollback (MP:1766): silent evidence loss; retain originals, disable the unqualified compaction profile. Escalation triggers: standard set; token saving that needs a quality-bound change after results are seen (no result-based threshold changes, MP:3364). Lane: after W5-04 (HUB W5).
 
-### II-W5-06 — Task-appropriate model routing (MP:1776)
+### II-W5-06 - Task-appropriate model routing (MP:1776)
 
 - Ticket / plan file / worktree slug: T-IGX-124-F / `governance/tickets/plans/PLAN_T-IGX-124-F.md` / `ii-w5-06`.
 - Entry checks: ENTRY-W5 open. Explicit dep W5-01 accepted (MP:1788). Extra: W1-07 record accepted (DEC-13); model routing and profile owner paths verified by W1 (MP:87, MP:1790); the environment freeze forbids new vendor integrations (core rules C10/C15), so routing targets only already-available profiles unless the Operator decides otherwise.
@@ -295,7 +295,7 @@ Abbreviations. `MP` = `governance/tickets/plans/INTELLIGENCE-X-MASTER-PLAN.md`; 
 - Agents and authority: as W3-01 chain (worktree `ii-w5-06`).
 - Exclusions (MP:1794). Rollback (MP:1808): routing may change cost or accuracy; roll back the versioned profile. Escalation triggers: standard set; a new vendor or provider integration required; fallback that expands permissions. Lane: after W5-01; parallel (HUB W5).
 
-### II-W5-07 — Aggregate cost and execution budget (MP:1818)
+### II-W5-07 - Aggregate cost and execution budget (MP:1818)
 
 - Ticket / plan file / worktree slug: T-IGX-124-G / `governance/tickets/plans/PLAN_T-IGX-124-G.md` / `ii-w5-07`.
 - Entry checks: ENTRY-W5 open. Explicit dep W5-01 accepted (MP:1830). Extra: W1-07 record accepted (DEC-13). **DEC-04 (W4-07 versus W5-07), adopted default:** (a) the W1-07 record binds the canonical Budget subsystem owner paths (MP:1834; UNKNOWN until W1-07) and states the W4-07/W5-07 boundary; (b) W4-07 must already be accepted (EXIT-W4 is part of GATE-II-CORE, MP:3449), so this package builds on, and must not duplicate, the W4-07 Budget reuse; (c) any split or resequence is an approved amendment without renumbering (MP:86; MP:3415), recorded before this package's `Approved:` line. If the W1-07 record does not say what W5-07 adds beyond W4-07, the package is BLOCKED and escalated to the Operator.
