@@ -134,3 +134,8 @@ def test_coverage_without_a_list_runs_only_the_host_tenant() -> None:
     assert coverage.admits(_HOST, "ok")
     assert not coverage.admits(_TENANT, "ok")
     assert not coverage.admits("other-tenant", "ok")
+
+
+def test_a_coverage_without_its_host_tenant_is_refused() -> None:
+    with pytest.raises(ValueError, match="host_tenant_id"):
+        KafkaTenantCoverage(host_tenant_id=_HOST, tenant_ids=frozenset({_TENANT}))

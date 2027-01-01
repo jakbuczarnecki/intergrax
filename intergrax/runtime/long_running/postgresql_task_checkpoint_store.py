@@ -57,7 +57,7 @@ from intergrax.runtime.task.task_state import TaskState
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["PostgreSQLTaskCheckpointStore"]
+__all__ = ["PostgreSQLTaskCheckpointStore", "PostgreSQLUnreadPublicRowsError"]
 
 _PAUSED_TASK_STATES = (
     TaskState.WAITING_FOR_HUMAN.value,
@@ -69,19 +69,43 @@ _SCHEDULER_LEDGER_STARTED = "started"
 _SCHEDULER_LEDGER_COMPLETED = "completed"
 _SCHEDULER_LEDGER_UNCERTAIN = "uncertain"
 
+_STORE_TABLES = ("task_checkpoints", "task_execution_terminal", "scheduled_resumes", "scheduler_ledger")
+
+
+class PostgreSQLUnreadPublicRowsError(RuntimeError):
+    """``public`` holds rows that a store of another schema would not read. ``tables`` names them."""
+
+    def __init__(self, schema: str, tables: tuple[str, ...]) -> None:
+        super().__init__(
+            f"PostgreSQL schema {schema} is configured, but rows in {', '.join(tables)} would not be read by its "
+            "store. Move or remove these rows, or pass acknowledge_unread_public_rows=True to leave them unread."
+        )
+        self.schema = schema
+        self.tables = tables
+
 
 class PostgreSQLTaskCheckpointStore(TaskCheckpointPersistence):
+    """
+    Task checkpoints, terminal records, scheduled resumes and the scheduler ledger in one schema.
+
+    With a configured schema other than ``public``, every construction looks for rows of these four
+    tables in ``public``. This store does not read them (a terminal record left there would let a
+    finished task run again), so it raises ``PostgreSQLUnreadPublicRowsError`` unless
+    ``acknowledge_unread_public_rows`` is set, and then warns. The rows are never moved or removed.
+    """
+
     def __init__(
         self,
         *,
         config: PostgreSQLIntegrationConfig | None = None,
         provider: PostgreSQLConnectionProvider | None = None,
+        acknowledge_unread_public_rows: bool = False,
     ) -> None:
         if provider is None:
             resolved = config or PostgreSQLIntegrationConfig.from_env()
             provider = PostgreSQLConnectionProvider(resolved)
         self._provider = provider
-        self._ensure_schema()
+        self._ensure_schema(acknowledge_unread_public_rows=acknowledge_unread_public_rows)
 
     @property
     def survives_process_restart(self) -> bool:
@@ -103,39 +127,50 @@ class PostgreSQLTaskCheckpointStore(TaskCheckpointPersistence):
         digest = hashlib.sha256(f"ddl:{self._provider.tenant_schema}".encode()).digest()
         return struct.unpack("!q", digest[:8])[0]
 
-    def _ensure_configured_schema(self, session: PostgreSQLSession) -> bool:
+    def _ensure_configured_schema(self, session: PostgreSQLSession) -> None:
         """
         Create the configured schema when its checkpoint table is not there yet.
 
-        search_path skips a missing schema, so tables would land in ``public``. True when ``public``
-        already holds checkpoint rows that this store will not read.
+        search_path skips a missing schema, so tables would land in ``public``.
         """
         schema = self._provider.tenant_schema
         if schema == "public":
-            return False
+            return
         first_use = session.execute(
             "SELECT to_regclass(%s) IS NULL AS missing",
             (f'"{schema}".task_checkpoints',),
         ).fetchone()
-        if first_use is None or not first_use["missing"]:
-            return False
-        self._provider.ensure_schema_exists(session)
-        # NULL when the table is absent; a table this role cannot read is left alone.
-        public_table = session.execute(
-            "SELECT has_table_privilege(to_regclass(%s), 'SELECT') AS readable",
-            ("public.task_checkpoints",),
-        ).fetchone()
-        if public_table is None or not public_table["readable"]:
-            return False
-        return session.execute("SELECT 1 FROM public.task_checkpoints LIMIT 1").fetchone() is not None
+        if first_use is not None and first_use["missing"]:
+            self._provider.ensure_schema_exists(session)
 
-    def _ensure_schema(self) -> None:
+    def _unread_public_tables(self, session: PostgreSQLSession) -> tuple[str, ...]:
+        """The tables of ``public`` that hold rows a store of another schema will not read."""
+        if self._provider.tenant_schema == "public":
+            return ()
+        unread: list[str] = []
+        for table in _STORE_TABLES:
+            name = f"public.{table}"
+            # NULL when the table is absent; a table this role cannot read is left alone.
+            access = session.execute(
+                "SELECT has_table_privilege(to_regclass(%s), 'SELECT') AS readable",
+                (name,),
+            ).fetchone()
+            if access is None or not access["readable"]:
+                continue
+            if session.execute(f"SELECT 1 FROM {name} LIMIT 1").fetchone() is not None:
+                unread.append(name)
+        return tuple(unread)
+
+    def _ensure_schema(self, *, acknowledge_unread_public_rows: bool) -> None:
         with self._provider.transaction() as session:
             session.execute(
                 "SELECT pg_advisory_xact_lock(%s)",
                 (self._schema_init_advisory_key(),),
             )
-            unread_public_rows = self._ensure_configured_schema(session)
+            unread_public_tables = self._unread_public_tables(session)
+            if unread_public_tables and not acknowledge_unread_public_rows:
+                raise PostgreSQLUnreadPublicRowsError(self._provider.tenant_schema, unread_public_tables)
+            self._ensure_configured_schema(session)
             session.execute(
                 """
                 CREATE TABLE IF NOT EXISTS task_checkpoints (
@@ -226,11 +261,10 @@ class PostgreSQLTaskCheckpointStore(TaskCheckpointPersistence):
                 );
                 """,
             )
-        if unread_public_rows:
+        if unread_public_tables:
             logger.warning(
-                "PostgreSQL schema %s had no task_checkpoints table, but public.task_checkpoints holds rows. "
-                "These rows are not read by the store of schema %s and are left in place.",
-                self._provider.tenant_schema,
+                "PostgreSQL rows in %s are not read by the store of schema %s and are left in place.",
+                ", ".join(unread_public_tables),
                 self._provider.tenant_schema,
             )
 

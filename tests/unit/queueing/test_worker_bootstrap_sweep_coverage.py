@@ -68,3 +68,9 @@ def test_sweep_of_a_listed_tenant_and_without_a_list_runs(
     _, sweep = _sweep(monkeypatch, tenant_id, tenant_ids)
 
     sweep.assert_called_once()
+
+
+@pytest.mark.parametrize("tenant_id", ["covered ", " covered", "", "  "])
+def test_a_blank_or_padded_sweep_tenant_is_refused(monkeypatch: pytest.MonkeyPatch, tenant_id: str) -> None:
+    with pytest.raises(ValueError, match="artifact_sweep_tenant_ids"):
+        _sweep(monkeypatch, "covered", ("covered", tenant_id))

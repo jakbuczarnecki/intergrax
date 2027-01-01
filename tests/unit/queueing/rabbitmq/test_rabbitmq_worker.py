@@ -6,13 +6,17 @@ from __future__ import annotations
 
 import json
 import logging
+import socket
 from collections.abc import Callable
 
 import pytest
 from intergrax.integrations.providers.message_bus.rabbitmq import opens
 from intergrax.integrations.providers.message_bus.rabbitmq.config import RabbitMQIntegrationConfig
 from intergrax.queueing.contracts.message_consumer import MessageConsumer
-from intergrax.queueing.providers.rabbitmq.rabbitmq_worker import RabbitMQWorker
+from intergrax.queueing.providers.rabbitmq.rabbitmq_worker import (
+    RabbitMQWorker,
+    _is_transient_poll_error,
+)
 from tests.unit.queueing.test_afs_w7_05_kafka_offset_commit import (
     _TENANT,
     _Harness,
@@ -198,7 +202,7 @@ def test_record_of_an_uncovered_tenant_leaves_its_task_row_and_the_worker_goes_o
     assert kv.ttls[key] == 30 * 24 * 3600
 
 
-@pytest.mark.parametrize("payload", [b"not json", _message(tenant_id=" tenant-a")])
+@pytest.mark.parametrize("payload", [b"not json", _message(task_id=" ")])
 def test_with_a_coverage_an_unusable_message_is_dropped_without_a_row(payload: bytes) -> None:
     from intergrax.queueing.providers.tenant_coverage import TenantCoverage
 
@@ -209,6 +213,29 @@ def test_with_a_coverage_an_unusable_message_is_dropped_without_a_row(payload: b
         _opened(harness, _Script(payload), harness.kv, tenant_coverage=coverage).start()
 
     assert harness.kv.data == {}
+
+
+@pytest.mark.parametrize("covered", [True, False])
+def test_with_a_coverage_a_plain_consumer_records_a_padded_tenant(covered: bool) -> None:
+    from intergrax.queueing.providers.tenant_coverage import TenantCoverage
+
+    harness = _Harness()
+    padded = f" {_TENANT if covered else 'other-tenant'}"
+    coverage = TenantCoverage(
+        host_tenant_id=_HOST,
+        tenant_ids=frozenset({_HOST, _TENANT}),
+        foreign_tenant_task_names=frozenset({"ok"}),
+    )
+
+    with pytest.raises(_Drained):
+        _opened(harness, _Script(_message(tenant_id=padded)), harness.kv, tenant_coverage=coverage).start()
+
+    assert harness.calls == []
+    if covered:
+        assert harness.kv.data[(padded, "task:t1:status")] == b"FAILED"
+    else:
+        [(tenant, key)] = list(harness.kv.data)
+        assert tenant == _HOST and key.startswith("refused-record:")
     assert harness.calls == []
 
 
@@ -228,3 +255,17 @@ def test_task_not_listed_for_a_covered_foreign_tenant_is_refused() -> None:
     assert harness.calls == []
     [refusal] = [json.loads(v) for (t, k), v in kv.data.items() if t == _HOST and "refused-record:" in k]
     assert (refusal["tenant_id"], refusal["reason"]) == (_TENANT, "tenant_not_covered")
+
+
+def _name_resolution_errors() -> list[Exception]:
+    failure = socket.gaierror(11001, "getaddrinfo failed")
+    caused = OSError("connect failed")
+    caused.__cause__ = failure
+    handled = OSError("connect failed")
+    handled.__context__ = failure
+    return [failure, _wrapped(failure), _wrapped(caused), handled]
+
+
+@pytest.mark.parametrize("error", _name_resolution_errors(), ids=["raw", "wrapped", "cause", "context"])
+def test_a_failed_name_resolution_is_polled_again(error: Exception) -> None:
+    assert _is_transient_poll_error(error)

@@ -158,11 +158,16 @@ def build_nexus_task_execution_registry(
     composed services (sweeper, governed read port) are handed to ``on_artifact_services``.
     With ``artifact_sweep_tenant_ids`` the registered sweep, also the one handed to
     ``on_artifact_services``, refuses every other tenant; an empty list refuses every tenant.
+    A blank or padded id in the list is refused: it would match no tenant.
     In production mode a composition with ``artifact_store`` must name the list.
 
     A host execution composed here from the registry is bound to ``host_tenant_id``; an injected
     ``host_execution`` carries the binding of the host that composed it.
     """
+    if artifact_sweep_tenant_ids is not None and any(
+        not tenant_id or tenant_id != tenant_id.strip() for tenant_id in artifact_sweep_tenant_ids
+    ):
+        raise ValueError("artifact_sweep_tenant_ids must not hold a blank or padded tenant id")
     durable_deps = None
     if kv_store is not None:
         durable_deps = wire_durable_execution_runtime_dependencies(kv_store=kv_store)

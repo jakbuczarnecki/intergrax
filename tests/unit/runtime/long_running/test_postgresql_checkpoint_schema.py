@@ -21,9 +21,11 @@ from intergrax.runtime.execution.decision_artifact_payload_codec import (
 )
 from intergrax.runtime.long_running.postgresql_task_checkpoint_store import (
     PostgreSQLTaskCheckpointStore,
+    PostgreSQLUnreadPublicRowsError,
 )
 from intergrax.runtime.persistence.postgresql_opens import (
     open_postgresql_decision_checkpoint_store,
+    open_postgresql_task_checkpoint_store,
 )
 
 pytest.importorskip("psycopg")
@@ -49,10 +51,11 @@ class _Database:
         schemas: Sequence[str] = (),
         tables: Sequence[str] = (),
         public_rows: bool = False,
+        rows_in: Sequence[str] = (),
     ) -> None:
         self.schemas = {"public", *schemas}
         self.tables = set(tables)
-        self.public_rows = public_rows
+        self.rows_in = set(rows_in) | ({"task_checkpoints"} if public_rows else set())
         self.statements: list[str] = []
 
     def execute(self, sql: Any, params: Sequence[Any] = ()) -> _Cursor:
@@ -67,8 +70,9 @@ class _Database:
             return _Cursor({"readable": True if params[0] in self.tables else None})
         elif "to_regclass" in text:
             return _Cursor({"missing": params[0].replace('"', "") not in self.tables})
-        elif text.startswith("SELECT 1 FROM public.task_checkpoints"):
-            return _Cursor({"found": 1} if self.public_rows else None)
+        elif text.startswith("SELECT 1 FROM public."):
+            table = text.split("public.")[1].split()[0]
+            return _Cursor({"found": 1} if table in self.rows_in else None)
         return _Cursor()
 
     def commit(self) -> None:
@@ -113,36 +117,75 @@ def test_decision_store_opener_creates_the_missing_schema_before_the_table() -> 
     assert create_schema < database.position("CREATE TABLE IF NOT EXISTS decision_checkpoints")
 
 
+_TABLES = ("task_checkpoints", "task_execution_terminal", "scheduled_resumes", "scheduler_ledger")
+_PUBLIC_TABLES = [f"public.{table}" for table in _TABLES]
+_TENANT_TABLES = [f"tenant_a.{table}" for table in _TABLES]
+
+
+def _writes(database: _Database) -> list[str]:
+    return [text for text in database.statements if text.startswith(("CREATE", "DELETE", "UPDATE", "INSERT", "ALTER"))]
+
+
+@pytest.mark.parametrize("own_tables_exist", [False, True])
+@pytest.mark.parametrize("table", _TABLES)
+def test_rows_left_in_public_refuse_every_open(table: str, own_tables_exist: bool) -> None:
+    database = _Database(
+        schemas=["tenant_a"] if own_tables_exist else [],
+        tables=[f"public.{table}", *(_TENANT_TABLES if own_tables_exist else [])],
+        rows_in=[table],
+    )
+
+    for _ in range(2):
+        with pytest.raises(PostgreSQLUnreadPublicRowsError) as refused:
+            PostgreSQLTaskCheckpointStore(provider=_provider(database))
+
+        assert refused.value.tables == (f"public.{table}",)
+        assert "tenant_a" in str(refused.value)
+        assert f"public.{table}" in str(refused.value)
+        assert "postgresql://" not in str(refused.value)
+    assert _writes(database) == []
+
+
+def test_the_refusal_names_every_affected_table() -> None:
+    database = _Database(tables=_PUBLIC_TABLES, rows_in=_TABLES)
+
+    with pytest.raises(PostgreSQLUnreadPublicRowsError) as refused:
+        open_postgresql_task_checkpoint_store(provider=_provider(database))
+
+    assert refused.value.tables == tuple(_PUBLIC_TABLES)
+    assert all(table in str(refused.value) for table in _PUBLIC_TABLES)
+
+
 @pytest.mark.parametrize("schema_exists", [False, True])
-def test_rows_left_in_public_are_named_in_one_warning(schema_exists: bool, caplog) -> None:
+def test_acknowledged_public_rows_are_named_in_one_warning(schema_exists: bool, caplog) -> None:
     database = _Database(
         schemas=["tenant_a"] if schema_exists else [],
-        tables=["public.task_checkpoints"],
-        public_rows=True,
+        tables=_PUBLIC_TABLES,
+        rows_in=["task_execution_terminal", "scheduler_ledger"],
     )
 
     with caplog.at_level(logging.WARNING):
-        PostgreSQLTaskCheckpointStore(provider=_provider(database))
+        open_postgresql_task_checkpoint_store(
+            provider=_provider(database),
+            acknowledge_unread_public_rows=True,
+        )
 
     assert len(caplog.records) == 1
     message = caplog.records[0].getMessage()
     assert "tenant_a" in message
-    assert "public.task_checkpoints" in message
+    assert "public.task_execution_terminal, public.scheduler_ledger" in message
     assert "not read" in message
     assert "postgresql://" not in message
     assert not any(text.startswith(("DELETE", "UPDATE", "INSERT")) for text in database.statements)
 
 
 @pytest.mark.parametrize(
-    ("tables", "public_rows"),
-    [
-        ([], False),
-        (["public.task_checkpoints"], False),
-        (["public.task_checkpoints", "tenant_a.task_checkpoints"], True),
-    ],
+    ("tables", "rows_in"),
+    [([], ()), (_PUBLIC_TABLES, ()), (_TENANT_TABLES, ())],
+    ids=["no-tables", "empty-public-tables", "own-tables-only"],
 )
-def test_no_warning_without_rows_newly_out_of_reach(tables, public_rows, caplog) -> None:
-    database = _Database(tables=tables, public_rows=public_rows)
+def test_no_refusal_and_no_warning_without_public_rows(tables, rows_in, caplog) -> None:
+    database = _Database(tables=tables, rows_in=rows_in)
 
     with caplog.at_level(logging.WARNING):
         PostgreSQLTaskCheckpointStore(provider=_provider(database))

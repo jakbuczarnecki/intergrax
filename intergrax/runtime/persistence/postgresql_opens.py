@@ -26,8 +26,14 @@ def open_postgresql_task_checkpoint_store(
     *,
     config: PostgreSQLIntegrationConfig | None = None,
     provider: PostgreSQLConnectionProvider | None = None,
+    acknowledge_unread_public_rows: bool = False,
 ) -> PostgreSQLTaskCheckpointStore:
-    return PostgreSQLTaskCheckpointStore(config=config, provider=provider)
+    """See ``PostgreSQLTaskCheckpointStore`` for rows left in ``public``."""
+    return PostgreSQLTaskCheckpointStore(
+        config=config,
+        provider=provider,
+        acknowledge_unread_public_rows=acknowledge_unread_public_rows,
+    )
 
 
 def open_postgresql_decision_checkpoint_store(

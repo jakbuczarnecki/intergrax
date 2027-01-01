@@ -82,3 +82,10 @@ Nothing under `intergrax/runtime/execution`, `pyproject.toml`, `uv.lock`, `.gith
   the absent `applications/local_workspace_application/.env`; with a temporary copy of `.env.example` they pass
   (the compose and overlay selection of those two files: 44 passed).
 - Not run: live Kafka and DynamoDB, the proof scripts, whole tiers, full CI.
+
+## Correction, 2027-01-01 (ECS-S5-42-FIXW)
+
+The FIXJ-J1 entry above says that a record of a tenant the host does not serve is recorded `FAILED`. That is not
+what the code does now (`INDEPENDENT_AUDIT_B.md` F3). Except for the retention sweep of a covered tenant, the worker
+writes no status under that tenant: the job stays `PENDING`, the refusal is logged, and a `refused-record:` entry is
+kept under the host tenant for 30 days. The entry above is left as written.

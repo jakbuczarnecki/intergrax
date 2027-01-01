@@ -62,6 +62,7 @@ class RabbitMQTaskQueue(BrokerBackedTaskQueueBase):
         self,
         request: TaskRequest,
     ) -> TaskHandle:
+        self._require_tenant_spelling(request.tenant_id)
         task_id: str = str(uuid.uuid4())
 
         # Explicitly initialize task state

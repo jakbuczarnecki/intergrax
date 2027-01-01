@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
@@ -305,3 +306,43 @@ def test_postgresql_claim_sql_scopes_both_statements_to_the_host_tenant(tenant_i
         assert select_params[-2:] == (_A, 7)
     assert expire_sql.count("%s") == len(expire_params)
     assert select_sql.count("%s") == len(select_params)
+
+
+@pytest.mark.asyncio
+async def test_a_bound_scheduler_reports_the_due_rows_of_other_tenants_once_at_start(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    store = SQLiteTaskCheckpointStore(db_path=tmp_path / "t.db")
+    foreign = [_due(store, _B), _due(store, _B)]
+    _due(store, _A)
+    host = _Host(store, _A)
+    host.scheduler._run_loop = AsyncMock()
+
+    with caplog.at_level(logging.WARNING, logger="intergrax.runtime.long_running.scheduler"):
+        for _ in range(2):
+            await host.scheduler.start()
+            await host.scheduler.stop()
+
+    [record] = caplog.records
+    message = record.getMessage()
+    assert message.startswith("scheduled_resume_due_outside_host_tenant: 2 ")
+    for row in foreign:
+        assert row.task_id not in message and row.schedule_id not in message and row.resume_token not in message
+    assert _B not in message
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("host_tenant", [None, _B], ids=["unbound", "only-own-rows"])
+async def test_no_report_without_due_rows_outside_the_host_tenant(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, host_tenant: str | None
+) -> None:
+    store = SQLiteTaskCheckpointStore(db_path=tmp_path / "t.db")
+    _due(store, _B)
+    host = _Host(store, host_tenant)
+    host.scheduler._run_loop = AsyncMock()
+
+    with caplog.at_level(logging.WARNING, logger="intergrax.runtime.long_running.scheduler"):
+        await host.scheduler.start()
+        await host.scheduler.stop()
+
+    assert caplog.records == []

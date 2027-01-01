@@ -58,6 +58,11 @@ class KafkaEnvelope:
         return value if isinstance(value, str) and _is_encodable(value) else ""
 
     @property
+    def tenant_is_usable(self) -> bool:
+        """False for a blank or padded tenant: later checks would strip it and split its rows."""
+        return bool(self.tenant_id) and self.tenant_id == self.tenant_id.strip()
+
+    @property
     def provider(self) -> str:
         return self.text("provider").strip() or "kafka"
 
@@ -93,7 +98,18 @@ def _is_encodable(text: str) -> bool:
 
 
 def parse_envelope(payload: bytes) -> KafkaEnvelope | None:
-    """Return None for bytes that can never be decoded or name no tenant and task."""
+    """Return None for bytes that can never be decoded or name no usable tenant and task."""
+    envelope = parse_named_task(payload)
+    return envelope if envelope is not None and envelope.tenant_is_usable else None
+
+
+def parse_named_task(payload: bytes) -> KafkaEnvelope | None:
+    """
+    Return None for bytes that can never be decoded or name no task.
+
+    A task is named by a task id and a tenant text, so its status row can be found. The tenant is
+    taken as sent, also when it is blank or padded (``tenant_is_usable``).
+    """
     try:
         message = json.loads(payload.decode("utf-8"))
     except (ValueError, RecursionError):  # ValueError: bad encoding or JSON, oversized number
@@ -104,10 +120,7 @@ def parse_envelope(payload: bytes) -> KafkaEnvelope | None:
     tenant_id = message.get("tenant_id")
     if not isinstance(task_id, str) or not task_id.strip() or not _is_encodable(task_id):
         return None
-    if not isinstance(tenant_id, str) or not tenant_id.strip() or not _is_encodable(tenant_id):
-        return None
-    # A padded tenant would pass later checks as its stripped form and keep its rows under another key.
-    if tenant_id != tenant_id.strip():
+    if not isinstance(tenant_id, str) or not _is_encodable(tenant_id):
         return None
     return KafkaEnvelope(task_id=task_id, tenant_id=tenant_id, message=message)
 

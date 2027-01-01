@@ -237,6 +237,9 @@ def build_rabbitmq_transport(
 
     ``tenant_coverage`` has no default: the caller names the tenants the worker serves, or passes
     ``None`` on purpose for a worker that serves every tenant of the messages it reads.
+
+    Give all workers on one queue the same coverage: a message a worker does not cover is refused
+    and removed from the queue, so another worker on that queue never gets it.
     """
     from intergrax.runtime.transport.bundle import TransportBundle
 

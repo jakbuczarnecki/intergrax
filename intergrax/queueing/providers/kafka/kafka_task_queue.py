@@ -98,6 +98,7 @@ class KafkaTaskQueue(BrokerBackedTaskQueueBase):
         self,
         request: TaskRequest,
     ) -> TaskHandle:
+        self._require_tenant_spelling(request.tenant_id)
         task_id = request.run_id.strip() or str(uuid.uuid4())
         self._emit_enqueue_event(
             TaskEventName.ENQUEUE_REQUESTED,

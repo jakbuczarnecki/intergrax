@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import socket
 import time
 from collections.abc import Callable
 
@@ -20,7 +21,7 @@ from intergrax.queueing.providers.broker_worker_base import (
     is_handler_or_message_fault,
     redelivery_failure_message,
 )
-from intergrax.queueing.providers.kafka.kafka_delivery import KafkaEnvelope, parse_envelope
+from intergrax.queueing.providers.kafka.kafka_delivery import KafkaEnvelope, parse_named_task
 from intergrax.queueing.providers.tenant_coverage import TenantCoverage, record_refused_record
 from intergrax.queueing.worker.execution import IdempotencyLockConflictError
 from intergrax.runtime.background_execution.identity_persistence import (
@@ -44,8 +45,22 @@ _TERMINAL_STATUS_VALUES = frozenset(status.value.encode("utf-8") for status in T
 _PERMANENT_REPLY_CODES = frozenset({402, 403, 406, 502, 503, 504, 505, 506, 530, 540})
 
 
+def _has_name_resolution_failure(error: BaseException) -> bool:
+    """True when the error, or one it was raised from or while handling, is ``socket.gaierror``."""
+    seen: set[int] = set()
+    current: BaseException | None = error
+    while current is not None and id(current) not in seen:
+        if isinstance(current, socket.gaierror):
+            return True
+        seen.add(id(current))
+        current = current.__cause__ or current.__context__
+    return False
+
+
 def _is_transient_poll_error(error: Exception) -> bool:
-    """True for a lost or refused connection; anything unknown is not."""
+    """True for a lost or refused connection or a failed name resolution; anything unknown is not."""
+    if _has_name_resolution_failure(error):
+        return True
     # The consumer wraps a failed reopening; the cause says why it failed.
     if type(error) is RuntimeError and isinstance(error.__cause__, Exception):
         error = error.__cause__
@@ -80,8 +95,11 @@ class RabbitMQWorker(BrokerWorkerBase):
     - Poll again after a transient transport error, with a bounded, growing pause
     - With ``tenant_coverage``, drop a message the coverage does not admit
     - With a ``SettlingMessageConsumer``, acknowledge a message only once it is settled: its
-      terminal status is stored, its refusal is recorded, or it cannot be decoded. Anything else
+      terminal status is stored, its refusal is recorded, or it names no task. Anything else
       returns it to the queue (at least once), at most ``_MAX_REDELIVERIES`` times.
+
+    All workers reading one queue need the same ``tenant_coverage``: a worker refuses and removes
+    a message it does not cover, so a worker that would run it never gets it.
 
     With another consumer a message is taken as that consumer's ``poll`` gives it.
 
@@ -204,7 +222,7 @@ class RabbitMQWorker(BrokerWorkerBase):
     def _process_received(self, message: ReceivedMessage) -> None:
         """Return when the message is settled; raise while it is not."""
         payload = message.payload
-        envelope = parse_envelope(payload)
+        envelope = parse_named_task(payload)
         coverage = self._tenant_coverage
         if envelope is None:
             # No status row can name it, so it is not delivered again whatever happens.
@@ -215,7 +233,8 @@ class RabbitMQWorker(BrokerWorkerBase):
             self.process_message(raw_payload=payload)
             return
 
-        if coverage is not None and not coverage.admits(envelope.tenant_id, envelope.text("task_name")):
+        # A covered tenant in another spelling is not another tenant: its task ends FAILED below.
+        if coverage is not None and not coverage.admits(envelope.tenant_id.strip(), envelope.text("task_name")):
             self._refuse(envelope, coverage, payload)
             return
 
@@ -223,7 +242,9 @@ class RabbitMQWorker(BrokerWorkerBase):
         # A redelivery of a settled task must neither run nor overwrite it.
         status = self._kv_store.get(envelope.tenant_id, self._status_key(envelope.task_id))
         if status not in _TERMINAL_STATUS_VALUES:
-            invalid_field = envelope.invalid_field()
+            # A blank tenant can never run. With a coverage only its own spelling of a tenant is run.
+            unusable_tenant = not envelope.tenant_id.strip() or (coverage is not None and not envelope.tenant_is_usable)
+            invalid_field = "tenant_id" if unusable_tenant else envelope.invalid_field()
             if invalid_field is not None:
                 self._record_given_up(envelope, f"invalid_message: field {invalid_field}")
                 return
@@ -292,12 +313,15 @@ class RabbitMQWorker(BrokerWorkerBase):
         """A message of a consumer without a settle step: it will not come back."""
         coverage = self._tenant_coverage
         if coverage is not None:
-            envelope = parse_envelope(payload)
+            envelope = parse_named_task(payload)
             if envelope is None:
                 _LOGGER.error("RabbitMQ worker drops an unusable message")
                 return
-            if not coverage.admits(envelope.tenant_id, envelope.text("task_name")):
+            if not coverage.admits(envelope.tenant_id.strip(), envelope.text("task_name")):
                 self._refuse(envelope, coverage, payload)
+                return
+            if not envelope.tenant_is_usable:
+                self._record_given_up(envelope, "invalid_message: field tenant_id")
                 return
 
         self.process_message(raw_payload=payload)
