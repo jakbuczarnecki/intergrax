@@ -39,6 +39,10 @@ def _result_key(task_id: str) -> str:
     return f"task:{task_id}:result"
 
 
+def _submission_key(task_id: str) -> str:
+    return f"task:{task_id}:submission"
+
+
 def _epoch(value: object) -> float:
     """
     A bad stored timestamp must not fail every later write.
@@ -241,6 +245,7 @@ def purge_completed_tasks_from_index(
             continue
         kv_store.delete(tenant_id, _status_key(record.task_id))
         kv_store.delete(tenant_id, _result_key(record.task_id))
+        kv_store.delete(tenant_id, _submission_key(record.task_id))
         purged += 1
     save_task_index(kv_store, tenant_id, kept)
     return purged

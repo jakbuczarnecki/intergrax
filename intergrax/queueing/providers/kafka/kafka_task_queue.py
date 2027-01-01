@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import uuid
 from typing import Protocol, runtime_checkable
@@ -18,6 +19,7 @@ from intergrax.queueing.contracts.task_queue import (
     TaskHandle,
     TaskRequest,
     TaskStatus,
+    is_terminal_task_status,
 )
 from intergrax.queueing.providers.broker_task_queue_base import BrokerBackedTaskQueueBase
 
@@ -98,8 +100,23 @@ class KafkaTaskQueue(BrokerBackedTaskQueueBase):
         self,
         request: TaskRequest,
     ) -> TaskHandle:
+        """
+        Publish the task; its id is the caller's ``run_id``.
+
+        A run id names one submission (task name and payload) of a tenant until the task is purged;
+        another submission under it is refused. A repeat of a settled task returns it unchanged. A
+        repeat of an unsettled one publishes again, so an enqueue that raised can be retried.
+        """
         self._require_tenant_spelling(request.tenant_id)
         task_id = request.run_id.strip() or str(uuid.uuid4())
+        handle = TaskHandle(task_id=task_id, provider="kafka", tenant_id=request.tenant_id)
+        stored_status = self._kv_store.get(tenant_id=request.tenant_id, key=self._status_key(task_id))
+        status = None if stored_status is None else TaskStatus(stored_status.decode("utf-8"))
+        settled = status is not None and is_terminal_task_status(status)
+        self._claim_run_id(request, task_id, settled=settled)
+        if settled:
+            return handle
+
         self._emit_enqueue_event(
             TaskEventName.ENQUEUE_REQUESTED,
             request=request,
@@ -107,17 +124,18 @@ class KafkaTaskQueue(BrokerBackedTaskQueueBase):
             status=TaskStatus.PENDING.value,
         )
 
-        self._kv_store.set(
-            tenant_id=request.tenant_id,
-            key=self._status_key(task_id),
-            value=TaskStatus.PENDING.value.encode("utf-8"),
-        )
-        self.register_task_index(
-            tenant_id=request.tenant_id,
-            task_id=task_id,
-            task_name=request.task_name,
-            status=TaskStatus.PENDING,
-        )
+        if status is not TaskStatus.RUNNING:
+            self._kv_store.set(
+                tenant_id=request.tenant_id,
+                key=self._status_key(task_id),
+                value=TaskStatus.PENDING.value.encode("utf-8"),
+            )
+            self.register_task_index(
+                tenant_id=request.tenant_id,
+                task_id=task_id,
+                task_name=request.task_name,
+                status=TaskStatus.PENDING,
+            )
 
         encoded_payload = base64.b64encode(request.payload).decode("ascii")
         message = {
@@ -145,8 +163,17 @@ class KafkaTaskQueue(BrokerBackedTaskQueueBase):
             status=TaskStatus.PENDING.value,
         )
 
-        return TaskHandle(
-            task_id=task_id,
-            provider="kafka",
-            tenant_id=request.tenant_id,
-        )
+        return handle
+
+    def _claim_run_id(self, request: TaskRequest, task_id: str, *, settled: bool) -> None:
+        """Record what ``task_id`` was first used for and refuse any other use."""
+        key = self._submission_key(task_id)
+        submission = hashlib.sha256(request.task_name.encode("utf-8") + b"\0" + request.payload).hexdigest()
+        recorded = self._kv_store.get(tenant_id=request.tenant_id, key=key)
+        if recorded is None:
+            # A settled task with no record cannot be compared; it stays as it is and gets none.
+            if settled or self._kv_store.compare_and_set(request.tenant_id, key, None, submission.encode("ascii")):
+                return
+            recorded = self._kv_store.get(tenant_id=request.tenant_id, key=key)
+        if recorded != submission.encode("ascii"):
+            raise ValueError(f"{self._provider_name}_task_queue_run_id_reused")

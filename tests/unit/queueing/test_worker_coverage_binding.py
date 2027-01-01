@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
@@ -15,7 +16,10 @@ from intergrax.runtime.agent_governance.audit import GovernanceAuditRecorder
 from intergrax.runtime.background_execution.bootstrap import BackgroundExecutionIdentity
 from intergrax.runtime.execution.identity_authority import mint_background_transport_identity
 from intergrax.runtime.persistence.sqlite_opens import open_artifact_store_at
-from intergrax.runtime.task.worker_bootstrap import build_nexus_task_execution_registry
+from intergrax.runtime.task.worker_bootstrap import (
+    build_nexus_task_execution_registry,
+    compose_worker_artifact_services,
+)
 from intergrax.runtime.transport.bootstrap import build_transport
 from intergrax.runtime.transport.config import (
     KafkaTransportConfig,
@@ -128,3 +132,58 @@ def test_build_transport_hands_the_coverage_to_the_worker(backend: str, monkeypa
     build_transport(**_arguments(backend), tenant_coverage=coverage)
 
     assert worker.call_args.kwargs["tenant_coverage"] is coverage
+
+
+def _lab_registry(tmp_path: Path, **extra: Any):
+    return build_nexus_task_execution_registry(
+        MagicMock(),
+        host_execution=MagicMock(),
+        production_mode=False,
+        artifact_store=open_artifact_store_at(tmp_path / "a.db"),
+        **extra,
+    )
+
+
+def test_a_laboratory_worker_without_named_sweep_tenants_is_refused(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="artifact_sweep_tenant_ids"):
+        _lab_registry(tmp_path)
+
+
+def test_a_laboratory_worker_may_choose_every_tenant_explicitly(tmp_path: Path) -> None:
+    audit = MagicMock(spec=GovernanceAuditRecorder)
+    registry = _lab_registry(tmp_path, artifact_audit=audit, artifact_sweep_tenant_ids=None)
+
+    assert _call(registry.get_handler(ARTIFACT_RETENTION_SWEEP_TASK_NAME), "any").success
+
+
+def test_a_production_worker_may_not_choose_every_tenant(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="artifact_sweep_tenant_ids"):
+        _registry(tmp_path, artifact_sweep_tenant_ids=None)
+
+
+def test_a_host_composing_the_sweep_itself_must_name_the_tenants(tmp_path: Path) -> None:
+    with pytest.raises(TypeError, match="sweep_tenant_ids"):
+        compose_worker_artifact_services(  # pyright: ignore[reportCallIssue]
+            TaskExecutionRegistry(), artifact_store=open_artifact_store_at(tmp_path / "a.db")
+        )
+
+
+def test_a_host_composing_the_sweep_itself_gets_a_restricted_handler(tmp_path: Path) -> None:
+    registry = TaskExecutionRegistry()
+    services = compose_worker_artifact_services(
+        registry, artifact_store=open_artifact_store_at(tmp_path / "a.db"), sweep_tenant_ids=("covered",)
+    )
+
+    for handler in (services.sweep_handler, registry.get_handler(ARTIFACT_RETENTION_SWEEP_TASK_NAME)):
+        error = _call(handler, "other").error
+        assert error is not None and error.error_code == "tenant_not_covered_by_artifact_retention"
+
+
+@pytest.mark.parametrize("tenant_id", ["", "padded "])
+def test_a_host_composing_the_sweep_itself_may_not_name_a_blank_tenant(tmp_path: Path, tenant_id: str) -> None:
+    with pytest.raises(ValueError, match="sweep_tenant_ids"):
+        compose_worker_artifact_services(
+            TaskExecutionRegistry(),
+            artifact_store=open_artifact_store_at(tmp_path / "a.db"),
+            sweep_tenant_ids=(tenant_id,),
+        )

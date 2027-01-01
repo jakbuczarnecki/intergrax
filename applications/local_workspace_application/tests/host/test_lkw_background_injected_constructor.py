@@ -74,3 +74,16 @@ def test_injected_constructor_without_the_coverage_is_refused(monkeypatch: pytes
         _build(monkeypatch, constructor)
 
     assert built == []
+
+
+def test_injected_constructor_that_can_drop_the_coverage_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    built: list[object] = []
+
+    def constructor(**kwargs: object):
+        built.append(kwargs)
+        return _Worker()
+
+    with pytest.raises(TypeError, match="tenant_coverage"):
+        _build(monkeypatch, constructor)
+
+    assert built == []

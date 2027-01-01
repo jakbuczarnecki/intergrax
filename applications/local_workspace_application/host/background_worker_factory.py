@@ -30,6 +30,7 @@ from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.queueing.contracts.task_queue import TaskQueue
+from intergrax.queueing.providers.tenant_coverage import require_named_coverage_parameter
 from intergrax.queueing.worker.registry import TaskExecutionRegistry
 from intergrax.runtime.execution.agent_runtime_context import (
     compose_worker_artifact_services,
@@ -181,12 +182,15 @@ def build_local_workspace_background_worker_wiring(
         topic=topic,
         consumer_group=consumer_group,
     )
+    # An injected constructor that only collects keyword arguments could drop the coverage.
+    if worker_constructor is not None:
+        require_named_coverage_parameter(worker_constructor)
     worker = resolved_worker_constructor(
         kv_store=queue_dependencies.kv_store,
         execution_registry=registry,
         idempotency_store=runtime.reliability.idempotency_store,
         causal_evidence_persistence=queue_dependencies.causal_evidence_persistence,
-        # Always passed: a constructor that cannot take it fails here, at start.
+        # Always passed: the default names it, and an injected one is checked above.
         tenant_coverage=worker_tenant_coverage(host_tenant_id, retention.tenant_ids),
     )
     resolved_sweep_queue_factory = sweep_task_queue_factory or (

@@ -66,6 +66,9 @@ class BrokerBackedTaskQueueBase(TaskQueue):
     def _result_key(self, task_id: str) -> str:
         return f"task:{task_id}:result"
 
+    def _submission_key(self, task_id: str) -> str:
+        return f"task:{task_id}:submission"
+
     def _require_tenant_spelling(self, tenant_id: str) -> None:
         """One spelling per tenant, as the document-store queue requires: a worker cannot serve another."""
         if not tenant_id:

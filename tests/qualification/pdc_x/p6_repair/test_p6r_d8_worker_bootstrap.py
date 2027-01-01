@@ -27,7 +27,9 @@ pytestmark = pytest.mark.unit
 
 def test_compose_registers_the_retention_sweep_on_the_existing_registry(tmp_path: Path) -> None:
     registry = TaskExecutionRegistry()
-    services = compose_worker_artifact_services(registry, artifact_store=open_artifact_store_at(tmp_path / "a.db"))
+    services = compose_worker_artifact_services(
+        registry, artifact_store=open_artifact_store_at(tmp_path / "a.db"), sweep_tenant_ids=None
+    )
     assert isinstance(services, WorkerArtifactServices)
     assert services.read_port is None  # no governance supplied: no read surface is invented
     assert callable(services.sweep_handler)
@@ -39,6 +41,7 @@ def test_compose_builds_the_governed_read_port_when_governance_is_supplied(tmp_p
     services = compose_worker_artifact_services(
         TaskExecutionRegistry(),
         artifact_store=open_artifact_store_at(tmp_path / "a.db"),
+        sweep_tenant_ids=None,
         governance=harness.boundary,
         audit=harness.recorder,
     )
@@ -51,6 +54,7 @@ def test_compose_refuses_half_a_governance_pair(tmp_path: Path) -> None:
         compose_worker_artifact_services(
             TaskExecutionRegistry(),
             artifact_store=open_artifact_store_at(tmp_path / "a.db"),
+            sweep_tenant_ids=None,
             governance=harness.boundary,
         )
 
@@ -62,6 +66,7 @@ def test_the_worker_registry_builder_wires_the_sweep_only_when_a_store_is_suppli
         host_execution=MagicMock(),
         production_mode=False,
         artifact_store=open_artifact_store_at(tmp_path / "a.db"),
+        artifact_sweep_tenant_ids=None,
         on_artifact_services=seen.append,
     )
     assert callable(with_store.get_handler(ARTIFACT_RETENTION_SWEEP_TASK_NAME))
