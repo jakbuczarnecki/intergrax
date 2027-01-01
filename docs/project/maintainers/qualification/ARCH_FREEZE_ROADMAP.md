@@ -4,6 +4,8 @@ Status: canonical entry for ARCH-FREEZE. The parent document of the undertaking:
 
 **Final goal:** ARCH-FREEZE CLOSED, defined by conditions N1-N13 ([delivery specification](../delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md), Part IV). 225 FRZ requirements in 26 families ([trace](ARCH_FREEZE_REQUIREMENT_TRACE.md)).
 
+**State:** ARCH-FREEZE **CLOSED**, published 2027-01-01 (AFS-W8-06) with declared scope and residuals: [closure publication](arch_freeze_program/w8_records/AFS_W8_06_CLOSURE_PUBLICATION.md). The closure SHA row, the step 7 application record, the handoff and the N13 result are written after the publication commit is merged.
+
 ## Scope (parent definition)
 
 Scope areas S-A..S-I (residual baseline work, product remediation, pre-G2 repository deliverables, product freeze, enforcement activation, pre-pin preparation, certification run, independent re-acceptance and promotion, admission and closure) and exclusions X-1..X-6 are defined in the delivery specification, Part I sections 1.3 and 1.5. Changing the goal or the scope is a reserved decision.
