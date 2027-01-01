@@ -58,6 +58,7 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     ResourceAccountingEvidence,
     SearchSelectionOutcome,
     StructuredSearchStopReason,
+    adas_golden_floor,
     compute_evidence_bundle_digest,
     evidence_bundle_id_for_candidate,
     infer_w1_terminal_evidence_outcome,
@@ -434,6 +435,8 @@ class AgentDesignSearchController:
             raise ValueError("injected accounting is not supported with production execution")
         if trial_history is not None and continuation_gate is None:
             raise ValueError("trial_history requires a continuation_gate that reads it")
+        if production_mode and adas_golden_floor(evaluator.thresholds) < 1.0:
+            raise ValueError("production mode needs a golden pass rate floor of 1.0")
         self._archive = archive
         self._static_gate = static_gate
         self._strategy = strategy
@@ -630,6 +633,8 @@ class AgentDesignSearchController:
                 baseline_ref=baseline_exec.execution_id,
             )
         blocked_by: tuple[str, ...] = ()
+        draft = None
+        proposal_error: Exception | None = None
         try:
             if isinstance(self._strategy, ExplainingAgentDesignStrategy):
                 proposal = self._strategy.propose_explained(
@@ -647,6 +652,20 @@ class AgentDesignSearchController:
                     baseline_merge_strategy=self._baseline_merge,
                 )
         except Exception as exc:
+            proposal_error = exc
+        # Calls already made are accounted whether the strategy returned or raised.
+        call_error = self._account_model_calls(objective, search_run_id, ConsumptionKind.PROPOSAL_CALL, self._strategy)
+        if call_error is not None:
+            return self._failed_run(
+                objective=objective,
+                search_run_id=search_run_id,
+                started=started,
+                reason="model call accounting failed",
+                detail=call_error,
+                accounting=accounting,
+                baseline_ref=baseline_exec.execution_id,
+            )
+        if proposal_error is not None:
             # Only the exception type is evidence; messages may carry sensitive data.
             if self._policy.cancelled:
                 return self._cancelled_run(
@@ -662,18 +681,7 @@ class AgentDesignSearchController:
                 search_run_id=search_run_id,
                 started=started,
                 reason="candidate proposal failed",
-                detail=type(exc).__name__,
-                accounting=accounting,
-                baseline_ref=baseline_exec.execution_id,
-            )
-        call_error = self._account_model_calls(objective, search_run_id, ConsumptionKind.PROPOSAL_CALL, self._strategy)
-        if call_error is not None:
-            return self._failed_run(
-                objective=objective,
-                search_run_id=search_run_id,
-                started=started,
-                reason="model call accounting failed",
-                detail=call_error,
+                detail=type(proposal_error).__name__,
                 accounting=accounting,
                 baseline_ref=baseline_exec.execution_id,
             )

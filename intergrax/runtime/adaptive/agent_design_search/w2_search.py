@@ -89,7 +89,11 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
     AdasExperimentScope,
 )
 from intergrax.runtime.adaptive.agent_design_search.hooks import AgentDesignContext, AgentDesignHookVerdict
-from intergrax.runtime.adaptive.agent_design_search.model_call_accounting import ModelCallGate
+from intergrax.runtime.adaptive.agent_design_search.model_call_accounting import (
+    ModelCallGate,
+    ModelCallRefused,
+    is_model_backed,
+)
 from intergrax.runtime.adaptive.agent_design_search.multi_criteria import ArmEvidence
 from intergrax.runtime.adaptive.agent_design_search.owner_accounting_adapter import OwnerAggregateAccountingAdapter
 from intergrax.runtime.adaptive.agent_design_search.pairwise_comparison import (
@@ -172,6 +176,7 @@ from intergrax.runtime.adaptive.agent_design_search.w2_store import (
     W2ResourceAccounting,
     W2SearchResult,
 )
+from intergrax.runtime.execution.budget.aggregate_accounting import ConsumptionKind
 
 _LOGGER = logging.getLogger(__name__)
 _MAX_SINGLES = W2_MAX_CANDIDATES_CAP
@@ -376,6 +381,11 @@ class W2DesignSearchController:
             search.runner.note_stop(stop, ())
             status = "cancelled" if stop.reason == "cancelled" else "failed"
             result = self._result(search, status, stop.reason, detail=stop.detail)
+        except ModelCallRefused as refused:
+            # The proposal call was not dispatched.
+            reason = str(refused)
+            stop_reason = reason if reason == "budget_exhausted" else "model_call_refused"
+            result = self._result(search, "completed", stop_reason, detail=reason)
         except _StageStopped as stopped:
             result = self._result(search, "failed", "stage_stopped", detail=str(stopped))
         except Exception as exc:
@@ -479,6 +489,10 @@ class W2DesignSearchController:
             return self._result(search, "completed", "hook_stop")
 
         drafts = self._propose(search)
+        gate = search.model_calls
+        if gate is not None and gate.incomplete is not None:
+            # Nothing is dispatched after model usage became unknown.
+            return self._result(search, "failed", "accounting_incomplete", detail=gate.incomplete)
         cap = min(_MAX_SINGLES, search.objective.aggregate_limits.max_candidates)
         proposal_ok = len(drafts) <= cap and len({item.candidate_id for item in drafts}) == len(drafts)
         self._stage(
@@ -595,15 +609,20 @@ class W2DesignSearchController:
         drafts: list[W2AgentCandidateDraft] = []
 
         def propose(source: W2ProposalStrategy) -> None:
-            drafts.extend(
-                source.propose(
+            def dispatch() -> tuple[W2AgentCandidateDraft, ...]:
+                return source.propose(
                     objective=search.objective,
                     search_run_id=search.search_run_id,
                     baseline_merge_strategy=merge,
                     baseline_max_parallel_nodes=search.width,
                     context=search.context,
                 )
-            )
+
+            # A model-backed strategy is reserved before it runs and recorded even when it raises.
+            if is_model_backed(source):
+                drafts.extend(self._model_calls(search).call(source, ConsumptionKind.PROPOSAL_CALL, dispatch))
+            else:
+                drafts.extend(dispatch())
 
         if not protocol.experience_retrieval_enabled:
             search.stages.disable_experience_retrieval(search.context, protocol)
@@ -1323,7 +1342,7 @@ class W2DesignSearchController:
         )
 
     def _model_calls(self, search: _Search) -> ModelCallGate:
-        """The one gate of this search for assessor and comparator calls, reserving in the accounting authority."""
+        """The one gate of this search for strategy, assessor and comparator calls, reserving in the authority."""
         if search.model_calls is None:
             search.model_calls = ModelCallGate(
                 accounting=self._accounting,

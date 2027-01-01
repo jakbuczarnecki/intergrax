@@ -7,9 +7,16 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from intergrax.runtime.adaptive.contracts import ProfileArtifactType, ProfileVersionStatus
+from intergrax.runtime.adaptive.contracts import (
+    ProfileArtifactType,
+    ProfileVersionDraft,
+    ProfileVersionStatus,
+)
 from intergrax.runtime.adaptive.profile_mutation_store import InMemoryAdaptiveProfileMutationStore
-from intergrax.runtime.adaptive.profile_pointer_store import InMemoryProfileActivePointerStore
+from intergrax.runtime.adaptive.profile_pointer_store import (
+    InMemoryProfileActivePointerStore,
+    ProfileActivePointer,
+)
 from intergrax.runtime.adaptive.profile_promotion import (
     ProfilePromotionEvidenceBundle,
     ProfilePromotionStage,
@@ -19,6 +26,7 @@ from intergrax.runtime.adaptive.promotion_authority import (
     AhiCandidatePromotionAuthority,
     CandidatePromotionSubmission,
     PromotionAuthorityRefusedError,
+    artifact_payload_digest,
     candidate_approval_scope,
 )
 from intergrax.runtime.governance.contracts.stage_approval import StageApproval, StageApprovalScope
@@ -109,3 +117,48 @@ def test_the_scope_changes_with_every_bound_field() -> None:
     base = candidate_approval_scope(_submission())
     other = _submission().model_copy(update={"payload_digest": "e" * 64})
     assert candidate_approval_scope(other).artifact_id != base.artifact_id
+
+
+def test_production_is_not_applied_to_a_version_without_a_canary() -> None:
+    authority = _authority(_Lookup())
+    payload = {"merge_strategy": "concat"}
+    authority.profile_store.create_from_draft(
+        ProfileVersionDraft(
+            version_id="v1",
+            artifact_type=ProfileArtifactType.ORCHESTRATION,
+            artifact_payload=payload,
+            parent_version_id="v0",
+            status=ProfileVersionStatus.SHADOW,
+        ),
+        tenant_id="t",
+        task_class="tc",
+    )
+    scope = {"tenant_id": "t", "task_class": "tc", "artifact_type": ProfileArtifactType.ORCHESTRATION}
+    pointers = authority.pointer_store
+    assert isinstance(pointers, InMemoryProfileActivePointerStore)
+    pointers.put_workspace_pointer(ProfileActivePointer(**scope, workspace_id="w", active_version_id="v0"))
+    submission = _submission().model_copy(
+        update={
+            "stage": ProfilePromotionStage.PRODUCTION,
+            "payload_digest": artifact_payload_digest(payload),
+            "evidence": ProfilePromotionEvidenceBundle(
+                version_id="v1",
+                source_status=ProfileVersionStatus.CANARY,
+                target_status=ProfileVersionStatus.ACTIVE,
+                evaluation_report_refs=["report"],
+                rollback_plan_ref="profile-version:v0",
+                change_ticket_ref="CHG-1",
+                security_adversarial_ref="security",
+                shadow_evaluation_ref="shadow",
+                canary_evaluation_ref="canary",
+            ),
+        }
+    )
+
+    with pytest.raises(PromotionAuthorityRefusedError, match="canary"):
+        authority.apply(submission, approval_reference="r")
+
+    pointer = authority.pointer_store.get_pointer(**scope, workspace_id="w")
+    assert pointer is not None and pointer.active_version_id == "v0"
+    record = authority.profile_store.get("v1")
+    assert record is not None and record.status is ProfileVersionStatus.SHADOW

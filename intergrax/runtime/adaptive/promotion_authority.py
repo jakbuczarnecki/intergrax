@@ -374,6 +374,12 @@ class AhiCandidatePromotionAuthority:
         )
         record = self._require_approved_version(submission)
         target = _STATUSES_OF_STAGE[submission.stage][1]
+        # The store would walk a shadow version through canary by itself; only a repeat finds it active.
+        if submission.stage is ProfilePromotionStage.PRODUCTION and record.status not in (
+            ProfileVersionStatus.CANARY,
+            ProfileVersionStatus.ACTIVE,
+        ):
+            raise PromotionAuthorityRefusedError("production without a preceding canary")
         if submission.stage is ProfilePromotionStage.CANARY:
             # Recorded before the transition: a canary version is never without its bounds.
             allocation = _CanaryAllocation(approval_reference=approval_reference, submission=submission)

@@ -109,7 +109,7 @@ class AgentCandidateEvaluator:
 
     @property
     def thresholds(self) -> EvalThresholds | None:
-        """Comparison thresholds of this evaluator; None means the strict defaults."""
+        """Comparison thresholds and golden floor of this evaluator; None means the strict defaults."""
         return self._thresholds
 
     def matches_objective(self, objective: AgentDesignObjective | W2AgentDesignObjective) -> bool:
@@ -214,7 +214,9 @@ class AgentCandidateEvaluator:
         baseline_execution_id: str,
         baseline_agent_id: str | None,
     ) -> AgentCandidateEvaluationResult:
-        derived = derive_adas_evaluation(self._dataset, run, tokens_measured=arm.tokens_consumed is not None)
+        derived = derive_adas_evaluation(
+            self._dataset, run, tokens_measured=arm.tokens_consumed is not None, thresholds=self._thresholds
+        )
         return AgentCandidateEvaluationResult(
             candidate_id=candidate_id,
             baseline_agent_id=baseline_agent_id,
