@@ -346,3 +346,24 @@ async def test_no_report_without_due_rows_outside_the_host_tenant(
         await host.scheduler.stop()
 
     assert caplog.records == []
+
+
+@pytest.mark.asyncio
+async def test_a_report_cut_off_by_its_limit_without_foreign_rows_says_it_is_incomplete(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("intergrax.runtime.long_running.scheduler._FOREIGN_DUE_REPORT_LIMIT", 2)
+    store = SQLiteTaskCheckpointStore(db_path=tmp_path / "t.db")
+    _due(store, _A)
+    _due(store, _A)
+    _due(store, _B)
+    host = _Host(store, _A)
+    host.scheduler._run_loop = AsyncMock()
+
+    with caplog.at_level(logging.WARNING, logger="intergrax.runtime.long_running.scheduler"):
+        await host.scheduler.start()
+        await host.scheduler.stop()
+
+    [record] = caplog.records
+    assert record.getMessage().startswith("scheduled_resume_due_outside_host_tenant: check incomplete")
+    assert _B not in record.getMessage()

@@ -171,6 +171,12 @@ class LongRunningScheduler:
                 "at least " if len(due) >= _FOREIGN_DUE_REPORT_LIMIT else "",
                 foreign,
             )
+        elif len(due) >= _FOREIGN_DUE_REPORT_LIMIT:
+            logger.warning(
+                "scheduled_resume_due_outside_host_tenant: check incomplete, only the first %d due scheduled "
+                "resumes were looked at and none belongs to another tenant",
+                _FOREIGN_DUE_REPORT_LIMIT,
+            )
 
     async def stop(self) -> None:
         self._running = False

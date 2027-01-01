@@ -269,3 +269,77 @@ def _name_resolution_errors() -> list[Exception]:
 @pytest.mark.parametrize("error", _name_resolution_errors(), ids=["raw", "wrapped", "cause", "context"])
 def test_a_failed_name_resolution_is_polled_again(error: Exception) -> None:
     assert _is_transient_poll_error(error)
+
+
+class _Connection:
+    """A broker connection whose channel fails its read with the given error."""
+
+    def __init__(self, error: BaseException) -> None:
+        self.is_open = True
+        self.is_closed = False
+        self._error = error
+
+    def channel(self) -> _Connection:
+        return self
+
+    def queue_declare(self, **_: object) -> None:
+        return None
+
+    def basic_get(self, **_: object) -> object:
+        raise self._error
+
+    def close(self) -> None:
+        self.is_open = False
+
+
+@pytest.mark.parametrize("failing", ["connection", "resolver"])
+def test_a_reopen_that_cannot_resolve_the_broker_is_polled_again(failing: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    pika = pytest.importorskip("pika")
+    from intergrax.queueing.providers.rabbitmq.rabbitmq_message_consumer import RabbitMQMessageConsumer
+
+    real_connection = pika.BlockingConnection
+    failure = socket.gaierror(11001, "getaddrinfo failed")
+
+    def resolve(*_: object, **__: object) -> object:
+        raise failure
+
+    def unresolved(parameters: object) -> object:
+        if failing == "connection":
+            raise failure
+        monkeypatch.setattr(socket, "getaddrinfo", resolve)
+        return real_connection(parameters)
+
+    opens_left = [
+        lambda _: _Connection(pika.exceptions.StreamLostError("gone")),
+        unresolved,
+        lambda _: _Connection(_Drained()),
+    ]
+    monkeypatch.setattr(pika, "BlockingConnection", lambda parameters: opens_left.pop(0)(parameters))
+    consumer = RabbitMQMessageConsumer(host="broker.invalid", queue="q")
+    pauses: list[float] = []
+
+    with pytest.raises(_Drained):
+        _worker(_Harness(), consumer, pauses.append).start()
+
+    assert pauses == [1, 2]
+    assert opens_left == []
+
+
+def _permanent_over_name_resolution() -> list[Exception]:
+    pika = pytest.importorskip("pika")
+    failure = socket.gaierror(11001, "getaddrinfo failed")
+    refused = pika.exceptions.AuthenticationError("PLAIN")
+    refused.__context__ = failure
+    forbidden = pika.exceptions.ChannelClosedByBroker(403, "refused")
+    forbidden.__cause__ = failure
+    wrapped = pika.exceptions.ProbableAccessDeniedError()
+    wrapped.__context__ = failure
+    suppressed = ValueError("bad")
+    suppressed.__context__ = failure
+    suppressed.__suppress_context__ = True
+    return [refused, forbidden, _wrapped(wrapped), suppressed]
+
+
+@pytest.mark.parametrize("index", range(4), ids=["auth", "reply-code", "wrapped", "suppressed-context"])
+def test_a_permanent_error_is_not_retried_for_a_name_resolution_behind_it(index: int) -> None:
+    assert not _is_transient_poll_error(_permanent_over_name_resolution()[index])

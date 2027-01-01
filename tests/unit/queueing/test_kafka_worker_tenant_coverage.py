@@ -139,3 +139,11 @@ def test_coverage_without_a_list_runs_only_the_host_tenant() -> None:
 def test_a_coverage_without_its_host_tenant_is_refused() -> None:
     with pytest.raises(ValueError, match="host_tenant_id"):
         KafkaTenantCoverage(host_tenant_id=_HOST, tenant_ids=frozenset({_TENANT}))
+
+
+@pytest.mark.parametrize("bad", ["", "  ", "acme ", " acme", "acme\n"])
+@pytest.mark.parametrize("as_host", [True, False])
+def test_a_blank_or_padded_tenant_id_is_refused(bad: str, as_host: bool) -> None:
+    host = bad if as_host else _HOST
+    with pytest.raises(ValueError, match="blank or padded"):
+        KafkaTenantCoverage(host_tenant_id=host, tenant_ids=frozenset({host, bad}))

@@ -23,6 +23,11 @@ class GovernanceAuditReadIntegrityError(GovernanceAuditReadError):
     """Recorded audit fact identity does not match scoped read query."""
 
 
+# Version of the ``GovernanceAuditEventSource`` shape. 1.0.0: ``events`` and ``dropped_event_count``; a sink
+# without the count fails at its first read.
+GOVERNANCE_AUDIT_EVENT_SOURCE_VERSION = "1.0.0"
+
+
 @runtime_checkable
 class GovernanceAuditEventSource(Protocol):
     """A bounded audit event holder that says how much of its trail it no longer has."""
@@ -53,6 +58,7 @@ class GovernanceAuditReadPort(Protocol):
 
 
 __all__ = [
+    "GOVERNANCE_AUDIT_EVENT_SOURCE_VERSION",
     "GovernanceAuditEventSource",
     "GovernanceAuditReadError",
     "GovernanceAuditReadIntegrityError",
