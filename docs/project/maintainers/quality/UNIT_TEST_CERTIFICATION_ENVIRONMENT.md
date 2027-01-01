@@ -80,6 +80,6 @@ That installs unrelated heavy integrations, increases conflict risk, and violate
 
 ## Related
 
-- [REPOSITORY_QUALITY_GATE_HARDENING.md](./REPOSITORY_QUALITY_GATE_HARDENING.md) — HARDENING-9 collection gate
-- `.github/workflows/unit-tests.yml` — `gate-tests` job sync profile
-- `.github/workflows/rag-guard.yml` — `dev-ci-rag` for RAG-focused CI (subset)
+- [REPOSITORY_QUALITY_GATE_HARDENING.md](./REPOSITORY_QUALITY_GATE_HARDENING.md) - HARDENING-9 collection gate
+- `.github/workflows/unit-tests.yml` - `gate-tests` job sync profile
+- `.github/workflows/rag-guard.yml` - `dev-ci-rag` for RAG-focused CI (subset)

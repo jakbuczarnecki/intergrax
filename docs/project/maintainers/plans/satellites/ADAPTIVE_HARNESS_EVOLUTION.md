@@ -1,4 +1,4 @@
-# Adaptive Harness Evolution — Canonical Product Roadmap
+# Adaptive Harness Evolution - Canonical Product Roadmap
 
 **Revision:** 2.0
 **Status:** PRODUCT ROADMAP / REVISION 2.0 AWAITING INDEPENDENT ARCHITECT AUDIT
@@ -46,10 +46,10 @@ Baseline resolution → scoped experience retrieval → baseline execution → d
 
 Source: architecture §5.4 and §5.10 item 6 (traceability §2). None of these implies the next:
 
-1. **Experimental evidence** — successful, failed and rejected experiments.
-2. **Selected candidate** — a selection outcome, not a candidate status and not an activation.
-3. **Qualified trusted experience** — required before experience may influence later proposals.
-4. **Authorized promotion** — a governance decision bound to exact candidate, version and scope.
+1. **Experimental evidence** - successful, failed and rejected experiments.
+2. **Selected candidate** - a selection outcome, not a candidate status and not an activation.
+3. **Qualified trusted experience** - required before experience may influence later proposals.
+4. **Authorized promotion** - a governance decision bound to exact candidate, version and scope.
 5. **Active production configuration**.
 
 Rejected and failed candidates may yield qualified negative lessons and are never represented as successful strategies.
@@ -206,7 +206,7 @@ Package identifiers are stable. A package is a unit of product value and accepta
 
 Each wave table keeps the deliverable and acceptance text of revision 1.3. "Binding detail" lists requirements from the canonical sources that apply to that wave. ADAS obligations are mapped item by item in the traceability document.
 
-### W0 — Architecture and canonical baseline
+### W0 - Architecture and canonical baseline
 
 | ID | Deliverable | Acceptance |
 |---|---|---|
@@ -216,7 +216,7 @@ Each wave table keeps the deliverable and acceptance text of revision 1.3. "Bind
 
 ADAS source: AHI-ADAS-00 documentation foundation.
 
-### W1 — Minimum Adaptive Loop
+### W1 - Minimum Adaptive Loop
 
 | ID | Deliverable | Acceptance |
 |---|---|---|
@@ -244,7 +244,7 @@ Binding detail:
 
 The deterministic W1 result qualifies the mechanism and composition only. It does not prove intelligent adaptation.
 
-### W2 — Propose–Probe–Compose
+### W2 - Propose–Probe–Compose
 
 | ID | Deliverable | Acceptance |
 |---|---|---|
@@ -284,7 +284,7 @@ ADAS: AHI-ADAS-20 and 40 extensions.
 
 For W3–W8 the binding detail comes from the canonical sources and the wave mapping. No numeric thresholds are set here.
 
-### W3 — Evaluation and candidate selection
+### W3 - Evaluation and candidate selection
 
 | ID | Deliverable | Acceptance |
 |---|---|---|
@@ -295,7 +295,7 @@ For W3–W8 the binding detail comes from the canonical sources and the wave map
 
 Binding detail: selection also considers output completeness, latency, human intervention, evidence quality and uncertainty; anonymization hides origin and arm while keeping content needed to evaluate; baseline fallback and no-acceptable-candidate are both supported. ADAS: AHI-ADAS-30 extensions.
 
-### W4 — Experience and continual improvement
+### W4 - Experience and continual improvement
 
 | ID | Deliverable | Acceptance |
 |---|---|---|
@@ -307,7 +307,7 @@ Binding detail: selection also considers output completeness, latency, human int
 
 Binding detail: §7.4; Memory owns knowledge, ADAS keeps candidate lineage and references; only qualified experience influences proposals. ADAS: AHI-ADAS-10, 30, 40, 50 and 90 extensions.
 
-### W5 — Adaptive resource optimization
+### W5 - Adaptive resource optimization
 
 | ID | Deliverable | Acceptance |
 |---|---|---|
@@ -319,7 +319,7 @@ Binding detail: §7.4; Memory owns knowledge, ADAS keeps candidate lineage and r
 
 Binding detail: early stopping covers exhausted budget, insufficient expected improvement, invalid candidates, safety failures and reached objective; recommendations to expand stay inside an authorized aggregate budget; dynamic allocation is an AHE extension, not a Harness² mechanism. ADAS: AHI-ADAS-30 and 40 resource extensions.
 
-### W6 — Enterprise governed evolution
+### W6 - Enterprise governed evolution
 
 | ID | Deliverable | Acceptance |
 |---|---|---|
@@ -332,7 +332,7 @@ Binding detail: early stopping covers exhausted budget, insufficient expected im
 
 Binding detail: §7.6; ADAS architecture promotion, approval, verification-window and rollback requirements. W6 is not permission to postpone security: relevant controls are mandatory throughout W1–W5. ADAS: AHI-ADAS-50, 70 and 90. Completion of AHI-ADAS-90 is required to claim enterprise production readiness.
 
-### W7 — Behavioral qualification
+### W7 - Behavioral qualification
 
 | ID | Deliverable | Acceptance |
 |---|---|---|
@@ -345,7 +345,7 @@ Binding detail: §7.6; ADAS architecture promotion, approval, verification-windo
 
 The initial **proposal** is a pilot of 60 tasks across six task classes. It is not an approved benchmark. Final sample size and numeric acceptance thresholds need an architect-approved frozen protocol before execution. ADAS: cross-phase behavioral qualification.
 
-### W8 — Consumer and product adoption
+### W8 - Consumer and product adoption
 
 | ID | Deliverable | Acceptance |
 |---|---|---|

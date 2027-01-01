@@ -17,6 +17,6 @@
   <line x1="520" y1="328" x2="600" y2="328" stroke="#1a5fb4" stroke-width="2"/>
   <path d="M600 328 L594 314 L606 314 Z" fill="#1a5fb4"/>
   <rect x="600" y="300" width="400" height="56" rx="12" fill="#ffebee" stroke="#c62828" stroke-width="2"/>
-  <text x="800" y="334" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="18" font-weight="700" fill="#1a1a2e">Challenge — no synthetic pass</text>
+  <text x="800" y="334" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="18" font-weight="700" fill="#1a1a2e">Challenge - no synthetic pass</text>
   <text x="600" y="450" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="15" fill="#3d4f66">High-assurance profiles require deterministic evidence before probabilistic stages</text>
 </svg>

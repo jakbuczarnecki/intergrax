@@ -1,4 +1,4 @@
-# Harness Architecture Evolution — P0A Closure
+# Harness Architecture Evolution - P0A Closure
 
 ## Verdict
 
@@ -18,10 +18,10 @@ The master program remains [`HARNESS_ARCHITECTURE_EVOLUTION_ROADMAP.md`](../../o
 
 P0A separated four categories that must not be confused in later implementation:
 
-- `DONE` — real shipped foundation; reuse it,
-- `PARTIAL` — extend/converge it,
-- `GAP` — real implementation work remains,
-- `DOC-DRIFT` — older descriptive CURRENT prose is behind code and must not generate feature work.
+- `DONE` - real shipped foundation; reuse it,
+- `PARTIAL` - extend/converge it,
+- `GAP` - real implementation work remains,
+- `DOC-DRIFT` - older descriptive CURRENT prose is behind code and must not generate feature work.
 
 The canonical implementation rule is:
 
@@ -58,7 +58,7 @@ Descriptive CURRENT state now lives in canonical architecture documents (`UNIFIE
 
 P0A found two immediate code-changing safety blockers.
 
-## P0-SAFETY-1 — Tool Authority Intersection Integrity
+## P0-SAFETY-1 - Tool Authority Intersection Integrity
 
 Current problem:
 
@@ -78,7 +78,7 @@ host availability
 
 No downstream allow-list may widen upstream authority.
 
-## P0-SAFETY-2 — Skill Authority Integrity
+## P0-SAFETY-2 - Skill Authority Integrity
 
 Current problem:
 

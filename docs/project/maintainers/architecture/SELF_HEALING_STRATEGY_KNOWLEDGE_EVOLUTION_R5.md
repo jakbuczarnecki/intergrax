@@ -1,6 +1,6 @@
 # Self-Healing Strategy Knowledge Evolution (R5.4)
 
-**Status:** Foundation (R5.4) — derived knowledge only; no execution authority.
+**Status:** Foundation (R5.4) - derived knowledge only; no execution authority.
 
 ## Purpose
 
@@ -22,10 +22,10 @@
 | `StrategyKnowledgeProfile` | Immutable derived knowledge row (versioned per tenant/strategy/context) |
 | `StrategyKnowledgeRevision` | Append-only audit bundle |
 | `StrategyKnowledgeRepository` | Storage port |
-| `StrategyLearningEngine` | Plugin SPI — updates knowledge from experiences |
-| `StrategyMetricProvider` | Plugin SPI — measurement separate from learning |
-| `StrategyComparisonPolicy` | Plugin SPI — strategy contrast without selection authority |
-| `StrategyKnowledgeEvolutionService` | Composition root — read R5.1, evolve, persist |
+| `StrategyLearningEngine` | Plugin SPI - updates knowledge from experiences |
+| `StrategyMetricProvider` | Plugin SPI - measurement separate from learning |
+| `StrategyComparisonPolicy` | Plugin SPI - strategy contrast without selection authority |
+| `StrategyKnowledgeEvolutionService` | Composition root - read R5.1, evolve, persist |
 | `SelfHealingWorkflowCompleted` / `KnowledgeEvolutionProcessor` | Async hook shapes (not wired to workflow) |
 
 ## Plugin points

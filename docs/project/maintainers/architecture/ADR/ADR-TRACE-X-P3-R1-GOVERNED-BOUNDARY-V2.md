@@ -1,4 +1,4 @@
-# ADR: TRACE-X-P3-R1 — Governed execution boundary v2
+# ADR: TRACE-X-P3-R1 - Governed execution boundary v2
 
 ## Context
 

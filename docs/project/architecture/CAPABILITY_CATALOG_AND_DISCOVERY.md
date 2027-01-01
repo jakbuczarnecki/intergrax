@@ -1,6 +1,6 @@
 # Capability Catalog and Discovery
 
-**Intergrax Capability Catalog and Discovery** is the cross-domain **federated read and discovery plane** for V1 capability types — **Agent**, **Skill**, and **Tool** — that aggregates discoverable candidates from existing domain sources, supports query/filter/rank/recommendation, and hands off to domain-owned lifecycle authorities. It is **not** a universal runtime engine, **not** a merged registry, and **not** lifecycle authority.
+**Intergrax Capability Catalog and Discovery** is the cross-domain **federated read and discovery plane** for V1 capability types - **Agent**, **Skill**, and **Tool** - that aggregates discoverable candidates from existing domain sources, supports query/filter/rank/recommendation, and hands off to domain-owned lifecycle authorities. It is **not** a universal runtime engine, **not** a merged registry, and **not** lifecycle authority.
 
 The plane sits **above** domain catalogs and indexes and **below** governance, selection, and domain materialization: it answers *what capability candidates exist and match a need*; domain authorities answer *what is installed, enabled, materialized, and executable*.
 
@@ -34,18 +34,18 @@ Execution
 
 ## Current reality / maturity boundary
 
-Read this hub in four layers — do not merge them into a single “shipped” headline.
+Read this hub in four layers - do not merge them into a single “shipped” headline.
 
 **A. Frozen architecture (this document).** Capability Catalog is a **pure federating consumer**. AC-4 (agent acquisition) and AW-7A (worker capability recovery) remain **separate mechanisms** that may share lower-level primitives only where reuse is real. No `UniversalCapabilityEngine`, no `UniversalRegistry`, no merged `AgentRegistry` / `SkillRegistry` / `ToolRegistry`.
 
 **B. Existing reusable implementation.** Platform Plugins (packaging, discovery primitives, trust/qualification vocabulary), Agent Distribution discovery/acquisition (AC-4), Tool selection layers, SkillResolver, domain registries, `wire_application_environment()` Tier-3 composition, AW-7A policy adapters, federated Capability Catalog (Stages 1–8), Marketplace product surface (Stage 11), usage metering substrate (Stage 13), and Stage-14 reference closed-loop proof.
 
-**C. Implemented V1 program (Stages 1–14).** Federated catalog read model across Agent + Skill + Tool, cross-domain ranking and governance, private enterprise catalog sources for Tool/Skill, usage metering contracts/substrate, and Marketplace read surface — all implemented under domain-owned lifecycle authorities. Third-party isolation beyond trusted in-process remains **future roadmap** per [ADR-SEC-002](../technical/adr/entries/2026-09-07/ADR-SEC-002.md).
+**C. Implemented V1 program (Stages 1–14).** Federated catalog read model across Agent + Skill + Tool, cross-domain ranking and governance, private enterprise catalog sources for Tool/Skill, usage metering contracts/substrate, and Marketplace read surface - all implemented under domain-owned lifecycle authorities. Third-party isolation beyond trusted in-process remains **future roadmap** per [ADR-SEC-002](../technical/adr/entries/2026-09-07/ADR-SEC-002.md).
 
-**D. Product surfaces above catalog.** Public/private Marketplace remains a **product layer above** federated discovery — presentation, publisher metadata, pricing metadata (display-only), availability — not runtime or lifecycle authority.
+**D. Product surfaces above catalog.** Public/private Marketplace remains a **product layer above** federated discovery - presentation, publisher metadata, pricing metadata (display-only), availability - not runtime or lifecycle authority.
 
 > [!NOTE]
-> **Maturity boundary:** Capability Catalog & Discovery V1 — **CLOSED**. Stages 1–14 implemented and independently verified — see [final program audit](../maintainers/audits/CAPABILITY_CATALOG_V1_FINAL_AUDIT.md). AC-4 agent discovery/acquisition remains **implemented and frozen** under Agent Distribution as a **separate** authority from AW-7A.
+> **Maturity boundary:** Capability Catalog & Discovery V1 - **CLOSED**. Stages 1–14 implemented and independently verified - see [final program audit](../maintainers/audits/CAPABILITY_CATALOG_V1_FINAL_AUDIT.md). AC-4 agent discovery/acquisition remains **implemented and frozen** under Agent Distribution as a **separate** authority from AW-7A.
 >
 > **V1 closure does NOT mean:**
 > - third-party sandbox runtime shipped,
@@ -61,18 +61,18 @@ Read this hub in four layers — do not merge them into a single “shipped” h
 
 | Concern | Responsibility / current boundary |
 | -------- | ----------------------------------- |
-| **Catalog role** | Federated read model over domain sources — **pure federating consumer** |
-| **Discovery role** | Query, filter, rank, recommend candidates — **read-only** |
+| **Catalog role** | Federated read model over domain sources - **pure federating consumer** |
+| **Discovery role** | Query, filter, rank, recommend candidates - **read-only** |
 | **V1 capability types** | Agent, Skill, Tool only |
-| **Agent lifecycle** | Agent Distribution → RuntimeRevision → AgentRegistry → **Execution Engine public contracts** (Nexus is **internal** orchestration only — **not** a Catalog/Marketplace dependency) |
-| **Skill lifecycle** | SkillProfile → SkillRegistry → SkillResolver — **domain-owned** |
-| **Tool lifecycle** | ToolProfile → ToolRegistry → governed Tool execution — **domain-owned** |
+| **Agent lifecycle** | Agent Distribution → RuntimeRevision → AgentRegistry → **Execution Engine public contracts** (Nexus is **internal** orchestration only - **not** a Catalog/Marketplace dependency) |
+| **Skill lifecycle** | SkillProfile → SkillRegistry → SkillResolver - **domain-owned** |
+| **Tool lifecycle** | ToolProfile → ToolRegistry → governed Tool execution - **domain-owned** |
 | **Tier-3 composition** | `wire_application_environment()` remains canonical entry |
-| **Platform Plugins** | Package/plugin coordination — **not replaced** |
-| **AC-4** | Agent acquisition discovery plane — **separate from AW-7A** |
-| **AW-7A** | Worker obstacle → tool/skill discovery → bounded decision — **separate from AC-4** |
-| **Marketplace** | Product surface above catalog — **not runtime** |
-| **Maturity** | Capability Catalog & Discovery V1 Stages 1–14 **independently verified**; **Program CLOSED** — see [Current reality](#current-reality--maturity-boundary) |
+| **Platform Plugins** | Package/plugin coordination - **not replaced** |
+| **AC-4** | Agent acquisition discovery plane - **separate from AW-7A** |
+| **AW-7A** | Worker obstacle → tool/skill discovery → bounded decision - **separate from AC-4** |
+| **Marketplace** | Product surface above catalog - **not runtime** |
+| **Maturity** | Capability Catalog & Discovery V1 Stages 1–14 **independently verified**; **Program CLOSED** - see [Current reality](#current-reality--maturity-boundary) |
 | **Go deeper** | [Core mental model](#core-mental-model) · [§Hard invariants](#hard-invariants-normative) · [§Forbidden flows](#forbidden-flows) · [plan](../maintainers/plans/CAPABILITY_CATALOG_AND_DISCOVERY.md) |
 
 ## Core mental model
@@ -222,7 +222,7 @@ AgentRegistry
   ↓
 Execution Engine (public contracts)
   ↓
-private orchestration (Nexus — not importable from Catalog/Marketplace)
+private orchestration (Nexus - not importable from Catalog/Marketplace)
 ```
 
 Capability Catalog **must not** short-circuit this chain or import Nexus. See [`AGENT_DISTRIBUTION.md`](AGENT_DISTRIBUTION.md) and [`maintainers/architecture/EXECUTION_ENGINE.md`](../maintainers/architecture/EXECUTION_ENGINE.md).
@@ -272,11 +272,11 @@ Private sources ─┤
 
 **Requirements:**
 
-- **Source identity** — every candidate retains which provider/source produced it.
-- **Provenance** — publisher, package identity, version or digest where the domain defines them.
-- **Read-only federation** — aggregation and query only; no write-through to registries.
-- **Deterministic conflict handling** — identity or evidence conflicts **fail closed**; no silent merge of incompatible candidates.
-- **One canonical release per discovery row** — within a federated snapshot, each source-qualified logical identity (`kind` + source + `logical_id`) maps to at most one `CapabilityCatalogEntry`; conflicting publisher/version/digest/package facts for the same discovery identity raise `CapabilityCatalogIdentityConflict`. The catalog is a discoverable snapshot, not a version history registry.
+- **Source identity** - every candidate retains which provider/source produced it.
+- **Provenance** - publisher, package identity, version or digest where the domain defines them.
+- **Read-only federation** - aggregation and query only; no write-through to registries.
+- **Deterministic conflict handling** - identity or evidence conflicts **fail closed**; no silent merge of incompatible candidates.
+- **One canonical release per discovery row** - within a federated snapshot, each source-qualified logical identity (`kind` + source + `logical_id`) maps to at most one `CapabilityCatalogEntry`; conflicting publisher/version/digest/package facts for the same discovery identity raise `CapabilityCatalogIdentityConflict`. The catalog is a discoverable snapshot, not a version history registry.
 
 Agent federation patterns (`FederatedAgentDiscoveryStrategy`, source-qualified `AgentDiscoveryCandidateIdentity`) are **reference implementations** for the Agent slice; Skill and Tool federation must follow the same principles without merging domain registries.
 
@@ -391,9 +391,9 @@ Candidates and selections should carry, where the domain defines them:
 | **Runtime revision** | `RuntimeRevision` when active | N/A (resolver-time) | Registry bootstrap revision |
 | **Immutable artifact digest** | Required for install | Where packaged | Where packaged |
 
-### Skill version pinning (Stage 6 — closed)
+### Skill version pinning (Stage 6 - closed)
 
-Enterprise skill version correctness is owned by the Skill domain (`SkillResolver`, `ResolvedSkillPack`, `AgentRegistry.get_resolved_skill_pack`). Root agent declarations are **PINNED**; transitive `requires_skills` are **MATERIALIZED** with exact versions captured in immutable snapshots. Capability Catalog discovery projects catalog `version_label` and `SkillVersionBindingDisposition` only — it does not resolve or override runtime bind versions. See [SKILLS.md](SKILLS.md) and Stage 6 in the [plan](../maintainers/plans/CAPABILITY_CATALOG_AND_DISCOVERY.md).
+Enterprise skill version correctness is owned by the Skill domain (`SkillResolver`, `ResolvedSkillPack`, `AgentRegistry.get_resolved_skill_pack`). Root agent declarations are **PINNED**; transitive `requires_skills` are **MATERIALIZED** with exact versions captured in immutable snapshots. Capability Catalog discovery projects catalog `version_label` and `SkillVersionBindingDisposition` only - it does not resolve or override runtime bind versions. See [SKILLS.md](SKILLS.md) and Stage 6 in the [plan](../maintainers/plans/CAPABILITY_CATALOG_AND_DISCOVERY.md).
 
 ---
 
@@ -413,7 +413,7 @@ Reuse Platform Plugins trust and qualification **vocabulary** and domain admissi
 
 ## Multi-tenancy and scopes
 
-Discovery queries must be scope-aware. Scoping is part of the query, governance filter, and existing domain authority — **not** a single global store.
+Discovery queries must be scope-aware. Scoping is part of the query, governance filter, and existing domain authority - **not** a single global store.
 
 | Scope | Role in discovery |
 |-------|-------------------|
@@ -435,7 +435,7 @@ Marketplace is a **product** built on top of federated catalog sources.
 
 **Stage 11 (implemented):** read-only product surface at `intergrax/marketplace/` with typed `MarketplaceCapabilityListing` wrapping canonical `CapabilityCatalogEntry`, `MarketplaceCapabilityCatalogSource` implementing `CapabilityCatalogSource`, and `MarketplaceCatalogService` joining Stage-3 discovery with product metadata. Commercial metadata is **display-only** and **must not** affect governance, ranking, or runtime selection.
 
-**ME-RB1 freeze:** One common **Capability Marketplace Engine** (catalog + marketplace + metering boundary) — see [`CAPABILITY_MARKETPLACE_ENGINE.md`](CAPABILITY_MARKETPLACE_ENGINE.md).
+**ME-RB1 freeze:** One common **Capability Marketplace Engine** (catalog + marketplace + metering boundary) - see [`CAPABILITY_MARKETPLACE_ENGINE.md`](CAPABILITY_MARKETPLACE_ENGINE.md).
 
 **Marketplace ≠ execution trust:** A public or official marketplace listing does not grant permission to execute third-party code in-process. Host isolation/trust policy may refuse execution while the capability remains catalog-discoverable. See [ADR-SEC-002](../technical/adr/entries/2026-09-07/ADR-SEC-002.md) (Stage 12).
 
@@ -449,9 +449,9 @@ Billing and metering are **separate subsystems**.
 
 - Runtime may emit **typed usage events** with source-qualified identity.
 - **Do not** embed prices in `ToolRegistry`, `SkillRegistry`, or `AgentRegistry`.
-- **Skill is not** a direct executable invocation surface for metering — tools and agent delegations carry execution semantics.
+- **Skill is not** a direct executable invocation surface for metering - tools and agent delegations carry execution semantics.
 
-Selection evidence from AC-4 already anticipates usage accounting; Stage 13 metering substrate is **implemented** (usage events and attribution — not billing).
+Selection evidence from AC-4 already anticipates usage accounting; Stage 13 metering substrate is **implemented** (usage events and attribution - not billing).
 
 ---
 
@@ -488,7 +488,7 @@ Discovery **must not** execute steps 2–6.
 
 ### Adaptive work-stage discovery (Stage 8)
 
-Workers rediscover capabilities per work stage as goals and current steps evolve — not once at bootstrap.
+Workers rediscover capabilities per work stage as goals and current steps evolve - not once at bootstrap.
 
 ```text
 Goal (durable objective)
@@ -504,11 +504,11 @@ EffectiveCapabilitySet (HOST_AVAILABLE ∩ governed allowed)
 WorkStageCapabilityDiscoveryEvidence
 ```
 
-**`EffectiveCapabilitySet` is a deterministic query result — not runtime inventory authority, not lifecycle authority, not permission authority.** Catalog-only (`CATALOG_AVAILABLE`) candidates may appear in governed discovery evidence but do not become executable effective members until host/profile availability evidence classifies them as `HOST_AVAILABLE`. The public contract is self-validating: every effective member must be an exact `governed_result.allowed` candidate with `HOST_AVAILABLE` availability and unique identity; derived catalog-only and transition evidence cannot diverge from canonical result state.
+**`EffectiveCapabilitySet` is a deterministic query result - not runtime inventory authority, not lifecycle authority, not permission authority.** Catalog-only (`CATALOG_AVAILABLE`) candidates may appear in governed discovery evidence but do not become executable effective members until host/profile availability evidence classifies them as `HOST_AVAILABLE`. The public contract is self-validating: every effective member must be an exact `governed_result.allowed` candidate with `HOST_AVAILABLE` availability and unique identity; derived catalog-only and transition evidence cannot diverge from canonical result state.
 
 Capability Catalog Stage 8 provides stage-scoped adaptive discovery; it does **not** perform Autonomous Work recovery, acquisition, or registry mutation.
 
-### Stage 9 — Autonomous Work bridge (implemented)
+### Stage 9 - Autonomous Work bridge (implemented)
 
 AW-7A consumes Tool/Skill discovery through thin AW adapters over governed catalog discovery (`intergrax/autonomous_work/capability_catalog_discovery_adapters.py`):
 
@@ -536,11 +536,11 @@ Contracts: `intergrax/contracts/autonomous_work/capability_acquisition.py`. Adap
 
 **Current fact:** Platform Plugins use a **trusted in-process** Python extension model ([`PLATFORM_PLUGINS.md`](PLATFORM_PLUGINS.md)). Installing third-party packages deploys code into the host process; Platform Plugins provide admission and qualification controls, not arbitrary-code sandboxing.
 
-Public marketplace growth may require **stronger isolation** (remote execution, isolation providers). That is **future roadmap work** — do not design a new execution engine in Capability Catalog V1.
+Public marketplace growth may require **stronger isolation** (remote execution, isolation providers). That is **future roadmap work** - do not design a new execution engine in Capability Catalog V1.
 
-### Stage 12 — Isolation assessment (implemented)
+### Stage 12 - Isolation assessment (implemented)
 
-Stage 12 is an **assessment and ADR** stage — not isolation runtime shipment. Canonical decision: [ADR-SEC-002](../technical/adr/entries/2026-09-07/ADR-SEC-002.md).
+Stage 12 is an **assessment and ADR** stage - not isolation runtime shipment. Canonical decision: [ADR-SEC-002](../technical/adr/entries/2026-09-07/ADR-SEC-002.md).
 
 ```text
 execution_posture metadata ≠ execution enforcement proof
@@ -553,18 +553,18 @@ marketplace source ≠ trust authority
 | Execution posture metadata | **May** be descriptive in future catalog projections (`TRUSTED_IN_PROCESS`, `HOST_ISOLATION_REQUIRED`, `REMOTE_EXECUTION_REQUIRED`, `UNKNOWN`) |
 | Catalog enforcement | Capability Catalog **MUST NOT** enforce isolation, choose isolation provider, launch sandbox, or mutate registries |
 | Marketplace | Listing (`CATALOG_AVAILABLE`) **≠** execution permission (`HOST_AVAILABLE`); marketplace source **≠** trust authority |
-| Skill | Not a direct execution unit — isolation applies to Tool/Agent domain paths only |
+| Skill | Not a direct execution unit - isolation applies to Tool/Agent domain paths only |
 | Default bootstrap | `wire_application_environment()` unchanged; trusted in-process remains default |
 
 **Two isolation planes (frozen):** package loading/import risk (third-party code imported at EP load) is separate from runtime capability execution risk (Tool/Agent after bootstrap). Remote execution of runtime calls does not solve unsafe plugin import if the package was already imported into the trusted host.
 
 **Future fail-closed rule (not wired):** when effective posture requires isolation and no qualifying provider exists → **no implicit fallback** to trusted in-process.
 
-Plan tracker: [Stage 12 row](../maintainers/plans/CAPABILITY_CATALOG_AND_DISCOVERY.md#stage-12--isolation-and-external-execution-maturity).
+Plan tracker: [Stage 12 row](../maintainers/plans/CAPABILITY_CATALOG_AND_DISCOVERY.md#stage-12---isolation-and-external-execution-maturity).
 
-### Stage 13 — Usage metering (implemented)
+### Stage 13 - Usage metering (implemented)
 
-Stage 13 delivers enterprise-grade **metering substrate** — not billing, not pricing, not checkout.
+Stage 13 delivers enterprise-grade **metering substrate** - not billing, not pricing, not checkout.
 
 ```text
 discovery/selection provenance snapshot
@@ -577,22 +577,22 @@ discovery/selection provenance snapshot
 
 | Boundary | Rule |
 |----------|------|
-| Discovery | Read-only — **never** emits usage |
-| Selection | Evidence only — selection **≠** usage |
+| Discovery | Read-only - **never** emits usage |
+| Selection | Evidence only - selection **≠** usage |
 | Usage event | Typed `CapabilityUsageEvent` with `CapabilityIdentityKey` + `CapabilityProvenance` snapshot |
-| Publisher attribution | From `CapabilityProvenance.publisher` only — no Marketplace live lookup |
+| Publisher attribution | From `CapabilityProvenance.publisher` only - no Marketplace live lookup |
 | Skill | Not a direct metered execution subject |
 | Registries | No price/billing fields on `ToolRegistry` / `SkillRegistry` / `AgentRegistry` |
 | Runtime default | Unchanged unless caller injects recorder with explicit attribution |
-| Billing | Future consumer downstream of usage evidence — out of Stage 13 scope |
+| Billing | Future consumer downstream of usage evidence - out of Stage 13 scope |
 
-**Runtime integration decision:** `RuntimeToolInvoker` currently receives `tool_id` and registry lookup only — no canonical source-qualified provenance in the public invoke contract. Stage 13 therefore ships typed event + `CapabilityUsageRecorder` requiring explicit attribution; **automatic runtime emission is intentionally not fabricated** from `tool_id` or registry lookup.
+**Runtime integration decision:** `RuntimeToolInvoker` currently receives `tool_id` and registry lookup only - no canonical source-qualified provenance in the public invoke contract. Stage 13 therefore ships typed event + `CapabilityUsageRecorder` requiring explicit attribution; **automatic runtime emission is intentionally not fabricated** from `tool_id` or registry lookup.
 
-**Observability distinction:** `CostDashboardMetrics` (`total_cost_usd`, token totals) remains an observability/dashboard projection — not Stage-13 usage authority. `CapabilityUsageEvent` is source-qualified capability usage evidence for downstream metering.
+**Observability distinction:** `CostDashboardMetrics` (`total_cost_usd`, token totals) remains an observability/dashboard projection - not Stage-13 usage authority. `CapabilityUsageEvent` is source-qualified capability usage evidence for downstream metering.
 
-Plan tracker: [Stage 13 row](../maintainers/plans/CAPABILITY_CATALOG_AND_DISCOVERY.md#stage-13--usage-metering).
+Plan tracker: [Stage 13 row](../maintainers/plans/CAPABILITY_CATALOG_AND_DISCOVERY.md#stage-13---usage-metering).
 
-### Stage 14 — Full autonomous worker integration (implemented)
+### Stage 14 - Full autonomous worker integration (implemented)
 
 Stage 14 closes the **reference governed rediscovery loop** for Capability Catalog V1. Capability Catalog participates in an autonomous work loop but does **not** own worker orchestration, scheduling, or domain execution.
 
@@ -602,7 +602,7 @@ WorkStageCapabilityNeed (typed)
 WorkStageCapabilityDiscoveryService (Stage 8)
         ↓ discover → rank → govern → effective narrow
 selected source-qualified GovernedCapabilityCandidate
-        ↓ domain authority only (Tool → WorkStageToolExecutionPort; Agent → AC-4 / Execution Engine — never Catalog/Marketplace → Nexus)
+        ↓ domain authority only (Tool → WorkStageToolExecutionPort; Agent → AC-4 / Execution Engine - never Catalog/Marketplace → Nexus)
 WorkStageToolExecutionPort / Agent path (never catalog.execute)
         ↓ integration qualification routes Tool port → RuntimeToolInvoker (not AW core)
         ↓
@@ -613,16 +613,16 @@ WorkStageCapabilityLoopIterationEvidence (immutable ordered chain)
 
 | Boundary | Rule |
 |----------|------|
-| Loop coordinator | `WorkStageCapabilityDiscoveryLoopCoordinator` — bounded reference composition only; not a universal worker orchestrator |
-| Rediscovery trigger | Typed `WorkStageCapabilityNeed` only — never hidden heuristics or registry mutation |
+| Loop coordinator | `WorkStageCapabilityDiscoveryLoopCoordinator` - bounded reference composition only; not a universal worker orchestrator |
+| Rediscovery trigger | Typed `WorkStageCapabilityNeed` only - never hidden heuristics or registry mutation |
 | Stage 8 vs Stage 9 | Routine stage discovery ≠ AW recovery; Stage 9 invoked only for real obstacle/recovery conditions |
-| Skill | Not a direct execution unit — loop blocks Skill-only selection without generic executor |
+| Skill | Not a direct execution unit - loop blocks Skill-only selection without generic executor |
 | Evidence | `WorkStageCapabilityLoopResult` + Stage-8 `WorkStageCapabilityDiscoveryEvidence` records per iteration |
-| AW-8/9/10 | Out of scope — Stage 14 proves catalog participation; does not ship worker control plane |
+| AW-8/9/10 | Out of scope - Stage 14 proves catalog participation; does not ship worker control plane |
 
 Contracts: `intergrax/contracts/capability_catalog/work_stage_loop.py`. Coordinator: `intergrax/autonomous_work/work_stage_capability_loop.py`. Tool port: provider-neutral `WorkStageToolExecutionPort` on the coordinator. Reference qualification routes that port to `RuntimeToolInvoker` in `tests/integration/autonomous_work/runtime_tool_invoker_work_stage_port.py`. Proof: `tests/integration/autonomous_work/test_capability_discovery_closed_loop.py`.
 
-Plan tracker: [Stage 14 row](../maintainers/plans/CAPABILITY_CATALOG_AND_DISCOVERY.md#stage-14--full-autonomous-worker-integration).
+Plan tracker: [Stage 14 row](../maintainers/plans/CAPABILITY_CATALOG_AND_DISCOVERY.md#stage-14---full-autonomous-worker-integration).
 
 ---
 
@@ -648,7 +648,7 @@ Evidence supports audit and governance; registries and `RuntimeRevision` remain 
 
 **Bootstrap evidence (Stage 10):** Tool/Skill package discovery → domain admission → runtime/domain wiring → immutable `DomainPluginLoadReport` → `ApplicationPlatformPluginEvidence`. Evidence describes the canonical bootstrap pass only; it is **not** registry authority, lifecycle authority, or production qualification. See [`PLATFORM_PLUGINS.md`](PLATFORM_PLUGINS.md) observability chain.
 
-**Roadmap requirement:** typed Tools and Skills bootstrap evidence aggregated into application evidence (alongside Security, Policy, Context, Memory) — **implemented** in Stage 10; evidence only, not registry authority.
+**Roadmap requirement:** typed Tools and Skills bootstrap evidence aggregated into application evidence (alongside Security, Policy, Context, Memory) - **implemented** in Stage 10; evidence only, not registry authority.
 
 ---
 
@@ -673,13 +673,13 @@ Evidence supports audit and governance; registries and `RuntimeRevision` remain 
 17. Marketplace **MUST NOT** bypass domain lifecycle.
 18. Evidence **MUST NOT** become runtime inventory authority.
 19. V1 **MUST** remain Agent + Skill + Tool only for catalog federation scope.
-20. New shared abstractions **MUST** be justified by real cross-domain reuse — no speculative generalization.
+20. New shared abstractions **MUST** be justified by real cross-domain reuse - no speculative generalization.
 
 ---
 
 ## Forbidden flows
 
-### Forbidden 1 — Marketplace install bypass
+### Forbidden 1 - Marketplace install bypass
 
 ```text
 Worker
@@ -693,7 +693,7 @@ ToolRegistry
 execute
 ```
 
-### Forbidden 2 — Catalog mutates registry
+### Forbidden 2 - Catalog mutates registry
 
 ```text
 Capability Catalog
@@ -701,7 +701,7 @@ Capability Catalog
 modify ToolRegistry
 ```
 
-### Forbidden 3 — Marketplace registers agents
+### Forbidden 3 - Marketplace registers agents
 
 ```text
 Marketplace
@@ -709,7 +709,7 @@ Marketplace
 AgentRegistry.register()
 ```
 
-### Forbidden 4 — Discovery as authority
+### Forbidden 4 - Discovery as authority
 
 ```text
 Discovery result
@@ -717,14 +717,14 @@ Discovery result
 runtime authority
 ```
 
-### Forbidden 5 — Universal registry
+### Forbidden 5 - Universal registry
 
 ```text
 Universal Capability Registry
 (merging AgentRegistry + SkillRegistry + ToolRegistry)
 ```
 
-### Forbidden 6 — Universal capability engine
+### Forbidden 6 - Universal capability engine
 
 ```text
 UniversalCapabilityEngine
@@ -762,15 +762,15 @@ UniversalCapabilityEngine
 
 | Gap | Status |
 |-----|--------|
-| Cross-domain Capability Catalog federation | **Implemented** — Stages 1–2 (`FederatedCapabilityCatalog`) |
-| Cross-domain ranking shared utilities | **Implemented** — Stage 4 (`rank_capability_candidates`) |
-| Skill version pinning | **Implemented** — Skill domain + discovery projection (Stage 6) |
-| Tools/Skills typed bootstrap evidence | **Implemented** — Stage 10 `DomainPluginLoadReport` on `ApplicationPlatformPluginEvidence` |
-| Private enterprise catalog for Tool/Skill | **Implemented** — Stage 7 private adapters |
-| Third-party isolation beyond in-process | **Assessment complete** — [ADR-SEC-002](../technical/adr/entries/2026-09-07/ADR-SEC-002.md); runtime provider not shipped |
-| Monetization / billing consumer | **Future** — Stage 13 metering substrate only (usage ≠ pricing) |
-| Marketplace product surface | **Implemented** — read-only contracts at `intergrax/contracts/marketplace/` and product layer at `intergrax/marketplace/`; federation via existing `FederatedCapabilityCatalog`; no billing, install, or registry mutation |
-| Full AW closed-loop reference proof | **Implemented** — Stage 14 (`WorkStageCapabilityDiscoveryLoopCoordinator`) |
+| Cross-domain Capability Catalog federation | **Implemented** - Stages 1–2 (`FederatedCapabilityCatalog`) |
+| Cross-domain ranking shared utilities | **Implemented** - Stage 4 (`rank_capability_candidates`) |
+| Skill version pinning | **Implemented** - Skill domain + discovery projection (Stage 6) |
+| Tools/Skills typed bootstrap evidence | **Implemented** - Stage 10 `DomainPluginLoadReport` on `ApplicationPlatformPluginEvidence` |
+| Private enterprise catalog for Tool/Skill | **Implemented** - Stage 7 private adapters |
+| Third-party isolation beyond in-process | **Assessment complete** - [ADR-SEC-002](../technical/adr/entries/2026-09-07/ADR-SEC-002.md); runtime provider not shipped |
+| Monetization / billing consumer | **Future** - Stage 13 metering substrate only (usage ≠ pricing) |
+| Marketplace product surface | **Implemented** - read-only contracts at `intergrax/contracts/marketplace/` and product layer at `intergrax/marketplace/`; federation via existing `FederatedCapabilityCatalog`; no billing, install, or registry mutation |
+| Full AW closed-loop reference proof | **Implemented** - Stage 14 (`WorkStageCapabilityDiscoveryLoopCoordinator`) |
 
 ---
 
@@ -790,4 +790,4 @@ UniversalCapabilityEngine
 - [x] Maturity boundary A/B/C explicit
 - [x] Plan pair cross-linked
 
-**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) - horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.

@@ -1,4 +1,4 @@
-# Collaborative Work — Final Enterprise Audit
+# Collaborative Work - Final Enterprise Audit
 
 **Audit ID:** COLLAB-WORK-FINAL-REVIEW-1  
 **Date:** 2026-09-02  
@@ -80,7 +80,7 @@ Prebuilt provider instances implementing `CollaborativeWorkPersistenceProvider` 
 
 **Violation found:** None material.
 
-`persistence.py` imports concrete adapters at composition root — acceptable; domain modules (`authority.py`, `enforcement_gate.py`, `policy_composition.py`, `repository.py`, `policy_source.py`) contain no vendor imports (verified by `test_vendor_neutrality.py`).
+`persistence.py` imports concrete adapters at composition root - acceptable; domain modules (`authority.py`, `enforcement_gate.py`, `policy_composition.py`, `repository.py`, `policy_source.py`) contain no vendor imports (verified by `test_vendor_neutrality.py`).
 
 ---
 
@@ -103,7 +103,7 @@ Qualification suite and contract tests prove cross-tenant reads return `None`. N
 - Delegated acting uses **delegator** base authority (intersection), not amplification.
 - Role name does not grant authority; `PrincipalAuthorityGrant.authority_scopes` required.
 
-**Status:** OK — matches CW-INV-03, CW-INV-10, CW-INV-12, CW-INV-17.
+**Status:** OK - matches CW-INV-03, CW-INV-10, CW-INV-12, CW-INV-17.
 
 ---
 
@@ -168,7 +168,7 @@ CW domain ports
 
 CW library layer does **not** implement a private telemetry or diagnostics subsystem. Enforcement and composition attach structured `audit_payload` to `PolicyDecision`.
 
-Runtime adoption (`MeaningfulSideEffectAuthorizationBoundary`) bridges to governed continuation for `REQUIRE_HUMAN` / `ESCALATE` using platform human runtime — no parallel approval store.
+Runtime adoption (`MeaningfulSideEffectAuthorizationBoundary`) bridges to governed continuation for `REQUIRE_HUMAN` / `ESCALATE` using platform human runtime - no parallel approval store.
 
 **Gap (P2):** CW repository/gate paths do not directly emit `RuntimeEvent` / `PlatformProblemSignal`; observability depends on host/runtime wiring above the boundary. Documented as intentional library/host split.
 
@@ -233,7 +233,7 @@ Multi-provider proof and real PostgreSQL execution qualification **PASS** at aud
 | PostgreSQL production-qualified | Qualification + integration tests pass | Yes |
 | SQLite local/lightweight | Yes | Yes |
 | No central CW diagnostics engine | Yes | Yes |
-| LKW first consumer | Plan states; **no CW imports in LKW app yet** | Partial — adoption pending |
+| LKW first consumer | Plan states; **no CW imports in LKW app yet** | Partial - adoption pending |
 | Final review pending | This audit | Closing |
 
 No material doc overclaim for implemented MP-1 capabilities.
@@ -245,16 +245,16 @@ No material doc overclaim for implemented MP-1 capabilities.
 | CAPABILITY | IMPLEMENTED? | ENTERPRISE-READY? | QUALIFIED? | LIMITATIONS | NEXT ACTION |
 |------------|--------------|-------------------|------------|-------------|-------------|
 | Shared membership | Yes | Yes | Via PG/SQLite suites | API/HTTP layer out of scope | LKW adoption |
-| Delegation | Yes | Yes | Via PG/SQLite suites | — | — |
-| Authority grants | Yes | Yes | Via PG/SQLite suites | — | — |
-| Policy composition | Yes | Yes | Unit proofs | MODIFY → DENY at boundary | — |
+| Delegation | Yes | Yes | Via PG/SQLite suites | - | - |
+| Authority grants | Yes | Yes | Via PG/SQLite suites | - | - |
+| Policy composition | Yes | Yes | Unit proofs | MODIFY → DENY at boundary | - |
 | Enforcement gate | Yes | Yes | Unit + runtime bridge | `side_effect_scope_id` correlation P2 | Harden validation |
-| Collaborative persistence | Yes | Yes (PG) | PG PRODUCTION_QUALIFIED, SQLite QUALIFIED | — | — |
-| SQLite | Yes | Local/dev | QUALIFIED | Not multi-instance | — |
-| PostgreSQL | Yes | Yes | PRODUCTION_QUALIFIED | Requires `integrations-postgresql` extra | — |
+| Collaborative persistence | Yes | Yes (PG) | PG PRODUCTION_QUALIFIED, SQLite QUALIFIED | - | - |
+| SQLite | Yes | Local/dev | QUALIFIED | Not multi-instance | - |
+| PostgreSQL | Yes | Yes | PRODUCTION_QUALIFIED | Requires `integrations-postgresql` extra | - |
 | Provider abstraction | Yes | Yes | Multi-provider proof | MySQL/Oracle not bound | Future adapters |
-| Provider qualification | Yes | Yes | Runner + suites | — | — |
-| Requalification | Yes | Platform-owned | Unit tests | — | — |
+| Provider qualification | Yes | Yes | Runner + suites | - | - |
+| Requalification | Yes | Platform-owned | Unit tests | - | - |
 | Observability | Partial | Adoption-dependent | N/A | No CW-local telemetry | Host wiring |
 | Diagnostics | Partial | Library outside execution host | N/A | By design | Document host boundary |
 | WorkItem | No | No | No | MP-2 | Future gate |
@@ -276,7 +276,7 @@ None.
 
 ### P2
 
-1. **TEST-DRIFT-1:** `test_enforcement_gate.py` helper omitted required `side_effect_scope_id` after platform contract change — **fixed in this audit** (narrow test-only correction).
+1. **TEST-DRIFT-1:** `test_enforcement_gate.py` helper omitted required `side_effect_scope_id` after platform contract change - **fixed in this audit** (narrow test-only correction).
 2. **ENFORCE-SCOPE-1:** Enforcement gate does not validate `MeaningfulSideEffectRequest.side_effect_scope_id` against trusted `resource_scope` / operation profile.
 3. **ADOPTION-1:** LKW (`local_workspace_application`) does not yet wire durable CW repositories or enforcement boundary.
 4. **OBS-1:** CW library does not emit canonical `RuntimeEvent` / `PlatformSignal`; observability relies on runtime host above `MeaningfulSideEffectAuthorizationBoundary`.
@@ -350,7 +350,7 @@ Environment note: `uv sync --extra integrations-postgresql` required for psycopg
 
 ---
 
-## 22. Product truth — what Multiplayer can do today
+## 22. Product truth - what Multiplayer can do today
 
 **A user / operator CAN (via library APIs and qualified persistence):**
 

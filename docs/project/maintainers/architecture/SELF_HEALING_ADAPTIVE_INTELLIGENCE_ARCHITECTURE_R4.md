@@ -23,8 +23,8 @@ SelfHealingLifecycleEngine → Governance → Execution Spine
 
 ## SPI
 
-- `SelfHealingStrategyRankingProvider` — custom ranking algorithms
-- `SelfHealingConfidenceEvaluator` — custom confidence aggregation
+- `SelfHealingStrategyRankingProvider` - custom ranking algorithms
+- `SelfHealingConfidenceEvaluator` - custom confidence aggregation
 
 Registries support `priority`, `namespace`, `version`, `tenant_scope`, `timeout_seconds`, and `metadata`.
 
@@ -36,8 +36,8 @@ Contract → SPI → Registry → Provider implementation. Platform defaults: `P
 
 Plugin failures are isolated per provider. Outcomes:
 
-- `PLUGIN_UNAVAILABLE` — no usable ranking output
-- `DEGRADED_ADAPTIVE_INTELLIGENCE` — partial plugin failure or missing evidence-backed confidence
+- `PLUGIN_UNAVAILABLE` - no usable ranking output
+- `DEGRADED_ADAPTIVE_INTELLIGENCE` - partial plugin failure or missing evidence-backed confidence
 
 Platform must not crash; confidence is never fabricated without `evidence_refs`.
 
@@ -52,7 +52,7 @@ Platform must not crash; confidence is never fabricated without `evidence_refs`.
 ## Limitations
 
 - No cross-tenant learning federation in R4
-- No automatic strategy mutation — recommendation only
+- No automatic strategy mutation - recommendation only
 - Ranking timeout is per-plugin descriptor
 
 ## Roadmap

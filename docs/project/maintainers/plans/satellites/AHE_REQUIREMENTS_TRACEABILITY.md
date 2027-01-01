@@ -1,4 +1,4 @@
-# Adaptive Harness Evolution — Requirements Traceability
+# Adaptive Harness Evolution - Requirements Traceability
 
 **Roadmap:** [ADAPTIVE_HARNESS_EVOLUTION.md](ADAPTIVE_HARNESS_EVOLUTION.md) · **State:** [AHE_EXECUTION_REGISTER.md](AHE_EXECUTION_REGISTER.md) · **Archive:** [AHE_HISTORICAL_RECORDS.md](AHE_HISTORICAL_RECORDS.md)
 **Baseline:** `2f24e3782b4235bf31318957131e948ca3049a60`
@@ -38,14 +38,14 @@ The AHE and ADAS architecture documents are mapped by section, not sentence by s
 | Gates and AHI limitations | AHE-A §5.11, §5.12 | W6-01–06 (§7.6, §13) | AHI; Governance | W6 exit | AHI obligations open |
 | Intelligence mapping II-W7-01–06 | AHE-A §5.13 | W8-02 | Intelligence | Each row cites W7 evidence | Open |
 | Scenario Factory use | AHE-A §5.14 | W8-03, W8-04 | Scenario owners | No duplicate harness | Open |
-| Research reference limits | AHE-A §5.15 | Exclusions §3 | — | No superiority claim | — |
+| Research reference limits | AHE-A §5.15 | Exclusions §3 | - | No superiority claim | - |
 | Reuse matrix AHE-R01–R23 | AHE-A §5.16 | All | Named owners | REUSE, WIRING, EXTEND, NEW | Pinned at `a4ff0130` |
 | Contract names and package layout | AHE-A §5.17, §5.20, §5.21 | W1-01 | ADAS | §7.2 | Delivered, acceptance pending |
 | Responsibility boundaries | AHE-A §5.18 | §6 | All | Owner acceptance | OD-AHE-02 |
 | W1 loop, gate, limits, strategy, evaluator, selection, controller | AHE-A §5.19, §5.24–§5.29 | W1-02–04 | ADAS | W1 binding detail §9 | Integrated, acceptance pending |
 | Archive and scope binding | AHE-A §5.22, §5.23 | W1-01 (§7.1, §7.2) | ADAS | Scoped reads, append-only, restart | Residuals in register |
 | W1 behavioral witness | AHE-A §5.30 | W1-05 | ADAS; Execution | Positive and ten negatives | Partially argued rather than witnessed |
-| Obligation status vocabulary | AHE-A §5.31 | §11 | ADAS | Six statuses | — |
+| Obligation status vocabulary | AHE-A §5.31 | §11 | ADAS | Six statuses | - |
 
 ## 3. ADAS plan obligations (item by item)
 
@@ -68,11 +68,11 @@ Acceptance text is copied from PS. AHI-ADAS-60 and 80 are optional and not manda
 | 10.7 `AgentCandidateEvaluationResult` | PS:209 | AHE-W1-01 | ADAS (AHI) | Evaluation contract fields; evaluator runner deferred (**AHI-ADAS-30**) | ADAS plan status: Delivered (W1-B01 LAB) / acceptance **PENDING**. Formal W1 acceptance open |
 | 10.8 `AgentCandidateEvidenceBundle` | PS:210 | AHE-W1-01 | ADAS (AHI) | `compute_evidence_bundle_digest`, `verify_evidence_bundle_digest`; promotion evidence deferred | ADAS plan status: **LAB seal + digest delivered** / promotion-grade bundle assembly **not in B01** / acceptance **PENDING**. Formal W1 acceptance open |
 | 10.9 `AgentDesignArchive` protocol | PS:211 | AHE-W1-01, AHE-W2-04 | ADAS (AHI) | Append, get, list by tenant/objective/status/lineage; no cross-tenant list by default | ADAS plan status: Delivered (W1-B01 LAB) / acceptance **PENDING**. Formal W1 acceptance open |
-| 10.10 In-memory archive | PS:212 | AHE-W1-01, AHE-W2-04 | ADAS (AHI) | `InMemoryAgentDesignArchive` — tenant isolation and append-only semantics | ADAS plan status: Delivered (W1-B01 LAB) / acceptance **PENDING**. Formal W1 acceptance open |
-| 10.11 SQLite archive | PS:213 | AHE-W1-01, AHE-W2-04 | ADAS (AHI) | `SQLiteAgentDesignArchive(db_path: Path)` — explicit caller path; **no** enforced LAB directory; production persistence residual | ADAS plan status: Delivered (W1-B01 LAB) / acceptance **PENDING**. Formal W1 acceptance open |
+| 10.10 In-memory archive | PS:212 | AHE-W1-01, AHE-W2-04 | ADAS (AHI) | `InMemoryAgentDesignArchive` - tenant isolation and append-only semantics | ADAS plan status: Delivered (W1-B01 LAB) / acceptance **PENDING**. Formal W1 acceptance open |
+| 10.11 SQLite archive | PS:213 | AHE-W1-01, AHE-W2-04 | ADAS (AHI) | `SQLiteAgentDesignArchive(db_path: Path)` - explicit caller path; **no** enforced LAB directory; production persistence residual | ADAS plan status: Delivered (W1-B01 LAB) / acceptance **PENDING**. Formal W1 acceptance open |
 | 10.12 Archive lineage queries | PS:214 | AHE-W1-01, AHE-W2-04, AHE-W4-01 | ADAS (AHI) | Parent/child lineage in archive stores; later lifecycle query surfaces deferred | ADAS plan status: **LAB lineage delivered** / promotion lifecycle queries **not in B01** / acceptance **PENDING**. Formal W1 acceptance open |
 | 10.13 Package exports | PS:215 | AHE-W1-01 | ADAS (AHI) | `__init__.py` exports contracts and stores | ADAS plan status: Delivered (W1-B01 LAB) / acceptance **PENDING**. Formal W1 acceptance open |
-| 10.14 Unit tests for contracts and archive | PS:216 | AHE-W1-01 | ADAS (AHI) | `test_contracts.py`, `test_archive.py`, `test_sqlite_archive.py` — 359 tests @ `88b85392559783666c97878d6b620de7dc66517f` (**REPORTED / NOT_INDEPENDENTLY_VERIFIED**) | ADAS plan status: Delivered (W1-B01 LAB) / acceptance **PENDING**. Formal W1 acceptance open |
+| 10.14 Unit tests for contracts and archive | PS:216 | AHE-W1-01 | ADAS (AHI) | `test_contracts.py`, `test_archive.py`, `test_sqlite_archive.py` - 359 tests @ `88b85392559783666c97878d6b620de7dc66517f` (**REPORTED / NOT_INDEPENDENTLY_VERIFIED**) | ADAS plan status: Delivered (W1-B01 LAB) / acceptance **PENDING**. Formal W1 acceptance open |
 | 20.1 `AgentScaffoldBridge` protocol/facade | PS:239 | AHE-W2 (deferred) | ADAS (AHI) | Converts `AgentCandidateDraft` to existing scaffold invocation model | ADAS plan status: DEFERRED_WITH_REASON (scaffold; OD-AHE-W2 D-2). Deferred by D-2 (scaffold materialization); un-deferring is reserved (roadmap §14.2) |
 | 20.2 Sandbox materialization path | PS:240 | AHE-W2 (deferred) | ADAS (AHI) | Candidate output under `build/adaptive_harness/agent_design_search/candidates/<candidate_id>` | ADAS plan status: DEFERRED_WITH_REASON (scaffold; OD-AHE-W2 D-2). Deferred by D-2 (scaffold materialization); un-deferring is reserved (roadmap §14.2) |
 | 20.3 Scaffold pattern validation | PS:241 | AHE-W2 (deferred) | ADAS (AHI) | Allows only known scaffold/cognitive patterns unless registry declares extension | ADAS plan status: DEFERRED_WITH_REASON (scaffold; OD-AHE-W2 D-2). Deferred by D-2 (scaffold materialization); un-deferring is reserved (roadmap §14.2) |
@@ -171,7 +171,7 @@ These are existing requirements in AS, not new commitments. PS has no or only a 
 | Static gate before evaluation | PS §3.9 | W1-02, W2-01 | ADAS | Rejected candidates never run | Delivered for config |
 | Verification before success | PS §3.10 | W6-05 | ADAS; AHI | Verification window passed | Open |
 | Closeout: 10–70 complete; archive, gate, evaluation, bundle export, approval, rollback, hooks, optional Tier-2 MAS, lab wiring only, hardening | PS §9 | §15 closing paragraph; W6-06, W8-05 | ADAS | PS §9 criteria 1–11 | Open. Criterion 1 includes AHI-ADAS-60, which is optional (contradiction C-7) |
-| Out of scope: RL training, fine-tuning, production mutation, runtime writes, high-risk auto-promotion, unsanitized cross-tenant learning, standalone layer | PS §4 | §3 | ADAS | Not delivered | — |
+| Out of scope: RL training, fine-tuning, production mutation, runtime writes, high-risk auto-promotion, unsanitized cross-tenant learning, standalone layer | PS §4 | §3 | ADAS | Not delivered | - |
 | AHI-PROMOTION-AUTHORITY-INTEGRITY | HUB:117-149; AH:787-825 | W6-01 | AHI | §7.6 | ACCEPTED / PLANNED |
 | AHI-EVIDENCE-QUALIFICATION-INTEGRITY | HUB; AH | W6-02 | AHI | §7.6 | ACCEPTED / PLANNED |
 | AHI-ACTIVATION-CONSISTENCY-INTEGRITY | HUB; AH | W6-04, W6-05 | AHI | §7.6 | ACCEPTED / PLANNED |
@@ -181,21 +181,21 @@ These are existing requirements in AS, not new commitments. PS has no or only a 
 | Decision | Source | Roadmap location | Owner | Effect kept | Residual |
 |---|---|---|---|---|---|
 | OD-AHE-01 | RM1.3 decision register | Header, §14.1 | Operator | Approves revision 1.3 only | Revision 2.0 not covered |
-| OD-AHE-02 | RM1.3 boundary table | §6, §14.1 | Operator | Boundaries | — |
-| OD-AHE-03 | T-IGX-093-A | §14.1 | Operator | W1-B01 scope, no promotion | — |
+| OD-AHE-02 | RM1.3 boundary table | §6, §14.1 | Operator | Boundaries | - |
+| OD-AHE-03 | T-IGX-093-A | §14.1 | Operator | W1-B01 scope, no promotion | - |
 | OD-AHE-04 | PLAN_T-IGX-093-B | §14.1; archive Part B | Operator | Exception for four commits only | Not extended |
-| OD-AHE-05 | T-IGX-093-B | §14.1 | Operator | Variant A; INTERNAL classification of LAB archive | — |
-| OD-AHE-07 | T-IGX-093-C | §14.1; archive | Operator | Coverage only | — |
+| OD-AHE-05 | T-IGX-093-B | §14.1 | Operator | Variant A; INTERNAL classification of LAB archive | - |
+| OD-AHE-07 | T-IGX-093-C | §14.1; archive | Operator | Coverage only | - |
 | OD-AHE-08 | T-IGX-093-D | §10, §12 W1, §14.1 | Operator | W1-02–05 LAB; W1-01 acceptance before closure | Formal acceptance open |
-| OD-AHE-W1-CLOSURE-01 | T-IGX-093-A | §14.1; archive | Operator | Publication and recovery only | — |
-| OD-AHE-W1-DELIVERY-RECOVERY-01 | T-IGX-093-D | §14.1; archive | Operator | Delivery mode, gates kept | — |
+| OD-AHE-W1-CLOSURE-01 | T-IGX-093-A | §14.1; archive | Operator | Publication and recovery only | - |
+| OD-AHE-W1-DELIVERY-RECOVERY-01 | T-IGX-093-D | §14.1; archive | Operator | Delivery mode, gates kept | - |
 | OD-AHE-W2 option A, staged | T-IGX-105-A | §9 W2, §10 | Operator | Staged config-only LAB; later stages after preceding acceptance and W1 formal acceptance | Open |
-| D-1 → D-1′ | PLAN_T-IGX-105-A §1 | §9 W2 | Operator (D-1); coordinating session under OP-5 (D-1′) | `merge_strategy`, `max_parallel_nodes` ∈ {1,2,4} | — |
+| D-1 → D-1′ | PLAN_T-IGX-105-A §1 | §9 W2 | Operator (D-1); coordinating session under OP-5 (D-1′) | `merge_strategy`, `max_parallel_nodes` ∈ {1,2,4} | - |
 | D-2 | same | §9 W2 | Operator | Scaffold deferred | Reserved |
-| D-3 | same | §9 W2 | Operator | Deterministic rule-based proposals only; no model calls | — |
-| D-4 | same | §9 W2 | Operator | ≤3 candidates (2+1), ≤4 roots, 1 iteration, width 2, finite tokens, cost, deadline | — |
-| OP-4 | PLAN_T-IGX-105-A §1.2 | §14.1 | Operator | Record of W2 decision | — |
-| OP-5 | PLAN_T-IGX-105-A §1.3 | §14.1 | Operator | Planning only; defaults grant no authority | — |
+| D-3 | same | §9 W2 | Operator | Deterministic rule-based proposals only; no model calls | - |
+| D-4 | same | §9 W2 | Operator | ≤3 candidates (2+1), ≤4 roots, 1 iteration, width 2, finite tokens, cost, deadline | - |
+| OP-4 | PLAN_T-IGX-105-A §1.2 | §14.1 | Operator | Record of W2 decision | - |
+| OP-5 | PLAN_T-IGX-105-A §1.3 | §14.1 | Operator | Planning only; defaults grant no authority | - |
 | F-AHE-01 waiver | RM1.3 | §13 AHE-G0; archive | Operator | Original scope only | Not extended |
 
 D-4 and the other W2 numbers limit one product search at runtime. They are not limits on development sessions, agents or tickets.
@@ -251,7 +251,7 @@ Approved plans and the W1 correction specifications are sources of the product, 
 | Separate W2 models; W1 models gain no fields; composite parents in an additive SQLite side table without altering existing tables; W1 databases readable | PLAN_T-IGX-105-A §7 | W2-04 | §9 W2 compatibility |
 | W1 profile behavior, serialized records, bundle digests and SQLite archive rows readable and identical; W1 tests not weakened or deleted | PLAN_T-IGX-105-A §4, §7 | W2 | §9 W2; §9 W1 |
 | Stage entry conditions: AHE-0004 acceptance first; formal W1 acceptance before multiple-candidate search and composition | PLAN_T-IGX-105-A §8; OD-AHE-W2 | W2 | §10 |
-| Batch names, other entry checks (F-AHE-05, R-10 and R-11 judgements, cancel residual) and proposed test node names | PLAN_T-IGX-105-A §5, §8 | — | Staging and proposals; the delta-reaches-configuration witness is kept (§9 W2) |
+| Batch names, other entry checks (F-AHE-05, R-10 and R-11 judgements, cancel residual) and proposed test node names | PLAN_T-IGX-105-A §5, §8 | - | Staging and proposals; the delta-reaches-configuration witness is kept (§9 W2) |
 | Tenant-isolation verdict on multi-parent lineage; CI run collecting ADAS tests or recorded acceptance of replay evidence; execution-budget set without narrowing; regression CI and enterprise audit; independent certification of the W2 exit | PLAN_T-IGX-105-A §8, §9 | W2 | §9 W2 qualification; §11 |
 
 ### 7.3 Execution plan, waves W3–W8
@@ -268,7 +268,7 @@ Approved plans and the W1 correction specifications are sources of the product, 
 | W7: pinned protocol, holdout unreadable by search, negative results kept, product fix restarts affected arms | EP §2.7 | W7-01–06 | Protocol pinning, holdout and negative findings are binding (§9, §12); the restart rule is a planning proposal |
 | W7: real root execution composition | EP §2.7; PLAN_T-IGX-105-A | W7 | §10, §14.2 |
 | W8: stable public surface, old records readable, consumers import no private module | EP §2.8 | W8-01 | "Stable contracts" binding; test names are proposals |
-| Proposed write sets, test names, gate commands, 33 batches, effort table | EP | — | Not requirements (archive Part C) |
+| Proposed write sets, test names, gate commands, 33 batches, effort table | EP | - | Not requirements (archive Part C) |
 
 ### 7.4 Classification of OQ-01–28 and LG-01–16 (EP §3, §4)
 
@@ -290,7 +290,7 @@ All OQ rows are `ADOPTED (OP-5)` planning defaults that grant no authority; LG r
 | OQ-26 | Consumer owners write consumer code | AHE-A; §6, §10 W8 |
 | OQ-27 | Regression inventory is never narrowed | OD-AHE-08; PLAN_T-IGX-105-A §9 |
 
-**2. Authorization constraints in force** — the decision stays with the named owner or the Operator and none of these is recorded as given by the template.
+**2. Authorization constraints in force** - the decision stays with the named owner or the Operator and none of these is recorded as given by the template.
 
 | ID | Decision required | In force through |
 |---|---|---|
@@ -328,11 +328,11 @@ All OQ rows are `ADOPTED (OP-5)` planning defaults that grant no authority; LG r
 | OQ-03 | Ticket split for owner fixes | Owner boundaries stay (§6) |
 | OQ-04 | Batch for the cancel residual | The cancel behavior itself is binding (§9 W1) |
 | OQ-09 | W1 audit profile | Verdict authority is LG-06 |
-| OQ-11 | Publication mode | — |
-| OQ-14 | One ADAS sub-phase per PR | — |
+| OQ-11 | Publication mode | - |
+| OQ-14 | One ADAS sub-phase per PR | - |
 | OQ-28 | Certification cadence | Independent certification itself is binding (§11, §12) |
 | LG-01 | Owner fixes for 11 failing nodes | No waiver or test weakening |
-| LG-02 | Launch of W1-B03 | — |
+| LG-02 | Launch of W1-B03 | - |
 | LG-03 | CI ticket launch | CI collection: OQ-08; existing tests are not weakened (§9 W1) |
 | LG-05 | Per-candidate push, PR and merge sentence | Current publication rules are those of the Execution Environment |
 | LG-09 | Plan digest approval per W2 batch | Staged entry conditions stay (OD-AHE-W2, §10) |

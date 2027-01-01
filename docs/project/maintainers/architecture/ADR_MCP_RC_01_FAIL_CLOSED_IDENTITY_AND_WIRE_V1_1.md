@@ -1,4 +1,4 @@
-# ADR-MCP-RC-01 — Fail-closed MCP identity and wire contract v1.1
+# ADR-MCP-RC-01 - Fail-closed MCP identity and wire contract v1.1
 
 | Field | Value |
 | --- | --- |

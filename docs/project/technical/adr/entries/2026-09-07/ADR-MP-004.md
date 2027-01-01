@@ -2,23 +2,23 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | Accepted — architecture and ownership gate only; MP-3 runtime implementation **NOT STARTED** |
+| **Status** | Accepted - architecture and ownership gate only; MP-3 runtime implementation **NOT STARTED** |
 | **Date** | 2026-09-07 |
 | **Deciders** | Intergrax platform architecture (MP-3 ownership freeze) |
 | **Related** | [`architecture/COLLABORATIVE_WORK.md`](../../../../architecture/COLLABORATIVE_WORK.md) · [`plan/COLLABORATIVE_WORK.md`](../../../../maintainers/plans/COLLABORATIVE_WORK.md) · [`capabilities/architecture/MULTIPLAYER_AI.md`](../../../../capabilities/architecture/MULTIPLAYER_AI.md) · [ADR-MP-001](../2026-08-11/ADR-MP-001.md) · [ADR-MP-002](../2026-08-11/ADR-MP-002.md) · [ADR-MP-003](../2026-09-06/ADR-MP-003.md) |
 
 ## Context
 
-Multiplayer AI MP-3 requires platform-owned durable collaborative outputs with explicit versioning, publication semantics, and provenance — distinct from context-runtime optimization, memory state, execution state, evidence records, application payloads, or channel adapter artifacts.
+Multiplayer AI MP-3 requires platform-owned durable collaborative outputs with explicit versioning, publication semantics, and provenance - distinct from context-runtime optimization, memory state, execution state, evidence records, application payloads, or channel adapter artifacts.
 
 MP-0 provisionally listed `UNIFIED_CONTEXT_LIFECYCLE`, `PROOF_RECEIPTS`, and `MEMORY` as likely MP-3 owners pending bounded verification. Repository canon already states:
 
 - **MP-INV-10:** `WorkArtifact != UCL OptimizationArtifact`.
 - **COLLABORATIVE_WORK** ownership boundary lists WorkArtifact and WorkArtifactVersion as collaborative primitives on the same work plane as WorkItem (MP-2).
-- **MP-3 extension boundary (ADR-MP-003):** WorkArtifact / WorkArtifactVersion — not WorkItem payload.
-- **UCL** owns `OptimizationArtifactRepository`, `ReusableOptimizationArtifact`, and context compaction/catalog semantics — not collaborative publication authority.
-- **Memory** owns session/durable memory semantics — not collaborative artifact identity or current-version pointer.
-- **Proof Receipts** owns evidence/attestation — not authoritative collaborative artifact content or version lifecycle.
+- **MP-3 extension boundary (ADR-MP-003):** WorkArtifact / WorkArtifactVersion - not WorkItem payload.
+- **UCL** owns `OptimizationArtifactRepository`, `ReusableOptimizationArtifact`, and context compaction/catalog semantics - not collaborative publication authority.
+- **Memory** owns session/durable memory semantics - not collaborative artifact identity or current-version pointer.
+- **Proof Receipts** owns evidence/attestation - not authoritative collaborative artifact content or version lifecycle.
 
 Split ownership would violate PLATFORM-INV-003 (single ownership), conflate optimization cache entries with durable collaborative outputs, and allow silent substitution (receipt identity for artifact identity, memory promotion for publication, UCL artifact reuse for WorkArtifactVersion).
 
@@ -26,7 +26,7 @@ Split ownership would violate PLATFORM-INV-003 (single ownership), conflate opti
 
 ### 1. UNIFIED_CONTEXT_LIFECYCLE as primary owner
 
-Rejected. UCL owns context lifecycle, optimization artifacts, compaction, and reuse-before-create catalog semantics. `OptimizationArtifact` is a context-runtime optimization/cache primitive — not an authoritative collaborative output version. A published `WorkArtifactVersion` may later be **consumed** as context input without transferring ownership to UCL.
+Rejected. UCL owns context lifecycle, optimization artifacts, compaction, and reuse-before-create catalog semantics. `OptimizationArtifact` is a context-runtime optimization/cache primitive - not an authoritative collaborative output version. A published `WorkArtifactVersion` may later be **consumed** as context input without transferring ownership to UCL.
 
 ### 2. MEMORY as primary owner
 
@@ -86,7 +86,7 @@ Accepted. MP-2 established WorkItem and Assignment on the collaborative work pla
 
 4. **WorkArtifactVersion immutability:**
 
-   - `WorkArtifactVersion` is append-only / immutable — no in-place content mutation.
+   - `WorkArtifactVersion` is append-only / immutable - no in-place content mutation.
    - Corrections produce a new version.
    - The `WorkArtifact` aggregate may update its current-version pointer under CAS; historical versions remain independently addressable and are not rewritten to simulate rollback.
 
@@ -94,7 +94,7 @@ Accepted. MP-2 established WorkItem and Assignment on the collaborative work pla
 
    - A `WorkArtifact` has an explicit `current_version_id` (or equivalent pointer/reference).
    - `current_version_id` must refer to a `WorkArtifactVersion` belonging to the same tenant, workspace, and work artifact.
-   - Publishing a new version: creates a new immutable `WorkArtifactVersion`; may update `WorkArtifact.current_version` reference; must use optimistic concurrency; stale current-version update fails explicitly — no silent last-write-wins.
+   - Publishing a new version: creates a new immutable `WorkArtifactVersion`; may update `WorkArtifact.current_version` reference; must use optimistic concurrency; stale current-version update fails explicitly - no silent last-write-wins.
    - Do not derive authority from human-readable version labels (`v1`, `1.0.0`); canonical identity is `WorkArtifactVersionId`.
 
 6. **Content vs metadata separation:**
@@ -109,25 +109,25 @@ Accepted. MP-2 established WorkItem and Assignment on the collaborative work pla
 
    - Publication and version creation record authoritative collaborative actor identity via MP-1 Principal / membership / delegation / effective authority.
    - No `ArtifactUser`, artifact-specific principal hierarchy, or second ACL engine.
-   - Prefer explicit provenance field names when runtime is designed: `created_by_principal_id`, `published_by_principal_id` — not ambiguous generic `owner_id` for domain ownership semantics.
+   - Prefer explicit provenance field names when runtime is designed: `created_by_principal_id`, `published_by_principal_id` - not ambiguous generic `owner_id` for domain ownership semantics.
 
 8. **Execution provenance (optional, neutral reuse):**
 
    - Reuse `ExecutionProvenanceRef` for optional production provenance when an execution produced a version.
    - `created/published by Principal` is **mandatory** collaborative provenance.
-   - Execution provenance is **optional** — human-created collaborative artifact versions are valid.
+   - Execution provenance is **optional** - human-created collaborative artifact versions are valid.
    - Do not make WorkArtifact a runtime-owned object.
 
 9. **Reuse-only collaborator boundaries:**
 
    | Domain | Role for MP-3 |
    |--------|----------------|
-   | UNIFIED_CONTEXT_LIFECYCLE | Context lifecycle, optimization artifacts — may consume published versions as input |
-   | MEMORY | May index references, retrieve derived content — not version authority |
-   | PROOF_RECEIPTS | May attest production/publication — not artifact content authority |
+   | UNIFIED_CONTEXT_LIFECYCLE | Context lifecycle, optimization artifacts - may consume published versions as input |
+   | MEMORY | May index references, retrieve derived content - not version authority |
+   | PROOF_RECEIPTS | May attest production/publication - not artifact content authority |
    | UNIFIED_EXECUTION_RUNTIME / NEXUS | Neutral execution identities via `ExecutionProvenanceRef` when applicable |
-   | LKW / channel adapters | Consumer; adapter ID mappings only — not canonical WorkArtifact identity |
-   | DocumentStore / blob providers | Content storage implementation capability — not collaborative version semantics |
+   | LKW / channel adapters | Consumer; adapter ID mappings only - not canonical WorkArtifact identity |
+   | DocumentStore / blob providers | Content storage implementation capability - not collaborative version semantics |
 
 10. **MP-4 / MP-6 non-leakage:**
 
@@ -164,5 +164,5 @@ Accepted. MP-2 established WorkItem and Assignment on the collaborative work pla
 ## Implementation notes
 
 - Implementation **must not** begin until MP-3 architecture/contract roadmap decomposition is accepted.
-- First implementation slice: **MP-3A** — WorkArtifact / WorkArtifactVersion contracts + invariants.
+- First implementation slice: **MP-3A** - WorkArtifact / WorkArtifactVersion contracts + invariants.
 - Verification: `python scripts/maintenance/check_harness_adr.py`; `python scripts/docs/check_docs_domain_pairs.py`; documentation link integrity; `git diff --check`.

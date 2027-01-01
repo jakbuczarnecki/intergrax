@@ -1,4 +1,4 @@
-# ME-17 — Marketplace Production Qualification
+# ME-17 - Marketplace Production Qualification
 
 **Branch:** `development`  
 **Qualification commit:** (see git log after merge)  
@@ -27,9 +27,9 @@ Evidence: `tests/integration/marketplace/test_me17_marketplace_production_qualif
 | 100 | 0.00029 | 0.00281 | 0.00070 |
 | 1,000 | 0.00294 | 0.21235 | 0.03161 |
 
-No SLA claimed — numbers only.
+No SLA claimed - numbers only.
 
-## Known regression — `UserProfileLtmVectorProjection` / `workspace_id`
+## Known regression - `UserProfileLtmVectorProjection` / `workspace_id`
 
 **Root cause:** `build_user_profile_manager` constructed `UserProfileLtmVectorProjection` without required `workspace_id` after constructor hardening.  
 **Fix:** `workspace_id=None` in `intergrax/applications/_shared/memory_vector_wiring.py` (aligned with `UserProfileManager` defaults).  

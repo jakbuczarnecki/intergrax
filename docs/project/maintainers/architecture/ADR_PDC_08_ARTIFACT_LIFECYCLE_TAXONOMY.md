@@ -1,4 +1,4 @@
-# ADR-PDC-08 — Artifact taxonomy with per-class owners, mandatory digest, governed access and enforced retention
+# ADR-PDC-08 - Artifact taxonomy with per-class owners, mandatory digest, governed access and enforced retention
 
 | Field | Value |
 | --- | --- |
@@ -6,7 +6,7 @@
 | **Status** | **Accepted** (OD-PDC-ADR-01, 2026-11-12) |
 | **Campaign** | PDC-X P3 (T-IGX-036-D) |
 | **Domain** | PDC-D8 Artifact Lifecycle |
-| **Requirements** | PDC-D8-R001..R009, R012, R013, R016..R018 (and PDC-D6-R022) — see [`PDC_DOMAIN_REQUIREMENTS_MATRIX.md`](../qualification/platform_domain_completeness/PDC_DOMAIN_REQUIREMENTS_MATRIX.md) |
+| **Requirements** | PDC-D8-R001..R009, R012, R013, R016..R018 (and PDC-D6-R022) - see [`PDC_DOMAIN_REQUIREMENTS_MATRIX.md`](../qualification/platform_domain_completeness/PDC_DOMAIN_REQUIREMENTS_MATRIX.md) |
 | **FRZ** | FRZ-OWN-01, FRZ-OWN-02, FRZ-OWN-05, FRZ-SEC-09, FRZ-AUD-05, FRZ-REC-10, FRZ-TEN-04 |
 
 ## Context

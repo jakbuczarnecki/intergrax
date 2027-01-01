@@ -17,7 +17,7 @@ Self-healing **never executes** repairs. It detects, plans, approves, requests e
 
 ## Execution correlation
 
-`SelfHealingExecutionContext` is immutable and serializable. `execution_ids` and `operation_attempt_ids` are collected from spine audit/attempt records only — no healing-local execution ID minting.
+`SelfHealingExecutionContext` is immutable and serializable. `execution_ids` and `operation_attempt_ids` are collected from spine audit/attempt records only - no healing-local execution ID minting.
 
 ## Observation
 
@@ -37,4 +37,4 @@ Self-healing **never executes** repairs. It detects, plans, approves, requests e
 
 ## Read model
 
-`DiagnosticInvestigationView.healing_execution_timeline` — operator timeline (problem → outcome), no authority.
+`DiagnosticInvestigationView.healing_execution_timeline` - operator timeline (problem → outcome), no authority.

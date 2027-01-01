@@ -87,7 +87,7 @@ The diagram is a responsibility-based evaluation route, not a list of completed 
 
 **Current evidence:** LKW is the **Active reference product**, **Backend Product Alpha / MVP**, with **PARTIAL** public status. Bounded indexed Ask evidence exists, including the indexed path through production Hybrid Ask.
 
-Canonical verification route: [LKW Platform Proof](../../../applications/local_workspace_application/docs/proof/LKW_PLATFORM_PROOF.md) via [PROOFS - LKW Active reference product evidence](../proofs/PROOFS.md#lkw--active-reference-product-evidence).
+Canonical verification route: [LKW Platform Proof](../../../applications/local_workspace_application/docs/proof/LKW_PLATFORM_PROOF.md) via [PROOFS - LKW Active reference product evidence](../proofs/PROOFS.md#lkw---active-reference-product-evidence).
 
 ## Other bounded technical fits
 

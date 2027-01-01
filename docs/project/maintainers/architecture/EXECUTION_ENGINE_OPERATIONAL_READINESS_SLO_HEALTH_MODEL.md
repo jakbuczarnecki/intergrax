@@ -1,7 +1,7 @@
-# Execution Engine — Operational Readiness, SLO & Health Model (EE-B4-A)
+# Execution Engine - Operational Readiness, SLO & Health Model (EE-B4-A)
 
 **Status:** Certified reference model on `development` (EE-B4-A).  
-**Scope:** Operator-visible classification only — no second operational runtime.
+**Scope:** Operator-visible classification only - no second operational runtime.
 
 ## 1. Purpose
 
@@ -49,7 +49,7 @@ runtime fact ≠ diagnostic interpretation ≠ operational readiness ≠ executi
 
 ## 4. Health model
 
-**Health** — does the system function correctly as a whole (for the assessed scope)?
+**Health** - does the system function correctly as a whole (for the assessed scope)?
 
 | State | Meaning |
 | --- | --- |
@@ -59,11 +59,11 @@ runtime fact ≠ diagnostic interpretation ≠ operational readiness ≠ executi
 
 Health does **not** automatically imply readiness to accept new work.
 
-Canonical cross-domain capability status (Tier-3): `CapabilityHealthStatus` (`ready` / `degraded` / `unavailable`) — scoped projection, not global execution authority.
+Canonical cross-domain capability status (Tier-3): `CapabilityHealthStatus` (`ready` / `degraded` / `unavailable`) - scoped projection, not global execution authority.
 
 ## 5. Readiness model
 
-**Readiness** — can the system safely accept **new** work **now** (for the assessed scope)?
+**Readiness** - can the system safely accept **new** work **now** (for the assessed scope)?
 
 | State | Meaning |
 | --- | --- |
@@ -77,7 +77,7 @@ Example: **live + capacity exhausted ⇒ not ready** (EE-B1.2 semantics unchange
 
 ## 6. Liveness model
 
-**Liveness** — is the process/runtime alive and able to progress without external restart?
+**Liveness** - is the process/runtime alive and able to progress without external restart?
 
 | State | Meaning |
 | --- | --- |
@@ -90,7 +90,7 @@ Liveness is **not** tied to all dependency health checks or OTLP availability.
 
 | Condition | Typical health | Typical readiness |
 | --- | --- | --- |
-| OTLP / best-effort export unavailable | `degraded` | `ready` (execution + canonical store continue — EE-B2) |
+| OTLP / best-effort export unavailable | `degraded` | `ready` (execution + canonical store continue - EE-B2) |
 | Mandatory evidence persistence unavailable | `unhealthy` | `not_ready` |
 | Capacity saturated (REJECT) | `degraded` | `not_ready` |
 | Shutdown `STOP_ACCEPTING_NEW_WORK` | `degraded` | `not_ready` |
@@ -126,10 +126,10 @@ No arbitrary utilization thresholds in execution core; operators may compute `ac
 
 | Event | Operational interpretation |
 | --- | --- |
-| Policy DENY | Successful enforcement — **does not** lower global health |
+| Policy DENY | Successful enforcement - **does not** lower global health |
 | Security denial / abuse rejection | **does not** lower global health |
-| User error (invalid request) | Request outcome — not system health |
-| Capacity rejection | Backpressure — not security failure |
+| User error (invalid request) | Request outcome - not system health |
+| Capacity rejection | Backpressure - not security failure |
 | Dependency failure | Scoped degradation |
 | Runtime failure | Health / readiness per facts |
 
@@ -152,7 +152,7 @@ Hosting exposes component-level models (`HostedApplicationComponentHealth` with 
 
 | Probe | Intent |
 | --- | --- |
-| `/live` | Process alive — no heavy dependency I/O |
+| `/live` | Process alive - no heavy dependency I/O |
 | `/ready` | May include required operational dependencies |
 | `/health` | Aggregate operator view |
 
@@ -200,7 +200,7 @@ Findings on those surfaces → document handoff to parallel session.
 
 ## 19. Certification reference implementation
 
-`testing_support/execution_operational_readiness/assessment.py` — `assess_execution_operational_state` composes existing contracts for gate tests. It is **not** wired as runtime authority.
+`testing_support/execution_operational_readiness/assessment.py` - `assess_execution_operational_state` composes existing contracts for gate tests. It is **not** wired as runtime authority.
 
 ## 20. Forbidden second runtimes
 

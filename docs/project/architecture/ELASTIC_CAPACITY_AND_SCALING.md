@@ -4,7 +4,7 @@
 
 > **Backpressure limits work. Scaling changes capacity.**
 
-> **Owner mapping (EQO-A remediation note, as of 2026-11-16; assignment to existing owners decided by the Operator):** the Elastic Capacity Plane has no stage of its own. Owners: roadmap stage `HARNESS-W4` (scale / resilience recertification) and `DIST-SCALE-X` (roadmap ledger: `CLOSED — OPERATOR SCOPED ACCEPTANCE`, scoped). Known limits are stated in the maturity boundary below (policy default off; reference host wiring injects the ceiling patcher only). This is an assignment, not a scoped exclusion.
+> **Owner mapping (EQO-A remediation note, as of 2026-11-16; assignment to existing owners decided by the Operator):** the Elastic Capacity Plane has no stage of its own. Owners: roadmap stage `HARNESS-W4` (scale / resilience recertification) and `DIST-SCALE-X` (roadmap ledger: `CLOSED - OPERATOR SCOPED ACCEPTANCE`, scoped). Known limits are stated in the maturity boundary below (policy default off; reference host wiring injects the ceiling patcher only). This is an assignment, not a scoped exclusion.
 
 Orchestration decides **how** work runs inside available capacity. ECP decides **how much** capacity is available. Raising the orchestration concurrency ceiling changes logical runtime parallelism; it does **not** add CPU, RAM, or host replicas.
 
@@ -678,4 +678,4 @@ Before modifying ECP behavior, verify:
 - Plan rows mark AUDIT-IDEAL-30.4 Celery/K8s adapters **Done** - accurate for adapter **implementation**, not for default reference host wiring or production cluster evidence (reconciled in this hub).
 - Satellite may contain extended production-gate detail - verify against code before citing operational runbooks; do not duplicate satellite into hub.
 
-**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) - horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.

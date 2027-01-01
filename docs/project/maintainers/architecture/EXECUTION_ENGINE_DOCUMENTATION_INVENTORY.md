@@ -1,4 +1,4 @@
-# Execution Engine — Documentation Inventory (P0 + post-freeze)
+# Execution Engine - Documentation Inventory (P0 + post-freeze)
 
 **Status:** `INVENTORY` (classification + post-freeze reconciliation index)
 **Classification:** `INVENTORY SSOT`
@@ -20,7 +20,7 @@ HITL = human authority · 5E = recovery · 5F = evidence (owned elsewhere)
 
 ## Maintainer entry point (CANONICAL)
 
-Single maintainer hub — navigation and status only (`MAINTAINER_HUB`):
+Single maintainer hub - navigation and status only (`MAINTAINER_HUB`):
 
 ```text
 docs/project/maintainers/architecture/EXECUTION_ENGINE.md
@@ -44,7 +44,7 @@ Hub links to canonical owners only; it does not own normative semantics (see hub
 
 | Document | Classification | Rationale |
 | --- | --- | --- |
-| `docs/project/architecture/UNIFIED_EXECUTION_ARCHITECTURE.md` | **CANONICAL** | UEA — conflict winner per enterprise verification |
+| `docs/project/architecture/UNIFIED_EXECUTION_ARCHITECTURE.md` | **CANONICAL** | UEA - conflict winner per enterprise verification |
 | `docs/project/architecture/UNIFIED_EXECUTION_RUNTIME.md` | **CANONICAL** | UER lifecycle owner narrative |
 | `docs/project/maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md` | **CANONICAL** (plan pair) | Maintainer plan ↔ arch pair |
 | `docs/project/architecture/UNIFIED_EXECUTION_IMPLEMENTATION_MAP.md` | **CANONICAL** (supporting) | Implementation map |
@@ -133,10 +133,10 @@ Hub links to canonical owners only; it does not own normative semantics (see hub
 | `docs/project/maintainers/qualification/EXECUTION_ENGINE_POST_FREEZE_EXHAUSTIVE_GAP_AUDIT.md` | **QUALIFICATION** (post-freeze PASS) |
 | `docs/project/maintainers/qualification/EXECUTION_ENGINE_AND_DECISION_DOCUMENTATION_RECONCILIATION.md` | **QUALIFICATION** (doc reconciliation PASS) |
 | `EXECUTION_CERTIFICATION_ACCELERATION_P0.md` | **CANONICAL** (P0 inventory) |
-| `EXECUTION_CERTIFICATION_ACCELERATION_R1.md` | **CANONICAL** (qual) — R1 **QUALIFIED** |
-| `EXECUTION_CERTIFICATION_ACCELERATION_R2.md` | **CANONICAL** (qual) — R2 **QUALIFIED** |
-| `EXECUTION_CERTIFICATION_ACCELERATION_R3.md` | **CANONICAL** (qual) — R3 **QUALIFIED** |
-| `EXECUTION_QUALIFICATION_ACCELERATION_ARCHITECTURE.md` | **CANONICAL** (supporting architecture) — **R3 QUALIFIED**; R3A ENV contract |
+| `EXECUTION_CERTIFICATION_ACCELERATION_R1.md` | **CANONICAL** (qual) - R1 **QUALIFIED** |
+| `EXECUTION_CERTIFICATION_ACCELERATION_R2.md` | **CANONICAL** (qual) - R2 **QUALIFIED** |
+| `EXECUTION_CERTIFICATION_ACCELERATION_R3.md` | **CANONICAL** (qual) - R3 **QUALIFIED** |
+| `EXECUTION_QUALIFICATION_ACCELERATION_ARCHITECTURE.md` | **CANONICAL** (supporting architecture) - **R3 QUALIFIED**; R3A ENV contract |
 
 ---
 
@@ -161,7 +161,7 @@ No **CONTRADICTORY** pair identified among current `docs/project/architecture` c
 | `docs/project/architecture/assets/fullsize/orchestration-control-plane.md` | Nexus / control | **CORRECT** (supporting) |
 | `docs/project/architecture/assets/fullsize/observability-evidence-spine.md` | Evidence | **CORRECT** |
 | Legacy audit diagram copies | Various | **STALE** |
-| End-to-end **qualification parallelization** diagram | Runner topology | **MISSING** (R1 doc above is text-only — acceptable until R1) |
+| End-to-end **qualification parallelization** diagram | Runner topology | **MISSING** (R1 doc above is text-only - acceptable until R1) |
 
 **DIAGRAMS TO REPLACE:** none mandatory in P0; add R1 coordinator diagram when runner lands.
 

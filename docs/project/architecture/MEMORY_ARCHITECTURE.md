@@ -1,9 +1,9 @@
-# Memory — Enterprise architecture
+# Memory - Enterprise architecture
 
 **This document is the canonical maintainer-level architecture reference for the Integrax Memory layer.**
 
-**Status:** **ENTERPRISE CERTIFIED / CLOSED** at **`4db4bb69671c7f6091284e448e2d09094ebd54cd`** (**MEM-ENTERPRISE-CLOSURE**). Prior **MEM-FINAL-AUDIT-7-R2** documentation certification and **MEM-FINAL-ZERO-GAP-AUDIT-R2** (`PASS — ZERO MATERIAL GAPS FOUND`) remain in the qualification ledger. Bounded certified surface and non-certified boundaries: [`MEMORY_FINAL_ENTERPRISE_AUDIT.md`](../maintainers/qualification/MEMORY_FINAL_ENTERPRISE_AUDIT.md) § MEM-ENTERPRISE-CLOSURE.
-**Scope label (EQO-A remediation note, as of 2026-11-16):** domain-ledger / scoped certification — feature-local, not IIAC certified; no independent-audit artefact located (the audit record itself states that an independent audit on the exact `VERIFIED_SHA` is required before the status counts as finally closed: [`MEMORY_FINAL_ENTERPRISE_AUDIT.md`](../maintainers/qualification/MEMORY_FINAL_ENTERPRISE_AUDIT.md), section Readiness). Roadmap coverage: Memory is certified through stage `EBH-2H` (roadmap ledger: independent exact-SHA audit accepted at `86fafaa24ccdfb47faba44ddcec1b6eaec5bf195`; not global FRZ closure); the roadmap carries no `MEM-ENTERPRISE-CLOSURE` row. Freeze checklist rows that cite EBH-2H evidence: FRZ-BND-01, FRZ-BND-02, FRZ-BND-03, FRZ-OWN-01, FRZ-CTR-01, FRZ-TYP-01, FRZ-PLG-01 (all OPEN). This label is not an ARCH-FREEZE closure and does not change the certification statement above.  
+**Status:** **ENTERPRISE CERTIFIED / CLOSED** at **`4db4bb69671c7f6091284e448e2d09094ebd54cd`** (**MEM-ENTERPRISE-CLOSURE**). Prior **MEM-FINAL-AUDIT-7-R2** documentation certification and **MEM-FINAL-ZERO-GAP-AUDIT-R2** (`PASS - ZERO MATERIAL GAPS FOUND`) remain in the qualification ledger. Bounded certified surface and non-certified boundaries: [`MEMORY_FINAL_ENTERPRISE_AUDIT.md`](../maintainers/qualification/MEMORY_FINAL_ENTERPRISE_AUDIT.md) § MEM-ENTERPRISE-CLOSURE.
+**Scope label (EQO-A remediation note, as of 2026-11-16):** domain-ledger / scoped certification - feature-local, not IIAC certified; no independent-audit artefact located (the audit record itself states that an independent audit on the exact `VERIFIED_SHA` is required before the status counts as finally closed: [`MEMORY_FINAL_ENTERPRISE_AUDIT.md`](../maintainers/qualification/MEMORY_FINAL_ENTERPRISE_AUDIT.md), section Readiness). Roadmap coverage: Memory is certified through stage `EBH-2H` (roadmap ledger: independent exact-SHA audit accepted at `86fafaa24ccdfb47faba44ddcec1b6eaec5bf195`; not global FRZ closure); the roadmap carries no `MEM-ENTERPRISE-CLOSURE` row. Freeze checklist rows that cite EBH-2H evidence: FRZ-BND-01, FRZ-BND-02, FRZ-BND-03, FRZ-OWN-01, FRZ-CTR-01, FRZ-TYP-01, FRZ-PLG-01 (all OPEN). This label is not an ARCH-FREEZE closure and does not change the certification statement above.  
 **Audience:** engineers extending stores, projections, strategies, or Tier-3 wiring  
 **Domain hub (product overview):** [`MEMORY.md`](MEMORY.md)  
 **Plan hub:** [`../maintainers/plans/MEMORY.md`](../maintainers/plans/MEMORY.md)  
@@ -34,7 +34,7 @@ This document describes **what the code actually does** at current `development`
 
 **PL:** Projekcja pochodna nigdy nie jest kanonicznym źródłem prawdy; RAG nie jest źródłem prawdy Memory; STI nie zastępuje UserProfile; CE decyduje o finalnym kontekście modelu.
 
-Summaries, vector indexes, entity graph projections, and long-horizon compacted views are **derived** — not canonical user memory. Shared vector infrastructure with RAG does **not** imply shared authority.
+Summaries, vector indexes, entity graph projections, and long-horizon compacted views are **derived** - not canonical user memory. Shared vector infrastructure with RAG does **not** imply shared authority.
 
 **Authority ≠ durability:** `InMemoryUserProfileStore` may be the **canonical authority** for a lab/test runtime composition while **not** durable across process restart. Canonical source names *who owns truth*; durability names *whether the selected provider survives reopen/restart* (provider-specific, matrix-backed).
 
@@ -59,7 +59,7 @@ MANY SPECIALIZED MEMORY STORES / PROJECTIONS
 
 Canonical user facts live in **UserProfile** (`UserProfileStore` + `UserProfileManager`). Specialized memories (entity temporal, procedural, long-horizon) have their own stores but **user-profile entries remain canonical** for cross-cutting lifecycle where wired.
 
-### Diagram 1 — System overview
+### Diagram 1 - System overview
 
 ```mermaid
 flowchart TB
@@ -92,7 +92,7 @@ flowchart TB
     CON --> PRV
 ```
 
-**Dependency rule:** `contracts` are imported by implementations and composition adapters — not the reverse. Memory domain code under `intergrax/memory/` does not import Tier-3 applications.
+**Dependency rule:** `contracts` are imported by implementations and composition adapters - not the reverse. Memory domain code under `intergrax/memory/` does not import Tier-3 applications.
 
 | Composition owner (Tier-3) | Role |
 | -------------------------- | ---- |
@@ -127,7 +127,7 @@ sequenceDiagram
     AD->>IDX: index_memory_entry(identity, scope, entry)
 ```
 
-`UserProfileMemoryProjectionContext` carries `identity` only; `context.user_id` is derived from `context.identity.user_id`. No reconstruction of identity inside projection adapters — they consume typed context only.
+`UserProfileMemoryProjectionContext` carries `identity` only; `context.user_id` is derived from `context.identity.user_id`. No reconstruction of identity inside projection adapters - they consume typed context only.
 
 ### Identity matrix
 
@@ -169,11 +169,11 @@ Authority gate on every operation: `RequestIdentity` + `MemoryControlScopeRef` �
 | **TASK** | YES | **NO** (raises `MemoryControlUnsupportedScope`) | YES | NO | NO |
 | **SESSION** | NO | YES (session episodic path) | NO | NO | NO |
 
-**TASK recall nuance:** `MemoryControlPlane.recall` does **not** support TASK scope. Durable task reads use **`TaskMemoryCapability.read`** (and runtime `TaskMemoryCoordinator` / `TaskMemoryPersistence`) — parallel domain, not the semantic USER recall pipeline.
+**TASK recall nuance:** `MemoryControlPlane.recall` does **not** support TASK scope. Durable task reads use **`TaskMemoryCapability.read`** (and runtime `TaskMemoryCoordinator` / `TaskMemoryPersistence`) - parallel domain, not the semantic USER recall pipeline.
 
 **SESSION remember:** not routed through USER lifecycle; episodic capture uses SessionTurnIndex / session wiring when enabled.
 
-### Reference-read port (MP-5F-B1 — CLOSED)
+### Reference-read port (MP-5F-B1 - CLOSED)
 
 **Ownership:** Memory owns read/retrieval semantics. The public reference-read capability exposes scoped canonical references only. ContextView adapters consume it but do not own it.
 
@@ -181,13 +181,13 @@ Contract: `MemoryReferenceReadPort` (`intergrax/memory/contracts/memory_referenc
 
 | Concern | Behavior |
 | ------- | -------- |
-| Scope | `MemoryReferenceReadScope` — mandatory `tenant_id` + `workspace_id`; optional `user_id` and neutral `MemoryScopedResourceRef` |
+| Scope | `MemoryReferenceReadScope` - mandatory `tenant_id` + `workspace_id`; optional `user_id` and neutral `MemoryScopedResourceRef` |
 | Workspace authority | `DefaultMemoryReferenceReader` requires `MemoryReferenceReadCapabilityBinding` when user-profile capability is configured; identity, request scope, and binding tenant/workspace must align (fail-closed) |
 | Shared enforcement | Control plane and reference-read surfaces share Memory-owned scope/governance primitives (`memory_scope_authority.py`) |
-| Result | `MemoryRecordCanonicalRef` (`tenant_id`, `memory_id`, `revision`) — reference-first only |
+| Result | `MemoryRecordCanonicalRef` (`tenant_id`, `memory_id`, `revision`) - reference-first only |
 | Control plane | **Not** an extension of `MemoryControlPlane` recall (which returns hydrated items); separate replaceable read port |
 | MP-5 | No ContextView types in Memory; future MP-5F adapter maps refs to `ContextViewMemorySourceRef` |
-| Async | Port is **async**; MP-5D source ports are sync — MP-5F adapter integration requires an explicit sync/async composition decision (not a B1 blocker) |
+| Async | Port is **async**; MP-5D source ports are sync - MP-5F adapter integration requires an explicit sync/async composition decision (not a B1 blocker) |
 
 ---
 
@@ -204,9 +204,9 @@ RequestIdentity
 → MemoryDiagnosticEmitter (terminal outcomes)
 ```
 
-Governance: `MemorySecurityGovernanceService.evaluate` — **DENY before mutation** for `REMEMBER`, `FORGET`, supersession (`_enforce_governance` in control plane).
+Governance: `MemorySecurityGovernanceService.evaluate` - **DENY before mutation** for `REMEMBER`, `FORGET`, supersession (`_enforce_governance` in control plane).
 
-### Diagram 2 — Write lifecycle
+### Diagram 2 - Write lifecycle
 
 ```mermaid
 flowchart LR
@@ -236,7 +236,7 @@ Lifecycle / manager / control boundary → mutation
 Store / projection → durability / derived representation
 ```
 
-Strategies (`intergrax/memory/strategies/`) produce recall/ranking/conflict decisions — they do not write stores directly.
+Strategies (`intergrax/memory/strategies/`) produce recall/ranking/conflict decisions - they do not write stores directly.
 
 ---
 
@@ -250,13 +250,13 @@ Strategies (`intergrax/memory/strategies/`) produce recall/ranking/conflict deci
 | Partial failure | `UserProfileMemoryLifecyclePartialError` | primary applied; projections may fail |
 | Reconciliation | `reconcile_memory_projections` | compares authoritative active IDs vs projections |
 
-**Memory entries** carry `entry_id`, `revision`, temporal fields (`valid_from` / `valid_until`), deletion/supersession flags — validated via `memory_temporal` and enterprise record helpers.
+**Memory entries** carry `entry_id`, `revision`, temporal fields (`valid_from` / `valid_until`), deletion/supersession flags - validated via `memory_temporal` and enterprise record helpers.
 
 ### Revision semantics (as implemented)
 
 - **Higher revision wins** when applying updates and supersession.
 - **Stale revision cannot regress** active canonical state (store/manager checks).
-- **Same-revision** behavior is defined per operation in store contracts and certification tests — do not assume merge semantics without reading the specific path.
+- **Same-revision** behavior is defined per operation in store contracts and certification tests - do not assume merge semantics without reading the specific path.
 
 ### Temporal semantics
 
@@ -280,9 +280,9 @@ Semantics (not full class dump): `intergrax/memory/contracts/enterprise_memory_r
 | `memory_id` / entry identity | Stable id per logical memory |
 | revision | Monotonic per entry lifecycle |
 | timestamps | ISO validation; naive vs aware preserved |
-| provenance | `MemoryProvenance` — source type, session/run/strategy refs |
-| trust | `MemoryRecordTrust` — trust class, optional confidence |
-| governance | `MemoryRecordGovernance` — data classification |
+| provenance | `MemoryProvenance` - source type, session/run/strategy refs |
+| trust | `MemoryRecordTrust` - trust class, optional confidence |
+| governance | `MemoryRecordGovernance` - data classification |
 | lineage | supersedes / superseded-by links |
 | evidence refs | validated claim ids where attached |
 
@@ -292,10 +292,10 @@ Semantics (not full class dump): `intergrax/memory/contracts/enterprise_memory_r
 
 | Role | Contract | Default implementation | Composition owner |
 | ---- | -------- | ---------------------- | ----------------- |
-| Persistence primitive | `EntityTemporalMemoryStore` — `intergrax/memory/contracts/entity_temporal_memory.py` | `InMemoryEntityTemporalMemoryStore` — `intergrax/memory/stores/in_memory_entity_temporal_memory_store.py` (+ plugins) | `entity_graph_wiring` |
-| Governed read surface | `EntityTemporalMemoryCapability` — `intergrax/memory/contracts/entity_temporal_memory.py` | `EntityTemporalMemoryService` — `entity_temporal_memory_service.py` | `entity_graph_wiring` |
-| Indexing port | `EntityMemoryIndexer` — `intergrax/memory/contracts/entity_temporal_memory.py` | `DefaultEntityMemoryIndexer` — `entity_memory_indexing.py` | `memory_wiring` |
-| Projection adapter | `UserProfileMemoryProjection` — `intergrax/memory/contracts/memory_lifecycle.py` | `EntityIndexerUserProfileMemoryProjection` — `intergrax/applications/_shared/entity_user_profile_memory_projection.py` | `memory_vector_wiring` |
+| Persistence primitive | `EntityTemporalMemoryStore` - `intergrax/memory/contracts/entity_temporal_memory.py` | `InMemoryEntityTemporalMemoryStore` - `intergrax/memory/stores/in_memory_entity_temporal_memory_store.py` (+ plugins) | `entity_graph_wiring` |
+| Governed read surface | `EntityTemporalMemoryCapability` - `intergrax/memory/contracts/entity_temporal_memory.py` | `EntityTemporalMemoryService` - `entity_temporal_memory_service.py` | `entity_graph_wiring` |
+| Indexing port | `EntityMemoryIndexer` - `intergrax/memory/contracts/entity_temporal_memory.py` | `DefaultEntityMemoryIndexer` - `entity_memory_indexing.py` | `memory_wiring` |
+| Projection adapter | `UserProfileMemoryProjection` - `intergrax/memory/contracts/memory_lifecycle.py` | `EntityIndexerUserProfileMemoryProjection` - `intergrax/applications/_shared/entity_user_profile_memory_projection.py` | `memory_vector_wiring` |
 
 **Store vs capability vs indexer**
 
@@ -306,7 +306,7 @@ Semantics (not full class dump): `intergrax/memory/contracts/enterprise_memory_r
 | **Indexer** | Mutations driven from canonical UserProfile lifecycle |
 | **Projection adapter** | Maps `UserProfileMemoryProjection` → indexer |
 
-### Diagram 3 — Entity projection
+### Diagram 3 - Entity projection
 
 ```mermaid
 flowchart TB
@@ -334,16 +334,16 @@ Enabled when `MemoryProfile.enable_entity_graph_memory` and indexer + capability
 
 - **Canonical source:** user-profile memory entries (promotion/indexing from source id + revision).
 - **Store:** `ProcedureMemoryStore` (in-memory default + plugin).
-- **Service:** `procedural_memory_service.py` — `remember_procedure`, `recall_procedures`, `apply_supersession` when store supports it.
+- **Service:** `procedural_memory_service.py` - `remember_procedure`, `recall_procedures`, `apply_supersession` when store supports it.
 - Steps and temporal/lifecycle invariants are enforced in service + store contracts (`intergrax/memory/contracts/procedural_memory.py`).
 
 ---
 
 ## Long-horizon memory
 
-- **Canonical source authority:** underlying user-profile (or explicit source refs) — compaction produces **derived** summaries.
+- **Canonical source authority:** underlying user-profile (or explicit source refs) - compaction produces **derived** summaries.
 - **Not canonical memory:** LH summaries/compactions are derived; do not treat them as primary user facts.
-- **Service:** `long_horizon_memory_service.py` — compaction, `recall` over derived state with source refs and temporal coverage.
+- **Service:** `long_horizon_memory_service.py` - compaction, `recall` over derived state with source refs and temporal coverage.
 - Contract: `intergrax/memory/contracts/long_horizon_memory.py`.
 
 ---
@@ -381,18 +381,18 @@ contracts → discovery → qualification → materialization → configured pro
 | Contract qualification | Protocol shape and required methods |
 | Behavioral qualification | Semantic tests against reference behavior |
 | Durable qualification | Restart/reopen evidence per [`MEMORY_PROVIDER_VENDOR_QUALIFICATION_MATRIX.md`](../maintainers/qualification/MEMORY_PROVIDER_VENDOR_QUALIFICATION_MATRIX.md) |
-| Adapter recreation only | In-memory re-instantiation — not durable reopen |
+| Adapter recreation only | In-memory re-instantiation - not durable reopen |
 | Real durable reopen / reconnect | SQLite reference (MEM-FINAL-AUDIT-5B V5) and **qualified real-vendor paths** (e.g. Mongo UserProfile 5C/5C-R, STI 5D–5F V6 reconnect) |
 
 **Mongo-backed UserProfile (current):** `DocumentStoreUserProfileStore` → Integration `DocumentStore` → MongoDB provider. Qualified in **MEM-FINAL-AUDIT-5C / 5C-R** as **V6 REAL-VENDOR DURABILITY/RECONNECT QUALIFIED** for composite identity `provider_id=document_store.user_profile`, `backing_provider_id=mongodb`. Proof covers **provider/client recreation and reconnect** (`REAL_VENDOR_RECONNECT`); it does **not** certify Mongo **service restart**, HA/failover, crash recovery, or power-loss recovery. Evidence is **not** transferable to other DocumentStore backings.
 
-**Historical (MEM-ENT-15):** at that milestone, external durable vendor E2E was **not** in the MEM-ENT-15 suite — **superseded** by MEM-FINAL-AUDIT-5C/5C-R and the provider matrix. **SQLite** remains the **reference** durable local harness for UserProfile (5B V5); it is not the only qualified durable/reconnect UserProfile path.
+**Historical (MEM-ENT-15):** at that milestone, external durable vendor E2E was **not** in the MEM-ENT-15 suite - **superseded** by MEM-FINAL-AUDIT-5C/5C-R and the provider matrix. **SQLite** remains the **reference** durable local harness for UserProfile (5B V5); it is not the only qualified durable/reconnect UserProfile path.
 
 **Persistence abstraction:** persistence is accessed through platform contracts/providers. Domain services must not branch on vendor implementation details.
 
-**CAS:** `ConditionalDocumentStore` ownership stays in **Integration** — Memory does not own that contract.
+**CAS:** `ConditionalDocumentStore` ownership stays in **Integration** - Memory does not own that contract.
 
-### Diagram 4 — Provider pipeline
+### Diagram 4 - Provider pipeline
 
 ```mermaid
 flowchart LR
@@ -424,7 +424,7 @@ Then:
 
 **Reconciliation cannot:** change canonical truth to match a stale projection; it only repairs derived views.
 
-### Diagram 5 — Failure / recovery
+### Diagram 5 - Failure / recovery
 
 ```mermaid
 flowchart TB
@@ -460,14 +460,14 @@ flowchart TB
 **DO NOT** document “Memory is fully thread-safe.”  
 **DO NOT** introduce a global Memory asyncio/thread lock as generic policy.
 
-Retry: idempotency and ambiguous-commit handling are documented per path in MEM-ENT-14 tests — there is **no** global retry engine.
+Retry: idempotency and ambiguous-commit handling are documented per path in MEM-ENT-14 tests - there is **no** global retry engine.
 
 ---
 
 ## Observability
 
 ```text
-Canonical execution identity (TaskId / RunId / AttemptId / ExecutionId) — platform authority
+Canonical execution identity (TaskId / RunId / AttemptId / ExecutionId) - platform authority
         ↓ optional projection (never minted by Memory)
 Memory operation
         ↓
@@ -480,7 +480,7 @@ MemoryObservabilitySink (pluggable; not vendor-specific)
 - Terminal outcomes: SUCCESS / DENIED / FAILED / PARTIAL / reconcile semantics
 - Optional execution correlation fields on `MemoryDiagnosticEvent`: `task_id`, `run_id`, `attempt_id`, `execution_id` (MEM-HARDEN-FINAL-2). Standalone Memory outside execution flow leaves them `None`.
 - **W3C trace propagation on Memory diagnostic events:** **NOT INTEGRATED** (no `traceparent` on `MemoryDiagnosticEvent`). Platform/runtime may emit W3C tracing separately.
-- Sink failure isolation (MEM-ENT-14) — diagnostics **are not** business authority
+- Sink failure isolation (MEM-ENT-14) - diagnostics **are not** business authority
 
 ---
 
@@ -534,9 +534,9 @@ build_default_memory_control_plane(user_profile_manager=…)
 
 **Organization store and session storage admission (PRODUCT or STRICT postures).** `validate_organization_and_session_admission` runs after the user-profile-store admission in `resolve_memory_platform_wiring` and `build_session_manager_from_environment`. Organization memory needs a durable organization profile store: SQLite is admitted; the in-memory store, an unclassifiable store and a missing store are refused (`ORG_STORE_NOT_DURABLE`, `ORG_STORE_MISSING`), and organization memory on the MongoDB document-store branch raises `ORG_STORE_UNSUPPORTED_BACKEND` because no durable document-store organization store exists. Session storage is checked only when persistent user or long-term memory is required: SQLite and plugin storage with trusted restart-reopen durability evidence are admitted; in-memory and document-store session storage are refused (`SESSION_STORAGE_NOT_DURABLE`). LAB with BALANCED mode is unchanged. The user-profile-store admission itself stays PRODUCT-only. Correction (verified in `intergrax/applications/_shared/memory_provider_admission.py`, `_provider_has_restart_reopen_durability` L428 and `validate_organization_and_session_admission` L741): both the organization store and the session storage are admitted only on trusted restart-reopen durability evidence from the durability evidence registry; a provider without that evidence is refused (`ORG_STORE_NOT_DURABLE`, `SESSION_STORAGE_NOT_DURABLE`), including a session plugin that only declares itself durable. Earlier text of this paragraph said no trusted qualification evidence was required; that was wrong for these two surfaces.
 
-Entity temporal, procedural, and long-horizon **default** providers are in-memory reference implementations — **not** durable production stores. Production admission for persistent USER/LTM/STI does not transfer to these specialized surfaces without matrix-backed vendor evidence.
+Entity temporal, procedural, and long-horizon **default** providers are in-memory reference implementations - **not** durable production stores. Production admission for persistent USER/LTM/STI does not transfer to these specialized surfaces without matrix-backed vendor evidence.
 
-LTM tool: `ltm.write_fact` requires trusted `RequestIdentity` via control plane or explicit extras — **fails closed** without it (`MemoryControlAccessDenied`).
+LTM tool: `ltm.write_fact` requires trusted `RequestIdentity` via control plane or explicit extras - **fails closed** without it (`MemoryControlAccessDenied`).
 
 `ctx.extras` for control plane / identity is an **integration detail**, not the preferred public API for new hosts.
 
@@ -564,7 +564,7 @@ LTM tool: `ltm.write_fact` requires trusted `RequestIdentity` via control plane 
 
 ### Hard invariants
 
-- Trusted identity — no synthetic `RequestIdentity` in Memory
+- Trusted identity - no synthetic `RequestIdentity` in Memory
 - Scope isolation (tenant/user)
 - Revision monotonicity and timestamp validity
 - Canonical source authority
@@ -632,14 +632,14 @@ LTM tool: `ltm.write_fact` requires trusted `RequestIdentity` via control plane 
 
 **Organization mapping (runtime):** `session.tenant_id` is passed as `organization_id` when loading org profile instructions (`intergrax/runtime/nexus/session/session_profile_instructions.py`). The org store does not infer organization authority from payloads alone.
 
-**TASK keys (durable):** `tenant_id`, task identity in outer persistence model, `namespace`, `key` on `TaskMemoryPersistence` — distinct from `MemoryControlPlane` TASK scope refs (orchestration layer).
+**TASK keys (durable):** `tenant_id`, task identity in outer persistence model, `namespace`, `key` on `TaskMemoryPersistence` - distinct from `MemoryControlPlane` TASK scope refs (orchestration layer).
 
 ## Authority map
 
 | Mechanism | Canonical / Derived |
 | --------- | ------------------- |
 | UserProfile memory entries | **Canonical** |
-| UserProfileStore | **Canonical** authority (durability depends on selected provider — see durability matrix) |
+| UserProfileStore | **Canonical** authority (durability depends on selected provider - see durability matrix) |
 | LTM vector projection | Derived |
 | Entity graph from profile projection | Derived |
 | EntityTemporalMemoryStore content | Specialized derived representation |
@@ -648,7 +648,7 @@ LTM tool: `ltm.write_fact` requires trusted `RequestIdentity` via control plane 
 | SessionTurnIndex | Derived index |
 | Memory diagnostics | Neither (observability only) |
 
-### Diagram 6 — Authority map (optional)
+### Diagram 6 - Authority map (optional)
 
 ```mermaid
 flowchart LR
@@ -675,7 +675,7 @@ flowchart LR
 | New UserProfile / store provider | [`MEMORY_PROVIDER_EXTENSION_GUIDE.md`](MEMORY_PROVIDER_EXTENSION_GUIDE.md) · [`MEMORY_STORE_PLUGIN_AUTHOR_GUIDE.md`](../technical/guides/MEMORY_STORE_PLUGIN_AUTHOR_GUIDE.md) |
 | New projection | [`MEMORY_PROJECTION_EXTENSION_GUIDE.md`](MEMORY_PROJECTION_EXTENSION_GUIDE.md) |
 
-### Developer onboarding — “If you are adding…”
+### Developer onboarding - “If you are adding…”
 
 - **Provider:** implement contract → register plugin → pass qualification → wire via `MemoryProfile` plugin id.
 - **Projection:** implement `UserProfileMemoryProjection`; accept `UserProfileMemoryProjectionContext`; support reconcile.
@@ -722,7 +722,7 @@ flowchart LR
 
 Within the **MEM-ENT-15** qualification suite: control plane lifecycle, trusted identity, governance, entity projection, revision, temporal, procedural, long-horizon, reconciliation, observability, SQLite durable restart, plugin contract replaceability, scope isolation, resilience paths exercised in that suite.
 
-Use phrase **“Memory core and MEM-ENT-15 certified paths”** — not “fully certified” without scope.
+Use phrase **“Memory core and MEM-ENT-15 certified paths”** - not “fully certified” without scope.
 
 **Superseded vendor status:** MEM-FINAL-AUDIT-5B–5G and MEM-FINAL-AUDIT-6-R2 extend evidence beyond MEM-ENT-15. **Current** provider qualification is in [Current certified provider status](#current-certified-provider-status) and the [provider matrix](../maintainers/qualification/MEMORY_PROVIDER_VENDOR_QUALIFICATION_MATRIX.md).
 
@@ -766,13 +766,13 @@ Use phrase **“Memory core and MEM-ENT-15 certified paths”** — not “fully
 
 ## Final architecture status
 
-**Memory control plane:** behaviorally qualified (MEM-FINAL-AUDIT-6-R2). **Architecture narrative:** **MEMORY ARCHITECTURE — DOCUMENTATION CERTIFIED** (MEM-FINAL-AUDIT-7-R2). Use **certified behaviors / documented guarantees / known limitations** — not marketing claims (HA, horizontal scale, universal thread-safety, power-loss).
+**Memory control plane:** behaviorally qualified (MEM-FINAL-AUDIT-6-R2). **Architecture narrative:** **MEMORY ARCHITECTURE - DOCUMENTATION CERTIFIED** (MEM-FINAL-AUDIT-7-R2). Use **certified behaviors / documented guarantees / known limitations** - not marketing claims (HA, horizontal scale, universal thread-safety, power-loss).
 
 **Cross-layer integration** with Context Engineering, RAG, and Tools remains **MEM-XINT-1** (out of MEM-FINAL-AUDIT-7 scope).
 
 ---
 
-## MEM-FINAL-AUDIT-7 — certification overlay
+## MEM-FINAL-AUDIT-7 - certification overlay
 
 ### Source-of-truth hierarchy
 
@@ -804,9 +804,9 @@ Production hosts wire **one** canonical `MemoryControlPlane` instance (`build_de
 | success | success | `CONSISTENT` |
 | success | fail | `PARTIAL_PROJECTION_FAILURE` → reconcile required |
 | delete success | projection delete fail | `PARTIAL_PROJECTION_FAILURE` |
-| reconcile repaired projection | — | `MemoryProjectionReconciliationDisposition.REPAIRED` / aggregate `MemoryReconciliationDisposition.REPAIRED` |
-| already consistent | — | `CONSISTENT` |
-| reconcile failed | — | `MemoryReconciliationDisposition.FAILED` |
+| reconcile repaired projection | - | `MemoryProjectionReconciliationDisposition.REPAIRED` / aggregate `MemoryReconciliationDisposition.REPAIRED` |
+| already consistent | - | `CONSISTENT` |
+| reconcile failed | - | `MemoryReconciliationDisposition.FAILED` |
 
 **Hard rule:** reconciliation repairs **derived** state from canonical active IDs; it never promotes projection to authority.
 
@@ -824,15 +824,15 @@ Selection happens in **integration**, **provider materialization** (`intergrax/m
 
 ### Provider composite identity
 
-`MemoryProviderDescriptor` (`provider_qualification.py`): `provider_id`, capability, `provider_version`, optional `backing_provider_id` / `backing_provider_version`. Qualification evidence is bound to **exact** identity — Qdrant STI evidence does not qualify pgvector/Chroma.
+`MemoryProviderDescriptor` (`provider_qualification.py`): `provider_id`, capability, `provider_version`, optional `backing_provider_id` / `backing_provider_version`. Qualification evidence is bound to **exact** identity - Qdrant STI evidence does not qualify pgvector/Chroma.
 
 ### STI vendor qualification (isolated)
 
 | Semantic capability | Backing vendor | Qualification |
 | -------------------- | -------------- | ------------- |
-| `vector.session_turn_index` | qdrant | MEM-FINAL-AUDIT-5D — V6 reconnect qualified |
-| `vector.session_turn_index` | pgvector | MEM-FINAL-AUDIT-5E — V6 reconnect qualified |
-| `vector.session_turn_index` | chroma | MEM-FINAL-AUDIT-5F — V6 reconnect qualified (`REAL_VENDOR_RECONNECT` ≠ service restart proof) |
+| `vector.session_turn_index` | qdrant | MEM-FINAL-AUDIT-5D - V6 reconnect qualified |
+| `vector.session_turn_index` | pgvector | MEM-FINAL-AUDIT-5E - V6 reconnect qualified |
+| `vector.session_turn_index` | chroma | MEM-FINAL-AUDIT-5F - V6 reconnect qualified (`REAL_VENDOR_RECONNECT` ≠ service restart proof) |
 
 Topology: `SessionTurnIndexStore` → `VectorSessionTurnIndexStore` → neutral vector ports → `VectorstoreManager` → vendor integration. See diagrams doc § STI.
 
@@ -914,7 +914,7 @@ Full matrix: [`MEMORY_PROVIDER_VENDOR_QUALIFICATION_MATRIX.md`](../maintainers/q
 
 ### Current certified provider status
 
-Summary only — proofs and identity binding: [`MEMORY_PROVIDER_VENDOR_QUALIFICATION_MATRIX.md`](../maintainers/qualification/MEMORY_PROVIDER_VENDOR_QUALIFICATION_MATRIX.md) · [`MEMORY_FINAL_ENTERPRISE_AUDIT.md`](../maintainers/qualification/MEMORY_FINAL_ENTERPRISE_AUDIT.md).
+Summary only - proofs and identity binding: [`MEMORY_PROVIDER_VENDOR_QUALIFICATION_MATRIX.md`](../maintainers/qualification/MEMORY_PROVIDER_VENDOR_QUALIFICATION_MATRIX.md) · [`MEMORY_FINAL_ENTERPRISE_AUDIT.md`](../maintainers/qualification/MEMORY_FINAL_ENTERPRISE_AUDIT.md).
 
 | Path | Current qualification (high level) |
 | ---- | ------------------------------------ |
@@ -929,7 +929,7 @@ Cross-vendor evidence reuse is **forbidden** (Mongo DocumentStore proof does not
 
 ### Behavioral qualification (MEM-FINAL-AUDIT-6-R2)
 
-**Memory Control Plane — Behaviorally Qualified:** 34 real behavioral scenarios, shared `BehaviorEvalContext`, zero hard violation counters, two deterministic aggregate runs, semantic smoke metrics **n=2** (not production-scale semantic benchmark).
+**Memory Control Plane - Behaviorally Qualified:** 34 real behavioral scenarios, shared `BehaviorEvalContext`, zero hard violation counters, two deterministic aggregate runs, semantic smoke metrics **n=2** (not production-scale semantic benchmark).
 
 Hard invariant counters (must remain 0 in qual runs): `cross_tenant_leaks`, `cross_user_leaks`, `deleted_resurrections`, `superseded_as_current`, `projection_only_ghosts`, `identity_authority_violations`.
 
@@ -962,7 +962,7 @@ Hard invariant counters (must remain 0 in qual runs): `cross_tenant_leaks`, `cro
 ### Retry / consistency
 
 - **No global retry engine** in Memory; provider-local behavior only where implemented.
-- Distinguish **canonical store consistency**, **projection eventual repair**, and **vector projection consistency** — no blanket “strongly consistent” claim.
+- Distinguish **canonical store consistency**, **projection eventual repair**, and **vector projection consistency** - no blanket “strongly consistent” claim.
 
 ### Governance ≠ identity
 
@@ -983,7 +983,7 @@ Hard invariant counters (must remain 0 in qual runs): `cross_tenant_leaks`, `cro
 
 **Hard platform invariants (not strategies):** trusted identity, tenant/user scope authority, canonical primary authority, projection-not-authority, lineage integrity, governance envelope, revision/timestamp validity.
 
-### Extension — new provider (safe)
+### Extension - new provider (safe)
 
 1. Implement platform contract  
 2. Expose canonical `MemoryProviderDescriptor` identity  
@@ -1008,7 +1008,7 @@ If adding a provider requires editing semantic/domain logic → **stop and redes
 | Governance | security behavioral gates |
 | Projection lifecycle | lifecycle + reconcile gates |
 
-### Maintainer onboarding — If you modify Memory, start here
+### Maintainer onboarding - If you modify Memory, start here
 
 1. Identify owning **contract**  
 2. Identify **canonical authority** (table above)  
@@ -1041,7 +1041,7 @@ If adding a provider requires editing semantic/domain logic → **stop and redes
 - Cross-lingual semantic quality **not** production-benchmarked  
 - Semantic metric dataset is small (**n=2** smoke)  
 - Distributed / load / performance claims **not** certified  
-- `product_defaults` PostgreSQL-only integration may fall through to InMemory UserProfile when memory flags on — **documented P1 risk** in provider matrix  
+- `product_defaults` PostgreSQL-only integration may fall through to InMemory UserProfile when memory flags on - **documented P1 risk** in provider matrix  
 
 ### File index (maintainer map)
 
@@ -1082,7 +1082,7 @@ If adding a provider requires editing semantic/domain logic → **stop and redes
 | **fresh provider** | New materialized implementation object |
 | **fresh client** | New SDK/client handle (reconnect qual) |
 | **fresh process** | Subprocess / new PID (5G proofs) |
-| **service restart** | Vendor daemon/container restart — largely **NOT TESTED** for Memory qual |
+| **service restart** | Vendor daemon/container restart - largely **NOT TESTED** for Memory qual |
 | **cluster failover** | **NOT CERTIFIED** |
 | **power-loss recovery** | **NOT CERTIFIED** |
 
@@ -1092,7 +1092,7 @@ The Memory semantic layer must never require knowledge of a concrete vendor impl
 
 ---
 
-## Appendix — audited milestones
+## Appendix - audited milestones
 
 | Milestone | Baseline commit (operator pin) |
 | --------- | ------------------------------ |
@@ -1102,4 +1102,4 @@ The Memory semantic layer must never require knowledge of a concrete vendor impl
 
 Code paths remain authoritative over commit SHAs.
 
-**Documentation status:** **MEMORY ARCHITECTURE — DOCUMENTATION CERTIFIED** (MEM-FINAL-AUDIT-7-R2 exact-SHA closure). Prior **MEM-FINAL-AUDIT-7-R** truth reconciliation preserved at `a24c251c0768c42b1c100e1228d7e4a67eb98cd9`.
+**Documentation status:** **MEMORY ARCHITECTURE - DOCUMENTATION CERTIFIED** (MEM-FINAL-AUDIT-7-R2 exact-SHA closure). Prior **MEM-FINAL-AUDIT-7-R** truth reconciliation preserved at `a24c251c0768c42b1c100e1228d7e4a67eb98cd9`.

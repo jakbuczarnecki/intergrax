@@ -1,4 +1,4 @@
-# Memory — Visual architecture (Mermaid)
+# Memory - Visual architecture (Mermaid)
 
 **Canonical narrative:** [`MEMORY_ARCHITECTURE.md`](MEMORY_ARCHITECTURE.md)  
 **Audience:** maintainers verifying flows against code at `development` HEAD.
@@ -296,7 +296,7 @@ flowchart TB
     VSM --> CH
 ```
 
-Chroma qual: HTTP persistent server, `IS_PERSISTENT=TRUE`, Docker volume, fresh `HttpClient` reconnect — **REAL_VENDOR_RECONNECT ≠ service restart proof**.
+Chroma qual: HTTP persistent server, `IS_PERSISTENT=TRUE`, Docker volume, fresh `HttpClient` reconnect - **REAL_VENDOR_RECONNECT ≠ service restart proof**.
 
 ---
 

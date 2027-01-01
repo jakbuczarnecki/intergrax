@@ -1,9 +1,9 @@
-# EAC-0 — Enterprise Cross-Layer Canonical Layer Inventory
+# EAC-0 - Enterprise Cross-Layer Canonical Layer Inventory
 
 **Program:** Enterprise Architecture Cross-Layer Audit (EAC)  
-**Task:** EAC-0 — Canonical Layer Inventory  
+**Task:** EAC-0 - Canonical Layer Inventory  
 **Type:** Read-only inventory / classification (no runtime semantics changed)  
-**Authority:** Current `development` architecture registry and 1:1 domain pairs — **not** the 2026-08-18 campaign topology alone.
+**Authority:** Current `development` architecture registry and 1:1 domain pairs - **not** the 2026-08-18 campaign topology alone.
 
 | Gate | Value |
 |------|-------|
@@ -51,37 +51,37 @@ From the registry [`Architecture artifact classification register`](../../archit
 
 | Class | Rule |
 |-------|------|
-| **META_ARCHITECTURE** | Platform-wide governance, cross-domain semantic models, indexes — no 1:1 implementation plan as domain owner |
-| **DOMAIN** | One reusable capability — canonical `architecture/<DOMAIN>.md` ↔ `maintainers/plans/<DOMAIN>.md` (exceptions documented as **ADR**) |
-| **FEATURE** | Cross-layer coordination — `capabilities/architecture` ↔ `capabilities/plan`; domains retain runtime semantics |
-| **SUPPORTING_MODEL / SATELLITE** | Subordinate typed model, maintainer hub, or satellite — **not** a separate platform authority |
+| **META_ARCHITECTURE** | Platform-wide governance, cross-domain semantic models, indexes - no 1:1 implementation plan as domain owner |
+| **DOMAIN** | One reusable capability - canonical `architecture/<DOMAIN>.md` ↔ `maintainers/plans/<DOMAIN>.md` (exceptions documented as **ADR**) |
+| **FEATURE** | Cross-layer coordination - `capabilities/architecture` ↔ `capabilities/plan`; domains retain runtime semantics |
+| **SUPPORTING_MODEL / SATELLITE** | Subordinate typed model, maintainer hub, or satellite - **not** a separate platform authority |
 | **LEGACY / HISTORICAL** | Former authority; replacement documented |
 
-**Stop rule:** If two docs conflict on ownership → **ADR — ARCHITECTURE DECISION REQUIRED** (recorded in §17). No silent reconciliation.
+**Stop rule:** If two docs conflict on ownership → **ADR - ARCHITECTURE DECISION REQUIRED** (recorded in §17). No silent reconciliation.
 
 ---
 
 ## 4. Canonical domains (summary)
 
-**Registry primary 24:** includes one **LEGACY** row (`CRITIC_VERIFICATION`) — not counted as current DOMAIN authority.
+**Registry primary 24:** includes one **LEGACY** row (`CRITIC_VERIFICATION`) - not counted as current DOMAIN authority.
 
-**Registry additional canonical pairs (8):** `DECISION_SYSTEM`, `GOVERNED_EXECUTION`, `AGENT_DISTRIBUTION`, `PLATFORM_PLUGINS`, `PROOF_RECEIPTS`, `AUTONOMOUS_WORK`, `CAPABILITY_CATALOG_AND_DISCOVERY`, `ENTERPRISE_RELIABILITY_LAYER` (plan **NEXT** — architecture canon only).
+**Registry additional canonical pairs (8):** `DECISION_SYSTEM`, `GOVERNED_EXECUTION`, `AGENT_DISTRIBUTION`, `PLATFORM_PLUGINS`, `PROOF_RECEIPTS`, `AUTONOMOUS_WORK`, `CAPABILITY_CATALOG_AND_DISCOVERY`, `ENTERPRISE_RELIABILITY_LAYER` (plan **NEXT** - architecture canon only).
 
 **1:1 pairs present on `development` but absent from registry index (registry gap):**
 
 | Domain | Evidence | EAC classification |
 |--------|----------|-------------------|
-| `COLLABORATIVE_WORK` | [`COLLABORATIVE_WORK.md`](../../architecture/COLLABORATIVE_WORK.md) ↔ plan | **DOMAIN** — **ADR-REG-001** registry omission |
-| `BACKGROUND_TASKS` | [`BACKGROUND_TASKS.md`](../../architecture/BACKGROUND_TASKS.md) ↔ plan | **DOMAIN** — **ADR-REG-002** registry omission |
+| `COLLABORATIVE_WORK` | [`COLLABORATIVE_WORK.md`](../../architecture/COLLABORATIVE_WORK.md) ↔ plan | **DOMAIN** - **ADR-REG-001** registry omission |
+| `BACKGROUND_TASKS` | [`BACKGROUND_TASKS.md`](../../architecture/BACKGROUND_TASKS.md) ↔ plan | **DOMAIN** - **ADR-REG-002** registry omission |
 
-**Canonical `DIAGNOSTICS` DOMAIN — registry/plan topology gap only (**ADR-REG-003**):**
+**Canonical `DIAGNOSTICS` DOMAIN - registry/plan topology gap only (**ADR-REG-003**):**
 
 | Plane | Confirmed responsibility |
 |-------|-------------------------|
 | **`DIAGNOSTICS`** | Deterministic interpretation of persisted facts → `Problem` state / operator diagnostic read models (`DIAGNOSTICS.md` SSOT; R1 single-authority architecture frozen) |
-| **`OBSERVABILITY`** | Evidence recording, reconstruction, export — **not** diagnostic Problem semantics |
+| **`OBSERVABILITY`** | Evidence recording, reconstruction, export - **not** diagnostic Problem semantics |
 
-**Open (documentation/registry only):** canonical [`DIAGNOSTICS.md`](../../architecture/DIAGNOSTICS.md) ↔ implementation plan slices hosted under [`OBSERVABILITY` plan](../../maintainers/plans/OBSERVABILITY.md) — not duplicate runtime authority; standard 1:1 domain-pair representation remains **ADR-REG-003**.
+**Open (documentation/registry only):** canonical [`DIAGNOSTICS.md`](../../architecture/DIAGNOSTICS.md) ↔ implementation plan slices hosted under [`OBSERVABILITY` plan](../../maintainers/plans/OBSERVABILITY.md) - not duplicate runtime authority; standard 1:1 domain-pair representation remains **ADR-REG-003**.
 
 **Supporting hub (not a DOMAIN):**
 
@@ -116,7 +116,7 @@ From the registry [`Architecture artifact classification register`](../../archit
 | `TOKEN_OPTIMIZATION` | [`capabilities/architecture/TOKEN_OPTIMIZATION.md`](../../capabilities/architecture/TOKEN_OPTIMIZATION.md) | [`capabilities/plan/TOKEN_OPTIMIZATION.md`](../../capabilities/plan/TOKEN_OPTIMIZATION.md) | Implemented foundation |
 | `LANGCHAIN_INDEPENDENCE` | [`capabilities/architecture/LANGCHAIN_INDEPENDENCE.md`](../../capabilities/architecture/LANGCHAIN_INDEPENDENCE.md) | [`capabilities/plan/LANGCHAIN_INDEPENDENCE.md`](../../capabilities/plan/LANGCHAIN_INDEPENDENCE.md) | Roadmap; implementation not started |
 | `MULTIPLAYER_AI` | [`capabilities/architecture/MULTIPLAYER_AI.md`](../../capabilities/architecture/MULTIPLAYER_AI.md) | [`capabilities/plan/MULTIPLAYER_AI.md`](../../capabilities/plan/MULTIPLAYER_AI.md) | Coordinates CW, GE, Decision, Context, etc. |
-| `PROOF_DATA_PACKAGE_DISTRIBUTION` | architecture doc only | *no plan pair* | **ADR-REG-004** — promote or demote |
+| `PROOF_DATA_PACKAGE_DISTRIBUTION` | architecture doc only | *no plan pair* | **ADR-REG-004** - promote or demote |
 
 **Anchor domain for multiplayer:** `COLLABORATIVE_WORK` (not the feature).
 
@@ -136,7 +136,7 @@ From the registry [`Architecture artifact classification register`](../../archit
 | `CAPABILITY_MARKETPLACE_ENGINE` | `CAPABILITY_CATALOG_AND_DISCOVERY` | Single discovery/acquisition plane doc (ME-RB1) |
 | `DECISION_APPROVAL_GOVERNANCE` | `COLLABORATIVE_WORK` / `GOVERNED_EXECUTION` | MP-4 cross-reference hub |
 | CVL / `CRITIC_VERIFICATION` stack | *LEGACY* → `DECISION_SYSTEM` | Historical verification; Council = `DecisionStrategy` |
-| Public Nexus root APIs | *forbidden* — internal to `NEXUS_EXECUTION_FLOW` | ORCHESTRATION-only implementation surface |
+| Public Nexus root APIs | *forbidden* - internal to `NEXUS_EXECUTION_FLOW` | ORCHESTRATION-only implementation surface |
 
 ---
 
@@ -144,7 +144,7 @@ From the registry [`Architecture artifact classification register`](../../archit
 
 | Historical | Former responsibility | Current replacement | Reachable in production? | Migration |
 |------------|----------------------|---------------------|--------------------------|-----------|
-| `CRITIC_VERIFICATION` / CVL | Critic-led verification canon | `DECISION_SYSTEM` + verification/deliberation strategies | Legacy code paths may exist (`intergrax/runtime/critic/*`) — **RB-3 hardening** | Wrap as DecisionStrategy; doc **HISTORICAL** |
+| `CRITIC_VERIFICATION` / CVL | Critic-led verification canon | `DECISION_SYSTEM` + verification/deliberation strategies | Legacy code paths may exist (`intergrax/runtime/critic/*`) - **RB-3 hardening** | Wrap as DecisionStrategy; doc **HISTORICAL** |
 | Second decision runtime in apps | Local judge loops | Execution-hosted Decision capability | Per-app inventory **E** | RB-3 |
 | Nexus as public integration root | Task entry / lifecycle | Governed execution → **Execution Engine** | **NO** per P0 bypass inventory (0 production bypasses @ RB-2A) | Frozen role |
 | Campaign 2026-08-18 layer topology | 36-layer mental model | Current registry + RB-0 map | N/A (documentation) | Evidence only |
@@ -155,13 +155,13 @@ From the registry [`Architecture artifact classification register`](../../archit
 
 | Code | Meaning |
 |------|---------|
-| **E1** | Enterprise certified / frozen — qualification + architecture alignment |
-| **E2** | Enterprise core — requalification or adoption gaps |
-| **E3** | Hardening required — known boundary/contract/plugin gaps |
-| **E4** | Developing — architecture ahead of runtime/E2E proof |
+| **E1** | Enterprise certified / frozen - qualification + architecture alignment |
+| **E2** | Enterprise core - requalification or adoption gaps |
+| **E3** | Hardening required - known boundary/contract/plugin gaps |
+| **E4** | Developing - architecture ahead of runtime/E2E proof |
 | **E5** | Legacy / not current authority |
 
-**Distribution @ EAC-0 (34 DOMAIN rows, §16):** E1 **3** · E2 **16** · E3 **10** · E4 **5** · E5 **0** (`CRITIC_VERIFICATION` — §8 only, not a DOMAIN row).
+**Distribution @ EAC-0 (34 DOMAIN rows, §16):** E1 **3** · E2 **16** · E3 **10** · E4 **5** · E5 **0** (`CRITIC_VERIFICATION` - §8 only, not a DOMAIN row).
 
 ---
 
@@ -176,7 +176,7 @@ From the registry [`Architecture artifact classification register`](../../archit
 | Multi-agent governance (5D) | `UNIFIED_EXECUTION_RUNTIME` / Nexus consumer | NPSC-5D Final freeze | Graph specs under contract | Public Nexus root |
 | Diagnostic single authority (R1) | `DIAGNOSTICS` | `DIAGNOSTIC_ENGINE_SINGLE_AUTHORITY_ARCHITECTURE_R1.md` | Detector plugins, read APIs | Lifecycle mutation, second truth minting |
 | Marketplace engine architecture | `CAPABILITY_MARKETPLACE_ENGINE` hub | ME-RB1 **ARCHITECTURE FROZEN** | Vertical product surfaces | Lifecycle authority, execution |
-| Governed Execution | `GOVERNED_EXECUTION` | GOV-FINAL records | Policy plugins, wiring | **NOT enterprise-frozen** — cert **NOT CERTIFIED** @ latest audit |
+| Governed Execution | `GOVERNED_EXECUTION` | GOV-FINAL records | Policy plugins, wiring | **NOT enterprise-frozen** - cert **NOT CERTIFIED** @ latest audit |
 
 ---
 
@@ -226,14 +226,14 @@ From the registry [`Architecture artifact classification register`](../../archit
 | Domain | Persistent state? | Canonical writer | Storage contract? | Pluggable? | Duplicate truth risk |
 |--------|-----------------|------------------|-------------------|------------|----------------------|
 | `UNIFIED_EXECUTION_RUNTIME` | Yes (checkpoints, lineage) | Execution runtime services | Ports under `intergrax.contracts.execution*` | Partial | Low vs OBS journal if boundaries hold |
-| `OBSERVABILITY` | Yes | Event persistence layer | `RuntimeEventPersistence` | Partial | **QUAL** — DG-005 cross-topology not proven |
+| `OBSERVABILITY` | Yes | Event persistence layer | `RuntimeEventPersistence` | Partial | **QUAL** - DG-005 cross-topology not proven |
 | `DIAGNOSTICS` | Yes | Diagnostic engine → Problem store | `intergrax.contracts.diagnostics` | Partial | Must not duplicate RuntimeEvent truth |
 | `MEMORY` | Yes | Memory domain services | Provider extension guides | **EXPLICIT** | **CL** risk vs context projections |
 | `DECISION_SYSTEM` | Yes | Decision artifact stores | Decision contracts | Partial | Low |
 | `GOVERNED_EXECUTION` | Yes | Policy/grant persistence | Policy contracts | Partial | **ADR** side-effect authority overlap w/ CW |
 | `COLLABORATIVE_WORK` | Yes | CW persistence | CW contracts | Partial | Delegation vs governance grants |
 | `CAPABILITY_CATALOG_AND_DISCOVERY` | Yes | Catalog services | Catalog contracts | Partial | vs marketplace projection |
-| Others | Varies | Domain-specific | See EAC-9 | — | Flagged in main table |
+| Others | Varies | Domain-specific | See EAC-9 | - | Flagged in main table |
 
 ---
 
@@ -269,7 +269,7 @@ See **Cross-Layer Risk** column in §16. Program-level hotspots:
 - **LEGACY_BYPASS_RISK:** CVL paths; intake normalization residuals (**E**).
 - **QUALIFICATION_GAP:** ERL, Governance enterprise cert, Observability DG-005, Background universal production qual.
 - **CONTRACT_GAP_RISK:** GOV policy catalog runtime; ERL plan-only.
-- **INFORMATION_FLOW_RISK:** Diagnostics vs Observability SSOT hierarchy (managed — explicit).
+- **INFORMATION_FLOW_RISK:** Diagnostics vs Observability SSOT hierarchy (managed - explicit).
 
 ---
 
@@ -282,7 +282,7 @@ See **Cross-Layer Risk** column in §16. Program-level hotspots:
 | ORCHESTRATION | DOMAIN | Orchestration capability | Strategy class semantics, orchestration contracts | Nexus internals, execution identity | `ORCHESTRATION.md` | `intergrax/runtime/orchestration/` | Orchestration contracts | PARTIAL | None | Role frozen | EE / UEA | **E2** | LIFECYCLE_OVERLAP_RISK |
 | NEXUS_EXECUTION_FLOW | DOMAIN | Nexus execution flow | Graph execution, fan-out/merge **inside** ORCHESTRATION | Public root API, execution admission | `NEXUS_EXECUTION_FLOW.md` | `intergrax/runtime/nexus/` | Nexus internal contracts | PARTIAL | Consumer of checkpoints | **Yes** (role) | NPSC multi-agent 5D | **E2** | LEGACY_BYPASS_RISK |
 | DECISION_SYSTEM | DOMAIN | Decision System | Decision lifecycle, authoritative outcome, version lineage | Execution lifecycle, authorization, retry, orchestration | `DECISION_SYSTEM.md` | `intergrax/runtime/execution/decision*` | `intergrax.contracts.decision*` | EXPLICIT | Decision artifacts | **Yes** (semantics) | Decision qual family | **E1** | DUPLICATE_AUTHORITY_RISK (Reasoning) |
-| GOVERNED_EXECUTION | DOMAIN | Governed Execution | WHETHER — policy, side-effect admission, governance evidence | WHAT decisions, execution scheduling, diagnostics | `GOVERNED_EXECUTION.md` | `intergrax/runtime/governance/`, policy | `intergrax.contracts.governance*` | PARTIAL | Policy/grants | No (not E1) | GOV-FINAL **NOT CERTIFIED** | **E3** | DUPLICATE_AUTHORITY_RISK, QUALIFICATION_GAP |
+| GOVERNED_EXECUTION | DOMAIN | Governed Execution | WHETHER - policy, side-effect admission, governance evidence | WHAT decisions, execution scheduling, diagnostics | `GOVERNED_EXECUTION.md` | `intergrax/runtime/governance/`, policy | `intergrax.contracts.governance*` | PARTIAL | Policy/grants | No (not E1) | GOV-FINAL **NOT CERTIFIED** | **E3** | DUPLICATE_AUTHORITY_RISK, QUALIFICATION_GAP |
 | REASONING_AND_COGNITION | DOMAIN | Reasoning & Cognition | Cognitive strategies, reasoning material | Authoritative decision outcome | `REASONING_AND_COGNITION.md` | `intergrax/runtime/reasoning/` | Reasoning contracts | PARTIAL | Session/scratch per design | No | Domain plan | **E3** | DUPLICATE_AUTHORITY_RISK |
 | AGENT_CONTRACTS_AND_ASSEMBLY | DOMAIN | Agent contracts | Agent assembly, harness kernel contract, step loop | Nexus graph planning, execution admission | `AGENT_CONTRACTS_AND_ASSEMBLY.md` | `intergrax/runtime/agent*`, harness | Agent/`HarnessKernel` contracts | EXPLICIT | Agent state merge hooks | No | ACP qual | **E2** | INFORMATION_FLOW_RISK |
 | AGENT_DISTRIBUTION | DOMAIN | Agent Distribution | Agent package distribution, installability | Marketplace catalog engine, execution | `AGENT_DISTRIBUTION.md` | `agents/`, distribution runtime | `intergrax.contracts.agent_distribution*` | PARTIAL | Package metadata stores | No | AD audits | **E2** | DUPLICATE_AUTHORITY_RISK (Marketplace) |
@@ -332,15 +332,15 @@ See **Cross-Layer Risk** column in §16. Program-level hotspots:
 
 | ID | Owner | Finding |
 |----|-------|---------|
-| ID-MEM-01 | MEMORY | Internal consolidation/projection algorithms — out of EAC scope |
-| ID-RAG-01 | RAG | Retrieval heuristic quality — domain session |
+| ID-MEM-01 | MEMORY | Internal consolidation/projection algorithms - out of EAC scope |
+| ID-RAG-01 | RAG | Retrieval heuristic quality - domain session |
 | ID-RC-01 | REASONING_AND_COGNITION | Strategy internals |
 | ID-NX-01 | NEXUS_EXECUTION_FLOW | Graph scheduler heuristics |
 | ID-DX-01 | EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE | Cursor workflow rules placement |
 
 ---
 
-## 19. Cross-layer findings (CL / QUAL / LEGACY) — inventory only
+## 19. Cross-layer findings (CL / QUAL / LEGACY) - inventory only
 
 | Class | Finding | Owner |
 |-------|---------|-------|
@@ -357,10 +357,10 @@ See **Cross-Layer Risk** column in §16. Program-level hotspots:
 ## 20. Next-stage inputs (EAC-1…)
 
 - Responsibility matrix expansion from §16 OWNS/MUST NOT OWN.
-- Contract inventory (`intergrax/contracts/*` mapping per DOMAIN) — EAC-2.
-- Dependency direction proofs — EAC-3.
-- Replaceability scenarios — EAC-4.
-- Full information-flow and authority-flow graphs — EAC-5, EAC-7.
+- Contract inventory (`intergrax/contracts/*` mapping per DOMAIN) - EAC-2.
+- Dependency direction proofs - EAC-3.
+- Replaceability scenarios - EAC-4.
+- Full information-flow and authority-flow graphs - EAC-5, EAC-7.
 
 ---
 

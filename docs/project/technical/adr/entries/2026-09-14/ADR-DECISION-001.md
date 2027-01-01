@@ -23,7 +23,7 @@ Multiple execution **attempts** (retry) may each produce Decision outcomes. D1-R
 4. **Execution Engine owns effective attempt resolution** before Decision exposure selection. Canonical sources at HEAD: **`AttemptLifecycleService`** (`active_attempt_id`, monotonic **`generation`** on `AttemptLifecycleState` in `intergrax/contracts/attempt_lifecycle.py`) orchestrated by **`ExecutionAttemptRetryService.transition_for_retry`** with in-process **`rebind_active_attempt_for_retry`** / **`require_active_execution_identity()`**. **`DecisionExposureSelectionStrategy` receives candidates for the effective attempt only** and **never** derives attempt ordering from `AttemptId` (no max, sort, or lexicographic compare on attempt ids).
 5. Compose **one** optional exposure on terminal **`TaskResult`** (non-generic); `ScenarioRuntimeExecutionResult` delegates without duplicating data.
 6. **Do not** expose full `DecisionFlowResult` or extend `ValidationResult` with acceptance fields.
-7. **Fail closed** when two eligible terminal candidates conflict within the same effective attempt (no silent last-write-wins). If effective attempt cannot be resolved at terminal finalize, fail closed — do not pick from superseded attempts or callback arrival order.
+7. **Fail closed** when two eligible terminal candidates conflict within the same effective attempt (no silent last-write-wins). If effective attempt cannot be resolved at terminal finalize, fail closed - do not pick from superseded attempts or callback arrival order.
 
 ### Selection owner (final)
 
@@ -47,8 +47,8 @@ See design doc **§D1-R2** for flows, matrices, concurrency, and tests.
 
 - **Type validity ≠ authority authenticity.** Python allows manual construction of type-valid `AuthoritativeDecisionExposure` and nested records.
 - **Trusted producer:** platform Decision runtime + trusted execution host path that maps, collects, resolves effective attempt, selects, and attaches exposure to `TaskResult`.
-- **Consumer:** application / external caller — may **read** exposure from execution results; must **not** supply exposure or `effective_attempt_id` as proof on platform intake APIs.
-- **Provenance:** `DecisionIdentity.execution` (and nested accepted/resolution records) carries `run_id`, `task_id`, `attempt_id`, `decision_id`, version — no duplicate lineage on the envelope.
+- **Consumer:** application / external caller - may **read** exposure from execution results; must **not** supply exposure or `effective_attempt_id` as proof on platform intake APIs.
+- **Provenance:** `DecisionIdentity.execution` (and nested accepted/resolution records) carries `run_id`, `task_id`, `attempt_id`, `decision_id`, version - no duplicate lineage on the envelope.
 - **Security wording:** use **trusted runtime-issued**, not "unforgeable". No cryptographic attestation in v1.
 
 **Required contract documentation:**
@@ -65,7 +65,7 @@ See design doc **§D1-R2** for flows, matrices, concurrency, and tests.
 | Terminal + Decision accepted (selected) | `ExposureAccepted` |
 | Terminal + Decision resolution (selected) | `ExposureResolution` |
 | Terminal + no gate / scope not evaluated | `ExposureUnevaluated` |
-| Terminal + failed/cancelled before Decision on terminal path | `ExposureUnevaluated` with `EXECUTION_FAILED_BEFORE_DECISION` / `EXECUTION_CANCELLED_BEFORE_DECISION` — **not** `ExposureResolution` |
+| Terminal + failed/cancelled before Decision on terminal path | `ExposureUnevaluated` with `EXECUTION_FAILED_BEFORE_DECISION` / `EXECUTION_CANCELLED_BEFORE_DECISION` - **not** `ExposureResolution` |
 
 **Invariant:** terminal `TaskResult` with `authoritative_decision_exposure is None` is a **wiring/configuration violation** after migration (not a legacy default).
 

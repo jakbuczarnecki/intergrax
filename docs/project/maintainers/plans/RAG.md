@@ -61,7 +61,7 @@ The detailed historical audit register remains in
 [`satellites/RAG_implementation_history.md`](satellites/RAG_implementation_history.md).
 It is retained as evidence, not as a second current-state matrix.
 
-### MP-5F-B2 — scoped knowledge reference read boundary (CLOSED)
+### MP-5F-B2 - scoped knowledge reference read boundary (CLOSED)
 
 **Status:** **CLOSED** (contract + hardened canonical identity projection). **Next:** MP-5F-B3 (UCL read boundary). **MP-5F** remains **BLOCKED** until B3…B4 + B5 adapter integration.
 

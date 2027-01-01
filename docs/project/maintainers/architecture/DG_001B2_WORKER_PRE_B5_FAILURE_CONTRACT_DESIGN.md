@@ -1,9 +1,9 @@
-# DG-001B2 — Worker pre-B5 failure contract design
+# DG-001B2 - Worker pre-B5 failure contract design
 
 | Field | Value |
 |-------|-------|
 | **Task** | `DG-001B2-WORKER-PRE-B5-FAILURE-CONTRACT-DESIGN` |
-| **Mode** | architecture / contract design only — **no implementation** |
+| **Mode** | architecture / contract design only - **no implementation** |
 | **Branch** | `development` |
 | **Start HEAD** | `aa3f509b5041b530fa48ec1d006179eb1049a458` |
 | **Ancestor check** | `git merge-base --is-ancestor 028df0857e8fab2ff9c98612dba4755e8c2383ff HEAD` → exit 0 (DG-001B1 base) |
@@ -18,7 +18,7 @@
 DG-001B2 WORKER PRE-B5 FAILURE CONTRACT DESIGN = PASS (design frozen for DG-001B3)
 ```
 
-**Purpose:** define an enterprise-grade, typed, modular contract for representing hosted worker bootstrap failures **before Central Diagnostics readiness (B5)** — without creating fake Problems, without bypassing `ProblemLifecycleEngine`, and without modifying Diagnostics core.
+**Purpose:** define an enterprise-grade, typed, modular contract for representing hosted worker bootstrap failures **before Central Diagnostics readiness (B5)** - without creating fake Problems, without bypassing `ProblemLifecycleEngine`, and without modifying Diagnostics core.
 
 **Production changes:** none (this document only).
 
@@ -68,9 +68,9 @@ B2  settings / environment profile                         [W2]
 B2  activate_local_workspace_reference_production_authority [W3]
 B2  resolve_lkw_runtime_document_store()                   [W4]
 B3–B5  build_local_workspace_worker_bootstrap_diagnostics() [W5 success]
-B1  HostedProcessBootstrapContext.create()                  [W6 — instance_id minted]
-B6  run_guarded_hosted_process_bootstrap(WORKER_CONSTRUCTION) [W7 — qualified]
-B7  run_guarded_hosted_process_bootstrap(STARTUP)          [W8 — qualified]
+B1  HostedProcessBootstrapContext.create()                  [W6 - instance_id minted]
+B6  run_guarded_hosted_process_bootstrap(WORKER_CONSTRUCTION) [W7 - qualified]
+B7  run_guarded_hosted_process_bootstrap(STARTUP)          [W8 - qualified]
 ```
 
 **Critical ordering:** `instance_id` mint (B1) and guarded bootstrap (B6/B7) occur **after** B3–B5 wiring. Failures at W1–W5 precede both B1 and a complete B5 stack in the current product entrypoint.
@@ -97,20 +97,20 @@ There is **no platform primitive** for pre-B5 failure that:
 - supports **plugin reporters** without Diagnostics core coupling,
 - defines an explicit **promotion** path to canonical events when B5 becomes available.
 
-`run_guarded_hosted_process_bootstrap` is **conditional**: it requires a caller-supplied `HostedApplicationEventPublisher` and a complete `HostedProcessBootstrapContext` (including minted `instance_id`). It does **not** create `DiagnosticProblem` itself — projection is the composed publisher's responsibility.
+`run_guarded_hosted_process_bootstrap` is **conditional**: it requires a caller-supplied `HostedApplicationEventPublisher` and a complete `HostedProcessBootstrapContext` (including minted `instance_id`). It does **not** create `DiagnosticProblem` itself - projection is the composed publisher's responsibility.
 
 ---
 
 ## 4. Proposed contract
 
-### 4.1 Decision A — What is the signal?
+### 4.1 Decision A - What is the signal?
 
 | Candidate | Verdict | Rationale |
 |-----------|---------|-----------|
 | **`DiagnosticProblem` / `Problem` directly** | **REJECT** | Requires B5 orchestrator, durable persistence, full `DiagnosticSignalSubjectScope` (`tenant_id`, `application_id`, `instance_id`). Creating Problems without B5 bypasses `ProblemLifecycleEngine` governance and fabricates diagnostic authority. |
 | **`HostedApplicationEvent` / `APPLICATION_FAILED` alone** | **REJECT as pre-B5 primary** | `HostedApplicationEvent` schema **requires** `instance_id` (`validate_instance_id`). Emitting before B1 forces fabrication or weakens the canonical event contract used by HOST-DIAG-3. |
 | **Observability export only (B4 without B5)** | **OPTIONAL degradation channel** | Valid for operator visibility; does **not** satisfy central `list_problems`. Documented in DG-001B1 option E. Not sufficient as the only contract. |
-| **`HostedBootstrapFailureRecord` (new typed fact)** | **ACCEPT — primary pre-B5 signal** | Immutable, bounded, identity-honest fact capturing failure at a bootstrap readiness level. Not a Problem. Not a canonical hosting event until promoted. |
+| **`HostedBootstrapFailureRecord` (new typed fact)** | **ACCEPT - primary pre-B5 signal** | Immutable, bounded, identity-honest fact capturing failure at a bootstrap readiness level. Not a Problem. Not a canonical hosting event until promoted. |
 
 **Frozen answer:**
 
@@ -120,9 +120,9 @@ Post-B5 canonical signal = HostedApplicationEvent APPLICATION_FAILED
 Diagnostic outcome     = DiagnosticProblem (via HOST-DIAG-3 → ProblemLifecycleEngine only after B5)
 ```
 
-Pre-B5 work records **facts**. Post-B5 work emits **events** that may become **Problems**. The two are linked by an explicit, typed **promotion** step — never by silently treating a fact as a Problem.
+Pre-B5 work records **facts**. Post-B5 work emits **events** that may become **Problems**. The two are linked by an explicit, typed **promotion** step - never by silently treating a fact as a Problem.
 
-### 4.2 Core types (design — not implemented)
+### 4.2 Core types (design - not implemented)
 
 All types below are **contract targets** for DG-001B3. Names are illustrative; placement is `intergrax/hosting/` (Tier-1 hosting), not Diagnostics core.
 
@@ -153,7 +153,7 @@ Reuses **`HostedProcessBootstrapPhase`** values where applicable (`configuration
 | `composition` | existing enum | W3 |
 | `dependency_resolution` | existing enum | W4, W5 diagnostics build |
 
-**Rule:** extend `HostedProcessBootstrapPhase` with `PROCESS_ENTRY` and `ENVIRONMENT_GATE` only if needed; **one taxonomy** — no duplicate phase enums (DG-001D precedent).
+**Rule:** extend `HostedProcessBootstrapPhase` with `PROCESS_ENTRY` and `ENVIRONMENT_GATE` only if needed; **one taxonomy** - no duplicate phase enums (DG-001D precedent).
 
 #### 4.2.3 `BootstrapIdentitySnapshot`
 
@@ -163,10 +163,10 @@ Immutable snapshot of **what is honestly known** at failure time. Fields are opt
 BootstrapIdentitySnapshot
 ├── application_id: str | None          # required from W2+ when manifest/settings resolved
 ├── process_role: str | None            # required when hosted process role is defined
-├── instance_id: str | None             # ONLY after B1 mint — never synthesized
+├── instance_id: str | None             # ONLY after B1 mint - never synthesized
 ├── diagnostic_tenant_id: str | None    # ONLY after HostedDiagnosticTenantBinding constructed
-├── process_os_id: int | None           # optional OS pid — not used for Problem grouping
-└── bootstrap_attempt_id: str           # required — minted once per startup attempt (bounded uuid)
+├── process_os_id: int | None           # optional OS pid - not used for Problem grouping
+└── bootstrap_attempt_id: str           # required - minted once per startup attempt (bounded uuid)
 ```
 
 **`bootstrap_attempt_id`:** correlates deferred promotion, observability spans, and eventual `APPLICATION_FAILED.event_id` lineage without pretending to be `instance_id`.
@@ -194,7 +194,7 @@ HostedBootstrapFailureRecord
 
 **Forbidden on the record:** raw exception message text, stack traces, arbitrary JSON bags, synthesized `instance_id` / `tenant_id`.
 
-**`HostedProcessBootstrapFailureFacts` reuse:** at promotion time, the same facts map 1:1 into `hosted_process_bootstrap_failure_payload()` — no second payload shape.
+**`HostedProcessBootstrapFailureFacts` reuse:** at promotion time, the same facts map 1:1 into `hosted_process_bootstrap_failure_payload()` - no second payload shape.
 
 #### 4.2.5 `BootstrapSurfaceKind`
 
@@ -202,7 +202,7 @@ HostedBootstrapFailureRecord
 WORKER_BACKGROUND
 HOSTED_FOREGROUND
 SUPERVISOR_PRE_ENGINE
-# future surfaces register via entry-point or static registry — not hard-coded in Diagnostics
+# future surfaces register via entry-point or static registry - not hard-coded in Diagnostics
 ```
 
 ### 4.3 Extension points (pluginable)
@@ -215,30 +215,30 @@ SUPERVISOR_PRE_ENGINE
 | `BootstrapFailurePromotionPolicy` | Platform hosting | Decides if / when record may become `APPLICATION_FAILED` |
 | `BootstrapFailurePromoter` | Platform hosting | Executes promotion using B5 publisher + B1 context |
 
-**Registration model (DG-001B3):** product wires classifiers and optional extra reporters at composition time — no Diagnostics core imports, no service locator.
+**Registration model (DG-001B3):** product wires classifiers and optional extra reporters at composition time - no Diagnostics core imports, no service locator.
 
 #### Reporter channels (ordered)
 
 ```text
 1. Structured local log (always available)
 2. Observability export (when B4 publisher exists)
-3. Deferred promotion buffer (in-process, bounded queue — same process only)
+3. Deferred promotion buffer (in-process, bounded queue - same process only)
 4. Canonical APPLICATION_FAILED (only via Promoter when B5 ready)
 ```
 
 Reporters **must not** call `DiagnosticOrchestrator` directly. Only the existing HOST-DIAG-3 composed publisher performs Problem projection.
 
-### 4.4 Decision B — Identity contract
+### 4.4 Decision B - Identity contract
 
 #### Required vs optional by readiness
 
 | Field | W0 | W1 | W2–W4 | W5 fail | W6+ (B5 ok) |
 |-------|:--:|:--:|:-----:|:-------:|:-----------:|
 | `bootstrap_attempt_id` | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `application_id` | — | partial | ✓ | ✓ | ✓ |
-| `process_role` | — | — | ✓ | ✓ | ✓ |
-| `diagnostic_tenant_id` | — | — | partial | partial* | ✓ |
-| `instance_id` | — | — | — | — | ✓ (B1 mint) |
+| `application_id` | - | partial | ✓ | ✓ | ✓ |
+| `process_role` | - | - | ✓ | ✓ | ✓ |
+| `diagnostic_tenant_id` | - | - | partial | partial* | ✓ |
+| `instance_id` | - | - | - | - | ✓ (B1 mint) |
 | `process_os_id` | optional | optional | optional | optional | optional |
 
 \* W5 may construct `HostedDiagnosticTenantBinding` internally before orchestrator failure; record may include `diagnostic_tenant_id` **only if binding construction succeeded** before the failing step.
@@ -256,22 +256,22 @@ Reporters **must not** call `DiagnosticOrchestrator` directly. Only the existing
 
 `process_os_id` is **operational correlation only**. It is not a substitute for `instance_id` and must not appear in `DiagnosticSignalSubjectScope`.
 
-### 4.5 Decision C — Ownership
+### 4.5 Decision C - Ownership
 
 | Concern | Owner | Notes |
 |---------|-------|-------|
 | Failure detection | **Platform** (`BootstrapFailureDetector` / guarded primitive wrapper) | Single guard semantics; products compose callbacks |
 | `bootstrap_attempt_id` mint | **Platform** | Once per `main()` / entrypoint invocation |
 | `application_id` supply | **Product (Tier-3)** | From manifest / settings |
-| `instance_id` mint | **Platform** (`HostedProcessBootstrapContext.create`) | Product chooses **when** to call create — not whether platform mints |
+| `instance_id` mint | **Platform** (`HostedProcessBootstrapContext.create`) | Product chooses **when** to call create - not whether platform mints |
 | `diagnostic_tenant_id` | **Product** via `HostedDiagnosticTenantBinding` | Platform validates non-empty |
 | `reason_code` / `severity` classification | **Producer layer** (product classifier plugin with platform default) | Deterministic; no raw `str(exc)` |
-| Record persistence (pre-B5) | **Reporter channel** | In-process buffer or observability — **not** Problem store |
+| Record persistence (pre-B5) | **Reporter channel** | In-process buffer or observability - **not** Problem store |
 | Promotion to `APPLICATION_FAILED` | **Platform `BootstrapFailurePromoter`** | Requires explicit B5 + B1 context |
 | Problem projection | **HOST-DIAG-3 publisher** (unchanged) | `hosted_application_failure_to_problem_signal` |
 | Problem lifecycle | **`ProblemLifecycleEngine`** (unchanged) | No alternate path |
 
-### 4.6 Decision D — Lifecycle
+### 4.6 Decision D - Lifecycle
 
 ```text
                     ┌─────────────────────────────────────┐
@@ -324,8 +324,8 @@ Reporters **must not** call `DiagnosticOrchestrator` directly. Only the existing
 | Condition | Promotion |
 |-----------|-----------|
 | B5 composed publisher available **and** B1 `instance_id` minted | **May promote** pending records from same `bootstrap_attempt_id` |
-| B4 only | **Observability_only** — export record fields; no Problem |
-| W0–W4 failure, process exits | **Terminal** — stderr/log truth preserved; no retroactive Problem |
+| B4 only | **Observability_only** - export record fields; no Problem |
+| W0–W4 failure, process exits | **Terminal** - stderr/log truth preserved; no retroactive Problem |
 | W1 env gate (`return 1`, no exception) | Record with `failure_facts.exception_type = "EnvironmentGateExit"` (bounded); still no Problem without B5 |
 
 #### Relationship to `run_guarded_hosted_process_bootstrap`
@@ -337,28 +337,28 @@ Post-B5 guarded segments **continue to use** the existing primitive unchanged. P
 3. Re-raises or exits per product policy.
 4. Does **not** emit `APPLICATION_FAILED` unless promotion preconditions are met.
 
-This preserves DG-001B1 freeze: reuse guarded primitive for post-B5; sibling for pre-B5 — **not** LKW-local try/except.
+This preserves DG-001B1 freeze: reuse guarded primitive for post-B5; sibling for pre-B5 - **not** LKW-local try/except.
 
 ### 4.7 W-stage mapping (reference worker)
 
 | Stage | Readiness at failure | Primary signal | Promotion possible? |
 |-------|---------------------|----------------|-------------------|
-| W0 | `B0_PROCESS` | `HostedBootstrapFailureRecord` | No — terminal |
-| W1 | `B2_CONFIGURATION` | Record (`environment_gate`) | No — terminal |
+| W0 | `B0_PROCESS` | `HostedBootstrapFailureRecord` | No - terminal |
+| W1 | `B2_CONFIGURATION` | Record (`environment_gate`) | No - terminal |
 | W2 | `B2_CONFIGURATION` | Record | Only if product reorders to build B5 before exit* |
 | W3 | `B2_CONFIGURATION` | Record | Same* |
-| W4 | `B2_CONFIGURATION` | Record | **Yes** — B5 buildable after W4 success; promotion on W5 guard failure |
-| W5 | `B3_TENANT_BINDING` / partial B5 | Record | **Yes** — primary DG-001B3 target |
-| W6+ | `B5_DIAGNOSTICS` | `APPLICATION_FAILED` (existing) | N/A — already canonical |
+| W4 | `B2_CONFIGURATION` | Record | **Yes** - B5 buildable after W4 success; promotion on W5 guard failure |
+| W5 | `B3_TENANT_BINDING` / partial B5 | Record | **Yes** - primary DG-001B3 target |
+| W6+ | `B5_DIAGNOSTICS` | `APPLICATION_FAILED` (existing) | N/A - already canonical |
 
 \* Product reorder (mint B1 earlier, build B5 before W3) is an **optional future slice**; contract supports it but does not require it.
 
 ### 4.8 Recommended LKW implementation order (DG-001B3 input)
 
-1. **W5 guard** — wrap `build_local_workspace_worker_bootstrap_diagnostics` after W4; on failure emit record; on success proceed to B1 + existing W7/W8 guards.
-2. **W4→W5 promotion path** — when W5 fails, B5 stack was partially built; promoter emits `APPLICATION_FAILED` if composed publisher exists for failure-in-build edge cases (narrow).
-3. **W3–W4 deferred promotion** — only after product accepts B5-before-W3 reorder or observability-only for W3.
-4. **W1** — structured record + exit; remain terminal for Problems.
+1. **W5 guard** - wrap `build_local_workspace_worker_bootstrap_diagnostics` after W4; on failure emit record; on success proceed to B1 + existing W7/W8 guards.
+2. **W4→W5 promotion path** - when W5 fails, B5 stack was partially built; promoter emits `APPLICATION_FAILED` if composed publisher exists for failure-in-build edge cases (narrow).
+3. **W3–W4 deferred promotion** - only after product accepts B5-before-W3 reorder or observability-only for W3.
+4. **W1** - structured record + exit; remain terminal for Problems.
 
 ---
 
@@ -382,8 +382,8 @@ This preserves DG-001B1 freeze: reuse guarded primitive for post-B5; sibling for
 | Risk | Mitigation |
 |------|------------|
 | **Tenant data leakage without ownership** | `diagnostic_tenant_id` only when `HostedDiagnosticTenantBinding` succeeded; never from raw profile env alone |
-| **Cross-tenant Problem grouping** | Promotion uses existing HOST-DIAG-3 tenant binding — no new grouping path |
-| **Sensitive exception text in central stores** | Record uses bounded `exception_type` + `reason_code` only — same rule as `HostedProcessBootstrapFailureFacts` |
+| **Cross-tenant Problem grouping** | Promotion uses existing HOST-DIAG-3 tenant binding - no new grouping path |
+| **Sensitive exception text in central stores** | Record uses bounded `exception_type` + `reason_code` only - same rule as `HostedProcessBootstrapFailureFacts` |
 | **Forged bootstrap facts** | Records minted only inside platform guard/detector; products supply identity inputs, not Problem IDs |
 | **Replay / duplicate Problems** | Promotion sets `promotion_state=promoted`; idempotent on `bootstrap_attempt_id` + `record_id` per process |
 | **Unauthorized diagnostics write** | Reporters cannot call `DiagnosticOrchestrator`; only composed publisher after B5 |
@@ -402,7 +402,7 @@ This preserves DG-001B1 freeze: reuse guarded primitive for post-B5; sibling for
 | **Optional** | B1 reorder slice | Mint `instance_id` before W3 for correlation; observability-only for W3 failures |
 | **Docs** | Update prioritization / gap ledger | Close B0–B5 worker rank when W5 qualified |
 
-**No migration of existing Problems** — W7/W8 behavior unchanged.
+**No migration of existing Problems** - W7/W8 behavior unchanged.
 
 ### 7.1 Files expected in DG-001B3 (not this task)
 
@@ -415,7 +415,7 @@ This preserves DG-001B1 freeze: reuse guarded primitive for post-B5; sibling for
 
 ---
 
-## 8. Open issues (document only — no implementation)
+## 8. Open issues (document only - no implementation)
 
 | Issue | Impact | Recommendation |
 |-------|--------|----------------|
@@ -425,8 +425,8 @@ This preserves DG-001B1 freeze: reuse guarded primitive for post-B5; sibling for
 | Phase enum extension (`PROCESS_ENTRY`) | Hosting contract change | Add in DG-001B3 with single taxonomy rule |
 
 **Diagnostics core:** no changes required.  
-**New persistence layer:** not required for MVP — in-process promotion + observability sufficient.  
-**Identity model:** no change to `validate_instance_id` / `HostedDiagnosticTenantBinding` — only honest optional fields on new record.
+**New persistence layer:** not required for MVP - in-process promotion + observability sufficient.  
+**Identity model:** no change to `validate_instance_id` / `HostedDiagnosticTenantBinding` - only honest optional fields on new record.
 
 ---
 
@@ -447,7 +447,7 @@ Log: `.tmp/session/DG-001B2-WORKER-PRE-B5/pytest.log`
 |-----------|---------------------------|
 | `test_worker_bootstrap_b6_failure_problem_visible_via_worker_read_side` | Post-B5 path: guarded primitive → Problem |
 | `test_guarded_process_bootstrap.py` | `APPLICATION_FAILED` payload shape reusable at promotion |
-| Absence of W1–W5 central tests | Pre-B5 Category B — contract addresses gap |
+| Absence of W1–W5 central tests | Pre-B5 Category B - contract addresses gap |
 
 ---
 
@@ -471,7 +471,7 @@ Log: `.tmp/session/DG-001B2-WORKER-PRE-B5/pytest.log`
 - [`DG_001B1_WORKER_PRE_B5_FAILURE_ARCHITECTURE_AUDIT_R1.md`](../qualification/DG_001B1_WORKER_PRE_B5_FAILURE_ARCHITECTURE_AUDIT_R1.md)
 - [`DG_001B_WORKER_BOOTSTRAP_TYPED_FAILURE_PRODUCER_ARCHITECTURE.md`](../qualification/DG_001B_WORKER_BOOTSTRAP_TYPED_FAILURE_PRODUCER_ARCHITECTURE.md)
 - [`DG_001B_FINAL_CLOSURE_R6.md`](../qualification/DG_001B_FINAL_CLOSURE_R6.md)
-- [`DIAGNOSTICS.md`](../../architecture/DIAGNOSTICS.md) — Problem lifecycle spine
+- [`DIAGNOSTICS.md`](../../architecture/DIAGNOSTICS.md) - Problem lifecycle spine
 
 ---
 

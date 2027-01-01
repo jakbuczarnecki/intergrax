@@ -4,7 +4,7 @@
 
 **Status:** Architecture frozen
 
-**Invariant:** `DECISION_IS_NOT_EXECUTION` — strategies evaluate; Safety + Governance authorize; External Operation spine executes.
+**Invariant:** `DECISION_IS_NOT_EXECUTION` - strategies evaluate; Safety + Governance authorize; External Operation spine executes.
 
 ---
 
@@ -12,27 +12,27 @@
 
 | Layer | Role |
 | ----- | ---- |
-| Central Diagnostic Engine | Evidence and investigation context — **no healing execution** |
-| `SelfHealingStrategy` | Pure decision — **evaluate only** |
-| `SelfHealingDecision` | Proposed actions + confidence — **not authorization** |
+| Central Diagnostic Engine | Evidence and investigation context - **no healing execution** |
+| `SelfHealingStrategy` | Pure decision - **evaluate only** |
+| `SelfHealingDecision` | Proposed actions + confidence - **not authorization** |
 | `SelfHealingSafetyEvaluator` | Blast radius, rollback, approval hints |
 | `SelfHealingAdmissionGate` | ALLOW / DENY / REQUIRES_APPROVAL |
 | `ExternalOperationAdmission` | Same verdicts on translated intent |
 | Execution Runtime | Single spine via `ExternalOperationExecutionGate` |
 
-Platform defaults (`intergrax.runtime.self_healing.defaults`) are plugins — **default ≠ authority**.
+Platform defaults (`intergrax.runtime.self_healing.defaults`) are plugins - **default ≠ authority**.
 
 ---
 
 ## 2. Contracts (`intergrax/contracts/self_healing/`)
 
-- `SelfHealingStrategy` — `evaluate(context) -> SelfHealingDecision | None`; no `execute()`
-- `SelfHealingContext` — readonly diagnostic + predictive + operation catalog; no I/O
-- `SelfHealingDecision` — `proposed_actions`, `evidence_refs`, `required_approval`
-- `SelfHealingActionProvider` — translate decision action → `ExternalOperationIntent`
-- `SelfHealingStrategyRegistry` — register / resolve / list_available port
-- `SelfHealingStrategyQualityProfile` — outcome loop metrics
-- `SelfHealingAuditRecord` — operator reconstructability
+- `SelfHealingStrategy` - `evaluate(context) -> SelfHealingDecision | None`; no `execute()`
+- `SelfHealingContext` - readonly diagnostic + predictive + operation catalog; no I/O
+- `SelfHealingDecision` - `proposed_actions`, `evidence_refs`, `required_approval`
+- `SelfHealingActionProvider` - translate decision action → `ExternalOperationIntent`
+- `SelfHealingStrategyRegistry` - register / resolve / list_available port
+- `SelfHealingStrategyQualityProfile` - outcome loop metrics
+- `SelfHealingAuditRecord` - operator reconstructability
 
 Read attachment: `intergrax/contracts/self_healing_investigation_read.py` → `DiagnosticInvestigationView.self_healing_history`.
 
@@ -40,20 +40,20 @@ Read attachment: `intergrax/contracts/self_healing_investigation_read.py` → `D
 
 ## 3. Runtime (`intergrax/runtime/self_healing/`)
 
-- `InMemorySelfHealingStrategyRegistry` — discovery, versioning, tenant scope
-- `resolve_strategies_for_context` — tenant → capability → evidence → priority / specificity
-- `SelfHealingDecisionEngine` — contained evaluation; `STRATEGY_FAILED` isolation
-- `SelfHealingSafetyEvaluator` — pre-governance constraints
-- `resolve_self_healing_governance_chain` — Decision → Safety → Governance → external admission
-- `GovernedSelfHealingOrchestrator` — translate + audit; reuses external gate
-- `SelfHealingOutcomeEngine` — strategy quality updates
-- `project_self_healing_history` — diagnostic read projection
+- `InMemorySelfHealingStrategyRegistry` - discovery, versioning, tenant scope
+- `resolve_strategies_for_context` - tenant → capability → evidence → priority / specificity
+- `SelfHealingDecisionEngine` - contained evaluation; `STRATEGY_FAILED` isolation
+- `SelfHealingSafetyEvaluator` - pre-governance constraints
+- `resolve_self_healing_governance_chain` - Decision → Safety → Governance → external admission
+- `GovernedSelfHealingOrchestrator` - translate + audit; reuses external gate
+- `SelfHealingOutcomeEngine` - strategy quality updates
+- `project_self_healing_history` - diagnostic read projection
 
 ---
 
 ## 4. Plugin lifecycle
 
-Registration via `registry.register(strategy)`. Application and vendor plugins implement the same SPI. Plugin failure yields `STRATEGY_FAILED` and resolution continues — diagnostics and execution spine are not blocked.
+Registration via `registry.register(strategy)`. Application and vendor plugins implement the same SPI. Plugin failure yields `STRATEGY_FAILED` and resolution continues - diagnostics and execution spine are not blocked.
 
 ---
 

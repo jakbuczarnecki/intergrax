@@ -1,4 +1,4 @@
-# Central Diagnostic Engine — Predictive Historical Risk Intelligence (R2)
+# Central Diagnostic Engine - Predictive Historical Risk Intelligence (R2)
 
 **Task:** `DIAGNOSTIC-ENGINE-PREDICTIVE-INCIDENT-INTELLIGENCE-R2-HISTORICAL-RISK-INTELLIGENCE`
 
@@ -38,7 +38,7 @@ Problems              PredictiveRiskSignal
 
 ---
 
-## 2. Frozen Architecture Decision — Prediction History Authority
+## 2. Frozen Architecture Decision - Prediction History Authority
 
 **Mandatory contract:**
 
@@ -88,7 +88,7 @@ CONFIRMED   FALSE_POSITIVE
 
 Terminal outcome values (before or at evaluation): `CONFIRMED`, `FALSE_POSITIVE`, `EXPIRED`, `UNKNOWN`, `INSUFFICIENT_EVIDENCE`.
 
-`PredictionOutcomeResolver` classifies outcomes only — it **never** creates Problems.
+`PredictionOutcomeResolver` classifies outcomes only - it **never** creates Problems.
 
 ---
 
@@ -109,7 +109,7 @@ Terminal outcome values (before or at evaluation): `CONFIRMED`, `FALSE_POSITIVE`
 
 ---
 
-## 6. Enterprise showcase — Customer Operations Platform
+## 6. Enterprise showcase - Customer Operations Platform
 
 ```text
 Customer Request → Supervisor Agent → CRM Agent / Billing Agent → External CRM API
@@ -137,4 +137,4 @@ Analyzer governance example:
 
 ## 7. Future ML readiness
 
-History rows are structured, tenant-scoped, and analyzer-versioned — suitable for offline training without coupling to Problem persistence.
+History rows are structured, tenant-scoped, and analyzer-versioned - suitable for offline training without coupling to Problem persistence.

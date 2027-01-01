@@ -1,4 +1,4 @@
-# LLM External Operation — Diagnostic Integration Architecture R2
+# LLM External Operation - Diagnostic Integration Architecture R2
 
 | Field | Value |
 |-------|-------|

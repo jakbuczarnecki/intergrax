@@ -120,4 +120,4 @@ uv run python -c "import psycopg; print(psycopg.__version__)"
 
 **Session logs:** `.tmp/session/INTEGRATIONS-REGISTRY-CANONICALIZATION-1-R1/`
 
-**Verdict:** `INTEGRATIONS-REGISTRY-CANONICALIZATION-1` — **READY_TO_CLOSE** (pending independent R1 evidence/SHA audit).
+**Verdict:** `INTEGRATIONS-REGISTRY-CANONICALIZATION-1` - **READY_TO_CLOSE** (pending independent R1 evidence/SHA audit).

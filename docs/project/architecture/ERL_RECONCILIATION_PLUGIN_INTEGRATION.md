@@ -4,7 +4,7 @@
 
 ## Problem framing
 
-Enterprise workflows often face **unknown external effect outcomes**—communication gaps, partial responses, or delayed authoritative state. The platform must answer a generic question:
+Enterprise workflows often face **unknown external effect outcomes**-communication gaps, partial responses, or delayed authoritative state. The platform must answer a generic question:
 
 **How do we obtain evidence about an uncertain external effect?**
 
@@ -41,8 +41,8 @@ ERL never imports scenario packages. Scenarios register plugins on `EnterpriseRe
 
 ## Plugin contract (platform)
 
-- **`ReconciliationStrategy`** — optional probe advice (`probe_ref`) within contract-declared refs.
-- **`ReconciliationProbeExecutor`** — read-only probe I/O; returns `ReconciliationProbeResult` (`verdict`, `evidence_ref`, `rationale`).
+- **`ReconciliationStrategy`** - optional probe advice (`probe_ref`) within contract-declared refs.
+- **`ReconciliationProbeExecutor`** - read-only probe I/O; returns `ReconciliationProbeResult` (`verdict`, `evidence_ref`, `rationale`).
 
 Registry resolves both protocols from the same `plugin_id` when the implementation provides `execute_probe`.
 
@@ -67,10 +67,10 @@ Variant behavior (A/B/C) is **data-driven** from dataset slices (`external_reali
 1. UNKNOWN admission → reconciliation planning (`RECONCILIATION_RUNNING` / pending resolution phases).
 2. Gateway `execute_reconciliation_probe` invokes the registered executor.
 3. Runtime materializes `ExternalEffectEvidence`.
-4. Evidence evaluation (`evaluate_external_effect_evidence`) determines resolution readiness — see [`ERL_EVIDENCE_EVALUATION.md`](ERL_EVIDENCE_EVALUATION.md).
+4. Evidence evaluation (`evaluate_external_effect_evidence`) determines resolution readiness - see [`ERL_EVIDENCE_EVALUATION.md`](ERL_EVIDENCE_EVALUATION.md).
 5. Resolution orchestration runs when evaluation outcome is `READY_FOR_DECISION` (or defers on insufficient evidence).
 
-Failures are explicit in `rationale` (`source_unavailable`, `record_missing`, inconsistent SoR, indeterminate truth)—plugins return `INSUFFICIENT` rather than omitting probe results.
+Failures are explicit in `rationale` (`source_unavailable`, `record_missing`, inconsistent SoR, indeterminate truth)-plugins return `INSUFFICIENT` rather than omitting probe results.
 
 ## Replaceability
 
@@ -78,6 +78,6 @@ Applications and proofs swap plugins by `plugin_id` on the same registry port. C
 
 ## Related documents
 
-- [`ENTERPRISE_RELIABILITY_LAYER.md`](ENTERPRISE_RELIABILITY_LAYER.md) — capability kinds and gateway
-- [`RECONCILIATION.md`](RECONCILIATION.md) — verification flow canon
+- [`ENTERPRISE_RELIABILITY_LAYER.md`](ENTERPRISE_RELIABILITY_LAYER.md) - capability kinds and gateway
+- [`RECONCILIATION.md`](RECONCILIATION.md) - verification flow canon
 - Scenario: `platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/docs/ERL_QUAL_004_EXTERNAL_PAYMENT_BOUNDARY.md`

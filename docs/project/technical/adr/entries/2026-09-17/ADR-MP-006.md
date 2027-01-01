@@ -2,24 +2,24 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | Accepted — architecture and ownership gate only; MP-5B+ runtime contracts and implementation **NOT STARTED** |
+| **Status** | Accepted - architecture and ownership gate only; MP-5B+ runtime contracts and implementation **NOT STARTED** |
 | **Date** | 2026-09-17 |
 | **Deciders** | Intergrax platform architecture (MP-5A ownership freeze) |
 | **Related** | [`architecture/COLLABORATIVE_WORK.md`](../../../../architecture/COLLABORATIVE_WORK.md) · [`plan/COLLABORATIVE_WORK.md`](../../../../maintainers/plans/COLLABORATIVE_WORK.md) · [`capabilities/architecture/MULTIPLAYER_AI.md`](../../../../capabilities/architecture/MULTIPLAYER_AI.md) · [ADR-MP-001](../2026-08-11/ADR-MP-001.md) · [ADR-MP-002](../2026-08-11/ADR-MP-002.md) · [ADR-MP-004](../2026-09-07/ADR-MP-004.md) |
 
 ## Context
 
-Multiplayer AI MP-5 requires a **principal-scoped ContextView**: a policy-governed, read-oriented composition of what context categories a collaborative actor may see under a resolved collaborative scope — without introducing a second Memory system, RAG system, UCL lifecycle, Context Engineering pipeline, or Token Optimization authority.
+Multiplayer AI MP-5 requires a **principal-scoped ContextView**: a policy-governed, read-oriented composition of what context categories a collaborative actor may see under a resolved collaborative scope - without introducing a second Memory system, RAG system, UCL lifecycle, Context Engineering pipeline, or Token Optimization authority.
 
 MP-0 provisionally listed `UNIFIED_CONTEXT_LIFECYCLE`, `CONTEXT_ENGINEERING`, `MEMORY`, and `RAG` as likely MP-5 owners pending bounded verification. Repository canon already states:
 
 - **MP-INV-15…18:** Memory is not collaborative source of truth; private memory is not automatically shared; context is principal-specific; external agents receive least context.
 - **COLLABORATIVE_WORK** scopes Principal-scoped ContextView (MP-5) from MP-1 effective authority.
-- **UCL** owns durable/ephemeral context lifecycle, revisions, and optimization artifact catalog — not principal visibility policy.
-- **Context Engineering** owns model-facing assembly, global input budget, truncation, and compaction orchestration for a model invocation — not collaborative visibility classes.
-- **Memory** owns durable memory records, session/conversation stores, and memory retrieval semantics — not principal-scoped view composition policy.
-- **RAG / Knowledge** owns retrieval, indexing, reranking, and knowledge provenance — not membership-aware eligibility policy.
-- **Token Optimization** owns transformation executors and strategy catalog — not MP-5 implementation identity.
+- **UCL** owns durable/ephemeral context lifecycle, revisions, and optimization artifact catalog - not principal visibility policy.
+- **Context Engineering** owns model-facing assembly, global input budget, truncation, and compaction orchestration for a model invocation - not collaborative visibility classes.
+- **Memory** owns durable memory records, session/conversation stores, and memory retrieval semantics - not principal-scoped view composition policy.
+- **RAG / Knowledge** owns retrieval, indexing, reranking, and knowledge provenance - not membership-aware eligibility policy.
+- **Token Optimization** owns transformation executors and strategy catalog - not MP-5 implementation identity.
 
 Adjacent read models (`SharedContextView`, `DecisionContextView`, `MemoryView`) serve other domains and **must not** substitute for MP-5 Principal-scoped ContextView.
 
@@ -45,7 +45,7 @@ Rejected. RAG owns retrieval implementation and knowledge provenance. MP-5 may c
 
 ### 5. Dedicated neutral “platform context” domain (separate from Collaborative Work)
 
-Rejected for MP-5A. Principal-scoped visibility is a **collaborative work-plane primitive** (same plane as WorkItem and WorkArtifact). Contracts and runtime modules remain under **Collaborative Work** / Multiplayer MP-5 capability coordination — without importing Nexus or application ownership.
+Rejected for MP-5A. Principal-scoped visibility is a **collaborative work-plane primitive** (same plane as WorkItem and WorkArtifact). Contracts and runtime modules remain under **Collaborative Work** / Multiplayer MP-5 capability coordination - without importing Nexus or application ownership.
 
 ### 6. COLLABORATIVE_WORK extends MP-1…MP-3 plane (Accepted)
 
@@ -77,7 +77,7 @@ Accepted. MP-5 extends the collaborative work plane with Principal-scoped Contex
 - policy-governed,
 - composed (logical projection over existing sources),
 - read-oriented,
-- auditable (provenance via reused CE / evidence contracts — no new Evidence system),
+- auditable (provenance via reused CE / evidence contracts - no new Evidence system),
 - provider-neutral.
 
 **ContextView** is **not**:
@@ -104,11 +104,11 @@ resolve principal + membership + effective authority
 - **Cross-tenant:** never compose tenant A + tenant B in one view.
 - **Cross-workspace:** workspace A context does not appear in workspace B view without explicit federation (out of MP-5 scope).
 - **Delegation:** cannot amplify visibility beyond effective delegated authority.
-- **Least-context:** minimum necessary for the current operation — not “everything the principal can access.”
+- **Least-context:** minimum necessary for the current operation - not “everything the principal can access.”
 - **Private ≠ shared ≠ work-item ≠ external-agent:** no implicit merge of sources.
 - **LLM** is not a security boundary; visibility is deterministic policy.
 
-### 4. Public contract boundary (MP-5B+ — names frozen at gate level)
+### 4. Public contract boundary (MP-5B+ - names frozen at gate level)
 
 MP-5A freezes **concepts**; concrete typed contracts ship in **MP-5B** in `intergrax/contracts/` (Collaborative Work namespace), with **no** `runtime.nexus` dependency on the public contract surface.
 

@@ -9,7 +9,7 @@
 
 ## Context
 
-P1C introduced `intergrax.rag.retrieval.fusion` (`RankFusionStrategyPort`, `ReciprocalRankFusionStrategy`, `reciprocal_rank_fusion`, `FusionRetriever` wiring). Independent audit of that consolidation returned **FAIL — DESIGN REQUIRED** because several public surfaces encode **conflicting semantics** (rank authority, duplicate handling, score-space mixing, default strategy ownership).
+P1C introduced `intergrax.rag.retrieval.fusion` (`RankFusionStrategyPort`, `ReciprocalRankFusionStrategy`, `reciprocal_rank_fusion`, `FusionRetriever` wiring). Independent audit of that consolidation returned **FAIL - DESIGN REQUIRED** because several public surfaces encode **conflicting semantics** (rank authority, duplicate handling, score-space mixing, default strategy ownership).
 
 This ADR is **design-only** (task **VPI-PLATFORM-EVOLUTION-P1C-D1**). Implementation is **P1C-R1**, blocked until this document is accepted.
 
@@ -49,23 +49,23 @@ rank fusion  ≠  reranking  ≠  post-fusion scoring
 
 | Topic | Decision |
 | --- | --- |
-| Rank authority | **Model C** — fusion math uses zero-based **list index**; `candidate.rank` must equal that index (contract validation) |
-| Duplicate candidate in one channel | **Fail-fast** (`RankFusionContractError`) — single canonical semantics for strategy and primitive |
+| Rank authority | **Model C** - fusion math uses zero-based **list index**; `candidate.rank` must equal that index (contract validation) |
+| Duplicate candidate in one channel | **Fail-fast** (`RankFusionContractError`) - single canonical semantics for strategy and primitive |
 | `reciprocal_rank_fusion()` role | **Internal helper** of `ReciprocalRankFusionStrategy` (and transitional LexicalHybrid); **not** a consumer-facing API |
-| Lexical hybrid path | **Model B** — RRF via `RankFusionStrategyPort`, then **`PostFusionScoringStrategyPort`** for alpha / score blending (legacy behavior isolated) |
-| Default fusion strategy selection | **Composition / bootstrap factory** — not inside `FusionRetriever` |
-| `rrf_k` ownership | **`RankFusionConfiguration` on concrete strategy** — not on `FusionRetriever` |
+| Lexical hybrid path | **Model B** - RRF via `RankFusionStrategyPort`, then **`PostFusionScoringStrategyPort`** for alpha / score blending (legacy behavior isolated) |
+| Default fusion strategy selection | **Composition / bootstrap factory** - not inside `FusionRetriever` |
+| `rrf_k` ownership | **`RankFusionConfiguration` on concrete strategy** - not on `FusionRetriever` |
 | Payload mismatch (same `candidate_id`) | **Contract violation** (fail-fast) |
 | Duplicate `channel_key` in one fuse call | **Contract violation** (fail-fast) |
-| VPI offer fusion | **Domain strategy (A)** — keeps `OfferCandidateFusionPort`; shares **`reciprocal_rank_contribution`** only; no forced `RankFusionStrategyPort` adapter |
+| VPI offer fusion | **Domain strategy (A)** - keeps `OfferCandidateFusionPort`; shares **`reciprocal_rank_contribution`** only; no forced `RankFusionStrategyPort` adapter |
 | Vendor-native RRF | Stays in vendor adapter; platform maps results to retrieval contracts; equivalence owned by adapter |
 | `RRFReranker` | Unchanged; follow-up **RRF-RERANKER-SEMANTICS-D1** if needed |
 
 ---
 
-## Decision — rank authority (Model C)
+## Decision - rank authority (Model C)
 
-**Chosen: Model C** — tuple order defines the rank used in fusion; `RankedRetrievalCandidate.rank` is **not** an independent upstream rank carrier at the fusion boundary.
+**Chosen: Model C** - tuple order defines the rank used in fusion; `RankedRetrievalCandidate.rank` is **not** an independent upstream rank carrier at the fusion boundary.
 
 **Rules:**
 
@@ -76,12 +76,12 @@ rank fusion  ≠  reranking  ≠  post-fusion scoring
 
 **Rejected:**
 
-- **Model A (order-only, drop `rank`)** — correct semantics but unnecessary breaking churn before P1C-R1; field remains for evidence echo and migration.
-- **Model B (explicit rank authoritative, order ignored)** — enables silent divergence (already observed between primitive index vs strategy field).
+- **Model A (order-only, drop `rank`)** - correct semantics but unnecessary breaking churn before P1C-R1; field remains for evidence echo and migration.
+- **Model B (explicit rank authoritative, order ignored)** - enables silent divergence (already observed between primitive index vs strategy field).
 
 ---
 
-## Decision — duplicate semantics
+## Decision - duplicate semantics
 
 **Chosen: fail-fast (Option A).**
 
@@ -89,22 +89,22 @@ Duplicate `candidate_id` within the same `channel_key` in one `fuse()` call is a
 
 **Primitive alignment:** `reciprocal_rank_fusion()` must stop deduping duplicates and raise the same contract error (or delegate to strategy-only path and become non-public).
 
-**Rejected:** best-rank dedupe (Option B) — masks upstream list construction bugs; conflicts with VPI offer fusion and existing strategy tests.
+**Rejected:** best-rank dedupe (Option B) - masks upstream list construction bugs; conflicts with VPI offer fusion and existing strategy tests.
 
-**Rejected:** configurable dedupe policy (Option C) — no product use-case requiring divergent policies.
+**Rejected:** configurable dedupe policy (Option C) - no product use-case requiring divergent policies.
 
 ---
 
-## Decision — primitive vs strategy
+## Decision - primitive vs strategy
 
 | API | Role after P1C-R1 |
 | --- | --- |
 | `reciprocal_rank_contribution(rank, rrf_k)` | **Public** math primitive (stable, vendor-neutral) |
-| `reciprocal_rank_fusion(...)` | **Internal** — implementation detail of `ReciprocalRankFusionStrategy`; same semantics as strategy (rank Model C, fail-fast duplicates, canonical tie-break) |
+| `reciprocal_rank_fusion(...)` | **Internal** - implementation detail of `ReciprocalRankFusionStrategy`; same semantics as strategy (rank Model C, fail-fast duplicates, canonical tie-break) |
 | `ReciprocalRankFusionStrategy` | **Public** default platform implementation of `RankFusionStrategyPort` |
 | `RankFusionStrategyPort` | **Public** consumer boundary |
 
-**Tie-break (platform RRF):** part of strategy semantics — `reciprocal-rank-fusion.v1` ordering key:
+**Tie-break (platform RRF):** part of strategy semantics - `reciprocal-rank-fusion.v1` ordering key:
 
 ```text
 fusion_score DESC
@@ -116,9 +116,9 @@ Domain strategies (e.g. VPI offer fusion) **may** define different tie-break key
 
 ---
 
-## Decision — lexical hybrid (Model B)
+## Decision - lexical hybrid (Model B)
 
-**Chosen: Model B — fusion then optional post-fusion scoring.**
+**Chosen: Model B - fusion then optional post-fusion scoring.**
 
 `LexicalHybridSupport.query_hybrid` today:
 
@@ -159,7 +159,7 @@ P1C-R1 defines concrete DTOs; D1 fixes **separation of concerns** only.
 
 **Lexical hybrid comparison (mandated)**
 
-| Criterion | A — pure RRF | B — RRF + post-fusion | C — specialized hybrid only |
+| Criterion | A - pure RRF | B - RRF + post-fusion | C - specialized hybrid only |
 | --- | --- | --- | --- |
 | Correctness | High (rank-only) | High if post-fusion documented | Medium (hides fusion) |
 | Explainability | Best | Good (two named stages) | Poor (opaque mixin) |
@@ -170,15 +170,15 @@ P1C-R1 defines concrete DTOs; D1 fixes **separation of concerns** only.
 | Vendor neutrality | Yes | Yes | No (mixin on store) |
 | Maintenance | Lowest | Medium (two ports) | Highest |
 
-**Single recommendation:** **Model B.** Pure RRF ordering remains available by injecting a **pass-through** post-fusion strategy (final order = fusion order). Alpha blend moves to **`legacy_alpha_dense_rrf.v1`** (or successor) with **mandatory regression benchmark** — not silent mixin math.
+**Single recommendation:** **Model B.** Pure RRF ordering remains available by injecting a **pass-through** post-fusion strategy (final order = fusion order). Alpha blend moves to **`legacy_alpha_dense_rrf.v1`** (or successor) with **mandatory regression benchmark** - not silent mixin math.
 
 ---
 
-## Decision — composition ownership
+## Decision - composition ownership
 
-1. **`FusionRetriever` must require `fusion_strategy: RankFusionStrategyPort`** — no `None` default inside the retriever class.
+1. **`FusionRetriever` must require `fusion_strategy: RankFusionStrategyPort`** - no `None` default inside the retriever class.
 2. **Default RRF** is constructed in **`retriever_bootstrap` / composition factory** (same layer that registers `FusionRetriever` today).
-3. **Remove `rrf_k` from `FusionRetriever.__init__`** — configure via `ReciprocalRankFusionStrategy(configuration=RankFusionConfiguration(...))` at bootstrap.
+3. **Remove `rrf_k` from `FusionRetriever.__init__`** - configure via `ReciprocalRankFusionStrategy(configuration=RankFusionConfiguration(...))` at bootstrap.
 4. **No** global fusion service locator or string-based strategy discovery.
 
 **Scenario 3 alignment:**
@@ -195,7 +195,7 @@ Consumers depend on **`RankFusionStrategyPort`**, never `ReciprocalRankFusionStr
 
 ---
 
-## Decision — payload and channel identity
+## Decision - payload and channel identity
 
 **Candidate identity:** fusion aggregates **only** by `candidate_id` (stable platform identity). Never by payload equality, object identity, or raw retrieval score.
 
@@ -207,13 +207,13 @@ Consumers depend on **`RankFusionStrategyPort`**, never `ReciprocalRankFusionStr
 
 **Limit:** `limit` applies to **final fused output count** only; does not alter per-channel retrieval or full fusion score computation before truncation (truncate after sort).
 
-**Determinism:** sort keys and channel iteration order only — no reliance on dict/set iteration order or vendor ordering.
+**Determinism:** sort keys and channel iteration order only - no reliance on dict/set iteration order or vendor ordering.
 
 ---
 
-## Decision — VPI offer-level fusion
+## Decision - VPI offer-level fusion
 
-**Chosen: A — domain-level `OfferCandidateFusionStrategy` (plugin), sharing platform math primitive only.**
+**Chosen: A - domain-level `OfferCandidateFusionStrategy` (plugin), sharing platform math primitive only.**
 
 Mapping every offer to `RankedRetrievalCandidate` / `RankFusionStrategyPort` would lose or complicate `SourceRecordRef`, channel enum provenance, and VPI-specific tie-break (`supporting_channel_count`, `source_ref_sort_key`). VPI remains on **`OfferCandidateFusionPort`** with **`reciprocal_rank_contribution`** imported from platform fusion module.
 
@@ -221,7 +221,7 @@ P1C-R1 may dedupe VPI-local duplicate math; D1 does **not** mandate port adapter
 
 ---
 
-## Decision — vendor-native RRF (Qdrant)
+## Decision - vendor-native RRF (Qdrant)
 
 Use vendor-native fusion **inside integration adapters** when the backend executes hybrid retrieval. Adapter **must** map hits to platform retrieval DTOs (`VectorStoreHit`, ranks, ids). **Semantic equivalence** to platform RRF is the **adapter owner’s** responsibility; formal equivalence checklist is follow-up only if operators require bit-identical fusion across native vs platform paths.
 
@@ -289,8 +289,8 @@ When post-fusion is not used (default multi-retriever fusion path), diagram coll
 
 | Area | P1C-R1 expectation |
 | --- | --- |
-| LexicalHybrid ordering | **Likely change** when alpha moves to explicit post-fusion strategy or when switching to pure RRF — requires **regression benchmark + golden vectors** |
-| Primitive duplicate handling | **Breaking** for callers relying on dedupe — intentional |
+| LexicalHybrid ordering | **Likely change** when alpha moves to explicit post-fusion strategy or when switching to pure RRF - requires **regression benchmark + golden vectors** |
+| Primitive duplicate handling | **Breaking** for callers relying on dedupe - intentional |
 | FusionRetriever defaults | **Behavior-neutral** if bootstrap injects same RRF config as today |
 
 ---
@@ -351,7 +351,7 @@ Fusion implementations should expose for diagnostics (no new telemetry layer in 
 
 ## Compliance
 
-- Tier boundaries preserved — no scenario imports in platform fusion; VPI stays domain plugin.
+- Tier boundaries preserved - no scenario imports in platform fusion; VPI stays domain plugin.
 - [`multichannel_retrieval_coordination.md`](../../platform/multichannel_retrieval_coordination.md) updated as hub pointer.
 - Implementation deferred to **P1C-R1**.
 

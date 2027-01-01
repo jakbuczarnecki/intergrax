@@ -18,12 +18,8 @@ _CONTRACTS = _REPO_ROOT / "intergrax" / "contracts"
 _CW_PROD = _REPO_ROOT / "intergrax" / "collaborative_work"
 _QUAL = _REPO_ROOT / "docs" / "project" / "maintainers" / "qualification"
 
-_MP_FINAL4_EVIDENCE = (
-    _QUAL / "MP-FINAL-4_MULTIPLAYER_ENTERPRISE_CORE_FINAL_RECERTIFICATION.md"
-)
-_MP_FINAL4_R1_EVIDENCE = (
-    _QUAL / "MP-FINAL-4-R1_FINAL_CERTIFICATION_EVIDENCE_CHAIN_INTEGRITY_CORRECTION.md"
-)
+_MP_FINAL4_EVIDENCE = _QUAL / "MP-FINAL-4_MULTIPLAYER_ENTERPRISE_CORE_FINAL_RECERTIFICATION.md"
+_MP_FINAL4_R1_EVIDENCE = _QUAL / "MP-FINAL-4-R1_FINAL_CERTIFICATION_EVIDENCE_CHAIN_INTEGRITY_CORRECTION.md"
 _MP_FINAL4_R1_B1_BINDER = _QUAL / "MP-FINAL-4-R1-B1_FINAL_R1_EVIDENCE_BINDER.md"
 
 _R1_QUALIFICATION_SHA = "17be264454ffaf1de1a3c9af2f0928a6e9647a43"
@@ -31,10 +27,8 @@ _R1_EVIDENCE_SHA = "fcf7e869e1d3552b29cacb90dcb8fbcf904546c9"
 
 _PREDECESSOR_EVIDENCE = {
     "MP-7D": _QUAL / "MP-7D_FINAL_REFERENCE_CONSUMER_BOUNDARY_ENTERPRISE_CERTIFICATION.md",
-    "MP-FINAL-1-R1": _QUAL
-    / "MP-FINAL-1-R1_VISUAL_COMPOSITION_FLOW_EVIDENCE_PROVENANCE_CORRECTION.md",
-    "MP-FINAL-2-C1": _QUAL
-    / "MP-FINAL-2-C1_OPERATOR_FACING_DIAGNOSTICS_CONTRACT_BOUNDARY_QUALIFICATION.md",
+    "MP-FINAL-1-R1": _QUAL / "MP-FINAL-1-R1_VISUAL_COMPOSITION_FLOW_EVIDENCE_PROVENANCE_CORRECTION.md",
+    "MP-FINAL-2-C1": _QUAL / "MP-FINAL-2-C1_OPERATOR_FACING_DIAGNOSTICS_CONTRACT_BOUNDARY_QUALIFICATION.md",
     "MP-FINAL-3": _QUAL / "MP-FINAL-3_CAPABILITY_WIDE_BACKEND_E2E_CERTIFICATION.md",
 }
 
@@ -182,10 +176,7 @@ def test_mp_final4_evidence_canonical_provenance_chain() -> None:
 def test_mp_final4_r1_evidence_closed_and_no_mutable_head() -> None:
     assert _MP_FINAL4_R1_EVIDENCE.is_file()
     text = _MP_FINAL4_R1_EVIDENCE.read_text(encoding="utf-8-sig")
-    assert (
-        "MP-FINAL-4-R1 — FINAL CERTIFICATION EVIDENCE CHAIN INTEGRITY CORRECTION CLOSED / CERTIFIED"
-        in text
-    )
+    assert "MP-FINAL-4-R1 — FINAL CERTIFICATION EVIDENCE CHAIN INTEGRITY CORRECTION CLOSED / CERTIFIED" in text
     assert "MP-FINAL-4-R1 TASK PRODUCTION CHANGES = NONE" in text
     assert "CURRENT_HEAD =" not in text
     assert "CURRENT_HEAD_AT" not in text
@@ -195,9 +186,7 @@ def test_mp_final4_r1_evidence_closed_and_no_mutable_head() -> None:
 def test_mp_final4_r1_b1_binder_immutable_evidence_binding() -> None:
     assert _MP_FINAL4_R1_B1_BINDER.is_file()
     text = _MP_FINAL4_R1_B1_BINDER.read_text(encoding="utf-8-sig")
-    assert (
-        "MP-FINAL-4-R1-B1 — FINAL R1 EVIDENCE BINDER CLOSED / CERTIFIED" in text
-    )
+    assert "MP-FINAL-4-R1-B1 — FINAL R1 EVIDENCE BINDER CLOSED / CERTIFIED" in text
     assert _R1_QUALIFICATION_SHA in text
     assert _R1_EVIDENCE_SHA in text
     assert "This binder does not introduce new certification content." in text
@@ -264,18 +253,16 @@ def test_ssot_mp_final4_closed_mp8_mp9_future() -> None:
         assert "FINAL RECERTIFICATION PASSED / CLOSED" in text or (
             "FINAL CERTIFIED / CLOSED" in text and "MP-FINAL-4" in text
         )
-        assert "MP-FINAL-3 — CLOSED / CERTIFIED" in text or "MP-FINAL-3 — CLOSED" in text
+        assert "MP-FINAL-3 - CLOSED / CERTIFIED" in text or "MP-FINAL-3 - CLOSED" in text
         assert "MP-8" in text and "PLANNED / NOT STARTED" in text
         assert "MP-9" in text
-        assert "MP-FINAL-4 — Final Enterprise Core Recertification** (NEXT)" not in text
+        assert "MP-FINAL-4 - Final Enterprise Core Recertification** (NEXT)" not in text
         stale = re.search(r"MP-FINAL-[123]\s+NEXT", text)
         assert stale is None, f"{_rel(path)}: stale NEXT marker {stale!r}"
 
 
 def test_lkw_reference_consumer_not_multiplayer_owner() -> None:
-    lkw_arch = (
-        _REPO_ROOT / "applications" / "local_workspace_application" / "docs" / "ARCHITECTURE.md"
-    )
+    lkw_arch = _REPO_ROOT / "applications" / "local_workspace_application" / "docs" / "ARCHITECTURE.md"
     if not lkw_arch.is_file():
         pytest.skip("LKW architecture doc absent")
     text = lkw_arch.read_text(encoding="utf-8-sig").lower()

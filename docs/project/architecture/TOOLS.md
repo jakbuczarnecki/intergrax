@@ -86,7 +86,7 @@ At a high level:
 
 1. **Bootstrap** - Tier-3 `ToolProfile` and `IntegrationProfile` build a runtime `ToolRegistry` from catalog bundles.
 
-Enterprise-private Tool catalog discovery (Capability Catalog Stage 7) exposes read-only metadata from non-public sources. **Private Tool discovery ≠ `ToolRegistry` availability** — runtime materialization still requires Platform Plugin availability, `ToolProfile` enablement, and `wire_application_environment()`.
+Enterprise-private Tool catalog discovery (Capability Catalog Stage 7) exposes read-only metadata from non-public sources. **Private Tool discovery ≠ `ToolRegistry` availability** - runtime materialization still requires Platform Plugin availability, `ToolProfile` enablement, and `wire_application_environment()`.
 
 2. **Declare** - `AgentContract.allowed_tools` and resolved skill `tool_ids` declare what an agent may request.
 3. **Narrow** - `RuntimePolicyBundle.tool_access`, modality filters, and selection strategies shrink the visible schema set.
@@ -904,7 +904,7 @@ Full-stack audit of **Tier-0 catalog + Tier-1 tool engine** (selection → invok
 | **Planner wiring** (`CatalogToolPlanner`) | **Done** | `wire_catalog_tool_planner_if_enabled` in `planner_bootstrap.py` (TOOL-ENG-0) |
 | **Multi-tool / ReAct loop** | **Done** | `max_tool_iterations` + native `role=tool` chain (TOOL-ENG-6) |
 
-#### ENG-6 — native investigation proof (semantic evidence basis)
+#### ENG-6 - native investigation proof (semantic evidence basis)
 
 **Certified native transport (DS-E2E-12):** certified ENG-6 native investigation planning uses one discriminated `intergrax.planner.round` transport record. The record atomically contains model-authored evidence basis, public purpose, and one or more typed business actions. Tool Planning materializes existing `ToolCallPlan`. Tool Execution remains unchanged. Reserved protocol id is planning metadata, not a `Tool`. Model owns basis, purpose, and actions. ENG-6 validates evidence availability and binds refs to provenance.
 
@@ -921,7 +921,7 @@ Full-stack audit of **Tier-0 catalog + Tier-1 tool engine** (selection → invok
 
 **Forbidden:** model-authored provider/runtime `tool_call_id` as the public basis contract; silent auto-binding of all available evidence; fuzzy or regex ID recovery from model text; registering `intergrax.planner.action_context` in `ToolRegistry`; executing or budgeting the annotation as a business tool.
 
-**Legacy text envelope (compatibility only — NOT certified native authority):**
+**Legacy text envelope (compatibility only - NOT certified native authority):**
 
 ```text
 EVIDENCE_BASIS: <comma-separated prior model-visible evidence references>
@@ -1062,4 +1062,4 @@ Agent → Skill → ToolRuntime → Tool handler → Integration (optional)
 - Global L1 critic on all read-only tools
 - Browser automation suite without a Tier-3 product driver
 
-**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) - horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.

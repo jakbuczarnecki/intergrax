@@ -1,4 +1,4 @@
-# S24-GAP-04-P0-R1 — External Contract Semantic Compatibility Architecture Lock
+# S24-GAP-04-P0-R1 - External Contract Semantic Compatibility Architecture Lock
 
 > **Status owner note (ECS-S3-05, EQOA-A2-007):** the stage status is owned by the `INT-EXTCOMP-X` row of the [completion roadmap](../plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md): `[x] CLOSED`, combined accepted HEAD `234d3c03dce5708766f8e068afbd2ea496132002`. Status lines below that read `CURRENT`, `READY FOR AUDIT`, `BLOCKED` or similar are the historical state at submission and are superseded. This note repeats no independence claim and changes no status.
 
@@ -13,13 +13,13 @@
 | **Branch** | `development` |
 | **Artifact role** | Closed-world design record before `S24-GAP-04-P1` |
 | **Production / tests / scenario spec** | **0 mutation in P0-R1** |
-| **Status** | **ARCHITECTURE LOCKED — Class A** · **UCA REOPEN: NO** · **EE REOPEN: NO** |
+| **Status** | **ARCHITECTURE LOCKED - Class A** · **UCA REOPEN: NO** · **EE REOPEN: NO** |
 
 ---
 
 ## 2. Problem
 
-Integrations already own typed provider/backend binding, catalog registration, config, security posture, and health metadata. Scenario **#24** (`external_api_schema_drift`) requires distinguishing **schema**, **protocol**, and **semantic** drift from true compatibility — including **variant H**: HTTP success and deserialization are **not** compatibility proof.
+Integrations already own typed provider/backend binding, catalog registration, config, security posture, and health metadata. Scenario **#24** (`external_api_schema_drift`) requires distinguishing **schema**, **protocol**, and **semantic** drift from true compatibility - including **variant H**: HTTP success and deserialization are **not** compatibility proof.
 
 Today the dominant failure mode is implicit:
 
@@ -35,15 +35,15 @@ There is **no** reusable, Integrations-owned mechanism that aggregates **typed e
 
 | Fact | Evidence |
 | ---- | -------- |
-| Integration identity | `integration_id` = `{provider_id}:{integration_kind}` — [`docs/project/architecture/INTEGRATIONS.md`](../../architecture/INTEGRATIONS.md) |
-| Catalog authority | Provider-owned `IntegrationContractSpec` via `declare_integration_contract` → canonical Integration Catalog — **single** discovery source |
-| `IntegrationContractSpec` scope | Registration metadata: category, provider, contract/integration class, config, capabilities, security, runtime binding — **not** per-operation business semantics — `intergrax/integrations/contracts/contract_spec.py` |
-| `PlatformIntegrationContract` | Category runtime contract — unchanged by this lock |
-| Plugin parity | `IntegrationPlugin.integration_contract_specs()` + factory — `intergrax/integrations/contracts/plugin.py` |
+| Integration identity | `integration_id` = `{provider_id}:{integration_kind}` - [`docs/project/architecture/INTEGRATIONS.md`](../../architecture/INTEGRATIONS.md) |
+| Catalog authority | Provider-owned `IntegrationContractSpec` via `declare_integration_contract` → canonical Integration Catalog - **single** discovery source |
+| `IntegrationContractSpec` scope | Registration metadata: category, provider, contract/integration class, config, capabilities, security, runtime binding - **not** per-operation business semantics - `intergrax/integrations/contracts/contract_spec.py` |
+| `PlatformIntegrationContract` | Category runtime contract - unchanged by this lock |
+| Plugin parity | `IntegrationPlugin.integration_contract_specs()` + factory - `intergrax/integrations/contracts/plugin.py` |
 | Public Integrations contracts | `intergrax/integrations/contracts/**` |
 | Runtime integration surface | `intergrax/runtime/integrations/**` (category contracts, metadata) |
-| Cross-execution tenant scope | `tenant_id: str` on `ExecutionScopeIdentity`, `TaskEnvelope`, ERL evidence types — **no** new canonical `TenantId` type required |
-| Scenario #24 | `platform_proofs/scenarios/external_api_schema_drift/SCENARIO_SPEC.md` — `gap_decision: NOT_COMPLETED`; variant H explicitly rejects deserialize-as-compatible |
+| Cross-execution tenant scope | `tenant_id: str` on `ExecutionScopeIdentity`, `TaskEnvelope`, ERL evidence types - **no** new canonical `TenantId` type required |
+| Scenario #24 | `platform_proofs/scenarios/external_api_schema_drift/SCENARIO_SPEC.md` - `gap_decision: NOT_COMPLETED`; variant H explicitly rejects deserialize-as-compatible |
 
 **Distinction (frozen):** `IntegrationContractSpec` ≠ **external operation contract** (request/response meaning, protocol invariants, semantic invariants for one provider operation).
 
@@ -64,7 +64,7 @@ Typed Integration boundaries exist; **fact-based compatibility assessment** acro
 | Expected provider-operation technical semantics | Provider Integration package |
 | Business/domain semantic invariants | Application/domain via **typed extension** supplied into assessment composition |
 | Observed external facts | Integration/provider boundary (adapter); collection via evidence provider SPI |
-| Compatibility aggregation | **Integrations** (`ExternalContractCompatibilityService` — P1) |
+| Compatibility aggregation | **Integrations** (`ExternalContractCompatibilityService` - P1) |
 | Evidence redaction | Provider boundary + existing security posture |
 | Recovery disposition A–G, `CONFIGURE_EXISTING`, adaptation | Autonomous Work / recovery (GAP-01, GAP-03) |
 | Acquisition, capability gap minting | Capability Acquisition / canonical discovery |
@@ -142,7 +142,7 @@ No `AUTHORITY_CHANGE_REQUIRED`, `RETRY`, `ACQUIRE`, `ADAPT`, or AW disposition c
 
 ## 10. Assessment subject identity (`ExternalContractCompatibilitySubject`)
 
-Immutable subject carried on **expectation**, **evidence**, and **assessment**. Identifies **what is being assessed** — not which contract version is expected or observed.
+Immutable subject carried on **expectation**, **evidence**, and **assessment**. Identifies **what is being assessed** - not which contract version is expected or observed.
 
 | Field | Type | Rule |
 | ----- | ---- | ---- |
@@ -156,9 +156,9 @@ Immutable subject carried on **expectation**, **evidence**, and **assessment**. 
 | `execution_run_id` | `RunId \| None` | Optional |
 | `execution_id` | `ExecutionId \| None` | Optional |
 
-**Not in subject (frozen):** `contract_ref`, `contract_version`, schema/protocol fingerprints — those belong to **expected** or **observed** contract pins (§10a).
+**Not in subject (frozen):** `contract_ref`, `contract_version`, schema/protocol fingerprints - those belong to **expected** or **observed** contract pins (§10a).
 
-**Identity continuity:** evidence `subject` must **exactly** match expectation `subject` on all non-optional fields and on optional execution fields when expectation sets them. Mismatch on tenant, provider, integration, `integration_kind`, `external_operation_id`, `host_binding_ref`, or explicit execution scope → `INSUFFICIENT_EVIDENCE` / `IDENTITY_MISMATCH` (see §19). **Expected contract version ≠ observed contract version is not identity mismatch** — it is normal assessment material for evaluators.
+**Identity continuity:** evidence `subject` must **exactly** match expectation `subject` on all non-optional fields and on optional execution fields when expectation sets them. Mismatch on tenant, provider, integration, `integration_kind`, `external_operation_id`, `host_binding_ref`, or explicit execution scope → `INSUFFICIENT_EVIDENCE` / `IDENTITY_MISMATCH` (see §19). **Expected contract version ≠ observed contract version is not identity mismatch** - it is normal assessment material for evaluators.
 
 ### 10a. Contract pin (`ExternalContractPin`)
 
@@ -166,10 +166,10 @@ Immutable pin for **which contract revision** is expected or observed (separate 
 
 | Field | Type |
 | ----- | ---- |
-| `contract_ref` | `str` | Typed contract identity (URI or stable ref id — no raw OpenAPI blob) |
+| `contract_ref` | `str` | Typed contract identity (URI or stable ref id - no raw OpenAPI blob) |
 | `contract_version` | `str` | Version label for that ref |
 
-Schema/protocol technical refs (fingerprints, spec artifact ids) live on **expectation** or inside **dimension facts** — not on subject identity.
+Schema/protocol technical refs (fingerprints, spec artifact ids) live on **expectation** or inside **dimension facts** - not on subject identity.
 
 ### 10b. Architecture examples (identity vs version)
 
@@ -222,13 +222,13 @@ Frozen type: **`ExternalContractCompatibilityExpectation`**.
 | Field | Purpose |
 | ----- | ------- |
 | `expectation_id` | Stable id for assessment correlation |
-| `subject` | `ExternalContractCompatibilitySubject` — **what** is assessed |
-| `expected_contract` | `ExternalContractPin` — **which revision** is expected (single canonical pin; no duplicate `contract_ref`/`contract_version` elsewhere on expectation) |
-| `required_dimensions` | `frozenset[ExternalContractCompatibilityDimension]` — **must not be empty**; caller declares which dimensions the sequential gate applies (no automatic SCHEMA+PROTOCOL injection when only SEMANTIC is listed — Scenario #24 callers set all three explicitly when needed) |
+| `subject` | `ExternalContractCompatibilitySubject` - **what** is assessed |
+| `expected_contract` | `ExternalContractPin` - **which revision** is expected (single canonical pin; no duplicate `contract_ref`/`contract_version` elsewhere on expectation) |
+| `required_dimensions` | `frozenset[ExternalContractCompatibilityDimension]` - **must not be empty**; caller declares which dimensions the sequential gate applies (no automatic SCHEMA+PROTOCOL injection when only SEMANTIC is listed - Scenario #24 callers set all three explicitly when needed) |
 | `schema_expectation_ref` | Provider-owned ref to schema spec artifact (fingerprint id, not raw document) |
 | `protocol_expectation_ref` | Provider-owned ref to protocol spec artifact (version/method/content-type invariants, not raw document) |
-| `semantic_expectation_refs` | `tuple[str, ...]` — ids of registered semantic assertion specs (not rule bodies in core) |
-| `domain_extension_ref` | `str \| None` — pointer to application-supplied typed semantic extension contract (when business invariants apply) |
+| `semantic_expectation_refs` | `tuple[str, ...]` - ids of registered semantic assertion specs (not rule bodies in core) |
+| `domain_extension_ref` | `str \| None` - pointer to application-supplied typed semantic extension contract (when business invariants apply) |
 
 **Does not store:** raw request/response payload, secrets, arbitrary JSON schema bodies, or duplicate contract pins on `subject`.
 
@@ -248,7 +248,7 @@ ExternalContractCompatibilityExpectationResolver (Protocol)
   resolve(key: ExternalContractExpectationKey) -> ExternalContractCompatibilityExpectation | None
 ```
 
-- `ExternalContractExpectationKey` = subject fields + `expected_contract: ExternalContractPin` + `tenant_id` — typed dataclass, not a global vendor map. Contract pin is expectation lookup material, not subject-equality material for evidence pairing.
+- `ExternalContractExpectationKey` = subject fields + `expected_contract: ExternalContractPin` + `tenant_id` - typed dataclass, not a global vendor map. Contract pin is expectation lookup material, not subject-equality material for evidence pairing.
 - Resolvers are **injected** into composition as an explicit `tuple[...]` or small **evaluator-style registry keyed only by `resolver_id`**, not provider slug.
 - **Forbidden:** modifying `IntegrationContractSpec.metadata`, second Integration Catalog, or generic core resolver that branches on vendor name.
 
@@ -263,12 +263,12 @@ Base immutable record: **`ExternalContractCompatibilityEvidence`**.
 | Field | Purpose |
 | ----- | ------- |
 | `evidence_id` | Stable fact id |
-| `subject` | `ExternalContractCompatibilitySubject` — must match expectation `subject` for material evidence (§10) |
-| `observed_contract` | `ExternalContractPin \| None` — observed revision when provider can pin; `None` when unknown (not identity mismatch) |
+| `subject` | `ExternalContractCompatibilitySubject` - must match expectation `subject` for material evidence (§10) |
+| `observed_contract` | `ExternalContractPin \| None` - observed revision when provider can pin; `None` when unknown (not identity mismatch) |
 | `dimension` | `ExternalContractCompatibilityDimension` |
-| `observed_at` | `datetime` (timezone-aware, from collector — not hidden service clock) |
+| `observed_at` | `datetime` (timezone-aware, from collector - not hidden service clock) |
 | `authority` | `ExternalContractEvidenceAuthority` (§14) |
-| `evidence_refs` | `tuple[str, ...]` — redacted handles, fingerprints, invariant result refs |
+| `evidence_refs` | `tuple[str, ...]` - redacted handles, fingerprints, invariant result refs |
 | `fact` | **Closed discriminated union** (exact carriers below); contract validation rejects dimension/fact mismatch |
 
 **`fact` union (frozen public names, no `Any`, no arbitrary mapping):**
@@ -311,7 +311,7 @@ Mismatch at construction/validation → **contract validation failure** (not run
 | `violation_codes` | `tuple[str, ...]` |
 | `header_invariant_results` | `tuple[ExternalContractProtocolHeaderInvariantResult, ...]` |
 
-(`ExternalContractProtocolHeaderInvariantResult` = typed invariant id + `PASS`/`FAIL`/`UNKNOWN` — not a headers dict.)
+(`ExternalContractProtocolHeaderInvariantResult` = typed invariant id + `PASS`/`FAIL`/`UNKNOWN` - not a headers dict.)
 
 **`ExternalContractSemanticEvidenceFact` (P1 minimum):**
 
@@ -346,7 +346,7 @@ ExternalContractEvidenceAuthority.LLM_ADVISORY
 | `CONTRACT_SPECIFICATION` | Yes |
 | `LLM_ADVISORY` | **No** |
 
-**Hard invariant:** `LLM_ADVISORY` may attach hypotheses, explanation candidates, or “needs more evidence” hints via separate advisory attachment — it **cannot** be the sole basis for `COMPATIBLE` or any `*_INCOMPATIBLE` dimension finding.
+**Hard invariant:** `LLM_ADVISORY` may attach hypotheses, explanation candidates, or “needs more evidence” hints via separate advisory attachment - it **cannot** be the sole basis for `COMPATIBLE` or any `*_INCOMPATIBLE` dimension finding.
 
 If only LLM (or other non-authoritative) evidence exists for a required dimension → top-level `INSUFFICIENT_EVIDENCE`.
 
@@ -383,7 +383,7 @@ No `bool` compatibility flag.
 
 | Field | Purpose |
 | ----- | ------- |
-| `assessment_id` | **Caller-supplied** immutable id from request (no hidden `uuid4()` inside pure service — reproducibility) |
+| `assessment_id` | **Caller-supplied** immutable id from request (no hidden `uuid4()` inside pure service - reproducibility) |
 | `expectation_id` | From expectation |
 | `subject` | Copy for observability |
 | `outcome` | `ExternalContractCompatibilityOutcome` |
@@ -415,7 +415,7 @@ Free-text is diagnostic only; primary semantics = `reason_code` + `outcome`.
 
 ## 19. Assessment request (data only) and service composition
 
-**Frozen request:** **`ExternalContractCompatibilityAssessmentRequest`** — facts only; no callables, registries, policies, or evaluator instances.
+**Frozen request:** **`ExternalContractCompatibilityAssessmentRequest`** - facts only; no callables, registries, policies, or evaluator instances.
 
 | Field | Purpose |
 | ----- | ------- |
@@ -423,8 +423,8 @@ Free-text is diagnostic only; primary semantics = `reason_code` + `outcome`.
 | `expectation` | `ExternalContractCompatibilityExpectation` |
 | `evidence` | `tuple[ExternalContractCompatibilityEvidence, ...]` |
 | `assessed_at` | Explicit assessment timestamp (service does not call wall clock) |
-| `assessment_window` | `ExternalContractAssessmentWindow` — caller-supplied window data for freshness (§21) |
-| `explicit_evaluator_ids` | `tuple[str, ...]` = `()` — optional evaluator **identifiers** only (§22) |
+| `assessment_window` | `ExternalContractAssessmentWindow` - caller-supplied window data for freshness (§21) |
+| `explicit_evaluator_ids` | `tuple[str, ...]` = `()` - optional evaluator **identifiers** only (§22) |
 
 **Forbidden on request:** `evaluators`, evaluator registry objects, `ExternalContractCompatibilityEvidencePolicy` implementation, resolvers, evidence providers, callables, or any service/locator bag.
 
@@ -435,15 +435,15 @@ evaluators: tuple[ExternalContractCompatibilityEvaluator, ...]
 evidence_policy: ExternalContractCompatibilityEvidencePolicy
 ```
 
-Request = data. Service = behavior. Host/composition root wires policy implementation when building the service — not per-request injection.
+Request = data. Service = behavior. Host/composition root wires policy implementation when building the service - not per-request injection.
 
-External plugins inject evaluator / evidence provider / expectation resolver through the same composition/plugin extension path as built-in Integrations — **not** via `request.evaluators = (...)`.
+External plugins inject evaluator / evidence provider / expectation resolver through the same composition/plugin extension path as built-in Integrations - **not** via `request.evaluators = (...)`.
 
 ---
 
 ## 19a. Deterministic aggregation (Q6)
 
-**Per-dimension normalization (before sequential gate):** for each required dimension, evaluators produce findings; authoritative conflict within a dimension (§20) normalizes that dimension to **`INSUFFICIENT_EVIDENCE`** with `reason_code = EVIDENCE_CONFLICT` — never simultaneous decisive `COMPATIBLE` and `INCOMPATIBLE` for the same dimension.
+**Per-dimension normalization (before sequential gate):** for each required dimension, evaluators produce findings; authoritative conflict within a dimension (§20) normalizes that dimension to **`INSUFFICIENT_EVIDENCE`** with `reason_code = EVIDENCE_CONFLICT` - never simultaneous decisive `COMPATIBLE` and `INCOMPATIBLE` for the same dimension.
 
 Each required dimension ends as exactly one of: `COMPATIBLE` \| `INCOMPATIBLE` \| `INSUFFICIENT_EVIDENCE`.
 
@@ -510,7 +510,7 @@ authoritative COMPATIBLE + authoritative INCOMPATIBLE
 
 Forbidden: newest-wins silent, majority vote, LLM tie-break.
 
-Optional **explicit supersession policy** (P2+ only): separate typed `ExternalContractEvidenceSupersessionPolicy` injected at **service composition** — not on assessment request; without it, conflicts fail closed.
+Optional **explicit supersession policy** (P2+ only): separate typed `ExternalContractEvidenceSupersessionPolicy` injected at **service composition** - not on assessment request; without it, conflicts fail closed.
 
 ---
 
@@ -521,7 +521,7 @@ Optional **explicit supersession policy** (P2+ only): separate typed `ExternalCo
 **Request data:**
 
 - `assessed_at: datetime`
-- `assessment_window: ExternalContractAssessmentWindow` — explicit `(valid_from, valid_until) | max_age: timedelta | evidence_ttl_ref` from caller/host, not hardcoded in core (no baked-in 5m/1h/24h).
+- `assessment_window: ExternalContractAssessmentWindow` - explicit `(valid_from, valid_until) | max_age: timedelta | evidence_ttl_ref` from caller/host, not hardcoded in core (no baked-in 5m/1h/24h).
 
 **Service dependency (not on request):**
 
@@ -556,7 +556,7 @@ ExternalContractCompatibilityEvaluator (Protocol)
 
 - Generic service depends on **Protocol only**.
 - Provider/domain implementations live in provider packages or application modules; registered at composition.
-- **Registry (if used):** `ExternalContractCompatibilityEvaluatorRegistry` keyed by **`evaluator_id` only** — lists evaluators held by the service, not vendors.
+- **Registry (if used):** `ExternalContractCompatibilityEvaluatorRegistry` keyed by **`evaluator_id` only** - lists evaluators held by the service, not vendors.
 - **Selection:** `request.explicit_evaluator_ids` (identifiers only) **or**, when empty, service `evaluators` list → unique `can_evaluate` match per required dimension.
 - **Ambiguity:** more than one service-registered evaluator claims the same material assessment without a matching explicit id → **FAIL CLOSED** (`EVALUATOR_AMBIGUITY` / `UNSUPPORTED_EVALUATOR`).
 - **Forbidden in generic service:** `match provider_id`, `if category == "jira"`, central vendor map.
@@ -598,7 +598,7 @@ Authority observations (e.g. wrong OAuth scope) may appear as **protocol/semanti
 
 ## 26. Observability
 
-Assessment exposes stable ids: `assessment_id`, `expectation_id`, `outcome`, `reason_code`, `evidence_refs`, `evaluator_id`s. Callers project into existing `TraceEvent` / diagnostics / proof evidence — **no** new event bus.
+Assessment exposes stable ids: `assessment_id`, `expectation_id`, `outcome`, `reason_code`, `evidence_refs`, `evaluator_id`s. Callers project into existing `TraceEvent` / diagnostics / proof evidence - **no** new event bus.
 
 ---
 
@@ -619,7 +619,7 @@ No edit to generic platform core per vendor.
 | Condition | Outcome |
 | --------- | ------- |
 | Subject identity mismatch (not contract version delta) | `INSUFFICIENT_EVIDENCE` / `IDENTITY_MISMATCH` |
-| Expected v1 vs observed v2, same subject | Valid input; evaluator decides — never `IDENTITY_MISMATCH` |
+| Expected v1 vs observed v2, same subject | Valid input; evaluator decides - never `IDENTITY_MISMATCH` |
 | Missing/stale required evidence | `INSUFFICIENT_EVIDENCE` |
 | Authoritative conflict | `INSUFFICIENT_EVIDENCE` / `EVIDENCE_CONFLICT` |
 | LLM-only support | `INSUFFICIENT_EVIDENCE` |
@@ -628,11 +628,11 @@ No edit to generic platform core per vendor.
 | Protocol authoritative fail (schema pass) | `PROTOCOL_INCOMPATIBLE` |
 | Semantic authoritative fail (schema+protocol pass) | `SEMANTIC_INCOMPATIBLE` |
 
-Never infer contract version from error strings, operation id from URL, or semantic rules from field names — insufficient typed facts → `INSUFFICIENT_EVIDENCE`.
+Never infer contract version from error strings, operation id from URL, or semantic rules from field names - insufficient typed facts → `INSUFFICIENT_EVIDENCE`.
 
 ---
 
-## 29. Frozen surfaces — NO semantic change
+## 29. Frozen surfaces - NO semantic change
 
 | Surface | P0/P1 |
 | ------- | ----- |
@@ -666,7 +666,7 @@ Compatibility is an **additive** Integrations extension under `intergrax/integra
 - Provider `ExternalContractEvidenceProvider` + schema/protocol/semantic evaluators in provider packages
 - Application domain semantic extension evaluators
 - Composition registration wiring (alongside existing plugin registration)
-- Reference evaluator patterns — **not** Asterion-specific core branches or scenario hardcodes
+- Reference evaluator patterns - **not** Asterion-specific core branches or scenario hardcodes
 
 ---
 
@@ -694,7 +694,7 @@ Compatibility is an **additive** Integrations extension under `intergrax/integra
 ## 33. Classification
 
 ```text
-CLASS A — additive Integrations contracts + pure service
+CLASS A - additive Integrations contracts + pure service
 UCA REOPEN = NO
 EE REOPEN = NO
 ```

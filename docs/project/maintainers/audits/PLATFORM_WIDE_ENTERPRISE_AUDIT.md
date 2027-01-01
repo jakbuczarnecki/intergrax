@@ -4,7 +4,7 @@
 
 **Audit ID:** PLATFORM-ENTERPRISE-AUDIT-1  
 **Date:** 2026-09-03  
-**Baseline ancestor:** `13092546caaf76a209161f747b7fce6ec6fa9897` (contained in HEAD — verified)  
+**Baseline ancestor:** `13092546caaf76a209161f747b7fce6ec6fa9897` (contained in HEAD - verified)  
 **HEAD audited:** `f66137de9bda3b82b8c2653de6a476c1760afe90`  
 **Branch:** `development`  
 **Classification:** **IMPLEMENTATION_PENDING** (ADR-PLATFORM-SE-CONVERGENCE decided; P1 open until PLATFORM-SE-FAIL-CLOSED-1)
@@ -15,11 +15,11 @@
 
 ## 1. Executive verdict
 
-Intergrax is **one platform with many mature domain slices**, not many unrelated local systems — but it is **not yet a single converged enterprise surface**. Canonical ownership is identifiable for Integrations, execution identity, Collaborative Work, provider qualification, platform plugins, diagnostics contracts, and governed continuation. The dominant residual risk is **parallel authority models for meaningful side effects** (Collaborative Work boundary vs Declarative Tool Authorization at the `RuntimeToolInvoker` boundary) without a documented, fail-closed convergence rule for all production mutation paths. Secondary risks are **intentional LLM plane separation** (embedding boundary resolved via Option C; LLM remains dedicated domain), **partial Autonomous Work implementation** ahead of product claims, and **host-adoption gaps** (LKW durable CW, diagnostics emission at some adoption boundaries).
+Intergrax is **one platform with many mature domain slices**, not many unrelated local systems - but it is **not yet a single converged enterprise surface**. Canonical ownership is identifiable for Integrations, execution identity, Collaborative Work, provider qualification, platform plugins, diagnostics contracts, and governed continuation. The dominant residual risk is **parallel authority models for meaningful side effects** (Collaborative Work boundary vs Declarative Tool Authorization at the `RuntimeToolInvoker` boundary) without a documented, fail-closed convergence rule for all production mutation paths. Secondary risks are **intentional LLM plane separation** (embedding boundary resolved via Option C; LLM remains dedicated domain), **partial Autonomous Work implementation** ahead of product claims, and **host-adoption gaps** (LKW durable CW, diagnostics emission at some adoption boundaries).
 
 No P0 security defect was proven in audited production paths. Bounded P1/P2 findings are concrete and actionable. Several items require explicit architecture decisions before safe unification.
 
-**Master question answer:** Intergrax is **one platform** reusing shared contracts and mechanisms, with **domain-local registries where semantics differ** — not a second platform hidden in every domain. Exceptions requiring decision: LLM provider plane, functional qualification runner, vendor_knowledge sync registry, and generic tool execution authorization vs External Work collaborative boundary.
+**Master question answer:** Intergrax is **one platform** reusing shared contracts and mechanisms, with **domain-local registries where semantics differ** - not a second platform hidden in every domain. Exceptions requiring decision: LLM provider plane, functional qualification runner, vendor_knowledge sync registry, and generic tool execution authorization vs External Work collaborative boundary.
 
 ---
 
@@ -44,10 +44,10 @@ No P0 security defect was proven in audited production paths. Bounded P1/P2 find
 
 | Capability | State |
 |------------|-------|
-| **Autonomous Work (AW-2B)** | `WorkerLifecycleService`, repository ports, in-memory repo — **no production host consumer** |
-| **Functional qualification (Q5)** | Runner + `QualificationPluginRegistry` — distinct from provider qualification; proof suites in `tests/system/functional_diagnostics_*` |
+| **Autonomous Work (AW-2B)** | `WorkerLifecycleService`, repository ports, in-memory repo - **no production host consumer** |
+| **Functional qualification (Q5)** | Runner + `QualificationPluginRegistry` - distinct from provider qualification; proof suites in `tests/system/functional_diagnostics_*` |
 | **Activity / WorkItem (CW MP-2+)** | Contracts planned; not implemented as business objects |
-| **INTEGRATIONS-3B** | Registry-backed runtime binding — planned, not shipped |
+| **INTEGRATIONS-3B** | Registry-backed runtime binding - planned, not shipped |
 
 ### Tested proof capability
 
@@ -98,7 +98,7 @@ Orthogonal validation layers:
   Public Proofs (platform_proofs)
 ```
 
-**Dependency direction:** Verified — `intergrax/` does not import `applications/` (except CLI demo import in `cli/external_work.py`). `agents/` does not import `applications/`. Tier boundaries respected.
+**Dependency direction:** Verified - `intergrax/` does not import `applications/` (except CLI demo import in `cli/external_work.py`). `agents/` does not import `applications/`. Tier boundaries respected.
 
 ---
 
@@ -168,7 +168,7 @@ Orthogonal validation layers:
 
 **Verified:**
 - No `agents/` → `applications/` imports
-- No `intergrax/` → `applications/` except CLI demo path (`cli/external_work.py` — acceptable composition root)
+- No `intergrax/` → `applications/` except CLI demo path (`cli/external_work.py` - acceptable composition root)
 - Provider SDK imports confined to `integrations/providers/**`, `llm_adapters/providers/**`, `distributed/providers/**`, `rag/embedding/providers/**` (see vendor matrix)
 
 **Reverse dependency risks:** None material in Tier-0/2. Tier-3 apps correctly import platform.
@@ -261,14 +261,14 @@ Domains **reuse** platform mechanics:
 
 | Class | Paths |
 |-------|-------|
-| **A — Provider adapter** | `integrations/providers/**`, `llm_adapters/providers/**`, `distributed/providers/**` |
-| **B — Composition root** | `integrations/_shared/p3/factories.py` (lazy import) |
-| **C — Test / proof** | `tests/**`, `proof_infrastructure/**`, `platform_proofs/**/qdrant/*` |
-| **D — Violation** | `tools/providers/openai_vector_store/service.py` (OpenAI SDK in tool service) |
+| **A - Provider adapter** | `integrations/providers/**`, `llm_adapters/providers/**`, `distributed/providers/**` |
+| **B - Composition root** | `integrations/_shared/p3/factories.py` (lazy import) |
+| **C - Test / proof** | `tests/**`, `proof_infrastructure/**`, `platform_proofs/**/qdrant/*` |
+| **D - Violation** | `tools/providers/openai_vector_store/service.py` (OpenAI SDK in tool service) |
 
-**P2 carry:** `contract_capture.py` registration-time reflection — acceptable at registration, not at runtime dispatch.
+**P2 carry:** `contract_capture.py` registration-time reflection - acceptable at registration, not at runtime dispatch.
 
-**No generic core vendor switch** — confirmed.
+**No generic core vendor switch** - confirmed.
 
 ---
 
@@ -295,9 +295,9 @@ mint_run_id / mint_attempt_id / mint_execution_id (contracts/execution_identity.
 | External work operation | External adapter | `operation_id` | Uses CW boundary |
 | Agent run | `contracts/agent_run.py` | `run_id` | Execution correlation |
 
-**Competing runtimes?** No — single Nexus/UAEP execution stack. Queue workers dispatch into it.
+**Competing runtimes?** No - single Nexus/UAEP execution stack. Queue workers dispatch into it.
 
-**Recent tightening:** `trace_bridge.py` requires active execution identity or explicit IDs — correct fail-closed for trace correlation; breaks tests that omit identity (see test findings).
+**Recent tightening:** `trace_bridge.py` requires active execution identity or explicit IDs - correct fail-closed for trace correlation; breaks tests that omit identity (see test findings).
 
 ---
 
@@ -305,13 +305,13 @@ mint_run_id / mint_attempt_id / mint_execution_id (contracts/execution_identity.
 
 **Code present:** `autonomous_work/lifecycle.py` (`WorkerLifecycleService`), `repository.py` ports, `in_memory_repository.py`.
 
-**Platform reuse:** Uses contract validation, CAS/revision patterns — does **not** recreate execution engine, policy, or diagnostics.
+**Platform reuse:** Uses contract validation, CAS/revision patterns - does **not** recreate execution engine, policy, or diagnostics.
 
 **Gaps:**
 - No production host wires AW repositories
 - No durable backend qualification
 - No side-effect integration (no worker mutations in production)
-- Docs (`AUTONOMOUS_WORK.md`) state "runtime not implemented" while AW-2B lifecycle code exists — **documentation truth gap (P2)**
+- Docs (`AUTONOMOUS_WORK.md`) state "runtime not implemented" while AW-2B lifecycle code exists - **documentation truth gap (P2)**
 
 **Bypass risk:** None in production (not wired).
 
@@ -321,7 +321,7 @@ mint_run_id / mint_attempt_id / mint_execution_id (contracts/execution_identity.
 
 **Frozen distinctions preserved:**
 - `AgentPackageIdentity` / `AgentPackageCandidate` ≠ `AgentRun` ≠ `Principal`
-- `agent_distribution/effective_roster_authority.py` — roster does not amplify authority
+- `agent_distribution/effective_roster_authority.py` - roster does not amplify authority
 - Runtime lock prevents forged identity persistence (unit tested)
 
 **Maturity:** ADEQUATE library; LKW uses certification/roster wiring.
@@ -330,7 +330,7 @@ mint_run_id / mint_attempt_id / mint_execution_id (contracts/execution_identity.
 
 ## 15. Applications / composition
 
-**Production hosts:** 9 `factory.py` roots — all use `applications/_shared/*_wiring.py` pattern.
+**Production hosts:** 9 `factory.py` roots - all use `applications/_shared/*_wiring.py` pattern.
 
 **Apps do NOT implement locally:** policy engine, provider registry authority, generic approval store, execution runtime.
 
@@ -344,7 +344,7 @@ mint_run_id / mint_attempt_id / mint_execution_id (contracts/execution_identity.
 
 ## 16. Collaborative Work
 
-**Status:** ENTERPRISE_READY (MP-1) per `COLLABORATIVE_WORK_FINAL_ENTERPRISE_AUDIT.md` — **reconfirmed**.
+**Status:** ENTERPRISE_READY (MP-1) per `COLLABORATIVE_WORK_FINAL_ENTERPRISE_AUDIT.md` - **reconfirmed**.
 
 Invariants closed:
 - Tenant ≠ User; Workspace = collaboration boundary
@@ -370,13 +370,13 @@ Authentication (API key, host identity)
   → Side effect execution
 ```
 
-**Forbidden shortcuts — audit result:**
+**Forbidden shortcuts - audit result:**
 | Shortcut | Found? |
 |----------|--------|
-| Provider qualified → operation allowed | No — qualification gates materialization, not business auth |
-| Agent assigned → authority granted | No — assignment ≠ grant |
-| Plugin installed → runtime enabled | No — profile enablement separate |
-| Human response → unrestricted authority | No — grant consumed, scoped |
+| Provider qualified → operation allowed | No - qualification gates materialization, not business auth |
+| Agent assigned → authority granted | No - assignment ≠ grant |
+| Plugin installed → runtime enabled | No - profile enablement separate |
+| Human response → unrestricted authority | No - grant consumed, scoped |
 | Memory value → security decision | No production path found |
 
 ---
@@ -384,12 +384,12 @@ Authentication (API key, host identity)
 ## 18. Policy / governance
 
 **Inventory:**
-- `RuntimePolicyEngine` — meaningful side effect evaluation
-- `policy_engine.py` — bundle composition
-- `declarative_enforcer.py` — tool invocation rules
-- `runtime_policy_bundle_evaluator.py` — Protocol surface
-- `governance/execution_guard.py` — control plane
-- `collaborative_work/policy_composition.py` — CW layer composition
+- `RuntimePolicyEngine` - meaningful side effect evaluation
+- `policy_engine.py` - bundle composition
+- `declarative_enforcer.py` - tool invocation rules
+- `runtime_policy_bundle_evaluator.py` - Protocol surface
+- `governance/execution_guard.py` - control plane
+- `collaborative_work/policy_composition.py` - CW layer composition
 
 **Precedence:** Explicit in CW (`DENY` < `REQUIRE_HUMAN` < `ALLOW`). Declarative tool rules fail closed on `should_block_execution`.
 
@@ -420,7 +420,7 @@ No second generic approval framework found. Domain decision records in External 
 | Control plane mutations | `control_plane_mutation_authorization.py` | Gate tested |
 | CW repository writes | Authority via API caller | Domain port |
 
-### P1 — FINDING-PLATFORM-SE-001 — **IMPLEMENTED_PENDING_INDEPENDENT_AUDIT**
+### P1 - FINDING-PLATFORM-SE-001 - **IMPLEMENTED_PENDING_INDEPENDENT_AUDIT**
 
 - **Status:** Phase 1 fail-closed gate implemented in `RuntimeToolInvoker` (PLATFORM-SE-FAIL-CLOSED-1). Awaiting independent SHA security audit.
 - **Files:** `intergrax/runtime/nexus/tools/invoker.py`, `intergrax/runtime/policy/declarative_tool_authorization_gate.py`, `intergrax/runtime/policy/side_effect_authorization_errors.py`
@@ -432,8 +432,8 @@ No second generic approval framework found. Domain decision records in External 
 ## 21. Fresh authorization
 
 **Verified in:**
-- `meaningful_side_effect_authorization.py` — fresh `evaluate()` before execute; grant match + consume
-- `test_g5c2b2b_governed_side_effect_reauthorization.py` — stale grant rejected
+- `meaningful_side_effect_authorization.py` - fresh `evaluate()` before execute; grant match + consume
+- `test_g5c2b2b_governed_side_effect_reauthorization.py` - stale grant rejected
 - Declarative HITL grant scoped to invocation
 
 **P2:** Proposal digest / resource change detection not uniform across tool path.
@@ -446,7 +446,7 @@ No second generic approval framework found. Domain decision records in External 
 
 **Violations:** None material. CW PG/SQLite adapters delegate to `PostgreSQLConnectionProvider`.
 
-**Autonomous Work:** In-memory only — no false durability claim.
+**Autonomous Work:** In-memory only - no false durability claim.
 
 ---
 
@@ -456,7 +456,7 @@ No second generic approval framework found. Domain decision records in External 
 
 **Distributed claims:** PG CW qualification proves multi-connection; Mongo diagnostics proofs exist when env available.
 
-**Local locks:** In-memory repos use threading locks — honest single-process only.
+**Local locks:** In-memory repos use threading locks - honest single-process only.
 
 ---
 
@@ -467,7 +467,7 @@ No second generic approval framework found. Domain decision records in External 
 - CW: `collaborative_idempotency` table
 - LKW workspace: domain idempotency keys
 
-**Duplication:** Acceptable — different semantic scopes.
+**Duplication:** Acceptable - different semantic scopes.
 
 **Conflict semantics:** Same key + different command fails explicitly (tested in tools suite).
 
@@ -491,7 +491,7 @@ Memory informs context via `memory/resolver/` and tool providers. **No productio
 | PlatformProblemSignal | Diagnostics | PG/Mongo durable proofs |
 | Activity | Not implemented | N/A |
 
-**Blind spot (P2):** CW adoption — `audit_payload` only; platform signal emission at boundary incomplete.
+**Blind spot (P2):** CW adoption - `audit_payload` only; platform signal emission at boundary incomplete.
 
 ---
 
@@ -557,25 +557,25 @@ No universal untyped evidence dump found.
 
 ## 31. Functional qualification (HIGH PRIORITY)
 
-**Assessment:** Justified separate system — evaluates cross-domain functional behavior using `runtime/diagnostics` evidence, not provider materialization.
+**Assessment:** Justified separate system - evaluates cross-domain functional behavior using `runtime/diagnostics` evidence, not provider materialization.
 
 **Does not duplicate:**
 - Provider qualification (different evidence kinds)
 - Public proofs (product scenarios vs diagnostic specs)
 
-**WIP:** `tests/system/functional_diagnostics_durability/` — D1-R1 subprocess durability gates (A–G), `DurableBackendProbe` protocol, Mongo backend probe. **Well-designed** — uses platform persistence, process-boundary proof, fail-closed conflict append.
+**WIP:** `tests/system/functional_diagnostics_durability/` - D1-R1 subprocess durability gates (A–G), `DurableBackendProbe` protocol, Mongo backend probe. **Well-designed** - uses platform persistence, process-boundary proof, fail-closed conflict append.
 
-**Risk (P2):** If functional qualification registry grows generic dispatch beyond diagnostic domains → scope creep. Current `QualificationPluginRegistry` is explicit DI — acceptable.
+**Risk (P2):** If functional qualification registry grows generic dispatch beyond diagnostic domains → scope creep. Current `QualificationPluginRegistry` is explicit DI - acceptable.
 
 ---
 
 ## 32. RAG / LLM / search
 
-**RAG:** Canonical in `intergrax/rag/`; vector backends via Integrations. Embedding provider catalog authority in Integrations (`embedding_provider`); RAG retains `EmbeddingProvider` runtime contract — **CLOSED** (P2-002-D).
+**RAG:** Canonical in `intergrax/rag/`; vector backends via Integrations. Embedding provider catalog authority in Integrations (`embedding_provider`); RAG retains `EmbeddingProvider` runtime contract - **CLOSED** (P2-002-D).
 
-**LLM:** `llm_adapters/llm_provider_registry.py` — intentional separate plane per `LLM_ADAPTERS.md` and [`ADR_PLATFORM_LLM_EMBEDDING_INTEGRATION_BOUNDARY.md`](../architecture/ADR_PLATFORM_LLM_EMBEDDING_INTEGRATION_BOUNDARY.md). Provider-owned explicit registration; no central `_BUILTIN_ADAPTERS` map.
+**LLM:** `llm_adapters/llm_provider_registry.py` - intentional separate plane per `LLM_ADAPTERS.md` and [`ADR_PLATFORM_LLM_EMBEDDING_INTEGRATION_BOUNDARY.md`](../architecture/ADR_PLATFORM_LLM_EMBEDDING_INTEGRATION_BOUNDARY.md). Provider-owned explicit registration; no central `_BUILTIN_ADAPTERS` map.
 
-**Silent model fallback:** `llm_routing_wiring.py` has explicit fallback profile — host-configured, not silent vendor switch.
+**Silent model fallback:** `llm_routing_wiring.py` has explicit fallback profile - host-configured, not silent vendor switch.
 
 ---
 
@@ -583,7 +583,7 @@ No universal untyped evidence dump found.
 
 **Tools:** Typed `ToolContract`, `side_effects` flag, scope policy, declarative policy, idempotency coordinator. **P1 gap** when policy unwired (see FINDING-PLATFORM-SE-001).
 
-**Skills:** Registration only — no permission grants. Invokes tools through agent/tool runtime.
+**Skills:** Registration only - no permission grants. Invokes tools through agent/tool runtime.
 
 ---
 
@@ -595,9 +595,9 @@ Uses canonical CW boundary. Identity and idempotency tested. No special bypass b
 
 ## 35. Vendor knowledge
 
-Separate `runtime/vendor_knowledge/registry.py` and sync worker — domain-specific live resource discovery. Reuses document store + tenant connections. **Does not duplicate** integration catalog authority for static providers.
+Separate `runtime/vendor_knowledge/registry.py` and sync worker - domain-specific live resource discovery. Reuses document store + tenant connections. **Does not duplicate** integration catalog authority for static providers.
 
-**P2:** Overlap potential when VK discovers providers — document boundary.
+**P2:** Overlap potential when VK discovers providers - document boundary.
 
 ---
 
@@ -605,7 +605,7 @@ Separate `runtime/vendor_knowledge/registry.py` and sync worker — domain-speci
 
 Scenarios consume real platform wiring (`platform_proofs/scenarios/`). Architecture conformance tested (`test_scenario_architecture_conformance.py`).
 
-**P2:** `verified_product_identification` has scenario-local Qdrant adapter outside `integrations/providers/` — proof-scoped, acceptable if not claimed as platform provider.
+**P2:** `verified_product_identification` has scenario-local Qdrant adapter outside `integrations/providers/` - proof-scoped, acceptable if not claimed as platform provider.
 
 ---
 
@@ -615,7 +615,7 @@ Scenarios consume real platform wiring (`platform_proofs/scenarios/`). Architect
 
 **Secret safety:** `core/security/secret_safety.py` used in qualification persistence, VK tenant connections, agent distribution config, plugin package contract.
 
-**P2:** Not all diagnostic/error paths audited exhaustively for secret leakage — spot checks clean; recommend continued `validate_secret_safe_value` adoption.
+**P2:** Not all diagnostic/error paths audited exhaustively for secret leakage - spot checks clean; recommend continued `validate_secret_safe_value` adoption.
 
 ---
 
@@ -623,7 +623,7 @@ Scenarios consume real platform wiring (`platform_proofs/scenarios/`). Architect
 
 Typed errors exist for: authority denial, policy denial, HITL required, idempotency conflict, revision conflict, qualification conflicts, integration configuration.
 
-**Concern:** Broad `except Exception` in observability export paths (`export_policy.py`, `export_routing.py`) — diagnostics failure must not alter business truth; appears isolated to telemetry (P2).
+**Concern:** Broad `except Exception` in observability export paths (`export_policy.py`, `export_routing.py`) - diagnostics failure must not alter business truth; appears isolated to telemetry (P2).
 
 ---
 
@@ -639,7 +639,7 @@ Provider clients: opened via Integrations materialization; shutdown hooks in plu
 
 CW repos enforce `tenant_id` + `workspace_id` on all operations. Functional evidence persistence tests tenant isolation (D1-R1-D).
 
-**P2:** Global qualification runs may be platform-global by design — documented.
+**P2:** Global qualification runs may be platform-global by design - documented.
 
 ---
 
@@ -679,16 +679,16 @@ UNTRUSTED: user input, vendor responses, plugin packages
 
 | Class | Quality |
 |-------|---------|
-| Unit gates | STRONG — architecture gates for CW, integrations, plugins |
-| Integration | ADEQUATE — skips when backend unavailable (honest) |
-| System qualification | ADEQUATE — functional diagnostics suites |
+| Unit gates | STRONG - architecture gates for CW, integrations, plugins |
+| Integration | ADEQUATE - skips when backend unavailable (honest) |
+| System qualification | ADEQUATE - functional diagnostics suites |
 | E2E CW | STRONG with harness |
 
 **False proof risks:**
-- In-memory repos labeled reference only — OK
-- D1-R1 durability uses real subprocess + optional Mongo — GOOD
-- `test_external_tool_plugin` failure — test not updated for execution identity requirement (P2 test drift)
-- `test_harness_registry_authority_ac3` failures — missing `ollama` optional dep in env, not architecture defect (P3 env)
+- In-memory repos labeled reference only - OK
+- D1-R1 durability uses real subprocess + optional Mongo - GOOD
+- `test_external_tool_plugin` failure - test not updated for execution identity requirement (P2 test drift)
+- `test_harness_registry_authority_ac3` failures - missing `ollama` optional dep in env, not architecture defect (P3 env)
 
 ---
 
@@ -696,18 +696,18 @@ UNTRUSTED: user input, vendor responses, plugin packages
 
 | Capability | Unit | Integration | Real backend | E2E | Concurrency | Restart | Security neg | Qualification |
 |------------|------|-------------|--------------|-----|-------------|---------|--------------|---------------|
-| Integration catalog | ✓ | ✓ | — | — | — | — | ✓ | — |
-| registry_v2 projection | ✓ | — | — | — | — | — | — | — |
-| Provider qualification | ✓ | ✓ | PG skip/Mongo ✓ | — | ✓ | ✓ reopen | ✓ | ✓ |
-| CW enforcement | ✓ | PG skip | PG skip | ✓ | ✓ | — | ✓ | ✓ |
-| Side-effect auth | ✓ | — | — | partial | — | — | ✓ | — |
-| Tool side-effect safety | ✓ | — | system suite | — | ✓ | — | ✓ | — |
-| Execution identity | ✓ | ✓ | — | — | — | — | ✓ | — |
-| HITL / governed continuation | ✓ | — | — | — | — | — | ✓ | — |
-| Functional qualification | ✓ | — | diagnostics suites | — | D1-R1 proc | ✓ | — | ✓ |
-| Plugin external EP | ✓ | ✓ | — | ✓ | — | — | — | ✓ |
-| Agent distribution | ✓ | — | — | — | lock | — | ✓ | — |
-| Autonomous work | ✓ | — | in-mem only | — | ✓ | — | — | — |
+| Integration catalog | ✓ | ✓ | - | - | - | - | ✓ | - |
+| registry_v2 projection | ✓ | - | - | - | - | - | - | - |
+| Provider qualification | ✓ | ✓ | PG skip/Mongo ✓ | - | ✓ | ✓ reopen | ✓ | ✓ |
+| CW enforcement | ✓ | PG skip | PG skip | ✓ | ✓ | - | ✓ | ✓ |
+| Side-effect auth | ✓ | - | - | partial | - | - | ✓ | - |
+| Tool side-effect safety | ✓ | - | system suite | - | ✓ | - | ✓ | - |
+| Execution identity | ✓ | ✓ | - | - | - | - | ✓ | - |
+| HITL / governed continuation | ✓ | - | - | - | - | - | ✓ | - |
+| Functional qualification | ✓ | - | diagnostics suites | - | D1-R1 proc | ✓ | - | ✓ |
+| Plugin external EP | ✓ | ✓ | - | ✓ | - | - | - | ✓ |
+| Agent distribution | ✓ | - | - | - | lock | - | ✓ | - |
+| Autonomous work | ✓ | - | in-mem only | - | ✓ | - | - | - |
 
 ---
 
@@ -717,7 +717,7 @@ UNTRUSTED: user input, vendor responses, plugin packages
 |-----------|------------|-----|
 | Integrations 186 cutover | Gate-tested | OK |
 | CW MP-1 enterprise ready | Matches code | OK |
-| AW "runtime not implemented" | AW-2B lifecycle + repos exist | **P2 — partial implementation** |
+| AW "runtime not implemented" | AW-2B lifecycle + repos exist | **P2 - partial implementation** |
 | Platform plugins roadmap complete | Cross-flow tests exist | OK |
 | Activity not implemented | Confirmed | OK |
 | LLM outside Integrations; embedding via Integrations catalog | Confirmed (Option C) | **CLOSED** (P2-002-D) |
@@ -755,7 +755,7 @@ UNTRUSTED: user input, vendor responses, plugin packages
 
 ## 48. P1 findings
 
-### P1 — FINDING-PLATFORM-SE-001: Generic tool execution side effects without mandatory authorization gate
+### P1 - FINDING-PLATFORM-SE-001: Generic tool execution side effects without mandatory authorization gate
 
 | Field | Detail |
 |-------|--------|
@@ -766,7 +766,7 @@ UNTRUSTED: user input, vendor responses, plugin packages
 | **Scenario** | Misconfigured host enables tool bundles with `side_effects=True` |
 | **Reuse** | `MeaningfulSideEffectAuthorizationBoundary` or mandatory enforcer |
 | **Fix** | Fail closed for `side_effects=True` without enforcer; or ADR-unified boundary |
-| **ADR** | **DECIDED** — implementation pending ([`ADR_PLATFORM_MEANINGFUL_SIDE_EFFECT_AUTHORIZATION.md`](../architecture/ADR_PLATFORM_MEANINGFUL_SIDE_EFFECT_AUTHORIZATION.md)) |
+| **ADR** | **DECIDED** - implementation pending ([`ADR_PLATFORM_MEANINGFUL_SIDE_EFFECT_AUTHORIZATION.md`](../architecture/ADR_PLATFORM_MEANINGFUL_SIDE_EFFECT_AUTHORIZATION.md)) |
 
 ---
 
@@ -774,13 +774,13 @@ UNTRUSTED: user input, vendor responses, plugin packages
 
 | ID | Finding | Files | Recommendation |
 |----|---------|-------|----------------|
-| P2-001 | Dual side-effect models without documented precedence | policy + CW docs | **Closed by ADR** — multi-strategy model documented; Phase 1 fail-closed pending |
-| P2-002 | LLM/embedding outside Integrations catalog | `llm_adapters/`, `rag/embedding/`, `integrations/providers/embedding_provider/` | **CLOSED — final independent audit PASS** (P2-002-D @ `ec22d19980c6bc6a04b26cd2cccf92ce93cb63cd`): Option C hybrid confirmed; embedding provider authority = Integrations Catalog; legacy `EmbeddingProviderRegistry`/`create_default_registry`/central factory removed; provider-owned runtime binding via `IntegrationProfile` + catalog; LLM remains dedicated domain; central `_BUILTIN_ADAPTERS` removed; provider-owned LLM registration; no reflection-based registration; custom LLM provider pluginability verified; `ModelCatalog`/routing/failover unchanged; final independent audit passed. See [`ADR_PLATFORM_LLM_EMBEDDING_INTEGRATION_BOUNDARY.md`](../architecture/ADR_PLATFORM_LLM_EMBEDDING_INTEGRATION_BOUNDARY.md). |
-| P2-003 | Reflective provider discovery at registration | `integrations/registry/` (removed `contract_capture.py`) | **CLOSED — final independent audit PASS** (P2-003-D @ `cb547a0fe4e1d09a2da7e32f5422558629486f49`): 200/200 explicit provider/category keys; zero production `contract_capture`/reflective contract discovery; Catalog authority + provider-owned `IntegrationContractSpec` + `registry_v2` derived projection only; typed-category fail-closed derives from `PROVIDER_CATEGORY_CONTRACT_REGISTRY`; P2-003 suite 457 passed. |
+| P2-001 | Dual side-effect models without documented precedence | policy + CW docs | **Closed by ADR** - multi-strategy model documented; Phase 1 fail-closed pending |
+| P2-002 | LLM/embedding outside Integrations catalog | `llm_adapters/`, `rag/embedding/`, `integrations/providers/embedding_provider/` | **CLOSED - final independent audit PASS** (P2-002-D @ `ec22d19980c6bc6a04b26cd2cccf92ce93cb63cd`): Option C hybrid confirmed; embedding provider authority = Integrations Catalog; legacy `EmbeddingProviderRegistry`/`create_default_registry`/central factory removed; provider-owned runtime binding via `IntegrationProfile` + catalog; LLM remains dedicated domain; central `_BUILTIN_ADAPTERS` removed; provider-owned LLM registration; no reflection-based registration; custom LLM provider pluginability verified; `ModelCatalog`/routing/failover unchanged; final independent audit passed. See [`ADR_PLATFORM_LLM_EMBEDDING_INTEGRATION_BOUNDARY.md`](../architecture/ADR_PLATFORM_LLM_EMBEDDING_INTEGRATION_BOUNDARY.md). |
+| P2-003 | Reflective provider discovery at registration | `integrations/registry/` (removed `contract_capture.py`) | **CLOSED - final independent audit PASS** (P2-003-D @ `cb547a0fe4e1d09a2da7e32f5422558629486f49`): 200/200 explicit provider/category keys; zero production `contract_capture`/reflective contract discovery; Catalog authority + provider-owned `IntegrationContractSpec` + `registry_v2` derived projection only; typed-category fail-closed derives from `PROVIDER_CATEGORY_CONTRACT_REGISTRY`; P2-003 suite 457 passed. |
 | P2-004 | AW docs say "not implemented" but AW-2B code exists | `autonomous_work/`, `AUTONOMOUS_WORK.md` | Align maturity statement |
 | P2-005 | LKW lacks durable CW persistence | LKW host | Planned adoption |
 | P2-006 | CW gate missing `side_effect_scope_id` correlation | `enforcement_gate.py` | Contract evolution |
-| P2-007 | OpenAI SDK in tool service layer | `tools/providers/openai_vector_store/service.py` | **CLOSED — final independent audit PASS** (audited state @ `74f59733df0f0ae38ba88e0a656fd3b4c0640844`): `ManagedRetrievalBackend` canonical in Integrations catalog (`IntegrationCategory.MANAGED_RETRIEVAL`); OpenAI SDK isolated in provider adapter; special `materialization.py` provider selector removed; Integration Catalog authority; provider-owned explicit `IntegrationContractSpec`; `registry_v2` derived projection only; pluginability confirmed (second provider test with explicit `contract_specs`); focused Managed Retrieval tests 24 passed; P2-003 regression 457 passed. |
+| P2-007 | OpenAI SDK in tool service layer | `tools/providers/openai_vector_store/service.py` | **CLOSED - final independent audit PASS** (audited state @ `74f59733df0f0ae38ba88e0a656fd3b4c0640844`): `ManagedRetrievalBackend` canonical in Integrations catalog (`IntegrationCategory.MANAGED_RETRIEVAL`); OpenAI SDK isolated in provider adapter; special `materialization.py` provider selector removed; Integration Catalog authority; provider-owned explicit `IntegrationContractSpec`; `registry_v2` derived projection only; pluginability confirmed (second provider test with explicit `contract_specs`); focused Managed Retrieval tests 24 passed; P2-003 regression 457 passed. |
 | P2-008 | Functional qualification scope creep risk | `functional_qualification_registry.py` | Keep explicit DI |
 | P2-009 | Execution identity tightening broke unit test | `trace_bridge.py`, `test_external_tool_plugin.py` | Update test helper |
 | P2-010 | RAG legacy `legacy/rag_answers/` | `intergrax/legacy/` | Migration plan |
@@ -799,28 +799,28 @@ UNTRUSTED: user input, vendor responses, plugin packages
 
 ## 51. ARCHITECTURAL_DECISION_REQUIRED
 
-### ADR-PLATFORM-SE-CONVERGENCE — **DECIDED** (implementation pending)
+### ADR-PLATFORM-SE-CONVERGENCE - **DECIDED** (implementation pending)
 
 **Decision record:** [`docs/project/maintainers/architecture/ADR_PLATFORM_MEANINGFUL_SIDE_EFFECT_AUTHORIZATION.md`](../architecture/ADR_PLATFORM_MEANINGFUL_SIDE_EFFECT_AUTHORIZATION.md)
 
-**Decision summary:** Multi-strategy, fail-closed model. Canonical invariant: **no authorization path ⇒ no meaningful side effect.** Strategy A (`DECLARATIVE_TOOL_AUTHORIZATION`) for generic tool-executing hosts/runtime; Strategy B (`COLLABORATIVE_WORK_AUTHORIZATION`) for workspace/resource-scoped mutations and External Work. Shared coordination contract concept only — no third policy engine. Phase 1: PLATFORM-SE-FAIL-CLOSED-1 closes the generic tool execution authorization gap at `RuntimeToolInvoker`.
+**Decision summary:** Multi-strategy, fail-closed model. Canonical invariant: **no authorization path ⇒ no meaningful side effect.** Strategy A (`DECLARATIVE_TOOL_AUTHORIZATION`) for generic tool-executing hosts/runtime; Strategy B (`COLLABORATIVE_WORK_AUTHORIZATION`) for workspace/resource-scoped mutations and External Work. Shared coordination contract concept only - no third policy engine. Phase 1: PLATFORM-SE-FAIL-CLOSED-1 closes the generic tool execution authorization gap at `RuntimeToolInvoker`.
 
 **Rejected:** (a) CW-only for all effects; (b) declarative-only replacing CW; (c) optional policy behavior; (d) universal policy engine.
 
 **P1 FINDING-PLATFORM-SE-001: IMPLEMENTED_PENDING_INDEPENDENT_AUDIT** (PLATFORM-SE-FAIL-CLOSED-1 shipped; independent SHA audit pending).
 
-### ADR-PLATFORM-LLM-INTEGRATIONS — **DECIDED / CLOSED**
+### ADR-PLATFORM-LLM-INTEGRATIONS - **DECIDED / CLOSED**
 
 **Decision record:** [`ADR_PLATFORM_LLM_EMBEDDING_INTEGRATION_BOUNDARY.md`](../architecture/ADR_PLATFORM_LLM_EMBEDDING_INTEGRATION_BOUNDARY.md)
 
-**Decision summary:** Option C hybrid — LLM Adapters remain dedicated domain; embedding provider catalog/config migrated to Integrations (`embedding_provider`); RAG retains `EmbeddingProvider` runtime contract. **P2-002 — CLOSED — FINAL INDEPENDENT AUDIT PASS** (P2-002-D @ `ec22d19980c6bc6a04b26cd2cccf92ce93cb63cd`).
+**Decision summary:** Option C hybrid - LLM Adapters remain dedicated domain; embedding provider catalog/config migrated to Integrations (`embedding_provider`); RAG retains `EmbeddingProvider` runtime contract. **P2-002 - CLOSED - FINAL INDEPENDENT AUDIT PASS** (P2-002-D @ `ec22d19980c6bc6a04b26cd2cccf92ce93cb63cd`).
 
 ---
 
 ## 52. Required roadmap before release
 
-1. ~~**Decide** side-effect convergence (ADR-PLATFORM-SE-CONVERGENCE)~~ — **DONE** (ADR accepted 2026-09-03)
-2. **Implement** PLATFORM-SE-FAIL-CLOSED-1 — fail-closed for `side_effects=True` without recognized authorization strategy
+1. ~~**Decide** side-effect convergence (ADR-PLATFORM-SE-CONVERGENCE)~~ - **DONE** (ADR accepted 2026-09-03)
+2. **Implement** PLATFORM-SE-FAIL-CLOSED-1 - fail-closed for `side_effects=True` without recognized authorization strategy
 3. **Align** AUTONOMOUS_WORK.md with AW-2B code maturity
 4. **Adopt** durable CW in LKW (when MP-2 scheduled)
 5. **Complete** D1-R1 durability qualification commit + Mongo env CI
@@ -851,14 +851,14 @@ uv run pytest \
   tests/unit/runtime/plugins/test_plugin_bootstrap.py \
   tests/unit/tools/test_external_tool_plugin.py \
   tests/unit/skills/test_external_skill_plugin.py
-# Result: 156 passed, 1 failed (test_external_tool_plugin — execution identity)
+# Result: 156 passed, 1 failed (test_external_tool_plugin - execution identity)
 
 uv run pytest tests/unit/collaborative_work/ tests/unit/agent_distribution/ \
   tests/unit/core/qualification/ tests/unit/runtime/policy/test_meaningful_side_effect_policy.py \
   tests/unit/runtime/policy/test_pg_fix_b_side_effect_policy_precedence.py \
   tests/unit/applications/test_production_registry_authority_guards_ac3.py \
   tests/unit/applications/test_harness_registry_authority_ac3.py
-# Result: 1053 passed, 11 failed (harness_registry — missing ollama optional dep)
+# Result: 1053 passed, 11 failed (harness_registry - missing ollama optional dep)
 
 uv run pytest tests/integration/core/qualification/test_provider_qualification_execution_postgresql.py \
   tests/integration/core/qualification/test_provider_qualification_discovery_mongo.py \

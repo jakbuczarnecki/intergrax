@@ -4,7 +4,7 @@
 
 **Status:** Architecture frozen
 
-**Invariant:** `WORKFLOW_IS_NOT_EXECUTION` — workflow orchestrates lifecycle; External Operation spine executes.
+**Invariant:** `WORKFLOW_IS_NOT_EXECUTION` - workflow orchestrates lifecycle; External Operation spine executes.
 
 ---
 
@@ -13,12 +13,12 @@
 | Layer | Role |
 | ----- | ---- |
 | `SelfHealingStrategy` | Decision only (R1) |
-| `SelfHealingPlanBuilder` | Declarative plan — no I/O |
+| `SelfHealingPlanBuilder` | Declarative plan - no I/O |
 | `SelfHealingWorkflowOrchestrator` | Lifecycle, step coordination, audit |
 | `GovernedSelfHealingOrchestrator` | Safety → governance → `ExternalOperationExecutionGate` |
 | `SelfHealingValidationProvider` | Evidence-based validation |
 | `SelfHealingRollbackProvider` | Rollback directives → spine |
-| Central Diagnostic Engine | Evidence source — no healing execution |
+| Central Diagnostic Engine | Evidence source - no healing execution |
 
 ## Workflow lifecycle
 
@@ -28,7 +28,7 @@ Transitions are audited (`SelfHealingWorkflowAuditEntry`), tenant-scoped.
 
 ## Plugin boundaries
 
-Registries: plan builder, validation, rollback (strategy registry remains R1). Plugins declare `SelfHealingWorkflowPluginDescriptor` (id, version, namespace, priority, capabilities, tenant_scope, timeout). Failures surface as `PLUGIN_FAILED` — no platform halt, no fake success.
+Registries: plan builder, validation, rollback (strategy registry remains R1). Plugins declare `SelfHealingWorkflowPluginDescriptor` (id, version, namespace, priority, capabilities, tenant_scope, timeout). Failures surface as `PLUGIN_FAILED` - no platform halt, no fake success.
 
 ## Governance flow
 
@@ -46,7 +46,7 @@ Required: `ExternalOperationIntent` via `SelfHealingActionProvider`, existing ad
 
 ## Operator read model
 
-`DiagnosticInvestigationView.healing_workflow_history` — `RelatedSelfHealingWorkflowHistoryEntryView` trail (strategy → plan → approval → execution → validation → rollback → outcome).
+`DiagnosticInvestigationView.healing_workflow_history` - `RelatedSelfHealingWorkflowHistoryEntryView` trail (strategy → plan → approval → execution → validation → rollback → outcome).
 
 ## Contracts / runtime layout
 

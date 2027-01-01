@@ -1,4 +1,4 @@
-# ADR-PDC-03 — Declared model streaming/cancel capabilities with fail-closed mismatch
+# ADR-PDC-03 - Declared model streaming/cancel capabilities with fail-closed mismatch
 
 | Field | Value |
 | --- | --- |
@@ -6,7 +6,7 @@
 | **Status** | **Accepted** (OD-PDC-ADR-01, 2026-11-12) |
 | **Campaign** | PDC-X P3 (T-IGX-036-D) |
 | **Domain** | PDC-D3 Model Runtime |
-| **Requirements** | PDC-D3-R006, PDC-D3-R022, PDC-D3-R015 (and PDC-D3-R011) — see [`PDC_DOMAIN_REQUIREMENTS_MATRIX.md`](../qualification/platform_domain_completeness/PDC_DOMAIN_REQUIREMENTS_MATRIX.md) |
+| **Requirements** | PDC-D3-R006, PDC-D3-R022, PDC-D3-R015 (and PDC-D3-R011) - see [`PDC_DOMAIN_REQUIREMENTS_MATRIX.md`](../qualification/platform_domain_completeness/PDC_DOMAIN_REQUIREMENTS_MATRIX.md) |
 | **FRZ** | FRZ-CTR-01, FRZ-REL-04, FRZ-REL-06, FRZ-CFG-02, FRZ-REG-09 |
 
 ## Context
