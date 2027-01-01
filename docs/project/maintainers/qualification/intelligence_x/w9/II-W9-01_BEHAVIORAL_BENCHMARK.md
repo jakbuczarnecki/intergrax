@@ -80,5 +80,7 @@ An independent qualification reviewer who implemented none of W1-W8 and did not 
 
 ## 8. Gaps in tooling
 
-1. No command runs a contamination negative against the sealed final set. The overlap detector is exercised by `tests/unit/benchmarks/intelligence_x/test_custody_and_metrics.py` and at `seal --against`.
-2. No command applies the II-W1-07 rules (bounds, ratios) to a report; the judge computes them.
+Tools, IMPLEMENTED and never run on a sealed set:
+
+1. Contamination: `python -m benchmarks.intelligence_x contamination-check --store <store> --public-manifest <manifest>` (custodian, read-only). It prints counts, manifest digests, salted commitments of overlapping sealed tasks and an injected-copy control. It writes no custody entry.
+2. KPI rules: `python -m benchmarks.intelligence_x judge --baseline <report or open run> --candidate <report or open run> [--output <json>]`. Rules: `benchmarks/intelligence_x/kpi_rules.json`, state `proposed`, so no output reports an overall pass until the rules are locked.

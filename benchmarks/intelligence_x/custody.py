@@ -106,7 +106,7 @@ def require_outside_git(directory: Path) -> Path:
     return resolved
 
 
-def _commitment(salt: str, task: TaskSpec) -> str:
+def commitment(salt: str, task: TaskSpec) -> str:
     return stable_payload_hash({"salt": salt, "task": task.model_dump(mode="json")})
 
 
@@ -114,7 +114,7 @@ def _sealed_manifest(
     population: Population, tasks: Sequence[TaskSpec], salt: str, custodian: str, sealed_at: datetime
 ) -> Manifest:
     entries = sorted(
-        (SealedEntry(family=t.family, commitment=_commitment(salt, t)) for t in tasks), key=lambda e: e.commitment
+        (SealedEntry(family=t.family, commitment=commitment(salt, t)) for t in tasks), key=lambda e: e.commitment
     )
     return Manifest(
         population=population,

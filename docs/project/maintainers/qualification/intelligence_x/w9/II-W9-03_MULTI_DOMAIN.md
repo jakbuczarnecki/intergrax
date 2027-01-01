@@ -60,4 +60,4 @@ Domain owners and the certifier, none of them the producer of the row they judge
 
 ## 8. Gaps in tooling
 
-No command builds the evidence file from test or run output; it is written by hand.
+`python -m benchmarks.intelligence_x coverage-evidence --candidate <sha> --output <evidence.json> [--run-dir <open run>]... [--junit <xml>]... [--producer <name>]` writes entries for what the inputs show: families and failure classes from runs, and the subjects a JUnit test case declares with `record_property` (`ii_subject`, `ii_case_id`, `ii_producing_task`, `ii_candidate_sha`). Inputs lie in the folder of the evidence file. The reviewer is never written. No test declares these properties yet, so obligations stay without automatic evidence.

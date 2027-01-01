@@ -35,7 +35,14 @@ Open populations (supporting evidence only, never a substitute for the final set
 uv run python -m benchmarks.intelligence_x baseline-compare --baseline <baseline run> --candidate <target run>
 ```
 
-`baseline-compare` refuses sealed runs. For the final set the custodian compares the two released aggregate reports by hand.
+`baseline-compare` refuses sealed runs. For the final set the two released aggregate reports are read without the sealed raw data:
+
+```
+uv run python -m benchmarks.intelligence_x compare-released --baseline <baseline.json> --candidate <candidate.json>
+uv run python -m benchmarks.intelligence_x judge --baseline <baseline.json> --candidate <candidate.json> --output <judgement.json>
+```
+
+Both refuse a matched claim on any unmatched condition. A report released before it recorded its host counts as unmatched on platform.
 
 ## 4. Results
 
@@ -68,5 +75,5 @@ An evaluation reviewer who produced neither run. The Operator or certifier accep
 
 ## 8. Gaps in tooling
 
-1. No comparison command for sealed runs or released aggregate files.
+1. Closed in tooling: `compare-released` and `judge` read released aggregate files (section 3). Nothing has been compared.
 2. `benchmarks/intelligence_x` is not on `development`. A baseline at a SHA without Intelligence changes needs a way to run this harness against that SHA (open question).
