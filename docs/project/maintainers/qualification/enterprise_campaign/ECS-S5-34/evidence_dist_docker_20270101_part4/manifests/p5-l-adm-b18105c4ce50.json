@@ -1,0 +1,42 @@
+{
+  "catalog_integrity_sha256": "118155c03887d12d04184526018bf8020f7a124ceb513b39ec2c025e0c826268",
+  "code_sha": "890947182be8097405b0933fee990ae1d91719e0",
+  "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN taken from the INTERGRAX_POSTGRESQL_DSN environment variable (never recorded); PostgreSQL server version declared, not detected; ACTUAL RUN ENVIRONMENT NOT DECLARED (the harness does not detect it; the locked profile is only claimed, not verified; set DIST_SCALE_X_ACTUAL_ENV_LABEL for any other environment); P5 envelope DIST-SCALE-X-ENVELOPE-P5-v1; ENVELOPE_ONLY; NOT_LOCKED; LKW; Rabbit M",
+  "qualification_phase": "P5",
+  "records": [
+    {
+      "code_sha": "890947182be8097405b0933fee990ae1d91719e0",
+      "container_service_versions": [],
+      "correctness_violations": [],
+      "dimension_ids": [
+        "L"
+      ],
+      "disposition": "PASS",
+      "duration_seconds": 0.3129999999946449,
+      "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN taken from the INTERGRAX_POSTGRESQL_DSN environment variable (never recorded); PostgreSQL server version declared, not detected; ACTUAL RUN ENVIRONMENT NOT DECLARED (the harness does not detect it; the locked profile is only claimed, not verified; set DIST_SCALE_X_ACTUAL_ENV_LABEL for any other environment); P5 envelope DIST-SCALE-X-ENVELOPE-P5-v1; ENVELOPE_ONLY; NOT_LOCKED; LKW; Rabbit M",
+      "fault_description": "concurrent saturation beyond the limit",
+      "historical_reconciliation": null,
+      "mandatory_fields_complete": true,
+      "metrics": {
+        "error_rate": null,
+        "extra": {
+          "admitted": 20.0,
+          "max_concurrent_calls": 4.0,
+          "rejected": 140.0
+        },
+        "max_queue_depth": null,
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "retry_amplification_factor": null,
+        "throughput_per_sec": null
+      },
+      "performance_threshold_metric_ids": [],
+      "record_id": "p5-l-adm-b18105c4ce50-adm",
+      "topology_description": "L admission REJECT; max_concurrent_calls=4; callers=32; rounds=5",
+      "workload_id": "WL-4"
+    }
+  ],
+  "run_id": "p5-l-adm-b18105c4ce50",
+  "schema_version": 1,
+  "topology_description": "L admission REJECT; max_concurrent_calls=4; callers=32; rounds=5"
+}

@@ -1,0 +1,16 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- <REPO>\.venv\Scripts\python.exe
+cachedir: build\pytest\14672-4a0b5c9b\pytest-cache
+rootdir: <REPO>
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Faker-40.23.0, Intergrax-ai-0.1.0, langsmith-0.6.4, asyncio-0.25.3, xdist-3.8.0
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 5 items
+
+tests/unit/integrations/providers/document_store/test_postgresql_partition_atomic_concurrency.py::test_postgresql_partition_atomic_conformance_semantics PASSED [ 20%]
+tests/unit/integrations/providers/document_store/test_postgresql_partition_atomic_concurrency.py::test_concurrent_same_primary_put_if_absent PASSED [ 40%]
+tests/unit/integrations/providers/document_store/test_postgresql_partition_atomic_concurrency.py::test_concurrent_claim_like_metadata_bump PASSED [ 60%]
+tests/unit/integrations/providers/document_store/test_postgresql_partition_atomic_concurrency.py::test_on_created_cas_failure_rolls_back_entire_batch PASSED [ 80%]
+tests/unit/integrations/providers/document_store/test_postgresql_partition_atomic_concurrency.py::test_concurrent_different_partitions_both_succeed PASSED [100%]
+
+============================== 5 passed in 2.59s ==============================

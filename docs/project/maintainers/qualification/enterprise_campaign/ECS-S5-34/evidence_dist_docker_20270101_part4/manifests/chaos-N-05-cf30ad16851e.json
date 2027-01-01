@@ -1,0 +1,40 @@
+{
+  "catalog_integrity_sha256": "118155c03887d12d04184526018bf8020f7a124ceb513b39ec2c025e0c826268",
+  "code_sha": "890947182be8097405b0933fee990ae1d91719e0",
+  "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN taken from the INTERGRAX_POSTGRESQL_DSN environment variable (never recorded); PostgreSQL server version declared, not detected; ACTUAL RUN ENVIRONMENT NOT DECLARED (the harness does not detect it; the locked profile is only claimed, not verified; set DIST_SCALE_X_ACTUAL_ENV_LABEL for any other environment); P6 envelope DIST-SCALE-X-ENVELOPE-P6-v1; WL-7 soak + chaos N",
+  "qualification_phase": "P6",
+  "records": [
+    {
+      "code_sha": "890947182be8097405b0933fee990ae1d91719e0",
+      "container_service_versions": [],
+      "correctness_violations": [],
+      "dimension_ids": [
+        "N"
+      ],
+      "disposition": "PASS",
+      "duration_seconds": 0.6720000000204891,
+      "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN taken from the INTERGRAX_POSTGRESQL_DSN environment variable (never recorded); PostgreSQL server version declared, not detected; ACTUAL RUN ENVIRONMENT NOT DECLARED (the harness does not detect it; the locked profile is only claimed, not verified; set DIST_SCALE_X_ACTUAL_ENV_LABEL for any other environment); P6 envelope DIST-SCALE-X-ENVELOPE-P6-v1; WL-7 soak + chaos N",
+      "fault_description": "event_store_deny; delegated to p4_physical_faults.test_p4_f_event_injected_append_outage_fail_closed; seed N-05 names the scenario and does not randomize it",
+      "historical_reconciliation": null,
+      "mandatory_fields_complete": true,
+      "metrics": {
+        "error_rate": null,
+        "extra": {
+          "seed": "N-05"
+        },
+        "max_queue_depth": null,
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "retry_amplification_factor": null,
+        "throughput_per_sec": null
+      },
+      "performance_threshold_metric_ids": [],
+      "record_id": "chaos-N-05-cf30ad16851e-n",
+      "topology_description": "chaos N-05 event_store_deny; chaos_seed=N-05",
+      "workload_id": "WL-7"
+    }
+  ],
+  "run_id": "chaos-N-05-cf30ad16851e",
+  "schema_version": 1,
+  "topology_description": "chaos N-05 event_store_deny; chaos_seed=N-05"
+}

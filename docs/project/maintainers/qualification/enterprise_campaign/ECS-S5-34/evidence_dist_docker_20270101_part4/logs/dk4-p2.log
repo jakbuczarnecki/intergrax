@@ -1,0 +1,50 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- <REPO>\.venv\Scripts\python.exe
+cachedir: build\pytest\35560-b528fbd8\pytest-cache
+rootdir: <REPO>
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Faker-40.23.0, Intergrax-ai-0.1.0, langsmith-0.6.4, asyncio-0.25.3, xdist-3.8.0
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 1 item
+
+tests/qualification/dist_scale_x/test_dist_scale_x_p2_qualification_batch.py::test_dist_scale_x_p2_consolidated_batch_passes FAILED [100%]
+
+================================== FAILURES ===================================
+_______________ test_dist_scale_x_p2_consolidated_batch_passes ________________
+
+    def test_dist_scale_x_p2_consolidated_batch_passes() -> None:
+        proc = subprocess.run(
+            [sys.executable, "-m", "pytest", *DIST_SCALE_X_P2_SELECTION_BATCH, "-q", "--tb=short"],
+            cwd=_REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+>       assert proc.returncode == 0, proc.stdout + proc.stderr
+E       AssertionError: ....................................F.                                   [100%]
+E         ================================== FAILURES ===================================
+E         ______________ test_p2_dim_c_backpressure_bounded_overload_step _______________
+E         tests\qualification\dist_scale_x\test_dist_scale_x_p2_l3_l4_qualification.py:427: in test_p2_dim_c_backpressure_bounded_overload_step
+E             assert_overload_acceptance(overload)
+E         tests\qualification\dist_scale_x\p2_dim_c_overload.py:98: in assert_overload_acceptance
+E             raise AssertionError(
+E         E   AssertionError: offered rate outside 1.5x tolerance: target=7.983/s actual=6.000/s band=[7.025,8.941]
+E         ---------------------------- Captured stderr call -----------------------------
+E         laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+E
+E         laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+E
+E         =========================== short test summary info ===========================
+E         FAILED tests/qualification/dist_scale_x/test_dist_scale_x_p2_l3_l4_qualification.py::test_p2_dim_c_backpressure_bounded_overload_step
+E         1 failed, 37 passed in 1081.11s (0:18:01)
+E
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['<REPO>\\.venv\\Scripts\\python.exe', '-m', 'pytest', 'tests/qualification/dist_scale_x/test_dist_scale_x_l1_catalog_integrity.py', 'tests/qualification/dist_scale_x/test_dist_scale_x_l2_evidence_contract_gates.py', 'tests/qualification/dist_scale_x/test_dist_scale_x_p2_e01_lkw_trace.py', 'tests/qualification/dist_scale_x/test_dist_scale_x_p2_l3_l4_qualification.py', '-q', '--tb=short'], returncode=1, stdout='....................................F.                                   [100%]\n================================== FAILURES ===================================\n______________ test_p2_dim_c_backpressure_bounded_overload_step _______________\ntests\\qualification\\dist_scale_x\\test_dist_scale_x_p2_l3_l4_qualification.py:427: in test_p2_dim_c_backpressure_bounded_overload_step\n    assert_overload_acceptance(overload)\ntests\\qualification\\dist_scale_x\\p2_dim_c_overload.py:98: in assert_overload_acceptance\n    raise AssertionError(\nE   AssertionError: offered rate outside 1.5x tolerance: target=7.983/s actual=6.000/s band=[7.025,8.941]\n---------------------------- Captured stderr call -----------------------------\nlaboratory posture: no sandbox manager supplied; using the default SandboxSessionManager\n\nlaboratory posture: no sandbox manager supplied; using the default SandboxSessionManager\n\n=========================== short test summary info ===========================\nFAILED tests/qualification/dist_scale_x/test_dist_scale_x_p2_l3_l4_qualification.py::test_p2_dim_c_backpressure_bounded_overload_step\n1 failed, 37 passed in 1081.11s (0:18:01)\n', stderr='').returncode
+
+tests\qualification\dist_scale_x\test_dist_scale_x_p2_qualification_batch.py:28: AssertionError
+---------------------------- Captured stdout setup ----------------------------
+Wrote build\agent_fleet_inventory.json (21 agents)
+
+=========================== short test summary info ===========================
+FAILED tests/qualification/dist_scale_x/test_dist_scale_x_p2_qualification_batch.py::test_dist_scale_x_p2_consolidated_batch_passes
+======================= 1 failed in 1093.76s (0:18:13) ========================

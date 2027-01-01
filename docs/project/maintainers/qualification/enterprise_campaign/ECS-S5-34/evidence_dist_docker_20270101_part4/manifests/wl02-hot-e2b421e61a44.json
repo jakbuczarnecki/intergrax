@@ -1,0 +1,43 @@
+{
+  "catalog_integrity_sha256": "118155c03887d12d04184526018bf8020f7a124ceb513b39ec2c025e0c826268",
+  "code_sha": "890947182be8097405b0933fee990ae1d91719e0",
+  "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN taken from the INTERGRAX_POSTGRESQL_DSN environment variable (never recorded); PostgreSQL server version declared, not detected; ACTUAL RUN ENVIRONMENT NOT DECLARED (the harness does not detect it; the locked profile is only claimed, not verified; set DIST_SCALE_X_ACTUAL_ENV_LABEL for any other environment)",
+  "qualification_phase": "P2",
+  "records": [
+    {
+      "code_sha": "890947182be8097405b0933fee990ae1d91719e0",
+      "container_service_versions": [],
+      "correctness_violations": [],
+      "dimension_ids": [
+        "A",
+        "K"
+      ],
+      "disposition": "PASS",
+      "duration_seconds": 240.0,
+      "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN taken from the INTERGRAX_POSTGRESQL_DSN environment variable (never recorded); PostgreSQL server version declared, not detected; ACTUAL RUN ENVIRONMENT NOT DECLARED (the harness does not detect it; the locked profile is only claimed, not verified; set DIST_SCALE_X_ACTUAL_ENV_LABEL for any other environment)",
+      "fault_description": "none",
+      "historical_reconciliation": null,
+      "mandatory_fields_complete": true,
+      "metrics": {
+        "error_rate": 0.0,
+        "extra": {
+          "cold_completed": 141.0,
+          "completed_total": 1062.0,
+          "hot_share": 0.8
+        },
+        "max_queue_depth": null,
+        "p95_latency_ms": 390.9999999741558,
+        "p99_latency_ms": null,
+        "retry_amplification_factor": null,
+        "throughput_per_sec": 0.7833333333333333
+      },
+      "performance_threshold_metric_ids": [],
+      "record_id": "wl02-hot-e2b421e61a44-wl02",
+      "topology_description": "LKW-qual: DocumentStoreTaskWorker OS processes + PostgreSQL DocumentStore + RabbitMQ M; N=2; in_flight=2; duration_s=180",
+      "workload_id": "WL-2"
+    }
+  ],
+  "run_id": "wl02-hot-e2b421e61a44",
+  "schema_version": 1,
+  "topology_description": "LKW-qual: DocumentStoreTaskWorker OS processes + PostgreSQL DocumentStore + RabbitMQ M; N=2; in_flight=2; duration_s=180"
+}

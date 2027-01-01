@@ -1,0 +1,15 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- <REPO>\.venv\Scripts\python.exe
+cachedir: build\pytest\45456-587390ea\pytest-cache
+rootdir: <REPO>
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Faker-40.23.0, Intergrax-ai-0.1.0, langsmith-0.6.4, asyncio-0.25.3, xdist-3.8.0
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 4 items
+
+tests/qualification/dist_scale_x/p6_chaos_matrix.py::test_p6_n_chaos_matrix_delegate[N-01-worker_sigkill] PASSED [ 25%]
+tests/qualification/dist_scale_x/p6_chaos_matrix.py::test_p6_n_chaos_matrix_delegate[N-02-pg_pause] PASSED [ 50%]
+tests/qualification/dist_scale_x/p6_chaos_matrix.py::test_p6_n_chaos_matrix_delegate[N-03-rabbit_stop] PASSED [ 75%]
+tests/qualification/dist_scale_x/p6_chaos_matrix.py::test_p6_n_chaos_matrix_delegate[N-05-event_store_deny] PASSED [100%]
+
+======================== 4 passed in 141.13s (0:02:21) ========================

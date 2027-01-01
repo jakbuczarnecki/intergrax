@@ -1,0 +1,22 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- <REPO>\.venv\Scripts\python.exe
+cachedir: build\pytest\44060-a23d7eb8\pytest-cache
+rootdir: <REPO>
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Faker-40.23.0, Intergrax-ai-0.1.0, langsmith-0.6.4, asyncio-0.25.3, xdist-3.8.0
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 1 item
+
+tests/qualification/dist_scale_x/test_dist_scale_x_p5_qualification_batch.py::test_dist_scale_x_p5_consolidated_batch_passes PASSED [100%]
+
+============================== warnings summary ===============================
+tests/qualification/dist_scale_x/test_dist_scale_x_p5_qualification_batch.py::test_dist_scale_x_p5_consolidated_batch_passes
+tests/qualification/dist_scale_x/test_dist_scale_x_p5_qualification_batch.py::test_dist_scale_x_p5_consolidated_batch_passes
+tests/qualification/dist_scale_x/test_dist_scale_x_p5_qualification_batch.py::test_dist_scale_x_p5_consolidated_batch_passes
+  <REPO>\.venv\Lib\site-packages\pytest_asyncio\plugin.py:207: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+  The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+    warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================== 1 passed, 3 warnings in 147.08s (0:02:27) ==================

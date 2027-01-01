@@ -1,0 +1,13 @@
+cd <REPO>
+. .tmp/session/dk4/env.sh
+unset PYTEST_ADDOPTS DK_REPORT_FILE
+root=<REPO>
+run() {  # label tree
+  h=$(powershell -NoProfile -Command "'cpu=' + (Get-CimInstance Win32_Processor | Measure-Object LoadPercentage -Average).Average + '% free_ram_mb=' + [int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1024)" | tr -d '\r')
+  echo "$(date -u +%FT%TZ) $1 $h"
+  ( cd "$2" && PYTHONPATH="$2" $root/.venv/Scripts/python.exe $root/.tmp/session/dk4/measure.py "$1" ); echo "$1 rc=$?"
+}
+run A1-current $root
+run B1-part2 $root/.tmp/session/dk4/old
+run A2-current $root
+run B2-part2 $root/.tmp/session/dk4/old

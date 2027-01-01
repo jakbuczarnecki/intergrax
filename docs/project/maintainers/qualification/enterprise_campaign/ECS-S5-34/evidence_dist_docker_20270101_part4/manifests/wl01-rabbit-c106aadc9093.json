@@ -1,0 +1,43 @@
+{
+  "catalog_integrity_sha256": "118155c03887d12d04184526018bf8020f7a124ceb513b39ec2c025e0c826268",
+  "code_sha": "890947182be8097405b0933fee990ae1d91719e0",
+  "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN taken from the INTERGRAX_POSTGRESQL_DSN environment variable (never recorded); PostgreSQL server version declared, not detected; ACTUAL RUN ENVIRONMENT NOT DECLARED (the harness does not detect it; the locked profile is only claimed, not verified; set DIST_SCALE_X_ACTUAL_ENV_LABEL for any other environment)",
+  "qualification_phase": "P2",
+  "records": [
+    {
+      "code_sha": "890947182be8097405b0933fee990ae1d91719e0",
+      "container_service_versions": [],
+      "correctness_violations": [],
+      "dimension_ids": [
+        "B"
+      ],
+      "disposition": "PASS",
+      "duration_seconds": 180.0,
+      "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN taken from the INTERGRAX_POSTGRESQL_DSN environment variable (never recorded); PostgreSQL server version declared, not detected; ACTUAL RUN ENVIRONMENT NOT DECLARED (the harness does not detect it; the locked profile is only claimed, not verified; set DIST_SCALE_X_ACTUAL_ENV_LABEL for any other environment)",
+      "fault_description": "none",
+      "historical_reconciliation": null,
+      "mandatory_fields_complete": true,
+      "metrics": {
+        "error_rate": 0.0,
+        "extra": {
+          "broker_pending_after_drain": 0.0,
+          "broker_terminal_failed": 0.0,
+          "broker_terminal_succeeded": 1543.0,
+          "submitted": 1543.0
+        },
+        "max_queue_depth": null,
+        "p95_latency_ms": null,
+        "p99_latency_ms": null,
+        "retry_amplification_factor": null,
+        "throughput_per_sec": 8.572222222222223
+      },
+      "performance_threshold_metric_ids": [],
+      "record_id": "wl01-rabbit-c106aadc9093-rabbit",
+      "topology_description": "RabbitMQ M; queue=dist-scale-x-p2-246f17bbb5; OS worker processes=2; duration_s=180.0; path=create_rabbitmq_integration+create_rabbitmq_worker; terminal_evidence=BrokerBackedTaskQueue KV after process_message (auto_ack consume)",
+      "workload_id": "WL-1"
+    }
+  ],
+  "run_id": "wl01-rabbit-c106aadc9093",
+  "schema_version": 1,
+  "topology_description": "RabbitMQ M; queue=dist-scale-x-p2-246f17bbb5; OS worker processes=2; duration_s=180.0; path=create_rabbitmq_integration+create_rabbitmq_worker; terminal_evidence=BrokerBackedTaskQueue KV after process_message (auto_ack consume)"
+}
