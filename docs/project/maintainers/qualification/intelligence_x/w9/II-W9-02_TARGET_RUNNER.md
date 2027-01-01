@@ -39,7 +39,7 @@ submission is the claim.
 | Product tool selection and tool planner | they act in the runtime tool pipeline (`runtime/nexus/tools/plan_context_invocation.py`); the host applies neither to the catalog calls of a UAEP agent step, so the worker sees the task's allowed tools | W5 |
 | Delegation and team behaviour | the host ships no specialist agents; the task has one worker and one tool set | W4 |
 | Retry and recovery of a failed goal run | a goal-bound run is not retried, and no recovery policy is configured, which would be a benchmark choice | W6 |
-| Retry of a failed planning request | the engine planner does not catch provider errors, so a model fault there ends the attempt | W3 |
+| Retry of a failed planning request | a transient provider fault uses a planner retry attempt, then the typed fallback plan (`planner_provider_unavailable`); a permanent fault, an exhausted quota or an unknown error still ends the attempt | W3 |
 
 ## 5. Commands (phase D only, after the thresholds lock)
 
