@@ -167,6 +167,13 @@ DATA_STORES: tuple[DataStore, ...] = (
         "NOT_PROVEN",
         "backups and object versions of the storage backend cannot be reached",
     ),
+    DataStore(
+        "sfx.audit_export",
+        "SFX audit export, manifest on the platform Collaborative Work content store",
+        "NO_CUSTOMER_CONTENT",
+        "the manifest holds paths and digests; written files are the caller's copy, masked by the bound masker",
+        ("audit_export/service.py",),
+    ),
     DataStore("platform.event_store", "platform runtime", "NOT_PROVEN", "no erasure contract for runtime events"),
     DataStore(
         "external.sub_processors",

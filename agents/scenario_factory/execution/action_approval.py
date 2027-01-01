@@ -7,6 +7,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import ClassVar
 
+from intergrax.contracts.collaborative_decision_binding import CollaborativeDecisionBinding
 from intergrax.contracts.collaborative_work import CollaborativePrincipal, WorkArtifactVersionRef
 from intergrax.contracts.human_approver import HumanApproverEvidence
 
@@ -70,6 +71,31 @@ class ActionApprovalService(ScenarioApprovalService):
             ),
             approver=HumanApprover(principal_id=principal.principal_id, actor_kind="HUMAN"),
             created_at=binding.created_at,
+        )
+
+    def backing_binding(self, proposal: ActionProposal, binding_id: str) -> CollaborativeDecisionBinding | None:
+        """The stored binding that approves exactly this proposal by another than its author, else ``None``."""
+        binding = self._bindings.get_binding(
+            tenant_id=proposal.tenant_id, workspace_id=proposal.workspace_id, binding_id=binding_id
+        )
+        if binding is None or binding.created_by_principal_id == proposal.created_by.principal_id:
+            return None
+        try:
+            self._require_binding(
+                _KIND,
+                proposal,
+                binding_id=binding_id,
+                decision_id=str(binding.decision_proposal.identity.decision_id),
+                approver=binding.created_by_principal_id,
+            )
+        except ApprovalError:
+            return None
+        return binding
+
+    def bindings_of(self, proposal: ActionProposal) -> tuple[CollaborativeDecisionBinding, ...]:
+        """The stored bindings of the proposal's work item; ``backing_binding`` says which one approves it."""
+        return self._bindings.list_bindings_for_work_item(
+            tenant_id=proposal.tenant_id, workspace_id=proposal.workspace_id, work_item_id=proposal.work_item_id
         )
 
     def require_action_approval(self, approval: ActionApprovalRef | None, proposal: ActionProposal) -> None:

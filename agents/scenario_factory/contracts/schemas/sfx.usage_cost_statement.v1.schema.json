@@ -1,0 +1,378 @@
+{
+  "$defs": {
+    "CostTotal": {
+      "additionalProperties": false,
+      "description": "Known cost per currency. Unknown uses are named; with any of them the total is incomplete.",
+      "properties": {
+        "complete": {
+          "title": "Complete",
+          "type": "boolean"
+        },
+        "known": {
+          "items": {
+            "$ref": "#/$defs/Money"
+          },
+          "title": "Known",
+          "type": "array"
+        },
+        "unknown_use_ids": {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "type": "string"
+          },
+          "title": "Unknown Use Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "known",
+        "unknown_use_ids",
+        "complete"
+      ],
+      "title": "CostTotal",
+      "type": "object"
+    },
+    "MeteredPeriod": {
+      "additionalProperties": false,
+      "description": "Start included, end excluded, UTC.",
+      "properties": {
+        "end": {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+          "title": "End",
+          "type": "string"
+        },
+        "start": {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+          "title": "Start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "MeteredPeriod",
+      "type": "object"
+    },
+    "Money": {
+      "additionalProperties": false,
+      "properties": {
+        "amount_micros": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Amount Micros",
+          "type": "integer"
+        },
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        }
+      },
+      "required": [
+        "amount_micros",
+        "currency"
+      ],
+      "title": "Money",
+      "type": "object"
+    },
+    "RunCost": {
+      "additionalProperties": false,
+      "properties": {
+        "run_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "scenario_id": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Scenario Id"
+        },
+        "total": {
+          "$ref": "#/$defs/CostTotal"
+        }
+      },
+      "required": [
+        "run_id",
+        "scenario_id",
+        "total"
+      ],
+      "title": "RunCost",
+      "type": "object"
+    },
+    "ScenarioCost": {
+      "additionalProperties": false,
+      "properties": {
+        "scenario_id": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Scenario Id"
+        },
+        "total": {
+          "$ref": "#/$defs/CostTotal"
+        }
+      },
+      "required": [
+        "scenario_id",
+        "total"
+      ],
+      "title": "ScenarioCost",
+      "type": "object"
+    },
+    "UseLine": {
+      "additionalProperties": false,
+      "description": "One metered use: its cost, or why the cost is not known.",
+      "properties": {
+        "cost": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "enum": [
+            "MODEL",
+            "PROVIDER",
+            "HUMAN"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "price_ref": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Price Ref"
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Quantity"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Run Id"
+        },
+        "scenario_id": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Scenario Id"
+        },
+        "stated_at": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stated At"
+        },
+        "stated_by": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stated By"
+        },
+        "subject": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Subject",
+          "type": "string"
+        },
+        "unit": {
+          "enum": [
+            "TOKENS",
+            "CALLS",
+            "MINUTES"
+          ],
+          "title": "Unit",
+          "type": "string"
+        },
+        "unknown_reason": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unknown Reason"
+        },
+        "use_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Use Id",
+          "type": "string"
+        },
+        "vendor": {
+          "maxLength": 256,
+          "minLength": 0,
+          "title": "Vendor",
+          "type": "string"
+        }
+      },
+      "required": [
+        "use_id",
+        "kind",
+        "run_id",
+        "scenario_id",
+        "subject",
+        "vendor",
+        "occurred_at",
+        "quantity",
+        "unit",
+        "cost",
+        "unknown_reason",
+        "price_ref"
+      ],
+      "title": "UseLine",
+      "type": "object"
+    }
+  },
+  "$id": "sfx.usage_cost_statement.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Cost of one tenant in one period: per use, per run, per scenario and in total.",
+  "properties": {
+    "canonical_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Canonical Digest",
+      "type": "string"
+    },
+    "period": {
+      "$ref": "#/$defs/MeteredPeriod"
+    },
+    "runs": {
+      "items": {
+        "$ref": "#/$defs/RunCost"
+      },
+      "title": "Runs",
+      "type": "array"
+    },
+    "scenarios": {
+      "items": {
+        "$ref": "#/$defs/ScenarioCost"
+      },
+      "title": "Scenarios",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "sfx.usage_cost_statement.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tenant_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "tenant_total": {
+      "$ref": "#/$defs/CostTotal"
+    },
+    "uses": {
+      "items": {
+        "$ref": "#/$defs/UseLine"
+      },
+      "title": "Uses",
+      "type": "array"
+    }
+  },
+  "required": [
+    "canonical_digest",
+    "schema_version",
+    "tenant_id",
+    "period",
+    "uses",
+    "runs",
+    "scenarios",
+    "tenant_total"
+  ],
+  "title": "UsageCostStatement",
+  "type": "object"
+}
