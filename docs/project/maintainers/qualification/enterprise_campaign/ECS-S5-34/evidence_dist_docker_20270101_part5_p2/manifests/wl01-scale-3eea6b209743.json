@@ -1,0 +1,50 @@
+{
+  "catalog_integrity_sha256": "118155c03887d12d04184526018bf8020f7a124ceb513b39ec2c025e0c826268",
+  "code_sha": "b0ce29fc4a32ac9cc516a4d217126cb2e2a5ab6a",
+  "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN taken from the INTERGRAX_POSTGRESQL_DSN environment variable (never recorded); PostgreSQL server version declared, not detected; ACTUAL RUN ENVIRONMENT NOT DECLARED (the harness does not detect it; the locked profile is only claimed, not verified; set DIST_SCALE_X_ACTUAL_ENV_LABEL for any other environment)",
+  "qualification_phase": "P2",
+  "records": [
+    {
+      "code_sha": "b0ce29fc4a32ac9cc516a4d217126cb2e2a5ab6a",
+      "container_service_versions": [],
+      "correctness_violations": [],
+      "dimension_ids": [
+        "A",
+        "B"
+      ],
+      "disposition": "PASS",
+      "duration_seconds": 360.0,
+      "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN taken from the INTERGRAX_POSTGRESQL_DSN environment variable (never recorded); PostgreSQL server version declared, not detected; ACTUAL RUN ENVIRONMENT NOT DECLARED (the harness does not detect it; the locked profile is only claimed, not verified; set DIST_SCALE_X_ACTUAL_ENV_LABEL for any other environment)",
+      "fault_description": "none",
+      "historical_reconciliation": null,
+      "mandatory_fields_complete": true,
+      "metrics": {
+        "error_rate": 0.0,
+        "extra": {
+          "completed_n1": 1491.0,
+          "completed_n2": 1633.0,
+          "failed_n2": 0.0,
+          "payload_bytes": 1024.0,
+          "scaling_efficiency": 0.5476190476190477,
+          "submitted_n1": 1491.0,
+          "submitted_n2": 1633.0,
+          "throughput_n1_completed": 8.283333333333333,
+          "throughput_n2_completed": 9.072222222222223,
+          "timed_out_n2": 0.0
+        },
+        "max_queue_depth": null,
+        "p95_latency_ms": 250.0,
+        "p99_latency_ms": null,
+        "retry_amplification_factor": null,
+        "throughput_per_sec": 9.072222222222223
+      },
+      "performance_threshold_metric_ids": [],
+      "record_id": "wl01-scale-3eea6b209743-wl01",
+      "topology_description": "LKW-qual: DocumentStoreTaskWorker OS processes + PostgreSQL DocumentStore + RabbitMQ M; N=2; in_flight=2; duration_s=180",
+      "workload_id": "WL-1"
+    }
+  ],
+  "run_id": "wl01-scale-3eea6b209743",
+  "schema_version": 1,
+  "topology_description": "LKW-qual: DocumentStoreTaskWorker OS processes + PostgreSQL DocumentStore + RabbitMQ M; N=2; in_flight=2; duration_s=180"
+}

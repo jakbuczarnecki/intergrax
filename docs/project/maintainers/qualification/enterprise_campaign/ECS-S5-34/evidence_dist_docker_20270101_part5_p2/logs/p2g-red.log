@@ -1,0 +1,93 @@
+FFFFF                                                                    [100%]
+================================== FAILURES ===================================
+_________________ test_slow_ticks_still_reach_the_target_band _________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000027165F73560>
+
+    def test_slow_ticks_still_reach_the_target_band(monkeypatch: pytest.MonkeyPatch) -> None:
+        # 100 ms sleep + 10 ms enqueue + 60 ms count: about 170 ms a tick, target 7.983/s.
+        accounting = _run(monkeypatch, enqueue_s=0.01, count_s=0.06)
+
+>       overload_module.assert_overload_acceptance(accounting)
+
+tests\qualification\dist_scale_x\test_dist_scale_x_p2_overload_generator.py:85:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+accounting = OverloadStepAccounting(sustainable_completed_per_sec=5.322, target_offered_per_sec=7.9830000000000005, actual_offered_...30, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 353])
+
+    def assert_overload_acceptance(accounting: OverloadStepAccounting) -> None:
+        low = accounting.target_offered_per_sec * (1.0 - OVERLOAD_RATE_TOLERANCE)
+        high = accounting.target_offered_per_sec * (1.0 + OVERLOAD_RATE_TOLERANCE)
+        if not (low <= accounting.actual_offered_per_sec <= high):
+>           raise AssertionError(
+                "offered rate outside 1.5x tolerance: "
+                f"target={accounting.target_offered_per_sec:.3f}/s "
+                f"actual={accounting.actual_offered_per_sec:.3f}/s "
+                f"band=[{low:.3f},{high:.3f}]",
+            )
+E           AssertionError: offered rate outside 1.5x tolerance: target=7.983/s actual=5.883/s band=[7.025,8.941]
+
+tests\qualification\dist_scale_x\p2_dim_c_overload.py:98: AssertionError
+---------------------------- Captured stdout setup ----------------------------
+Wrote build\agent_fleet_inventory.json (21 agents)
+
+__________________ test_fast_queue_does_not_exceed_the_band ___________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000027165FE0E90>
+
+    def test_fast_queue_does_not_exceed_the_band(monkeypatch: pytest.MonkeyPatch) -> None:
+        accounting = _run(monkeypatch, enqueue_s=0.0, count_s=0.0)
+
+        overload_module.assert_overload_acceptance(accounting)
+>       assert accounting.actual_offered_per_sec <= accounting.target_offered_per_sec
+E       assert 7.983333333333333 <= 7.9830000000000005
+E        +  where 7.983333333333333 = OverloadStepAccounting(sustainable_completed_per_sec=5.322, target_offered_per_sec=7.9830000000000005, actual_offered_...56, 457, 458, 459, 460, 461, 462, 463, 464, 465, 466, 467, 468, 469, 470, 471, 472, 473, 474, 475, 476, 477, 478, 479]).actual_offered_per_sec
+E        +  and   7.9830000000000005 = OverloadStepAccounting(sustainable_completed_per_sec=5.322, target_offered_per_sec=7.9830000000000005, actual_offered_...56, 457, 458, 459, 460, 461, 462, 463, 464, 465, 466, 467, 468, 469, 470, 471, 472, 473, 474, 475, 476, 477, 478, 479]).target_offered_per_sec
+
+tests\qualification\dist_scale_x\test_dist_scale_x_p2_overload_generator.py:92: AssertionError
+______________ test_queue_too_slow_for_the_rate_fails_acceptance ______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000027165FE1B80>
+
+    def test_queue_too_slow_for_the_rate_fails_acceptance(monkeypatch: pytest.MonkeyPatch) -> None:
+        # 200 ms an enqueue is at most 5/s against a target of 7.983/s.
+        accounting = _run(monkeypatch, enqueue_s=0.2, count_s=0.01)
+
+        with pytest.raises(AssertionError, match="offered rate outside"):
+            overload_module.assert_overload_acceptance(accounting)
+>       assert accounting.offering_elapsed_seconds < _DURATION_S + 1.0
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'OverloadStepAccounting' object has no attribute 'offering_elapsed_seconds'
+
+tests\qualification\dist_scale_x\test_dist_scale_x_p2_overload_generator.py:103: AttributeError
+____________ test_long_stall_does_not_hide_behind_nominal_duration ____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000027165FE29F0>
+
+    def test_long_stall_does_not_hide_behind_nominal_duration(monkeypatch: pytest.MonkeyPatch) -> None:
+        accounting = _run(monkeypatch, enqueue_s=0.01, count_s=0.01, stall_at_enqueue=450, stall_s=30.0)
+
+>       assert accounting.offering_elapsed_seconds > _DURATION_S + 20.0
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'OverloadStepAccounting' object has no attribute 'offering_elapsed_seconds'
+
+tests\qualification\dist_scale_x\test_dist_scale_x_p2_overload_generator.py:109: AttributeError
+__________ test_mid_step_stall_catch_up_is_visible_in_the_accounting __________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000027165FE3950>
+
+    def test_mid_step_stall_catch_up_is_visible_in_the_accounting(monkeypatch: pytest.MonkeyPatch) -> None:
+        accounting = _run(monkeypatch, enqueue_s=0.01, count_s=0.01, stall_at_enqueue=80, stall_s=10.0)
+
+>       assert accounting.max_tick_batch >= 70
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'OverloadStepAccounting' object has no attribute 'max_tick_batch'
+
+tests\qualification\dist_scale_x\test_dist_scale_x_p2_overload_generator.py:120: AttributeError
+=========================== short test summary info ===========================
+FAILED tests/qualification/dist_scale_x/test_dist_scale_x_p2_overload_generator.py::test_slow_ticks_still_reach_the_target_band
+FAILED tests/qualification/dist_scale_x/test_dist_scale_x_p2_overload_generator.py::test_fast_queue_does_not_exceed_the_band
+FAILED tests/qualification/dist_scale_x/test_dist_scale_x_p2_overload_generator.py::test_queue_too_slow_for_the_rate_fails_acceptance
+FAILED tests/qualification/dist_scale_x/test_dist_scale_x_p2_overload_generator.py::test_long_stall_does_not_hide_behind_nominal_duration
+FAILED tests/qualification/dist_scale_x/test_dist_scale_x_p2_overload_generator.py::test_mid_step_stall_catch_up_is_visible_in_the_accounting
+5 failed in 9.74s

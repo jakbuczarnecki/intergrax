@@ -1,0 +1,28 @@
+"""Run-time reporting only: dump the dimension C overload step accounting, whether the test passes or not."""
+import dataclasses
+import functools
+import json
+import os
+
+_NAME = "run_rate_controlled_overload_step"
+
+
+def pytest_collection_modifyitems(items):
+    for module in {getattr(item, "module", None) for item in items}:
+        original = getattr(module, _NAME, None)
+        if original is None or getattr(original, "_p2g", False):
+            continue
+        setattr(module, _NAME, _wrap(original))
+
+
+def _wrap(original):
+    @functools.wraps(original)
+    def wrapper(*args, **kwargs):
+        accounting = original(*args, **kwargs)
+        data = {f.name: getattr(accounting, f.name) for f in dataclasses.fields(accounting) if f.name != "handles"}
+        with open(os.environ["P2G_ACCOUNTING_FILE"], "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(data) + "\n")
+        return accounting
+
+    wrapper._p2g = True
+    return wrapper
