@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from intergrax.contracts.agent_step_context import AgentStepContext
 from intergrax.contracts.evaluation_contracts import EvalDataset, EvalThresholds
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.runtime.adaptive.agent_design_search.archive import InMemoryAgentDesignArchive
@@ -24,13 +25,20 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     compute_evidence_bundle_digest,
     evidence_bundle_id_for_candidate,
 )
+from intergrax.runtime.adaptive.agent_design_search.events import AgentDesignEventType
 from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import AdasExperimentBridge
 from intergrax.runtime.adaptive.agent_design_search.experiment_budget import AdasExperimentScope
 from intergrax.runtime.adaptive.agent_design_search.owner_accounting_adapter import (
     OwnerAggregateAccountingAdapter,
 )
-from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import PromotionEvidenceError
+from intergrax.runtime.adaptive.agent_design_search.promotion_composition import AdasPromotionComposition
+from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import (
+    PromotionEvidenceError,
+    PromotionOperation,
+    PromotionStage,
+)
 from intergrax.runtime.adaptive.agent_design_search.promotion_evidence import load_promotable_bundle
+from intergrax.runtime.adaptive.agent_design_search.promotion_shadow import AdasShadowRefused
 from intergrax.runtime.adaptive.agent_design_search.search_controller import AgentDesignSearchController
 from intergrax.runtime.adaptive.agent_design_search.search_policy import AgentDesignSearchPolicy
 from intergrax.runtime.adaptive.agent_design_search.sqlite_aggregate_accounting import (
@@ -49,6 +57,9 @@ from intergrax.runtime.execution.budget.aggregate_accounting import (
     ModelUsage,
     StaticPriceSource,
 )
+from intergrax.runtime.execution.root_execution_production_composition import (
+    build_production_root_execution_port,
+)
 
 from .cost_bound import TEST_MODEL, TEST_PRICE
 from .lab_eval import (
@@ -62,6 +73,16 @@ from .lab_eval import (
 )
 from .root_port_seam import accept_seam_ports
 from .test_ahs_w2_06_controller_wiring import _production_parts
+from .test_ahs_w6_03_shadow_execution import (
+    _approve,
+    _compose,
+    _MarkerAgent,
+    _promote,
+    _registry,
+    _request,
+    _settings,
+    _shadow,
+)
 from .test_search_controller import (
     AdasLabBudgetLedger,
     FinalResponseLabRootPort,
@@ -69,6 +90,7 @@ from .test_search_controller import (
     seed_baseline_profile,
 )
 from .test_w2_search import _Lab, _lab, _Port, _run
+from .test_w6_promotion import _World, _world
 from .w2_settings_fixture import lab_w2_settings
 
 pytestmark = pytest.mark.unit
@@ -375,3 +397,52 @@ def test_w1_production_refuses_a_lower_floor() -> None:
             baseline_merge_strategy=MergeStrategy.LAST_WINS,
             admission_context=lab_admission(),
         )
+
+
+# -- B1: a shadow pass is promotion evidence --------------------------------------------------------
+
+
+class _CountingMarkerAgent(_MarkerAgent):
+    def __init__(self) -> None:
+        super().__init__()
+        self.dispatched = 0
+
+    async def act(self, step_ctx: AgentStepContext, reasoning: Any) -> dict[str, object]:
+        self.dispatched += 1
+        return await super().act(step_ctx, reasoning)
+
+
+async def _shadow_world(
+    tmp_path: Path, floor: float | None
+) -> tuple[_World, AdasPromotionComposition, PromotionOperation, _CountingMarkerAgent]:
+    world = await _world(tmp_path)
+    agent = _CountingMarkerAgent()
+    port = build_production_root_execution_port(_registry(agent))
+    composition = _compose(world, tmp_path, _settings(port, evaluator=_evaluator(floor)))
+    return world, composition, _promote(composition, world, PromotionStage.SHADOW, {}), agent
+
+
+async def test_shadow_refuses_a_lower_floor_before_any_dispatch_or_record(tmp_path: Path) -> None:
+    world, composition, shadow, agent = await _shadow_world(tmp_path, 0.5)
+
+    with pytest.raises(AdasShadowRefused, match="golden pass rate floor"):
+        await _shadow(composition, shadow)
+
+    assert agent.dispatched == 0
+    assert composition.bridge.journal.shadow_run(shadow.operation_id, **_SCOPE) is None
+    assert AgentDesignEventType.CANDIDATE_EVALUATION_COMPLETED not in [
+        event.event_type for event in world.events.emitted
+    ]
+    canary = _request(composition, world, PromotionStage.CANARY)
+    with pytest.raises(PromotionEvidenceError, match="shadow_evaluation:missing"):
+        _approve(composition, canary, {PromotionStage.SHADOW: shadow.operation_id})
+
+
+@pytest.mark.parametrize("floor", [None, 1.0])
+async def test_shadow_runs_under_the_full_floor(tmp_path: Path, floor: float | None) -> None:
+    _, composition, shadow, agent = await _shadow_world(tmp_path, floor)
+
+    record = await _shadow(composition, shadow)
+
+    assert record.passed and agent.dispatched > 0
+    assert composition.bridge.journal.shadow_run(shadow.operation_id, **_SCOPE) == record
