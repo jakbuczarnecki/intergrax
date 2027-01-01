@@ -39,6 +39,9 @@ The worker path (`nexus_worker_execution.py`, not changed) reports the resume re
 - Council: no `DecisionProfile` flag asks for it; a run calls it only for a conflicting `alternative_group` and only when the host passes `council`.
 - Failed and early results (graph failure, human pause) carry no goal completion, so no goal outcome is committed for them.
 - Verification results are not persisted; a resumed run verifies again.
+- `consume_goal` takes `total_tokens` from `TaskResult.summary.metrics`; it stays `None` when the sum is zero or
+  any execution was unmeasured. The direct agent path fills no metrics, so it reports `None`.
+- Council participant tokens are not in that metric; a run with a council reports less than it used. Not changed.
 - LKW composes no `accepted_goal_source`: passing one needs `host/host_runtime_composition.py`, outside the write scope. A goal request is refused with `accepted_goal_unavailable`.
 - LKW STRICT tenant binding for background work: open product decision, behaviour unchanged.
 - DEC-10 (evaluator independence) open. No host implements `CitedReceiptProvider` or `ReceiptDigestResolver` (IIS-W6-07).

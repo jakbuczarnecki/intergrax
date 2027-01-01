@@ -228,7 +228,6 @@ from intergrax.contracts.meaningful_side_effect_policy import (
 )
 from intergrax.contracts.provider_invocation_store import ProviderInvocationStore
 from intergrax.contracts.run_trace_store import RunTraceStore
-from intergrax.contracts.task_metadata_keys import TaskResultMetadataKey
 from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations.contracts.document_store import DocumentStore
@@ -393,9 +392,9 @@ async def consume_goal(execution: GoalExecutionPort, request: GoalConsumptionReq
     )
     metadata = result.metadata
     plan = accepted_plan_ref(metadata)
-    summary = metadata.get(TaskResultMetadataKey.APPLICATION_RUN_SUMMARY)
-    # The run summary reports 0 when nothing was measured; unknown stays None.
-    tokens = summary.get("total_tokens") if isinstance(summary, dict) else None
+    metrics = result.summary.metrics
+    # Zero means nothing was measured; with any unmeasured execution the sum is only a lower bound.
+    tokens = None if metrics.unmeasured_executions else metrics.total_tokens or None
     latency = metadata.get("planning_latency_ms")
     return goal_consumption_result(
         request.goal,
@@ -403,7 +402,7 @@ async def consume_goal(execution: GoalExecutionPort, request: GoalConsumptionReq
         plan_id=plan.plan_id if plan is not None else metadata.get("plan_id") or None,
         plan_revision=None if plan is None else plan.revision,
         cost=GoalCostFacts(
-            total_tokens=tokens or None,
+            total_tokens=tokens,
             planning_latency_ms=None if latency is None else float(latency),
         ),
     )
