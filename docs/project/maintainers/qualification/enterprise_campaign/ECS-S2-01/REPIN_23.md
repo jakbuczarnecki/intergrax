@@ -63,10 +63,14 @@ Not edited here. The cross-cutting register and `MIGRATION_AND_ROLLBACK` are a l
 | rp23-cx2 | COMPAT-X files 10-18 | `682092222a` | 129 passed, 2 failed (pins above) | 269 |
 | rp23-cx3 | COMPAT-X files 19-27 | `682092222a` | 134 passed, 5 failed (pins above) | 2107 |
 | rp23-replay | replay ledger files without the freshness gate, s5_42 register test, s5_27 closure tests | `682092222a` | 505 passed | 322 |
+| rp23-red | the 7 tests that failed | `e849c8ca0e` | 7 passed | 74 |
+| rp23-cxfinal | three part 1 files and COMPAT-X files 10-27 | `e849c8ca0e` | 361 passed | 3000 |
 
-Pending on `fc63646a55` (the pin commit), not run: COMPAT-X parts 2 and 3, the three files of part 1 that read the
-reconciliation module, and the row-head freshness gate. Free RAM stayed below 3 GB because of runs of another
-project on the machine. The pins are not yet confirmed green by a run.
+COMPAT-X parts 2 and 3 and the three part 1 files that read the reconciliation module pass on the pins. The
+7 tests that were red pass. The other six part 1 files ran on `682092222a`, before the pins.
+
+The row-head freshness gate was NOT run in RP23. It is left to RP24, which re-pins a further product
+batch and runs the gate once over the rows of both re-pins.
 
 ## Not run
 
