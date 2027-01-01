@@ -1,0 +1,48 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- <REPO>\.venv\Scripts\python.exe
+cachedir: build\pytest\26176-4a64be53\pytest-cache
+rootdir: <REPO>
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Faker-40.23.0, Intergrax-ai-0.1.0, langsmith-0.6.4, asyncio-0.25.3, xdist-3.8.0
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 37 items
+
+tests/unit/runtime/long_running/test_postgresql_task_checkpoint_store.py::test_pg_checkpoint_create_and_cas_stale PASSED [  2%]
+tests/unit/runtime/long_running/test_postgresql_task_checkpoint_store_contract.py::test_pg_idempotent_checkpoint_replay PASSED [  5%]
+tests/unit/runtime/long_running/test_postgresql_task_checkpoint_store_contract.py::test_pg_checkpoint_id_conflict PASSED [  8%]
+tests/unit/runtime/long_running/test_postgresql_task_checkpoint_store_contract.py::test_pg_tenant_isolation PASSED [ 10%]
+tests/unit/runtime/long_running/test_postgresql_task_checkpoint_store_contract.py::test_pg_scheduled_resume_claim_and_complete PASSED [ 13%]
+tests/unit/runtime/long_running/test_postgresql_task_checkpoint_store_contract.py::test_pg_scheduler_ledger_single_owner PASSED [ 16%]
+tests/unit/runtime/long_running/test_postgresql_task_checkpoint_store_contract.py::test_pg_terminal_put_if_absent PASSED [ 18%]
+tests/unit/runtime/long_running/test_postgresql_task_checkpoint_store_contract.py::test_pg_concurrent_schema_init PASSED [ 21%]
+tests/unit/runtime/long_running/test_ec_e2_scheduler_residuals.py::test_sqlite_store_implements_uncertain_source PASSED [ 24%]
+tests/unit/runtime/long_running/test_ec_e2_scheduler_residuals.py::test_sqlite_list_uncertain_is_ordered_limited_and_tenant_scoped PASSED [ 27%]
+tests/unit/runtime/long_running/test_ec_e2_scheduler_residuals.py::test_sqlite_list_uncertain_skips_malformed_row_without_starving_others PASSED [ 29%]
+tests/unit/runtime/long_running/test_ec_e2_scheduler_residuals.py::test_sqlite_resolve_uncertain_is_fenced_tenant_scoped_and_once PASSED [ 32%]
+tests/unit/runtime/long_running/test_ec_e2_scheduler_residuals.py::test_sqlite_not_started_proven_returns_row_to_pending_for_one_redrive PASSED [ 35%]
+tests/unit/runtime/long_running/test_ec_e2_scheduler_residuals.py::test_postgresql_store_uncertain_source_contract PASSED [ 37%]
+tests/unit/runtime/long_running/test_ec_e2_scheduler_residuals.py::test_scheduler_task_notify_channel_wins_over_host_adapter PASSED [ 40%]
+tests/unit/runtime/long_running/test_ec_e2_scheduler_residuals.py::test_scheduler_host_adapter_is_fallback_without_task_channel PASSED [ 43%]
+tests/unit/runtime/long_running/test_ec_e2_scheduler_residuals.py::test_scheduled_resume_notifies_task_channel_not_host_adapter PASSED [ 45%]
+tests/unit/runtime/long_running/test_ec_e2_scheduler_residuals.py::test_wiring_threads_notification_adapter_into_scheduler PASSED [ 48%]
+tests/unit/runtime/long_running/test_ec_e2_scheduler_residuals.py::test_same_resume_token_scheduled_twice_executes_once PASSED [ 51%]
+tests/unit/runtime/long_running/test_rw_recovery_started_marker.py::test_started_marker_and_terminal_record_resolves_completed PASSED [ 54%]
+tests/unit/runtime/long_running/test_rw_recovery_started_marker.py::test_claimed_row_that_never_reached_execution_is_pending_exactly_once PASSED [ 56%]
+tests/unit/runtime/long_running/test_rw_recovery_started_marker.py::test_started_marker_without_terminal_record_stays_uncertain PASSED [ 59%]
+tests/unit/runtime/long_running/test_rw_recovery_started_marker.py::test_legacy_row_with_null_marker_column_stays_uncertain[False] PASSED [ 62%]
+tests/unit/runtime/long_running/test_rw_recovery_started_marker.py::test_legacy_row_with_null_marker_column_stays_uncertain[True] PASSED [ 64%]
+tests/unit/runtime/long_running/test_rw_recovery_started_marker.py::test_pre_marker_database_is_migrated_additively_and_reads_unknown PASSED [ 67%]
+tests/unit/runtime/long_running/test_rw_recovery_started_marker.py::test_started_marker_read_failure_stays_uncertain PASSED [ 70%]
+tests/unit/runtime/long_running/test_rw_recovery_started_marker.py::test_double_execution_stays_reachable_across_fences PASSED [ 72%]
+tests/unit/runtime/long_running/test_rw_recovery_started_marker.py::test_attempts_from_started_marker_is_fail_closed PASSED [ 75%]
+tests/unit/runtime/long_running/test_rw_recovery_started_marker.py::test_mark_execution_started_is_fenced_and_once_per_fence PASSED [ 78%]
+tests/unit/runtime/long_running/test_rw_recovery_started_marker.py::test_scheduler_writes_marker_before_host_handoff_and_not_at_claim PASSED [ 81%]
+tests/unit/runtime/long_running/test_rw_recovery_started_marker.py::test_failed_marker_write_means_no_execution PASSED [ 83%]
+tests/unit/runtime/long_running/test_rw_recovery_started_marker.py::test_postgresql_started_marker_contract PASSED [ 86%]
+tests/unit/runtime/long_running/test_rw_recovery_started_marker.py::test_crash_before_the_marker_is_redriven_exactly_once PASSED [ 89%]
+tests/unit/runtime/long_running/test_rw_recovery_started_marker.py::test_crash_after_the_ledger_claim_is_never_redriven_into_a_silent_skip PASSED [ 91%]
+tests/unit/runtime/execution/suspended_operation/test_uca6c_r6_r5_9_r4_final_distributed_recovery_e2e.py::test_uca6c_nested_identity_context_lifo_restores_caller_context PASSED [ 94%]
+tests/unit/runtime/execution/suspended_operation/test_uca6c_r6_r5_9_r4_final_distributed_recovery_e2e.py::test_r59_r4_primary_w4_distributed_failover_and_stale_host_blocked PASSED [ 97%]
+tests/unit/runtime/execution/suspended_operation/test_uca6c_r6_r5_9_r4_final_distributed_recovery_e2e.py::test_r59_r4_real_durable_postgres_host_failover_preserves_single_effect PASSED [100%]
+
+============================= 37 passed in 18.41s =============================

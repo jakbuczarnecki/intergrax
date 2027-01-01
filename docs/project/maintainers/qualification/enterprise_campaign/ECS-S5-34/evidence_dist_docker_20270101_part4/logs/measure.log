@@ -1,0 +1,100 @@
+2027-01-01T09:21:27Z A1-current cpu=39% free_ram_mb=13659
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+A1-current intergrax.__file__ = <REPO>\intergrax\__init__.py
+A1-current overload.__file__ = <REPO>\tests\qualification\dist_scale_x\p2_dim_c_overload.py
+A1-current drop_schema from <REPO>\testing_support\uca6c_r6_r5_9_r4_postgresql_durable_document_store.py
+A1-current size=0 count n=20 median_ms=4.0 p90_ms=5.1 max_ms=5.9
+A1-current size=0 enqueue n=20 median_ms=14.0 p90_ms=17.8 max_ms=28.6
+A1-current size=100 count n=20 median_ms=6.6 p90_ms=7.9 max_ms=8.5
+A1-current size=100 enqueue n=20 median_ms=11.3 p90_ms=13.2 max_ms=25.9
+A1-current size=250 count n=20 median_ms=9.4 p90_ms=10.8 max_ms=13.2
+A1-current size=250 enqueue n=20 median_ms=9.9 p90_ms=12.3 max_ms=24.6
+A1-current size=500 count n=20 median_ms=14.4 p90_ms=17.6 max_ms=118.2
+A1-current size=500 enqueue n=20 median_ms=9.9 p90_ms=10.5 max_ms=11.0
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+A1-current step preload=0 ticks=486 submitted=479 offered=7.983/s tick_ms=123.5 completed=479
+A1-current step preload=0 count n=487 median_ms=10.3 p90_ms=16.8 max_ms=36.2
+A1-current step preload=0 enqueue n=479 median_ms=11.5 p90_ms=16.0 max_ms=205.8
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+A1-current step preload=500 ticks=451 submitted=451 offered=7.517/s tick_ms=133.0 completed=451
+A1-current step preload=500 count n=452 median_ms=21.7 p90_ms=26.4 max_ms=172.0
+A1-current step preload=500 enqueue n=451 median_ms=9.1 p90_ms=12.5 max_ms=35.4
+A1-current done {"ok": true}
+A1-current rc=0
+2027-01-01T09:24:38Z B1-part2 cpu=35% free_ram_mb=13313
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+B1-part2 intergrax.__file__ = <PART2_TREE>\intergrax\__init__.py
+B1-part2 overload.__file__ = <PART2_TREE>\tests\qualification\dist_scale_x\p2_dim_c_overload.py
+B1-part2 drop_schema from <PART2_TREE>\testing_support\uca6c_r6_r5_9_r4_postgresql_durable_document_store.py
+B1-part2 size=0 count n=20 median_ms=3.6 p90_ms=4.5 max_ms=4.7
+B1-part2 size=0 enqueue n=20 median_ms=12.2 p90_ms=13.8 max_ms=15.1
+B1-part2 size=100 count n=20 median_ms=6.0 p90_ms=6.8 max_ms=8.1
+B1-part2 size=100 enqueue n=20 median_ms=10.7 p90_ms=14.5 max_ms=14.8
+B1-part2 size=250 count n=20 median_ms=9.0 p90_ms=10.1 max_ms=11.1
+B1-part2 size=250 enqueue n=20 median_ms=18.8 p90_ms=21.0 max_ms=23.7
+B1-part2 size=500 count n=20 median_ms=14.4 p90_ms=18.6 max_ms=138.8
+B1-part2 size=500 enqueue n=20 median_ms=12.4 p90_ms=20.2 max_ms=46.7
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+B1-part2 step preload=0 ticks=417 submitted=417 offered=6.950/s tick_ms=143.9 completed=312
+B1-part2 step preload=0 count n=418 median_ms=15.1 p90_ms=28.2 max_ms=107.5
+B1-part2 step preload=0 enqueue n=417 median_ms=18.3 p90_ms=47.7 max_ms=291.4
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+B1-part2 step preload=500 ticks=409 submitted=409 offered=6.817/s tick_ms=146.7 completed=333
+B1-part2 step preload=500 count n=410 median_ms=27.4 p90_ms=39.9 max_ms=214.4
+B1-part2 step preload=500 enqueue n=409 median_ms=12.3 p90_ms=23.8 max_ms=54.4
+B1-part2 done {"ok": true}
+B1-part2 rc=0
+2027-01-01T09:28:17Z A2-current cpu=62% free_ram_mb=10904
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+A2-current intergrax.__file__ = <REPO>\intergrax\__init__.py
+A2-current overload.__file__ = <REPO>\tests\qualification\dist_scale_x\p2_dim_c_overload.py
+A2-current drop_schema from <REPO>\testing_support\uca6c_r6_r5_9_r4_postgresql_durable_document_store.py
+A2-current size=0 count n=20 median_ms=2.7 p90_ms=3.2 max_ms=4.8
+A2-current size=0 enqueue n=20 median_ms=8.0 p90_ms=9.0 max_ms=9.8
+A2-current size=100 count n=20 median_ms=5.8 p90_ms=6.9 max_ms=7.0
+A2-current size=100 enqueue n=20 median_ms=7.5 p90_ms=8.2 max_ms=8.7
+A2-current size=250 count n=20 median_ms=9.1 p90_ms=10.0 max_ms=10.6
+A2-current size=250 enqueue n=20 median_ms=7.8 p90_ms=9.2 max_ms=9.3
+A2-current size=500 count n=20 median_ms=16.4 p90_ms=19.8 max_ms=133.6
+A2-current size=500 enqueue n=20 median_ms=8.3 p90_ms=10.4 max_ms=11.4
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+A2-current step preload=0 ticks=504 submitted=479 offered=7.983/s tick_ms=119.0 completed=479
+A2-current step preload=0 count n=505 median_ms=9.4 p90_ms=14.0 max_ms=22.6
+A2-current step preload=0 enqueue n=479 median_ms=9.2 p90_ms=12.1 max_ms=28.6
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+A2-current step preload=500 ticks=454 submitted=454 offered=7.567/s tick_ms=132.2 completed=454
+A2-current step preload=500 count n=455 median_ms=21.7 p90_ms=27.9 max_ms=149.2
+A2-current step preload=500 enqueue n=454 median_ms=9.3 p90_ms=12.3 max_ms=24.2
+A2-current done {"ok": true}
+A2-current rc=0
+2027-01-01T09:31:26Z B2-part2 cpu=32% free_ram_mb=12305
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+B2-part2 intergrax.__file__ = <PART2_TREE>\intergrax\__init__.py
+B2-part2 overload.__file__ = <PART2_TREE>\tests\qualification\dist_scale_x\p2_dim_c_overload.py
+B2-part2 drop_schema from <PART2_TREE>\testing_support\uca6c_r6_r5_9_r4_postgresql_durable_document_store.py
+B2-part2 size=0 count n=20 median_ms=3.1 p90_ms=3.5 max_ms=4.5
+B2-part2 size=0 enqueue n=20 median_ms=8.2 p90_ms=9.7 max_ms=10.2
+B2-part2 size=100 count n=20 median_ms=5.3 p90_ms=6.1 max_ms=6.8
+B2-part2 size=100 enqueue n=20 median_ms=8.3 p90_ms=11.2 max_ms=11.4
+B2-part2 size=250 count n=20 median_ms=9.6 p90_ms=10.8 max_ms=11.3
+B2-part2 size=250 enqueue n=20 median_ms=8.2 p90_ms=9.3 max_ms=11.0
+B2-part2 size=500 count n=20 median_ms=17.6 p90_ms=21.8 max_ms=137.9
+B2-part2 size=500 enqueue n=20 median_ms=10.5 p90_ms=13.1 max_ms=14.0
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+B2-part2 step preload=0 ticks=487 submitted=479 offered=7.983/s tick_ms=123.2 completed=479
+B2-part2 step preload=0 count n=488 median_ms=10.9 p90_ms=16.8 max_ms=44.3
+B2-part2 step preload=0 enqueue n=479 median_ms=11.2 p90_ms=15.5 max_ms=35.7
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+B2-part2 step preload=500 ticks=413 submitted=413 offered=6.883/s tick_ms=145.3 completed=333
+B2-part2 step preload=500 count n=414 median_ms=27.0 p90_ms=39.4 max_ms=271.0
+B2-part2 step preload=500 enqueue n=413 median_ms=12.1 p90_ms=18.4 max_ms=54.5
+B2-part2 done {"ok": true}
+B2-part2 rc=0

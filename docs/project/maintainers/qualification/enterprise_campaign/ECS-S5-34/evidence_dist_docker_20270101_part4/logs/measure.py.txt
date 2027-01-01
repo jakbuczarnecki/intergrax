@@ -1,0 +1,131 @@
+"""Scratch diagnostic (ECS-S5-34-DK4, not evidence of any test): P2 dim-c overload generator timings.
+
+usage: python measure.py <label>   (cwd = tree under test, PYTHONPATH = the same tree)
+"""
+
+import json
+import statistics
+import sys
+import time
+import uuid
+
+import intergrax
+from intergrax.integrations.providers.document_store.postgresql.bundle import (
+    create_postgresql_document_store,
+)
+from intergrax.queueing.contracts.task_queue import TaskRequest
+from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
+from testing_support.uca6c_r6_r5_9_r4_postgresql_durable_document_store import (
+    drop_postgresql_document_schema,
+)
+from tests.qualification.dist_scale_x import p2_dim_c_overload as overload
+from tests.qualification.dist_scale_x import test_dist_scale_x_p2_l3_l4_qualification as p2
+from tests.qualification.dist_scale_x.p2_task_load import P2_TASK_PAYLOAD_BYTES, pending_task_count
+
+SIZES = (0, 100, 250, 500)
+SAMPLES = 20
+SUSTAINABLE = 5.322  # the rate the red batch run measured (target / 1.5)
+STEP_S = 60.0
+TENANT = "tenant-a"
+
+label = sys.argv[1]
+print(label, "intergrax.__file__ =", intergrax.__file__, flush=True)
+print(label, "overload.__file__ =", overload.__file__, flush=True)
+print(label, "drop_schema from", sys.modules[drop_postgresql_document_schema.__module__].__file__, flush=True)
+dsn = p2.resolve_pg_dsn()
+
+
+def request(run_id: str) -> TaskRequest:
+    return TaskRequest(
+        tenant_id=TENANT, run_id=run_id, task_name=p2._TASK_NAME, payload=b"x" * P2_TASK_PAYLOAD_BYTES
+    )
+
+
+def timed(fn, sink: list[float]):
+    started = time.perf_counter()
+    value = fn()
+    sink.append((time.perf_counter() - started) * 1000.0)
+    return value
+
+
+def stats(values: list[float]) -> str:
+    ordered = sorted(values)
+    return (
+        f"n={len(ordered)} median_ms={statistics.median(ordered):.1f} "
+        f"p90_ms={ordered[int(0.9 * (len(ordered) - 1))]:.1f} max_ms={ordered[-1]:.1f}"
+    )
+
+
+def with_schema(run):
+    schema = f"dk4_measure_{uuid.uuid4().hex}"
+    store = create_postgresql_document_store(tenant_schema=schema, dsn=dsn)
+    try:
+        run(schema, DocumentStoreTaskQueue(store))
+    finally:
+        store.close()
+        drop_postgresql_document_schema(schema, dsn=dsn)
+
+
+def sizes(schema: str, queue: DocumentStoreTaskQueue) -> None:
+    """No workers: timings at a fixed partition size."""
+    present = 0
+    for size in SIZES:
+        while present < size:
+            queue.enqueue(request(f"fill-{present}"))
+            present += 1
+        counts: list[float] = []
+        enqueues: list[float] = []
+        for _ in range(SAMPLES):
+            timed(lambda: pending_task_count(queue, TENANT), counts)
+        for index in range(SAMPLES):
+            timed(lambda: queue.enqueue(request(f"sample-{size}-{index}")), enqueues)
+            present += 1
+        print(label, f"size={size} count {stats(counts)}", flush=True)
+        print(label, f"size={size} enqueue {stats(enqueues)}", flush=True)
+
+
+def step(preload: int):
+    """Two workers as in the test; the test's own generator loop for one 60 s step."""
+
+    def run(schema: str, queue: DocumentStoreTaskQueue) -> None:
+        for index in range(preload):
+            queue.enqueue(request(f"preload-{index}"))
+        workers = p2._spawn_ds_workers(dsn=dsn, schema=schema, count=2, stop_idle_s=30.0)
+        try:
+            deadline = time.monotonic() + 900.0
+            while pending_task_count(queue, TENANT) and time.monotonic() < deadline:
+                time.sleep(2.0)
+            counts: list[float] = []
+            enqueues: list[float] = []
+            real_count, real_enqueue = overload.pending_task_count, queue.enqueue
+            overload.pending_task_count = lambda q, t: timed(lambda: real_count(q, t), counts)
+            queue.enqueue = lambda req: timed(lambda: real_enqueue(req), enqueues)
+            try:
+                result = overload.run_rate_controlled_overload_step(
+                    queue,
+                    sustainable_completed_per_sec=SUSTAINABLE,
+                    duration_s=STEP_S,
+                    task_name=p2._TASK_NAME,
+                )
+            finally:
+                overload.pending_task_count, queue.enqueue = real_count, real_enqueue
+            ticks = len(result.depth_samples)
+            print(
+                label,
+                f"step preload={preload} ticks={ticks} submitted={result.submitted} "
+                f"offered={result.actual_offered_per_sec:.3f}/s tick_ms={STEP_S * 1000 / ticks:.1f} "
+                f"completed={result.completed_terminal}",
+                flush=True,
+            )
+            print(label, f"step preload={preload} count {stats(counts)}", flush=True)
+            print(label, f"step preload={preload} enqueue {stats(enqueues)}", flush=True)
+        finally:
+            p2._terminate_all(workers)
+
+    return run
+
+
+with_schema(sizes)
+with_schema(step(0))
+with_schema(step(500))
+print(label, "done", json.dumps({"ok": True}), flush=True)

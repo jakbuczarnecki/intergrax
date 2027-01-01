@@ -1,0 +1,24 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- <REPO>\.venv\Scripts\python.exe
+cachedir: build\pytest\46916-b84e34d1\pytest-cache
+rootdir: <REPO>
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Faker-40.23.0, Intergrax-ai-0.1.0, langsmith-0.6.4, asyncio-0.25.3, xdist-3.8.0
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 13 items
+
+tests/integration/queueing/providers/test_rabbitmq_settlement_live.py::test_unacknowledged_while_the_handler_runs_and_gone_after PASSED [  7%]
+tests/integration/queueing/providers/test_rabbitmq_settlement_live.py::test_a_killed_worker_process_leaves_the_message_to_a_second_worker PASSED [ 15%]
+tests/integration/queueing/providers/test_rabbitmq_settlement_live.py::test_a_store_failure_returns_the_message_until_the_store_works PASSED [ 23%]
+tests/integration/queueing/providers/test_rabbitmq_settlement_live.py::test_a_connection_closed_by_the_broker_redelivers_and_does_not_run_again PASSED [ 30%]
+tests/integration/queueing/providers/test_rabbitmq_settlement_live.py::test_an_undecodable_message_is_removed PASSED [ 38%]
+tests/integration/queueing/providers/test_rabbitmq_settlement_live.py::test_a_message_past_the_redelivery_limit_is_recorded_failed_and_removed PASSED [ 46%]
+tests/integration/queueing/providers/test_rabbitmq_settlement_live.py::test_close_with_an_unsettled_message_returns_it PASSED [ 53%]
+tests/integration/integrations/providers/document_store/test_postgresql_document_store_query_live.py::test_only_a_new_table_gets_the_key_order_index[new table] PASSED [ 61%]
+tests/integration/integrations/providers/document_store/test_postgresql_document_store_query_live.py::test_only_a_new_table_gets_the_key_order_index[table without the index] PASSED [ 69%]
+tests/integration/integrations/providers/document_store/test_postgresql_document_store_query_live.py::test_query_matches_the_reference_store[new table] PASSED [ 76%]
+tests/integration/integrations/providers/document_store/test_postgresql_document_store_query_live.py::test_query_matches_the_reference_store[table without the index] PASSED [ 84%]
+tests/integration/integrations/providers/document_store/test_postgresql_document_store_query_live.py::test_paging_survives_inserts_and_deletes_between_pages[new table] PASSED [ 92%]
+tests/integration/integrations/providers/document_store/test_postgresql_document_store_query_live.py::test_paging_survives_inserts_and_deletes_between_pages[table without the index] PASSED [100%]
+
+======================== 13 passed in 60.34s (0:01:00) ========================

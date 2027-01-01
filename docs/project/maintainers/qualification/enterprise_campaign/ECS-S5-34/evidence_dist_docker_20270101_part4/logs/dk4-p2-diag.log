@@ -1,0 +1,74 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- <REPO>\.venv\Scripts\python.exe
+cachedir: build\pytest\44484-9105f0f3\pytest-cache
+rootdir: <REPO>
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Faker-40.23.0, Intergrax-ai-0.1.0, langsmith-0.6.4, asyncio-0.25.3, xdist-3.8.0
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 1 item
+
+tests/qualification/dist_scale_x/test_dist_scale_x_p2_l3_l4_qualification.py::test_p2_dim_c_backpressure_bounded_overload_step FAILED [100%]
+
+================================== FAILURES ===================================
+______________ test_p2_dim_c_backpressure_bounded_overload_step _______________
+
+    def test_p2_dim_c_backpressure_bounded_overload_step() -> None:
+        require_p2_infra()
+        run_id = new_run_id("dim-c")
+        dsn = resolve_pg_dsn()
+        schema = f"dist_scale_x_p2_c_{uuid.uuid4().hex}"
+        workers = _spawn_ds_workers(dsn=dsn, schema=schema, count=2, stop_idle_s=8.0)
+        time.sleep(1.0)
+        store = create_postgresql_document_store(tenant_schema=schema, dsn=dsn)
+        queue = DocumentStoreTaskQueue(store)
+        overload = None
+        sustainable = 0.0
+        try:
+            baseline = run_document_store_completed_work_load(
+                queue,
+                duration_s=float(POINT_DURATION_SECONDS),
+                tenants=("tenant-a", "tenant-b"),
+                task_name=_TASK_NAME,
+                max_in_flight=P2_MAX_IN_FLIGHT,
+                worker_health=lambda: _assert_workers_alive(workers),
+            )
+            baseline.assert_acceptance_reconciled()
+            sustainable = baseline.useful_throughput_per_sec(float(POINT_DURATION_SECONDS))
+            assert sustainable > 0.0
+            overload = run_rate_controlled_overload_step(
+                queue,
+                sustainable_completed_per_sec=sustainable,
+                duration_s=float(OVERLOAD_STEP_SECONDS),
+                task_name=_TASK_NAME,
+            )
+>           assert_overload_acceptance(overload)
+
+tests\qualification\dist_scale_x\test_dist_scale_x_p2_l3_l4_qualification.py:427:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+accounting = OverloadStepAccounting(sustainable_completed_per_sec=7.594444444444444, target_offered_per_sec=11.391666666666666, act...ant-a'), TaskHandle(task_id='dstq_7cc18c4dabf549b6bb0e733bcf532048', provider='document_store', tenant_id='tenant-a')])
+
+    def assert_overload_acceptance(accounting: OverloadStepAccounting) -> None:
+        low = accounting.target_offered_per_sec * (1.0 - OVERLOAD_RATE_TOLERANCE)
+        high = accounting.target_offered_per_sec * (1.0 + OVERLOAD_RATE_TOLERANCE)
+        if not (low <= accounting.actual_offered_per_sec <= high):
+>           raise AssertionError(
+                "offered rate outside 1.5x tolerance: "
+                f"target={accounting.target_offered_per_sec:.3f}/s "
+                f"actual={accounting.actual_offered_per_sec:.3f}/s "
+                f"band=[{low:.3f},{high:.3f}]",
+            )
+E           AssertionError: offered rate outside 1.5x tolerance: target=11.392/s actual=8.267/s band=[10.025,12.759]
+
+tests\qualification\dist_scale_x\p2_dim_c_overload.py:98: AssertionError
+---------------------------- Captured stdout setup ----------------------------
+Wrote build\agent_fleet_inventory.json (21 agents)
+
+---------------------------- Captured stderr call -----------------------------
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+
+=========================== short test summary info ===========================
+FAILED tests/qualification/dist_scale_x/test_dist_scale_x_p2_l3_l4_qualification.py::test_p2_dim_c_backpressure_bounded_overload_step
+======================== 1 failed in 256.78s (0:04:16) ========================
