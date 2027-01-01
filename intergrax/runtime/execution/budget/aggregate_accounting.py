@@ -578,6 +578,7 @@ class ExecutionAggregateAccounting:
 
         with self._lock:
             self._commit(scope, decide)
+            self._refresh()
 
     def bind_candidate_limit(self, scope: AccountingScope, max_candidates: int) -> None:
         """Bind the candidate limit of an opened scope once, durably; another value is refused."""
