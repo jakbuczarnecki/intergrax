@@ -66,6 +66,22 @@ tenant must still match as well.
   `local_development`; its `principal_type` is the identity's, which may be a
   service rather than a person.
 
+## Fixed in this item: short-term memory retention
+
+- A `merge` write reads the existing record through the same retention check as
+  `read`: expired content is not merged back.
+- The host's declared `memory_profile.retention_days` (or
+  `RuntimeConfig.memory_retention_days`) now reaches the agent's memory view
+  through `HostOrchestrationLoopInitSpec`. It is a ceiling: request metadata may
+  only shorten it. A host that declares nothing behaves as before.
+
+Limits: the filter lives in `PolicyScopedMemoryView` and covers `stm:`
+namespaces; the store itself does not purge. A `UAEPExecutor` or `AgentEngine`
+built directly, outside the host composition, has no host limit unless it is
+given one (`UAEPExecutor(memory_retention_days=...)`). Suites:
+`tests/unit/applications/test_iis_w8_05_host_memory_retention.py`,
+`tests/unit/runtime/security/test_iis_w8_05_retention_and_trace_read.py`.
+
 ## Matrix
 
 | Attack class | Case in the suite | Existing test relied on (not repeated) |

@@ -13,6 +13,7 @@ from intergrax.contracts.agent_runtime_governance import (
     mint_governance_audit_event_id,
 )
 from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id
+from intergrax.contracts.memory_write_policy import MemoryWritePolicy
 from intergrax.contracts.persisted_run_trace import RunMetadata, RunStats
 from intergrax.runtime.agent_governance.audit import InMemoryGovernanceAuditSink
 from intergrax.runtime.agent_governance.audit_read import InMemoryGovernanceAuditReadAdapter
@@ -59,6 +60,20 @@ async def test_expired_record_is_not_read_or_listed(days: int, expected: dict[st
 
     assert await view.read(_NAMESPACE, "k") == expected
     assert [record.value for record in await view.list(_NAMESPACE)] == ([] if expected is None else [expected])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("days", "expected"), [(1, {"note": "kept", "other": "new"}), (31, {"other": "new"})], ids=["fresh", "expired"]
+)
+async def test_merge_write_does_not_revive_expired_content(days: int, expected: dict[str, str]) -> None:
+    store = InMemoryTaskMemoryStore()
+    view = _view(store)
+    await _aged_record(store, view, days=days)
+
+    await view.write(_NAMESPACE, "k", {"other": "new"}, policy=MemoryWritePolicy.MERGE)
+
+    assert await view.read(_NAMESPACE, "k") == expected
 
 
 @pytest.mark.asyncio

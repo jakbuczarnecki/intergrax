@@ -197,6 +197,7 @@ def build_host_orchestration_loop_init_spec_from_environment(
         runtime_events_db_path=runtime_events_db_path,
         task_memory_store=task_memory_store,
         task_memory_db_path=task_memory_db_path,
+        memory_retention_days=env.memory_profile.retention_days,
         shadow_manager=shadow_manager,
         sandbox_manager=sandbox_manager,
         runtime_event_bus=runtime_event_bus,
