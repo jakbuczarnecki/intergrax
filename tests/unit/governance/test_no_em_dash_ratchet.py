@@ -15,8 +15,6 @@ import struct
 import sys
 from pathlib import Path
 
-import pytest
-
 _REPO = Path(__file__).resolve().parents[3]
 _BASELINE = Path(__file__).resolve().parent / "fixtures" / "no_em_dash_baseline.tsv"
 _EM_DASH = b"\xe2\x80\x94"
@@ -113,11 +111,7 @@ def violations(counts: dict[str, int], baseline: dict[str, int]) -> list[str]:
 
 
 def test_em_dash_never_grows() -> None:
-    try:
-        counts = count_occurrences()
-    except FileNotFoundError:
-        pytest.skip("not a git checkout")
-    found = violations(counts, load_baseline())
+    found = violations(count_occurrences(), load_baseline())
     assert not found, (
         "em dash (U+2014) is forbidden, use '-' (core rule 'Plain hyphen'); "
         f"{len(found)} file(s) gained it: " + "; ".join(found[:15])
