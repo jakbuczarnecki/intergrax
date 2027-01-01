@@ -56,7 +56,8 @@ _SHORT_KEY = re.compile(rb"/(?:F|DP)(?![^\s\x00/<>\[\](){}%])")
 _FILTER = re.compile(rb"/Filter\s*(\[[^\]]*\]|/[A-Za-z0-9]+|[^/>\s][^/>]*)")
 _PARAMETERS_KEY = re.compile(rb"/DecodeParms\b")
 _PARAMETERS = re.compile(rb"/DecodeParms\s*(\[[^\]]*\]|<<[^<>]*>>|[^\[<\s][^/>]*)")
-_ENCRYPT = re.compile(rb"/Encrypt(?:[\s\x00]|%[^\r\n]*+[\r\n])*+(?:\d|<<)")
+#: A comment in front of the value is refused as it stands; searching for its end would take quadratic time.
+_ENCRYPT = re.compile(rb"/Encrypt[\s\x00]*+(?:\d|<<|%)")
 _HEX_STRING = re.compile(rb"(?<!<)<([0-9A-Fa-f\s\x00]{2,})>")
 #: White space of the PDF format; unlike the one of Python it holds the zero byte.
 _WHITE_SPACE = b"\x00\t\n\x0b\x0c\r "
@@ -327,10 +328,13 @@ def _without_predictor(data: bytes, dictionary: bytes, filters: list[bytes]) -> 
     keys = len(_PARAMETERS_KEY.findall(dictionary))
     if keys == 0:
         return data
+    # Counted before the search, which takes quadratic time on many keys without an end.
+    if keys > 1:
+        raise Undecodable("the decode parameters cannot be read")
     match = _PARAMETERS.search(dictionary)
     parameters = b"" if match is None else match.group(1)
     readable = parameters.startswith((b"[", b"<<", b"null")) and re.search(rb"\d[\s\x00]+R\b", parameters) is None
-    if keys > 1 or not readable:
+    if not readable:
         raise Undecodable("the decode parameters cannot be read")
     predictor = _number(parameters, b"Predictor", 1)
     if predictor == 1:

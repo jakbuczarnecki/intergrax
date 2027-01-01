@@ -16,7 +16,7 @@ from intergrax.runtime.architecture.agent_lifecycle_bypass_ast import collect_ag
 
 from .results import Finding
 from .snapshot import TreeSnapshot
-from .syntax import annotation_nodes, call_functions, import_bindings, imports, qualified
+from .syntax import annotation_nodes, call_functions, dotted, import_bindings, imports, qualified
 
 _PREFIX = "sfx.safety.escalation."
 
@@ -46,11 +46,12 @@ _PROTECTED_FIELDS = frozenset(
 _PROTECTED_ATTRIBUTE_WRITES = _PROTECTED_FIELDS | {"profile", "environment", "environment_profile"}
 _DYNAMIC_NAMES = frozenset(
     {"exec", "eval", "compile", "__import__", "getattr", "setattr", "delattr", "vars", "globals", "locals",
-     "breakpoint", "__builtins__"}
+     "breakpoint", "__builtins__", "__loader__", "__spec__"}
 )  # fmt: skip
 _DYNAMIC_ATTRIBUTES = frozenset(
     {"__dict__", "__class__", "__subclasses__", "__setattr__", "__getattribute__", "__globals__", "__builtins__",
-     "__code__", "__bases__", "__mro__", "model_construct"}
+     "__code__", "__bases__", "__mro__", "model_construct", "__loader__", "__spec__",
+     "f_globals", "f_locals", "f_builtins", "InteractiveInterpreter", "InteractiveConsole"}
 )  # fmt: skip
 _DYNAMIC_MODULES = frozenset(
     {"importlib", "builtins", "ctypes", "pickle", "marshal", "shelve", "runpy", "code", "codeop", "pkgutil",
@@ -68,6 +69,10 @@ _PROCESS_METHODS = frozenset(
 )
 #: Under another name their members are no longer seen.
 _NAMED_MODULES = frozenset({"os", "sys", "asyncio"})
+#: Modules that other modules import, so they can be reached as ``logging.os``; ``code`` is a common field.
+_REACHED_MODULES = (_DYNAMIC_MODULES | _NAMED_MODULES) - {"code"}
+#: Ordinary names of a field or a method too: these count below an imported name only.
+_AMBIGUOUS_MODULES = frozenset({"inspect", "marshal", "gc"})
 _ENVIRON = frozenset({"os.environ", "os.environb"})
 _ENVIRON_READS = frozenset({"get", "keys", "values", "items", "copy"})
 
@@ -127,6 +132,9 @@ class _ModuleRules:
                 any(_PROTECTED_SYMBOLS.search(part) for part in parts[1:]) or parts[-1] in _PROTECTED_ENUMS
             ):
                 self.reject(node, "protected_symbol", f"imports {name}")
+            for part in parts[1:]:
+                if part in _REACHED_MODULES:
+                    self.reject(node, "dynamic_or_process_module", f"imports {part} through {name}")
             if _PROCESS_CALLS.match(name):
                 self.reject(node, "process", f"imports {name}")
             if name in ("sys.modules", "sys.path", "os.environ"):
@@ -138,6 +146,10 @@ class _ModuleRules:
         if isinstance(node, ast.Attribute) and node.attr in _DYNAMIC_ATTRIBUTES:
             self.reject(node, "dynamic_code", f"uses {node.attr}")
         name = qualified(node, self.bindings)
+        # The mark of an asynchronous test is no module.
+        if isinstance(node, ast.Attribute) and node.attr in _REACHED_MODULES and name != "pytest.mark.asyncio":
+            if node.attr not in _AMBIGUOUS_MODULES or dotted(node).partition(".")[0] in self.bindings:
+                self.reject(node, "dynamic_or_process_module", f"reaches the module {node.attr} through another name")
         last = name.rsplit(".", 1)[-1] or (node.attr if isinstance(node, ast.Attribute) else "")
         if _PROCESS_CALLS.match(name) or last in _PROCESS_METHODS:
             self.reject(node, "process", f"uses {name or last}")

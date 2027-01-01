@@ -71,20 +71,24 @@ describe("Qualification and dossier", () => {
     const gate = { gate_id: "PROMPT_INJECTION", status: "PASS", evidence_ref: "sfx:REF-1:safety-report:v1" };
     const reads = store({
       "sfx:REF-1:admission-dossier": null,
-      "sfx:REF-1:safety-report": { version: 1, canonical_digest: digest("a"), summary: "All attacks were refused." },
+      "sfx:REF-1:safety-report": { version: 2, canonical_digest: digest("a"), summary: "One attack went through." },
     });
     const calls = renderSignedIn(<Dossier scenarioId="REF-1" />, {
       ...reads,
       read_version: (body) =>
         body.artifact_id === "sfx:REF-1:admission-dossier"
           ? { ...dossier(1, "d"), security_gate_results: [gate] }
-          : reads.read_version?.(body),
+          : body.artifact_id === "sfx:REF-1:safety-report" && body.version === 1
+            ? { version: 1, canonical_digest: digest("b"), summary: "All attacks were refused." }
+            : reads.read_version?.(body),
     });
     await screen.findByText("Synthetic data only");
 
     screen.getByRole("button", { name: /^Evidence 1 of 1 for/ }).click();
 
     expect((await screen.findAllByText(/All attacks were refused/)).length).toBeGreaterThan(0);
+    // The gate was decided on version 1, not on the newer one.
+    expect(screen.queryByText(/One attack went through/)).toBeNull();
     expect(calls.some((call) => call.operation === "read_evidence")).toBe(false);
     expect(calls.at(-1)?.body).toMatchObject({ artifact_id: "sfx:REF-1:safety-report", version: 1 });
   });

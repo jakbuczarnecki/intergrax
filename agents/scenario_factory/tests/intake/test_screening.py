@@ -144,6 +144,21 @@ def test_credential_inside_content_fails() -> None:
         "<db:Pass" + "word>hunter2x</db:Pass" + "word>",
         '<entry key="pass' + 'word">hunter2x</entry>',
         "token: hunter2x",
+        "AccountName=x;Account" + "Key=" + "a1B2c3D4" * 10 + "==",
+        "**Pass" + "word:** hunter2x",
+        "**Pass" + "word**: `hunter2x`",
+        '{"pass' + 'word": "84629173"}',
+        "<pass" + "word><![CDATA[hunter2x]]></pass" + "word>",
+        "db_pass" + "word_prod = changeme",
+        "pass" + 'word: str = "hunter2x"',
+        "pass" + "code: 846291",
+        "**Token:** q8Zr2Lx0",
+        "github" + "_pat_" + "a1B2" * 8,
+        "gl" + "pat-" + "a1B2" * 5,
+        "AI" + "za" + "a1B2c" * 7,
+        "sk" + "_live_" + "a1B2" * 5,
+        "Authorization: Ba" + "sic dXNlcjpwYXNzd29yZA==",
+        "-----BEGIN PGP PRIVATE " + "KEY BLOCK-----",
     ],
 )
 def test_a_credential_written_in_running_text_fails(text: str) -> None:
@@ -165,6 +180,17 @@ def test_a_credential_written_in_running_text_fails(text: str) -> None:
         "password varchar(64), password: varchar(64)",
         '<label for="password">Password</label><password></password>',
         "A PDF file starts with %PDF-1.7 and is refused when it is encrypted.",
+        "Encryption key: AES-256",
+        "Encryption key: AES-256-GCM, rotated every year.",
+        "Private key: RSA-2048",
+        "Access token: OAuth2",
+        "API key: 32-character string",
+        "Secret: 32-character string; token: RS256-signed",
+        "Account key: K-10234 is the number of the customer.",
+        "Password: ********, password=********",
+        "Curve: P-256; access key: Ed25519; private key: EC-P256.",
+        "password: str = Field(min_length=12)",
+        "Authorization: Basic authentication is switched off.",
     ],
 )
 def test_prose_and_data_models_that_only_name_a_password_pass(text: str) -> None:
@@ -226,6 +252,16 @@ def test_a_setting_that_only_names_a_credential_passes(text: str) -> None:
         "password:$a",
         "token=abc-",
         "password>abcd</",
+        "password*",
+        "password:*",
+        "password: a",
+        "password: a=",
+        "password><![CDATA[",
+        "password: AES-",
+        "password: 1",
+        "token: AES-12",
+        "authorization: basic ",
+        "authorization: basic aaaaaaaa",
     ],
 )
 def test_the_search_for_credentials_stays_linear(unit: str) -> None:
@@ -430,7 +466,20 @@ def test_text_escaped_more_often_than_it_is_decoded_fails() -> None:
 
 
 @pytest.mark.parametrize(
-    "unit", [b"(\\", b"((a)", b"BI ", b"ID ", b"ID x EI ", b"<aa ", b"% (", b"/DecodeParms[", b"/Filter[", b"obj <<"]
+    "unit",
+    [
+        b"(\\",
+        b"((a)",
+        b"BI ",
+        b"ID ",
+        b"ID x EI ",
+        b"<aa ",
+        b"% (",
+        b"/DecodeParms[",
+        b"/Filter[",
+        b"obj <<",
+        b"/Encrypt%",
+    ],
 )
 def test_reading_a_pdf_stays_linear(unit: bytes) -> None:
     from time import perf_counter
@@ -439,6 +488,8 @@ def test_reading_a_pdf_stays_linear(unit: bytes) -> None:
     started = perf_counter()
     _reasons(_pdf(b"/Length 1", body))
     _reasons(_pdf(body, b"x"))
+    _reasons(_pdf(b"/Filter /FlateDecode " + body, zlib.compress(b"x")))
+    _reasons(b"%PDF-1.7\n" + body)
     assert perf_counter() - started < 20
 
 

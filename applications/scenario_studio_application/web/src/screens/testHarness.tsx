@@ -215,6 +215,7 @@ export const recordedRun = (overrides: Partial<Schemas["SandboxRunSummary"]> = {
   evidence_ref: "sandbox-run:run-7",
   finished_at: "2026-01-02T03:05:05.000000Z",
   job_id: null,
+  job_ids: overrides.job_id ? [overrides.job_id] : [],
   record_ref: reference("sandbox-run", "b"),
   result_label: null,
   run_report_ref: null,

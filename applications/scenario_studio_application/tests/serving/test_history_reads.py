@@ -4,10 +4,12 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from typing import Any
 
 import pytest
+from agents.scenario_factory.services import history_reads
 from agents.scenario_factory.services.rule_checks import last_run_failures
 
 from scenario_studio_application.tests.serving import lifecycle_support as support
@@ -31,6 +33,7 @@ def test_an_evaluated_run_is_listed_with_the_references_a_person_needs(studio: s
 
     assert run["blueprint_version"] == 1
     assert run["job_id"] == studio.job_id()
+    assert run["job_ids"] == [studio.job_id()]
     assert run["evidence_ref"].startswith(f"sfx-run:{support.SCENARIO}:")
     assert mission["mission_id"] == support.MISSION_ID
     assert all(item["mission_id"] == support.MISSION_ID for item in candidates)
@@ -94,6 +97,46 @@ def test_a_run_that_broke_is_listed_as_stopped_and_not_as_a_result(studio: suppo
     [stopped] = listed["unfinished"]
     assert (stopped["run_id"], stopped["state"]) == ("run-2", "STOPPED")
     assert [run["run_id"] for run in listed["runs"]] == ["run-1"]
+
+
+def test_a_run_names_every_job_that_delivered_its_package(
+    studio: support.Studio, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    studio.walk_to("SANDBOX_TESTED")
+    stored = history_reads.current_records
+
+    def with_an_older_job(records: Any, scope: Any, scenario_id: str, kind: str, model: Any) -> list[Any]:
+        found = list(stored(records, scope, scenario_id, kind, model))
+        if kind != history_reads.ENGINEERING_JOB_KIND:
+            return found
+        [(artifact_id, job)] = found
+        older = job.model_copy(update={"created_at": "2000-01-01T00:00:00.000000Z"})
+        return [(artifact_id, job), (artifact_id.rsplit(":", 1)[0] + ":job-older", older)]
+
+    monkeypatch.setattr(history_reads, "current_records", with_an_older_job)
+
+    [run] = studio.on("sfx.list_sandbox_runs")["runs"]
+    assert (run["job_id"], run["job_ids"]) == (studio.job_id(), ["job-older", studio.job_id()])
+
+
+def test_a_run_too_large_to_be_read_whole_is_read_without_its_outputs(
+    studio: support.Studio, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    studio.walk_to("SANDBOX_TESTED")
+    [run] = studio.on("sfx.list_sandbox_runs")["runs"]
+    whole = studio.on("sfx.read_evidence", evidence_ref=run["evidence_ref"])
+    monkeypatch.setattr(history_reads, "MAX_EVIDENCE_CHARS", len(whole["text_untrusted"]) - 1)
+
+    view = studio.on("sfx.read_evidence", evidence_ref=run["evidence_ref"])
+
+    assert (whole["outputs_omitted"], view["outputs_omitted"]) == (False, True)
+    full, short = (json.loads(item["text_untrusted"])["run"] for item in (whole, view))
+    assert any(item["output_json"] for item in full["observations"])
+    assert [{**item, "output_json": None} for item in full["observations"]] == short["observations"]
+    assert short["run_id"] == "run-1"
+    monkeypatch.setattr(history_reads, "MAX_EVIDENCE_CHARS", 10)
+    refusal = studio.refused("sfx.read_evidence", scenario_id=support.SCENARIO, evidence_ref=run["evidence_ref"])
+    assert refusal == "sfx.validation.failed"
 
 
 def test_evidence_is_read_by_the_recorded_reference_only(studio: support.Studio) -> None:

@@ -314,7 +314,7 @@ export function Test({ scenarioId }: { scenarioId: string }) {
       <Load state={tests} label="the test plan">
         {({ plan, runs, jobs, unfinished }) => {
           const chosen = job || jobs.at(-1) || "";
-          const started = unfinished?.find((item) => item.job_id === chosen);
+          const started = unfinished?.find((item) => item.job_ids.includes(chosen));
           return (
             <>
               <Banner tone="warning">
@@ -386,7 +386,7 @@ export function Test({ scenarioId }: { scenarioId: string }) {
                       }
                       // The answer of an earlier send was lost: show what that send recorded.
                       const found = (await listRuns(scope)).find(
-                        (item) => item.run_id === newRunId.trim() && item.job_id === chosen,
+                        (item) => item.run_id === newRunId.trim() && item.job_ids.includes(chosen),
                       );
                       if (!found) {
                         throw error;

@@ -19,7 +19,7 @@ from intergrax.runtime.sandbox.contracts import IsolationTierEvidence, SandboxSe
 from ..blueprint.profile import SandboxL2Profile
 from .results import Finding, GateError
 from .snapshot import TreeSnapshot
-from .syntax import dotted, imports
+from .syntax import dotted, import_bindings, imports, qualified
 
 _PREFIX = "sfx.safety.egress."
 ENFORCEMENT_NOTE = (
@@ -31,6 +31,8 @@ _NETWORK_MODULES = frozenset(
      "ftplib", "smtplib", "poplib", "imaplib", "telnetlib", "xmlrpc", "socketserver", "paramiko", "grpc", "boto3",
      "botocore", "webbrowser", "nntplib"}
 )  # fmt: skip
+#: Ordinary names of a field too: as an attribute these count below an imported name only.
+_AMBIGUOUS_MODULES = frozenset({"http", "requests", "ssl", "websocket", "websockets"})
 _NETWORK_NAMES = (
     "urllib.request",
     "logging.handlers",
@@ -75,13 +77,22 @@ def _profile_findings(profile: SandboxL2Profile) -> list[Finding]:
 
 def _module_findings(path: str, tree: ast.Module) -> list[Finding]:
     findings: list[Finding] = []
+    bindings = import_bindings(tree)
     for line, name in imports(tree):
         parts = name.split(".")
-        if parts[0] in _NETWORK_MODULES or name.startswith(_NETWORK_NAMES) or parts[-1] in _NETWORK_SYMBOLS:
+        # Any part: "from asyncio.base_events import socket" names the module as well.
+        named = not _NETWORK_MODULES.isdisjoint(parts if parts[0] != "intergrax" else parts[:1])
+        if named or name.startswith(_NETWORK_NAMES) or parts[-1] in _NETWORK_SYMBOLS:
             findings.append(_finding("network_import", path, name, line))
         if name.startswith("intergrax.integrations.registry.presets.") and parts[-1] not in _ALLOWED_PRESETS:
             findings.append(_finding("integration_preset", path, name, line))
     for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute):
+            below_import = dotted(node).partition(".")[0] in bindings
+            if (node.attr in _NETWORK_MODULES and (below_import or node.attr not in _AMBIGUOUS_MODULES)) or qualified(
+                node, bindings
+            ) in _NETWORK_NAMES:
+                findings.append(_finding("network_import", path, f"reaches the module {node.attr}", node.lineno))
         if isinstance(node, (ast.Name, ast.Attribute)) and dotted(node).rsplit(".", 1)[-1] in _NETWORK_SYMBOLS:
             findings.append(_finding("network_symbol", path, dotted(node), node.lineno))
         elif isinstance(node, ast.Call) and dotted(node.func).rsplit(".", 1)[-1] == "IntegrationProfile":

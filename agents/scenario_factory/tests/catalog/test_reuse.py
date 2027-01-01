@@ -7,7 +7,7 @@ from __future__ import annotations
 import pytest
 
 from agents.scenario_factory import contracts as c
-from agents.scenario_factory.catalog import CatalogError, ScenarioCatalog, ScenarioReuse
+from agents.scenario_factory.catalog import CatalogError, ScenarioCatalog, ScenarioCloneLineage, ScenarioReuse
 from agents.scenario_factory.persistence import LifecycleStore, SfxArtifactStore, SfxConflict
 from agents.scenario_factory.persistence.scope import require_scenario_artifact
 from agents.scenario_factory.tests.catalog.support import ACTOR, FOREIGN, SCOPE, World, later
@@ -105,9 +105,7 @@ def test_the_same_clone_again_returns_the_stored_one() -> None:
     assert LifecycleStore(world.records).history(SCOPE, "ref1-copy") == (first.lifecycle,)
 
 
-def test_a_clone_is_returned_again_after_its_package_was_retired() -> None:
-    world = listed_world()
-    first = clone(world)
+def retire(world: World) -> None:
     entry = list_ref1_entry(world)
     ScenarioCatalog(world.records).set_listing_state(
         SCOPE,
@@ -120,14 +118,44 @@ def test_a_clone_is_returned_again_after_its_package_was_retired() -> None:
         at=later(3),
     )
 
+
+def test_a_clone_is_returned_again_after_its_package_was_retired() -> None:
+    world = listed_world()
+    first = clone(world)
+    retire(world)
+
     assert clone(world) == first
     with pytest.raises(CatalogError, match="retired"):
         clone(world, scenario_id="ref1-other", work_item_id="wi-other")
+    with pytest.raises(CatalogError, match="retired"):
+        clone(world, actor=c.PrincipalRef(principal_id="user-other", actor_kind="HUMAN"))
+
+
+def test_a_clone_interrupted_before_its_lineage_is_not_finished_from_a_retired_package(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    world = listed_world()
+    append = SfxArtifactStore.append_envelope
+
+    def interrupted(self: SfxArtifactStore, scope: object, record: object) -> None:
+        if isinstance(record, ScenarioCloneLineage):
+            raise ConnectionError("the process dies before the lineage")
+        append(self, scope, record)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(SfxArtifactStore, "append_envelope", interrupted)
+    with pytest.raises(ConnectionError):
+        clone(world)
+    monkeypatch.undo()
+    retire(world)
+
+    with pytest.raises(CatalogError, match="retired"):
+        clone(world)
+    assert ScenarioReuse(world.records, ScenarioCatalog(world.records)).lineage(SCOPE, "ref1-copy") is None
 
 
 def interrupted_before_the_problem(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
     """Test double of a process that dies after the work item is created."""
-    append = SfxArtifactStore.append
+    append = SfxArtifactStore.append_envelope
     pending = [True]
 
     def interrupted(self: SfxArtifactStore, *arguments: object) -> None:
@@ -136,7 +164,7 @@ def interrupted_before_the_problem(world: World, monkeypatch: pytest.MonkeyPatch
             raise ConnectionError("the process dies before the problem statement")
         append(self, *arguments)  # type: ignore[arg-type]
 
-    monkeypatch.setattr(SfxArtifactStore, "append", interrupted)
+    monkeypatch.setattr(SfxArtifactStore, "append_envelope", interrupted)
     with pytest.raises(ConnectionError):
         clone(world)
     assert world.records.artifact_ids(SCOPE, "wi-copy") == ()

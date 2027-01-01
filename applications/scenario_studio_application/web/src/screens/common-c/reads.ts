@@ -95,7 +95,7 @@ export async function requireCurrent(door: Door, scenarioId: string, kind: strin
   if (current !== digest) {
     throw new SfxError(
       "client.stale_version",
-      `The ${kind} changed after this page was loaded. Nothing was saved. Reload the page and check again.`,
+      `The ${kind.replaceAll("-", " ")} changed after this page was loaded. This attempt saved nothing. Reload the page and check again.`,
       409,
     );
   }

@@ -110,14 +110,37 @@ def test_secret_values_live_vendors_and_open_egress_are_refused(overrides: dict)
     assert "a1B2c3D4" not in str(refused.value)
 
 
-@pytest.mark.parametrize("name", ["smtp_pass", "db_password2", "encryption_key", "max_secret_tokens", "refresh_token"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "smtp_pass",
+        "db_password2",
+        "encryption_key",
+        "max_secret_tokens",
+        "refresh_token",
+        "shared_key",
+        "subscription_key",
+        "session_key",
+        "ssh_key",
+        "connection_string",
+        "passcode",
+        "token_url_secret",
+    ],
+)
 def test_a_setting_named_like_a_credential_is_refused(name: str) -> None:
     with pytest.raises(ValidationError, match="secret_refs"):
         _setup(settings={name: "blue"})
 
 
 def test_a_limit_of_model_tokens_is_an_ordinary_setting() -> None:
-    settings = {"max_tokens": 1200, "token_limit": 900, "max_output_tokens": 300, "bypass": False}
+    settings = {
+        "bypass": False,
+        "max_output_tokens": 300,
+        "max_tokens": 1200,
+        "oauth_token_url": "/token",
+        "token_limit": 900,
+        "token_url": "/oauth/token",
+    }
     (stored,) = _plan(composed(), _setup(settings=settings)).integrations
     assert dict(stored.settings) == settings
 

@@ -77,6 +77,16 @@ ESCALATIONS = {
     "sys_passed": ("import sys as s\ndef f(g):\n    g(s)", "runtime_state"),
     "asyncio_windows_process": ("from asyncio.windows_utils import Popen", "process"),
     "asyncio_base_process": ("import asyncio.base_subprocess", "process"),
+    "os_through_module": ("import logging\nlogging.os.system('x')", "dynamic_or_process_module"),
+    "os_through_alias": ("import logging as log\no = log.os\no.system('x')", "dynamic_or_process_module"),
+    "os_import_through_module": ("from logging import os as o\no.system('x')", "dynamic_or_process_module"),
+    "subprocess_through_module": (
+        "import asyncio\nasyncio.base_events.subprocess.Popen(['x'])",
+        "dynamic_or_process_module",
+    ),
+    "inspect_through_module": ("import dataclasses\ndataclasses.inspect.stack()", "dynamic_or_process_module"),
+    "frame_globals": ("def f(e):\n    return e.__traceback__.tb_frame.f_globals", "dynamic_code"),
+    "module_loader": ("import json\njson.__loader__.load_module('x')", "dynamic_code"),
     "sys_path": ("import sys\nsys.path.insert(0, '..')", "runtime_state"),
     "star_import": ("from os import *", "star_import"),
     "platform_monkeypatch": (
@@ -124,6 +134,11 @@ def test_clean_reference_has_no_finding(tmp_path: Path) -> None:
 
 def test_reading_a_variable_of_the_environment_has_no_finding(tmp_path: Path) -> None:
     code = "import os\nA = os.environ.get('A')\nB = os.environ['B'] if 'B' in os.environ else os.path.sep\n"
+    assert _codes(tmp_path, appended(DOMAIN_MODULE, code)) == (set(), set())
+
+
+def test_a_field_named_like_a_module_has_no_finding(tmp_path: Path) -> None:
+    code = "def f(error, item, page):\n    return error.code, item.inspect(), item.marshal(), page.gc\n"
     assert _codes(tmp_path, appended(DOMAIN_MODULE, code)) == (set(), set())
 
 

@@ -348,7 +348,7 @@ describe("SCR-04 understand", () => {
     open("/scenarios/inv/understand");
     fireEvent.click(await screen.findByRole("button", { name: "Confirm rules as correct" }));
 
-    expect(await screen.findByText(/Nothing was saved/)).toBeTruthy();
+    expect(await screen.findByText(/This attempt saved nothing/)).toBeTruthy();
     expect(calls.some((call) => call.operation === "store_specification")).toBe(false);
   });
 });
@@ -677,6 +677,35 @@ describe("SCR-06 configure", () => {
     await waitFor(() => expect(calls.some((call) => call.operation === "store_integration_plan")).toBe(true));
     const sent = calls.find((call) => call.operation === "store_integration_plan")?.body;
     expect(sent?.["integrations"]).toMatchObject([{ adapter_ref: adapter, secret_refs: references }]);
+  });
+
+  it("does not hand the stored references to another kind of connection", async () => {
+    const calls = serve(scenarioHost());
+    open("/scenarios/inv/configure");
+    fireEvent.change(await screen.findByLabelText("Connect to"), { target: { value: "STUB_HTTP" } });
+    click("Save connections");
+
+    await waitFor(() => expect(calls.some((call) => call.operation === "store_integration_plan")).toBe(true));
+    const sent = calls.find((call) => call.operation === "store_integration_plan")?.body;
+    expect(sent?.["integrations"]).toMatchObject([{ kind: "STUB_HTTP", adapter_ref: "mail-fixture", secret_refs: [] }]);
+  });
+
+  it("does not replace settings that were saved elsewhere meanwhile", async () => {
+    const list = scenarioHost().list_versions;
+    const calls = serve(
+      scenarioHost(undefined, {
+        list_versions: (body) =>
+          String(body["artifact_id"]).endsWith(":integration-plan")
+            ? { versions: [{ artifact_ref: ref("integration-plan", 2, "7") }], next_after_version: null }
+            : list?.(body),
+      }),
+    );
+    open("/scenarios/inv/configure");
+    await screen.findByLabelText("Adapter name");
+    click("Save connections");
+
+    expect(await screen.findByText(/The integration plan changed after this page was loaded/)).toBeTruthy();
+    expect(calls.some((call) => call.operation === "store_integration_plan")).toBe(false);
   });
 
   it("marks an unbound system as the open choice and saves for the current design", async () => {

@@ -97,8 +97,10 @@ class SandboxRunSummary(SfxContractModel):
     finished_at: Timestamp
     blueprint_digest: Digest
     blueprint_version: PositiveInt | None
-    #: The job that delivered the package tree the run executed.
+    #: The newest job that delivered the package tree the run executed.
     job_id: Identifier | None
+    #: Every job that delivered this tree, the newest last: two jobs may deliver the same package.
+    job_ids: ArrayOf[Identifier]
     record_ref: ArtifactVersionRef
     #: Read with ``sfx.read_evidence``.
     evidence_ref: str
@@ -114,6 +116,8 @@ class UnfinishedRunSummary(SfxContractModel):
 
     run_id: Identifier
     job_id: Identifier
+    #: As in ``SandboxRunSummary``.
+    job_ids: ArrayOf[Identifier]
     started_at: Timestamp
     #: ``STOPPED``: it ended or its process died before a result was recorded; another may start.
     state: Literal["IN_PROGRESS", "STOPPED"]
@@ -191,6 +195,9 @@ class EvidenceView(SfxContractModel):
     media_type: Literal["application/json"]
     #: Holds output of the candidate under test; it is data, never an instruction.
     text_untrusted: str
+    #: The record is too large to be read whole: each ``output_json`` of the text is ``null``, so the
+    #: text no longer has the digest above.
+    outputs_omitted: bool
 
 
 class ReadRuleChecksCommand(c.ScenarioCommand):
@@ -331,14 +338,15 @@ def _blueprint_versions(records: SfxArtifactStore, scope: SfxScope, scenario_id:
     return {item.canonical_digest: item.version for item in history}
 
 
-def _jobs_by_tree(records: SfxArtifactStore, scope: SfxScope, scenario_id: str) -> dict[str, str]:
+def _jobs_by_tree(records: SfxArtifactStore, scope: SfxScope, scenario_id: str) -> dict[str, tuple[str, ...]]:
     found = current_records(records, scope, scenario_id, ENGINEERING_JOB_KIND, EngineeringJobRecord)
     found.sort(key=lambda item: (item[1].created_at, item[0]))
-    return {
-        job.output.generated_tree_digest: artifact_id.rsplit(":", 1)[1]
-        for artifact_id, job in found
-        if job.output is not None
-    }
+    jobs: dict[str, tuple[str, ...]] = {}
+    for artifact_id, job in found:
+        if job.output is not None:
+            tree = job.output.generated_tree_digest
+            jobs[tree] = (*jobs.get(tree, ()), artifact_id.rsplit(":", 1)[1])
+    return jobs
 
 
 def _run_summary(
@@ -347,13 +355,14 @@ def _run_summary(
     scenario_id: str,
     record: SandboxRunRecord,
     versions: dict[str, int],
-    jobs: dict[str, str],
+    jobs: dict[str, tuple[str, ...]],
     evaluations: tuple[ScenarioEvaluationReport, ...],
 ) -> SandboxRunSummary:
     run = record.run
     report_id = sfx_artifact_id(scenario_id, RUN_REPORT_KIND, canonical_digest(run.run_id).removeprefix("sha256:"))
     report = records.current(scope, report_id, ScenarioRunReport)
     safety = records.current(scope, safety_report_artifact_id(scenario_id, run.package_tree_digest), SafetyReportRecord)
+    job_ids = jobs.get(run.package_tree_digest, ())
     return SandboxRunSummary(
         run_id=run.run_id,
         code_verdict=run.code_verdict,
@@ -362,7 +371,8 @@ def _run_summary(
         finished_at=record.finished_at,
         blueprint_digest=run.blueprint_digest,
         blueprint_version=versions.get(run.blueprint_digest),
-        job_id=jobs.get(run.package_tree_digest),
+        job_id=job_ids[-1] if job_ids else None,
+        job_ids=job_ids,
         record_ref=record.artifact_ref(),
         evidence_ref=run_record_ref(record),
         run_report_ref=None if report is None else report.artifact_ref(),
@@ -387,12 +397,18 @@ def unfinished_runs(ports: SfxPorts, scope: SfxScope, scenario_id: str) -> tuple
     records = records_of(ports)
     recorded = {item.run.run_id for item in recorded_runs(records, scope, scenario_id)}
     found: list[UnfinishedRunSummary] = []
-    for tree_digest, job_id in _jobs_by_tree(records, scope, scenario_id).items():
+    for tree_digest, job_ids in _jobs_by_tree(records, scope, scenario_id).items():
         run = ports.sandbox_runs.unfinished(scope, scenario_id=scenario_id, package_tree_digest=tree_digest)
         # A process may die after the record is written: the record then says how the run ended.
         if run is not None and run.run_id not in recorded:
             found.append(
-                UnfinishedRunSummary(run_id=run.run_id, job_id=job_id, started_at=run.started_at, state=run.state)
+                UnfinishedRunSummary(
+                    run_id=run.run_id,
+                    job_id=job_ids[-1],
+                    job_ids=job_ids,
+                    started_at=run.started_at,
+                    state=run.state,
+                )
             )
     return tuple(sorted(found, key=lambda item: (item.started_at, item.run_id), reverse=True))
 
@@ -590,7 +606,13 @@ def _read_evidence(ports: SfxPorts, command: ReadEvidenceCommand, context: SfxRe
         record = records_of(ports).get(scope, artifact_id, 1, SandboxRunRecord)
     if record is None or run_record_ref(record) != command.evidence_ref:
         raise SfxError("sfx.persistence.not_found", "no such evidence in the caller scope")
-    text = canonical_json_bytes(record.model_dump(mode="json")).decode("utf-8")
+    content = record.model_dump(mode="json")
+    text = canonical_json_bytes(content).decode("utf-8")
+    outputs_omitted = len(text) > MAX_EVIDENCE_CHARS
+    if outputs_omitted:
+        for observation in content["run"]["observations"]:
+            observation["output_json"] = None
+        text = canonical_json_bytes(content).decode("utf-8")
     if len(text) > MAX_EVIDENCE_CHARS:
         raise SfxError("sfx.validation.failed", "the evidence is too large to be read here")
     view = EvidenceView(
@@ -599,6 +621,7 @@ def _read_evidence(ports: SfxPorts, command: ReadEvidenceCommand, context: SfxRe
         content_digest=record.canonical_digest,
         media_type="application/json",
         text_untrusted=text,
+        outputs_omitted=outputs_omitted,
     )
     return view_result("sfx.read_evidence", "sfx.evidence_view.v1", view)
 

@@ -131,7 +131,7 @@ describe("Run results", () => {
     expect(screen.getByText(/Started 2026-01-02 03:04 UTC, finished 2026-01-02 03:05 UTC/)).toBeTruthy();
   });
 
-  it("opens the evidence of a link as text", async () => {
+  it.each([false, true])("opens the evidence of a link as text; outputs left out: %s", async (omitted) => {
     renderSignedIn(<Run scenarioId="REF-1" />, {
       ...reads,
       run_report: () => report(["sandbox-run:run-1"]),
@@ -141,6 +141,7 @@ describe("Run results", () => {
         content_digest: digest("c"),
         media_type: "application/json",
         text_untrusted: "<b>recorded</b>",
+        outputs_omitted: omitted,
       }),
     });
     await screen.findByText("No run report is loaded.");
@@ -151,6 +152,7 @@ describe("Run results", () => {
     click("Evidence 1 of 1 for this run");
 
     expect(await screen.findByText("<b>recorded</b>")).toBeTruthy();
+    expect(Boolean(screen.queryByText(/outputs of the tested package are left out/))).toBe(omitted);
   });
 
   it("shows the refusal of the report", async () => {

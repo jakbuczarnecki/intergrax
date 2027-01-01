@@ -5297,6 +5297,10 @@
             "title": "Media Type",
             "type": "string"
           },
+          "outputs_omitted": {
+            "title": "Outputs Omitted",
+            "type": "boolean"
+          },
           "scenario_id": {
             "maxLength": 256,
             "minLength": 1,
@@ -5314,7 +5318,8 @@
           "evidence_ref",
           "content_digest",
           "media_type",
-          "text_untrusted"
+          "text_untrusted",
+          "outputs_omitted"
         ],
         "title": "EvidenceView",
         "type": "object"
@@ -6081,7 +6086,7 @@
             },
             "propertyNames": {
               "not": {
-                "pattern": "^(?!((max|min|total)_)?((input|output|prompt|completion|context|new)_)?tokens$)(?!tokens?_(limit|count|budget)$).*(password|passwd|passphrase|pwd|secret|token|bearer|credential|(^|_)(auth|pass)[0-9]*$|(api|access|signing|private|encryption|master|account)_?key)"
+                "pattern": "^(?!((max|min|total)_)?((input|output|prompt|completion|context|new)_)?tokens$)(?!tokens?_(limit|count|budget)$)(?!([a-z0-9]+_)*token_(url|uri|endpoint)$).*(password|passwd|passphrase|passcode|pwd|secret|token|bearer|credential|(^|_)(auth|pass)[0-9]*$|conn(ection)?_?str(ing)?([^a-z]|$)|(api|access|signing|private|encryption|master|account|shared|subscription|session|ssh)_?key)"
               },
               "pattern": "^[a-z][a-z0-9_]*$"
             },
@@ -9997,6 +10002,16 @@
             ],
             "title": "Job Id"
           },
+          "job_ids": {
+            "items": {
+              "maxLength": 256,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            "title": "Job Ids",
+            "type": "array"
+          },
           "record_ref": {
             "$ref": "#/components/schemas/ArtifactVersionRef"
           },
@@ -10053,6 +10068,7 @@
           "blueprint_digest",
           "blueprint_version",
           "job_id",
+          "job_ids",
           "record_ref",
           "evidence_ref",
           "run_report_ref",
@@ -14499,6 +14515,16 @@
             "title": "Job Id",
             "type": "string"
           },
+          "job_ids": {
+            "items": {
+              "maxLength": 256,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            "title": "Job Ids",
+            "type": "array"
+          },
           "run_id": {
             "maxLength": 256,
             "minLength": 1,
@@ -14523,6 +14549,7 @@
         "required": [
           "run_id",
           "job_id",
+          "job_ids",
           "started_at",
           "state"
         ],

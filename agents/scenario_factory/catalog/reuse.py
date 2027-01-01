@@ -79,7 +79,8 @@ class ScenarioReuse:
         """Open ``scenario_id`` as a new ``DRAFT`` from a listed package of this scope.
 
         The same request again by the same person returns the stored clone, also when the entry was
-        retired in the meantime; a retired entry starts no new one.
+        retired in the meantime; a retired entry starts no new one and finishes none
+        that was interrupted before its lineage was stored.
         """
         entry = self._catalog.lookup(scope, package_id, package_version)
         if entry is None:
@@ -87,12 +88,19 @@ class ScenarioReuse:
         problem_id = sfx_artifact_id(scenario_id, PROBLEM_KIND)
         stored = self._records.current(scope, problem_id, BusinessProblemStatement)
         own = stored is not None and (stored.work_item_id, stored.created_by) == (work_item_id, actor)
-        if entry.listing_state == "retired" and not own:
+        recorded = self.lineage(scope, scenario_id)
+        source_package = PackageIdentity(
+            package_id=entry.package_id,
+            package_version=entry.package_version,
+            package_checksum=entry.package_checksum,
+        )
+        cloned_before = own and recorded is not None and recorded.source_package == source_package
+        if entry.listing_state == "retired" and not cloned_before:
             raise CatalogError("a retired entry is not reused", code="sfx.catalog.retired")
         lifecycle_id = sfx_artifact_id(scenario_id, "lifecycle")
         lifecycle = LifecycleStore(self._records)
         history = lifecycle.history(scope, scenario_id)
-        opened_otherwise = bool(history) and self.lineage(scope, scenario_id) is None
+        opened_otherwise = bool(history) and recorded is None
         if scenario_id == entry.scenario_id or work_item_id == CATALOG_WORK_ITEM or opened_otherwise:
             raise CatalogError("a clone needs a new scenario and work item", code="sfx.catalog.not_new")
 
@@ -133,14 +141,10 @@ class ScenarioReuse:
             self._records.append(scope, problem)
         elif stored.canonical_digest != problem.canonical_digest:
             raise CatalogError("a clone needs a new scenario and work item", code="sfx.catalog.not_new")
-        package = PackageIdentity(
-            package_id=entry.package_id,
-            package_version=entry.package_version,
-            package_checksum=entry.package_checksum,
-        )
+        # Read again: the same request may have finished in the meantime.
         recorded = self.lineage(scope, scenario_id)
         if recorded is not None and (recorded.source_package, recorded.problem_ref) != (
-            package,
+            source_package,
             problem.artifact_ref(),
         ):
             raise CatalogError("another clone uses this scenario", code="sfx.catalog.not_new")
@@ -148,7 +152,7 @@ class ScenarioReuse:
             **envelope,
             artifact_id=sfx_artifact_id(scenario_id, LINEAGE_KIND),
             source_scenario_id=source,
-            source_package=package,
+            source_package=source_package,
             source_catalog_entry_ref=entry.artifact_ref(),
             source_blueprint_ref=entry.blueprint_ref,
             source_problem_ref=original.artifact_ref(),

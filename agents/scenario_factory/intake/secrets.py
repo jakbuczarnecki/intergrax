@@ -8,9 +8,10 @@ member names, and two-byte text with its zero bytes removed.
 
 The formats an exported package may not hold are refused here too, so nothing is accepted that
 a later export has to refuse. The search is a bounded help, not a proof that no secret is there: it
-knows credential formats and a value written beside a credential name (``=``, ``:``, an XML element).
-A password in plain words ("the password is blue"), a table column of passwords and a value whose
-name stands elsewhere have no form it can recognise; the author stays responsible for them.
+knows the credential formats listed in the code and a value written beside one of the credential names
+listed there (``=``, ``:``, an XML element). Another vendor's format, another name, a password in plain
+words ("the password is blue", "password: blue"), a table column of passwords and a value whose name
+stands elsewhere are not recognised; the author stays responsible for them.
 """
 
 from __future__ import annotations
@@ -59,29 +60,56 @@ _WORD_START = r"(?:(?<![A-Za-z0-9])|(?-i:(?<=[a-z0-9])(?=[A-Z])))"
 #: A variable, a template or a call stands for a value that is kept elsewhere.
 _PLACEHOLDER = (
     r"(?![=<{(]|\$[{(]|\$[A-Za-z_]\w{0,63}[.)\]]?(?:[\s\"',;}]|\Z)|[A-Za-z_]\w{0,63}\([0-9, ]{0,16}\)"
-    r"|(?:true|false|none|null)\b)"
+    r"|(?:true|false|none|null)\b|\*+(?:[\s\"',;}]|\Z))"
+)
+#: Quotes, and the marks of bold or code text.
+_MARKS = r"[\"'`*]{0,3}+"
+#: "password2", "db_password_prod".
+_SUFFIX = (
+    r"(?:_?[0-9]{1,3}|_(?:prod|production|dev|test|uat|qa|stage|staging|live|old|new|backup|primary|secondary))?\b"
+)
+#: What a key or a token is, not its value: "AES-256", "RSA-2048", "OAuth2", "32-character string".
+_DESCRIPTION = (
+    r"(?!(?:(?:(?:AES|RSA|DSA|EC|ECDSA|ECDH|SHA|HMAC|3?DES|ChaCha|PKCS|OAuth|OpenID|SAML|JWT|PEM|UTF)(?:[-_/]?[0-9]{1,5})?"
+    r"|[HREP]S(?:256|384|512)|P-?(?:256|384|521)|(?:Ed|X|Curve)(?:25519|448)|X\.?509|base(?:16|32|58|64|85))"
+    r"(?:[-_/](?:P?[0-9]{1,5}|[A-Za-z]{2,12})){0,4}"
+    r"|[0-9]{1,5}[-_ ]?(?:bit|byte|char|character|digit|letter|symbol)s?)[.)]?(?:[\s\"',;}]|\Z))"
 )
 _CHAR = r"[^\s\"',;}<{(]"
 _MIXED = r"(?=[^\s\"',;}<]{0,256}[0-9$])(?=[^\s\"',;}<]{0,256}[A-Za-z])"
-_NAMED_VALUE = re.compile(
-    r"(?P<name>password|passwd|passphrase|client[ _-]?secret"
+_NAME = (
+    r"(?P<name>password|passwd|passphrase|passcode|client[ _-]?secret"
     r"|(?:api|access|secret|signing|private|encryption|master)[ _-]?key"
-    r"|(?:access|auth|refresh|bearer)[ _-]?token|" + _WORD_START + r"pwd|(?-i:(?<=[A-Z0-9]_)PASS))"
-    r"(?:_?[0-9]{1,3})?\b"
-    r"(?:[\"']?[ \t]*(?:=[ \t]*[\"']?" + _PLACEHOLDER + _CHAR + r"{4,}"
-    r"|(?::=?|[=-]>)[ \t]*[\"']?" + _PLACEHOLDER + _MIXED + _CHAR + r"{6,})"
-    # <password>changeme</password>, <entry key="password">hunter2x</entry>
-    r"|[^<>]{0,64}>[ \t]*" + _PLACEHOLDER + r"(?:[^\s<>]{4,256}[ \t]*</[\w:.-]{0,64}(?P=name)"
-    r"|" + _MIXED + _CHAR + r"{6,256}[ \t]*</))",
-    re.IGNORECASE,
+    # In running text these are ordinary words ("account key: K-10234"), so only the written name counts.
+    r"|(?-i:(?:account|shared|subscription|session|ssh)_key|(?:Account|Shared|Subscription|Session|Ssh)Key"
+    r"|(?:ACCOUNT|SHARED|SUBSCRIPTION|SESSION|SSH)_KEY)"
+    r"|(?:access|auth|refresh|bearer)[ _-]?token|" + _WORD_START + r"pwd|(?-i:(?<=[A-Z0-9]_)PASS))" + _SUFFIX
+)
+_EQUALS_VALUE = r"=[ \t]*" + _MARKS + _PLACEHOLDER + _CHAR + r"{4,}"
+#: password: str = "hunter2x"
+_TYPED_VALUE = r":[ \t]*[A-Za-z_][\w.\[\]| ]{0,64}=[ \t]*[\"']" + _PLACEHOLDER + _CHAR + r"{4,}"
+_MIXED_VALUE = _PLACEHOLDER + _DESCRIPTION + r"(?:[0-9]{6,}|" + _MIXED + _CHAR + r"{6,})"
+_COLON_VALUE = r"(?::=?|[=-]>)" + _MARKS + r"[ \t]*" + _MARKS + _MIXED_VALUE
+#: <password>changeme</password>, <entry key="password">hunter2x</entry>, <password><![CDATA[hunter2x]]></password>
+_ELEMENT_END = r"(?:\]\]>)?[ \t]*</"
+_ELEMENT_VALUE = (
+    r"[^<>]{0,64}>[ \t]*(?:<!\[CDATA\[)?" + _PLACEHOLDER + r"(?:[^\s<>]{4,256}" + _ELEMENT_END
+    + r"[\w:.-]{0,64}(?P=name)|" + _MIXED + _CHAR + r"{6,256}" + _ELEMENT_END + ")"
+)  # fmt: skip
+_NAMED_VALUE = re.compile(
+    f"{_NAME}(?:{_MARKS}[ \\t]*(?:{_EQUALS_VALUE}|{_TYPED_VALUE}|{_COLON_VALUE})|{_ELEMENT_VALUE})", re.IGNORECASE
 )
 # "token = a1b2c3d4": these words also name ordinary things, so the value has to look like a credential.
 # Words joined by a separator, as in "base64-encoded", do not.
 _WORD = r"(?:[A-Za-z]{3,32}[0-9]{0,3}|v[0-9]{1,3})"
-_LOOSELY_NAMED_VALUE = re.compile(
-    _WORD_START + r"(?:token|secret|auth|bearer|pass)(?:_?[0-9]{1,3})?\b[\"']?[ \t]*[=:][ \t]*[\"']?"
+_LOOSE_NAME = _WORD_START + r"(?:token|secret|auth|bearer|pass)" + _SUFFIX
+_ORDINARY = (
     r"(?!secretref:|oauth|openid|kerberos|[A-Za-z_][\w.]{0,128}[(\[]"
-    r"|" + _WORD + r"(?:[-_./]" + _WORD + r"){1,16}[.)]?(?:[\s\"',;}]|\Z))" + _PLACEHOLDER + _MIXED + _CHAR + r"{8,}",
+    r"|" + _WORD + r"(?:[-_./]" + _WORD + r"){1,16}[.)]?(?:[\s\"',;}]|\Z))"
+)
+_LOOSELY_NAMED_VALUE = re.compile(
+    f"{_LOOSE_NAME}{_MARKS}[ \\t]*[=:]{_MARKS}[ \\t]*{_MARKS}"
+    f"{_DESCRIPTION}{_ORDINARY}{_PLACEHOLDER}{_MIXED}{_CHAR}{{8,}}",
     re.IGNORECASE,
 )
 _ESCAPE = re.compile(

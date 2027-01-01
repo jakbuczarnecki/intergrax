@@ -53,9 +53,16 @@ _MIXED_VALUE = r"(?=[^\s\"']{0,256}[0-9])(?=[^\s\"']{0,256}[A-Za-z])[A-Za-z0-9/+
 _SECRETS = tuple(
     re.compile(pattern, re.IGNORECASE)
     for pattern in (
-        r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
+        r"-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----",
         r"\bsk-[A-Za-z0-9_-]{20,}",
         r"\bgh[pousr]_[A-Za-z0-9]{20,}",
+        r"\bgithub_pat_[A-Za-z0-9_]{20,}",
+        r"\bglpat-[A-Za-z0-9_-]{20,}",
+        r"\b(?-i:AIza)[A-Za-z0-9_-]{35}",
+        r"\b[rs]k_(?:live|test)_[A-Za-z0-9]{16,}",
+        # The words "Authorization: Basic authentication" hold no capital or digit inside a word.
+        r"\bauthorization[\"']?[ \t]*[:=][ \t]*[\"']?basic[ \t]+"
+        r"(?-i:(?=[A-Za-z0-9+/]{0,256}[a-z0-9+/][A-Z0-9=])[A-Za-z0-9+/]{8,})",
         r"\bxox[abprs]-[A-Za-z0-9-]{10,}",
         r"\bAKIA[0-9A-Z]{16}\b",
         r"\bbearer\s+[A-Za-z0-9._\-]{20,}",

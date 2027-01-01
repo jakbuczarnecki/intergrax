@@ -9,7 +9,7 @@ import { StatusChip } from "../../components/StatusChip";
 import { stepPath } from "../../shell/steps";
 import { useDraft } from "../common-c/drafts";
 import { ActionResult, NeedsWorkspace, Ready, useAction, VersionLine } from "../common-c/parts";
-import { latestRef, readLatest, readVersion } from "../common-c/reads";
+import { latestRef, readLatest, readVersion, requireCurrent } from "../common-c/reads";
 import { useScenario } from "../common-c/scenario";
 import type { Blueprint, IntegrationPlan, IntegrationSetup, Specification } from "../common-c/types";
 import { useLoad } from "../common-c/useLoad";
@@ -124,6 +124,8 @@ function Settings({ records, onStored }: { records: Records; onStored: (plan: In
           409,
         );
       }
+      // Another door may have saved settings meanwhile; they must not be replaced unseen.
+      await requireCurrent(door, scenarioId, "integration-plan", plan?.canonical_digest ?? null);
       const integrations = required.map((item): IntegrationSetup => {
         const choice = row(item.integration_id);
         const saved = stored(item.integration_id);

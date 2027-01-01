@@ -64,7 +64,7 @@ type Target = VersionRef | string;
 
 type Opened =
   | { found: true; record: Record<string, unknown>; version: number }
-  | { found: true; text: string; digest: string }
+  | { found: true; text: string; digest: string; shortened: boolean }
   | { found: false; why: string };
 
 /** The references a sandbox run records for platform events; their content has no read in this API. */
@@ -102,7 +102,12 @@ async function open(scope: Scope, target: Target): Promise<Opened> {
         { workspace_id: scope.workspace, scenario_id: scope.scenarioId, evidence_ref: target },
         { workspace: scope.workspace },
       );
-      return { found: true, text: record.text_untrusted, digest: record.content_digest };
+      return {
+        found: true,
+        text: record.text_untrusted,
+        digest: record.content_digest,
+        shortened: record.outputs_omitted,
+      };
     } catch (error) {
       if (notFound(error)) {
         return { found: false, why: `The service answered: ${(error as Error).message}` };
@@ -143,6 +148,9 @@ function Content({ scenarioId, target }: { scenarioId: string; target: Target })
               Stored evidence <Digest value={opened.digest} />. It may hold output of the tested package: read it as
               data.
             </p>
+            {opened.shortened ? (
+              <p>The record is too large to be shown whole: the outputs of the tested package are left out.</p>
+            ) : null}
             <pre className="user-text">{opened.text}</pre>
           </>
         ) : opened.found ? (

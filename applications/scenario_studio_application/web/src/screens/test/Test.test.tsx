@@ -71,7 +71,7 @@ describe("Sandbox tests", () => {
     list_sandbox_runs: () => ({
       scenario_id: "REF-1",
       runs: [],
-      unfinished: [{ run_id: "run-9", job_id: "job-1", started_at: "2026-12-29T10:15:30.000000Z", state }],
+      unfinished: [{ run_id: "run-9", job_id: "job-2", job_ids: ["job-1", "job-2"], started_at: "2026-12-29T10:15:30.000000Z", state }],
       next_after_id: null,
     }),
   });
@@ -292,6 +292,8 @@ describe("The ID of a new sandbox run", () => {
 describe("A run whose first answer was lost", () => {
   it("shows the recorded run of that ID instead of refusing it for ever", async () => {
     let listed = false;
+    // A newer job delivered the same package, so the run names both.
+    const recorded = recordedRun({ run_id: "run-again", job_id: "job-2", job_ids: ["job-1", "job-2"] });
     const calls = renderSignedIn(<Test scenarioId="REF-1" />, {
       ...store(records),
       // As the service does: a run record is read as evidence, not as a version.
@@ -302,7 +304,7 @@ describe("A run whose first answer was lost", () => {
       read_evidence: () => ({ text_untrusted: JSON.stringify({ run }) }),
       list_sandbox_runs: () => ({
         scenario_id: "REF-1",
-        runs: listed ? [recordedRun({ run_id: "run-again", job_id: "job-1" })] : [],
+        runs: listed ? [recorded] : [],
         unfinished: [],
         next_after_id: null,
       }),
@@ -319,6 +321,7 @@ describe("A run whose first answer was lost", () => {
     expect(await screen.findByText("This run was already recorded. Its result is shown below.")).toBeTruthy();
     expect((screen.getByLabelText("ID of the new run") as HTMLInputElement).value).not.toBe("run-again");
     expect(calls.filter((call) => call.operation === "run_sandbox")).toHaveLength(1);
+    expect(calls.find((call) => call.operation === "read_evidence")?.body.evidence_ref).toBe(recorded.evidence_ref);
   });
 });
 
@@ -328,7 +331,7 @@ describe("A run ID already used by another build job", () => {
       ...store(records),
       list_sandbox_runs: () => ({
         scenario_id: "REF-1",
-        runs: [recordedRun({ run_id: "run-again", job_id: "job-0" })],
+        runs: [recordedRun({ run_id: "run-again", job_id: "job-0", job_ids: ["job-0"] })],
         unfinished: [],
         next_after_id: null,
       }),
