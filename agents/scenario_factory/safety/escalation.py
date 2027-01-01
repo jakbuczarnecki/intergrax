@@ -3,8 +3,9 @@
 """No-self-escalation: generated code never raises its own authority (SFX-P9-02).
 
 A static, fail-closed rule set over the AST. It reuses the canonical AgentRegistry
-lifecycle detector and adds the SFX patterns. It is not a runtime boundary: code that
-passes is still executed only inside the platform sandbox.
+lifecycle detector and adds the SFX patterns. It is not a runtime boundary, and no run is
+confined by a proven sandbox yet (:mod:`.egress`): the host runs deterministic scaffold
+packages only.
 """
 
 from __future__ import annotations
@@ -56,14 +57,18 @@ _PROTECTED_FIELDS = frozenset(
 _PROTECTED_ATTRIBUTE_WRITES = _PROTECTED_FIELDS | {"profile", "environment", "environment_profile"}
 _DYNAMIC_NAMES = frozenset(
     {"exec", "eval", "compile", "__import__", "getattr", "setattr", "delattr", "vars", "globals", "locals",
-     "breakpoint", "__builtins__", "__loader__", "__spec__", "__annotations__", "__annotate__"}
+     "breakpoint", "__builtins__", "__loader__", "__spec__", "__annotations__", "__annotate__",
+     # A class with it reads its annotations at its first use, with the names of whoever uses it.
+     "defer_build"}
 )  # fmt: skip
 _DYNAMIC_ATTRIBUTES = frozenset(
     {"__dict__", "__class__", "__subclasses__", "__setattr__", "__getattribute__", "__globals__", "__builtins__",
      "__code__", "__bases__", "__mro__", "model_construct", "__loader__", "__spec__",
      "f_globals", "f_locals", "f_builtins", "InteractiveInterpreter", "InteractiveConsole",
-     "__annotations__", "__annotate__"}
+     "__annotations__", "__annotate__", "__class_getitem__"}
 )  # fmt: skip
+#: They read the annotations of a class again, with the names of the caller.
+_REBUILDS = frozenset({"model_rebuild", "rebuild_dataclass"})
 _DYNAMIC_MODULES = frozenset(
     {"importlib", "builtins", "ctypes", "pickle", "marshal", "shelve", "runpy", "code", "codeop", "pkgutil",
      "inspect", "gc", "subprocess", "multiprocessing", "pty", "cffi", "winreg", "_winapi",
@@ -146,6 +151,10 @@ class _ModuleRules:
                 self._write(node)
             elif isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value in _PROTECTED_FIELDS:
                 self.reject(node, "protected_field_name", f"names the protected field {node.value}")
+            elif (isinstance(node, ast.Constant) and node.value == "defer_build") or (
+                isinstance(node, ast.keyword) and node.arg == "defer_build"
+            ):
+                self.reject(node.value if isinstance(node, ast.keyword) else node, "dynamic_code", "uses defer_build")
             elif isinstance(node, ast.ImportFrom) and any(alias.name == "*" for alias in node.names):
                 self.reject(node, "star_import", "a star import hides what is bound")
             elif isinstance(node, ast.MatchClass):
@@ -205,6 +214,8 @@ class _ModuleRules:
             self.reject(node, "process", f"uses {name or last}")
         if last in _DYNAMIC_MEMBERS:
             self.reject(node, "dynamic_code", f"uses {last}")
+        if last in _REBUILDS and id(node) not in self.callees:
+            self.reject(node, "dynamic_code", f"passes {last} on")
         parent = self.parents.get(id(node))
         if name in ("sys.modules", "sys.path"):
             self.reject(node, "runtime_state", f"uses {name}")
@@ -251,6 +262,9 @@ class _ModuleRules:
             self.reject(node, "environment_profile", "lab_defaults takes profile_id only")
         if attr == "model_copy":
             self._model_copy(node)
+        if name.rsplit(".", 1)[-1] in _REBUILDS or attr in _REBUILDS:
+            if any(keyword.arg != "raise_errors" for keyword in node.keywords):
+                self.reject(node, "dynamic_code", f"{name or attr} takes raise_errors only")
         for keyword in node.keywords:
             if keyword.arg == "_types_namespace":
                 self.reject(node, "dynamic_code", "gives the names of a type another meaning")

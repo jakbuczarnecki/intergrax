@@ -7,6 +7,7 @@ import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
 import { StatusChip } from "../../components/StatusChip";
 import { stepPath } from "../../shell/steps";
+import { CarriedOver, carryOver, type Carried, type Names } from "../common-c/CarriedOver";
 import { useDraft } from "../common-c/drafts";
 import { ActionResult, NeedsWorkspace, Ready, useAction, VersionLine } from "../common-c/parts";
 import { latestRef, orReload, readLatest, readVersion, requireCurrent } from "../common-c/reads";
@@ -36,7 +37,11 @@ interface Row {
 interface Draft {
   /** The versions of the design and the settings the person started from. */
   base: { design: number; settings: number };
+  /** The rows as they were then. */
+  from: { input: { rows: Record<string, Row> }; names: Names };
   rows: Record<string, Row>;
+  /** Set when the person took the input over to a newer version. */
+  carried?: Carried[];
 }
 
 const EMPTY: Row = { kind: "", adapter: "", secretName: "", secretRef: "" };
@@ -101,14 +106,26 @@ function Settings({
   const required = specification?.integrations_required ?? [];
   const stored = (id: string) => plan?.integrations.find((item) => item.integration_id === id);
   const now = { design: blueprint?.version ?? 0, settings: plan?.version ?? 0 };
-  const [{ base, rows }, setDraft, clear, unsaved] = useDraft<Draft>(`plan:${scenarioId}`, {
+  const current: Draft["from"] = {
+    input: {
+      rows: Object.fromEntries(required.map((item) => [item.integration_id, rowOf(stored(item.integration_id))])),
+    },
+    names: { rows: Object.fromEntries(required.map((item) => [item.integration_id, item.purpose])) },
+  };
+  const [draft, setDraft, clear, unsaved] = useDraft<Draft>(`plan:${scenarioId}`, {
     base: now,
-    rows: Object.fromEntries(required.map((item) => [item.integration_id, rowOf(stored(item.integration_id))])),
+    from: current,
+    rows: current.input.rows,
   });
+  const { base, rows } = draft;
   const stale = base.design !== now.design || base.settings !== now.settings;
   const action = useAction();
   const row = (id: string) => rows[id] ?? rowOf(stored(id));
-  const set = (id: string, patch: Partial<Row>) => setDraft({ base, rows: { ...rows, [id]: { ...row(id), ...patch } } });
+  const set = (id: string, patch: Partial<Row>) => setDraft({ ...draft, rows: { ...rows, [id]: { ...row(id), ...patch } } });
+  const keep = () => {
+    const { value, carried } = carryOver(draft.from, { rows }, current);
+    setDraft({ base: now, from: current, rows: value.rows, carried });
+  };
   const incomplete = required.some((item) => !row(item.integration_id).kind || !row(item.integration_id).adapter.trim());
   const notReference = required.some((item) => {
     const value = row(item.integration_id).secretRef;
@@ -193,9 +210,12 @@ function Settings({
             The design or the connection settings changed after you started. Your input is kept, but it cannot be saved
             over the newer version.
           </p>
+          <Button onClick={keep}>Keep my input and use the newer version</Button>
           <Button onClick={clear}>Discard my input and show the current settings</Button>
         </>
-      ) : null}
+      ) : (
+        <CarriedOver carried={draft.carried} />
+      )}
       {required.map((item) => {
         const value = row(item.integration_id);
         return (

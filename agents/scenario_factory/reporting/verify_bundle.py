@@ -98,6 +98,8 @@ _SECRETS = tuple(
         rf"(?m:^)[ \t]*(?:\#[ \t]*)?(?:export[ \t]+)?{_SECRET_VARIABLE}=[ \t]*[\"']?[^\s\"'$<{{]{{4,}}",
         rf"{_SECRET_VARIABLE}[ \t]*=[ \t]*(?:[(\[]\s{{0,64}}){{0,3}}[\"']?{_MIXED_VALUE}",
         r"\b(?P<field>password|passwd|client_secret|api[_-]?key|access[_-]?token)\b(?:[\"']?\s*[:=]\s*"
+        # A comment after the name, then the mark of a list item.
+        r"(?:\#[^\r\n]{0,128}[\r\n]\s{0,64})?(?:-\s{1,8})?"
         r"(?:(?:[(\[]\s{0,64}){1,3}(?:[\"'][^\"'\r\n]{0,32}[\"']\s{0,8},\s{0,64}){0,4})?"
         r"(?:[\"'][^\s\"']{4,}|[^\s\"',}]{4,})"
         # <password>changeme</password>, <entry key="password">hunter2x</entry>
@@ -113,12 +115,18 @@ _ABSOLUTE_PATHS = tuple(
         r"(?<![A-Za-z0-9_.\-/])/(?:home|Users|root|tmp|var|etc|opt|srv|mnt|private|workspace)/",
     )
 )
+#: A whole port, or a whole template or word that stands for one; "$ecr/et1" and "{x/1" are none.
+_PORT = (
+    r"(?:(?:6553[0-5]|655[0-2][0-9]|65[0-4][0-9]{2}|6[0-4][0-9]{3}|[1-5]?[0-9]{1,4})"
+    r"|(?:\$?\{[^{}\s@]{1,64}\}|\{\{[^{}\s@]{1,64}\}\}|<[^<>\s@]{1,64}>|\[[^\[\]\s@]{1,64}\]|%?\([^()\s@]{1,64}\)[ds]?"
+    r"|%\w{1,64}%){1,3}|\$?(?i:\w{0,32}port\w{0,32}))(?=[/?#])"
+)
 #: A user name and a password may hold characters that otherwise end an address in a text.
 _URL = re.compile(
     r"[A-Za-z0-9+.\-]://("
     r"(?:[^\s\"'<>\\/?#`]*@"
     # "user:p/ss@host"; "host:8080/a@b" and "{host}:{port}/a@b" hold a port.
-    r"|[^\s\"'<>\\/?#`@:]{1,128}:(?![0-9]{0,5}[/?#]|[${<%(\[])[^\s\"'<>\\`@]{1,256}@)?"
+    rf"|[^\s\"'<>\\/?#`@:]{{0,128}}:(?!{_PORT})(?:<(?![/!]))?[^\s\"'<>\\`@]{{1,256}}@)?"
     r")([^\s\"'<>\\)\]}`,]*)"
 )
 #: A reader of addresses drops a line break and may take a backslash for a slash: the host stands after the "@".

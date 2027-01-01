@@ -272,5 +272,13 @@ def test_a_changed_goal_asks_for_its_measure_again(problem):
     assert asked.question_id == "q.truth/SC-1"
     assert "Flag every duplicate invoice." in asked.text
 
+    long = "Flag every duplicate invoice. ".ljust(1995, "x")
+    first = edit(**{"goal:SC-1": long + "1000"})
+    passed_over = _answer(problem, first, None)
+    again = edit_record(
+        SCOPE, problem, passed_over, edited_by=HUMAN, created_at=NOW, set_facts={"goal:SC-1": long + "2000"}
+    )
+    assert _open(problem, again).question_id == "q.truth/SC-1"
+
     both = edit(**{"goal:SC-1": "Flag every duplicate invoice.", "truth:SC-1": "No duplicate is missed"})
     assert {fact.fact_id: fact.statement for fact in both.inferred_facts}["truth:SC-1"] == "No duplicate is missed"

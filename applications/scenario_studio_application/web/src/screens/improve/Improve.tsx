@@ -14,6 +14,7 @@ import {
   type Schemas,
   type Scope,
 } from "../shared/api";
+import { CarriedOver, carryOver, type Carried, type Names } from "../common-c/CarriedOver";
 import { useDraft } from "../common-c/drafts";
 import { KnownFailures, Preview } from "../common-c/Preview";
 import { orReload } from "../common-c/reads";
@@ -85,24 +86,41 @@ async function readImprove(scope: Scope) {
   };
 }
 
-interface Draft {
-  /** The version the person started to edit. */
-  version: number;
-  /** Digest of the version the person started to edit. */
-  base: string;
-  /** The interview the person saw when they started; saving takes its answers in again. */
-  interview: InterviewState | null;
+interface Input {
   rules: Record<string, string>;
   decisions: Record<string, boolean>;
   latency: string;
   volume: string;
 }
 
+interface Draft extends Input {
+  /** The version the person started to edit. */
+  version: number;
+  /** Digest of the version the person started to edit. */
+  base: string;
+  /** The interview the person saw when they started; saving takes its answers in again. */
+  interview: InterviewState | null;
+  /** The fields as they were when the person started. */
+  from: { input: Input; names: Names };
+  /** Set when the person took the input over to a newer version. */
+  carried?: Carried[];
+}
+
 function draftOf(spec: Spec, interview: InterviewState | null): Draft {
+  const input = inputOf(spec);
+  const names = {
+    rules: Object.fromEntries(spec.business_rules.map((rule) => [rule.rule_id, `Rule ${rule.rule_id}`])),
+    decisions: Object.fromEntries(spec.decision_points.map((item) => [item.decision_id, item.description])),
+    latency: "Slowest acceptable response time (ms)",
+    volume: "Cases per day",
+  };
+  return { version: spec.version, base: spec.canonical_digest, interview, from: { input, names }, ...input };
+}
+
+const inputIn = ({ rules, decisions, latency, volume }: Input): Input => ({ rules, decisions, latency, volume });
+
+function inputOf(spec: Spec): Input {
   return {
-    version: spec.version,
-    base: spec.canonical_digest,
-    interview,
     rules: Object.fromEntries(spec.business_rules.map((rule) => [rule.rule_id, rule.statement])),
     decisions: Object.fromEntries(spec.decision_points.map((item) => [item.decision_id, item.requires_human_approval])),
     latency: String(spec.non_functional.latency_p95_target_ms ?? ""),
@@ -165,8 +183,15 @@ function Editor({
   const moved = dirty && !stale && stored.interview?.facts !== interview?.facts;
   const draft = dirty ? stored : draftOf(spec, interview);
   const edits = editsOf(spec, draft);
-  const changed = dirty && JSON.stringify(draft) !== JSON.stringify(draftOf(spec, draft.interview));
+  const changed = dirty && JSON.stringify(inputIn(draft)) !== JSON.stringify(inputOf(spec));
   const numbers = [draft.latency, draft.volume].every((value) => /^\d*$/.test(value.trim()));
+
+  function keep() {
+    // The interview stays the one the person saw: newer answers are a decision of their own.
+    const now = draftOf(spec, stored.interview);
+    const { value, carried } = carryOver(stored.from, inputIn(stored), now.from);
+    setDraft({ ...now, ...value, carried });
+  }
 
   function save() {
     action.run(async () => {
@@ -277,9 +302,12 @@ function Editor({
           <Banner tone="danger">
             The specification changed elsewhere: you started from another version than the current one. Saving is blocked.
           </Banner>
+          <Button onClick={keep}>Keep my input and use the newer version</Button>
           <Button onClick={discard}>Discard my input and show the current version</Button>
         </>
-      ) : null}
+      ) : (
+        <CarriedOver carried={draft.carried} />
+      )}
       {moved ? (
         <>
           <Banner tone="danger">

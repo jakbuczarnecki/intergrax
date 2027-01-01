@@ -177,6 +177,12 @@ def test_demonstration_package_expires(ref1: World, tmp_path: Path) -> None:
         b"http://localhost\\@db.invalid/x",
         b"http://example.com\\@db.invalid/x",
         b"postgres://user:p/w@db.invalid/x",
+        b"postgres://user:$p/w1@db.invalid/x",
+        b"postgres://user:{p/w1@db.invalid/x",
+        b"postgres://user:99999/3x@db.invalid/x",
+        b'password:\n  - "hunter22"\n',
+        b"password:\n- hunter22\n",
+        b"password: # of the test base\n  hunter22\n",
     ],
 )
 def test_secret_path_or_url_is_never_packaged(ref1: World, content: bytes) -> None:
@@ -189,6 +195,7 @@ def test_an_address_and_a_form_without_a_value_are_packaged(ref1: World) -> None
     content = (
         b"Open http://localhost:8080/a@b or http://localhost:8080, then write to reader@example.test.\n"
         b"https://shop.example.test\nreader@example.test\n"
+        b"https://shop.example.test:{port}/a@b https://localhost:port/a@b http://localhost:${PORT}/a@b\n"
         b'<label for="password">Password</label><password></password>\n{"password": "", "email": "a"}\n'
     )
     request = ref1.package_request(sources=(PackageSource("notes.txt", content, "SYNTHETIC"),))

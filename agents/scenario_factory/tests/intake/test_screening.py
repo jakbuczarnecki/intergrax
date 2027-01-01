@@ -218,6 +218,12 @@ def test_credential_inside_content_fails() -> None:
         "db:\r\n  pass" + "word:\r\n    hunter2x\r\n  port: 1",
         "pass" + "word: |-\n  hunter2x",
         "pass" + "words: 2\npass" + "word:\n  - hunter2x",
+        "pass" + 'word:\n  - "hunter2x"',
+        "pass" + "word:\n- hunter2x",
+        "pass" + 'word:\n- "hunter2x"',
+        "pass" + "word: # of the test base\n  hunter2x",
+        "pass" + 'word:\n\n  - "hunter2x"',
+        "pass" + "word:\n  hunter2x  # changed in May",
         "<pass" + "word>\n  changeme\n</pass" + "word>",
         '<entry key="pass' + 'word"><![CDATA[\nhunter2x\n]]></entry>',
         '{"pass' + 'word": ["", "hunter2x"]}',
@@ -467,8 +473,9 @@ def test_a_document_inside_a_document_is_quarantined() -> None:
         ):
             assert _reasons(content) == ("QUARANTINED", ScreeningReason.UNDECODABLE_CONTENT), inner[:8]
     for inner in (archive, _pdf(b"/Length 1", b"x")):
-        content = b'{"attachment": "' + base64.b64encode(inner) + b'"}'
-        assert _reasons(content) == ("QUARANTINED", ScreeningReason.UNDECODABLE_CONTENT)
+        for glued in (b"", b"x", b"xyz"):
+            content = b'{"attachment": "' + glued + base64.b64encode(inner) + b'"}'
+            assert _reasons(content) == ("QUARANTINED", ScreeningReason.UNDECODABLE_CONTENT), (glued, inner[:8])
     assert _reasons(zip_bytes({"a.txt": _pdf(b"/Length 1", b"x") + archive})) == (
         "QUARANTINED",
         ScreeningReason.NESTED_ARCHIVE,

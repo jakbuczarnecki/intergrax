@@ -171,3 +171,15 @@ def test_a_missing_target_and_reworded_goals_are_noticed(ref1, human, now):
         ("/acceptance_criteria/0/measured_by", "sfx.spec.measure_reworded"),
         ("/acceptance_criteria/0/statement", "sfx.spec.goal_reworded"),
     ]
+
+
+def test_targets_set_by_hand_are_shown_next_to_the_answer(ref1, human, now):
+    problem, record = ref1
+    targets = {"latency_p95_target_ms": 1, "volume_per_day": 1}
+    args = {**_compose_args(human, now), "edits": {"non_functional": targets}}
+    document = draft_specification(SCOPE, problem, record, **args)
+
+    (notice,) = specification_notices(document, problem=problem, discovery=record)
+    assert (notice.pointer, notice.code) == ("/non_functional", "sfx.spec.targets_set_by_hand")
+    answer = next(fact.statement for fact in record.inferred_facts if fact.fact_id == "group:non_functional")
+    assert notice.message.endswith(answer)

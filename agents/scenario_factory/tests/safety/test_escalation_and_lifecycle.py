@@ -163,6 +163,41 @@ ESCALATIONS = {
     "make_dataclass": ("import dataclasses\ndataclasses.make_dataclass('A', [('x', 'eval(1)')])", "dynamic_code"),
     "annotations_written": ("class A:\n    pass\nA.__annotations__['x'] = 'eval(1)'", "dynamic_code"),
     "types_namespace": ("def f(m):\n    m.model_rebuild(_types_namespace={})", "dynamic_code"),
+    "types_namespace_unpacked": ("def f(m, names):\n    m.model_rebuild(**names)", "dynamic_code"),
+    "types_namespace_of_a_caller": ("def f(m):\n    m.model_rebuild(_parent_namespace_depth=3)", "dynamic_code"),
+    "model_rebuild_passed_on": ("def f(m, call):\n    call(m.model_rebuild)", "dynamic_code"),
+    "dataclass_rebuilt_with_names": (
+        "from pydantic.dataclasses import rebuild_dataclass\ndef f(m, n):\n    rebuild_dataclass(m, **n)",
+        "dynamic_code",
+    ),
+    "build_put_off": (
+        "from pydantic import BaseModel, ConfigDict\n"
+        "class A(BaseModel):\n    model_config = ConfigDict(defer_build=True)",
+        "dynamic_code",
+    ),
+    "build_put_off_in_a_dict": (
+        "from pydantic import BaseModel\nclass A(BaseModel):\n    model_config = {'defer_build': True}",
+        "dynamic_code",
+    ),
+    "annotation_bound_nowhere": ("class A:\n    x: 'Missing'", "dynamic_code"),
+    "annotation_bound_where_it_is_used_first": (
+        "from pydantic import BaseModel\nclass A(BaseModel):\n    x: 'T'\n"
+        "def f():\n    T = 'eval(1)'\n    A.model_rebuild()\nclass T:\n    pass",
+        "dynamic_code",
+    ),
+    "class_getitem_written": ("def f(c, g):\n    c.__class_getitem__ = g", "dynamic_code"),
+    "typed_dict_of_a_text": (
+        "from typing import TypedDict\nT = TypedDict('T', {'a': 'eval(1)'})\nclass A:\n    x: T",
+        "dynamic_code",
+    ),
+    "typed_dict_of_unknown_fields": (
+        "from typing import TypedDict\nF = {'a': int}\nT = TypedDict('T', F)\nclass A:\n    x: T",
+        "dynamic_code",
+    ),
+    "named_tuple_of_a_text": (
+        "from typing import NamedTuple\nT = NamedTuple('T', [('a', 'eval(1)')])\nclass A:\n    x: T",
+        "dynamic_code",
+    ),
     "generic_of_a_text": (
         "from pydantic import RootModel\nRootModel['list[eval(1)]'].model_validate([])",
         "dynamic_code",
@@ -305,6 +340,10 @@ def test_an_annotation_is_followed_into_another_module(tmp_path: Path) -> None:
         "def f(x: Literal['a b']) -> None:\n    pass\n",
         "from pydantic import BaseModel, conint, conlist\nclass A(BaseModel):\n    x: conint(ge=1)\n"
         "    y: conlist(int, min_length=1)\n",
+        "from typing import NamedTuple, TypedDict\nT = TypedDict('T', {'a': int, 'b': 'list[str]'}, total=False)\n"
+        "N = NamedTuple('N', [('a', int)])\nclass A:\n    x: T\n    y: N\n",
+        "from pydantic import BaseModel\nclass A(BaseModel):\n    x: 'B | None' = None\n"
+        "class B(BaseModel):\n    y: int = 1\nA.model_rebuild()\n",
         "class Outer:\n    class Inner:\n        pass\n    item: Inner\n"
         "def f(x: Outer.Inner, y: 'Outer.Inner') -> None:\n    pass\n",
     ],

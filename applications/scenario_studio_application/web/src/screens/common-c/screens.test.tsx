@@ -231,6 +231,27 @@ describe("SCR-03 interview", () => {
     });
   });
 
+  it("keeps what the person wrote on while the answer was being stored", async () => {
+    let finish = () => {};
+    const stored = new Promise<void>((resolve) => (finish = resolve));
+    serve(
+      scenarioHost(["problem-statement", "discovery"], {
+        ...draftState,
+        read_interview: () => interview([]),
+        discovery_turn: () => stored.then(() => turn(null)),
+      }),
+    );
+    open("/scenarios/inv/discover");
+    fireEvent.change(await screen.findByLabelText("Your answer"), { target: { value: "Accountant" } });
+    click("Store answer");
+    fireEvent.change(screen.getByLabelText("Your answer"), { target: { value: "Accountant and auditor" } });
+    finish();
+
+    expect(await screen.findByText("The answer was stored.")).toBeTruthy();
+    const left = within(await screen.findByRole("region", { name: "Answer that was not stored" }));
+    expect(left.getByText("Accountant and auditor")).toBeTruthy();
+  });
+
   it("does not prefill an answer under the same question in other words", async () => {
     let asked = { next_question_id: "q.truth/G-001", next_question_text: "How is goal one measured?" };
     serve(
@@ -808,6 +829,28 @@ describe("SCR-05 design form", () => {
     expect(screen.queryByText(/The summary or the design changed after you started/)).toBeNull();
   });
 
+  it("publishes the kept input on top of the newer version after the person decided so", async () => {
+    const saved = { newer: false };
+    const calls = serve({ ...hostWithNewer("specification", saved), store_blueprint: () => ({ version: 2 }) });
+    open("/scenarios/inv/design");
+    fireEvent.change(await screen.findByLabelText("How is it met: Amount differs"), { target: { value: "NEW_REQUIRED" } });
+    saved.newer = true;
+    await comeBackTo("Design");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Keep my input and use the newer version" }));
+    expect((screen.getByLabelText("How is it met: Amount differs") as HTMLSelectElement).value).toBe("NEW_REQUIRED");
+    // The previous design in this test names no part for this need, so the form asks for a decision.
+    fireEvent.change(screen.getByLabelText("How is it met: Unknown supplier is rejected"), { target: { value: "NEW_REQUIRED" } });
+    expect(screen.queryByText(/The summary or the design changed after you started/)).toBeNull();
+    expect(screen.getByText(/Your input now stands on the newer version/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Publish the design version/ }));
+
+    await waitFor(() => expect(calls.some((call) => call.operation === "store_blueprint")).toBe(true));
+    const sent = calls.find((call) => call.operation === "store_blueprint")?.body;
+    expect(sent?.["specification_version"]).toBe(2);
+    expect(sent?.["claims"]).toContainEqual(expect.objectContaining({ resolution: "NEW_REQUIRED" }));
+  });
+
   it("starts a later version from the previous design", async () => {
     serve(scenarioHost());
     open("/scenarios/inv/design");
@@ -968,6 +1011,24 @@ describe("SCR-06 configure", () => {
     click("Save connections");
     await waitFor(() => expect(calls.some((call) => call.operation === "store_integration_plan")).toBe(true));
     expect(calls.find((call) => call.operation === "store_integration_plan")?.body["expected_version"]).toBe(2);
+  });
+
+  it("saves the kept input on top of the newer settings after the person decided so", async () => {
+    const saved = { newer: false };
+    const calls = serve(hostWithNewer("integration-plan", saved));
+    open("/scenarios/inv/configure");
+    fireEvent.change(await screen.findByLabelText("Adapter name"), { target: { value: "my-fixture" } });
+    saved.newer = true;
+    click("Save connections");
+    expect(await screen.findByText(/The design or the connection settings changed after you started/)).toBeTruthy();
+
+    click("Keep my input and use the newer version");
+    expect((screen.getByLabelText("Adapter name") as HTMLInputElement).value).toBe("my-fixture");
+    click("Save connections");
+    await waitFor(() => expect(calls.some((call) => call.operation === "store_integration_plan")).toBe(true));
+    const sent = calls.find((call) => call.operation === "store_integration_plan")?.body;
+    expect(sent?.["expected_version"]).toBe(2);
+    expect(sent?.["integrations"]).toMatchObject([{ adapter_ref: "my-fixture" }]);
   });
 
   it("marks an unbound system as the open choice and saves for the current design", async () => {

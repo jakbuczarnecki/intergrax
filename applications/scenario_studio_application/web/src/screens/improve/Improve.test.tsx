@@ -122,6 +122,42 @@ describe("Improve and versions", () => {
     expect(calls.some((call) => call.operation === "store_specification")).toBe(false);
   });
 
+  it("saves the kept input on top of the newer version after the person decided so", async () => {
+    let current = specification();
+    const calls = renderSignedIn(<Improve scenarioId="REF-1" />, {
+      ...handlers(() => current),
+      store_specification: () => specification({ version: 3, canonical_digest: digest("d") }),
+    });
+    await screen.findByLabelText(RULE);
+    type(RULE, "Over 3000 goes to a person");
+    current = specification({
+      version: 2,
+      canonical_digest: digest("c"),
+      business_rules: [
+        { rule_id: "R1", statement: "Over 4000 goes to a person", deterministic: true },
+        { rule_id: "R2", statement: "No tax number, no payment", deterministic: true },
+      ],
+    });
+    click("Save as a new version");
+    await screen.findByText(/Saving is blocked/);
+
+    click("Keep my input and use the newer version");
+    expect(screen.queryByText(/Saving is blocked/)).toBeNull();
+    expect(screen.getByText(/Rule R1 \(the newer version says: Over 4000 goes to a person\)/)).toBeTruthy();
+    click("Save as a new version");
+
+    expect(await screen.findByText("Saved as specification version 3.")).toBeTruthy();
+    const sent = calls.find((call) => call.operation === "store_specification")?.body;
+    expect(sent?.["expected_version"]).toBe(2);
+    expect(sent?.["edits"]).toEqual({
+      objective: "Route invoices",
+      business_rules: [
+        { rule_id: "R1", statement: "Over 3000 goes to a person", deterministic: true },
+        { rule_id: "R2", statement: "No tax number, no payment", deterministic: true },
+      ],
+    });
+  });
+
   it("takes in newer interview answers only after the person decided so, and keeps the input", async () => {
     let interview = 1;
     const reads = handlers(() => specification());

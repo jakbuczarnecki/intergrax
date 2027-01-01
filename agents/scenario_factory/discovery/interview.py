@@ -129,7 +129,7 @@ def next_question(scope: SfxScope, problem: BusinessProblemStatement, record: Di
         question = Question(
             f"{_TRUTH_QUESTION_PREFIX}{goal_id}",
             f"How will you know that goal {goal_id} is met: which measure and threshold? "
-            f"Goal: {statement[:1500]} Why: a goal without acceptance truth blocks the specification.",
+            f"Goal: {statement} Why: a goal without acceptance truth blocks the specification.",
         )
         # The text names the goal, so a goal that was changed since is asked about again.
         if goal_id not in truth and (question.question_id, question.text) not in asked_texts:

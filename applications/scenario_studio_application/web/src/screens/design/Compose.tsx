@@ -2,6 +2,7 @@
 // service resolves those claims against the capability catalog and publishes a design version. No free wiring.
 import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
+import { CarriedOver, carryOver, type Carried, type Names } from "../common-c/CarriedOver";
 import { useDraft } from "../common-c/drafts";
 import { orReload, requireCurrent } from "../common-c/reads";
 import type { Blueprint, Resolution, Specification } from "../common-c/types";
@@ -35,12 +36,19 @@ interface Tool {
   effect: Effect;
 }
 
-interface Form {
-  /** The versions of the summary and the design the person started from. */
-  base: { specification: number; design: number };
+interface Input {
   claims: Record<string, Claim>;
   agents: Agent[];
   tools: Tool[];
+}
+
+interface Form extends Input {
+  /** The versions of the summary and the design the person started from. */
+  base: { specification: number; design: number };
+  /** The input as it was then. */
+  from: { input: Input; names: Names };
+  /** Set when the person took the input over to a newer version. */
+  carried?: Carried[];
 }
 
 const NONE: Claim = { how: "", kind: "", name: "", source: "", settings: "", evidence: null };
@@ -55,8 +63,14 @@ const HOW = [
 /** A later version starts from what the previous design and its capability report say; a first one from nothing. */
 function start(specification: Specification, previous: { blueprint: Blueprint; report: Resolution } | null): Form {
   const base = { specification: specification.version, design: previous?.blueprint.version ?? 0 };
+  const input = inputOf(previous);
+  const names = { claims: Object.fromEntries(statementsOf(specification)), agents: "Agents", tools: "Tools" };
+  return { base, from: { input, names }, ...input };
+}
+
+function inputOf(previous: { blueprint: Blueprint; report: Resolution } | null): Input {
   if (!previous) {
-    return { base, claims: {}, agents: [], tools: [] };
+    return { claims: {}, agents: [], tools: [] };
   }
   const { blueprint, report } = previous;
   const claims: Record<string, Claim> = {};
@@ -76,7 +90,6 @@ function start(specification: Specification, previous: { blueprint: Blueprint; r
     };
   }
   return {
-    base,
     claims,
     agents: blueprint.agents.map((item) => ({ id: item.agent_id, role: item.role, stage: item.lifecycle_state })),
     tools: blueprint.tool_allowlist.map((item) => ({ id: item.tool_id, effect: item.side_effect })),
@@ -158,6 +171,11 @@ export function Compose({
         [id]: { ...claim(id), ...next, ...("settings" in next ? {} : { evidence: null }) },
       },
     });
+  const keep = () => {
+    const mine = { claims: form.claims, agents: form.agents, tools: form.tools };
+    const { value, carried } = carryOver(form.from, mine, now.from);
+    setForm({ ...now, ...value, carried });
+  };
   const unnamed = rows.some(([id]) => reuses(claim(id)) && !(claim(id).kind && claim(id).name.trim()));
   const unfinished =
     form.agents.some((item) => !item.id.trim() || !item.role.trim()) || form.tools.some((item) => !item.id.trim());
@@ -275,9 +293,12 @@ export function Compose({
             The summary or the design changed after you started. Your input is kept, but it cannot be published over the
             newer version.
           </p>
+          <Button onClick={keep}>Keep my input and use the newer version</Button>
           <Button onClick={forget}>Discard my input and start from the current version</Button>
         </>
-      ) : null}
+      ) : (
+        <CarriedOver carried={form.carried} />
+      )}
       <Button
         authority="L1"
         disabledReason={

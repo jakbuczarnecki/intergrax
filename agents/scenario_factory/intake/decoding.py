@@ -30,6 +30,8 @@ _OTHER_ARCHIVE_MAGICS = (
     b"Rar!\x1a\x07",
     b"\x28\xb5\x2f\xfd",
 )
+#: How far behind the start of decoded text the short mark of an archive is looked for.
+_GLUED_BYTES = 64
 #: Readers accept the header this far into a file.
 _PDF_HEADER_WINDOW = 1024
 _PDF_HEADER = re.compile(rb"%PDF-\d")
@@ -105,6 +107,18 @@ def is_displaced_pdf(content: bytes) -> bool:
         not content.startswith(PDF_MAGIC)
         and _PDF_HEADER.search(content[:_PDF_HEADER_WINDOW]) is not None
         and _PDF_STRUCTURE.search(content) is not None
+    )
+
+
+def _holds_container(decoded: bytes) -> bool:
+    """A document or an archive in decoded text, also behind characters that were glued in front of it."""
+    return (
+        is_archive(decoded)
+        or decoded.startswith(PDF_MAGIC)
+        or is_displaced_pdf(decoded)
+        # Four bytes do not stand in an image by chance; the shorter marks are looked for at the start only.
+        or ZIP_MAGICS[0] in decoded
+        or any(magic in decoded[:_GLUED_BYTES] for magic in _OTHER_ARCHIVE_MAGICS)
     )
 
 
@@ -467,7 +481,7 @@ def _base64(document: bytes, budget: DecodeBudget, offset: int) -> bytes:
         decoded = base64.b64decode(run[offset : len(run) - (len(run) - offset) % 4])
         if offset == 0:
             budget.take(len(decoded))
-            if is_archive(decoded) or decoded.startswith(PDF_MAGIC):
-                raise Undecodable("a document or an archive stands inside the document")
+        if _holds_container(decoded):
+            raise Undecodable("a document or an archive stands inside the document")
         readings.append(decoded)
     return b"\n".join(readings)

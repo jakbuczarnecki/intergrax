@@ -17,6 +17,7 @@ from agents.scenario_factory.discovery.facts import acceptance_truth, answer_lin
 from .validator import ValidationIssue, pointer
 
 TARGETS_NOT_SET = "sfx.spec.targets_not_set"
+TARGETS_BY_HAND = "sfx.spec.targets_set_by_hand"
 GOAL_REWORDED = "sfx.spec.goal_reworded"
 MEASURE_REWORDED = "sfx.spec.measure_reworded"
 ANSWER_LEFT_OUT = "sfx.spec.answer_left_out"
@@ -47,6 +48,11 @@ def _left_out(document: Mapping[str, Any], answers: Mapping[str, str]) -> Iterat
             )
 
 
+def _by_hand(document: Mapping[str, Any], field: str) -> bool:
+    provenance = document.get("field_provenance")
+    return isinstance(provenance, Mapping) and provenance.get(field) == "MANUAL_EDIT"
+
+
 def specification_notices(
     document: Mapping[str, Any], *, problem: BusinessProblemStatement, discovery: DiscoveryRecord
 ) -> tuple[ValidationIssue, ...]:
@@ -64,6 +70,15 @@ def specification_notices(
                 pointer("non_functional"),
                 TARGETS_NOT_SET,
                 f"no target is set for {words}, although the answer was: {answer}",
+            )
+        )
+    elif answer and _by_hand(document, "non_functional"):
+        # Numbers cannot be compared with an answer in words, and a later answer does not change them.
+        notices.append(
+            ValidationIssue(
+                pointer("non_functional"),
+                TARGETS_BY_HAND,
+                f"a person set the targets; compare them with the answer: {answer}",
             )
         )
     criteria = document.get("acceptance_criteria")
