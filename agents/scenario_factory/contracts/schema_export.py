@@ -51,6 +51,7 @@ from ..intake.classification import FieldClassificationRecord
 from ..intake.manifest import SourceIntakeManifest
 from ..intake.processing_contracts import CustomerDataProcessingRecord, DataDeletionProof, DataHoldingRecord
 from ..intake.quality_contracts import DataQualityProfile
+from ..intake.replica_contracts import SyntheticReplicaRecord
 from ..mission.operations import MissionCommand, MissionStatusView
 from ..mission.receipts import MissionRunReceipt
 from ..mission.step_job import MissionStepView
@@ -131,6 +132,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     SourceIntakeManifest,
     StrategyCriteria,
     StrategyDecision,
+    SyntheticReplicaRecord,
     SystemInventory,
     ValueRequest,
 )

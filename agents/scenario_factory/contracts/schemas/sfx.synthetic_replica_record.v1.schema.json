@@ -1,0 +1,252 @@
+{
+  "$defs": {
+    "ReplicaClass": {
+      "additionalProperties": false,
+      "description": "One class of a column that is not rare; ``label`` is synthetic.",
+      "properties": {
+        "label": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "replica_share_bp": {
+          "maximum": 10000,
+          "minimum": 0,
+          "title": "Replica Share Bp",
+          "type": "integer"
+        },
+        "source_share_bp": {
+          "maximum": 10000,
+          "minimum": 0,
+          "title": "Source Share Bp",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "label",
+        "source_share_bp",
+        "replica_share_bp"
+      ],
+      "title": "ReplicaClass",
+      "type": "object"
+    },
+    "ReplicaColumn": {
+      "additionalProperties": false,
+      "properties": {
+        "classes": {
+          "items": {
+            "$ref": "#/$defs/ReplicaClass"
+          },
+          "title": "Classes",
+          "type": "array"
+        },
+        "column_type": {
+          "enum": [
+            "TEXT",
+            "DECIMAL",
+            "DATE",
+            "BOOLEAN",
+            "FORMULA",
+            "EMPTY"
+          ],
+          "title": "Column Type",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "treatment": {
+          "enum": [
+            "CATEGORY",
+            "TOKEN",
+            "NUMBER",
+            "DATE",
+            "PLACEHOLDER",
+            "EMPTY"
+          ],
+          "title": "Treatment",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "column_type",
+        "treatment",
+        "classes"
+      ],
+      "title": "ReplicaColumn",
+      "type": "object"
+    },
+    "ReplicaTable": {
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "items": {
+            "$ref": "#/$defs/ReplicaColumn"
+          },
+          "title": "Columns",
+          "type": "array"
+        },
+        "name": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "rows": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Rows",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "rows",
+        "columns"
+      ],
+      "title": "ReplicaTable",
+      "type": "object"
+    }
+  },
+  "$id": "sfx.synthetic_replica_record.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "States that the named data set is synthetic, from what it was made and what was checked.",
+  "properties": {
+    "canonical_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Canonical Digest",
+      "type": "string"
+    },
+    "combination_size": {
+      "maximum": 9007199254740991,
+      "minimum": 1,
+      "title": "Combination Size",
+      "type": "integer"
+    },
+    "data_label": {
+      "const": "SYNTHETIC",
+      "title": "Data Label",
+      "type": "string"
+    },
+    "date_shift_years": {
+      "maximum": 9007199254740991,
+      "minimum": 0,
+      "title": "Date Shift Years",
+      "type": "integer"
+    },
+    "disclosure_check": {
+      "const": "PASSED",
+      "title": "Disclosure Check",
+      "type": "string"
+    },
+    "limitations": {
+      "items": {
+        "maxLength": 500,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "min_rows": {
+      "maximum": 9007199254740991,
+      "minimum": 1,
+      "title": "Min Rows",
+      "type": "integer"
+    },
+    "mission_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Mission Id",
+      "type": "string"
+    },
+    "rare_below": {
+      "maximum": 9007199254740991,
+      "minimum": 1,
+      "title": "Rare Below",
+      "type": "integer"
+    },
+    "replica_dataset_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Replica Dataset Digest",
+      "type": "string"
+    },
+    "schema_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Schema Digest",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "sfx.synthetic_replica_record.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "seed": {
+      "maximum": 9007199254740991,
+      "minimum": 0,
+      "title": "Seed",
+      "type": "integer"
+    },
+    "source_dataset_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Source Dataset Digest",
+      "type": "string"
+    },
+    "tables": {
+      "items": {
+        "$ref": "#/$defs/ReplicaTable"
+      },
+      "title": "Tables",
+      "type": "array"
+    },
+    "tenant_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "tolerance_bp": {
+      "maximum": 10000,
+      "minimum": 0,
+      "title": "Tolerance Bp",
+      "type": "integer"
+    },
+    "workspace_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Workspace Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "canonical_digest",
+    "schema_version",
+    "data_label",
+    "tenant_id",
+    "workspace_id",
+    "mission_id",
+    "source_dataset_digest",
+    "schema_digest",
+    "replica_dataset_digest",
+    "seed",
+    "min_rows",
+    "rare_below",
+    "combination_size",
+    "tolerance_bp",
+    "date_shift_years",
+    "disclosure_check",
+    "tables",
+    "limitations"
+  ],
+  "title": "SyntheticReplicaRecord",
+  "type": "object"
+}
