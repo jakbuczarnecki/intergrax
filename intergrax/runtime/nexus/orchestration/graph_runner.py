@@ -82,6 +82,7 @@ from intergrax.runtime.execution.active_execution_budget import (
     peek_active_execution_budget,
     peek_active_execution_global_deadline_monotonic,
 )
+from intergrax.runtime.execution.artifact_receipt_composition import cited_artifact_digests
 from intergrax.runtime.execution.attempt_lifecycle.durability_policy import (
     DURABLE_ATTEMPT_LIFECYCLE_REQUIRED_MSG,
 )
@@ -408,7 +409,7 @@ def _evidence_refs_of(result: AgentExecutionResult) -> tuple[EvidenceReferenceId
         for value in (item.get("evidence_ref"), item.get("evidence_id"))
         if isinstance(value, str) and value and value == value.strip()
     }
-    return tuple(validate_evidence_reference_id(value) for value in sorted(refs))
+    return tuple(validate_evidence_reference_id(value) for value in sorted(refs | cited_artifact_digests(result)))
 
 
 def _disagreement_with_results(

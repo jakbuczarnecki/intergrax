@@ -26,7 +26,8 @@ Base: `118780211bcaafce808df6d1b25cf3cabba46014`. Status: code and tests written
 | --- | --- |
 | Code exists | yes |
 | Wired into a run | yes, section 7: `build_harness_host_runtime(council=...)` reaches the graph-final phase; default `None` |
-| Composed by a shipped application | no: none passes `council` |
+| Composed by a shipped application | no: none passes `council`; which one turns it on by default is an open product choice |
+| Evidence admission over run records | `artifact_evidence_admission(store)`: the evidence id is the content digest of a tool-produced artifact of the tenant, task, run and attempt; everything else is excluded |
 | Behaviour proven | no |
 
 ## 3. Host call (IIS-W2-06)
@@ -108,6 +109,7 @@ The ACP cases run real ACP agents. A real UAEP agent run covers the same answer
 | One group per plan | a second group is refused with a typed error |
 | Human reply to the conflict | a human verdict carries only approve, reject or escalate, so it cannot name a position; the run ends `FAILED` with `alternative_group_unresolved` |
 | Result restored from a checkpoint without a record | it keeps no payload, so it counts as a conflict (fail closed) |
-| Evidence admission | the host composes `admit_evidence` over its run evidence records; no default checker exists, so without one every reference stays excluded |
+| Evidence admission | the host passes `admit_evidence=artifact_evidence_admission(store)`; without it every reference stays excluded. Only artifact evidence has a run-bound record check |
+| Council ports | no production `work_port`, `CouncilDisagreementAnalyzer`, `CouncilSynthesizer` or participant strategy exists (owner: Decision Deliberation); the model route is the one of the host's `work_port` |
 | Controlled stop reason (HW-J) | the pause reports `waiting_for_human` and a cancelled run `cancelled`, both from the task state. A run ended `FAILED` with `alternative_group_unresolved` after an approved answer reports no reason: none of the existing ones fits and none is added |
 | Record durability | it reaches a checkpoint only when one is written (plan revision or human pause) |
