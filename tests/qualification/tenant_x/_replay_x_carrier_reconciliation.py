@@ -25,7 +25,8 @@ TENANT_X_FINAL_IMMUTABLE_CARRIER_TOTAL: Final[int] = 800
 # Re-pinned AFS-W7-05-P11: +1 KafkaEnvelope carrier (b5d07fabfb) -> 891.
 # Re-pinned AHS-W6-06: +13 ADAS carriers of the joined Adaptive Harness packages -> 904.
 # Re-pinned AHS-W6-06: +3 ADAS carriers (data lifecycle event and report, shadow run record) -> 907.
-TENANT_X_REPLAY_HEAD_CARRIER_TOTAL: Final[int] = 907
+# Re-pinned AHS-W8-05: +1 ADAS carrier (data authorization of AHS-W6-06, 3bd9b6b078) -> 908.
+TENANT_X_REPLAY_HEAD_CARRIER_TOTAL: Final[int] = 908
 # Net delta of the pin against TENANT-X-FINAL: 19 classified at ROADMAP-REPLAY-X plus the P7 net (+56).
 TENANT_X_REPLAY_CARRIER_DELTA: Final[int] = TENANT_X_REPLAY_HEAD_CARRIER_TOTAL - TENANT_X_FINAL_IMMUTABLE_CARRIER_TOTAL
 
@@ -465,6 +466,11 @@ REPLAY_P7_ADDED_CLASSIFICATION: Final[Mapping[str, tuple[str, str]]] = {
         _S,
         "Required non-empty tenant of one shadow execution record; the journal reads it by tenant and workspace.",
     ),
+    "intergrax/runtime/adaptive/agent_design_search/data_authorization.py::AdasDataAuthorization" + _SUFFIX: (
+        _S,
+        "Tenant of one issued allow decision, set by AdasDataOperationAuthorizer after it checked the principal's "
+        "tenant and the control plane permitted; a store refuses the authorization for another tenant or workspace.",
+    ),
 }
 
 # Surfaces of the 819-pin that no longer exist: B-D8 (92ee26bf3) removed the tenant field from these
@@ -477,9 +483,9 @@ REPLAY_P7_REMOVED_SURFACE_IDS: Final[frozenset[str]] = frozenset(
     }
 )
 
-# SHA-256 (replay_class_field_ids_sha256) of all 907 class-field surface ids at the AHS-W6-06 re-pin.
+# SHA-256 (replay_class_field_ids_sha256) of all 908 class-field surface ids at the AHS-W8-05 re-pin.
 # A swap that keeps the count (one carrier removed, another added) changes it.
-TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256: Final[str] = "566dbaaa26322a1c74bddd08cc14761753088e3c2ea171b339dafa8dff39b62b"
+TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256: Final[str] = "55bcd68ca096afe7085145e08c59089e32da3af64e46a5463d630edcd204bb6f"
 
 
 def replay_class_field_ids_sha256(ids: Iterable[str]) -> str:
