@@ -17,7 +17,13 @@ RabbitMQ directory: 81 passed.
 `test_with_a_coverage_a_plain_consumer_records_a_padded_tenant` (2 cases) was written after the change, so it has no
 observed red run.
 
-Dependent targets: see "Dependent run" below.
+Final run of the same six targets: 142 passed.
+
+Dependent run (`-m "not network"`): `tests/unit/queueing`, `tests/unit/runtime/long_running`, the worker retention,
+message bus, provider switch gate, serving classification, NPSC-5E frozen regression and two LKW host test files.
+It stopped at its 600 s limit inside the nested suites of `test_mandatory_frozen_suite_passes`; up to there 974
+passed, 10 skipped, none failed. The NPSC-5E file without those 17 nested-suite cases and the two LKW files then ran:
+30 passed, 17 deselected.
 
 ## A-1 - padded tenant id on Kafka and RabbitMQ (fixed)
 
@@ -93,5 +99,7 @@ Dependent targets: see "Dependent run" below.
 ## Not run
 
 - Live RabbitMQ, Kafka and PostgreSQL (the live and qualification suites that need them).
-- Full suites and CI; see the `igx_gov prepush` result in the hand-back.
+- Full suites and CI. The fast pre-push profile (no pytest) passed.
+- All 17 `test_mandatory_frozen_suite_passes` cases to the end (two runs hit the time limit; the cases that finished
+  passed). They run suites of the execution baseline, which this package does not change.
 - Pyright on the changed product files reports errors on lines this package did not change; they were left.
