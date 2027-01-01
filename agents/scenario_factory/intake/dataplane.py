@@ -37,6 +37,7 @@ from .processing_contracts import (
     StoreProof,
 )
 from .processing_ref import ProcessingRef
+from .replica import Replica, make_replica
 from .service import IntakeOutcome, IntakeScope, SourceIntakeService, SourceUpload
 from .stores import DATA_STORES, MISSING_PLATFORM, DataStore
 from .tabular import ExportLimits
@@ -131,6 +132,11 @@ class CustomerDataPlane:
         ):
             raise IntakeRefused(IntakeRefusalCode.PROCESSING_SCOPE, "the data set belongs to another processing")
         return Masker.from_data(data, imported.classification, record.unmasked_fields)
+
+    def replica(self, ref: ProcessingRef, imported: ExportImport, *, seed: int) -> Replica:
+        """A synthetic replica of an import, for LAB; the processing record must still permit processing."""
+        self.masker(ref, imported)  # the same conditions: a valid record and data of this processing
+        return make_replica(imported.data, imported.classification, seed=seed)
 
     def require_record(self, ref: ProcessingRef) -> CustomerDataProcessingRecord:
         """The current record, if it still permits processing now."""

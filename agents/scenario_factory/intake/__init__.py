@@ -19,6 +19,9 @@ from .manifest import (
 from .masking import Masker, masking
 from .processing_contracts import CustomerDataProcessingRecord, DataDeletionProof
 from .processing_ref import ProcessingRef
+from .replica import Replica, make_replica
+from .replica_check import check_replica
+from .replica_contracts import SyntheticReplicaRecord
 from .scanner import MalwareScanner, MalwareScanResult, MalwareVerdict
 from .screening import ScreeningLimits, ScreeningReason, ScreeningResult, screen_upload
 from .service import IntakeOutcome, IntakeScope, SourceIntakeService, SourceUpload
@@ -55,6 +58,7 @@ __all__ = [
     "Masker",
     "ObjectStorageContentEraser",
     "ProcessingRef",
+    "Replica",
     "ScreeningLimits",
     "ScreeningReason",
     "ScreeningResult",
@@ -63,8 +67,11 @@ __all__ = [
     "SourcePointer",
     "SourceRecord",
     "SourceUpload",
+    "SyntheticReplicaRecord",
+    "check_replica",
     "classify",
     "import_exports",
+    "make_replica",
     "masking",
     "require_released_source",
     "screen_upload",

@@ -31,6 +31,10 @@ class IntakeRefusalCode(StrEnum):
     EXPORT_LIMIT = "sfx.intake.export_limit"
     EXPORT_TOTALS = "sfx.intake.export_totals"
     PARSER_UNAVAILABLE = "sfx.intake.parser_unavailable"
+    REPLICA_SOURCE_INVALID = "sfx.replica.source_invalid"
+    REPLICA_SOURCE_TOO_SMALL = "sfx.replica.source_too_small"
+    REPLICA_SOURCE_TOO_RARE = "sfx.replica.source_too_rare"
+    REPLICA_DISCLOSURE = "sfx.replica.disclosure"
 
 
 class IntakeRefused(Exception):

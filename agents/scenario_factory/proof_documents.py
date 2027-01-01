@@ -240,6 +240,7 @@ LEVEL_FREE_SCHEMAS: Final[frozenset[str]] = frozenset(
         "sfx.step_list_view.v1",
         "sfx.strategy_criteria.v1",
         "sfx.strategy_decision.v1",
+        "sfx.synthetic_replica_record.v1",
         "sfx.system_inventory.v1",
         "sfx.version_comparison_view.v1",
         "sfx.version_list_view.v1",
