@@ -1,4 +1,4 @@
-# Operator decisions accepted on 2026-12-26 (OPD-101 to OPD-142)
+# Operator decisions accepted on 2026-12-26 (OPD-101 to OPD-147)
 
 This record states what the Operator accepted on 2026-12-26, so that campaign items can cite it by id. It continues `OPERATOR_DECISIONS_2026-12-14.md`. It sets no qualification status and closes no finding by itself: each item still has to meet its own criteria.
 
@@ -157,3 +157,19 @@ English translation: "I give all the consents necessary to carry the roadmap on 
 | OPD-142 | Tool tenant and selector gaps still partly or fully open in `ECS-S5-42/TOOL_SELECTOR_RULING_2.md` (none reachable on the shipped hosts in their default configuration) | Accepted limitation. | Owner Operator. Reopen, and repair the tool, before it is first enabled on any host that serves more than one tenant. |
 
 **Not decided by this answer:** rows 28, 29 and 30, which need the Operator's own confirmation or signature; the process root that activates the lifecycle in a container (FIXE-CONTAINER-ENTRY) and the dashboard reads (FIXD-H5); any full CI dispatch, for which the Operator asked to be told first; anything owned by ARCH-FREEZE. The open findings FIXGH-H1, H2, I3, I5 and FIXJ-J1 are repaired, not accepted.
+
+## 10. Decisions of 2027-01-01 (OPD-143 to OPD-147)
+
+ARCH-FREEZE was formally closed on 2027-01-01. The orchestrator put five numbered recommendations to the Operator and asked (Polish, verbatim): "Czy przyjmujesz rekomendacje 1–5?" The Operator's answer in chat, 2027-01-01, verbatim:
+
+> "Przyjmuję rekomendacje dotyczące publikacji, pełnego CI i Dockera"
+
+English translation: "I accept the recommendations concerning publication, full CI and Docker." Points 1 to 3 concerned publication, point 4 full CI, point 5 Docker, so the answer covers all five as worded below.
+
+| Id | Subject | Decision | Condition and limit |
+|---|---|---|---|
+| OPD-143 | Held-path phase | Change `phase` in `held_path_freeze.v1.json` from `FREEZE_HOLD` to `POST_FREEZE`. | Only in the publication pull request and only after the consolidated qualification. |
+| OPD-144 | Identity rule from `M3` (`INTEGRAX_POST_FREEZE_EVOLUTION_GOVERNANCE.md` lines 541, 565, 574) | A path covered by an approved held-path exception is not a violation of the rule. `M3` stays unchanged. | The measured differences were 342 paths on the candidate and 9 on `development`. Paths outside an approved exception and outside the EBH-7 allowlist stay violations. No gate is weakened by this decision. |
+| OPD-145 | Architecture reopen | The ten reopen records `PUBLICATION/ARCHITECTURE_REOPEN_DRAFT_*.md` are approved: the ten changed areas are reopened for requalification. There is no re-freeze of the whole. | The exception records HPX-0001 to HPX-0013 are **not** approved by this answer. They go to the Operator separately, with their evidence. An area beyond the ten needs a new decision. |
+| OPD-146 | Full CI (answers the standing rule of 2026-12-27) | One set of runs on the final candidate: the profiles `full` and `enterprise`, once each. After repairs only the affected tests are run again. | No further full run without a new consent. |
+| OPD-147 | Docker, one local session of about three hours | The PostgreSQL 16.6 and RabbitMQ 3.13 images already on the disk. Scope: the two new cases of `ECS-S5-34/V4H_RECORD.md` and one repetition of the one-hour WL-7. | The conditions of OPD-140 apply: nothing is pulled, no other image, vendor, service or host, no 4 h test, containers of other projects are not touched, and the test containers and their data are removed at the end. |
