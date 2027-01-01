@@ -471,8 +471,11 @@ def _unfinished(journal: CampaignJournal) -> bool:
 
 def _spending(out: Path, journal: CampaignJournal, cap: float) -> Spending:
     """Cost of every started unit; unknown when one was lost, unfinished or unmeasured."""
+    opened = journal.first("opened")
+    unit = None if opened is None else opened.payload.get("cost_unit")
+    unit = None if unit is None else str(unit)
     if journal.records("lost") or _unfinished(journal):
-        return Spending(cap=cap, measured=None)
+        return Spending(cap=cap, measured=None, cost_unit=unit)
     costs: list[float | None] = []
     for record in (*journal.records("search_sealed"), *journal.records("search_abnormal")):
         outcome = record.payload["outcome"]
@@ -483,7 +486,7 @@ def _spending(out: Path, journal: CampaignJournal, cap: float) -> Spending:
         raw = (out / "raw" / f"{record.payload['raw_digest']}.json").read_bytes()
         costs.append(json.loads(raw).get("cost"))
     known = [item for item in costs if item is not None]
-    return Spending(cap=cap, measured=sum(known) if len(known) == len(costs) else None)
+    return Spending(cap=cap, measured=sum(known) if len(known) == len(costs) else None, cost_unit=unit)
 
 
 def build_report(out: Path, *, now: datetime | None = None) -> ScenarioReport:

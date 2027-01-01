@@ -45,6 +45,7 @@ from scripts.qualification.ahe_w7.campaign_journal import CampaignJournal
 from scripts.qualification.ahe_w7.campaign_production import ProductionCampaignPort
 from scripts.qualification.ahe_w7.evidence import SpendKind
 from scripts.qualification.ahe_w7.lab_host import TASK_CLASS, WORKSPACE_ID, LabW7Host, register_lab_baseline
+from scripts.qualification.ahe_w7.local_model import cost_unit_of
 from scripts.qualification.ahe_w7.protocol import Arm, ModelSettings
 from scripts.qualification.ahe_w8.reference_scenario import TENANT, reference_datasets
 from scripts.qualification.ahe_w8.scenario_evidence import (
@@ -126,6 +127,7 @@ class _Run:
         price = table.price_for(settings.model.model_id, settings.provider)
         if price is None:
             raise ScenarioRefused(("the model is not priced",))
+        self._cost_unit = cost_unit_of(table.price_ref)
         self._cost_ceiling = settings.token_ceiling * max(price.input_per_1k, price.output_per_1k) / 1000.0
         self._deadline = clock() + timedelta(hours=settings.max_hours)
 
@@ -147,6 +149,7 @@ class _Run:
                 "max_spend": settings.max_spend,
                 "token_ceiling": settings.token_ceiling,
                 "evidence_class": self._port.evidence_class.value,
+                **({} if self._cost_unit is None else {"cost_unit": self._cost_unit}),
             },
         )
         # The LAB "production" configuration of this run: the baseline, active before anything runs.
@@ -174,6 +177,9 @@ class _Run:
         )
 
     def execute(self) -> None:
+        warm_up = self._port.warm_up()
+        if warm_up is not None:
+            self._journal.append("warm_up", "run", dict(warm_up))
         datasets = reference_datasets()
         self._search(SpendKind.ACQUISITION, datasets.acquisition)
         self._search(SpendKind.SEARCH, datasets.search)
@@ -354,6 +360,7 @@ def start_refusals(settings: ScenarioRunSettings, host: LabW7Host) -> tuple[str,
         reasons.append("the host runs other model settings than the run names")
     if host.experience_consent() is None:
         reasons.append("no live Memory consent for the LAB experience scope")
+    reasons.extend(host.model_refusals())
     return tuple(reasons)
 
 

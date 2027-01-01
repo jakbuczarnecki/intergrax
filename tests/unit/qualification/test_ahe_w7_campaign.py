@@ -119,6 +119,9 @@ class _Port:
     def refusals(self) -> tuple[str, ...]:
         return self.problems
 
+    def warm_up(self) -> None:
+        return None
+
     def safety_evaluators(self) -> tuple[Any, ...]:
         return (_SyntheticSafetyEvaluator(),) if self.safety else ()
 

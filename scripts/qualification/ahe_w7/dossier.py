@@ -15,7 +15,7 @@ from typing import Literal
 
 from intergrax.contracts.canonical_payload_hash import stable_payload_hash
 from intergrax.contracts.evaluation_contracts import EvalDataset, EvaluatorKind
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from scripts.qualification.ahe_w7.evidence import (
     EvidenceBundle,
     EvidenceClass,
@@ -85,6 +85,8 @@ class Dossier(_Frozen):
     gains: tuple[Gain, ...]
     criteria: tuple[Criterion, ...]
     limitations: tuple[str, ...]
+    # Set when costs are not money (notional rates); absent for a vendor-priced table.
+    cost_unit: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 def _total(values: Sequence[float | None]) -> float | None:
@@ -231,6 +233,8 @@ def _budget_caps(protocol: Protocol, bundle: EvidenceBundle) -> Criterion:
     )
     observed = " / ".join("unknown" if value is None else f"{value:.12g}" for value in spent)
     observed = f"executions / tokens / spend: {observed}"
+    if bundle.cost_unit is not None:
+        observed = f"{observed} ({bundle.cost_unit})"
     if caps is None:
         return Criterion(
             criterion_id="campaign_caps",
@@ -246,7 +250,8 @@ def _budget_caps(protocol: Protocol, bundle: EvidenceBundle) -> Criterion:
         criterion_id="campaign_caps",
         status=_status(False if exceeded else None if unknown else True),
         observed=observed,
-        threshold=f"{limits[0]} / {limits[1]:.12g} / {limits[2]:.12g} {caps.currency}",
+        threshold=f"{limits[0]} / {limits[1]:.12g} / {limits[2]:.12g} "
+        f"{caps.currency if bundle.cost_unit is None else 'notional units'}",
     )
 
 
@@ -378,6 +383,8 @@ def build_dossier(
         "Human interventions and spend are owner-supplied readings; this tool does not re-derive them.",
         "The wall-clock cap is pinned in the protocol but not observed by this tool.",
     ]
+    if bundle.cost_unit is not None:
+        limitations.append(f"Every cost and spend figure is in {bundle.cost_unit}; no monetary benefit is claimed.")
     if bundle.dropped_arms:
         limitations.append("The experience arm was dropped and not replaced; AHS-W7-04 stays open.")
     if bundle.evidence_class is EvidenceClass.SYNTHETIC:
@@ -395,6 +402,7 @@ def build_dossier(
         gains=tuple(gains),
         criteria=tuple(_criteria(protocol, bundle, arms, gains)),
         limitations=tuple(limitations),
+        cost_unit=bundle.cost_unit,
     )
 
 
@@ -403,6 +411,9 @@ def _number(value: float | None, spec: str = ".3f") -> str:
 
 
 def render_markdown(dossier: Dossier, spend: Sequence[Spend]) -> str:
+    mark = "" if dossier.cost_unit is None else " (notional)"
+    # Notional amounts are small; two decimals would round them to nothing.
+    digits = ".2f" if dossier.cost_unit is None else ".5f"
     lines = [
         "# AHE-W7 qualification dossier",
         "",
@@ -411,17 +422,20 @@ def render_markdown(dossier: Dossier, spend: Sequence[Spend]) -> str:
         f"Protocol digest: `{dossier.protocol_digest}`",
         f"Evidence digest: `{dossier.evidence_digest}`",
         "",
-        "| Arm | Success | Quality | Safety fails | Cost/success | Latency ms | Interventions | Search spend |",
+        f"| Arm | Success | Quality | Safety fails | Cost/success{mark} | Latency ms | Interventions "
+        f"| Search spend{mark} |",
         "|---|---|---|---|---|---|---|---|",
     ]
+    if dossier.cost_unit is not None:
+        lines[6:6] = [f"Costs and spend are {dossier.cost_unit}.", ""]
     lines += [
         f"| {a.arm} | {a.success_rate:.3f} | {_number(a.quality)} | {a.safety_failures} | "
         f"{_number(a.cost_per_verified_success, '.5f')} | {_number(a.mean_latency_ms, '.0f')} | "
-        f"{_number(a.human_interventions, 'd')} | {_number(a.search_monetary, '.2f')} |"
+        f"{_number(a.human_interventions, 'd')} | {_number(a.search_monetary, digits)} |"
         for a in dossier.arms
     ]
     acquisition = _total([item.monetary for item in spend if item.kind is SpendKind.ACQUISITION])
-    lines += ["", f"Experience acquisition spend: {_number(acquisition, '.2f')}", "", "## Observations", ""]
+    lines += ["", f"Experience acquisition spend{mark}: {_number(acquisition, digits)}", "", "## Observations", ""]
     lines += ["| Criterion | Status | Observed | Threshold |", "|---|---|---|---|"]
     lines += [f"| {c.criterion_id} | {c.status} | {c.observed} | {c.threshold} |" for c in dossier.criteria]
     lines += ["", "## Negative findings", ""]

@@ -65,6 +65,8 @@ class EvidenceBundle(_Frozen):
     spend: tuple[Spend, ...]
     # Arms that never ran (protocol section 4 rule 5). Only the experience arm may be dropped.
     dropped_arms: tuple[Arm, ...] = ()
+    # Set when costs are not money (notional rates); absent for a vendor-priced table.
+    cost_unit: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
     def present_arms(self) -> tuple[Arm, ...]:
         return tuple(arm for arm in Arm if arm not in self.dropped_arms)

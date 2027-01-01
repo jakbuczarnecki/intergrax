@@ -2,7 +2,9 @@
 
 """CLI: ``uv run python -m scripts.qualification.ahe_w8 scenario|scenario-run|scenario-approve|benefit|audit|verify``.
 
-``scenario-run`` calls the pinned model; the provider reads its API key from the environment.
+``scenario-run`` calls the pinned model; a hosted provider reads its API key from the environment.
+A local model (``--provider ollama``) needs no key: it is pinned by content digest and selects its
+notional price table with ``--price-table`` and ``--price-table-digest``.
 """
 
 from __future__ import annotations
@@ -16,7 +18,6 @@ from intergrax.runtime.execution.budget.owner_accounting_factory import (
     PRODUCT_PRICE_TABLE_DIGEST,
     PRODUCT_PRICE_TABLE_PATH,
 )
-from intergrax.runtime.execution.budget.price_table import load_price_table
 from scripts.qualification.ahe_w7.campaign import SubprocessGit
 from scripts.qualification.ahe_w7.lab_host import (
     LabHostSettings,
@@ -52,9 +53,13 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--seed", type=int, required=True)
     for name in ("--code-sha", "--model", "--model-revision", "--consent-ref"):
         run.add_argument(name, required=True)
-    run.add_argument("--max-spend", type=float, required=True, help="money cap of the run; no default")
+    run.add_argument(
+        "--max-spend", type=float, required=True, help="spend cap of the run in the price table's units; no default"
+    )
     run.add_argument("--consent-db", type=Path, required=True)
     run.add_argument("--provider", default="openai")
+    run.add_argument("--price-table", type=Path, default=PRODUCT_PRICE_TABLE_PATH)
+    run.add_argument("--price-table-digest", default=PRODUCT_PRICE_TABLE_DIGEST)
     run.add_argument("--temperature", type=float, default=0.0)
     run.add_argument("--max-output-tokens", type=int, default=512)
     run.add_argument("--token-ceiling", type=int, default=DEFAULT_TOKEN_CEILING)
@@ -89,14 +94,13 @@ def _run_scenario(args: argparse.Namespace) -> int:
         temperature=args.temperature,
         max_output_tokens=args.max_output_tokens,
     )
-    table = load_price_table(PRODUCT_PRICE_TABLE_PATH, expected_digest=PRODUCT_PRICE_TABLE_DIGEST)
     reasons.extend(
         model_host_refusals(
             model,
             code_sha=args.code_sha,
             provider=args.provider,
-            price_table=table,
-            price_table_digest=PRODUCT_PRICE_TABLE_DIGEST,
+            price_table=args.price_table,
+            price_table_digest=args.price_table_digest,
         )
     )
     if reasons:
@@ -107,8 +111,8 @@ def _run_scenario(args: argparse.Namespace) -> int:
             code_sha=args.code_sha,
             provider=args.provider,
             model=model,
-            price_table=PRODUCT_PRICE_TABLE_PATH,
-            price_table_digest=PRODUCT_PRICE_TABLE_DIGEST,
+            price_table=args.price_table,
+            price_table_digest=args.price_table_digest,
         ),
         consent_db=args.consent_db,
         consent_ref=args.consent_ref,
@@ -122,8 +126,8 @@ def _run_scenario(args: argparse.Namespace) -> int:
         max_spend=args.max_spend,
         provider=args.provider,
         model=model,
-        price_table=PRODUCT_PRICE_TABLE_PATH,
-        price_table_digest=PRODUCT_PRICE_TABLE_DIGEST,
+        price_table=args.price_table,
+        price_table_digest=args.price_table_digest,
         token_ceiling=args.token_ceiling,
         max_hours=args.max_hours,
     )

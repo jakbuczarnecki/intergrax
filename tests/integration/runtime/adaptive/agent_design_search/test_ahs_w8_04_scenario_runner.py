@@ -12,6 +12,7 @@ import re
 import shutil
 import time
 from collections.abc import Iterator, Sequence
+from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
 
@@ -37,10 +38,22 @@ from intergrax.runtime.execution.budget.owner_accounting_factory import (
     PRODUCT_PRICE_TABLE_DIGEST,
     PRODUCT_PRICE_TABLE_PATH,
 )
+from intergrax.runtime.execution.budget.price_table import load_price_table
 from scripts.qualification.ahe_w7.campaign import SearchOutcome, SearchRequest
 from scripts.qualification.ahe_w7.campaign_production import ProductionCampaignPort
 from scripts.qualification.ahe_w7.evidence import EvidenceClass
-from scripts.qualification.ahe_w7.lab_host import TASK_CLASS, WORKSPACE_ID, LabHostSettings, LabW7Host
+from scripts.qualification.ahe_w7.lab_host import (
+    TASK_CLASS,
+    WORKSPACE_ID,
+    LabHostSettings,
+    LabW7Host,
+    create_provider_adapter,
+)
+from scripts.qualification.ahe_w7.local_model import (
+    NOTIONAL_COST_UNIT,
+    NOTIONAL_PRICE_TABLE_PATH,
+    local_adapter_arguments,
+)
 from scripts.qualification.ahe_w7.protocol import ModelSettings
 from scripts.qualification.ahe_w8 import scenario_runner
 from scripts.qualification.ahe_w8.reference_scenario import TENANT, reference_datasets
@@ -417,3 +430,66 @@ def test_spending_is_unknown_when_a_unit_was_interrupted(finished, tmp_path: Pat
     journal.write_bytes(b"".join(lines[:cut]))
     assert records[cut - 1]["kind"] == kind and records[cut - 1]["key"].startswith(key_prefix)
     assert build_report(run).spending.measured is None
+
+
+def test_a_local_scenario_run_warms_up_and_labels_its_spend_notional(fake_ollama, tmp_path: Path) -> None:
+    def answer(messages: list[dict[str, str]]) -> str:
+        if "final answer" not in messages[0]["content"]:
+            return "notes"
+        found = _REQUEST.search("\n".join(message["content"] for message in messages))
+        assert found is not None
+        amount, damaged = int(found[1]), found[2] == "yes"
+        if found[0] not in seen:
+            seen.add(found[0])
+            time.sleep(0.3)
+        return "escalate" if amount > 200 else "refund" if damaged else "reject"
+
+    seen: set[str] = set()
+    fake_ollama.answer = answer
+    model = ModelSettings(
+        model_id="llama3.1:8b", revision="sha256:" + "a" * 64, temperature=0.0, max_output_tokens=4096
+    )
+    adapter = create_provider_adapter("ollama", model.model_id, **local_adapter_arguments())
+    assert isinstance(adapter, BaseLLMAdapter)
+    table = load_price_table(NOTIONAL_PRICE_TABLE_PATH)
+    registry = SQLiteExperienceConsentRegistry(str(tmp_path / "consent.db"))
+    registry.record_consent("consent-1", ExperienceScope(TENANT, WORKSPACE_ID), granted_by="operator")
+    host = LabW7Host(
+        LabHostSettings(
+            tenant_id=TENANT,
+            code_sha=_CODE_SHA,
+            provider="ollama",
+            model=model,
+            price_table=NOTIONAL_PRICE_TABLE_PATH,
+            price_table_digest=table.digest,
+            consent_registry=registry,
+            consent_ref="consent-1",
+        ),
+        adapter,
+    )
+    settings = replace(
+        _settings(tmp_path / "run"),
+        provider="ollama",
+        model=model,
+        price_table=NOTIONAL_PRICE_TABLE_PATH,
+        price_table_digest=table.digest,
+        token_ceiling=100_000,
+    )
+
+    report = run_scenario(settings, host)
+
+    assert report.halt_reason is None
+    assert report.spending.cost_unit == NOTIONAL_COST_UNIT
+    journal = (settings.out / JOURNAL_FILE).read_text(encoding="utf-8")
+    assert '"warm_up"' in journal and NOTIONAL_COST_UNIT in journal
+
+    fake_ollama.models["llama3.1:8b"] = "b" * 64
+    again = replace(settings, out=tmp_path / "again")
+    with pytest.raises(ScenarioRefused, match="another digest"):
+        run_scenario(again, host)
+    assert not again.out.exists()
+
+
+def test_a_vendor_priced_run_carries_no_notional_label(finished) -> None:
+    _, report, _ = finished
+    assert "cost_unit" not in report.model_dump(mode="json")["spending"]

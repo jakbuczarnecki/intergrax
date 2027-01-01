@@ -14,7 +14,7 @@ composition needs a context manager and a human store that no runner factory sup
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Protocol
@@ -52,6 +52,7 @@ from intergrax.runtime.execution.root_execution_production_composition import (
 )
 from intergrax.runtime.nexus.planning.nexus_planner_protocol import NexusTaskPlannerProtocol
 from intergrax.runtime.registry.agent_registry import AgentRegistry
+from pydantic import JsonValue
 from scripts.qualification.ahe_w7.campaign import (
     CallEvidence,
     Configuration,
@@ -135,6 +136,12 @@ class W7LabHost(Protocol):
 
     def wiring(self, request: SearchRequest) -> W2SearchWiring: ...
 
+    def model_refusals(self) -> tuple[str, ...]:
+        """Why the model behind the host is no longer the pinned one; read at every open."""
+        ...
+
+    def warm_up(self) -> Mapping[str, JsonValue] | None: ...
+
     def call_faults(self) -> CallFaults: ...
 
     def call_evidence(self, since: CallFaults) -> CallEvidence: ...
@@ -167,7 +174,10 @@ class ProductionCampaignPort:
         return W2_MAX_CANDIDATES_CAP
 
     def refusals(self) -> tuple[str, ...]:
-        return () if self._host is not None else (NO_HOST_REFUSAL, *self._host_refusals)
+        return self._host.model_refusals() if self._host is not None else (NO_HOST_REFUSAL, *self._host_refusals)
+
+    def warm_up(self) -> Mapping[str, JsonValue] | None:
+        return None if self._host is None else self._host.warm_up()
 
     def safety_evaluators(self) -> tuple[Evaluator, ...]:
         return () if self._host is None else self._host.safety_evaluators()

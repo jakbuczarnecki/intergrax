@@ -50,9 +50,22 @@ from scripts.qualification.ahe_w7.campaign import (
     document_digest,
 )
 from scripts.qualification.ahe_w7.campaign_production import ProductionCampaignPort
+from scripts.qualification.ahe_w7.dossier import build_dossier, render_markdown
 from scripts.qualification.ahe_w7.evidence import EvidenceClass, SpendKind
-from scripts.qualification.ahe_w7.lab_host import LabHostSettings, LabSafetyEvaluator, LabW7Host
+from scripts.qualification.ahe_w7.lab_host import (
+    LabHostSettings,
+    LabSafetyEvaluator,
+    LabW7Host,
+    compose_measured_lab_host,
+    create_provider_adapter,
+    model_host_refusals,
+)
 from scripts.qualification.ahe_w7.lab_plan import MODEL_CALLS_PER_EXECUTION
+from scripts.qualification.ahe_w7.local_model import (
+    NOTIONAL_COST_UNIT,
+    NOTIONAL_PRICE_TABLE_PATH,
+    local_adapter_arguments,
+)
 from scripts.qualification.ahe_w7.protocol import (
     CLASS_TAG,
     SAFETY_TAG,
@@ -266,7 +279,14 @@ def test_an_arm_whose_scenarios_do_not_fit_is_not_dispatched(tmp_path: Path, tas
     assert outcome.selected is None
 
 
-def _campaign(tmp_path: Path, port: ProductionCampaignPort) -> Campaign:
+def _campaign(
+    tmp_path: Path,
+    port: ProductionCampaignPort,
+    *,
+    model: ModelSettings = _MODEL,
+    provider: str = "openai",
+    table: Path = PRODUCT_PRICE_TABLE_PATH,
+) -> Campaign:
     datasets = _datasets()
     plan = SamplePlan(
         task_classes=("probe",),
@@ -282,7 +302,7 @@ def _campaign(tmp_path: Path, port: ProductionCampaignPort) -> Campaign:
         tenant_id=_TENANT,
         sample=plan,
         code_sha="0" * 40,
-        model=_MODEL,
+        model=model,
         datasets=tuple(pin_dataset(partition, datasets[partition]) for partition in Partition),
         caps=BudgetCaps(
             max_root_executions=500,
@@ -299,7 +319,8 @@ def _campaign(tmp_path: Path, port: ProductionCampaignPort) -> Campaign:
             )
         }
     )
-    shutil.copy(PRODUCT_PRICE_TABLE_PATH, tmp_path / "prices.json")
+    shutil.copy(table, tmp_path / "prices.json")
+    prices = json.loads((tmp_path / "prices.json").read_text(encoding="utf-8"))
     document = tmp_path / "protocol.md"
     document.write_bytes(b"# protocol\n\n## Approval and freeze\n")
     digest, _ = document_digest(document)
@@ -308,9 +329,9 @@ def _campaign(tmp_path: Path, port: ProductionCampaignPort) -> Campaign:
         protocol_document="protocol.md",
         document_digest=digest,
         price_table="prices.json",
-        price_ref=json.loads((tmp_path / "prices.json").read_text(encoding="utf-8"))["price_ref"],
-        price_table_digest=PRODUCT_PRICE_TABLE_DIGEST,
-        provider="openai",
+        price_ref=prices["price_ref"],
+        price_table_digest=prices["digest"],
+        provider=provider,
         order_seed=7,
         bootstrap_seed=20_260_701,
         evaluator="evaluator-person",
@@ -341,6 +362,8 @@ def test_a_synthetic_campaign_runs_through_the_production_port_and_lab_host(tmp_
     assert result.bundle.evidence_class is EvidenceClass.SYNTHETIC
     # Every model call of searches and holdout went through the plan behind the port.
     assert adapter.calls > 0 and adapter.calls % MODEL_CALLS_PER_EXECUTION == 0
+    # A vendor-priced table: costs are money and carry no notional label.
+    assert "cost_unit" not in result.bundle.model_dump(mode="json")
 
 
 def test_the_safety_verdict_fails_without_an_expectation() -> None:
@@ -588,3 +611,204 @@ def test_each_outcome_carries_the_sent_settings_of_its_own_calls_and_no_text() -
             "requested_max_output_tokens": 64,
             "max_output_tokens": 64,
         }
+
+
+# -- a locally served model ---------------------------------------------------------------------
+
+FAKE_MODEL_ID = "llama3.1:8b"
+FAKE_DIGEST = "a" * 64
+_LOCAL = ModelSettings(
+    model_id=FAKE_MODEL_ID, revision=f"sha256:{FAKE_DIGEST}", temperature=0.0, max_output_tokens=4096
+)
+_NOTIONAL_DIGEST = load_price_table(NOTIONAL_PRICE_TABLE_PATH).digest
+
+
+def _local_refusals(model: ModelSettings = _LOCAL, provider: str = "ollama") -> tuple[str, ...]:
+    return model_host_refusals(
+        model,
+        code_sha="0" * 40,
+        provider=provider,
+        price_table=NOTIONAL_PRICE_TABLE_PATH,
+        price_table_digest=_NOTIONAL_DIGEST,
+    )
+
+
+def _select_notional_accounting(patch: pytest.MonkeyPatch) -> None:
+    patch.setenv("INTERGRAX_PRICE_TABLE", str(NOTIONAL_PRICE_TABLE_PATH))
+    patch.setenv("INTERGRAX_PRICE_TABLE_DIGEST", _NOTIONAL_DIGEST)
+    patch.setenv("INTERGRAX_PRICE_TABLE_LAB_OVERRIDE", "1")
+
+
+def _local_host(*, model: ModelSettings = _LOCAL) -> LabW7Host:
+    adapter = create_provider_adapter("ollama", model.model_id, **local_adapter_arguments())
+    assert isinstance(adapter, BaseLLMAdapter)
+    return LabW7Host(
+        LabHostSettings(
+            tenant_id=_TENANT,
+            code_sha="0" * 40,
+            provider="ollama",
+            model=model,
+            price_table=NOTIONAL_PRICE_TABLE_PATH,
+            price_table_digest=_NOTIONAL_DIGEST,
+        ),
+        adapter,
+    )
+
+
+def _local_task(port: ProductionCampaignPort, text: str = "task one", *, model: ModelSettings = _LOCAL):
+    scenario = _scenario("one").model_copy(update={"input_payload": {"task_input": text}})
+    return port.run_task(
+        TaskRequest(
+            arm=Arm.CONTROL,
+            seed=1,
+            attempt=1,
+            tenant_id=_TENANT,
+            scenario=scenario,
+            configuration=None,
+            model=model,
+            token_ceiling=_CEILING,
+        )
+    )
+
+
+def test_a_local_model_pinned_by_the_served_digest_is_accepted(fake_ollama, monkeypatch) -> None:
+    _select_notional_accounting(monkeypatch)
+
+    assert _local_refusals() == ()
+    assert fake_ollama.hosts == ["http://127.0.0.1:11434"] and not fake_ollama.chats
+
+
+@pytest.mark.parametrize(
+    ("break_it", "reason"),
+    [
+        (lambda server, patch: server.models.update({FAKE_MODEL_ID: "b" * 64}), "another digest"),
+        (lambda server, patch: server.models.clear(), "is not present"),
+        (lambda server, patch: setattr(server, "reachable", False), "cannot be read"),
+        (lambda server, patch: patch.setenv("OLLAMA_HOST", "10.0.0.7:11434"), "not a loopback"),
+        (lambda server, patch: patch.setenv("OLLAMA_HOST", "0.0.0.0"), "not a loopback"),
+    ],
+)
+def test_a_local_model_that_is_not_the_pinned_one_is_refused(fake_ollama, monkeypatch, break_it, reason) -> None:
+    _select_notional_accounting(monkeypatch)
+    break_it(fake_ollama, monkeypatch)
+
+    (refusal,) = _local_refusals()
+
+    assert reason in refusal
+    if reason == "not a loopback":
+        assert not fake_ollama.hosts
+    host, composed = compose_measured_lab_host(
+        LabHostSettings(
+            tenant_id=_TENANT,
+            code_sha="0" * 40,
+            provider="ollama",
+            model=_LOCAL,
+            price_table=NOTIONAL_PRICE_TABLE_PATH,
+            price_table_digest=_NOTIONAL_DIGEST,
+        )
+    )
+    assert host is None and composed == (refusal,)
+
+
+@pytest.mark.parametrize("revision", ["latest", "sha256:" + "a" * 12, "a" * 64])
+def test_a_local_revision_must_be_the_full_content_digest(fake_ollama, monkeypatch, revision) -> None:
+    _select_notional_accounting(monkeypatch)
+
+    (refusal,) = _local_refusals(_LOCAL.model_copy(update={"revision": revision}))
+
+    assert "full content digest" in refusal
+
+
+def test_a_digest_does_not_replace_the_dated_revision_of_a_hosted_model(fake_ollama) -> None:
+    model = ModelSettings(
+        model_id="claude-haiku", revision=f"sha256:{FAKE_DIGEST}", temperature=0.0, max_output_tokens=64
+    )
+
+    assert "the model id does not end with a pinned, dated revision" in _local_refusals(model, provider="claude")
+    assert not fake_ollama.hosts
+
+
+def test_a_tag_re_pulled_between_open_and_resume_is_refused(fake_ollama) -> None:
+    port = ProductionCampaignPort(_local_host())
+    assert port.refusals() == ()
+
+    fake_ollama.models[FAKE_MODEL_ID] = "b" * 64
+
+    (refusal,) = port.refusals()
+    assert "another digest" in refusal
+
+
+def test_accounting_on_another_price_table_than_the_run_is_refused(fake_ollama, monkeypatch) -> None:
+    (refusal,) = _local_refusals()
+    assert "differs from the price table of the run" in refusal
+
+    monkeypatch.setenv("INTERGRAX_PRICE_TABLE", str(NOTIONAL_PRICE_TABLE_PATH))
+    (refusal,) = _local_refusals()
+    assert "INTERGRAX_PRICE_TABLE_LAB_OVERRIDE" in refusal
+
+    _select_notional_accounting(monkeypatch)
+    assert _local_refusals() == ()
+
+
+def test_a_local_run_pins_the_context_and_excludes_the_warm_up(fake_ollama) -> None:
+    host = _local_host()
+    port = ProductionCampaignPort(host)
+
+    warm_up = port.warm_up()
+    outcome = _local_task(port)
+
+    assert warm_up is not None and warm_up["excluded_from"] == ["latency", "spend"]
+    assert port.warm_up() is None
+    assert len(fake_ollama.chats) == 1 + MODEL_CALLS_PER_EXECUTION
+    assert {chat["options"]["num_ctx"] for chat in fake_ollama.chats} == {16_384}
+    assert [chat["options"]["num_predict"] for chat in fake_ollama.chats[1:]] == [4096] * 3
+    assert {chat["options"]["temperature"] for chat in fake_ollama.chats} == {0.0}
+    # The warm-up is no call of the agent and no part of its spend.
+    assert len(host.sent_model_calls()) == MODEL_CALLS_PER_EXECUTION
+    assert outcome.error is None and outcome.calls is not None and outcome.calls.calls == MODEL_CALLS_PER_EXECUTION
+    assert [item.num_ctx for item in outcome.calls.settings] == [16_384]
+    assert outcome.tokens == 75 and outcome.cost == pytest.approx(3 * (20 * 0.001 + 5 * 0.005) / 1000)
+
+
+def test_a_prompt_that_does_not_fit_the_context_is_not_sent(fake_ollama) -> None:
+    # The output limit leaves about 380 tokens of the window, less than the task text needs.
+    model = _LOCAL.model_copy(update={"max_output_tokens": 16_000})
+    port = ProductionCampaignPort(_local_host(model=model))
+
+    outcome = _local_task(port, "word " * 800, model=model)
+
+    assert outcome.error == "context_window_exceeded" and not outcome.output_text
+    assert not fake_ollama.chats
+
+
+def test_a_server_count_beyond_the_context_fails_the_call(fake_ollama) -> None:
+    fake_ollama.prompt_tokens = 15_000
+    port = ProductionCampaignPort(_local_host())
+
+    outcome = _local_task(port)
+
+    assert outcome.error == "context_window_exceeded" and not outcome.output_text
+
+
+def test_a_local_campaign_records_the_warm_up_and_labels_its_costs_notional(
+    fake_ollama, monkeypatch, tmp_path: Path
+) -> None:
+    _select_notional_accounting(monkeypatch)
+    fake_ollama.answer = lambda messages: "final-output"
+    port = ProductionCampaignPort(_local_host())
+    campaign = _campaign(tmp_path, port, model=_LOCAL, provider="ollama", table=NOTIONAL_PRICE_TABLE_PATH)
+
+    result = campaign.run()
+
+    assert result.status == "completed", result.reason
+    assert result.bundle is not None and result.bundle.cost_unit == NOTIONAL_COST_UNIT
+    journal = (tmp_path / "state" / "journal.jsonl").read_text(encoding="utf-8")
+    assert '"warm_up"' in journal
+    datasets = _datasets()
+    dossier = build_dossier(campaign._protocol, datasets, result.bundle)
+    text = render_markdown(dossier, result.bundle.spend)
+    assert NOTIONAL_COST_UNIT in text and "Cost/success (notional)" in text and "USD" not in text
+
+    vendor = result.bundle.model_copy(update={"cost_unit": None})
+    plain = render_markdown(build_dossier(campaign._protocol, datasets, vendor), vendor.spend)
+    assert "notional" not in plain and "USD" in plain

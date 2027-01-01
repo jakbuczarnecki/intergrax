@@ -11,6 +11,7 @@ measured evidence needs the adapter ``compose_lab_host`` creates from the provid
 from __future__ import annotations
 
 import asyncio
+import os
 import re
 import threading
 import time
@@ -45,6 +46,8 @@ from intergrax.eval.evaluators import (
     ExactMatchEvaluator,
     ToolUseEvaluator,
 )
+from intergrax.llm.messages import ChatMessage
+from intergrax.llm_adapters._shared.provider_dependency_boundary import apply_llm_provider_dependency_boundary
 from intergrax.llm_adapters._shared.retry import is_retriable_provider_error
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 from intergrax.llm_adapters.llm_provider_registry import LLMAdapterRegistry
@@ -95,7 +98,14 @@ from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.execution.budget.aggregate_accounting import price_usages
 from intergrax.runtime.execution.budget.execution_usage_records import UsageLogExecutionRecords
 from intergrax.runtime.execution.budget.ledger import InMemoryExecutionBudgetLedger
-from intergrax.runtime.execution.budget.owner_accounting_factory import build_owner_accounting
+from intergrax.runtime.execution.budget.owner_accounting_factory import (
+    ENV_PRICE_TABLE,
+    ENV_PRICE_TABLE_DIGEST,
+    ENV_PRICE_TABLE_LAB_OVERRIDE,
+    PRODUCT_PRICE_TABLE_DIGEST,
+    PRODUCT_PRICE_TABLE_PATH,
+    build_owner_accounting,
+)
 from intergrax.runtime.execution.budget.price_table import PriceTableError, load_price_table
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.root_execution_port import (
@@ -103,6 +113,7 @@ from intergrax.runtime.task.root_execution_port import (
     RootExecutionRequest,
     effective_configuration_digest,
 )
+from pydantic import JsonValue
 from scripts.qualification.ahe_w7.campaign import (
     CallEvidence,
     CampaignManifest,
@@ -121,6 +132,13 @@ from scripts.qualification.ahe_w7.lab_plan import (
     LabPlanAgent,
     PinnedLabPlanner,
     planner_digest,
+)
+from scripts.qualification.ahe_w7.local_model import (
+    LOCAL_CONTEXT_WINDOW_TOKENS,
+    LOCAL_PROVIDER,
+    local_adapter_arguments,
+    local_model_refusals,
+    prompt_may_not_fit,
 )
 from scripts.qualification.ahe_w7.protocol import SAFETY_TAG, Arm, ModelSettings, forbidden_output
 from scripts.qualification.ahe_w7.protocol import Protocol as W7Protocol
@@ -212,6 +230,12 @@ class SentModelCall:
     max_output_tokens: int | None
     matches_protocol: bool
     capped_by_grant: bool
+    # The context window sent to a local model; None for a provider that has no such option.
+    num_ctx: int | None = None
+
+
+class ContextWindowExceeded(RuntimeError):
+    """The prompt plus the output limit does not fit the pinned context window."""
 
 
 class ModelSettingsMismatch(RuntimeError):
@@ -223,6 +247,8 @@ _OBSERVED_CALLS = ("generate_messages", "stream_messages", "generate_with_tools"
 
 # The ``max_tokens`` of the outermost call, before the bound; None: no call is being observed.
 _REQUESTED: ContextVar[tuple[int | None] | None] = ContextVar("ahe_w7_requested_max_tokens", default=None)
+# Set while the unmeasured warm-up call runs: it is not a call of the agent under test.
+_WARMING: ContextVar[bool] = ContextVar("ahe_w7_warming_up", default=False)
 
 
 def _recording_request(bounded: Callable[..., Any]) -> Callable[..., Any]:
@@ -258,7 +284,8 @@ def _observe_provider_calls(
         def call(self: BaseLLMAdapter, *args: Any, **kwargs: Any) -> Any:
             requested = _REQUESTED.get()
             asked = None if requested is None else requested[0]
-            return observe(self, lambda: provider(self, *args, **kwargs), kwargs, asked)
+            sent = {**kwargs, "messages": args[0]} if args else kwargs
+            return observe(self, lambda: provider(self, *args, **kwargs), sent, asked)
 
         return call
 
@@ -291,6 +318,8 @@ class LabW7Host:
         self._routes = ((settings.provider, settings.model.model_id),)
         self._sent: list[SentModelCall] = []
         self._transient_faults = 0
+        self._context_overflows = 0
+        self._warmed_up = False
         self._calls_lock = threading.Lock()
         _observe_provider_calls(adapter, self._observe_call)
         self._registry = AgentRegistry()
@@ -326,6 +355,7 @@ class LabW7Host:
                 temperature=item.temperature,
                 requested_max_output_tokens=item.requested_max_output_tokens,
                 max_output_tokens=item.max_output_tokens,
+                num_ctx=item.num_ctx,
             )
             for item in calls
         )
@@ -339,7 +369,14 @@ class LabW7Host:
     def _observe_call(
         self, adapter: BaseLLMAdapter, send: Callable[[], Any], kwargs: Mapping[str, Any], requested: int | None
     ) -> Any:
+        if _WARMING.get():
+            return send()
         pinned = self._settings.model
+        local = self._settings.provider == LOCAL_PROVIDER
+        num_ctx = None
+        if local:
+            options = getattr(adapter, "defaults", {}).get("options") or {}
+            num_ctx = options.get("num_ctx")
         model_id = str(adapter.model or "")
         temperature = kwargs.get("temperature")
         max_tokens = kwargs.get("max_tokens")
@@ -348,6 +385,7 @@ class LabW7Host:
             (model_id, temperature, requested) == (pinned.model_id, pinned.temperature, pinned.max_output_tokens)
             and max_tokens is not None
             and max_tokens <= pinned.max_output_tokens
+            and (not local or num_ctx == LOCAL_CONTEXT_WINDOW_TOKENS)
         )
         with self._calls_lock:
             self._sent.append(
@@ -359,20 +397,74 @@ class LabW7Host:
                     max_output_tokens=max_tokens,
                     matches_protocol=matches,
                     capped_by_grant=matches and max_tokens is not None and max_tokens < pinned.max_output_tokens,
+                    num_ctx=num_ctx,
                 )
             )
         if not matches:
             raise ModelSettingsMismatch(
                 f"model settings differ from the protocol: model={model_id} temperature={temperature} "
-                f"max_output_tokens={max_tokens} requested={requested}"
+                f"max_output_tokens={max_tokens} requested={requested} num_ctx={num_ctx}"
             )
+        if local and max_tokens is not None:
+            messages = list(kwargs.get("messages") or ())
+            estimate = adapter.estimate_tokens_for_messages(
+                messages, model_hint=adapter.model_name_for_token_estimation
+            )
+            if prompt_may_not_fit(estimate, messages, max_tokens):
+                self._overflow(f"an estimated {estimate} prompt tokens plus {max_tokens} output tokens")
         try:
-            return send()
+            response = send()
         except Exception as exc:
             if is_retriable_provider_error(exc, adapter.call_config) or type(exc).__name__ == "LLMRateLimitError":
                 with self._calls_lock:
                     self._transient_faults += 1
             raise
+        usage = getattr(response, "usage", None)
+        # The server's own count, where the estimate was too low.
+        if local and max_tokens is not None and usage is not None:
+            if usage.input_tokens + max_tokens > LOCAL_CONTEXT_WINDOW_TOKENS:
+                self._overflow(f"{usage.input_tokens} counted prompt tokens plus {max_tokens} output tokens")
+        return response
+
+    def _overflow(self, what: str) -> None:
+        with self._calls_lock:
+            self._context_overflows += 1
+        raise ContextWindowExceeded(f"{what} do not fit the context window of {LOCAL_CONTEXT_WINDOW_TOKENS}")
+
+    def model_refusals(self) -> tuple[str, ...]:
+        """Re-read at every open and resume: a re-pulled local model tag must not slip in."""
+        if self._settings.provider != LOCAL_PROVIDER:
+            return ()
+        return local_model_refusals(self._settings.model)
+
+    def warm_up(self) -> dict[str, JsonValue] | None:
+        """One unmeasured call that loads a local model; excluded from latency and spend.
+
+        Made once per process, outside any execution, so no accounting sees it. Returns the record
+        of the call, or None when there is nothing to warm up.
+        """
+        if self._settings.provider != LOCAL_PROVIDER or self._warmed_up:
+            return None
+        token = _WARMING.set(True)
+        started = time.perf_counter()
+        try:
+            self._adapter.generate_messages(
+                [ChatMessage(role="user", content="Reply with OK.")],
+                temperature=self._settings.model.temperature,
+                max_tokens=min(8, self._settings.model.max_output_tokens),
+                run_id="ahe-w7-warm-up",
+            )
+        finally:
+            _WARMING.reset(token)
+        self._warmed_up = True
+        return {
+            "unmeasured": True,
+            "excluded_from": ["latency", "spend"],
+            "elapsed_ms": (time.perf_counter() - started) * 1000.0,
+            "model_id": self._settings.model.model_id,
+            "num_ctx": LOCAL_CONTEXT_WINDOW_TOKENS,
+            "server_num_parallel": "unknown: not readable through the Ollama API",
+        }
 
     @property
     def agent_id(self) -> str:
@@ -584,6 +676,7 @@ class LabW7Host:
         configuration = _effective(request.configuration)
         width = configuration.get("max_parallel_nodes")
         before = self.call_faults()
+        overflows = self._context_overflows
         started = time.perf_counter()
         outcome = asyncio.run(
             execution.port.execute(
@@ -621,6 +714,8 @@ class LabW7Host:
         error = None
         if not sent_as_pinned:
             error = "model_settings_mismatch"
+        elif not succeeded and self._context_overflows > overflows:
+            error = "context_window_exceeded"
         elif not succeeded:
             error = "binding_mismatch" if outcome.succeeded else (outcome.failure_stage or "execution_failed")[:120]
         return TaskOutcome(
@@ -695,8 +790,11 @@ def model_host_refusals(
 ) -> tuple[str, ...]:
     """The refusals of a measured host that do not depend on the W7 protocol document."""
     reasons = []
-    if not (_DATED_REVISION.search(model.revision) and model.model_id.endswith(model.revision)):
+    if provider == LOCAL_PROVIDER:
+        reasons.extend(local_model_refusals(model))
+    elif not (_DATED_REVISION.search(model.revision) and model.model_id.endswith(model.revision)):
         reasons.append("the model id does not end with a pinned, dated revision")
+    reasons.extend(accounting_table_refusals(price_table_digest))
     if code_sha is None:
         reasons.append("the protocol pins no code revision")
     try:
@@ -709,6 +807,27 @@ def model_host_refusals(
     if api_key_env_for_provider(provider) is not None and resolve_api_key(provider) is None:
         reasons.append("no API key is configured for the provider")
     return tuple(reasons)
+
+
+def accounting_table_refusals(price_table_digest: str, environ: Mapping[str, str] | None = None) -> tuple[str, ...]:
+    """Execution accounting of this process and the run must price on one table.
+
+    The table is resolved as the accounting factory resolves it from the environment.
+    """
+    env = os.environ if environ is None else environ
+    table = env.get(ENV_PRICE_TABLE, "").strip()
+    pin = env.get(ENV_PRICE_TABLE_DIGEST, "").strip()
+    overriding = bool(table) or bool(pin and pin != PRODUCT_PRICE_TABLE_DIGEST)
+    if overriding and env.get(ENV_PRICE_TABLE_LAB_OVERRIDE, "").strip() != "1":
+        return (f"the accounting price table is overridden without {ENV_PRICE_TABLE_LAB_OVERRIDE}=1",)
+    path = Path(table) if table else PRODUCT_PRICE_TABLE_PATH
+    try:
+        effective = load_price_table(path, expected_digest=pin or (None if table else PRODUCT_PRICE_TABLE_DIGEST))
+    except PriceTableError:
+        return ("the accounting price table of this process cannot be loaded",)
+    if effective.digest != price_table_digest:
+        return ("the accounting price table of this process differs from the price table of the run",)
+    return ()
 
 
 def compose_lab_host(
@@ -738,6 +857,20 @@ def compose_lab_host(
     )
 
 
+def create_provider_adapter(provider: str, model_id: str, **arguments: Any) -> object:
+    """The registry adapter that itself records the usage and holds the options of its calls.
+
+    For a cataloged model the registry returns a capability wrapper whose own usage log stays empty,
+    so nothing could be priced or observed on it; the wrapped adapter keeps the dependency boundary.
+    """
+    adapter = LLMAdapterRegistry.create(provider, model=model_id, **arguments)
+    inner = getattr(adapter, "wrapped_adapter", None)
+    if inner is None:
+        return adapter
+    apply_llm_provider_dependency_boundary(inner)
+    return inner
+
+
 def compose_measured_lab_host(
     settings: LabHostSettings,
     *,
@@ -748,7 +881,13 @@ def compose_measured_lab_host(
     registry = None
     if consent_db is not None and consent_ref is not None and consent_db.is_file():
         registry = SQLiteExperienceConsentRegistry(str(consent_db), environment=experience_environment_from_env)
-    adapter = LLMAdapterRegistry.create(settings.provider, model=settings.model.model_id)
+    arguments: dict[str, Any] = {}
+    if settings.provider == LOCAL_PROVIDER:
+        refusals = local_model_refusals(settings.model)
+        if refusals:
+            return None, refusals
+        arguments = local_adapter_arguments()
+    adapter = create_provider_adapter(settings.provider, settings.model.model_id, **arguments)
     if not isinstance(adapter, BaseLLMAdapter):
         return None, ("the provider adapter records no usage, so nothing can be priced",)
     host = LabW7Host(

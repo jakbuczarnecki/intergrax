@@ -11,7 +11,7 @@ from __future__ import annotations
 from enum import StrEnum
 
 from intergrax.runtime.adaptive.agent_design_search.stage_lifecycle import AdasStage
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from scripts.qualification.ahe_w7.evidence import EvidenceClass
 
 REPORT_SCHEMA_VERSION = "ahe_w8_scenario_report.v1"
@@ -98,6 +98,8 @@ class Spending(_Frozen):
     cap: float
     # Sum of the measured cost of finished units; None when one of them is unmeasured.
     measured: float | None
+    # Set when costs are not money (notional rates); absent for a vendor-priced table.
+    cost_unit: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class ScenarioReport(_Frozen):

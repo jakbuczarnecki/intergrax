@@ -49,6 +49,7 @@ from scripts.qualification.ahe_w7.evidence import (
     SpendKind,
     check_evidence,
 )
+from scripts.qualification.ahe_w7.local_model import cost_unit_of
 from scripts.qualification.ahe_w7.protocol import (
     Arm,
     ModelSettings,
@@ -110,6 +111,8 @@ class SentSettings(_Frozen):
     temperature: float | None
     requested_max_output_tokens: int | None
     max_output_tokens: int | None
+    # The context window sent with the call; only a local model is sent one.
+    num_ctx: int | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class CallEvidence(_Frozen):
@@ -251,6 +254,10 @@ class CampaignPort(Protocol):
     def root_composition_ref(self) -> str | None: ...
 
     def refusals(self) -> tuple[str, ...]: ...
+
+    def warm_up(self) -> Mapping[str, JsonValue] | None:
+        """The record of an unmeasured call made before the first execution; None when there is none."""
+        ...
 
     @property
     def max_candidates_per_search(self) -> int:
@@ -512,6 +519,10 @@ class Campaign:
         halted = self._journal.first("halted")
         if halted is not None:
             return CampaignResult("partial", str(halted.payload["reason"]), None)
+        warm_up = self._port.warm_up()
+        if warm_up is not None:
+            number = len(self._journal.records("warm_up")) + 1
+            self._journal.append("warm_up", f"process-{number}", dict(warm_up))
         self._arms = arms_of(opened["experience_consent"] is not None)
         self._consent = opened["experience_consent"]
         self._accounting, self._scope = self._budget(datetime.fromisoformat(str(opened["started_at"])))
@@ -815,6 +826,7 @@ class Campaign:
             holdout_runs=tuple(runs),
             spend=tuple(self._spend(*unit) for unit in search_units(protocol, self._arms)),
             dropped_arms=tuple(arm for arm in Arm if arm not in self._arms),
+            cost_unit=cost_unit_of(self._manifest.price_ref),
         )
         check_evidence(protocol, {**self._datasets, Partition.HOLDOUT: holdout}, bundle)
         (self._state / "evidence.json").write_text(bundle.model_dump_json(indent=2), encoding="utf-8")
@@ -851,5 +863,8 @@ class Campaign:
             "searches_sealed": [item.key for item in self._journal.records("search_sealed")],
             "holdout_runs_finished": [item.key for item in self._journal.records("task_finished")],
         }
+        unit = cost_unit_of(self._manifest.price_ref)
+        if unit is not None:
+            partial["cost_unit"] = unit
         (self._state / "partial.json").write_text(json.dumps(partial, indent=2), encoding="utf-8")
         return CampaignResult("partial", reason, None)
