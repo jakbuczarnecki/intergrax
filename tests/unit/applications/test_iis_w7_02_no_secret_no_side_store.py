@@ -42,7 +42,9 @@ def test_raw_run_content_does_not_reach_the_stored_pattern() -> None:
     for run_id in ("r1", "r2"):
         world.run(run_id)
         run = world.traces.runs[run_id]
-        events = [replace(event, message=_SECRET, tags={**event.tags, "input": _SECRET}) for event in run.events]
+        events = [
+            replace(event, message=_SECRET, tags={**(event.tags or {}), "input": _SECRET}) for event in run.events
+        ]
         world.traces.runs[run_id] = PersistedRun(metadata=run.metadata, events=events)
 
     published, _ = world.publish()

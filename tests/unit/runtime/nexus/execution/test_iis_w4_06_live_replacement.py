@@ -35,7 +35,7 @@ from intergrax.runtime.nexus.execution.execution_graph import (
     ExecutionNodeStatus,
 )
 from intergrax.runtime.nexus.execution.graph_executor import ROLE_REPLACEMENT_METADATA_KEY, GraphExecutor
-from intergrax.runtime.nexus.retry.retry_engine import RetryEngine, RetryPolicy
+from intergrax.runtime.nexus.retry.retry_engine import RetryEngine, RetryPolicy, RetryRecord
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task, TaskContext
 
@@ -103,7 +103,10 @@ async def _run(graph: ExecutionGraph, task: Task):
     )
 
     class _GraphDelegate:
-        async def execute(self, _request: object) -> object:
+        async def execute(
+            self, request: None
+        ) -> tuple[list[AgentExecutionResult], list[RetryRecord], ExecutionGraph, bool]:
+            del request
             token = None
             if peek_active_execution_budget() is None:
                 token = bind_root_execution_budget(
