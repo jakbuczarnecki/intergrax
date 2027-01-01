@@ -3608,15 +3608,15 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_dump:240:2",
+      "id": "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_dump:274:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_dump:345:3",
+      "id": "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_dump:379:3",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_validate:916:1",
+      "id": "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_validate:950:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {

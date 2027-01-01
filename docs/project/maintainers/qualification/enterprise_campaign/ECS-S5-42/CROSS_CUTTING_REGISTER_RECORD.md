@@ -806,3 +806,32 @@ unchanged. `INPUT_REVISION` is not moved. It notes that `graph/handlers.py:46` r
 run; that is the known gap of `graph.get_node` (`TOOL_SELECTOR_RULING_2.md`), covered by OPD-142.
 
 Counts: total 446 (unchanged); DISPOSITIONED 154 to 155; OPEN_EC 32 to 31.
+
+## ECS-S5-42-RP20 (2026-12-31)
+
+Implementer update with re-pin RP20: not an independent verification and not an acceptance. `INPUT_REVISION` moved from
+`f9c5ff33cf` to `a2c74305842d7836cc53727bb5c894a4339af6a4`. No builder rule changed.
+
+| Rows | Old state | New state | Basis |
+| --- | --- | --- | --- |
+| FIXGH-H1, FIXGH-H2, FIXGH-I3, FIXGH-I5, FIXJ-J1 | OPEN_EC | FIXED | FIXM and FIXO; verdicts of the two independent checks and the code. I5 keeps residual F9 as its own row. |
+| FIXN-HTTP-BUS, FIXM-F1-F4, F5, F7, F8-F13, F17-F18, F15-F19-F20, FIXO-V1, V2-V3, V4, V5-V7, V8, V9, PGC-CONNECTION-PER-OPERATION, FIXP-QUEUE-CLOSE, RMQ-RECONNECT, PGS-TENANT-SCHEMA | - | FIXED (new) | Records and checks named in each row. FIXM-F6 is in FIXO-V4. |
+| FIXM-F9, F14, F16, FIXO-V6, RMQ-WORKER-LOOP, RMQ-WORKER-COVERAGE, PGS-DECISION-DIRECT, PGC-CALLER-STATEMENTS, FIXQ-COVERED-NONHOST, FIXQ-COVERAGE-BINDING, FIXQ-REFUSAL-RETENTION | - | OPEN_EC (new) | Open in the named record or check. No Operator decision covers any of them; none is accepted. |
+
+Also: the note of FIXGH-G1 no longer calls FIXJ-J1 open; `ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231.md` is cited by the
+PGC, RMQ and PGS rows; `ECS-S2-01/REPIN_20.md` is listed in `read_no_row`.
+
+Operating limits of these repairs:
+
+- Messages on the old unsuffixed Kafka topic are not consumed: drain it first.
+- A broker without topic auto-creation needs the topic setup step.
+- The default replication factor -1 needs Kafka 2.4 or newer and was not run against a live broker.
+- A rollback to the previous version hides delayed tasks written by the new version.
+- Old `1.0` DynamoDB rows read as `1`.
+- Every claim costs one extra query of the former shared partition.
+- Rows written earlier to the PostgreSQL `public` schema are not read once the tenant schema exists.
+
+Not verified: no live Kafka, RabbitMQ, DynamoDB or PostgreSQL server was used by these repairs, and the physical Docker
+reruns are not claimed. Rows that depend on them are unchanged.
+
+Counts: total 446 to 474; FIXED 149 to 171; OPEN_EC 31 to 37; DISPOSITIONED 155 and EXACT_BLOCKED 111 unchanged.

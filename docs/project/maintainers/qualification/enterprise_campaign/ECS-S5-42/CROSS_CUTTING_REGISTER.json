@@ -1,5 +1,5 @@
 {
-  "input_revision": "f9c5ff33cf61a20f8095060cdb5e6def1c85281e",
+  "input_revision": "a2c74305842d7836cc53727bb5c894a4339af6a4",
   "item": "ECS-S5-42-D",
   "rows": [
     {
@@ -7030,7 +7030,7 @@
       "commit": "fa1087beec4d9fc53c3cf33bf36ee1c9720795cf",
       "group": "curated",
       "id": "FIXGH-G1",
-      "note": "The host execution gate already refused a job of a covered foreign tenant (host_tenant_mismatch, test_lkw_background_foreign_tenant.py). Product change: a tenant-bound host refuses at start an enabled file watcher of another tenant. Only that part is repaired. The shared Kafka topic and consumer group is row FIXJ-J1, open.",
+      "note": "The host execution gate already refused a job of a covered foreign tenant (host_tenant_mismatch, test_lkw_background_foreign_tenant.py). Product change: a tenant-bound host refuses at start an enabled file watcher of another tenant. Only that part is repaired. The shared Kafka topic and consumer group is row FIXJ-J1.",
       "refs": [],
       "severity": "MEDIUM",
       "source": {
@@ -7091,34 +7091,53 @@
       "title": "No test held a table with only some conditional writes"
     },
     {
+      "commit": "4ec66186618c8420eb7755c914bfa581354ba179",
       "group": "curated",
       "id": "FIXGH-H1",
-      "refs": [],
-      "settle": "Waiting for the Operator decision: accept the DynamoDB number range and type change (1.0 read as 1, decimal exceptions out of range) as a limitation, or order a typed number encoding with a store error.",
+      "note": "Repaired by FIXM (fcb2f4adbd), edge cases F10 to F12 by FIXO. An old 1.0 row still reads as 1. No real DynamoDB was used.",
+      "refs": [
+        {
+          "line": 23,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXM.md",
+          "quote": "| H1 | CLOSED |"
+        },
+        {
+          "line": 37,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+          "quote": "| F11 | CLOSED |"
+        }
+      ],
       "severity": "LOW",
       "source": {
         "line": 41,
         "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
         "quote": "### H1 (LOW)"
       },
-      "status": "OPEN_EC",
-      "title": "DynamoDB number round trip changes some values or refuses them",
-      "work": "waits"
+      "status": "FIXED",
+      "test": "tests/unit/queueing/test_dynamodb_number_round_trip.py",
+      "title": "DynamoDB number round trip changes some values or refuses them"
     },
     {
+      "commit": "fcb2f4adbdc41ef43a1da5c2db55c1ba7c9429ca",
       "group": "curated",
       "id": "FIXGH-H2",
-      "refs": [],
-      "settle": "Waiting for the Operator decision: accept the repeated read of a foreign delayed backlog as a limitation, or order a delayed index keyed by tenant.",
+      "note": "One delayed partition per tenant. Every claim still queries the former shared partition (row FIXM-F16).",
+      "refs": [
+        {
+          "line": 24,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXM.md",
+          "quote": "| H2 | CLOSED |"
+        }
+      ],
       "severity": "LOW",
       "source": {
         "line": 50,
         "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
         "quote": "### H2 (LOW)"
       },
-      "status": "OPEN_EC",
-      "title": "A bound claim reads all due foreign delayed rows on every poll",
-      "work": "waits"
+      "status": "FIXED",
+      "test": "tests/unit/queueing/test_document_store_queue_delayed_index.py",
+      "title": "A bound claim reads all due foreign delayed rows on every poll"
     },
     {
       "basis": "The pass is the all-tenant republisher of a shared queue: pending_wake_candidates returns due PENDING rows of every tenant, so it promotes them first. Promotion claims and runs nothing; each wake claim is bound to the tenant of its handle. No record claims a bound republish pass.",
@@ -7136,19 +7155,26 @@
       "title": "The wake republish pass promotes every tenant's delayed rows"
     },
     {
+      "commit": "4ec66186618c8420eb7755c914bfa581354ba179",
       "group": "curated",
       "id": "FIXGH-I3",
-      "refs": [],
-      "settle": "Waiting for the Operator decision: accept per-instance exclusion with no log for such a store as a limitation, or order a log line or a refusal where the queue gets a store without compare-and-set.",
+      "note": "A warning at construction, not a refusal; the two silent paths of F8 were closed by FIXO.",
+      "refs": [
+        {
+          "line": 47,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+          "quote": "| I3 | CLOSED |"
+        }
+      ],
       "severity": "INFO",
       "source": {
         "line": 183,
         "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
         "quote": "### I3 (INFO)"
       },
-      "status": "OPEN_EC",
-      "title": "A DynamoDB store built from the class or injected stays without compare-and-set, silently",
-      "work": "waits"
+      "status": "FIXED",
+      "test": "tests/unit/queueing/test_dynamodb_conditional_resend_and_ttl.py",
+      "title": "A DynamoDB store built from the class or injected stays without compare-and-set, silently"
     },
     {
       "basis": "The check reproduced that every value this store writes matches both the read-back and the original data, and that a missing row returns False as in the other stores. The non-matching cases need a writer other than this store and end in no write.",
@@ -7166,34 +7192,48 @@
       "title": "DynamoDB comparison semantics against the other stores"
     },
     {
+      "commit": "fcb2f4adbdc41ef43a1da5c2db55c1ba7c9429ca",
       "group": "curated",
       "id": "FIXGH-I5",
-      "refs": [],
-      "settle": "Waiting for the Operator decision: accept both as limitations of the DynamoDB store, or order re-read on a failed condition and TTL support, checked against a DynamoDB service.",
+      "note": "Resent insert and replace and ttl_seconds are repaired. Residual F9: a resent delete still answers False (row FIXM-F9).",
+      "refs": [
+        {
+          "line": 48,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+          "quote": "| I5 | PARTLY CLOSED |"
+        }
+      ],
       "severity": "INFO",
       "source": {
         "line": 203,
         "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
         "quote": "### I5 (INFO"
       },
-      "status": "OPEN_EC",
-      "title": "Resent conditional write returns False after a landed write; ttl_seconds is ignored",
-      "work": "waits"
+      "status": "FIXED",
+      "test": "tests/unit/queueing/test_dynamodb_conditional_resend_and_ttl.py",
+      "title": "Resent conditional write returns False after a landed write; ttl_seconds is ignored"
     },
     {
+      "commit": "fcb2f4adbdc41ef43a1da5c2db55c1ba7c9429ca",
       "group": "curated",
       "id": "FIXJ-J1",
-      "refs": [],
-      "settle": "Waiting for the Operator decision: accept the shared default topic and group as a limitation that .env.example and README document, or order a repair (per-tenant topic and group, or a refusal to consume a foreign tenant's job without failing it). Known by reading; no Kafka was run.",
+      "note": "Topic and group are derived per tenant. Messages left on an unsuffixed topic are not consumed (drain first). No live Kafka was run.",
+      "refs": [
+        {
+          "line": 22,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXM.md",
+          "quote": "| J1 | CLOSED |"
+        }
+      ],
       "severity": "MEDIUM",
       "source": {
         "line": 21,
         "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXJ.md",
         "quote": "### J1 (MEDIUM)"
       },
-      "status": "OPEN_EC",
-      "title": "LKW hosts of different tenants on the default Kafka topic and consumer group take and fail each other's jobs",
-      "work": "waits"
+      "status": "FIXED",
+      "test": "applications/local_workspace_application/tests/host/test_lkw_kafka_tenant_isolation.py",
+      "title": "LKW hosts of different tenants on the default Kafka topic and consumer group take and fail each other's jobs"
     },
     {
       "commit": "f9c5ff33cf61a20f8095060cdb5e6def1c85281e",
@@ -7210,6 +7250,645 @@
       "status": "FIXED",
       "test": "tests/unit/applications/local_workspace_application/test_lkw_file_watcher_e2e_proof.py",
       "title": "The file watcher proof overlay uses tenant lkw-file-watcher-e2e while .env.example sets the host tenant default, so the worker would refuse the watcher's jobs"
+    },
+    {
+      "commit": "ed25e05f5ac1862fc344cf311d7b72682d702b86",
+      "group": "curated",
+      "id": "FIXN-HTTP-BUS",
+      "note": "The host sets the bus of its tenant on the built tool context. Proof route only was exercised, on in-process fakes; no live Kafka or Redis.",
+      "refs": [
+        {
+          "line": 17,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+          "quote": "| A. FIXN (HTTP host bus scoped to its tenant) | ACCEPTED WITH FINDINGS"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 21,
+        "path": "ECS-S5-42/FIXM_RECORD.md",
+        "quote": "- Observation, not changed: with the message bus and Redis enabled, the HTTP host's catalog-built Kafka bus has no"
+      },
+      "status": "FIXED",
+      "test": "applications/local_workspace_application/tests/host/test_lkw_http_host_message_bus.py",
+      "title": "The HTTP host's catalog-built Kafka bus had no key-value store and could not publish"
+    },
+    {
+      "commit": "4ec66186618c8420eb7755c914bfa581354ba179",
+      "group": "curated",
+      "id": "FIXM-F1-F4",
+      "note": "One cause, one fix: the hand-over was removed; a foreign record is settled and committed.",
+      "refs": [
+        {
+          "line": 42,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXM.md",
+          "quote": "**F2. MEDIUM (medium)**"
+        },
+        {
+          "line": 47,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXM.md",
+          "quote": "**F3. MEDIUM (medium)**"
+        },
+        {
+          "line": 52,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXM.md",
+          "quote": "**F4. LOW (medium)**"
+        },
+        {
+          "line": 27,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+          "quote": "| F1 | CLOSED |"
+        },
+        {
+          "line": 28,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+          "quote": "| F2 | CLOSED |"
+        }
+      ],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 36,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXM.md",
+        "quote": "**F1. MEDIUM (high)**"
+      },
+      "status": "FIXED",
+      "test": "applications/local_workspace_application/tests/host/test_lkw_background_foreign_tenant.py",
+      "title": "F1 to F4: the hand-over of a foreign record could block the worker, lose the FAILED status, be steered by the envelope tenant and duplicate a record"
+    },
+    {
+      "commit": "4ec66186618c8420eb7755c914bfa581354ba179",
+      "group": "curated",
+      "id": "FIXM-F5",
+      "note": "A setup step creates the topic. Compose was not started; follow-ups are rows FIXO-V2-V3 and FIXO-V8.",
+      "refs": [
+        {
+          "line": 31,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+          "quote": "| F5 | CLOSED |"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 56,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXM.md",
+        "quote": "**F5. LOW (high)**"
+      },
+      "status": "FIXED",
+      "test": "applications/local_workspace_application/tests/host/test_lkw_kafka_topic_setup.py",
+      "title": "Nothing created the derived tenant task topic"
+    },
+    {
+      "commit": "4ec66186618c8420eb7755c914bfa581354ba179",
+      "group": "curated",
+      "id": "FIXM-F7",
+      "note": "The bus builds the queue over a producer only.",
+      "refs": [
+        {
+          "line": 33,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+          "quote": "| F7 | CLOSED |"
+        }
+      ],
+      "severity": "INFO",
+      "source": {
+        "line": 65,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXM.md",
+        "quote": "**F7. INFO (low)**"
+      },
+      "status": "FIXED",
+      "test": "applications/local_workspace_application/tests/host/test_lkw_publish_only_bus.py",
+      "title": "A publish-only bus also opened and subscribed a consumer"
+    },
+    {
+      "commit": "4ec66186618c8420eb7755c914bfa581354ba179",
+      "group": "curated",
+      "id": "FIXM-F8-F13",
+      "note": "Shown on a fake table; no real DynamoDB was used.",
+      "refs": [
+        {
+          "line": 85,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXM.md",
+          "quote": "**F10. LOW (medium)**"
+        },
+        {
+          "line": 89,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXM.md",
+          "quote": "**F11. LOW (medium)**"
+        },
+        {
+          "line": 92,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXM.md",
+          "quote": "**F12. LOW (high)**"
+        },
+        {
+          "line": 95,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXM.md",
+          "quote": "**F13. LOW (high)**"
+        },
+        {
+          "line": 34,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+          "quote": "| F8 | CLOSED |"
+        },
+        {
+          "line": 39,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+          "quote": "| F13 | CLOSED |"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 77,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXM.md",
+        "quote": "**F8. LOW (high)**"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/queueing/test_dynamodb_values_and_paging.py",
+      "title": "F8, F10 to F13: DynamoDB store edge cases (silent store without compare-and-set, float subclass, subnormal numbers, caller Decimal, one query per expired row)"
+    },
+    {
+      "commit": "4ec66186618c8420eb7755c914bfa581354ba179",
+      "group": "curated",
+      "id": "FIXM-F17-F18",
+      "note": "Test only. F18 is partly closed: the resent delete has no test because its behaviour is unchanged (row FIXM-F9).",
+      "refs": [
+        {
+          "line": 125,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXM.md",
+          "quote": "**F18. LOW (high)**"
+        },
+        {
+          "line": 43,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+          "quote": "| F17 | CLOSED |"
+        },
+        {
+          "line": 44,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+          "quote": "| F18 | PARTLY CLOSED |"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 121,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXM.md",
+        "quote": "**F17. LOW (high)**"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/queueing/test_document_store_queue_delayed_index.py",
+      "title": "F17, F18: behaviour of the tenant-scoped worker and the delayed index was not held by tests"
+    },
+    {
+      "commit": "4ec66186618c8420eb7755c914bfa581354ba179",
+      "group": "curated",
+      "id": "FIXM-F15-F19-F20",
+      "note": "Closed by reading (independent check); the proof scripts were not run.",
+      "refs": [
+        {
+          "line": 103,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXM.md",
+          "quote": "**F15. INFO (high)**"
+        },
+        {
+          "line": 139,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXM.md",
+          "quote": "**F20. LOW (high)**"
+        },
+        {
+          "line": 45,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+          "quote": "| F19 | CLOSED by reading |"
+        },
+        {
+          "line": 41,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+          "quote": "| F15 | CLOSED |"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 134,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXM.md",
+        "quote": "**F19. LOW (high)**"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/applications/local_workspace_application/test_lkw_file_watcher_e2e_proof_receipt.py",
+      "title": "F15, F19, F20: proof scripts, documents and a record named the wrong topic or overstated parity"
+    },
+    {
+      "commit": "02d9f31373223750bfc5146850d5d17c9b6c1370",
+      "group": "curated",
+      "id": "FIXO-V1",
+      "note": "A worker with a coverage refuses an uncovered tenant before the status read. What stays open: rows FIXQ-COVERED-NONHOST, FIXQ-COVERAGE-BINDING, FIXQ-REFUSAL-RETENTION, RMQ-WORKER-COVERAGE.",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 52,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+        "quote": "**V1. LOW |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/queueing/test_kafka_worker_tenant_coverage.py",
+      "title": "A foreign record could settle another tenant's pending task"
+    },
+    {
+      "commit": "02d9f31373223750bfc5146850d5d17c9b6c1370",
+      "group": "curated",
+      "id": "FIXO-V2-V3",
+      "note": "Replication factor is configurable, default the broker's own; compose got a healthcheck. Not run against a live broker or a Docker daemon.",
+      "refs": [
+        {
+          "line": 61,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+          "quote": "**V3. LOW |"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 57,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+        "quote": "**V2. LOW |"
+      },
+      "status": "FIXED",
+      "test": "applications/local_workspace_application/tests/host/test_lkw_kafka_topic_setup.py",
+      "title": "V2, V3: the tenant topic always got replication factor 1; a slow broker start could stop the worker from starting"
+    },
+    {
+      "commit": "02d9f31373223750bfc5146850d5d17c9b6c1370",
+      "group": "curated",
+      "id": "FIXO-V4",
+      "note": "parse_envelope refuses a tenant with surrounding blanks.",
+      "refs": [
+        {
+          "line": 61,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXM.md",
+          "quote": "**F6. INFO (high)**"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 65,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+        "quote": "**V4. LOW |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/queueing/test_kafka_worker_tenant_coverage.py",
+      "title": "V4 and F6: a padded envelope tenant was accepted"
+    },
+    {
+      "commit": "678965f6b97cac41d0b2748b5db15e380ae60a1b",
+      "group": "curated",
+      "id": "FIXO-V5-V7",
+      "note": "Shown on fakes and a wire-protocol stub; no PostgreSQL server was contacted.",
+      "refs": [
+        {
+          "line": 79,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+          "quote": "**V7. INFO |"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 70,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+        "quote": "**V5. LOW |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/integrations/providers/relational_store/test_postgresql_connection_reuse.py",
+      "title": "V5, V7: the rollback on return of a reused PostgreSQL connection had no time limit; closing during a return could leave a connection open"
+    },
+    {
+      "commit": "02d9f31373223750bfc5146850d5d17c9b6c1370",
+      "group": "curated",
+      "id": "FIXO-V8",
+      "note": "An existing topic with another partition count is logged and left as it is.",
+      "refs": [],
+      "severity": "INFO",
+      "source": {
+        "line": 83,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+        "quote": "**V8. INFO |"
+      },
+      "status": "FIXED",
+      "test": "applications/local_workspace_application/tests/host/test_lkw_kafka_topic_setup.py",
+      "title": "Leftovers: proof script topic hint, constructor docstring, watcher error id, unwarned partition count"
+    },
+    {
+      "commit": "02d9f31373223750bfc5146850d5d17c9b6c1370",
+      "group": "curated",
+      "id": "FIXO-V9",
+      "note": "Repaired in the Local Workspace worker only; see row FIXQ-COVERAGE-BINDING.",
+      "refs": [],
+      "severity": "INFO",
+      "source": {
+        "line": 89,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+        "quote": "**V9. INFO |"
+      },
+      "status": "FIXED",
+      "test": "applications/local_workspace_application/tests/host/test_lkw_background_foreign_tenant.py",
+      "title": "The retention sweep task had no tenant check"
+    },
+    {
+      "commit": "0027b77839fcf051aee4531b32bbd00f995716d7",
+      "group": "curated",
+      "id": "PGC-CONNECTION-PER-OPERATION",
+      "note": "Code repair only: no PostgreSQL server was contacted and the physical DIST-SCALE-X rerun is not claimed.",
+      "refs": [
+        {
+          "line": 5,
+          "path": "ECS-S5-42/PG_CONNECTION_REUSE_RECORD.md",
+          "quote": "The document store opened and closed one physical connection for every operation"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 54,
+        "path": "ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231.md",
+        "quote": "1. **P3 `wl_03` RED, product defect"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/integrations/providers/document_store/test_postgresql_connection_reuse.py",
+      "title": "The PostgreSQL document store opened one physical connection for every operation"
+    },
+    {
+      "commit": "0fc32793eff17bd406e27915cc989766e22d1e87",
+      "group": "curated",
+      "id": "FIXP-QUEUE-CLOSE",
+      "note": "No live Kafka or RabbitMQ was used.",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 30,
+        "path": "ECS-S5-42/FIXO_RECORD.md",
+        "quote": "`KafkaMessageBusIntegration.close()` calls `close()` on `KafkaTaskQueue`, which has none, so"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/queueing/test_broker_task_queue_close.py",
+      "title": "A broker-backed task queue had no close(), so every worker stop failed with AttributeError"
+    },
+    {
+      "commit": "4cfecd0d04286335df5b224433c0e62676bba5eb",
+      "group": "curated",
+      "id": "RMQ-RECONNECT",
+      "note": "Code repair only: no live broker was used and the P5 outage and chaos N-03 were not rerun. The worker loop is row RMQ-WORKER-LOOP.",
+      "refs": [
+        {
+          "line": 15,
+          "path": "ECS-S5-42/RABBITMQ_RECONNECT_RECORD.md",
+          "quote": "channel in `__init__` and never replaced them."
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 55,
+        "path": "ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231.md",
+        "quote": "2. **RabbitMQ outage RED"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/queueing/rabbitmq/test_rabbitmq_reconnect.py",
+      "title": "The RabbitMQ producer and consumer never reconnected after a broker restart"
+    },
+    {
+      "commit": "e07946b0d10634aa785bca687ca3641b5d3371c7",
+      "group": "curated",
+      "id": "PGS-TENANT-SCHEMA",
+      "note": "Code repair only, checked on fake connections; the physical rerun is a later step. Direct construction of the decision store is row PGS-DECISION-DIRECT.",
+      "refs": [
+        {
+          "line": 5,
+          "path": "ECS-S5-42/PG_CHECKPOINT_SCHEMA_RECORD.md",
+          "quote": "With `tenant_schema` naming a schema that did not exist"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 56,
+        "path": "ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231.md",
+        "quote": "3. **`test_postgresql_started_marker_contract` RED"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/runtime/long_running/test_postgresql_checkpoint_schema.py",
+      "title": "A missing tenant schema made the PostgreSQL checkpoint stores use public"
+    },
+    {
+      "group": "curated",
+      "id": "FIXM-F9",
+      "refs": [
+        {
+          "line": 35,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+          "quote": "| F9 | OPEN, acceptable |"
+        }
+      ],
+      "settle": "Waits for an Operator decision: a deleted row carries no write id, so either accept the answer or order a different delete protocol.",
+      "severity": "LOW",
+      "source": {
+        "line": 81,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXM.md",
+        "quote": "**F9. LOW (high)**"
+      },
+      "status": "OPEN_EC",
+      "title": "A resent DynamoDB delete that already landed answers False",
+      "work": "waits"
+    },
+    {
+      "files": [
+        "intergrax/integrations/_shared/p2/clients.py"
+      ],
+      "group": "curated",
+      "id": "FIXM-F14",
+      "refs": [
+        {
+          "line": 40,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+          "quote": "| F14 | PARTLY CLOSED, acceptable |"
+        }
+      ],
+      "settle": "Partly repaired (items without data are no longer treated as expired); the extra read and second write remain. Remove them or obtain an Operator decision on the cost.",
+      "severity": "INFO",
+      "source": {
+        "line": 99,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXM.md",
+        "quote": "**F14. INFO (high)**"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/queueing/test_dynamodb_conditional_resend_and_ttl.py",
+      "title": "Every failed DynamoDB condition costs an extra read, and a second conditional write when the two forms differ",
+      "work": "now"
+    },
+    {
+      "group": "curated",
+      "id": "FIXM-F16",
+      "refs": [
+        {
+          "line": 42,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+          "quote": "| F16 | OPEN, acceptable |"
+        }
+      ],
+      "settle": "Waits for the point at which no process of the previous version writes the former partition; then end that query and clean stale rows, or obtain an Operator decision.",
+      "severity": "INFO",
+      "source": {
+        "line": 110,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXM.md",
+        "quote": "**F16. INFO (medium)**"
+      },
+      "status": "OPEN_EC",
+      "title": "A stale all-tenant index row can stay, and every claim queries the former shared delayed partition",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "FIXO-V6",
+      "refs": [
+        {
+          "line": 18,
+          "path": "ECS-S5-42/FIXQ_RECORD.md",
+          "quote": "## V6: a caller enqueues the same run id again"
+        }
+      ],
+      "settle": "Not changed by FIXQ: the file watcher retries a raised enqueue with the same run id, so refusing it would fail every cycle. Waits for a decision on an enqueue contract that serves both.",
+      "severity": "LOW",
+      "source": {
+        "line": 74,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
+        "quote": "**V6. LOW |"
+      },
+      "status": "OPEN_EC",
+      "title": "Enqueueing an earlier run id again resets a settled task, and the task name is free",
+      "work": "waits"
+    },
+    {
+      "files": [
+        "intergrax/queueing/providers/rabbitmq/rabbitmq_worker.py"
+      ],
+      "group": "curated",
+      "id": "RMQ-WORKER-LOOP",
+      "refs": [],
+      "settle": "Handle a poll error in the worker loop, or record who restarts it.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 45,
+        "path": "ECS-S5-42/RABBITMQ_RECONNECT_RECORD.md",
+        "quote": "`RabbitMQWorker.start()` has no error handling"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/queueing/rabbitmq/test_rabbitmq_reconnect.py",
+      "title": "The RabbitMQ worker loop ends on a poll error",
+      "work": "now"
+    },
+    {
+      "files": [
+        "intergrax/queueing/providers/rabbitmq/rabbitmq_worker.py"
+      ],
+      "group": "curated",
+      "id": "RMQ-WORKER-COVERAGE",
+      "refs": [],
+      "settle": "Give the RabbitMQ worker the refusal of an uncovered tenant that the Kafka worker has.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 29,
+        "path": "ECS-S5-42/FIXQ_RECORD.md",
+        "quote": "The RabbitMQ worker has no coverage"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/queueing/rabbitmq/test_rabbitmq_reconnect.py",
+      "title": "The RabbitMQ worker has no tenant coverage",
+      "work": "now"
+    },
+    {
+      "group": "curated",
+      "id": "PGS-DECISION-DIRECT",
+      "refs": [],
+      "settle": "Waits for a change of the frozen intergrax/runtime/execution baseline (_ensure_schema creates the schema) or an Operator decision. No product code constructs it directly.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 31,
+        "path": "ECS-S5-42/PG_CHECKPOINT_SCHEMA_RECORD.md",
+        "quote": "its table then lands in"
+      },
+      "status": "OPEN_EC",
+      "title": "Direct construction of the frozen PostgreSQLDecisionCheckpointPersistence writes to public",
+      "work": "waits"
+    },
+    {
+      "files": [
+        "intergrax/integrations/providers/relational_store/postgresql/session.py"
+      ],
+      "group": "curated",
+      "id": "PGC-CALLER-STATEMENTS",
+      "refs": [],
+      "settle": "Bound the caller's statements, commit and rollback, or obtain an Operator decision.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 73,
+        "path": "ECS-S5-42/PG_CONNECTION_REUSE_RECORD.md",
+        "quote": "- Still unbounded, as before"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/integrations/providers/relational_store/test_postgresql_connection_reuse.py",
+      "title": "Statements inside a caller's own PostgreSQL block have no time limit",
+      "work": "now"
+    },
+    {
+      "group": "curated",
+      "id": "FIXQ-COVERED-NONHOST",
+      "refs": [],
+      "settle": "Waits for an Operator decision: keep the FAILED host_tenant_mismatch row, or refuse such a record as an uncovered one.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 27,
+        "path": "ECS-S5-42/FIXQ_RECORD.md",
+        "quote": "- A record of a covered tenant that is not the host tenant still writes"
+      },
+      "status": "OPEN_EC",
+      "title": "A record of a covered non-host tenant still writes a FAILED row under that tenant",
+      "work": "waits"
+    },
+    {
+      "files": [
+        "applications/local_workspace_application/host/background_worker_factory.py"
+      ],
+      "group": "curated",
+      "id": "FIXQ-COVERAGE-BINDING",
+      "refs": [
+        {
+          "line": 31,
+          "path": "ECS-S5-42/FIXQ_RECORD.md",
+          "quote": "- Another composition that registers the retention sweep is unchanged"
+        }
+      ],
+      "settle": "Bind coverage and the sweep check for injected constructors and other compositions that register the sweep.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 28,
+        "path": "ECS-S5-42/FIXQ_RECORD.md",
+        "quote": "- The coverage is bound to the default worker constructor"
+      },
+      "status": "OPEN_EC",
+      "test": "applications/local_workspace_application/tests/host/test_lkw_background_foreign_tenant.py",
+      "title": "Tenant coverage and the sweep check exist only in the Local Workspace default composition; injected constructors and other sweep compositions get none",
+      "work": "now"
+    },
+    {
+      "files": [
+        "intergrax/queueing/providers/kafka/kafka_worker.py"
+      ],
+      "group": "curated",
+      "id": "FIXQ-REFUSAL-RETENTION",
+      "refs": [],
+      "settle": "Give refused-record entries a lifetime or a sweep.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 30,
+        "path": "ECS-S5-42/FIXQ_RECORD.md",
+        "quote": "- Refusal entries have no retention of their own."
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/queueing/test_kafka_worker_tenant_coverage.py",
+      "title": "Refusal records of the Kafka worker have no retention",
+      "work": "now"
     },
     {
       "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
@@ -8611,10 +9290,15 @@
       "ECS-S5-30/SURFACE_CLASSIFICATION_RECORD.md",
       "ECS-S5-31/REQUALIFICATION_BINDINGS.md",
       "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+      "ECS-S5-42/FIXM_RECORD.md",
+      "ECS-S5-42/FIXO_RECORD.md",
+      "ECS-S5-42/FIXQ_RECORD.md",
       "ECS-S5-42/INDEPENDENT_CHECK_FIXD.md",
       "ECS-S5-42/INDEPENDENT_CHECK_FIXF.md",
       "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
       "ECS-S5-42/INDEPENDENT_CHECK_FIXJ.md",
+      "ECS-S5-42/INDEPENDENT_CHECK_FIXM.md",
+      "ECS-S5-42/INDEPENDENT_CHECK_FIXO.md",
       "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
       "ECS-S5-42/INDEPENDENT_CHECK_SCH.md",
       "ECS-S5-42/INDEPENDENT_CHECK_SCH2.md",
@@ -8623,6 +9307,9 @@
       "ECS-S5-42/INDEPENDENT_DELTA_TSH.md",
       "ECS-S5-42/INDEPENDENT_VERDICT_ROWS.md",
       "ECS-S5-42/INDEPENDENT_VERDICT_ROWS_2.md",
+      "ECS-S5-42/PG_CHECKPOINT_SCHEMA_RECORD.md",
+      "ECS-S5-42/PG_CONNECTION_REUSE_RECORD.md",
+      "ECS-S5-42/RABBITMQ_RECONNECT_RECORD.md",
       "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
       "ECS-X-PRODV/corrections_r5/RECORD.md",
       "OPERATOR_DECISIONS_2026-12-14.md",
@@ -8696,6 +9383,7 @@
       "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_DELTA.md",
       "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_DELTA_2.md",
       "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_FINAL.md",
+      "ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231.md",
       "ECS-S5-34/PHYSICAL_RERUN_20261213.md",
       "ECS-S5-34/TOOL_LIFE_X_CANCEL_DEFECT_RECORD.md",
       "ECS-S5-34/TOOL_LIFE_X_CANCEL_INDEPENDENT_VERDICT.md",
@@ -8741,6 +9429,7 @@
       "ECS-S2-01/REPIN_18.md",
       "ECS-S2-01/REPIN_19.md",
       "ECS-S2-01/REPIN_2.md",
+      "ECS-S2-01/REPIN_20.md",
       "ECS-S2-01/REPIN_2_INDEPENDENT_VERDICT.md",
       "ECS-S2-01/REPIN_3.md",
       "ECS-S2-01/REPIN_3_INDEPENDENT_VERDICT.md",
@@ -8797,6 +9486,7 @@
       "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_DELTA.md",
       "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_DELTA_2.md",
       "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_FINAL.md",
+      "ECS-S5-34/PHYSICAL_DOCKER_RUN_20261231.md",
       "ECS-S5-34/TOOL_LIFE_X_CANCEL_INDEPENDENT_VERDICT.md",
       "ECS-S5-35/A0_007_DISPOSITION_RECORD.md",
       "ECS-S5-36/A5_007_DISPOSITION_RECORD.md",
@@ -8912,6 +9602,10 @@
           "S2-F3"
         ],
         "statement": "Read. Carried by the S2 rows."
+      },
+      "ECS-S2-01/REPIN_20.md": {
+        "disposition": "no_finding",
+        "statement": "Read. Implementer re-pin record of the repairs merged after RP19: fifty ledger rows and its runs; open findings are rows of this register."
       },
       "ECS-S2-01/REPIN_3.md": {
         "disposition": "covered_by_rows",
@@ -9194,7 +9888,7 @@
     "acceptance": {
       "claim": "Producer view only. No clause is claimed as met by this record.",
       "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
-      "clause_1_reason": "31 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_1_reason": "37 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
       "clause_2_reason": "OPEN_EC rows with severity BLOCKER: none",
       "clause_2_zero_ec_owned_unresolved_blocker": "MET",
       "clause_3_independent_verification_recorded": "OPEN",
@@ -9203,21 +9897,27 @@
     "by_severity": {
       "BLOCKER": 2,
       "HIGH": 17,
-      "INFO": 42,
-      "LOW": 99,
-      "MEDIUM": 45,
+      "INFO": 47,
+      "LOW": 109,
+      "MEDIUM": 46,
       "MEDIUM-LOW": 1,
-      "UNRATED": 240
+      "UNRATED": 252
     },
     "by_status": {
       "DISPOSITIONED": 155,
       "EXACT_BLOCKED": 111,
-      "FIXED": 149,
-      "OPEN_EC": 31
+      "FIXED": 171,
+      "OPEN_EC": 37
     },
     "ec_owned_unresolved_blocker": [],
     "open_ec_now": [
-      "FIXF-NO-EXTRA"
+      "FIXF-NO-EXTRA",
+      "FIXM-F14",
+      "FIXQ-COVERAGE-BINDING",
+      "FIXQ-REFUSAL-RETENTION",
+      "PGC-CALLER-STATEMENTS",
+      "RMQ-WORKER-COVERAGE",
+      "RMQ-WORKER-LOOP"
     ],
     "open_ec_waits": [
       "A2-001",
@@ -9238,11 +9938,11 @@
       "CUR-B5",
       "FIXD-H5",
       "FIXE-CONTAINER-ENTRY",
-      "FIXGH-H1",
-      "FIXGH-H2",
-      "FIXGH-I3",
-      "FIXGH-I5",
-      "FIXJ-J1",
+      "FIXM-F16",
+      "FIXM-F9",
+      "FIXO-V6",
+      "FIXQ-COVERED-NONHOST",
+      "PGS-DECISION-DIRECT",
       "R-J-REUSE-STALE",
       "R-REG6-A2029-CITING",
       "R-REG6-FRZ-EVOL",
@@ -9271,20 +9971,20 @@
       },
       "FIXED": {
         "HIGH": 4,
-        "INFO": 10,
-        "LOW": 56,
-        "MEDIUM": 20,
-        "UNRATED": 59
+        "INFO": 15,
+        "LOW": 66,
+        "MEDIUM": 22,
+        "UNRATED": 64
       },
       "OPEN_EC": {
         "HIGH": 2,
         "INFO": 4,
         "LOW": 4,
-        "MEDIUM": 3,
-        "UNRATED": 18
+        "MEDIUM": 2,
+        "UNRATED": 25
       }
     },
-    "total": 446
+    "total": 474
   },
   "version": 1
 }
