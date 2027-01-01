@@ -46,26 +46,39 @@ _PERMANENT_REPLY_CODES = frozenset({402, 403, 406, 502, 503, 504, 505, 506, 530,
 
 
 def _has_name_resolution_failure(error: BaseException) -> bool:
-    """True when the error, or one it was raised from or while handling, is ``socket.gaierror``."""
+    """True when the error, or one in its shown chain (cause, or unsuppressed context), is ``socket.gaierror``."""
     seen: set[int] = set()
     current: BaseException | None = error
     while current is not None and id(current) not in seen:
         if isinstance(current, socket.gaierror):
             return True
         seen.add(id(current))
-        current = current.__cause__ or current.__context__
+        current = current.__cause__ or (None if current.__suppress_context__ else current.__context__)
     return False
 
 
 def _is_transient_poll_error(error: Exception) -> bool:
     """True for a lost or refused connection or a failed name resolution; anything unknown is not."""
-    if _has_name_resolution_failure(error):
-        return True
     # The consumer wraps a failed reopening; the cause says why it failed.
+    reason = error
     if type(error) is RuntimeError and isinstance(error.__cause__, Exception):
-        error = error.__cause__
-    if isinstance(error, (ConnectionError, TimeoutError)):
+        reason = error.__cause__
+    # A permanent error stays permanent whatever was being handled when it was raised.
+    if _is_permanent_broker_error(reason):
+        return False
+    if _has_name_resolution_failure(error) or isinstance(reason, (ConnectionError, TimeoutError)):
         return True
+    try:
+        from pika import exceptions
+    except ImportError:
+        return False
+    if isinstance(reason, (exceptions.ConnectionClosed, exceptions.ChannelClosed)):
+        return True
+    return isinstance(reason, (exceptions.AMQPConnectionError, exceptions.ChannelWrongStateError))
+
+
+def _is_permanent_broker_error(error: BaseException) -> bool:
+    """True for a refused login, protocol or access; these need a changed setup."""
     try:
         from pika import exceptions
     except ImportError:
@@ -79,10 +92,10 @@ def _is_transient_poll_error(error: Exception) -> bool:
             exceptions.IncompatibleProtocolError,
         ),
     ):
-        return False
+        return True
     if isinstance(error, (exceptions.ConnectionClosed, exceptions.ChannelClosed)):
-        return error.reply_code not in _PERMANENT_REPLY_CODES
-    return isinstance(error, (exceptions.AMQPConnectionError, exceptions.ChannelWrongStateError))
+        return error.reply_code in _PERMANENT_REPLY_CODES
+    return False
 
 
 class RabbitMQWorker(BrokerWorkerBase):

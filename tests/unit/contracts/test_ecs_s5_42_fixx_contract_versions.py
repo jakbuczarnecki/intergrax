@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 from intergrax.agents.persistence import declarative_run_binding
-from intergrax.contracts import middleware_hook_semantics
+from intergrax.contracts import governance_audit_read, middleware_hook_semantics
 from intergrax.runtime.architecture.cost_quota import QuotaGovernanceReport
 from intergrax.runtime.architecture.tenant_fairness_quota import TenantFairnessQuotaPlan
 
@@ -26,3 +26,8 @@ def test_quota_contracts_that_can_now_deny_carry_a_new_major_version(
     model: type[QuotaGovernanceReport] | type[TenantFairnessQuotaPlan],
 ) -> None:
     assert model().schema_version == "2.0.0"
+
+
+def test_audit_event_source_is_versioned() -> None:
+    assert governance_audit_read.GOVERNANCE_AUDIT_EVENT_SOURCE_VERSION == "1.0.0"
+    assert "GOVERNANCE_AUDIT_EVENT_SOURCE_VERSION" in governance_audit_read.__all__

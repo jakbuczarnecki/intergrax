@@ -92,6 +92,7 @@ class PostgreSQLTaskCheckpointStore(TaskCheckpointPersistence):
     tables in ``public``. This store does not read them (a terminal record left there would let a
     finished task run again), so it raises ``PostgreSQLUnreadPublicRowsError`` unless
     ``acknowledge_unread_public_rows`` is set, and then warns. The rows are never moved or removed.
+    A table of ``public`` that this role cannot read is not checked; one warning names it.
     """
 
     def __init__(
@@ -147,17 +148,29 @@ class PostgreSQLTaskCheckpointStore(TaskCheckpointPersistence):
         """The tables of ``public`` that hold rows a store of another schema will not read."""
         if self._provider.tenant_schema == "public":
             return ()
+        # The catalog answers without USAGE on public; looking a name up there would raise.
+        rows = session.execute(
+            """
+            SELECT c.relname AS table_name,
+                   has_schema_privilege(n.oid, 'USAGE') AND has_table_privilege(c.oid, 'SELECT') AS readable
+            FROM pg_catalog.pg_class c
+            JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = 'public' AND c.relname = ANY(%s)
+            """,
+            (list(_STORE_TABLES),),
+        ).fetchall()
+        readable = {row["table_name"]: row["readable"] for row in rows}
+        unreadable = [f"public.{table}" for table in _STORE_TABLES if table in readable and not readable[table]]
+        if unreadable:
+            logger.warning(
+                "PostgreSQL schema %s is configured; %s cannot be read by this role, so rows there are not checked",
+                self._provider.tenant_schema,
+                ", ".join(unreadable),
+            )
         unread: list[str] = []
         for table in _STORE_TABLES:
             name = f"public.{table}"
-            # NULL when the table is absent; a table this role cannot read is left alone.
-            access = session.execute(
-                "SELECT has_table_privilege(to_regclass(%s), 'SELECT') AS readable",
-                (name,),
-            ).fetchone()
-            if access is None or not access["readable"]:
-                continue
-            if session.execute(f"SELECT 1 FROM {name} LIMIT 1").fetchone() is not None:
+            if readable.get(table) and session.execute(f"SELECT 1 FROM {name} LIMIT 1").fetchone() is not None:
                 unread.append(name)
         return tuple(unread)
 

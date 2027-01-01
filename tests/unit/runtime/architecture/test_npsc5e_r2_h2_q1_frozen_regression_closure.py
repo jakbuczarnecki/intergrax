@@ -259,6 +259,9 @@ class _PgCursor:
     def fetchone(self) -> dict[str, int] | None:
         return self._row
 
+    def fetchall(self) -> list[dict[str, int]]:
+        return [] if self._row is None else [self._row]
+
 
 class _PgStreamSession:
     """Answers the revision lookup of a stream that already holds one checkpoint revision."""

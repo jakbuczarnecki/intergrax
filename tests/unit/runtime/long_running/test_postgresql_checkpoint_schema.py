@@ -34,12 +34,16 @@ pytestmark = pytest.mark.unit
 
 
 class _Cursor:
-    def __init__(self, row: dict[str, Any] | None = None) -> None:
+    def __init__(self, row: dict[str, Any] | None = None, rows: Sequence[dict[str, Any]] = ()) -> None:
         self._row = row
+        self._rows = list(rows)
         self.rowcount = 0
 
     def fetchone(self) -> dict[str, Any] | None:
         return self._row
+
+    def fetchall(self) -> list[dict[str, Any]]:
+        return self._rows
 
 
 class _Database:
@@ -52,7 +56,11 @@ class _Database:
         tables: Sequence[str] = (),
         public_rows: bool = False,
         rows_in: Sequence[str] = (),
+        public_usage: bool = True,
+        unselectable: Sequence[str] = (),
     ) -> None:
+        self.public_usage = public_usage
+        self.unselectable = set(unselectable)
         self.schemas = {"public", *schemas}
         self.tables = set(tables)
         self.rows_in = set(rows_in) | ({"task_checkpoints"} if public_rows else set())
@@ -66,12 +74,22 @@ class _Database:
             self.schemas.add(text.split('"')[1])
         elif "FROM pg_namespace" in text:
             return _Cursor({"found": 1} if params[0] in self.schemas else None)
-        elif "has_table_privilege" in text:
-            return _Cursor({"readable": True if params[0] in self.tables else None})
+        elif "FROM pg_catalog.pg_class" in text:
+            return _Cursor(
+                rows=[
+                    {"table_name": name, "readable": self.public_usage and name not in self.unselectable}
+                    for name in params[0]
+                    if f"public.{name}" in self.tables
+                ]
+            )
         elif "to_regclass" in text:
+            if not self.public_usage and params[0].startswith("public."):
+                raise PermissionError("permission denied for schema public")
             return _Cursor({"missing": params[0].replace('"', "") not in self.tables})
         elif text.startswith("SELECT 1 FROM public."):
             table = text.split("public.")[1].split()[0]
+            if not self.public_usage or table in self.unselectable:
+                raise PermissionError("permission denied")
             return _Cursor({"found": 1} if table in self.rows_in else None)
         return _Cursor()
 
@@ -203,3 +221,31 @@ def test_public_schema_asks_nothing_about_schemas(caplog) -> None:
     assert not any(
         word in text for text in database.statements for word in ("CREATE SCHEMA", "pg_namespace", "to_regclass")
     )
+
+
+def test_without_usage_on_public_the_store_opens_and_names_the_tables(caplog) -> None:
+    database = _Database(tables=_PUBLIC_TABLES, rows_in=_TABLES, public_usage=False)
+
+    with caplog.at_level(logging.WARNING):
+        PostgreSQLTaskCheckpointStore(provider=_provider(database))
+
+    [record] = caplog.records
+    assert ", ".join(_PUBLIC_TABLES) in record.getMessage()
+    assert "cannot be read" in record.getMessage()
+    assert database.position("CREATE TABLE")
+
+
+def test_unreadable_public_tables_are_named_and_readable_rows_still_refuse(caplog) -> None:
+    database = _Database(
+        tables=_PUBLIC_TABLES,
+        rows_in=["task_checkpoints"],
+        unselectable=["task_execution_terminal", "scheduler_ledger"],
+    )
+
+    with caplog.at_level(logging.WARNING), pytest.raises(PostgreSQLUnreadPublicRowsError) as refused:
+        PostgreSQLTaskCheckpointStore(provider=_provider(database))
+
+    assert refused.value.tables == ("public.task_checkpoints",)
+    [record] = caplog.records
+    assert "public.task_execution_terminal, public.scheduler_ledger" in record.getMessage()
+    assert _writes(database) == []
