@@ -117,3 +117,29 @@ def test_qualified_backend_uses_security_configurable_session_creation() -> None
     assert backend.create_session_calls == 0
     assert isinstance(session, SandboxSecurityCapable)
     assert session.security_capabilities().network_egress_allowlist_enforced is True
+
+
+_DENY = SandboxSecurityRequirements(isolation_tier="cloud", network_egress="deny")
+
+
+def test_deny_reaches_a_host_that_takes_security_requirements() -> None:
+    backend = _QualifiedSandboxHostBackend()
+    session = HostedSandboxSession.open(backend, tenant_id="t", task_id="1", security_requirements=_DENY)
+    assert session is not None
+    assert (backend.create_session_with_security_calls, backend.create_session_calls) == (1, 0)
+
+
+def test_deny_on_a_plain_host_is_never_attested() -> None:
+    backend = _LegacySandboxHostBackend()
+    session = HostedSandboxSession.open(backend, tenant_id="t", task_id="1", security_requirements=_DENY)
+    assert session is not None
+    assert backend.create_session_calls == 1
+    evidence = session.security_capabilities()
+    assert evidence is None or evidence.network_egress_deny_enforced is not True
+
+
+def test_close_on_a_host_without_teardown_says_so_and_stops_the_session() -> None:
+    session = HostedSandboxSession.open(_LegacySandboxHostBackend(), tenant_id="t", task_id="1")
+    assert session is not None
+    assert session.close() is False
+    assert session.execute("run_shell", {"command": "true"}).success is False

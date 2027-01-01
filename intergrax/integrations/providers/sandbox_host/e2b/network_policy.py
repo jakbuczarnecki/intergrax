@@ -26,7 +26,7 @@ _CIDR_RE = re.compile(r"/\d{1,3}$")
 
 @dataclass(frozen=True, slots=True)
 class E2bNetworkCreatePayload:
-    """Provider creation payload for exact-host allowlist enforcement."""
+    """Provider creation payload for exact-host allowlist or full-deny enforcement."""
 
     allow_out: tuple[str, ...]
     deny_out: tuple[str, ...]
@@ -75,6 +75,11 @@ def intergrax_hosts_to_e2b_allow_out(allowlist: NetworkEgressAllowlist) -> E2bNe
         allow_out=tuple(sorted(hostnames)),
         deny_out=(_E2B_DEFAULT_DENY,),
     )
+
+
+def deny_all_create_payload() -> E2bNetworkCreatePayload:
+    """Creation-time network config that denies all outgoing traffic."""
+    return E2bNetworkCreatePayload(allow_out=(), deny_out=(_E2B_DEFAULT_DENY,))
 
 
 def _is_bare_ip(value: str) -> bool:
@@ -166,6 +171,18 @@ def provider_state_to_enforced_allowlist(
     if enforced_keys != requested_keys:
         raise E2bSandboxSecurityError("provider enforced allowOut does not match requested scope")
     return enforced
+
+
+def require_provider_deny_all(provider_state: E2bProviderNetworkState) -> None:
+    """Refuse unless the provider-applied policy denies all outgoing traffic.
+
+    Allow rules take precedence over deny rules at the provider, so any ``allowOut`` entry, a DNS
+    server included, is an opening. ``::/0`` alone leaves IPv4 open and is no proof.
+    """
+    if provider_state.allow_out:
+        raise E2bSandboxSecurityError("provider allowOut is not empty although all egress was denied")
+    if _E2B_DEFAULT_DENY not in provider_state.deny_out:
+        raise E2bSandboxSecurityError("provider denyOut does not include the IPv4 global deny")
 
 
 def parse_provider_network_state(payload: Mapping[str, object] | None) -> E2bProviderNetworkState:
