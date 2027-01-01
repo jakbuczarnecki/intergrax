@@ -78,6 +78,13 @@ Product differences at `origin/development` `d500e99030` that change the baselin
 | no `load_configured_price_source` | a live run has no price source: `cost_*` stay `null` |
 | no goal parameters on `build_harness_host_runtime` | none for the baseline, which passes none; the target is refused |
 
+Tooling proof, not a measurement (product `d500e99030`, harness `2396519a30`, offline adapters):
+
+| Check | Result |
+|---|---|
+| `baseline-run` through `product_run`, stop stub, open `development` set | 36 of 36 trials `completed`, no harness error, product checkout clean afterwards |
+| One scripted tool trace per task (18), `d500e99030` against the harness checkout's product | identical apart from run ids: 39 calls succeeded, 7 failed on injected faults, 8 effects recorded |
+
 ### Repaired harness defect: no side effect was possible
 
 The agent's runtime context took the reference default policy bundle, which has no rules, and the rules given to the host only audited (`PolicyRulesProfile` default). Every side-effect tool was refused on the baseline and on the target, so a run made before this repair measures nothing about side effects. Now the agent builds its bundle with `build_runtime_policy_bundle` from the same allow rules, in `enforce` mode. A tool without a rule is still refused.
