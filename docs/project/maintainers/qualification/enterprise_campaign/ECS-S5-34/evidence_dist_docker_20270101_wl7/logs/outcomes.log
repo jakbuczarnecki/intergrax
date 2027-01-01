@@ -1,0 +1,1 @@
+06:09:03 run=wl7 PASSED call 3611.06s tests/qualification/dist_scale_x/wl_07_soak_mixed_load.py::test_p6_wl07_mixed_soak_stability

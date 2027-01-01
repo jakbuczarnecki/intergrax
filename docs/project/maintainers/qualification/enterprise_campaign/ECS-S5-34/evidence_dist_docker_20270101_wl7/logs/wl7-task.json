@@ -1,0 +1,24 @@
+{
+ "name": "wl7",
+ "command": [
+  "<REPO>/.venv/Scripts/python.exe",
+  "-m",
+  "pytest",
+  "tests/qualification/dist_scale_x/wl_07_soak_mixed_load.py::test_p6_wl07_mixed_soak_stability",
+  "-v"
+ ],
+ "cwd": "<REPO>",
+ "limit_s": 6000.0,
+ "state": "success",
+ "exit_code": 0,
+ "pid": 49776,
+ "pid_started": 1798776521.291666,
+ "child_pid": 38428,
+ "started": "2027-01-01T04:08:41Z",
+ "ended": "2027-01-01T05:09:05Z",
+ "log": "<REPO>\\.tmp\\session\\tasks\\wl7.log",
+ "session": "9bba8602-cb57-4025-b308-50b0f300b8a9",
+ "child_started": 1798776521.4405613,
+ "progress_at": "2027-01-01T05:08:42Z",
+ "seconds": 3623.6
+}
