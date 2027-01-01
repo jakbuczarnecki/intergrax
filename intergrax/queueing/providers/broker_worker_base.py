@@ -9,12 +9,18 @@ import json
 from abc import ABC, abstractmethod
 
 from intergrax.background_tasks.events import TaskEvent, TaskEventEmitter, TaskEventName
-from intergrax.contracts.idempotency_store import IdempotencyStore
+from intergrax.contracts.idempotency_store import (
+    IdempotencyLedgerSchemaError,
+    IdempotencyOperationConflictError,
+    IdempotencyStore,
+    IdempotencyStoredRecordUnreadableError,
+    InvocationUncertaintyError,
+)
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.queueing.contracts.task_queue import TaskStatus
 from intergrax.queueing.task_index import record_task_index
 from intergrax.queueing.worker.execution import execute_logical_task
-from intergrax.queueing.worker.registry import TaskExecutionRegistry
+from intergrax.queueing.worker.registry import TaskExecutionRegistry, UnknownTaskError
 from intergrax.runtime.background_execution.identity_persistence import (
     BackgroundExecutionIdentityPersistence,
 )
@@ -38,6 +44,33 @@ from intergrax.runtime.observability.causal_evidence_persistence import (
 def _encodable_text(text: str) -> str:
     """Replace what UTF-8 cannot encode, so an error message can always be stored."""
     return text.encode("utf-8", "replace").decode("utf-8")
+
+
+# A ledger row that exists but cannot be used stays so on every redelivery. An unavailable
+# ledger raises the client's own error instead and is not listed. Membership is by exact type:
+# a subclass may name a condition of the deployment (RedisClusterLegacyGuardError does), so it
+# holds the message until it is listed here on purpose.
+UNUSABLE_LEDGER_ENTRY_ERRORS = (
+    IdempotencyStoredRecordUnreadableError,
+    IdempotencyLedgerSchemaError,
+    IdempotencyOperationConflictError,
+)
+
+
+def is_handler_or_message_fault(error: Exception, *, from_handler: bool) -> bool:
+    """For a transport with redelivery: only the handler or the message itself can fail a task."""
+    return from_handler or type(error) in (
+        UnknownTaskError,
+        InvocationUncertaintyError,
+        *UNUSABLE_LEDGER_ENTRY_ERRORS,
+    )
+
+
+def redelivery_failure_message(error: Exception) -> str:
+    """The stored text of an error that ends a task on a transport with redelivery."""
+    if type(error) in UNUSABLE_LEDGER_ENTRY_ERRORS:
+        return f"Invocation outcome uncertain, ledger entry unusable: {error}"
+    return str(error)
 
 
 class BrokerWorkerBase(ABC):

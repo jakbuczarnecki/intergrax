@@ -134,6 +134,7 @@ def test_transport_concurrency_single_execution(backend: str) -> None:
         queue_name=queue_name,
         causal_evidence_persistence=causal_evidence,
         consumer_group=consumer_group_1,
+        tenant_coverage=None,
     )
 
     bundle2 = build_transport(
@@ -144,6 +145,7 @@ def test_transport_concurrency_single_execution(backend: str) -> None:
         queue_name=queue_name,
         causal_evidence_persistence=causal_evidence,
         consumer_group=consumer_group_2,
+        tenant_coverage=None,
     )
 
     threads = [

@@ -44,7 +44,9 @@ class _FakeTable:
         self.write_error: str | None = None
         self.before_put: Callable[[dict[str, Any]], None] | None = None
 
-    def put_item(self, *, Item: dict[str, Any], ConditionExpression: ConditionBase | None = None) -> None:
+    def put_item(
+        self, *, Item: dict[str, Any], ConditionExpression: ConditionBase | None = None, **kwargs: Any
+    ) -> None:
         if self.before_put is not None:
             self.before_put(Item)
         self._check((Item["pk"], Item["sk"]), ConditionExpression)
@@ -56,7 +58,9 @@ class _FakeTable:
         stored = self._items.get((Key["pk"], Key["sk"]))
         return {} if stored is None else {"Item": self._load(stored)}
 
-    def delete_item(self, *, Key: dict[str, str], ConditionExpression: ConditionBase | None = None) -> None:
+    def delete_item(
+        self, *, Key: dict[str, str], ConditionExpression: ConditionBase | None = None, **kwargs: Any
+    ) -> None:
         self._check((Key["pk"], Key["sk"]), ConditionExpression)
         self._items.pop((Key["pk"], Key["sk"]), None)
 
@@ -83,7 +87,10 @@ class _FakeTable:
         stored = self._items.get(key)
         item = {} if stored is None else self._load(stored)
         if not self._holds(item, condition):
-            raise ClientError({"Error": {"Code": "ConditionalCheckFailedException", "Message": "x"}}, "Write")
+            response: dict[str, Any] = {"Error": {"Code": "ConditionalCheckFailedException", "Message": "x"}}
+            if stored is not None:
+                response["Item"] = stored
+            raise ClientError(response, "Write")
 
     @classmethod
     def _holds(cls, item: dict[str, Any], condition: ConditionBase) -> bool:

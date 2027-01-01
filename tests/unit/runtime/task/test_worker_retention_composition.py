@@ -45,6 +45,7 @@ def test_production_worker_with_store_and_audit_registers_the_sweep(tmp_path: Pa
         production_mode=True,
         artifact_store=open_artifact_store_at(tmp_path / "a.db"),
         artifact_audit=MagicMock(spec=GovernanceAuditRecorder),
+        artifact_sweep_tenant_ids=("tenant-a",),
     )
 
     assert callable(registry.get_handler(ARTIFACT_RETENTION_SWEEP_TASK_NAME))

@@ -125,6 +125,7 @@ def test_transport_switch_runtime(backend: str) -> None:
         queue_name=queue_name,
         causal_evidence_persistence=causal_evidence,
         consumer_group=consumer_group,
+        tenant_coverage=None,
     )
 
     # Start worker in background thread

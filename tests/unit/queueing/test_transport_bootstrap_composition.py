@@ -61,6 +61,7 @@ def test_build_transport_forwards_causal_evidence_persistence(
             idempotency_store=None,
             queue_name="queue",
             causal_evidence_persistence=causal_evidence,
+            tenant_coverage=None,
         )
 
     assert built is bundle

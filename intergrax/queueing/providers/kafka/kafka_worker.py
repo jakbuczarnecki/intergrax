@@ -8,18 +8,16 @@ import hashlib
 import logging
 
 from intergrax.background_tasks.events import TaskEvent, TaskEventEmitter, TaskEventName
-from intergrax.contracts.idempotency_store import (
-    IdempotencyLedgerSchemaError,
-    IdempotencyOperationConflictError,
-    IdempotencyStoredRecordUnreadableError,
-    InvocationUncertaintyError,
-)
 from intergrax.integrations.providers.message_bus.kafka.config import KafkaIntegrationConfig
 from intergrax.integrations.providers.message_bus.kafka.lifecycle import KafkaTaskLifecycleEmitter
 from intergrax.queueing.contracts.message_consumer import MessageConsumer
 from intergrax.queueing.contracts.message_producer import MessageRejectedError
 from intergrax.queueing.contracts.task_queue import TERMINAL_TASK_STATUSES, TaskStatus
-from intergrax.queueing.providers.broker_worker_base import BrokerWorkerBase
+from intergrax.queueing.providers.broker_worker_base import (
+    BrokerWorkerBase,
+    is_handler_or_message_fault,
+    redelivery_failure_message,
+)
 from intergrax.queueing.providers.kafka.kafka_delivery import (
     KafkaEnvelope,
     KafkaTenantCoverage,
@@ -29,7 +27,6 @@ from intergrax.queueing.providers.kafka.kafka_delivery import (
 )
 from intergrax.queueing.providers.tenant_coverage import record_refused_record
 from intergrax.queueing.task_index import record_task_index
-from intergrax.queueing.worker.registry import UnknownTaskError
 from intergrax.runtime.background_execution.identity_persistence import (
     BackgroundExecutionIdentityPersistence,
 )
@@ -41,15 +38,6 @@ from intergrax.runtime.observability.causal_evidence_persistence import (
 
 _LOGGER = logging.getLogger(__name__)
 _TERMINAL_STATUS_VALUES = frozenset(status.value.encode("utf-8") for status in TERMINAL_TASK_STATUSES)
-# A ledger row that exists but cannot be used stays so on every redelivery. An unavailable
-# ledger raises the client's own error instead and is not listed. Membership is by exact type:
-# a subclass may name a condition of the deployment (RedisClusterLegacyGuardError does), so it
-# holds the message until it is listed here on purpose.
-_UNUSABLE_LEDGER_ENTRY_ERRORS = (
-    IdempotencyStoredRecordUnreadableError,
-    IdempotencyLedgerSchemaError,
-    IdempotencyOperationConflictError,
-)
 
 
 class _FailureTrackingEmitter(TaskEventEmitter):
@@ -129,16 +117,10 @@ class KafkaWorker(BrokerWorkerBase):
 
     def _records_failure(self, error: Exception, *, from_handler: bool) -> bool:
         """Only the handler or the message itself can fail a task; anything else is redelivered."""
-        return from_handler or type(error) in (
-            UnknownTaskError,
-            InvocationUncertaintyError,
-            *_UNUSABLE_LEDGER_ENTRY_ERRORS,
-        )
+        return is_handler_or_message_fault(error, from_handler=from_handler)
 
     def _failure_message(self, error: Exception) -> str:
-        if type(error) in _UNUSABLE_LEDGER_ENTRY_ERRORS:
-            return f"Invocation outcome uncertain, ledger entry unusable: {error}"
-        return str(error)
+        return redelivery_failure_message(error)
 
     def _emit_acknowledged(
         self,
