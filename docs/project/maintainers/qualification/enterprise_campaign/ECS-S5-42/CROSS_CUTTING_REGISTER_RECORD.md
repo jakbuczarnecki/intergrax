@@ -861,3 +861,44 @@ Not changed and left for an independent review: rows of the DSX group that are E
 not run.
 
 Counts: total 474 to 480; FIXED 171 to 181; OPEN_EC 37 to 33; DISPOSITIONED 155 and EXACT_BLOCKED 111 unchanged.
+
+## ECS-S5-42-RP22 (2027-01-01)
+
+Implementer update with re-pin RP22: not an independent verification and not an acceptance. `INPUT_REVISION` moved
+from `af2952782b308222b5a9986695c5335666c2b981` to `64b4f5b1ecbf58854de4b8a97eebb026d22bad4e`; it is later than the
+ledger row head `0486a92e06` because the generator repair `b0ce29fc4a` followed it, and product code is the same at
+both. No builder rule changed.
+
+| Rows | Old state | New state | Basis |
+| --- | --- | --- | --- |
+| RMQ-AUTO-ACK-LOSS | OPEN_EC | FIXED | `dacb889b34`; live settlement run 7 passed. The row note lists what that run does not cover. |
+| FIXM-F14 | OPEN_EC | OPEN_EC | FIXT removed the avoidable requests; the needed second requests remain. Settle is now an Operator question. |
+| FIXQ-COVERAGE-BINDING | OPEN_EC | OPEN_EC (three cases) | FIXT record and the code. |
+| WL7G-C1, WL7G-C2 | - | FIXED (new) | `1ceb19322d`. Memory was not measured again. |
+| WL7G-C5 | - | FIXED (new) | `0486a92e06`. An existing installation creates the index once (row note). |
+| WL7G-C3, WL7G-C4 | - | DISPOSITIONED (new) | As the diagnosis classifies them: harness choice, harness measurement effect. |
+| P2-OVERLOAD-GENERATOR | - | FIXED (new) | `b0ce29fc4a`. The red P2 batch of part 4 stays recorded. |
+| P2-OVERLOAD-SUSTAINED | - | DISPOSITIONED (new) | Supplementary test at `ba753f2aa7`, part 6. Exit criterion 4 is left to the independent review. |
+| WL7G-AUDIT-RETENTION, DSQ-CASSANDRA-PREFIX, DSQ-SORT-TIES, DSTQ-NO-ADMISSION-LIMIT | - | OPEN_EC (new) | FIXU and DSQ records, part 6 and the code. The DSQ record lists no callers of the sort helper; the row says what git grep showed. |
+
+Also refreshed: the ledger text of A5-007, its F1, F2, B1, B2 rows and `B:CF-S5-36-BLOCKERS` (RP22, cited from
+`ECS-S2-01/REPIN_22.md`), S2-F3-RP7, and the notes of RMQ-WORKER-COVERAGE, RMQ-RECONNECT,
+PGC-CONNECTION-PER-OPERATION and PGS-TENANT-SCHEMA (parts 4 to 6; the P2 batch of part 4 is red). No row became an
+accepted limitation.
+
+For the change-impact review: the one-hour WL-7 run is at `6b01ef1c29`, before FIXU (`1ceb19322d`) and DSQ
+(`0486a92e06`), and was not repeated. The 14400 s soak was not run.
+
+Rows of the DSX group that are EXACT_BLOCKED on a physical run keep their state. Run records that may bear on each,
+for the independent reviewer (whether they settle the blocker was not judged here; all are in `ECS-S5-34/`):
+
+| Row | Run record to check |
+| --- | --- |
+| DSX-N3-RES | PHYSICAL_DOCKER_RUN_20270101_WL7.md (WL-6 share of the mix), PHYSICAL_DOCKER_RUN_20270101_PART4.md |
+| DSX-E2-RES | PHYSICAL_DOCKER_RUN_20270101_PART4.md (manifests) |
+| DSX-F2, DSX-F3 | PHYSICAL_DOCKER_RUN_20270101_WL7.md |
+| DSX-F5 | PHYSICAL_DOCKER_RUN_20270101_PART4.md (manifests) |
+| DSX-F7, DSX-F8, DSX-F10 | PHYSICAL_DOCKER_RUN_20270101_PART4.md (P4, P5 and P6 chaos batches) |
+| DSX-WL7-SOAK | PHYSICAL_DOCKER_RUN_20270101_WL7.md (1 h only; its settle needs the Operator or a 4 h run) |
+
+Counts: total 480 to 491; FIXED 181 to 186; DISPOSITIONED 155 to 158; OPEN_EC 33 to 36; EXACT_BLOCKED 111 unchanged.
