@@ -77,5 +77,5 @@ Default top-level session role: **`orchestrator`** (`may_commit: false`). Route 
 
 - **Canonical skills (auto-discovered via `.agents/skills.json` -> `agent-env/skills/`):** all `sfx-*` and `igx-worktree`.
 - **Antigravity-adapted skills (`.agents/skills/`):** `/igx-autonomy`, `/igx-run-plan`, `/intergrax-iteration`, `/intergrax-ci-hotfix`, `/intergrax-independent-audit`.
-- **Modular rules (`.agents/rules/`):** auto-triggered (`intergrax-independent-audit`, `intergrax-env-vendor-qualification`, `intergrax-scenario-factory`) and manual `@`-rules (`intergrax-iteration`, `intergrax-ci-hotfix`).
+- **Modular rules (`.agents/rules/`):** auto-triggered (`intergrax-independent-audit`, `intergrax-env-vendor-qualification`, `intergrax-scenario-factory`, `intergrax-ui-components`) and manual `@`-rules (`intergrax-iteration`, `intergrax-ci-hotfix`).
 - **Lifecycle safety hooks (`.agents/hooks.json`):** `.env` read deny, large un-ranged file read & shell dump guard, destructive git / bypass deny, branch-switch & push/PR ask gate, typed subagent guard, and plan-driven `Stop` guard. Disable temporarily with `IGX_HOOKS=off`.
