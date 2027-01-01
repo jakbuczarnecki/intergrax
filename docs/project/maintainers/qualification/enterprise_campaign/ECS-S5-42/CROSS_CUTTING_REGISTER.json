@@ -1,5 +1,5 @@
 {
-  "input_revision": "64b4f5b1ecbf58854de4b8a97eebb026d22bad4e",
+  "input_revision": "738919d2be600cd283d059cf9716811f87e4a125",
   "item": "ECS-S5-42-D",
   "rows": [
     {
@@ -583,22 +583,25 @@
       "title": "WL-6 duplicate effects hidden by INSERT OR IGNORE; fault_selected uses hash(); residue: mutations N3e and N3f survive, p3_rabbit_multiprocess_worker keeps hash() and a discarded bool"
     },
     {
-      "decision": [],
+      "basis": "Settled by the physical runs, parts 2 and 4 (independent review V4, section 6). The Celery consent question is row S34V4-CELERY.",
       "group": "curated",
       "id": "DSX-N3-RES",
-      "missing": "A physical run with RabbitMQ, Celery and PostgreSQL (infrastructure excluded by the Operator freeze).",
-      "owner": "Operator (environment freeze: no Docker, PostgreSQL, RabbitMQ or Celery run)",
-      "refs": [],
-      "revision": "56b20f9fefb289e091fd68c8c29ed609ed843035",
+      "kind": "requalification",
+      "refs": [
+        {
+          "line": 179,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
+          "quote": "| N3 / DSX-N3-RES |"
+        }
+      ],
       "severity": "LOW",
       "source": {
         "line": 70,
         "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
         "quote": "- **N3 (LOW)**"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "WL-6 storm itself needs RabbitMQ and Celery (not run); duplicate detection counts a second effect row only",
-      "unblock": "Lifting or scoping the freeze, or a CI route (no workflow starts PostgreSQL or RabbitMQ today)."
+      "status": "DISPOSITIONED",
+      "title": "WL-6 storm itself needs RabbitMQ and Celery (not run); duplicate detection counts a second effect row only"
     },
     {
       "commit": "56b20f9fefb289e091fd68c8c29ed609ed843035",
@@ -692,10 +695,16 @@
       "decision": [],
       "group": "curated",
       "id": "DSX-E2-RES",
-      "missing": "A physical run with RabbitMQ, Celery and PostgreSQL (infrastructure excluded by the Operator freeze).",
-      "owner": "Operator (environment freeze: no Docker, PostgreSQL, RabbitMQ or Celery run)",
-      "refs": [],
-      "revision": "56b20f9fefb289e091fd68c8c29ed609ed843035",
+      "missing": "Partly settled: the writer ran against a real server, but the detected version is not recorded for the existing manifests, P4/WL-5 names no environment and two old manifests stay mislabelled. Question: OQ-5 (profile): do you accept a declared, unrecorded environment for the existing manifests, or must the runs be repeated with the repaired writer? Options: (a) accept the existing manifests; (b) repeat the runs. Recommendation: (a) for the historical manifests, with new runs recording the detected versions (the writer now enforces it).",
+      "owner": "Operator",
+      "refs": [
+        {
+          "line": 182,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
+          "quote": "| E2 / DSX-E2-RES |"
+        }
+      ],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
         "line": 80,
@@ -704,7 +713,7 @@
       },
       "status": "EXACT_BLOCKED",
       "title": "Locked-profile manifest writer not exercised against a real PostgreSQL server; two mislabelled manifests and the P4/WL-5 gap untouched",
-      "unblock": "Lifting or scoping the freeze, or a CI route (no workflow starts PostgreSQL or RabbitMQ today)."
+      "unblock": "The Operator answers OQ-5."
     },
     {
       "basis": "Re-check V2 E3 CLOSED.",
@@ -743,11 +752,10 @@
       "title": "Manifests fail the validator; locked-profile manifests never produced"
     },
     {
-      "decision": [],
+      "basis": "Settled at one-hour scope by the WL-7 run (independent review V4, section 6). Four hours is DSX-WL7-SOAK; the repaired code is S34V4-2.",
       "group": "curated",
       "id": "DSX-F2",
-      "missing": "A physical WL-7 run with RabbitMQ, Celery and PostgreSQL (infrastructure excluded by the Operator freeze).",
-      "owner": "Operator (environment freeze)",
+      "kind": "requalification",
       "refs": [
         {
           "line": 9,
@@ -758,25 +766,28 @@
           "line": 74,
           "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
           "quote": "- **Infrastructure (needs a component the Operator freeze excludes):**"
+        },
+        {
+          "line": 184,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
+          "quote": "| F2 / DSX-F2 |"
         }
       ],
-      "revision": "1fd30668fcd951c5e1f00094c9817dd16ac4d8e9",
       "severity": "UNRATED",
       "source": {
         "line": 37,
         "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
         "quote": "| F2 | CODE-ONLY"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "WL-7 harness code only; needs a run with RabbitMQ, Celery and PostgreSQL",
-      "unblock": "Lifting or scoping the freeze, or a CI route (no workflow starts PostgreSQL or RabbitMQ today)."
+      "status": "DISPOSITIONED",
+      "title": "WL-7 harness code only; needs a run with RabbitMQ, Celery and PostgreSQL"
     },
     {
       "decision": [],
       "group": "curated",
       "id": "DSX-F3",
-      "missing": "A physical run with RabbitMQ, Celery and PostgreSQL.",
-      "owner": "Operator (environment freeze)",
+      "missing": "Partly settled: monitoring worked and showed growth, but raw samples were not kept and no limit exists. Question: OQ-2 (WL-7 repeat): do you consent to one more one-hour WL-7 at the joint revision (OPD-140 allowed one, and it is used), with the containers it needs? Options: (a) consent to one more run, with raw samples kept; (b) accept that absence of memory growth after the repairs is unproven. Recommendation: (a); the only soak predates the C1, C2 and C5 repairs.",
+      "owner": "Operator",
       "refs": [
         {
           "line": 9,
@@ -787,9 +798,14 @@
           "line": 74,
           "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
           "quote": "- **Infrastructure (needs a component the Operator freeze excludes):**"
+        },
+        {
+          "line": 185,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
+          "quote": "| F3 / DSX-F3 |"
         }
       ],
-      "revision": "1fd30668fcd951c5e1f00094c9817dd16ac4d8e9",
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
         "line": 38,
@@ -798,7 +814,7 @@
       },
       "status": "EXACT_BLOCKED",
       "title": "Monitoring signals corrected in code only; open until a physical run",
-      "unblock": "Lifting or scoping the freeze, or a CI route (no workflow starts PostgreSQL or RabbitMQ today)."
+      "unblock": "The Operator answers OQ-2; the harness now keeps raw samples."
     },
     {
       "basis": "Resolved in text per the independent review (file exists at f3ae49ef4).",
@@ -816,11 +832,10 @@
       "title": "Cited file missing at the audit SHA"
     },
     {
-      "decision": [],
+      "basis": "Settled by parts 4 and 5 (independent review V4, section 6). The environment record gap is DSX-E2-RES.",
       "group": "curated",
       "id": "DSX-F5",
-      "missing": "A run of the locked Docker profile (postgresql:16.6 and rabbitmq:3.13-management) with valid manifests.",
-      "owner": "Operator (environment freeze)",
+      "kind": "requalification",
       "refs": [
         {
           "line": 9,
@@ -831,18 +846,21 @@
           "line": 74,
           "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
           "quote": "a locked-profile run (Docker `postgresql:16.6` + `rabbitmq:3.13-management`)"
+        },
+        {
+          "line": 186,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
+          "quote": "| F5 / DSX-F5 |"
         }
       ],
-      "revision": "1fd30668fcd951c5e1f00094c9817dd16ac4d8e9",
       "severity": "UNRATED",
       "source": {
         "line": 40,
         "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
         "quote": "| F5 | NOT RESOLVED"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "Rows 7 and 8 without a locked-profile manifest",
-      "unblock": "Lifting or scoping the freeze, or a CI route; a locked-profile run of everything that ran only on native 17.6."
+      "status": "DISPOSITIONED",
+      "title": "Rows 7 and 8 without a locked-profile manifest"
     },
     {
       "basis": "OPD-111: accepted limitation, owner the Operator; reopen when an external auditor asks for it. The limitation is not fixed.",
@@ -876,29 +894,32 @@
       "title": "Evidence bundle is local only; publication is an Operator decision"
     },
     {
-      "decision": [],
+      "basis": "Settled by parts 2, 3 and 4 (independent review V4, section 6).",
       "group": "curated",
       "id": "DSX-F7",
-      "missing": "A physical Docker pause run of the PostgreSQL pause scenario (Docker is excluded by the Operator freeze). The agent part is done: survivor M5b is killed by the existing test_pg_pause_scenario_reports_not_recovered_when_the_post_unpause_write_fails (PR 1865).",
-      "owner": "Operator (environment freeze: no Docker, PostgreSQL, RabbitMQ or Celery run)",
-      "refs": [],
-      "revision": "56b20f9fefb289e091fd68c8c29ed609ed843035",
+      "kind": "requalification",
+      "refs": [
+        {
+          "line": 188,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
+          "quote": "| F7 / DSX-F7 |"
+        }
+      ],
       "severity": "UNRATED",
       "source": {
         "line": 42,
         "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
         "quote": "| F7 | CODE-ONLY, weak assertion"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "PG pause test: survivor M5b (recovered=True always) is not killed; the physical run needs Docker",
-      "unblock": "Lifting or scoping the freeze, or a CI route (no workflow starts PostgreSQL or RabbitMQ today)."
+      "status": "DISPOSITIONED",
+      "title": "PG pause test: survivor M5b (recovered=True always) is not killed; the physical run needs Docker"
     },
     {
       "decision": [],
       "group": "curated",
       "id": "DSX-F8",
-      "missing": "A physical run with Docker and RabbitMQ.",
-      "owner": "Operator (environment freeze)",
+      "missing": "Partly settled: publisher side done; consumer side and message survival not tested physically. Question: OQ-6 (F8, F10): do you accept publisher-only outage evidence and in-process admission evidence as the scope of these two findings, or must the physical cases run? Options: (a) accept the narrower scope; (b) consent to run the P5 outage case and a RabbitMQ exhaustion test. Recommendation: (a) for F10; for F8 run test_p5_i_rabbit_outage_confirmed_messages_are_delivered with the OQ-2 run.",
+      "owner": "Operator",
       "refs": [
         {
           "line": 9,
@@ -909,9 +930,14 @@
           "line": 74,
           "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
           "quote": "- **Infrastructure (needs a component the Operator freeze excludes):**"
+        },
+        {
+          "line": 189,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
+          "quote": "| F8 / DSX-F8 |"
         }
       ],
-      "revision": "1fd30668fcd951c5e1f00094c9817dd16ac4d8e9",
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
         "line": 43,
@@ -920,7 +946,7 @@
       },
       "status": "EXACT_BLOCKED",
       "title": "RabbitMQ outage workload: code only; needs Docker and RabbitMQ",
-      "unblock": "Lifting or scoping the freeze, or a CI route (no workflow starts PostgreSQL or RabbitMQ today)."
+      "unblock": "The Operator answers OQ-6."
     },
     {
       "basis": "Independent verdict V2 re-reviewed the dimension J contract with mutations: the foreign-SHA and bare-substring gaps (DSX-F9-1, DSX-F9-2) are fixed by PR 1923 (ECS-S5-42-P23) and pinned in tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py; the stale-evidence gap DSX-F9-3 is the open row DSX-F9-3.",
@@ -1712,8 +1738,8 @@
       "decision": [],
       "group": "curated",
       "id": "DSX-F10",
-      "missing": "A run with RabbitMQ.",
-      "owner": "Operator (environment freeze)",
+      "missing": "Partly settled: in-process admission done; no exhaustion on RabbitMQ. Question: OQ-6 (F8, F10): do you accept publisher-only outage evidence and in-process admission evidence as the scope of these two findings, or must the physical cases run? Options: (a) accept the narrower scope; (b) consent to run the P5 outage case and a RabbitMQ exhaustion test. Recommendation: (a) for F10; for F8 run test_p5_i_rabbit_outage_confirmed_messages_are_delivered with the OQ-2 run.",
+      "owner": "Operator",
       "refs": [
         {
           "line": 9,
@@ -1724,9 +1750,14 @@
           "line": 74,
           "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
           "quote": "- **Infrastructure (needs a component the Operator freeze excludes):**"
+        },
+        {
+          "line": 190,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
+          "quote": "| F10 / DSX-F10 |"
         }
       ],
-      "revision": "1fd30668fcd951c5e1f00094c9817dd16ac4d8e9",
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
         "line": 45,
@@ -1735,7 +1766,7 @@
       },
       "status": "EXACT_BLOCKED",
       "title": "Resource exhaustion tested with a fake; the RabbitMQ path needs RabbitMQ",
-      "unblock": "Lifting or scoping the freeze, or a CI route (no workflow starts PostgreSQL or RabbitMQ today)."
+      "unblock": "The Operator answers OQ-6."
     },
     {
       "basis": "Resolved; mutation M4 bites per the independent review.",
@@ -1832,16 +1863,21 @@
       "decision": [],
       "group": "curated",
       "id": "DSX-WL7-SOAK",
-      "missing": "An Operator decision to accept the 1 h substitute, or a physical run on the joint revision.",
+      "missing": "14400 s stays NOT PROVEN. The one-hour substitute is authorized but ran on superseded code. Question: OQ-3 (four hours): is the one-hour substitute the final disposition of DSX-WL7-SOAK, with 14400 s NOT PROVEN? Options: (a) accept; (b) order a four-hour run. Recommendation: (a) once the OQ-2 repeat ran at the joint revision.",
       "owner": "Operator",
       "refs": [
         {
           "line": 54,
           "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
           "quote": "revision `5c10fa9d45e03059692e3b016c6049413fae085f`"
+        },
+        {
+          "line": 191,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
+          "quote": "| DSX-WL7-SOAK |"
         }
       ],
-      "revision": "5c10fa9d45e03059692e3b016c6049413fae085f",
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
         "line": 39,
@@ -1850,7 +1886,7 @@
       },
       "status": "EXACT_BLOCKED",
       "title": "WL-7 14400 s soak NOT PROVEN (B4)",
-      "unblock": "The Operator decision (accept the 1 h substitute) or a physical run on the joint revision; AFS-W6-03 already scopes the audit without the soak."
+      "unblock": "The Operator answers OQ-3."
     },
     {
       "commit": "56b20f9fefb289e091fd68c8c29ed609ed843035",
@@ -1937,24 +1973,30 @@
       "work": "waits"
     },
     {
-      "decision": [
-        "D-2"
-      ],
+      "basis": "OPD-117 limits the acceptance to the examined scope and requires a positive independent review of the new runs. Review V4 returns DIST-SCALE-X ACCEPTED WITH RESIDUALS for the ENVELOPE_ONLY scope only; bounded queue and rejection under overload, absence of memory growth and the four-hour soak are not accepted as proven and have their own rows. The review is an AI session, not an external audit (OPD-116), and read candidate 64b4f5b1ec: later product changes need a delta review at the final candidate.",
       "group": "curated",
       "id": "CUR-B4",
-      "missing": "An external Protocol 03 audit of DIST-SCALE-X by a reviewer other than the implementer (independent review is NOT ACCEPTED), or an Operator decision that scoped acceptance satisfies the independence line.",
-      "owner": "Operator (acceptance of the independence line) and the external Protocol 03 reviewer",
-      "refs": [],
-      "revision": "5af3f6a09c6af43b826a7e1766d5cdd0a1b9f19a",
+      "kind": "accepted_limitation",
+      "refs": [
+        {
+          "line": 51,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-117 |"
+        },
+        {
+          "line": 25,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
+          "quote": "ACCEPTED WITH RESIDUALS"
+        }
+      ],
       "severity": "UNRATED",
       "source": {
         "line": 61,
         "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
         "quote": "| B4 (DIST-SCALE-X independence and proof) |"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "DIST-SCALE-X independence and proof: independent review NOT ACCEPTED; Protocol 03 audit not performed",
-      "unblock": "The external reviewer files a Protocol 03 verdict, or the Operator records that scoped acceptance satisfies the line (accepted limitation, D-2); the harness defects N3/N4/E2/F7/DSN-in-argv are tracked on their own rows."
+      "status": "DISPOSITIONED",
+      "title": "DIST-SCALE-X independence and proof: independent review NOT ACCEPTED; Protocol 03 audit not performed"
     },
     {
       "group": "curated",
@@ -2899,10 +2941,16 @@
       "decision": [],
       "group": "curated",
       "id": "A3-012-L1",
-      "missing": "A TENANT-X gate that names the memory control plane tenant carriers; the behaviour is held only by the PDC D2 regression file.",
+      "missing": "A named task or decision that adds the memory control plane to the TENANT-X gates at a pinned revision; AFS-W7-06 is closed without a record of it here. ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "ARCH-FREEZE item AFS-W7-06 (T-B7-TEN-REVAL; inputs AFS-W6-06)",
-      "refs": [],
-      "revision": "38e9470039f09c5166c9295fc9fa484c6537fe5a",
+      "refs": [
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
+        }
+      ],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
         "line": 54,
@@ -2917,10 +2965,16 @@
       "decision": [],
       "group": "curated",
       "id": "A3-012-L2",
-      "missing": "A re-pin of the TENANT-X production-delta gate from 940e6219..5ccb72fc to a later revision (5ccb72fc..38e94700 touches product paths the gate does not see).",
+      "missing": "A named task or decision that re-pins the TENANT-X production-delta gate; no record of the AFS-W5-01 re-pin was found here. ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "ARCH-FREEZE item AFS-W5-01 (DP-59 gate pin)",
-      "refs": [],
-      "revision": "38e9470039f09c5166c9295fc9fa484c6537fe5a",
+      "refs": [
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
+        }
+      ],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
         "line": 61,
@@ -2950,10 +3004,16 @@
       "decision": [],
       "group": "curated",
       "id": "KR-06",
-      "missing": "A cause-isolating proving run of test_diag_final_external_otel_spine_proof (collector container start); the node ran green on the CI runner at 12f9330bf (run 48967857342) but PR 1658 also changed the test, so the cause of the old red is open.",
+      "missing": "A cause-isolating proving run of test_diag_final_external_otel_spine_proof (collector container start); the node ran green on the CI runner at 12f9330bf (run 48967857342) but PR 1658 also changed the test, so the cause of the old red is open. ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "AFS-W3-22 (ARCH-FREEZE known-red owner); the ENV-to-FIX class change is an Operator decision (KNOWN_RED_REGISTER)",
-      "refs": [],
-      "revision": "12f9330bf822f5a8c38865f7d8fa16dbd6335c25",
+      "refs": [
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
+        }
+      ],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
         "line": 26,
@@ -2985,10 +3045,16 @@
       ],
       "group": "curated",
       "id": "KR-08",
-      "missing": "The IIAC rebind at the final product tree (RB-2, AFS-W4-02): KR-08 is the expected red set of a PR that changes a product path; the 15 nodes were green at c44eadcab.",
+      "missing": "An Operator or EC decision on the IIAC pin and a named run that rebinds IIAC at the final product tree. ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "AFS-W4-02 (ARCH-FREEZE; RB-2 rebind); IIAC entry into force is Operator-reserved",
-      "refs": [],
-      "revision": "c44eadcab0401f22207a04e03b84702f0bd71a24",
+      "refs": [
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
+        }
+      ],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
         "line": 28,
@@ -3003,10 +3069,16 @@
       "decision": [],
       "group": "curated",
       "id": "KR-09",
-      "missing": "An EBH-7 replay and re-pin of the evidence pin d39a520dd: the matrix renderer --check prints STALE and two nodes of test_ebh_7_b6_f10_f11_corrective_gates.py fail (re-measured at e568efca3); the requalification decision is the Operator's.",
+      "missing": "An EBH-7 replay and re-pin of the evidence pin d39a520dd: the matrix renderer --check prints STALE and two nodes of test_ebh_7_b6_f10_f11_corrective_gates.py fail (re-measured at e568efca3); the requalification decision is the Operator's. ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "PT-Q11 (EBH-7 final re-pin, ARCH-FREEZE) and the Operator (requalification decision)",
-      "refs": [],
-      "revision": "e568efca34f34fde293522aa4797bc1219933072",
+      "refs": [
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
+        }
+      ],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
         "line": 29,
@@ -3036,10 +3108,16 @@
       "decision": [],
       "group": "curated",
       "id": "KR-12",
-      "missing": "A run of tests/qualification/dist_scale_x with live Docker and PostgreSQL; the node ids of the 3 registered reds are not enumerated in any source.",
+      "missing": "A run of tests/qualification/dist_scale_x with live Docker and PostgreSQL; the node ids of the 3 registered reds are not enumerated in any source. ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "Operator (environment freeze: no Docker, PostgreSQL, RabbitMQ or Celery run); proving owner PT-Q09",
-      "refs": [],
-      "revision": "c44eadcab0401f22207a04e03b84702f0bd71a24",
+      "refs": [
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
+        }
+      ],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
         "line": 32,
@@ -3214,7 +3292,7 @@
       "eqoa": "EQOA-A0-007",
       "group": "curated",
       "id": "A0-007",
-      "missing": "The pending AFS-W4-02 RB-2 IIAC activation record bound to G2 (and the G2, R, FCS, M3 rungs), plus the D-5 pin re-promotion where it applies.",
+      "missing": "The activation record bound to G2 and the D-5 pin re-promotion; no record read here shows either for this finding. ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "IIAC owner and ARCH-FREEZE (AFS-W4-02); the activation line is Operator-reserved",
       "refs": [
         {
@@ -3226,9 +3304,14 @@
           "line": 3,
           "path": "ECS-S5-35/A0_007_DISPOSITION_RECORD.md",
           "quote": "a29a917f6"
+        },
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
         }
       ],
-      "revision": "a29a917f6",
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "HIGH",
       "severity_source": {
         "line": 7,
@@ -3318,16 +3401,21 @@
       "eqoa": "EQOA-A3-021",
       "group": "curated",
       "id": "A3-021",
-      "missing": "Independent freeze evidence for the 42 FRZ rows.",
+      "missing": "Independent freeze evidence for the 42 FRZ rows, read against the closure records by a separate verifier. ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "ARCH-FREEZE / PDC-X",
       "refs": [
         {
           "line": 3,
           "path": "ECS-S5-40/BLOCKS_VERIFICATION_RECORD.md",
           "quote": "Revision (read): `3390aebb1917a398698d3002069b49908b3f6a36`"
+        },
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
         }
       ],
-      "revision": "3390aebb1917a398698d3002069b49908b3f6a36",
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "MEDIUM",
       "severity_source": {
         "line": 83,
@@ -3348,16 +3436,21 @@
       "eqoa": "EQOA-A7-005",
       "group": "curated",
       "id": "A7-005",
-      "missing": "Independent acceptance of PT-VBN and closure of FRZ-DEBT-01..06.",
+      "missing": "Independent acceptance of PT-VBN and closure of FRZ-DEBT-01..06 as a record at an exact SHA. ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "ARCH-FREEZE",
       "refs": [
         {
           "line": 3,
           "path": "ECS-S5-40/BLOCKS_VERIFICATION_RECORD.md",
           "quote": "Revision (read): `3390aebb1917a398698d3002069b49908b3f6a36`"
+        },
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
         }
       ],
-      "revision": "3390aebb1917a398698d3002069b49908b3f6a36",
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "INFO",
       "severity_source": {
         "line": 141,
@@ -3378,16 +3471,21 @@
       "eqoa": "EQOA-A7-029",
       "group": "curated",
       "id": "A7-029",
-      "missing": "The Operator decision OD-ARCH-FREEZE-01 (admission and closure text).",
+      "missing": "The Operator decision on admission and closure text (OD-ARCH-FREEZE-01), or a statement that a closure record supplies it, then independent verification of the rest. ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "Operator",
       "refs": [
         {
           "line": 3,
           "path": "ECS-S5-40/BLOCKS_VERIFICATION_RECORD.md",
           "quote": "Revision (read): `3390aebb1917a398698d3002069b49908b3f6a36`"
+        },
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
         }
       ],
-      "revision": "3390aebb1917a398698d3002069b49908b3f6a36",
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "INFO",
       "severity_source": {
         "line": 160,
@@ -3572,8 +3670,8 @@
       "eqoa": "EQOA-A3-004",
       "group": "curated",
       "id": "A3-004",
-      "missing": "Promotion T-B7-PROMOTE-BND / -PRD and the ladder rungs G2, R, FCS, M3 (NOT SET).",
-      "owner": "HIST campaign / ARCH-FREEZE (Operator-reserved promotion)",
+      "missing": "PARTLY settled by the closure (M3 pinned; replay by CI; rows PASS under OD-AF-112). Missing: a targeted replay of FRZ-BND-05, PRD-07 and BND-01 on a clean M3 checkout by an independent verifier, or an independent verdict on ECS-S5-28 part 2 that accepts the collective CI run. ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
+      "owner": "Independent verifier (EC arranges)",
       "refs": [
         {
           "line": 7,
@@ -3584,9 +3682,14 @@
           "line": 27,
           "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
           "quote": "a29a917f6"
+        },
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
         }
       ],
-      "revision": "a29a917f6",
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
         "line": 34,
@@ -3595,7 +3698,7 @@
       },
       "status": "EXACT_BLOCKED",
       "title": "A3-004 part 2: FRZ-BND-05, FRZ-PRD-07, FRZ-BND-01 disagree; the ladder G2/R/FCS/M3 is NOT SET",
-      "unblock": "The promotion by the owner after the ladder is set."
+      "unblock": "The replay or the independent verdict (campaign C dossier)."
     },
     {
       "decision": [
@@ -3604,8 +3707,8 @@
       "eqoa": "EQOA-A6-004",
       "group": "curated",
       "id": "A6-004",
-      "missing": "The Operator D-5 pin re-promotion (pin digest still 0fe966e43a10...1b8b).",
-      "owner": "Operator",
+      "missing": "D-5 is recorded as OPD-14 (requalify then promote) and the pin was set by the AFS-W8-02 certifying run with OD-ENT-01 signed by delegate. Missing: an independent verdict that this order meets OPD-14. ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
+      "owner": "Independent verifier (EC arranges)",
       "refs": [
         {
           "line": 7,
@@ -3616,9 +3719,19 @@
           "line": 44,
           "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
           "quote": "2b9dd4c47"
+        },
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
+        },
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
         }
       ],
-      "revision": "2b9dd4c47",
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
         "line": 51,
@@ -3627,7 +3740,7 @@
       },
       "status": "EXACT_BLOCKED",
       "title": "A6-004 part (b): D-5 pin re-promotion via iiac_baseline_promotion.py",
-      "unblock": "The D-5 re-promotion through iiac_baseline_promotion.py."
+      "unblock": "The independent verdict (campaign C dossier)."
     },
     {
       "decision": [
@@ -3635,19 +3748,24 @@
       ],
       "group": "curated",
       "id": "C-SKILL-X",
-      "missing": "An ARCH-FREEZE task that audits SKILL-X (adding a task is a requirement change).",
+      "missing": "A record that serves the SKILL-X surface: an Operator or EC decision that a closed row serves it, or a named task with a result at M3. No record read here shows a task that will produce it (ECS-S7-04). ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "ARCH-FREEZE program owner (Operator decision)",
       "refs": [
         {
-          "line": 86,
+          "line": 89,
           "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
           "quote": "552e379845"
+        },
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
         }
       ],
-      "revision": "552e379845",
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
-        "line": 86,
+        "line": 89,
         "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
         "quote": "| SKILL-X | FULL_REQUAL_REQUIRED |"
       },
@@ -3661,19 +3779,24 @@
       ],
       "group": "curated",
       "id": "C-PDC-X",
-      "missing": "An ARCH-FREEZE task that recertifies PDC-X (adding a task is a requirement change).",
+      "missing": "A record that serves the PDC-X surface (AFS-W6-13 row 10 is CLOSED with a residual and 3 red impact-map nodes, DF-234): an Operator or EC decision, or a named task with a result at M3. ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "ARCH-FREEZE program owner (Operator decision)",
       "refs": [
         {
-          "line": 101,
+          "line": 104,
           "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
           "quote": "feaa2a87d4"
+        },
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
         }
       ],
-      "revision": "feaa2a87d4",
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
-        "line": 101,
+        "line": 104,
         "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
         "quote": "| PDC-X | FULL_REQUAL_REQUIRED |"
       },
@@ -3687,19 +3810,24 @@
       ],
       "group": "curated",
       "id": "C-CONFIG-X",
-      "missing": "A task whose acceptance is the CONFIG-X surface verdict: AFS-W6-05, W6-07, W7-02 and W7-05 accept the FRZ-CFG rows by family; none names the CONFIG-X surface.",
+      "missing": "A record that serves the CONFIG-X surface: an Operator or EC decision that the family rows serve it, or a named task with a result at M3. No record read here shows a task that will produce it (ECS-S7-04). ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "ARCH-FREEZE program owner (surface task or a ruling that accepted FRZ-CFG rows equal the surface verdict: a requirement change)",
       "refs": [
         {
           "line": 470,
           "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.json",
           "quote": "\"missing_input\": \"a task whose acceptance is the CONFIG-X"
+        },
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
         }
       ],
-      "revision": "M3 (NOT SET)",
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
-        "line": 89,
+        "line": 92,
         "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
         "quote": "| CONFIG-X | FULL_REQUAL_REQUIRED |"
       },
@@ -3713,19 +3841,24 @@
       ],
       "group": "curated",
       "id": "C-GOV-X",
-      "missing": "A task whose acceptance is the GOV-X / GOV-X2 surface verdict: the FRZ-EXE rows are accepted by family; none names the surface.",
+      "missing": "A record that serves the GOV-X / GOV-X2 surface: an Operator or EC decision, or a named task with a result at M3. No record read here shows a task that will produce it (ECS-S7-04). ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "ARCH-FREEZE program owner (surface task or a ruling: a requirement change)",
       "refs": [
         {
           "line": 490,
           "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.json",
           "quote": "\"missing_input\": \"a task whose acceptance is the GOV-X"
+        },
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
         }
       ],
-      "revision": "M3 (NOT SET)",
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
-        "line": 90,
+        "line": 93,
         "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
         "quote": "| GOV-X | FULL_REQUAL_REQUIRED |"
       },
@@ -3739,19 +3872,24 @@
       ],
       "group": "curated",
       "id": "C-CTRL-X",
-      "missing": "A task whose acceptance is the CTRL-X surface verdict: the FRZ rows naming CTRL-X are accepted by family; none names the surface.",
+      "missing": "A record that serves the CTRL-X surface: an Operator or EC decision, or a named task with a result at M3. No record read here shows a task that will produce it (ECS-S7-04). ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "ARCH-FREEZE program owner (surface task or a ruling: a requirement change)",
       "refs": [
         {
           "line": 510,
           "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.json",
           "quote": "\"missing_input\": \"a task whose acceptance is the CTRL-X"
+        },
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
         }
       ],
-      "revision": "M3 (NOT SET)",
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
-        "line": 91,
+        "line": 94,
         "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
         "quote": "| CTRL-X | FULL_REQUAL_REQUIRED |"
       },
@@ -3765,19 +3903,24 @@
       ],
       "group": "curated",
       "id": "C-COMPAT-X",
-      "missing": "The COMPAT-X surface requalification: AFS-W7-07 (CMP-REVAL) is planned, M3 NOT SET; 6 defect.persisted_without_version candidates owned by COMPAT-X-R2; the classifier is Operator-reserved.",
+      "missing": "The COMPAT-X surface requalification at M3 (or a decision that a closed row serves it); the 6 persisted_without_version candidates have an Operator-reserved classifier. ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "AFS-W7-07 with AFS-W2-05 and AFS-W7-05 (ARCH-FREEZE)",
       "refs": [
         {
           "line": 574,
           "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.json",
           "quote": "\"missing_input\": \"the surface requalification itself"
+        },
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
         }
       ],
-      "revision": "M3 (NOT SET); measured state 564af5d48 (REPIN_5)",
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
-        "line": 95,
+        "line": 98,
         "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
         "quote": "| COMPAT-X | FULL_REQUAL_REQUIRED |"
       },
@@ -3791,19 +3934,24 @@
       ],
       "group": "curated",
       "id": "C-EBH-567",
-      "missing": "EBH-5, EBH-6: a surface-level requalification task; lost artefacts (A2-030 b); EBH-7: the whole ebh_7 directory never green at a recent revision (A2-030 d); not run (Operator-mode).",
+      "missing": "A surface-level requalification of EBH-5, EBH-6 and EBH-7 (PT-Q11 covers EBH-7 only), a result at M3 or a decision that a closed row serves the surface, and originals or reruns for the lost artefacts. ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "ARCH-FREEZE program owner (EBH-5, EBH-6 surface decision); Operator or CI (A2-030 b, d)",
       "refs": [
         {
           "line": 593,
           "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.json",
           "quote": "\"missing_input\": \"EBH-5, EBH-6: a surface-level"
+        },
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
         }
       ],
-      "revision": "M3 (NOT SET)",
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
-        "line": 96,
+        "line": 99,
         "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
         "quote": "| EBH-5/6/7 | FULL_REQUAL_REQUIRED |"
       },
@@ -3817,19 +3965,24 @@
       ],
       "group": "curated",
       "id": "C-REPLAY-X",
-      "missing": "The replay gate is red at 3b6cfd043: 35 production paths without a ledger row; two counters not zero; AFS-W5-02 PT-PB is an Operator decision not made; no independent acceptance.",
+      "missing": "The replay gate is red at 3b6cfd043: 35 production paths without a ledger row; two counters not zero; AFS-W5-02 PT-PB is an Operator decision not made; no independent acceptance. ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "Row owners per path; counters and PT-PB: AFS-W6-04 and the Operator",
       "refs": [
         {
           "line": 614,
           "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.json",
           "quote": "\"missing_input\": \"the replay gate is red at 3b6cfd043"
+        },
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
         }
       ],
-      "revision": "3b6cfd043e6c9dada58194223d0c5883e45b07fe",
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
-        "line": 97,
+        "line": 100,
         "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.md",
         "quote": "| ROADMAP-REPLAY-X | FULL_REQUAL_REQUIRED |"
       },
@@ -3856,7 +4009,7 @@
       "decision": [],
       "group": "curated",
       "id": "C-VERIF-READING",
-      "missing": "Removal of the blockers of EQOA-A3-004 part 2 and EQOA-A6-004 part (b); OPD-118 decides that an exact blocker is not a disposition.",
+      "missing": "Removal of the blockers of EQOA-A3-004 part 2 and EQOA-A6-004 part (b); OPD-118 decides that an exact blocker is not a disposition. ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "note": "Recommended option (neutral words): the literal reading, under which an exact blocker is not a disposition.",
       "owner": "Owners of the A3-004 and A6-004 blockers",
       "refs": [
@@ -3864,9 +4017,14 @@
           "line": 52,
           "path": "OPERATOR_DECISIONS_2026-12-26.md",
           "quote": "| OPD-118 |"
+        },
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
         }
       ],
-      "revision": "6e6779371a9d15bf87c238e7ab5eb8b59768e5dc",
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
         "line": 7,
@@ -3982,7 +4140,7 @@
       ],
       "group": "curated",
       "id": "TLXV3-F2",
-      "missing": "An ARCH-FREEZE decision on Redis ledger records written under the old key for tenants containing ':' or '%' (a migration or dual read, or an Operator-accepted limit), plus a run of test_redis_idempotency_store.py (the redis package is not installed here).",
+      "missing": "An ARCH-FREEZE decision on Redis ledger records written under the old key for tenants containing ':' or '%' (a migration or dual read, or an Operator-accepted limit), plus a run of test_redis_idempotency_store.py (the redis package is not installed here). ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "note": "Recommended option (neutral words): the stated limit stays visible in the record until a migration exists; no re-execution claim is made without a Redis run.",
       "owner": "ARCH-FREEZE item AFS-W2-09 (its record states that no migration of those keys is part of the change); accepting the limit is Operator-reserved (D-2)",
       "refs": [
@@ -3990,9 +4148,14 @@
           "line": 291,
           "path": "../AFS_W2_09_TENANT_CAMPAIGN_B_RECORD.md",
           "quote": "Redis key fix: tenants containing"
+        },
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
         }
       ],
-      "revision": "8ce6083d8e1989a8df5649751ceedae61f0981cd",
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "LOW",
       "source": {
         "line": 121,
@@ -4628,7 +4791,7 @@
       "decision": [],
       "group": "curated",
       "id": "R-REG5-WB08-MODULE-FATE",
-      "missing": "The per-module fate (dormant-retire, keep, wire or test-only) with a closing criterion for citation_chain, context_drift_monitor and context_golden_harness (owner record: docs/project/architecture/CONTEXT_ENGINEERING.md, section 'Module ownership (OPD-04)') and default_ucl_reference_reader (docs/project/architecture/UNIFIED_CONTEXT_LIFECYCLE.md). PR 2022 (merge 8a8008025) recorded the ownership only; no tracked record read by REG5 records a fate.",
+      "missing": "The per-module fate (dormant-retire, keep, wire or test-only) with a closing criterion for citation_chain, context_drift_monitor and context_golden_harness (owner record: docs/project/architecture/CONTEXT_ENGINEERING.md, section 'Module ownership (OPD-04)') and default_ucl_reference_reader (docs/project/architecture/UNIFIED_CONTEXT_LIFECYCLE.md). PR 2022 (merge 8a8008025) recorded the ownership only; no tracked record read by REG5 records a fate. ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "note": "The four modules had no row of their own before this one; they were only in the work_area rollup of ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl (finding_count 0). Row V4-R7 covers the owner standard, not their fate.",
       "owner": "ARCH-FREEZE (OPD-04)",
       "refs": [
@@ -4636,9 +4799,14 @@
           "line": 27,
           "path": "OPERATOR_DECISIONS_2026-12-14.md",
           "quote": "| OPD-04 |"
+        },
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
         }
       ],
-      "revision": "dde28e714841049822971dc53705985791576556",
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
         "line": 286,
@@ -5140,10 +5308,16 @@
       "decision": [],
       "group": "curated",
       "id": "S2-RT-1",
-      "missing": "A repair or a recorded decision in code delivered by PR 2357, owned by ARCH-FREEZE; the shim check records it OPEN.",
+      "missing": "A repair or recorded decision for code delivered by PR 2357; no record read here shows that ARCH-FREEZE settled it before closing. ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "ARCH-FREEZE (owner of the PR 2357 code)",
-      "refs": [],
-      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "refs": [
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
+        }
+      ],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "LOW",
       "source": {
         "line": 20,
@@ -5158,10 +5332,16 @@
       "decision": [],
       "group": "curated",
       "id": "S2-RT-2",
-      "missing": "A repair or a recorded decision in code delivered by PR 2357, owned by ARCH-FREEZE; the shim check records it OPEN.",
+      "missing": "A repair or recorded decision for code delivered by PR 2357; no record read here shows that ARCH-FREEZE settled it before closing. ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "ARCH-FREEZE (owner of the PR 2357 code)",
-      "refs": [],
-      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "refs": [
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
+        }
+      ],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "LOW",
       "source": {
         "line": 21,
@@ -5617,16 +5797,21 @@
       "decision": [],
       "group": "curated",
       "id": "REC-E3",
-      "missing": "A requalification of the frozen intergrax/runtime/execution baseline: execution_bound_catalog_tool_composition.py passes no binding (the invoker part is done in 6b3aeb7102). It fails closed.",
+      "missing": "A requalification of the frozen intergrax/runtime/execution baseline: execution_bound_catalog_tool_composition.py passes no binding (the invoker part is done in 6b3aeb7102). It fails closed. ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "Owner of the frozen execution baseline (ARCH-FREEZE)",
       "refs": [
         {
           "line": 27,
           "path": "ECS-S5-42/INDEPENDENT_CHECK_SCH2.md",
           "quote": "| 9 | LOW |"
+        },
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
         }
       ],
-      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "LOW",
       "source": {
         "line": 55,
@@ -6063,247 +6248,292 @@
       "title": "rag.retrieve tenant argument not bound to the run tenant (FRZ-TEN-04, FRZ-TEN-11, FRZ-HRN-08 at bff06c0269)"
     },
     {
-      "decision": [],
+      "basis": "OPD-142 accepts the tool tenant and selector gaps still partly or fully open in ruling 2, none reachable on the shipped hosts in their default configuration. Reopen, and repair the tool, before it is first enabled on a host that serves more than one tenant.",
       "group": "curated",
       "id": "TSEL-RAG-DELETE",
-      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
-      "owner": "Operator (dormant tool gaps)",
-      "refs": [],
-      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "kind": "accepted_limitation",
+      "refs": [
+        {
+          "line": 157,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-142 |"
+        }
+      ],
       "severity": "MEDIUM",
       "source": {
         "line": 19,
         "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
         "quote": "| `rag.delete_documents` | PARTLY CLOSED |"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "rag.delete_documents: graph delete passes no tenant",
-      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+      "status": "DISPOSITIONED",
+      "title": "rag.delete_documents: graph delete passes no tenant"
     },
     {
-      "decision": [],
+      "basis": "OPD-142 accepts the tool tenant and selector gaps still partly or fully open in ruling 2, none reachable on the shipped hosts in their default configuration. Reopen, and repair the tool, before it is first enabled on a host that serves more than one tenant.",
       "group": "curated",
       "id": "TSEL-OPENAI",
-      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
-      "owner": "Operator (dormant tool gaps)",
-      "refs": [],
-      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "kind": "accepted_limitation",
+      "refs": [
+        {
+          "line": 157,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-142 |"
+        }
+      ],
       "severity": "HIGH",
       "source": {
         "line": 21,
         "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
         "quote": "| `openai.*` (3) | STILL OPEN |"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "openai vector store tools act on the caller's vector_store_id",
-      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+      "status": "DISPOSITIONED",
+      "title": "openai vector store tools act on the caller's vector_store_id"
     },
     {
-      "decision": [],
+      "basis": "OPD-142 accepts the tool tenant and selector gaps still partly or fully open in ruling 2, none reachable on the shipped hosts in their default configuration. Reopen, and repair the tool, before it is first enabled on a host that serves more than one tenant.",
       "group": "curated",
       "id": "TSEL-COLLAB",
-      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
-      "owner": "Operator (dormant tool gaps)",
-      "refs": [],
-      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "kind": "accepted_limitation",
+      "refs": [
+        {
+          "line": 157,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-142 |"
+        }
+      ],
       "severity": "HIGH",
       "source": {
         "line": 22,
         "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
         "quote": "| `collaboration.*` (7) | STILL OPEN |"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "collaboration tools act on any mailbox or user of the suite credential",
-      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+      "status": "DISPOSITIONED",
+      "title": "collaboration tools act on any mailbox or user of the suite credential"
     },
     {
-      "decision": [],
+      "basis": "OPD-142 accepts the tool tenant and selector gaps still partly or fully open in ruling 2, none reachable on the shipped hosts in their default configuration. Reopen, and repair the tool, before it is first enabled on a host that serves more than one tenant.",
       "group": "curated",
       "id": "TSEL-DATABASE",
-      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
-      "owner": "Operator (dormant tool gaps)",
-      "refs": [],
-      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "kind": "accepted_limitation",
+      "refs": [
+        {
+          "line": 157,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-142 |"
+        }
+      ],
       "severity": "HIGH",
       "source": {
         "line": 23,
         "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
         "quote": "| `database.query`, `database.execute` | PARTLY CLOSED |"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "database query and execute: execution-bound port runs caller SQL with no row filter",
-      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+      "status": "DISPOSITIONED",
+      "title": "database query and execute: execution-bound port runs caller SQL with no row filter"
     },
     {
-      "decision": [],
+      "basis": "OPD-142 accepts the tool tenant and selector gaps still partly or fully open in ruling 2, none reachable on the shipped hosts in their default configuration. Reopen, and repair the tool, before it is first enabled on a host that serves more than one tenant.",
       "group": "curated",
       "id": "TSEL-DBSCHEMA",
-      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
-      "owner": "Operator (dormant tool gaps)",
-      "refs": [],
-      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "kind": "accepted_limitation",
+      "refs": [
+        {
+          "line": 157,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-142 |"
+        }
+      ],
       "severity": "LOW",
       "source": {
         "line": 24,
         "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
         "quote": "| `database.describe_schema` | STILL OPEN |"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "database.describe_schema reads the host store",
-      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+      "status": "DISPOSITIONED",
+      "title": "database.describe_schema reads the host store"
     },
     {
-      "decision": [],
+      "basis": "OPD-142 accepts the tool tenant and selector gaps still partly or fully open in ruling 2, none reachable on the shipped hosts in their default configuration. Reopen, and repair the tool, before it is first enabled on a host that serves more than one tenant.",
       "group": "curated",
       "id": "TSEL-GRAPH",
-      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
-      "owner": "Operator (dormant tool gaps)",
-      "refs": [],
-      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "kind": "accepted_limitation",
+      "refs": [
+        {
+          "line": 157,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-142 |"
+        }
+      ],
       "severity": "HIGH",
       "source": {
         "line": 25,
         "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
         "quote": "| `graph.run_query`, `graph.get_node` | PARTLY CLOSED |"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "graph run_query and get_node: raw Cypher path without graph_rag",
-      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+      "status": "DISPOSITIONED",
+      "title": "graph run_query and get_node: raw Cypher path without graph_rag"
     },
     {
-      "decision": [],
+      "basis": "OPD-142 accepts the tool tenant and selector gaps still partly or fully open in ruling 2, none reachable on the shipped hosts in their default configuration. Reopen, and repair the tool, before it is first enabled on a host that serves more than one tenant.",
       "group": "curated",
       "id": "TSEL-DOCUMENT",
-      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
-      "owner": "Operator (dormant tool gaps)",
-      "refs": [],
-      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "kind": "accepted_limitation",
+      "refs": [
+        {
+          "line": 157,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-142 |"
+        }
+      ],
       "severity": "MEDIUM",
       "source": {
         "line": 26,
         "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
         "quote": "| `document.parse`, `document.parse_preview` | PARTLY CLOSED |"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "document parse limited to host-wide read roots, not per tenant",
-      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+      "status": "DISPOSITIONED",
+      "title": "document parse limited to host-wide read roots, not per tenant"
     },
     {
-      "decision": [],
+      "basis": "OPD-142 accepts the tool tenant and selector gaps still partly or fully open in ruling 2, none reachable on the shipped hosts in their default configuration. Reopen, and repair the tool, before it is first enabled on a host that serves more than one tenant.",
       "group": "curated",
       "id": "TSEL-WORKFLOW",
-      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
-      "owner": "Operator (dormant tool gaps)",
-      "refs": [],
-      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "kind": "accepted_limitation",
+      "refs": [
+        {
+          "line": 157,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-142 |"
+        }
+      ],
       "severity": "HIGH",
       "source": {
         "line": 27,
         "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
         "quote": "| `workflow.*` (5) | STILL OPEN |"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "workflow tools read, start or cancel another tenant's runs",
-      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+      "status": "DISPOSITIONED",
+      "title": "workflow tools read, start or cancel another tenant's runs"
     },
     {
-      "decision": [],
+      "basis": "OPD-142 accepts the tool tenant and selector gaps still partly or fully open in ruling 2, none reachable on the shipped hosts in their default configuration. Reopen, and repair the tool, before it is first enabled on a host that serves more than one tenant.",
       "group": "curated",
       "id": "TSEL-BILLING",
-      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
-      "owner": "Operator (dormant tool gaps)",
-      "refs": [],
-      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "kind": "accepted_limitation",
+      "refs": [
+        {
+          "line": 157,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-142 |"
+        }
+      ],
       "severity": "MEDIUM",
       "source": {
         "line": 28,
         "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
         "quote": "| `billing.*` (2) | STILL OPEN |"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "billing tools use a caller-named billing customer",
-      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+      "status": "DISPOSITIONED",
+      "title": "billing tools use a caller-named billing customer"
     },
     {
-      "decision": [],
+      "basis": "OPD-142 accepts the tool tenant and selector gaps still partly or fully open in ruling 2, none reachable on the shipped hosts in their default configuration. Reopen, and repair the tool, before it is first enabled on a host that serves more than one tenant.",
       "group": "curated",
       "id": "TSEL-CRM",
-      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
-      "owner": "Operator (dormant tool gaps)",
-      "refs": [],
-      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "kind": "accepted_limitation",
+      "refs": [
+        {
+          "line": 157,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-142 |"
+        }
+      ],
       "severity": "MEDIUM",
       "source": {
         "line": 29,
         "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
         "quote": "| `crm.*` (3) | STILL OPEN |"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "crm tools read or change another tenant's records",
-      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+      "status": "DISPOSITIONED",
+      "title": "crm tools read or change another tenant's records"
     },
     {
-      "decision": [],
+      "basis": "OPD-142 accepts the tool tenant and selector gaps still partly or fully open in ruling 2, none reachable on the shipped hosts in their default configuration. Reopen, and repair the tool, before it is first enabled on a host that serves more than one tenant.",
       "group": "curated",
       "id": "TSEL-BRAINTRUST",
-      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
-      "owner": "Operator (dormant tool gaps)",
-      "refs": [],
-      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "kind": "accepted_limitation",
+      "refs": [
+        {
+          "line": 157,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-142 |"
+        }
+      ],
       "severity": "LOW",
       "source": {
         "line": 32,
         "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
         "quote": "| `braintrust.log_eval` | STILL OPEN |"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "braintrust.log_eval writes into a shared eval project",
-      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+      "status": "DISPOSITIONED",
+      "title": "braintrust.log_eval writes into a shared eval project"
     },
     {
-      "decision": [],
+      "basis": "OPD-142 accepts the tool tenant and selector gaps still partly or fully open in ruling 2, none reachable on the shipped hosts in their default configuration. Reopen, and repair the tool, before it is first enabled on a host that serves more than one tenant.",
       "group": "curated",
       "id": "TSEL-A",
-      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
-      "owner": "Operator (dormant tool gaps)",
-      "refs": [],
-      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "kind": "accepted_limitation",
+      "refs": [
+        {
+          "line": 157,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-142 |"
+        }
+      ],
       "severity": "LOW",
       "source": {
         "line": 67,
         "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
         "quote": "**(a) Direct"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "Direct ToolRegistry.register() without wiring_tenant_id (latent)",
-      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+      "status": "DISPOSITIONED",
+      "title": "Direct ToolRegistry.register() without wiring_tenant_id (latent)"
     },
     {
-      "decision": [],
+      "basis": "OPD-142 accepts the tool tenant and selector gaps still partly or fully open in ruling 2, none reachable on the shipped hosts in their default configuration. Reopen, and repair the tool, before it is first enabled on a host that serves more than one tenant.",
       "group": "curated",
       "id": "TSEL-B",
-      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
-      "owner": "Operator (dormant tool gaps)",
-      "refs": [],
-      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "kind": "accepted_limitation",
+      "refs": [
+        {
+          "line": 157,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-142 |"
+        }
+      ],
       "severity": "LOW",
       "source": {
         "line": 73,
         "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
         "quote": "**(b) "
       },
-      "status": "EXACT_BLOCKED",
-      "title": "rag/run_tenant.py blank tenant and graph store residual (latent)",
-      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+      "status": "DISPOSITIONED",
+      "title": "rag/run_tenant.py blank tenant and graph store residual (latent)"
     },
     {
       "decision": [],
       "group": "curated",
       "id": "R-REG6-LOW-ITEM1",
-      "missing": "Requalification of the frozen execution baseline: test_ee_final_enterprise_no_execution_core_drift_since_revalidation requires an empty diff of intergrax/runtime/execution since 52e9ce5ed3. No reproducing test run.",
+      "missing": "Requalification of the frozen execution baseline: test_ee_final_enterprise_no_execution_core_drift_since_revalidation requires an empty diff of intergrax/runtime/execution since 52e9ce5ed3. No reproducing test run. ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "Owner of the frozen execution baseline (ARCH-FREEZE)",
-      "refs": [],
-      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "refs": [
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
+        }
+      ],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "LOW",
       "source": {
         "line": 319,
@@ -6367,10 +6597,16 @@
       "decision": [],
       "group": "curated",
       "id": "R-REG6-KR31",
-      "missing": "The impact-map repair owned by ARCH-FREEZE AFS-W3-08; OD-AF-79 classes the three nodes OUT until after CLOSED and decides no other revision.",
+      "missing": "The impact-map repair so that the unmapped modules are covered (the OD-AF-79 deferral until CLOSED has ended). ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "ARCH-FREEZE (AFS-W3-08)",
-      "refs": [],
-      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "refs": [
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
+        }
+      ],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
         "line": 325,
@@ -6385,10 +6621,16 @@
       "decision": [],
       "group": "curated",
       "id": "R-REG6-REG07-NODE",
-      "missing": "A repair or re-ruling after ARCH-FREEZE CLOSED; OD-AF-85 classes the node OUT until then.",
+      "missing": "A repair or re-ruling of the node (the OD-AF-85 deferral until CLOSED has ended). ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "ARCH-FREEZE",
-      "refs": [],
-      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "refs": [
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
+        }
+      ],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
         "line": 326,
@@ -6403,10 +6645,16 @@
       "decision": [],
       "group": "curated",
       "id": "R-REG6-EBH7-F10",
-      "missing": "A repair of the known red pair by its owner ARCH-FREEZE; not analysed by this item.",
+      "missing": "A repair or re-ruling of the known red pair; no record read here shows it. ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "ARCH-FREEZE",
-      "refs": [],
-      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "refs": [
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
+        }
+      ],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
         "line": 327,
@@ -6529,10 +6777,16 @@
       "decision": [],
       "group": "curated",
       "id": "R-REG6-PR2361-OPEN",
-      "missing": "ARCH-FREEZE work on the open points recorded by PR 2357 and PR 2361 (by reading only for several).",
+      "missing": "A repair or disposition of each open point recorded by PR 2357 and PR 2361. ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "ARCH-FREEZE",
-      "refs": [],
-      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "refs": [
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
+        }
+      ],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "UNRATED",
       "source": {
         "line": 335,
@@ -6547,10 +6801,16 @@
       "decision": [],
       "group": "curated",
       "id": "R-REG6-HOSTS-NO-TENANT",
-      "missing": "An ARCH-FREEZE decision or change on one tenant per host (OD-AF-86); the host gate and scheduler filter are inert on these two hosts.",
+      "missing": "The two hosts pass a tenant id, or a recorded decision why it is not needed. ARCH-FREEZE is closed on development (1d6173e62b; M3 af686cd497); the closure alone does not supply this input, and the held-path phase is FREEZE_HOLD.",
       "owner": "ARCH-FREEZE (OD-AF-86)",
-      "refs": [],
-      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "refs": [
+        {
+          "line": 12,
+          "path": "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
+          "quote": "M3 and FCS are `af686cd497310f2133eae49caac86428a2a77546`"
+        }
+      ],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
       "severity": "LOW",
       "source": {
         "line": 336,
@@ -6627,22 +6887,25 @@
       "title": "Campaign C dossier stale against the SHA ladder"
     },
     {
-      "decision": [],
       "group": "curated",
       "id": "V4D-2",
-      "missing": "An Operator decision on the merge of PR 2357 with a failed blocking check; OPD-127 does not cover it.",
-      "owner": "Operator",
-      "refs": [],
-      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "refs": [
+        {
+          "line": 156,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-141 |"
+        }
+      ],
+      "settle": "OPD-141 accepts this merge among the listed exceptions, valid only when the final CI is green on the history reachable from 6a7888927e; no green final CI is recorded. The joint final CI of ECS-S6-01 supplies it; then the row is an accepted exception.",
       "severity": "MEDIUM",
       "source": {
         "line": 110,
         "path": "ECS-S1-16/INDEPENDENT_STATEMENT_V4_DELTA.md",
         "quote": "- **V4D-2, MEDIUM"
       },
-      "status": "EXACT_BLOCKED",
+      "status": "OPEN_EC",
       "title": "PR 2357 merged with held-path-freeze FAILURE, outside OPD-127 (R19 element 9)",
-      "unblock": "The Operator records a decision that covers PR 2357."
+      "work": "waits"
     },
     {
       "basis": "Same bytes as on development; the file of OPD-137.",
@@ -8289,11 +8552,14 @@
       "title": "The locked P2 dimension C step does not by itself show behaviour under a sustained overload"
     },
     {
+      "decision": [],
       "files": [
         "intergrax/queueing/providers/document_store/document_store_task_queue.py"
       ],
       "group": "curated",
       "id": "DSTQ-NO-ADMISSION-LIMIT",
+      "missing": "The queue has no admission, depth or rate limit and overload showed no rejection or backpressure (V4-1). Question: OQ-1 (exit 4): is the locked one-step envelope plus part 6 sufficient, with an unbounded queue as an accepted limitation, or must an admission limit be built? Options: (a) accept the unbounded queue as a limitation by OPD number; (b) order an admission limit and rejection path. Recommendation: (a) for the examined ENVELOPE_ONLY scope, reopening before a deployment where a producer can stay above capacity.",
+      "owner": "Operator",
       "refs": [
         {
           "line": 29,
@@ -8309,19 +8575,946 @@
           "line": 58,
           "path": "../DIST_SCALE_X_THRESHOLD_LOCK_RECORD.md",
           "quote": "| Overload steps |"
+        },
+        {
+          "line": 57,
+          "path": "ECS-S5-34/PHYSICAL_DOCKER_RUN_20270101_PART6_OVERLOAD.md",
+          "quote": "`DocumentStoreTaskQueue.enqueue` ("
         }
       ],
-      "settle": "enqueue (document_store_task_queue.py lines 547-619) has no count, depth or rate check and no rejection. SAC-DIST-SCALE-X-v0, a proposal marked PROPOSED / NOT FROZEN, speaks of bounded behavior (line 29) and of bounded queues, fail-closed, with max depth and rejection rate to be locked (line 57); the threshold lock record locks one bounded overload step of 60 s at 1.5 times the sustainable rate (lines 58-60) and no queue depth or rejection. Operator question: is an admission limit required (and which depth), or is an unbounded durable backlog accepted?",
-      "severity": "UNRATED",
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
+      "severity": "MEDIUM",
       "source": {
-        "line": 57,
-        "path": "ECS-S5-34/PHYSICAL_DOCKER_RUN_20270101_PART6_OVERLOAD.md",
-        "quote": "`DocumentStoreTaskQueue.enqueue` ("
+        "line": 234,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
+        "quote": "| V4-1 | MEDIUM |"
       },
-      "status": "OPEN_EC",
+      "status": "EXACT_BLOCKED",
       "test": "tests/unit/queueing/test_document_store_task_queue.py",
       "title": "The durable document store task queue has no admission limit, so the producer gets no backpressure",
+      "unblock": "The Operator answers OQ-1."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "S34V4-2",
+      "missing": "A soak of the repaired code with raw samples and a growth criterion. Question: OQ-2 (WL-7 repeat): do you consent to one more one-hour WL-7 at the joint revision (OPD-140 allowed one, and it is used), with the containers it needs? Options: (a) consent to one more run, with raw samples kept; (b) accept that absence of memory growth after the repairs is unproven. Recommendation: (a); the only soak predates the C1, C2 and C5 repairs.",
+      "owner": "Operator",
+      "refs": [],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
+      "severity": "MEDIUM",
+      "source": {
+        "line": 235,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
+        "quote": "| V4-2 | MEDIUM |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "The only soak ran before the C1, C2 and C5 repairs, showed growth, and its PASS has no growth criterion",
+      "unblock": "The Operator answers OQ-2."
+    },
+    {
+      "commit": "7935ce76f9c038e5816cb7102276ecf58d340262",
+      "group": "curated",
+      "id": "S34V4-3",
+      "note": "The historical manifests are not changed (OQ-5, row DSX-E2-RES).",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 236,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
+        "quote": "| V4-3 | LOW |"
+      },
+      "status": "FIXED",
+      "test": "tests/qualification/dist_scale_x/test_dist_scale_x_v4_harness_gaps.py::test_v4_3_physical_manifest_records_the_detected_versions_and_clean_tree",
+      "title": "Detected server versions not recorded, failed detection allowed, RabbitMQ never checked"
+    },
+    {
+      "commit": "7935ce76f9c038e5816cb7102276ecf58d340262",
+      "group": "curated",
+      "id": "S34V4-4",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 237,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
+        "quote": "| V4-4 | LOW |"
+      },
+      "status": "FIXED",
+      "test": "tests/qualification/dist_scale_x/test_dist_scale_x_v4_harness_gaps.py::test_v4_4_tree_changes_lists_tracked_changes_under_code_and_test_roots",
+      "title": "A run on uncommitted code was attributed to a clean commit"
+    },
+    {
+      "commit": "7935ce76f9c038e5816cb7102276ecf58d340262",
+      "group": "curated",
+      "id": "S34V4-5",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 238,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
+        "quote": "| V4-5 | LOW |"
+      },
+      "status": "FIXED",
+      "test": "tests/qualification/dist_scale_x/test_dist_scale_x_v4_harness_gaps.py::test_v4_5_isolated_batch_with_a_skipped_case_is_not_a_pass",
+      "title": "P1 to P4 batches passed when inner cases skipped"
+    },
+    {
+      "commit": "7935ce76f9c038e5816cb7102276ecf58d340262",
+      "group": "curated",
+      "id": "S34V4-6",
+      "note": "The harness is repaired; the physical case was never run (row S34V4-PHYSICAL).",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 239,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
+        "quote": "| V4-6 | LOW |"
+      },
+      "status": "FIXED",
+      "test": "tests/qualification/dist_scale_x/test_dist_scale_x_v4_harness_gaps.py::test_v4_6_drain_survives_a_broker_outage_and_stops_when_all_confirmed_arrived",
+      "title": "The RabbitMQ outage test had no consumer and did not check message survival"
+    },
+    {
+      "commit": "7935ce76f9c038e5816cb7102276ecf58d340262",
+      "group": "curated",
+      "id": "S34V4-7",
+      "note": "The label is narrowed; the RabbitMQ exhaustion question is DSX-F10.",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 240,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
+        "quote": "| V4-7 | LOW |"
+      },
+      "status": "FIXED",
+      "test": "tests/qualification/dist_scale_x/test_dist_scale_x_v4_harness_gaps.py::test_v4_7_resource_exhaustion_claims_in_process_admission_only",
+      "title": "Resource exhaustion was claimed while only in-process admission is tested"
+    },
+    {
+      "commit": "7935ce76f9c038e5816cb7102276ecf58d340262",
+      "group": "curated",
+      "id": "S34V4-8",
+      "note": "The load case exists; it was never run physically (row S34V4-PHYSICAL).",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 241,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
+        "quote": "| V4-8 | LOW |"
+      },
+      "status": "FIXED",
+      "test": "tests/qualification/dist_scale_x/test_dist_scale_x_v4_harness_gaps.py::test_v4_8_physical_load_case_uses_the_product_worker_and_is_in_the_p3_selection",
+      "title": "The storm uses Celery; the rewritten RabbitMQWorker had no load test and the topology text was stale"
+    },
+    {
+      "basis": "The upgrade step for an existing installation is written in the migration text (A-6.8), which is the review's first way to settle it. No migration code was added.",
+      "group": "curated",
+      "id": "S34V4-9",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 76,
+          "path": "PUBLICATION/MIGRATION_AND_ROLLBACK.md",
+          "quote": "A-6.8"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 242,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
+        "quote": "| V4-9 | LOW |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "The new document store index is created only with a new table"
+    },
+    {
+      "group": "curated",
+      "id": "S34V4-10",
+      "refs": [],
+      "settle": "After the Operator answers OQ-1 (row DSTQ-NO-ADMISSION-LIMIT), align DIST_SCALE_X_PARENT_QUALIFICATION_EVIDENCE.md row 4 and PARENT_FORMAL_CLOSURE_RECONCILIATION.md with the answer.",
+      "severity": "LOW",
+      "source": {
+        "line": 243,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
+        "quote": "| V4-10 | LOW |"
+      },
+      "status": "OPEN_EC",
+      "title": "Exit 4 reads ALREADY PROVEN in two parent records and NOT PROVEN in the W6 correction",
       "work": "waits"
+    },
+    {
+      "commit": "7935ce76f9c038e5816cb7102276ecf58d340262",
+      "group": "curated",
+      "id": "S34V4-11",
+      "refs": [],
+      "severity": "INFO",
+      "source": {
+        "line": 244,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
+        "quote": "| V4-11 | INFO |"
+      },
+      "status": "FIXED",
+      "test": "tests/qualification/dist_scale_x/test_dist_scale_x_v4_harness_gaps.py::test_v4_11_no_hand_written_error_rate_or_hot_share",
+      "title": "Constant error_rate and hot_share and a backlog check met by depth 1"
+    },
+    {
+      "basis": "The DSX rows of this register are updated from section 6 of the review in this levelling.",
+      "group": "curated",
+      "id": "S34V4-12",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 191,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
+          "quote": "| DSX-WL7-SOAK |"
+        }
+      ],
+      "severity": "INFO",
+      "source": {
+        "line": 245,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
+        "quote": "| V4-12 | INFO |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Register DSX unblock texts predated the physical runs"
+    },
+    {
+      "basis": "OPD-142 accepts the tool tenant gaps not reachable on the shipped hosts; the review names its reopening trigger as the cover.",
+      "group": "curated",
+      "id": "S34V4-13",
+      "kind": "accepted_limitation",
+      "refs": [
+        {
+          "line": 157,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-142 |"
+        }
+      ],
+      "severity": "INFO",
+      "source": {
+        "line": 246,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
+        "quote": "| V4-13 | INFO |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Silent return without a named tenant and TSD-8 remain in the invoker"
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "S34V4-CELERY",
+      "missing": "Question: OQ-4 (Celery): is the use of Celery in the WL-6 evidence approved? Options: (a) approve; (b) exclude the Celery evidence and rerun WL-6 without it. Recommendation: (a); it is evidence only and adds no vendor to the product.",
+      "owner": "Operator",
+      "refs": [],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
+      "severity": "UNRATED",
+      "source": {
+        "line": 255,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
+        "quote": "**OQ-4 (Celery).**"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Celery was used in the WL-6 evidence although the consent did not name it",
+      "unblock": "The Operator records the answer by OPD number."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "S34V4-PHYSICAL",
+      "missing": "Question: Do you consent to one run of the two new physical cases (P5 outage delivery, WL-6 RabbitMQWorker load) on the final candidate, with the intergrax-postgresql and intergrax-rabbitmq containers? Options: (a) consent; (b) do not run, the two claims stay unproven. Recommendation: (a), together with the OQ-2 run.",
+      "owner": "Operator",
+      "refs": [],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
+      "severity": "UNRATED",
+      "source": {
+        "line": 20,
+        "path": "ECS-S5-34/V4H_RECORD.md",
+        "quote": "test_p5_i_rabbit_outage_confirmed_messages_are_delivered"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "The two physical cases added by V4H have never run",
+      "unblock": "The Operator answers; EC runs the cases on the final candidate."
+    },
+    {
+      "commit": "6b2060dabb53991188849b1ba66182340c9fc861",
+      "group": "curated",
+      "id": "AUDA-A1",
+      "refs": [],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 22,
+        "path": "PUBLICATION/INDEPENDENT_AUDIT_A.md",
+        "quote": "| A-1 | MEDIUM |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/queueing/test_broker_enqueue_tenant.py::test_enqueue_refuses_the_tenant_before_any_effect",
+      "title": "A padded tenant id passed enqueue on Kafka and RabbitMQ and the worker dropped the message"
+    },
+    {
+      "commit": "6b2060dabb53991188849b1ba66182340c9fc861",
+      "group": "curated",
+      "id": "AUDA-A2",
+      "note": "Decision checkpoints left in public and an unreadable public table are not checked (row FIXW-LIMIT-PUBLIC).",
+      "refs": [],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 23,
+        "path": "PUBLICATION/INDEPENDENT_AUDIT_A.md",
+        "quote": "| A-2 | MEDIUM |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/runtime/long_running/test_postgresql_checkpoint_schema.py::test_rows_left_in_public_refuse_every_open",
+      "title": "Terminal, schedule and ledger rows left in public became unread with an insufficient warning"
+    },
+    {
+      "basis": "Commit b9dc6a2ddf corrects the draft: for PostgreSQL the rows must be merged back before a revert.",
+      "group": "curated",
+      "id": "AUDA-A3",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 63,
+          "path": "PUBLICATION/ARCHITECTURE_REOPEN_DRAFT_LONG_RUNNING.md",
+          "quote": "## Rollback"
+        }
+      ],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 24,
+        "path": "PUBLICATION/INDEPENDENT_AUDIT_A.md",
+        "quote": "| A-3 | MEDIUM |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "The LONG_RUNNING reopen draft promised a rollback that a code revert does not give"
+    },
+    {
+      "commit": "6b2060dabb53991188849b1ba66182340c9fc861",
+      "group": "curated",
+      "id": "AUDA-A4",
+      "note": "The pika behaviour itself stays unconfirmed (row FIXW-LIMIT-NOT-RUN).",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 25,
+        "path": "PUBLICATION/INDEPENDENT_AUDIT_A.md",
+        "quote": "| A-4 | LOW (not confirmed) |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/queueing/rabbitmq/test_rabbitmq_worker.py::test_a_failed_name_resolution_is_polled_again",
+      "title": "A DNS failure during a broker outage probably ended the RabbitMQ worker"
+    },
+    {
+      "commit": "6b2060dabb53991188849b1ba66182340c9fc861",
+      "group": "curated",
+      "id": "AUDA-A5",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 26,
+        "path": "PUBLICATION/INDEPENDENT_AUDIT_A.md",
+        "quote": "| A-5 | LOW |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/queueing/test_kafka_worker_tenant_coverage.py::test_a_coverage_without_its_host_tenant_is_refused",
+      "title": "A coverage that omitted its own host tenant refused the host's tasks"
+    },
+    {
+      "basis": "The smallest fix of the audit (state the constraint) is delivered in the docstrings of build_rabbitmq_transport and RabbitMQWorker and in the migration text A-6.1.",
+      "group": "curated",
+      "id": "AUDA-A6",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 61,
+          "path": "ECS-S5-42/FIXW_RECORD.md",
+          "quote": "## A-6 - shared RabbitMQ queue (documented)"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 27,
+        "path": "PUBLICATION/INDEPENDENT_AUDIT_A.md",
+        "quote": "| A-6 | LOW |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Workers with different coverages on one RabbitMQ queue remove each other's tasks"
+    },
+    {
+      "commit": "6b2060dabb53991188849b1ba66182340c9fc861",
+      "group": "curated",
+      "id": "AUDA-A7",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 28,
+        "path": "PUBLICATION/INDEPENDENT_AUDIT_A.md",
+        "quote": "| A-7 | LOW |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/queueing/test_worker_bootstrap_sweep_coverage.py::test_a_blank_or_padded_sweep_tenant_is_refused",
+      "title": "Blank or padded sweep tenant ids were accepted"
+    },
+    {
+      "commit": "6b2060dabb53991188849b1ba66182340c9fc861",
+      "group": "curated",
+      "id": "AUDA-A8",
+      "note": "The count stops at 1000 due rows and a tick-only host gets no report (row FIXW-LIMIT-SCHEDULER).",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 29,
+        "path": "PUBLICATION/INDEPENDENT_AUDIT_A.md",
+        "quote": "| A-8 | LOW |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/runtime/long_running/test_scheduler_host_tenant.py::test_a_bound_scheduler_reports_the_due_rows_of_other_tenants_once_at_start",
+      "title": "A bound host left other tenants' schedule rows PENDING with no signal"
+    },
+    {
+      "basis": "The migration text states all three (A-6.2, A-6.4, A-6.9). This is publication of the limits, not an acceptance of them.",
+      "group": "curated",
+      "id": "AUDA-LIMITS",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 289,
+          "path": "PUBLICATION/MIGRATION_AND_ROLLBACK.md",
+          "quote": "Audit A lists limits that stay after the upgrade"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 108,
+        "path": "PUBLICATION/INDEPENDENT_AUDIT_A.md",
+        "quote": "- **RabbitMQ redelivery limit (FIXT).**"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Three limits were stated more weakly than they are (redelivery count, delayed rows in a mixed fleet, DynamoDB rollback)"
+    },
+    {
+      "basis": "Migration B-M1 and B-M2 and the LKW reopen draft state the drain-first procedure. The LKW README holds no rollback procedure.",
+      "group": "curated",
+      "id": "AUDB-F1",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 42,
+          "path": "PUBLICATION/MIGRATION_AND_ROLLBACK.md",
+          "quote": "B-M2"
+        }
+      ],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 23,
+        "path": "PUBLICATION/INDEPENDENT_AUDIT_B.md",
+        "quote": "| F1 | MEDIUM |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "No rollback procedure for LKW jobs on the suffixed topic"
+    },
+    {
+      "basis": "The draft is corrected.",
+      "group": "curated",
+      "id": "AUDB-F2",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 15,
+          "path": "PUBLICATION/ARCHITECTURE_REOPEN_DRAFT_LKW_HOST.md",
+          "quote": "refuses an uncovered retention sweep"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 24,
+        "path": "PUBLICATION/INDEPENDENT_AUDIT_B.md",
+        "quote": "| F2 | LOW |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "The LKW reopen draft described behaviour the code does not have and omitted breaking changes"
+    },
+    {
+      "basis": "FIXW corrects the README sentence (text only).",
+      "group": "curated",
+      "id": "AUDB-F3",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 76,
+          "path": "ECS-S5-42/FIXW_RECORD.md",
+          "quote": "## Audit B F3 - README (fixed)"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 25,
+        "path": "PUBLICATION/INDEPENDENT_AUDIT_B.md",
+        "quote": "| F3 | LOW |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "The LKW README said a refused foreign job is recorded FAILED"
+    },
+    {
+      "basis": "The audit's recommended way (keep the code, publish the start-up refusals) is delivered in migration B-M3.",
+      "group": "curated",
+      "id": "AUDB-F4",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 110,
+          "path": "PUBLICATION/MIGRATION_AND_ROLLBACK.md",
+          "quote": "B-M3"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 26,
+        "path": "PUBLICATION/INDEPENDENT_AUDIT_B.md",
+        "quote": "| F4 | LOW |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "A leftover Slack tenant stops the host, worker and watcher even with the Slack companion disabled"
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "AUDB-F5",
+      "missing": "Question: Is B-M5 in the migration text enough for the BackgroundWorkerConstructor break, or is a deprecation entry needed? Options: (a) publish B-M5 with a stated reason for no deprecation entry; (b) add a deprecation entry or compatibility shim. Recommendation: (a).",
+      "owner": "Operator",
+      "refs": [
+        {
+          "line": 146,
+          "path": "PUBLICATION/MIGRATION_AND_ROLLBACK.md",
+          "quote": "B-M5"
+        }
+      ],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
+      "severity": "LOW",
+      "source": {
+        "line": 27,
+        "path": "PUBLICATION/INDEPENDENT_AUDIT_B.md",
+        "quote": "| F5 | LOW |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "An injected worker constructor written for G2 fails at start with TypeError",
+      "unblock": "The Operator answers at the publication review."
+    },
+    {
+      "commit": "befefcb819fbd1ad72611e648af5954b968d46d2",
+      "group": "curated",
+      "id": "AUDC-F1",
+      "note": "The signature of bind_run is still not checked at wiring (row FIXX-LIMIT-BIND-RUN).",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 36,
+        "path": "PUBLICATION/INDEPENDENT_AUDIT_C.md",
+        "quote": "| F1 | LOW |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/contracts/test_ecs_s5_42_fixx_contract_versions.py",
+      "title": "Breaking bind_run protocol change that the run-time check cannot see"
+    },
+    {
+      "commit": "befefcb819fbd1ad72611e648af5954b968d46d2",
+      "group": "curated",
+      "id": "AUDC-F2",
+      "note": "Audit C text M6 (cancel or deadline keeps the key) is outdated after this fix.",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 37,
+        "path": "PUBLICATION/INDEPENDENT_AUDIT_C.md",
+        "quote": "| F2 | LOW |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/runtime/nexus/tools/test_ecs_s5_42_tsg_claim_release.py::test_cancel_or_deadline_before_submit_releases_and_the_same_key_runs",
+      "title": "A cancel or deadline before submit completed the key with a failure"
+    },
+    {
+      "commit": "befefcb819fbd1ad72611e648af5954b968d46d2",
+      "group": "curated",
+      "id": "AUDC-F3",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 38,
+        "path": "PUBLICATION/INDEPENDENT_AUDIT_C.md",
+        "quote": "| F3 | LOW (latent) |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/runtime/hooks/test_llm_hooks_tenant_scope.py::test_a_tenant_llm_call_passes_the_tenant_scope",
+      "title": "The LLM hook subject named a request tenant but no resource tenant"
+    },
+    {
+      "basis": "FIXX corrects BUILD_AND_DEPLOY.md (document only).",
+      "group": "curated",
+      "id": "AUDC-F4",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 48,
+          "path": "ECS-S5-42/FIXX_RECORD.md",
+          "quote": "BUILD_AND_DEPLOY"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 39,
+        "path": "PUBLICATION/INDEPENDENT_AUDIT_C.md",
+        "quote": "| F4 | LOW (documentation) |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Legal application extras in the build document did not match the project file"
+    },
+    {
+      "commit": "befefcb819fbd1ad72611e648af5954b968d46d2",
+      "group": "curated",
+      "id": "AUDC-OBS-SKILL-REGISTRY",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 65,
+        "path": "PUBLICATION/INDEPENDENT_AUDIT_C.md",
+        "quote": "- **Partial skill registry.**"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/skills/test_skill_bundle_removal_refused.py::test_interrupted_bundle_leaves_the_registry_as_before",
+      "title": "An interrupt during skill bundle registration left partial registry changes"
+    },
+    {
+      "files": [
+        "intergrax/runtime/nexus/context/context_manager.py"
+      ],
+      "group": "curated",
+      "id": "AUDC-OBS-CONTEXT-HOOK",
+      "refs": [],
+      "settle": "The node fails and no result is used; decide whether the write must follow the after-hook and hold the order with a test.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 64,
+        "path": "PUBLICATION/INDEPENDENT_AUDIT_C.md",
+        "quote": "- **Context hook after the build.**"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/runtime/nexus/context: a blocking after-hook leaves no shared context",
+      "title": "A context after-hook blocks only after the shared context was written",
+      "work": "now"
+    },
+    {
+      "files": [
+        "scripts/proof/dg001b_r5_qualification_support.py"
+      ],
+      "group": "curated",
+      "id": "AUDC-OBS-PROOF-TYPEERROR",
+      "refs": [],
+      "settle": "Require the injected failure's own marker, so that a constructor signature mismatch is not counted as the expected failure.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 66,
+        "path": "PUBLICATION/INDEPENDENT_AUDIT_C.md",
+        "quote": "- **Worker proof evidence.**"
+      },
+      "status": "OPEN_EC",
+      "test": "a construction TypeError without the injected marker is not accepted",
+      "title": "The DG-001 proof accepts any TypeError from worker construction as the injected failure",
+      "work": "now"
+    },
+    {
+      "group": "curated",
+      "id": "PUB-DRAFTS-REGENERATE",
+      "refs": [],
+      "settle": "Regenerate the held-path inventory and figures of the reopen drafts and check the migration text again at the final publication candidate.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 61,
+        "path": "PUBLICATION/ARCHITECTURE_REOPEN_DRAFT_LONG_RUNNING.md",
+        "quote": "Open: `harness_host_auxiliary_wiring.py`"
+      },
+      "status": "OPEN_EC",
+      "title": "The reopen drafts and the migration text carry inventories and figures of earlier revisions",
+      "work": "waits"
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "PUBDEC-1-PHASE",
+      "missing": "Question: Change phase from FREEZE_HOLD to POST_FREEZE in held_path_freeze.v1.json (protected file)? Options: (a) change after the publication branch exists and questions 4 and 5 are answered; (b) change now; (c) keep the hold. Recommendation: (a).",
+      "owner": "Operator",
+      "refs": [
+        {
+          "line": 5,
+          "path": "PUBLICATION/OPERATOR_DECISION_REQUEST.md",
+          "quote": "phase `FREEZE_HOLD`, exit 1"
+        }
+      ],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
+      "severity": "UNRATED",
+      "source": {
+        "line": 17,
+        "path": "PUBLICATION/OPERATOR_DECISION_REQUEST.md",
+        "quote": "| 1 | Change `phase`"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "The held-path freeze is in phase FREEZE_HOLD and no EC product change can reach development",
+      "unblock": "The Operator changes the phase or refuses."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "PUBDEC-2-REOPENS",
+      "missing": "Question: Approve or reject each of the ten ARCHITECTURE_REOPEN_DRAFT_*.md records, including the three getattr reads, version markers, deprecation entries and the audit sink review points? Options: (a) approve group by group, IDENTITY first; (b) reject a group, which is then not published. Recommendation: (a); GOVERNANCE_BOUNDARY, MESSAGING, LONG_RUNNING and PERSISTENCE_PROVIDERS only after the fix packages are merged and checked.",
+      "owner": "Operator",
+      "refs": [
+        {
+          "line": 5,
+          "path": "PUBLICATION/OPERATOR_DECISION_REQUEST.md",
+          "quote": "phase `FREEZE_HOLD`, exit 1"
+        }
+      ],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
+      "severity": "UNRATED",
+      "source": {
+        "line": 18,
+        "path": "PUBLICATION/OPERATOR_DECISION_REQUEST.md",
+        "quote": "| 2 | Approve or reject each"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "The ten architecture reopen drafts are not approved",
+      "unblock": "The Operator decides per draft."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "PUBDEC-3-EXCEPTIONS",
+      "missing": "Question: After recertification and independent review, accept each exception record with its approval file? Options: (a) accept each; (b) refuse, the listed paths stay refused. Recommendation: (a), per record, after the review of that record.",
+      "owner": "Operator",
+      "refs": [
+        {
+          "line": 5,
+          "path": "PUBLICATION/OPERATOR_DECISION_REQUEST.md",
+          "quote": "phase `FREEZE_HOLD`, exit 1"
+        }
+      ],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
+      "severity": "UNRATED",
+      "source": {
+        "line": 19,
+        "path": "PUBLICATION/OPERATOR_DECISION_REQUEST.md",
+        "quote": "| 3 | After recertification"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "The exception records HPX-0001 to HPX-0013 are not accepted",
+      "unblock": "The Operator accepts the records."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "PUBDEC-4-EBH7",
+      "missing": "Question: How does the EBH-7 identity rule from M3 apply (executable_identity_violations(M3, HEAD) is not empty)? Options: (a) a new execution pin after requalification; (b) an explicit post-freeze reading that covers excepted paths. Recommendation: (a), a new pin bound to the requalified candidate.",
+      "owner": "Operator",
+      "refs": [
+        {
+          "line": 5,
+          "path": "PUBLICATION/OPERATOR_DECISION_REQUEST.md",
+          "quote": "phase `FREEZE_HOLD`, exit 1"
+        }
+      ],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
+      "severity": "UNRATED",
+      "source": {
+        "line": 20,
+        "path": "PUBLICATION/OPERATOR_DECISION_REQUEST.md",
+        "quote": "| 4 | Decide how the EBH-7 identity rule"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "The EBH-7 identity rule from M3 cannot be met together with publication",
+      "unblock": "The Operator records the rule."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "PUBDEC-5-REFREEZE",
+      "missing": "Question: Confirm that publication needs no re-freeze? Options: (a) confirm, and record how the reopen records close; (b) order an explicit re-freeze. Recommendation: (a).",
+      "owner": "Operator",
+      "refs": [
+        {
+          "line": 5,
+          "path": "PUBLICATION/OPERATOR_DECISION_REQUEST.md",
+          "quote": "phase `FREEZE_HOLD`, exit 1"
+        }
+      ],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
+      "severity": "UNRATED",
+      "source": {
+        "line": 21,
+        "path": "PUBLICATION/OPERATOR_DECISION_REQUEST.md",
+        "quote": "| 5 | Confirm that publication needs no re-freeze"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "The reopened Class C records have no closing step",
+      "unblock": "The Operator confirms or orders a re-freeze."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "FIXW-LIMIT-LEGACY-MSG",
+      "missing": "Question: Accept the stated limit of the audit repair, or order a further repair? Options: (a) accept, with the drain-before-upgrade step of the migration text; (b) order a status row or a dead-letter path. Recommendation: (a).",
+      "owner": "Operator",
+      "refs": [
+        {
+          "line": 42,
+          "path": "PUBLICATION/MIGRATION_AND_ROLLBACK.md",
+          "quote": "B-M2"
+        }
+      ],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
+      "severity": "UNRATED",
+      "source": {
+        "line": 94,
+        "path": "ECS-S5-42/FIXW_RECORD.md",
+        "quote": "A message that names a task id but no tenant text"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Kafka still commits pre-change messages with a padded or blank tenant (status stays PENDING), and a message with a task id but no tenant text is dropped with a log line",
+      "unblock": "The Operator records the answer by OPD number."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "FIXW-LIMIT-PUBLIC",
+      "missing": "Question: Accept the stated limit of the audit repair, or order a further repair? Options: (a) accept with an upgrade note; (b) extend the public-schema check to them. Recommendation: (b) for decision checkpoints if the check can stay cheap, otherwise (a).",
+      "owner": "Operator",
+      "refs": [],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
+      "severity": "UNRATED",
+      "source": {
+        "line": 95,
+        "path": "ECS-S5-42/FIXW_RECORD.md",
+        "quote": "- Decision checkpoints left in `public` are not checked."
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Decision checkpoints left in public and an unreadable public table are not checked at open",
+      "unblock": "The Operator records the answer by OPD number."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "FIXW-LIMIT-SCHEDULER",
+      "missing": "Question: Accept the stated limit of the audit repair, or order a further repair? Options: (a) accept; (b) order a full count and a report on tick. Recommendation: (a); the report is a signal, not a control.",
+      "owner": "Operator",
+      "refs": [],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
+      "severity": "UNRATED",
+      "source": {
+        "line": 96,
+        "path": "ECS-S5-42/FIXW_RECORD.md",
+        "quote": "The A-8 count looks at the first 1000 due rows"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "The foreign due-row report stops at 1000 rows and a tick-only host gets none",
+      "unblock": "The Operator records the answer by OPD number."
+    },
+    {
+      "group": "curated",
+      "id": "FIXW-LIMIT-NOT-RUN",
+      "refs": [
+        {
+          "line": 90,
+          "path": "ECS-S5-42/FIXW_RECORD.md",
+          "quote": "## Limits that remain"
+        }
+      ],
+      "settle": "The joint qualification run (ECS-S6-01) on one revision executes the suites; live-broker runs need the Operator's consent to containers (see S34V4-PHYSICAL).",
+      "severity": "UNRATED",
+      "source": {
+        "line": 99,
+        "path": "ECS-S5-42/FIXW_RECORD.md",
+        "quote": "## Not run"
+      },
+      "status": "OPEN_EC",
+      "title": "The FIXW repairs were not run against live RabbitMQ, Kafka or PostgreSQL, nor in full suites; pika gaierror behaviour is unconfirmed",
+      "work": "waits"
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "FIXX-LIMIT-CLAIM",
+      "missing": "Question: Accept the stated limit of the audit repair, or order a further repair? Options: (a) accept as intended fail-closed behaviour; (b) order release in named cases. Recommendation: (a); releasing an uncertain claim risks a second effect.",
+      "owner": "Operator",
+      "refs": [],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
+      "severity": "UNRATED",
+      "source": {
+        "line": 116,
+        "path": "ECS-S5-42/FIXX_RECORD.md",
+        "quote": "The claim is kept (not released) in these cases, on purpose"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "The idempotency claim is kept on a suppressed start, a refused authorization and a propagating CancelledError or KeyboardInterrupt; a redrive stays uncertain",
+      "unblock": "The Operator records the answer by OPD number."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "FIXX-LIMIT-BIND-RUN",
+      "missing": "Question: Accept the stated limit of the audit repair, or order a further repair? Options: (a) accept with the version marker 2.0.0; (b) order a signature check at wiring. Recommendation: (a).",
+      "owner": "Operator",
+      "refs": [],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
+      "severity": "UNRATED",
+      "source": {
+        "line": 123,
+        "path": "ECS-S5-42/FIXX_RECORD.md",
+        "quote": "The invoker does not check the signature of `bind_run`"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "An old bind_run implementation passes wiring and fails only at call time",
+      "unblock": "The Operator records the answer by OPD number."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "FIXX-LIMIT-AUDIT-SINK",
+      "missing": "Question: Is an in-memory governance audit trail acceptable for the publication, or must a durable sink be wired (REL-5)? Options: (a) accept for the publication with the limit stated; (b) order a durable sink on the shipped hosts before publication. Recommendation: (a), with (b) before a deployment that needs the audit trail.",
+      "owner": "Operator",
+      "refs": [
+        {
+          "line": 107,
+          "path": "ECS-S5-42/FIXX_RECORD.md",
+          "quote": "A host that wires the in-memory audit read"
+        }
+      ],
+      "revision": "738919d2be600cd283d059cf9716811f87e4a125",
+      "severity": "UNRATED",
+      "source": {
+        "line": 124,
+        "path": "ECS-S5-42/FIXX_RECORD.md",
+        "quote": "No shipped host passes an audit sink"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "No shipped host passes an audit sink: the governance trail stays in memory, and after the first dropped event every read is refused (REL-5)",
+      "unblock": "The Operator records the answer by OPD number."
+    },
+    {
+      "files": [
+        "tests/unit/runtime/nexus/tools/test_tool_life_x_batch_a_deadline_hierarchy.py",
+        "tests/unit/runtime/nexus/tools/test_tool_life_x_batch_b_retry_idempotency_unknown_outcome.py"
+      ],
+      "group": "curated",
+      "id": "FIXX-FLAKY-WALLCLOCK",
+      "refs": [],
+      "settle": "Replace the wall-clock budgets with an injected clock or wider bounds; no baseline run was made.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 92,
+        "path": "ECS-S5-42/FIXX_RECORD.md",
+        "quote": "test_queue_wait_bounded_by_remaining_parent_budget"
+      },
+      "status": "OPEN_EC",
+      "test": "the two named nodes pass repeatedly under load",
+      "title": "Two TOOL-LIFE-X tests with 150 ms and 60 ms wall-clock budgets failed once and passed on rerun",
+      "work": "now"
     },
     {
       "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
@@ -9718,6 +10911,7 @@
       "../arch_freeze_program/known_red_register.v1.json",
       "ECS-S1-16/INDEPENDENT_STATEMENT_V4_DELTA.md",
       "ECS-S2-03/EVIDENCE.md",
+      "ECS-S3-09/ARCH_FREEZE_CLOSURE_IMPACT.md",
       "ECS-S3-09/W4_ACCOUNTING.jsonl",
       "ECS-S5-03/EVIDENCE.md",
       "ECS-S5-13/EVIDENCE.md",
@@ -9733,6 +10927,8 @@
       "ECS-S5-42/FIXS_RECORD.md",
       "ECS-S5-42/FIXT_RECORD.md",
       "ECS-S5-42/FIXU_RECORD.md",
+      "ECS-S5-42/FIXW_RECORD.md",
+      "ECS-S5-42/FIXX_RECORD.md",
       "ECS-S5-42/INDEPENDENT_CHECK_FIXD.md",
       "ECS-S5-42/INDEPENDENT_CHECK_FIXF.md",
       "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
@@ -9754,7 +10950,14 @@
       "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
       "ECS-X-PRODV/corrections_r5/RECORD.md",
       "OPERATOR_DECISIONS_2026-12-14.md",
-      "OPERATOR_DECISIONS_2026-12-26.md"
+      "OPERATOR_DECISIONS_2026-12-26.md",
+      "PUBLICATION/ARCHITECTURE_REOPEN_DRAFT_LKW_HOST.md",
+      "PUBLICATION/ARCHITECTURE_REOPEN_DRAFT_LONG_RUNNING.md",
+      "PUBLICATION/INDEPENDENT_AUDIT_A.md",
+      "PUBLICATION/INDEPENDENT_AUDIT_B.md",
+      "PUBLICATION/INDEPENDENT_AUDIT_C.md",
+      "PUBLICATION/MIGRATION_AND_ROLLBACK.md",
+      "PUBLICATION/OPERATOR_DECISION_REQUEST.md"
     ],
     "directories": [
       "ECS-S5-27",
@@ -9815,6 +11018,7 @@
       "ECS-S5-34/INDEPENDENT_REVIEW_DIST_SCALE_X.md",
       "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
       "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V2.md",
+      "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
       "ECS-S5-34/INDEPENDENT_REVIEW_SKILL_X.md",
       "ECS-S5-34/INDEPENDENT_REVIEW_SKILL_X_RECHECK.md",
       "ECS-S5-34/INDEPENDENT_REVIEW_SKILL_X_RECHECK_2.md",
@@ -9834,6 +11038,7 @@
       "ECS-S5-34/PHYSICAL_RERUN_20261213.md",
       "ECS-S5-34/TOOL_LIFE_X_CANCEL_DEFECT_RECORD.md",
       "ECS-S5-34/TOOL_LIFE_X_CANCEL_INDEPENDENT_VERDICT.md",
+      "ECS-S5-34/V4H_RECORD.md",
       "ECS-S5-34/WL7_GROWTH_DIAGNOSIS.md",
       "ECS-S5-35/A0_007_DISPOSITION_RECORD.md",
       "ECS-S5-36/A5_007_DISPOSITION_RECORD.md",
@@ -9931,6 +11136,7 @@
       "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
       "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
       "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V2.md",
+      "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V4.md",
       "ECS-S5-34/INDEPENDENT_REVIEW_SKILL_X_RECHECK_2.md",
       "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_LIFE_X_RECHECK.md",
       "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_LIFE_X_V3.md",
@@ -9945,6 +11151,7 @@
       "ECS-S5-34/PHYSICAL_DOCKER_RUN_20270101_PART6_OVERLOAD.md",
       "ECS-S5-34/PHYSICAL_DOCKER_RUN_20270101_WL7.md",
       "ECS-S5-34/TOOL_LIFE_X_CANCEL_INDEPENDENT_VERDICT.md",
+      "ECS-S5-34/V4H_RECORD.md",
       "ECS-S5-34/WL7_GROWTH_DIAGNOSIS.md",
       "ECS-S5-35/A0_007_DISPOSITION_RECORD.md",
       "ECS-S5-36/A5_007_DISPOSITION_RECORD.md",
@@ -10350,7 +11557,7 @@
     "acceptance": {
       "claim": "Producer view only. No clause is claimed as met by this record.",
       "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
-      "clause_1_reason": "36 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_1_reason": "42 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
       "clause_2_reason": "OPEN_EC rows with severity BLOCKER: none",
       "clause_2_zero_ec_owned_unresolved_blocker": "MET",
       "clause_3_independent_verification_recorded": "OPEN",
@@ -10359,23 +11566,26 @@
     "by_severity": {
       "BLOCKER": 2,
       "HIGH": 17,
-      "INFO": 47,
-      "LOW": 109,
-      "MEDIUM": 46,
+      "INFO": 50,
+      "LOW": 130,
+      "MEDIUM": 52,
       "MEDIUM-LOW": 1,
-      "UNRATED": 269
+      "UNRATED": 288
     },
     "by_status": {
-      "DISPOSITIONED": 158,
-      "EXACT_BLOCKED": 111,
-      "FIXED": 186,
-      "OPEN_EC": 36
+      "DISPOSITIONED": 187,
+      "EXACT_BLOCKED": 108,
+      "FIXED": 203,
+      "OPEN_EC": 42
     },
     "ec_owned_unresolved_blocker": [],
     "open_ec_now": [
+      "AUDC-OBS-CONTEXT-HOOK",
+      "AUDC-OBS-PROOF-TYPEERROR",
       "DSQ-CASSANDRA-PREFIX",
       "DSQ-SORT-TIES",
       "FIXQ-COVERAGE-BINDING",
+      "FIXX-FLAKY-WALLCLOCK",
       "PGC-CALLER-STATEMENTS"
     ],
     "open_ec_waits": [
@@ -10395,57 +11605,60 @@
       "B:EQOA-A3-019",
       "CUR-B3",
       "CUR-B5",
-      "DSTQ-NO-ADMISSION-LIMIT",
       "FIXD-H5",
       "FIXE-CONTAINER-ENTRY",
       "FIXM-F14",
       "FIXM-F16",
       "FIXM-F9",
       "FIXO-V6",
+      "FIXW-LIMIT-NOT-RUN",
       "PGS-DECISION-DIRECT",
+      "PUB-DRAFTS-REGENERATE",
       "R-J-REUSE-JOINT",
       "R-REG6-A2029-CITING",
       "R-REG6-FRZ-EVOL",
       "REC-E2-G3",
+      "S34V4-10",
       "TEN3-F5",
       "TEN3-F6-F8",
       "TLXV3-NV-7",
+      "V4D-2",
       "WL7G-AUDIT-RETENTION"
     ],
     "status_by_severity": {
       "DISPOSITIONED": {
         "BLOCKER": 1,
-        "HIGH": 5,
-        "INFO": 25,
-        "LOW": 25,
-        "MEDIUM": 12,
+        "HIGH": 10,
+        "INFO": 27,
+        "LOW": 36,
+        "MEDIUM": 18,
         "MEDIUM-LOW": 1,
-        "UNRATED": 89
+        "UNRATED": 94
       },
       "EXACT_BLOCKED": {
         "BLOCKER": 1,
-        "HIGH": 6,
+        "HIGH": 1,
         "INFO": 3,
-        "LOW": 14,
-        "MEDIUM": 10,
-        "UNRATED": 77
+        "LOW": 10,
+        "MEDIUM": 7,
+        "UNRATED": 86
       },
       "FIXED": {
         "HIGH": 4,
-        "INFO": 15,
-        "LOW": 66,
-        "MEDIUM": 22,
-        "UNRATED": 79
+        "INFO": 16,
+        "LOW": 79,
+        "MEDIUM": 24,
+        "UNRATED": 80
       },
       "OPEN_EC": {
         "HIGH": 2,
         "INFO": 4,
-        "LOW": 4,
-        "MEDIUM": 2,
-        "UNRATED": 24
+        "LOW": 5,
+        "MEDIUM": 3,
+        "UNRATED": 28
       }
     },
-    "total": 491
+    "total": 540
   },
   "version": 1
 }

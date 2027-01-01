@@ -4,7 +4,7 @@ DRAFT for publication. Installer-facing. Nothing here records a test run, a PASS
 
 Sources: `INDEPENDENT_AUDIT_A.md` section 6 (ids `A-6.x`), `INDEPENDENT_AUDIT_B.md` M1-M7 (ids `B-Mx`), `INDEPENDENT_AUDIT_C.md` section 7 (ids `C-Mx`). Statements were checked by reading the code at `d008cb682d` against `G2` `4d605cc0ce`; no step below was executed.
 
-A sentence ending in `(ECS-S5-42-FIXW)` or `(ECS-S5-42-FIXX)` describes behaviour that those packages deliver. It is not in `d008cb682d` and must be checked after their merge. The texts must also be checked again at the final candidate.
+Behaviour delivered by `ECS-S5-42-FIXW` and `ECS-S5-42-FIXX` is not in `d008cb682d`; its sentences were checked against the merged code at `738919d2be`. The texts must be checked again at the final candidate.
 
 "Old" means the `G2` behaviour. "New" means the Enterprise Campaign candidate.
 
@@ -25,7 +25,7 @@ A rollback of a whole group means: restore the group's files to their `G2` versi
 
 - **Old:** `build_rabbitmq_transport` and `build_kafka_transport` took no tenant coverage.
 - **New:** both require the `tenant_coverage` argument. `None` serves every tenant. `create_rabbitmq_worker` and `create_kafka_worker` keep `None` as the default, so a worker built through them serves every tenant unless a coverage is passed.
-- **New:** a coverage that does not include its host tenant is rejected (ECS-S5-42-FIXW).
+- **New:** a coverage that does not include its host tenant is rejected.
 - **Action before the upgrade:** change every caller. Pass a coverage that includes the host tenant; pass `None` only for a deliberately shared worker. Give all workers on one RabbitMQ queue the same coverage.
 - **Rollback:** remove the argument. A task that a worker refused is not replayed; enqueue it again.
 
@@ -33,7 +33,7 @@ A rollback of a whole group means: restore the group's files to their `G2` versi
 
 - **Old:** a broker failure ended the worker, and redelivery of a failed message had no limit.
 - **New:** delivery is at least once. The worker polls again after connection errors. After 20 redeliveries the task is recorded `FAILED` with an uncertain outcome. The redelivery count is kept for 30 days.
-- **New:** DNS resolution failures are retried like other connection errors (ECS-S5-42-FIXW).
+- **New:** DNS resolution failures are retried like other connection errors.
 - **Action before the upgrade:** give tasks with external effects an idempotency key, keep handlers shorter than the broker heartbeat, and replace any alarm that relied on the worker process exiting. Review `FAILED` tasks after a store outage of several minutes. The redelivery count belongs to the message body, so identical messages share it.
 - **Rollback:** stop the workers, then revert. The count keys can stay; they expire.
 
@@ -53,7 +53,7 @@ Correction to the audit A text: `G2` already kept delayed tasks in their own ind
 ### A-6.5 Tenant id at enqueue (`MESSAGING`)
 
 - **Old:** an empty or padded tenant id was accepted.
-- **New:** the document-store queue refuses it. Kafka and RabbitMQ enqueue refuse it too (ECS-S5-42-FIXW).
+- **New:** the document-store queue refuses it. Kafka and RabbitMQ enqueue refuse it too.
 - **Action before the upgrade:** strip tenant ids in callers. Drain, or enqueue again under the stripped id, every pending task with a padded id.
 - **Rollback:** none needed.
 
@@ -61,7 +61,7 @@ Correction to the audit A text: `G2` already kept delayed tasks in their own ind
 
 - **Old:** the sweep ran for any tenant named in a task.
 - **New:** a production-mode worker registry with an artifact store refuses to start without `artifact_sweep_tenant_ids`, and the sweep runs only for those tenants. Without production mode the setting is optional.
-- **New:** a padded tenant id in the setting is refused (ECS-S5-42-FIXW).
+- **New:** a padded tenant id in the setting is refused.
 - **Action before the upgrade:** list every tenant whose artifacts must expire, without surrounding spaces.
 - **Rollback:** remove the setting; the sweep is unrestricted again.
 
@@ -69,7 +69,7 @@ Correction to the audit A text: `G2` already kept delayed tasks in their own ind
 
 - **Old:** when the configured schema did not exist, the tables were created in `public`.
 - **New:** the schema is created and used. Rows left in `public` are not read. This concerns task checkpoints, terminal records, scheduled resumes, the scheduler ledger and decision checkpoints.
-- **New:** opening the task checkpoint store refuses to start while rows remain in `public` in any of `task_checkpoints`, `task_execution_terminal`, `scheduled_resumes` or `scheduler_ledger`, unless this is explicitly acknowledged (ECS-S5-42-FIXW). Decision checkpoints are not part of that check.
+- **New:** opening the task checkpoint store refuses to start while rows remain in `public` in any of `task_checkpoints`, `task_execution_terminal`, `scheduled_resumes` or `scheduler_ledger`, unless this is explicitly acknowledged. Decision checkpoints are not part of that check.
 - **Action before the upgrade:** stop all workers and look for these tables in `public`. Create the schema and move each table with `ALTER TABLE public.<table> SET SCHEMA <schema>`. If several tenants shared `public`, copy rows by tenant instead. Move the terminal records too, otherwise finished tasks can run again.
 - **Rollback:** reverting the code is not enough. If the tables were moved into the schema, `G2` finds them there and no step is needed. If they were not moved, stop all workers, merge the new rows into the `public` tables, rename or drop the tables in the schema, and only then start `G2`.
 
@@ -93,7 +93,7 @@ Correction to the audit A text: only the PostgreSQL document store keeps idle co
 
 - **Old:** one scheduler served the rows of all tenants.
 - **New:** a scheduler bound to a host tenant serves that tenant only, and refuses a resume request or recurrence rule of another one. A bound host needs a store whose `list_paused` and `claim_due` accept `tenant_id`; `cancel` accepts an optional `tenant_id`.
-- **New:** a bound scheduler logs the count of due rows that belong to other tenants (ECS-S5-42-FIXW).
+- **New:** a bound scheduler logs once at start the count of due rows that belong to other tenants, looking at the first 1000 due rows; a host that only calls `tick` gets no such report.
 - **Action before the upgrade:** run one bound host for each tenant found in the schedule store. Update third-party stores used by a bound host; an unbound host does not need the filter.
 - **Rollback:** revert the code. Rows left `PENDING` become visible again and overdue ones fire at once.
 
@@ -173,7 +173,7 @@ A job that a worker refuses because its tenant is not covered stays `PENDING`. T
 
 - **Old:** `bind_run` was called without an identity.
 - **New:** it is always called with `canonical_identity`, which may be `None`. Conflicting tenants or users raise an error.
-- **New:** a version constant marks the `bind_run` contract (ECS-S5-42-FIXX).
+- **New:** a version constant marks the `bind_run` contract.
 - **Action before the upgrade:** add the keyword to every own implementation and carry the identity to the tool call. The identity is runtime-only: set it again after deserializing a run request.
 - **Rollback:** group rollback (after `TOOL_AUTHORIZATION`). An implementation with the optional keyword also works with the old code.
 
@@ -206,7 +206,7 @@ Correction to the audit C text: `G2` already denied a request with no matching q
 
 - **Old:** the cost tools accepted a `scope_id` naming another tenant, and quotas were matched by resource type and `scope_id` only.
 - **New:** a `scope_id` that does not name the run tenant or a `<scope>:<id>` form is refused. Quotas are first filtered by `scope_kind`; a quota without `scope_kind` counts as a tenant quota, so a limit for an `agent:`, `user:` or other scope without it no longer matches and the request is denied. A tenant id that reads as a scope is refused.
-- **New:** `QuotaGovernanceReport` and `TenantFairnessQuotaPlan` carry `schema_version` `2.0.0` (ECS-S5-42-FIXX).
+- **New:** `QuotaGovernanceReport` and `TenantFairnessQuotaPlan` carry `schema_version` `2.0.0`.
 - **Action before the upgrade:** set `scope_kind` on every limit that is not a tenant limit and check that each active tenant has a matching quota.
 - **Rollback:** group rollback. The `G2` quota model ignores the extra `scope_kind` field, so stored data can stay; consumers that require schema `1.0.0` must be checked.
 
@@ -214,7 +214,7 @@ Correction to the audit C text: `G2` already denied a request with no matching q
 
 - **Old:** some failures before submit were stored as completed, and some codes and certainty values differed.
 - **New:** an error proven to occur before submit releases the key, so the same key can run again. A deliberate refusal keeps its claim. A failure with a possible effect is stored as uncertain and refused.
-- **New:** a call cancelled or past its deadline before submit releases its key too (ECS-S5-42-FIXX).
+- **New:** a call cancelled or past its deadline before submit releases its key too.
 - **Action before the upgrade:** check consumers that match outcome code or certainty. Resolve uncertain entries through recovery, not by retry.
 - **Rollback:** drain running tool calls and resolve uncertain entries first, then group rollback.
 
@@ -222,7 +222,7 @@ Correction to the audit C text: `G2` already denied a request with no matching q
 
 - **Old:** a tenant request could reach a resource that named no tenant.
 - **New:** it is denied unless the resource sets `resource_is_global=True`. A global resource that also names a tenant is denied.
-- **New:** a version constant marks the middleware subject contract (ECS-S5-42-FIXX).
+- **New:** a version constant marks the middleware subject contract.
 - **Action before the upgrade:** set `resource_tenant_id` in every own hook producer. Declare a resource global only if it is shared on purpose.
 - **Rollback:** group rollback. Remove the new field from own code, because the old contract does not have it.
 
@@ -237,7 +237,7 @@ Correction to the audit C text: `G2` already denied a request with no matching q
 
 - **Old:** the in-memory audit sink grew without limit.
 - **New:** it keeps the newest 10,000 events, warns once and counts the dropped ones. Shipped hosts use this sink, so their trail is also lost at a restart.
-- **New:** the governance audit read reports that a trail is incomplete, and the declarative tool wiring accepts an optional audit sink (ECS-S5-42-FIXX).
+- **New:** the governance audit read raises `GovernanceAuditReadIntegrityError` for every read once the sink has dropped an event, and the declarative tool wiring accepts an optional audit sink.
 - **Action before the upgrade:** a host that needs a complete trail must wire a durable sink; no shipped host does. Watch for the warning and export before the limit.
 - **Rollback:** group rollback; memory growth returns.
 
@@ -255,7 +255,7 @@ Correction to the audit C text: `G2` already denied a request with no matching q
 - **Action before the upgrade:** set `LEGAL_LLM_PROVIDER=ollama` to keep the old behaviour, and check whether `INTERGRAX_LLM_*` is set, because it now takes effect.
 - **Rollback:** the explicit setting can stay.
 
-The build document of the legal application lists the extras to install; it is corrected (ECS-S5-42-FIXX). Follow the corrected list when building images.
+The build document of the legal application lists the extras to install; it is corrected. Follow the corrected list when building images.
 
 ### C-M12 Skill bundles (`SKILL_REGISTRY`)
 
