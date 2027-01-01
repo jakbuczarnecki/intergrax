@@ -990,6 +990,17 @@ def build_harness_host_runtime(
                 governance_evidence_recorder=orchestration_governance_evidence_recorder,
                 admitted_policy_bundle=runtime_policy_bundle,
             )
+        execution_outcome_store = None
+        if autonomous_work is not None:
+            from intergrax.applications._shared.autonomous_work_host_composition import (
+                resolve_host_execution_outcome_store,
+            )
+
+            execution_outcome_store = resolve_host_execution_outcome_store(
+                settings=autonomous_work,
+                document_store=document_store,
+                production_mode=production_mode,
+            )
         execution = build_environment_host_task_execution(
             orchestration,
             effective_environment.graph_spec,
@@ -1007,6 +1018,7 @@ def build_harness_host_runtime(
             decision_finalization_persistence=resolved_decision_finalization_persistence,
             recovery_admission=None if host_recovery is None else host_recovery.recovery_admission,
             execution_capacity_admission=execution_capacity_admission,
+            terminal_outcome_store=execution_outcome_store,
         )
         execution = with_accepted_goal_source(execution, accepted_goal_source)
         if gate_execution_tenant:

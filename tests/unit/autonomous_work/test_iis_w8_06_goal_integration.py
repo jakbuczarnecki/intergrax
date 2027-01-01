@@ -362,10 +362,9 @@ async def test_changed_goal_scope_between_executions_is_refused() -> None:
     assert host.intake.calls == []
 
 
-@pytest.mark.asyncio
-async def test_recovery_resumes_the_same_goal_and_keeps_unbound_ports_explicit() -> None:
-    host = _Host(lifecycle_state=WorkerLifecycleState.WORKING)
-    goals = host.compose()
+def _recovery_request(
+    host: _Host,
+) -> tuple[WorkerRecoveryOrchestrationRequest, WorkerExecutionDispatchRequest]:
     wake_up_id = mint_wake_up_id()
     obstacle_id = f"{host.worker_id}:execution_failure:failed-1"
     request = WorkerRecoveryOrchestrationRequest(
@@ -413,6 +412,14 @@ async def test_recovery_resumes_the_same_goal_and_keeps_unbound_ports_explicit()
             source_ref="caller/ref",
         ),
     )
+    return request, dispatch_request
+
+
+@pytest.mark.asyncio
+async def test_recovery_resumes_the_same_goal_and_keeps_unbound_ports_explicit() -> None:
+    host = _Host(lifecycle_state=WorkerLifecycleState.WORKING)
+    goals = host.compose()
+    request, dispatch_request = _recovery_request(host)
 
     result = await goals.recover(request, dispatch_request=dispatch_request)
     again = await goals.recover(request, dispatch_request=dispatch_request)

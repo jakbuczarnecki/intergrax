@@ -37,13 +37,22 @@ from intergrax.autonomous_work.worker_budget_ports import (
 from intergrax.contracts.admitted_root_governance_identity import AdmittedRootGovernanceIdentity
 from intergrax.contracts.execution.execution_terminal_outcome_by_execution_id import (
     ExecutionTerminalOutcomeByExecutionIdReadPort,
+    ExecutionTerminalOutcomeByExecutionIdStore,
 )
 from intergrax.contracts.root_execution_launch import (
     RootExecutionLaunchRequest,
     RootExecutionLaunchResult,
 )
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
+from intergrax.integrations.contracts.document_store import ConditionalDocumentStore
+from intergrax.integrations.contracts.document_store_process_durability import (
+    document_store_survives_process_restart,
+)
+from intergrax.runtime.execution.document_store_execution_terminal_outcome_by_execution_id import (
+    DocumentStoreExecutionTerminalOutcomeByExecutionIdStore,
+)
 from intergrax.runtime.execution.execution_terminal_outcome_by_execution_id import (
+    InMemoryExecutionTerminalOutcomeByExecutionIdStore,
     build_canonical_execution_outcome_reader,
 )
 from intergrax.runtime.execution.host_task import HostTaskExecution
@@ -99,6 +108,30 @@ class HostTaskRootExecutionLaunchPort:
         return await self._execution.launch_root_execution(task, request)
 
 
+def resolve_host_execution_outcome_store(
+    *,
+    settings: HostAutonomousWorkSettings | None,
+    document_store: object,
+    production_mode: bool,
+) -> ExecutionTerminalOutcomeByExecutionIdStore | None:
+    """Where the host execution records its endings; ``None`` leaves the outcome port unbound.
+
+    A supplied read port that is itself a store is the one written; a read-only port has its
+    own writer. Production never falls back to process-local or non-durable records.
+    """
+    if settings is None:
+        return None
+    supplied = settings.execution_outcome_read_port
+    if supplied is not None:
+        return supplied if isinstance(supplied, ExecutionTerminalOutcomeByExecutionIdStore) else None
+    durable_required = production_mode or settings.production_mode
+    if isinstance(document_store, ConditionalDocumentStore):
+        if durable_required and not document_store_survives_process_restart(document_store):
+            return None
+        return DocumentStoreExecutionTerminalOutcomeByExecutionIdStore(document_store)
+    return None if durable_required else InMemoryExecutionTerminalOutcomeByExecutionIdStore()
+
+
 def compose_host_autonomous_work(
     *,
     execution: HostTaskExecution,
@@ -111,6 +144,8 @@ def compose_host_autonomous_work(
     if settings.task_for_execution is None:
         raise IntegrationConfigurationError("autonomous work requires task_for_execution")
     read_port = settings.execution_outcome_read_port
+    if read_port is None:
+        read_port = execution.terminal_outcome_store
     return compose_autonomous_work_goals(
         tenant_id=tenant_id,
         workspace_id=settings.workspace_id,
@@ -136,4 +171,5 @@ __all__ = [
     "HostTaskRootExecutionLaunchPort",
     "TaskForExecution",
     "compose_host_autonomous_work",
+    "resolve_host_execution_outcome_store",
 ]

@@ -9,6 +9,9 @@ from collections.abc import Callable
 
 from intergrax.agents.persistence.skill_host_wiring import HostSkillCatalogWiring
 from intergrax.contracts.admitted_root_governance_identity import AdmittedRootGovernanceIdentity
+from intergrax.contracts.execution.execution_terminal_outcome_by_execution_id import (
+    ExecutionTerminalOutcomeByExecutionIdStore,
+)
 from intergrax.contracts.execution_capacity_admission import ExecutionCapacityAdmissionPort
 from intergrax.contracts.execution_continuation_state_store import (
     ExecutionContinuationStateStore,
@@ -55,6 +58,7 @@ def build_host_task_execution(
     decision_finalization_persistence: DecisionFinalizationPersistence | None = None,
     recovery_admission: RecoveryAdmissionPort | None = None,
     execution_capacity_admission: ExecutionCapacityAdmissionPort | None = None,
+    terminal_outcome_store: ExecutionTerminalOutcomeByExecutionIdStore | None = None,
 ) -> HostTaskExecution:
     """Internal composition builder: extract canonical execution dependencies from Nexus."""
     resolved_continuation_store = continuation_state_store
@@ -88,6 +92,7 @@ def build_host_task_execution(
         _decision_finalization_persistence=decision_finalization_persistence,
         _recovery_admission=recovery_admission,
         _execution_capacity_admission=execution_capacity_admission,
+        _terminal_outcome_store=terminal_outcome_store,
     )
 
 

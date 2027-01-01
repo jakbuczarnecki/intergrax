@@ -31,6 +31,10 @@ from intergrax.contracts.delegation_authority import (
     resolve_root_parent_execution_authority,
 )
 from intergrax.contracts.executed_step_collector import bind_step_collector
+from intergrax.contracts.execution.execution_terminal_outcome_by_execution_id import (
+    ExecutionTerminalOutcomeByExecutionIdDisposition,
+    ExecutionTerminalOutcomeByExecutionIdStore,
+)
 from intergrax.contracts.execution_bound_declarative_tool_invocation import (
     ExecutionBoundDeclarativeToolInvoker,
 )
@@ -53,6 +57,7 @@ from intergrax.contracts.execution_identity import (
 )
 from intergrax.contracts.execution_intake import CanonicalExecutionInvocationFailed
 from intergrax.contracts.execution_lineage import ExecutionLineagePersistence
+from intergrax.contracts.execution_terminal import ExecutionTerminalOutcome
 from intergrax.contracts.recovery_admission import RecoveryAdmissionPort
 from intergrax.contracts.root_execution_child_work_ingress import (
     RootExecutionChildWorkIngressPort,
@@ -461,9 +466,9 @@ def build_host_task_strategy_router(
 
 
 class _HostTaskTerminalPublishingDelegate:
-    """Publish terminal host-task events while active execution identity remains bound."""
+    """Record and publish the terminal ending while active execution identity remains bound."""
 
-    __slots__ = ("_inner", "_terminal_publisher", "_task")
+    __slots__ = ("_inner", "_terminal_publisher", "_task", "_outcome_store")
 
     def __init__(
         self,
@@ -471,10 +476,41 @@ class _HostTaskTerminalPublishingDelegate:
         *,
         terminal_publisher: HostTaskTerminalPublisher | None,
         task: Task,
+        outcome_store: ExecutionTerminalOutcomeByExecutionIdStore | None = None,
     ) -> None:
         self._inner = inner
         self._terminal_publisher = terminal_publisher
         self._task = task
+        self._outcome_store = outcome_store
+
+    def _record_terminal_outcome(self, state: TaskState) -> None:
+        """Keep how this execution ended; a waiting state is not an ending.
+
+        CANCELLED is FAILED: the work was not produced, and an unrecorded execution would
+        read as still running. A failed write never changes the run's own result: it is
+        logged, and readers keep seeing no ending.
+        """
+        store = self._outcome_store
+        if store is None:
+            return
+        outcome = terminal_outcome_from_task_state(state)
+        if outcome is None:
+            return
+        disposition = (
+            ExecutionTerminalOutcomeByExecutionIdDisposition.SUCCEEDED
+            if outcome is ExecutionTerminalOutcome.COMPLETED
+            else ExecutionTerminalOutcomeByExecutionIdDisposition.FAILED
+        )
+        execution_id = require_active_execution_id()
+        try:
+            store.record_terminal_disposition(execution_id, disposition)
+        except Exception as exc:
+            _logger.error(
+                "execution terminal outcome write failed execution_id=%s disposition=%s error_type=%s",
+                execution_id,
+                disposition.value,
+                type(exc).__name__,
+            )
 
     async def _publish_terminal_for_state(self, state: TaskState, *, agent_id: str | None) -> None:
         if self._terminal_publisher is None:
@@ -505,8 +541,11 @@ class _HostTaskTerminalPublishingDelegate:
         except HumanApprovalResolutionError:
             raise  # A refused answer ends nothing: the task still waits for a human.
         except Exception:
+            self._record_terminal_outcome(TaskState.FAILED)
             await self._publish_terminal_for_state(TaskState.FAILED, agent_id=self._task.agent_id)
             raise
+        # Recorded first: a subscriber of the terminal event can already read the ending.
+        self._record_terminal_outcome(result.state)
         await self._publish_terminal_for_state(
             result.state,
             agent_id=result.agent_id,
@@ -573,6 +612,12 @@ class HostTaskExecution:
     _trace_store: RunTraceWriter | None = None
     _decision_finalization_persistence: DecisionFinalizationPersistence | None = None
     _accepted_goal_source: AcceptedGoalSource | None = None
+    _terminal_outcome_store: ExecutionTerminalOutcomeByExecutionIdStore | None = None
+
+    @property
+    def terminal_outcome_store(self) -> ExecutionTerminalOutcomeByExecutionIdStore | None:
+        """Where this execution records how each root execution ended."""
+        return self._terminal_outcome_store
 
     def with_skill_pinning_store(self, pinning_store: SkillExecutionPinningStore) -> HostTaskExecution:
         """Return this execution bound to ``pinning_store`` for skill-bound runs.
@@ -724,6 +769,7 @@ class HostTaskExecution:
             draining_router,
             terminal_publisher=self._terminal_publisher,
             task=task,
+            outcome_store=self._terminal_outcome_store,
         )
         return ExecutionRuntime[
             ExecutionRequest[TaskExecutionInput, TaskResult],
