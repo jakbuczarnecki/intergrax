@@ -208,7 +208,9 @@ def test_exploratory_and_descriptive_criteria_carry_no_pass_or_fail() -> None:
 
 def test_the_dossier_carries_the_statements_the_protocol_requires() -> None:
     protocol, datasets, bundle = _campaign()
-    dossier = build_dossier(protocol, datasets, bundle)
+    unit = "notional units"
+    assert "notional" not in " ".join(build_dossier(protocol, datasets, bundle).limitations)
+    dossier = build_dossier(protocol, datasets, bundle.model_copy(update={"cost_unit": unit}))
     text = " ".join(dossier.limitations)
 
     for required in (
