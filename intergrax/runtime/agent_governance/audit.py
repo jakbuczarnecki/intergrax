@@ -4,7 +4,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+import threading
+from collections import deque
+from datetime import UTC, datetime
 
 from intergrax.contracts.agent_runtime_governance import (
     GovernanceAuditEvent,
@@ -13,20 +15,52 @@ from intergrax.contracts.agent_runtime_governance import (
     ToolAuthorizationRequest,
     mint_governance_audit_event_id,
 )
+from intergrax.logging import IntergraxLogging
+
+DEFAULT_IN_MEMORY_AUDIT_CAPACITY = 10_000
 
 
 class InMemoryGovernanceAuditSink:
-    """Test-friendly audit sink with explicit injected storage."""
+    """Process-local audit sink that keeps the newest ``capacity`` events.
 
-    def __init__(self) -> None:
-        self._events: list[GovernanceAuditEvent] = []
+    A full sink drops the oldest event; ``dropped_event_count`` says how many are gone.
+    """
+
+    def __init__(self, capacity: int = DEFAULT_IN_MEMORY_AUDIT_CAPACITY) -> None:
+        if capacity < 1:
+            raise ValueError("capacity must be positive")
+        self._capacity = capacity
+        self._events: deque[GovernanceAuditEvent] = deque(maxlen=capacity)
+        self._dropped_event_count = 0
+        self._lock = threading.Lock()
+
+    @property
+    def capacity(self) -> int:
+        return self._capacity
+
+    @property
+    def dropped_event_count(self) -> int:
+        """Events no longer in ``events``; above zero the view is incomplete."""
+        with self._lock:
+            return self._dropped_event_count
 
     @property
     def events(self) -> tuple[GovernanceAuditEvent, ...]:
-        return tuple(self._events)
+        with self._lock:
+            return tuple(self._events)
 
     def record(self, event: GovernanceAuditEvent) -> None:
-        self._events.append(event)
+        with self._lock:
+            full = len(self._events) == self._capacity
+            first_drop = full and self._dropped_event_count == 0
+            if full:
+                self._dropped_event_count += 1
+            self._events.append(event)
+        if first_drop:
+            IntergraxLogging.get_logger(__name__, component="governance").warning(
+                "in-memory governance audit sink is full (capacity=%d); oldest events are now dropped",
+                self._capacity,
+            )
 
 
 class GovernanceAuditRecorder:
@@ -54,7 +88,7 @@ class GovernanceAuditRecorder:
             tool_id=request.tool_id,
             decision=decision.decision,
             policy_results=decision.policy_results,
-            timestamp=timestamp or datetime.now(timezone.utc),
+            timestamp=timestamp or datetime.now(UTC),
         )
         self._sink.record(event)
         return event

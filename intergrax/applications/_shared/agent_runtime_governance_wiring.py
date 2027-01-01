@@ -11,7 +11,7 @@ from intergrax.applications.contracts.application_capability_projection import (
 )
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
 from intergrax.contracts.agent_contract_meta import AgentContract
-from intergrax.contracts.agent_runtime_governance import CapabilityGrant
+from intergrax.contracts.agent_runtime_governance import CapabilityGrant, GovernanceAuditSinkPort
 from intergrax.runtime.agent_governance.ports import AgentRuntimeGovernancePort
 from intergrax.runtime.execution.host_runtime_config import RuntimeConfig
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
@@ -120,11 +120,15 @@ def apply_agent_runtime_governance_to_config(
     config: RuntimeConfig,
     *,
     capability_grants: tuple[CapabilityGrant, ...],
+    audit_sink: GovernanceAuditSinkPort | None = None,
 ) -> None:
     """Attach mandatory agent runtime governance for production tool execution."""
     if not config.production_mode:
         return
-    boundary = build_agent_runtime_governance_boundary(capability_grants=capability_grants)
+    boundary = build_agent_runtime_governance_boundary(
+        capability_grants=capability_grants,
+        audit_sink=audit_sink,
+    )
     config.agent_runtime_governance = boundary
 
 
