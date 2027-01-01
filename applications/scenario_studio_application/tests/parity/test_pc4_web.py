@@ -138,7 +138,7 @@ def _body(entry: dict[str, Any], command: dict[str, Any], state: dict[str, Any])
         [text] = sent["set_facts"].values()
         body["set_facts"] = {state["fact_id"]: text}
     if sent.get("action") == "ANSWER":
-        body["question_id"] = state["question_id"]
+        body["question_id"], body["question_text"] = state["question_id"], state["question_text"]
     return body
 
 
@@ -175,7 +175,7 @@ def _replay(door: str, entry: dict[str, Any], root: Path) -> tuple[Any, Any, lis
         state: dict[str, Any] = {"fact_id": command.get("fact_id")}
         if step == "interview":
             view = invoke(operation_id, command)["record"]
-            state["question_id"] = view["next_question_id"]
+            state["question_id"], state["question_text"] = view["next_question_id"], view["next_question_text"]
         body = _body(entry, command, state)
         if "request" in body:
             # As the screen does: the service seals the request before it is submitted.

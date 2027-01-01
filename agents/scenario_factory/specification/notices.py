@@ -8,7 +8,7 @@ the author and to the approver, so the difference is a decision and not an accid
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from typing import Any
 
 from agents.scenario_factory.contracts import BusinessProblemStatement, DiscoveryRecord
@@ -19,8 +19,32 @@ from .validator import ValidationIssue, pointer
 TARGETS_NOT_SET = "sfx.spec.targets_not_set"
 GOAL_REWORDED = "sfx.spec.goal_reworded"
 MEASURE_REWORDED = "sfx.spec.measure_reworded"
+ANSWER_LEFT_OUT = "sfx.spec.answer_left_out"
 
 _TARGETS = {"latency_p95_target_ms": "speed", "volume_per_day": "volume"}
+
+#: Each list written from the lines of one answer, and the member that holds the line.
+_LINES = {
+    "actors": "role",
+    "inputs": "description",
+    "outputs": "description",
+    "business_rules": "statement",
+    "decision_points": "description",
+    "integrations_required": "purpose",
+}
+
+
+def _left_out(document: Mapping[str, Any], answers: Mapping[str, str]) -> Iterator[ValidationIssue]:
+    """An edited list keeps the person's text as a whole, so a later answer is not in it."""
+    for name, member in _LINES.items():
+        value = document.get(name)
+        entries = value if isinstance(value, (list, tuple)) else ()
+        written = {str(item.get(member)).strip() for item in entries if isinstance(item, Mapping)}
+        missing = [line for line in answer_lines(answers.get(name, "")) if line not in written]
+        if missing:
+            yield ValidationIssue(
+                pointer(name), ANSWER_LEFT_OUT, f"no entry has the words of this answer: {' / '.join(missing)}"
+            )
 
 
 def specification_notices(
@@ -28,8 +52,9 @@ def specification_notices(
 ) -> tuple[ValidationIssue, ...]:
     facts = discovery.inferred_facts
     stated, truth = goals(problem, facts), acceptance_truth(facts)
-    notices: list[ValidationIssue] = []
-    answer = " / ".join(answer_lines(group_answers(facts).get("non_functional", "")))
+    answers = group_answers(facts)
+    notices = list(_left_out(document, answers))
+    answer = " / ".join(answer_lines(answers.get("non_functional", "")))
     targets = document.get("non_functional")
     missing = [name for name, value in targets.items() if value is None] if isinstance(targets, Mapping) else []
     if answer and missing:

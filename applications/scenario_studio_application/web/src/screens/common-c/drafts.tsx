@@ -5,6 +5,8 @@ interface Store {
   values: ReadonlyMap<string, unknown>;
   dirty: boolean;
   put: (key: string, value: unknown, unsaved: boolean) => void;
+  /** Changes the value as it is at that moment; `undefined` as the result drops it. */
+  change: (key: string, update: (value: unknown) => unknown, unsaved: boolean) => void;
   drop: (key: string) => void;
 }
 
@@ -14,6 +16,18 @@ export function DraftProvider({ children }: { children: ReactNode }) {
   const [entries, setEntries] = useState<ReadonlyMap<string, { value: unknown; unsaved: boolean }>>(new Map());
   const put = useCallback((key: string, value: unknown, unsaved: boolean) => {
     setEntries((current) => new Map(current).set(key, { value, unsaved }));
+  }, []);
+  const change = useCallback((key: string, update: (value: unknown) => unknown, unsaved: boolean) => {
+    setEntries((current) => {
+      const next = new Map(current);
+      const value = update(current.get(key)?.value);
+      if (value === undefined) {
+        next.delete(key);
+      } else {
+        next.set(key, { value, unsaved });
+      }
+      return next;
+    });
   }, []);
   const drop = useCallback((key: string) => {
     setEntries((current) => {
@@ -34,8 +48,8 @@ export function DraftProvider({ children }: { children: ReactNode }) {
   }, [dirty]);
 
   const store = useMemo(
-    () => ({ values: new Map([...entries].map(([key, entry]) => [key, entry.value])), dirty, put, drop }),
-    [entries, dirty, put, drop],
+    () => ({ values: new Map([...entries].map(([key, entry]) => [key, entry.value])), dirty, put, change, drop }),
+    [entries, dirty, put, change, drop],
   );
   return <DraftContext.Provider value={store}>{children}</DraftContext.Provider>;
 }
@@ -57,4 +71,14 @@ export function useDraft<T>(key: string, initial: T, { unsaved = true }: { unsav
   const set = useCallback((next: T) => put(key, next, unsaved), [key, put, unsaved]);
   const clear = useCallback(() => drop(key), [key, drop]);
   return [value, set, clear, values.has(key)] as const;
+}
+
+/** Changes one draft as it is when the change happens, for work that ends after the screen was drawn. */
+export function useDraftChange<T>(key: string) {
+  const { change } = useStore();
+  return useCallback(
+    (update: (current: T | undefined) => T | undefined) =>
+      change(key, (value) => update(value as T | undefined), true),
+    [change, key],
+  );
 }

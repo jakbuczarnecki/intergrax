@@ -27,7 +27,8 @@ function hostWithNewer(kind: string, saved: { newer: boolean }): Handlers {
   const base = scenarioHost(undefined, { store_integration_plan: () => ({ ...plan, version: 3 }) });
   const isNewer = (body: Record<string, unknown>) => saved.newer && String(body["artifact_id"]).endsWith(`:${kind}`);
   const version = kind === "discovery" ? 3 : 2;
-  const newer = { version, canonical_digest: digest("7") };
+  const facts = [...discovery.inferred_facts, { fact_id: "group:actors", statement: "Auditor", source: "ANSWERED", confidence_bp: null }];
+  const newer = { version, canonical_digest: digest("7"), ...(kind === "discovery" ? { inferred_facts: facts } : {}) };
   return {
     ...base,
     list_artifacts: (body) => {
@@ -43,7 +44,7 @@ function hostWithNewer(kind: string, saved: { newer: boolean }): Handlers {
         : base["list_versions"]?.(body),
     read_version: (body) => {
       const record = base["read_version"]?.(body) as Record<string, unknown>;
-      return isNewer(body) ? { ...record, ...newer } : record;
+      return isNewer(body) && (kind !== "discovery" || body["version"] === version) ? { ...record, ...newer } : record;
     },
   };
 }
@@ -225,8 +226,82 @@ describe("SCR-03 interview", () => {
     expect(calls.find((call) => call.operation === "discovery_turn")?.body).toMatchObject({
       action: "ANSWER",
       question_id: "q.actors",
+      question_text: "Who takes part?",
       answer: "Accountant",
     });
+  });
+
+  it("does not prefill an answer under the same question in other words", async () => {
+    let asked = { next_question_id: "q.truth/G-001", next_question_text: "How is goal one measured?" };
+    serve(
+      scenarioHost(["problem-statement", "discovery"], {
+        ...draftState,
+        read_interview: () => ({ ...interview([]), ...asked }),
+      }),
+    );
+    open("/scenarios/inv/discover");
+    fireEvent.change(await screen.findByLabelText("Your answer"), { target: { value: "By hand" } });
+    asked = { ...asked, next_question_text: "How is the new goal measured?" };
+    await comeBackTo("Discover");
+
+    expect(await screen.findByRole("heading", { name: "How is the new goal measured?" })).toBeTruthy();
+    expect((screen.getByLabelText("Your answer") as HTMLTextAreaElement).value).toBe("");
+    const left = within(screen.getByRole("region", { name: "Answer that was not stored" }));
+    expect(left.getByText("By hand")).toBeTruthy();
+    expect(left.getByText("How is goal one measured?")).toBeTruthy();
+  });
+
+  it("shows the question open now after a refused answer, and keeps the text", async () => {
+    let asked = { next_question_id: "q.actors", next_question_text: "Who takes part?" };
+    const calls = serve(
+      scenarioHost(["problem-statement", "discovery"], {
+        ...draftState,
+        read_interview: () => ({ ...interview([]), ...asked }),
+        discovery_turn: () => {
+          if (asked.next_question_id === "q.actors") {
+            asked = { next_question_id: "q.volume", next_question_text: "How many cases per day?" };
+            return new Refusal(409, "sfx.discovery.stale_question", "the answer is not for the open question");
+          }
+          return turn(null);
+        },
+      }),
+    );
+    open("/scenarios/inv/discover");
+    fireEvent.change(await screen.findByLabelText("Your answer"), { target: { value: "Accountant" } });
+    click("Store answer");
+
+    expect(await screen.findByRole("heading", { name: "How many cases per day?" })).toBeTruthy();
+    expect(screen.getByText("Accountant")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Your answer"), { target: { value: "20" } });
+    click("Store answer");
+
+    expect(await screen.findByText("The answer was stored.")).toBeTruthy();
+    expect(calls.filter((call) => call.operation === "discovery_turn").at(-1)?.body).toMatchObject({
+      question_id: "q.volume",
+      answer: "20",
+    });
+    expect(screen.getByText("Accountant")).toBeTruthy();
+  });
+
+  it("keeps what was written when the question is skipped", async () => {
+    const calls = serve(
+      scenarioHost(["problem-statement", "discovery"], {
+        ...draftState,
+        read_interview: () => interview([]),
+        discovery_turn: () => ({
+          ...turn("q.volume"),
+          next_question_text: "How many cases per day?",
+        }),
+      }),
+    );
+    open("/scenarios/inv/discover");
+    fireEvent.change(await screen.findByLabelText("Your answer"), { target: { value: "Accountant" } });
+    click("Skip this question");
+
+    expect(await screen.findByText(/What you wrote was not stored; it is kept here/)).toBeTruthy();
+    expect(calls.find((call) => call.operation === "discovery_turn")?.body).toMatchObject({ answer: null });
+    const left = within(screen.getByRole("region", { name: "Answer that was not stored" }));
+    expect(left.getByText("Accountant")).toBeTruthy();
   });
 
   it("never shows text written for one question under another one", async () => {
@@ -401,6 +476,63 @@ describe("SCR-04 understand", () => {
     open("/scenarios/inv/understand");
 
     expect(await screen.findByText(/The interview changed after this summary was written/)).toBeTruthy();
+  });
+
+  it("does not call an interview newer when only a confirmation was recorded in it", async () => {
+    const host = hostWithNewer("discovery", { newer: true });
+    const same = (body: Record<string, unknown>) => ({
+      ...(host["read_version"]?.(body) as object),
+      ...(String(body["artifact_id"]).endsWith(":discovery") ? { inferred_facts: discovery.inferred_facts } : {}),
+    });
+    serve({ ...host, read_version: same });
+    open("/scenarios/inv/understand");
+
+    expect(await screen.findByRole("button", { name: "Confirm rules as correct" })).toBeTruthy();
+    expect(screen.queryByText(/The interview changed after this summary was written/)).toBeNull();
+  });
+
+  it("asks about answers that came after the editing began, and keeps the input", async () => {
+    const saved = { newer: false };
+    const calls = serve({ ...hostWithNewer("discovery", saved), store_specification: () => ({ ...specification, version: 2 }) });
+    open("/scenarios/inv/understand");
+    fireEvent.click(await screen.findByRole("button", { name: "This is wrong (Rules 1)" }));
+    fireEvent.change(screen.getByLabelText("Rule"), { target: { value: "Unknown supplier goes to a person" } });
+    saved.newer = true;
+    await comeBackTo("Understand");
+
+    expect(await screen.findByText(/The interview changed after you started editing/)).toBeTruthy();
+    fireEvent.submit(screen.getByRole("form", { name: "Edit Rules" }));
+    expect(calls.some((call) => call.operation === "store_specification")).toBe(false);
+
+    click("Keep my input and take in the newer answers");
+    click("Save correction");
+    await waitFor(() =>
+      expect(calls.find((call) => call.operation === "store_specification")?.body).toMatchObject({
+        discovery_version: 3,
+        edits: { business_rules: [{ statement: "Unknown supplier goes to a person" }] },
+      }),
+    );
+  });
+
+  it("shows the summary another person wrote first, and drops the technical name", async () => {
+    let written = false;
+    const without = scenarioHost(["problem-statement", "discovery"]);
+    const full = scenarioHost(undefined);
+    serve({
+      ...full,
+      list_artifacts: (body) => (written ? full : without)["list_artifacts"]?.(body),
+      store_specification: () => {
+        written = true;
+        return new Refusal(409, "sfx.persistence.conflict", "the specification has another version");
+      },
+    });
+    open("/scenarios/inv/understand");
+    fireEvent.change(await screen.findByLabelText("Short technical name"), { target: { value: "invoice_check" } });
+    expect(leavingIsSafe()).toBe(false);
+    click("Write the summary");
+
+    expect(await screen.findByRole("button", { name: "Confirm rules as correct" })).toBeTruthy();
+    await waitFor(() => expect(leavingIsSafe()).toBe(true));
   });
 
   it("previews what is missing before the first summary is stored", async () => {

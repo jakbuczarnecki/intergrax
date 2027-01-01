@@ -6,6 +6,7 @@ const FIELDS: Record<string, string> = {
   "sfx.spec.targets_not_set": "Volume and speed",
   "sfx.spec.goal_reworded": "Success check",
   "sfx.spec.measure_reworded": "How a success check is measured",
+  "sfx.spec.answer_left_out": "An interview answer that this summary does not hold in these words",
 };
 
 export function Notices({ notices }: { notices: Notice[] | null }) {

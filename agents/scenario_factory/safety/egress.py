@@ -1,12 +1,15 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""L2 egress deny: a static check of the declarations, not a second enforcement.
+"""L2 egress deny: a static check of the declarations, not an enforcement.
 
-The platform sandbox enforces egress: the executor asks it for
-:func:`platform_egress_requirement` and the substrate resolution
-(``intergrax.runtime.codecraft.substrate``) refuses a session that cannot prove deny.
 This gate proves only that the profile asks for deny and that the package neither
 declares nor opens a network path in a way visible to static analysis.
+
+No run is confined by a proven network denial yet. A run is admitted only with a profile that
+denies all egress, and the sandbox process of the host refuses network calls of Python code:
+a guard against accidents, not a security boundary, so the host runs deterministic scaffold
+packages only. :func:`platform_egress_requirement` is the request for a platform sandbox that
+proves the denial (``intergrax.runtime.codecraft.substrate``); no run path makes that request.
 """
 
 from __future__ import annotations
@@ -23,8 +26,8 @@ from .syntax import attribute_path, dotted, import_bindings, imports, qualified
 
 _PREFIX = "sfx.safety.egress."
 ENFORCEMENT_NOTE = (
-    "static check only; runtime deny is enforced by the platform sandbox when the executor requests "
-    "SandboxSecurityRequirements(network_egress='deny') and the substrate proves it"
+    "static check only; at run time the sandbox process refuses network calls of Python code, which is a guard "
+    "against accidents and not a proven denial by the platform sandbox"
 )
 _NETWORK_MODULES = frozenset(
     {"socket", "_socket", "_ssl", "ssl", "http", "urllib3", "requests", "httpx", "aiohttp", "websockets", "websocket",
@@ -50,9 +53,10 @@ _NETWORK_SYMBOLS = frozenset(
 _NETWORK_PACKAGES = frozenset({"urllib", "logging"})
 _ALLOWED_PRESETS = frozenset({"lab_stack"})
 #: Local only when the whole authority is: "http://localhost@example.test" and "http://localhost;@..." are not.
+#: A reader of addresses drops a line break, so "http://localhost" with "@example.test" below it is not local either.
 _REMOTE_URL = re.compile(
     r"(?i)\b(?:https?|wss?|ftps?)://"
-    r"(?!(?:127\.0\.0\.1|localhost)(?::[0-9]{0,5})?(?![^/?#\s]*@)(?:[/?#\s\"'`,;)\]}>{$]|\Z))"
+    r"(?!(?:127\.0\.0\.1|localhost)(?::[0-9]{0,5})?(?![^/?# ]* *@)(?:[/?#\s\"'`,;)\]}>{$]|\Z))"
 )
 _NETWORK_READS = ((_NETWORK_MODULES - _AMBIGUOUS_MODULES) | _NETWORK_SYMBOLS) | {"urllib"}
 _EGRESS_SETTING = re.compile(r"(?i)egress|allow_?list|_proxy\b")
@@ -62,7 +66,7 @@ _CONFIG_SUFFIXES = (".toml", ".json", ".yaml", ".yml", ".txt", ".env.example", "
 def platform_egress_requirement(
     profile: SandboxL2Profile, *, isolation_tier: IsolationTierEvidence
 ) -> SandboxSecurityRequirements:
-    """The request the L2 executor hands to the platform owner of egress enforcement."""
+    """The request for a platform sandbox that proves the denial; no run path makes it yet."""
     if profile.network_egress.mode != "DENY_ALL" or profile.network_egress.allowlist:
         raise GateError("the profile does not deny all egress")
     return SandboxSecurityRequirements(isolation_tier=isolation_tier, network_egress="deny")

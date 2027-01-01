@@ -26,12 +26,34 @@ const ORIGIN: Record<StatementSource["source"], string> = {
 export const NOT_CONFIRMED_MEANS =
   "Not confirmed means: no stored answer or edit shows that a person wrote exactly this. It can still be right. Ask the author before you rely on it.";
 
-/** Said when the interview went on after the summary was written: the next saved change takes the new answers in. */
-export function NewerInterview({ from, current }: { from: ArtifactRef; current: number | null }) {
-  return current !== null && current > from.version ? (
+/** One stored interview as far as a summary depends on it. A confirmation gives a new version with the same facts. */
+export interface InterviewState {
+  version: number;
+  facts: string;
+}
+
+export const interviewState = (record: Discovery | null | undefined): InterviewState | null =>
+  record ? { version: record.version, facts: JSON.stringify(record.inferred_facts) } : null;
+
+/** What a saved change does with newer answers, said wherever the person decides about them. */
+export const EDITED_PARTS_STAY =
+  "A part that a person edited keeps its text as a whole: a newer answer is not added to it. The preview names every answer that is left out this way.";
+
+/** Said when the answers changed after the summary was written: the next saved change takes the new ones in. */
+export function NewerInterview({
+  from,
+  written,
+  current,
+}: {
+  from: ArtifactRef;
+  /** The record the summary was written from; `null` when it is not at hand, then only the versions are compared. */
+  written: Discovery | null;
+  current: InterviewState | null;
+}) {
+  return current && current.version > from.version && interviewState(written)?.facts !== current.facts ? (
     <p role="note">
-      The interview changed after this summary was written: it is at version {current}, the summary comes from version{" "}
-      {from.version}. The next change you save here also takes in the newer answers. The preview shows the result first.
+      The interview changed after this summary was written: it is at version {current.version}, the summary comes from
+      version {from.version}. The next change you save here also takes in the newer answers. {EDITED_PARTS_STAY}
     </p>
   ) : null;
 }

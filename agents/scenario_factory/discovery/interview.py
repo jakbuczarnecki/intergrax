@@ -152,11 +152,15 @@ def submit_answer(
     answered_by: PrincipalRef,
     created_at: str,
     assumptions: Iterable[Assumption] = (),
+    question_text: str | None = None,
 ) -> DiscoveryRecord:
-    """Record one turn as the next version. ``answer=None`` (or blank) means skipped."""
+    """Record one turn as the next version. ``answer=None`` (or blank) means skipped.
+
+    ``question_text`` is the question the person read: an id is asked again with other words once its goal changed.
+    """
     require_admissible_answer(answered_by, question_id, answer)
     question = next_question(scope, problem, record)
-    if question is None or question.question_id != question_id:
+    if question is None or question.question_id != question_id or question_text not in (None, question.text):
         raise DiscoveryError("sfx.discovery.stale_question", "the answer is not for the open question")
     text = answer if answer is not None and answer.strip() else None
     turn_index = _next_turn_index(record)

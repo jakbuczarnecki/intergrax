@@ -109,6 +109,19 @@ def test_stale_question_and_oversized_truth_are_refused(problem):
     assert long.value.code == "sfx.discovery.answer_too_long"
 
 
+def test_an_answer_to_a_question_that_reads_otherwise_by_now_is_refused(problem):
+    record = _start(problem)
+    question = _open(problem, record)
+    answer = {"question_id": question.question_id, "answer": "x", "answered_by": HUMAN, "created_at": NOW}
+
+    with pytest.raises(DiscoveryError) as stale:
+        submit_answer(SCOPE, problem, record, question_text="How is the earlier goal measured?", **answer)
+
+    assert stale.value.code == "sfx.discovery.stale_question"
+    stored = submit_answer(SCOPE, problem, record, question_text=question.text, **answer)
+    assert stored.turns[-1].answer_kind == "ANSWERED"
+
+
 def test_only_a_human_answer_is_recorded(problem):
     record = _start(problem)
 

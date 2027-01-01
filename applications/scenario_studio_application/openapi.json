@@ -4341,6 +4341,19 @@
             "default": null,
             "title": "Question Id"
           },
+          "question_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The question as the person was shown it. When the open question reads otherwise by now, the answer is refused with sfx.discovery.stale_question. Without this member only question_id is compared.",
+            "title": "Question Text"
+          },
           "scenario_id": {
             "maxLength": 256,
             "minLength": 1,

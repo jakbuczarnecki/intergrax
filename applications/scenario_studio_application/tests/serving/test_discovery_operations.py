@@ -69,6 +69,43 @@ def test_an_answer_for_a_closed_question_is_stale(studio: support.Studio) -> Non
     assert studio.refused("sfx.discovery_turn", **answer, answer="Again.") == "sfx.discovery.stale_question"
 
 
+def test_an_answer_is_refused_when_its_question_was_reworded_meanwhile(studio: support.Studio) -> None:
+    studio.walk_to("DRAFT")
+    shown = studio.on("sfx.discovery_turn", action="START")
+    assert shown["next_question_id"] == "q.truth/G1"
+    answer = {
+        "scenario_id": support.SCENARIO,
+        "action": "ANSWER",
+        "question_id": shown["next_question_id"],
+        "question_text": shown["next_question_text"],
+        "answer": "All 20 sample invoices are matched.",
+    }
+    studio.on("sfx.edit_discovery", set_facts={"goal:G1": "Reject duplicates."})
+
+    assert studio.refused("sfx.discovery_turn", **answer) == "sfx.discovery.stale_question"
+    assert "Reject duplicates." in studio.on("sfx.read_interview")["next_question_text"]
+
+
+def test_an_answer_that_an_edited_part_leaves_out_is_noticed(studio: support.Studio) -> None:
+    studio.walk_to("DISCOVERED")
+    studio.on("sfx.edit_discovery", set_facts={"group:business_rules": "Rule one."})
+    stored = studio.on("sfx.store_specification", scenario_slug=_SLUG)
+    studio.on("sfx.edit_discovery", set_facts={"group:business_rules": "Rule one.\nRule two."})
+
+    def left_out(**edits: Any) -> list[tuple[str, str]]:
+        preview = studio.on("sfx.preview_specification", scenario_slug=_SLUG, edits=edits)
+        return [
+            (item["pointer"], item["message"])
+            for item in preview["notices"]
+            if item["code"] == "sfx.spec.answer_left_out"
+        ]
+
+    assert left_out() == []
+    assert left_out(business_rules=stored["business_rules"]) == [
+        ("/business_rules", "no entry has the words of this answer: Rule two.")
+    ]
+
+
 def test_the_preview_is_what_storing_then_keeps_and_stores_nothing(studio: support.Studio) -> None:
     studio.walk_to("DISCOVERED")
     preview = studio.on("sfx.preview_specification", scenario_slug=_SLUG)

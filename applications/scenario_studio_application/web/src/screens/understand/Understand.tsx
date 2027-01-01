@@ -1,5 +1,5 @@
 // SCR-04 Understand: every statement can be confirmed or corrected; each change is a new version.
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import type { OperationBody } from "../../api/client";
 import { Button } from "../../components/Button";
@@ -9,9 +9,20 @@ import { stepPath } from "../../shell/steps";
 import { useDraft } from "../common-c/drafts";
 import { Preview } from "../common-c/Preview";
 import { ActionResult, NeedsWorkspace, Ready, useAction, VersionLine, type Action } from "../common-c/parts";
-import { readLatest, requireCurrent, type Door } from "../common-c/reads";
+import { orReload, readLatest, requireCurrent, type Door } from "../common-c/reads";
 import { useScenario } from "../common-c/scenario";
-import { NewerInterview, NOT_CONFIRMED_MEANS, Origin, PartAnswer, readSources, sourceOf, type Sources } from "../common-c/statements";
+import {
+  EDITED_PARTS_STAY,
+  interviewState,
+  NewerInterview,
+  NOT_CONFIRMED_MEANS,
+  Origin,
+  PartAnswer,
+  readSources,
+  sourceOf,
+  type InterviewState,
+  type Sources,
+} from "../common-c/statements";
 import type { Discovery, Specification } from "../common-c/types";
 import { useLoad } from "../common-c/useLoad";
 import { choiceWords, levelWords, provenanceWords, who } from "../common-c/words";
@@ -22,6 +33,8 @@ type Save = (field: FieldShape, value: unknown, done: string, saved?: () => void
 interface FieldDraft {
   /** The stored value the editing started from. */
   base: string;
+  /** The interview the person saw when they started; saving takes its answers in again. */
+  interview: InterviewState | null;
   entries: Entry[];
 }
 
@@ -88,6 +101,7 @@ function Editor({
   door,
   field,
   specification,
+  interview,
   focus,
   save,
   close,
@@ -95,6 +109,7 @@ function Editor({
   door: Door;
   field: FieldShape;
   specification: Specification;
+  interview: InterviewState | null;
   focus: number;
   save: Save;
   close: () => void;
@@ -102,11 +117,18 @@ function Editor({
   const stored = JSON.stringify(specification[field.name]);
   const [draft, setDraft, clear] = useDraft<FieldDraft>(draftKey(specification, field), {
     base: stored,
+    interview,
     entries: toEntries(field, specification),
   });
   const { entries } = draft;
   const changedElsewhere = draft.base !== stored;
-  const setEntries = (next: Entry[]) => setDraft({ base: draft.base, entries: next });
+  const newerAnswers = !changedElsewhere && draft.interview?.facts !== interview?.facts;
+  const blocked = changedElsewhere
+    ? "The stored value changed."
+    : newerAnswers
+      ? "Decide first about the newer interview answers."
+      : undefined;
+  const setEntries = (next: Entry[]) => setDraft({ ...draft, entries: next });
   const set = (index: number, key: string, value: unknown) =>
     setEntries(entries.map((entry, at) => (at === index ? { ...entry, [key]: value } : entry)));
   const discard = () => {
@@ -116,7 +138,7 @@ function Editor({
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (!changedElsewhere) {
+    if (!blocked) {
       save(field, fromEntries(field, entries), `${field.label}: the correction was saved as a new version.`, discard);
     }
   }
@@ -203,7 +225,16 @@ function Editor({
         slug={specification.scenario_slug}
         edits={editsFor(specification, field.name, fromEntries(field, entries))}
       />
-      <Button type="submit" disabledReason={changedElsewhere ? "The stored value changed." : undefined}>
+      {newerAnswers ? (
+        <>
+          <p role="alert">
+            The interview changed after you started editing. Preview before you decide: the preview holds the newer
+            answers. {EDITED_PARTS_STAY}
+          </p>
+          <Button onClick={() => setDraft({ ...draft, interview })}>Keep my input and take in the newer answers</Button>
+        </>
+      ) : null}
+      <Button type="submit" disabledReason={blocked}>
         Save correction
       </Button>
       <Button onClick={discard}>Discard changes</Button>
@@ -222,6 +253,7 @@ function Section({
   door,
   field,
   specification,
+  interview,
   sources,
   save,
   confirming,
@@ -229,6 +261,7 @@ function Section({
   door: Door;
   field: FieldShape;
   specification: Specification;
+  interview: InterviewState | null;
   sources: Sources | null;
   save: Save;
   confirming: Confirming;
@@ -309,6 +342,7 @@ function Section({
           door={door}
           field={field}
           specification={specification}
+          interview={interview}
           focus={editing}
           save={save}
           close={() => setEditing(undefined)}
@@ -485,6 +519,14 @@ export function Understand() {
   );
   const records = useLoad(artifacts ? load : undefined);
   const [saved, setSaved] = useState<Specification>();
+  // The name belongs to the first summary only; another person may have written it meanwhile.
+  const written = Boolean(saved ?? records.data?.specification);
+  const [, , forgetName, named] = useDraft(`slug:${scenarioId}`, "");
+  useEffect(() => {
+    if (written && named) {
+      forgetName();
+    }
+  }, [written, named, forgetName]);
   const action = useAction();
   const confirmation = useAction();
   const [target, setTarget] = useState("");
@@ -493,21 +535,23 @@ export function Understand() {
       return;
     }
     setTarget(statementKey(statement));
-    confirmation.run(async () => {
-      await door.client.call(
-        "confirm_statement",
-        {
-          workspace_id: door.workspace,
-          scenario_id: scenarioId,
-          version: specification.version,
-          list_name: statement.list_name,
-          entry_id: statement.entry_id,
-        },
-        { workspace: door.workspace },
-      );
-      reload();
-      return "Confirmed as it stands. No word was changed.";
-    });
+    confirmation.run(() =>
+      orReload(reload, async () => {
+        await door.client.call(
+          "confirm_statement",
+          {
+            workspace_id: door.workspace,
+            scenario_id: scenarioId,
+            version: specification.version,
+            list_name: statement.list_name,
+            entry_id: statement.entry_id,
+          },
+          { workspace: door.workspace },
+        );
+        reload();
+        return "Confirmed as it stands. No word was changed.";
+      }),
+    );
   }
   async function store(
     slug: string,
@@ -550,11 +594,13 @@ export function Understand() {
                         discovery={discovery}
                         action={action}
                         save={(slug, onSaved) =>
-                          action.run(async () => {
-                            await store(slug, null, 0, discovery);
-                            onSaved();
-                            return "The summary was written.";
-                          })
+                          action.run(() =>
+                            orReload(reload, async () => {
+                              await store(slug, null, 0, discovery);
+                              onSaved();
+                              return "The summary was written.";
+                            }),
+                          )
                         }
                       />
                     ) : (
@@ -572,13 +618,15 @@ export function Understand() {
                       action={action}
                       confirming={{ action: confirmation, target, run: (statement) => confirm(specification, statement) }}
                       save={(field, value, done, onSaved) =>
-                        action.run(async () => {
-                          await requireCurrent(door, scenarioId, "specification", specification.canonical_digest);
-                          const edits = editsFor(specification, field.name, value);
-                          await store(specification.scenario_slug, edits, specification.version, discovery);
-                          onSaved?.();
-                          return done;
-                        })
+                        action.run(() =>
+                          orReload(reload, async () => {
+                            await requireCurrent(door, scenarioId, "specification", specification.canonical_digest);
+                            const edits = editsFor(specification, field.name, value);
+                            await store(specification.scenario_slug, edits, specification.version, discovery);
+                            onSaved?.();
+                            return done;
+                          }),
+                        )
                       }
                     />
                   );
@@ -613,11 +661,14 @@ function Summary({
   action: Action;
   save: Save;
 }) {
+  const interview = interviewState(discovery);
   return (
     <>
       <VersionLine name="Summary" record={specification} />
       <p className="muted">Written by {who(specification.created_by)}.</p>
-      <NewerInterview from={specification.discovery_record_ref} current={discovery?.version ?? null} />
+      {sources ? (
+        <NewerInterview from={specification.discovery_record_ref} written={sources.discovery} current={interview} />
+      ) : null}
       <ActionResult action={action} />
       {FIELDS.map((field) => (
         <Section
@@ -625,6 +676,7 @@ function Summary({
           door={door}
           field={field}
           specification={specification}
+          interview={interview}
           sources={sources}
           save={save}
           confirming={confirming}

@@ -3,7 +3,7 @@
 import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
 import { useDraft } from "../common-c/drafts";
-import { requireCurrent } from "../common-c/reads";
+import { orReload, requireCurrent } from "../common-c/reads";
 import type { Blueprint, Resolution, Specification } from "../common-c/types";
 import type { Schemas } from "../shared/api";
 import { useAction, useScope } from "../shared/hooks";
@@ -284,7 +284,7 @@ export function Compose({
           stale ? "Your input belongs to an older version." : unnamed ? "Give the kind and name of every existing part." : unfinished ? "Complete or remove the empty rows." : undefined
         }
         onClick={() =>
-          action.run(async () => {
+          action.run(() => orReload(onPublished, async () => {
             // The form was filled in for this summary and on top of this design; never for newer ones.
             await requireCurrent(scope, scenarioId, "specification", specification.canonical_digest);
             await requireCurrent(scope, scenarioId, "blueprint", previous?.blueprint.canonical_digest ?? null);
@@ -313,7 +313,7 @@ export function Compose({
             forget();
             onPublished();
             return `Design version ${record.version} is published. It needs approval.`;
-          })
+          }))
         }
       >
         Publish the design version

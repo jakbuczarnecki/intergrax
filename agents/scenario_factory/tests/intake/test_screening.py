@@ -211,16 +211,40 @@ def test_credential_inside_content_fails() -> None:
         '"token": ["q8Zr2Lx0"]',
         "see postgres://admin:" + "S3cret,x9@db.internal/app",
         "see postgres://admin:" + "S3)c]r}t@db.internal/app",
+        "see postgres://admin:" + "p/ss1@db.internal/app",
+        '{"pass' + 'word":\n  "hunter2x"}',
+        "pass" + 'word =\n  "changeme"',
+        "pass" + "word:\n  hunter2x",
+        "db:\r\n  pass" + "word:\r\n    hunter2x\r\n  port: 1",
+        "pass" + "word: |-\n  hunter2x",
+        "pass" + "words: 2\npass" + "word:\n  - hunter2x",
+        "<pass" + "word>\n  changeme\n</pass" + "word>",
+        '<entry key="pass' + 'word"><![CDATA[\nhunter2x\n]]></entry>',
+        '{"pass' + 'word": ["", "hunter2x"]}',
+        "pass" + 'word = ["", "hunter2x"]',
     ],
 )
 def test_a_credential_written_in_running_text_fails(text: str) -> None:
     assert _reasons(f"first line\n{text}\n".encode()) == ("SCAN_FAIL", ScreeningReason.SECRET_IN_CONTENT)
 
 
+def test_a_credential_behind_other_values_of_a_json_list_fails() -> None:
+    values = ["an ordinary value with more than thirty-two characters"] * 9 + ["hunter2x"]
+    for document in ({"db": {"pass" + "word": values}}, {"pass" + "word": [[["x"], values]]}):
+        assert _reasons(json.dumps(document).encode()) == ("SCAN_FAIL", ScreeningReason.SECRET_IN_CONTENT)
+    assert _reasons(json.dumps({"codes": values, "pass" + "word": {"note": values}}).encode())[0] == "SCAN_PASS"
+
+
 @pytest.mark.parametrize(
     "text",
     [
         "Password: minimum 12 characters, changed every 90 days.",
+        "password:\n  min_length8: 4\n  type: string\napi_key:\nitem10 is next\n",
+        "password:\n  - string\n  - at least 8 characters\n",
+        "Password:\n  8 to 64 characters\nEncryption key:\n  AES-256\n",
+        "password:\n  varchar(64)\npassword: |\n  ${DB_PASSWORD}\n",
+        "See http://localhost:8080/a@b, https://{host}:{port}/a@b, https://shop.example.test\nreader@example.test",
+        '{"links": "https://shop.example.test\\nreader please look"}',
         "properties:\n  password:\n    type: string\n  api_key: string\n",
         "Set DB_PASSWORD=${DB_PASSWORD} or DB_PASSWORD=<your value>.",
         "if password == expected: accept",
@@ -339,6 +363,12 @@ def test_a_setting_that_only_names_a_credential_passes(text: str) -> None:
         "password: [\n",
         "token: [[",
         "a://b,",
+        "a://b:c/",
+        "password:\n ",
+        "password:\n - a1",
+        'password:["',
+        'password:["",',
+        "password>\n",
         'password="',
         'password: "a',
         "password=x(",
@@ -409,14 +439,15 @@ def test_looking_for_encoded_text_keeps_no_state_for_every_character(unit: bytes
     """A run of several megabytes took hundreds of bytes of memory for each of its characters."""
     import tracemalloc
 
-    from agents.scenario_factory.intake.decoding import _BASE64_RUN
+    from agents.scenario_factory.intake.decoding import DecodeBudget, _base64
 
     size = 2 * 1024 * 1024
     content = b"Q" * 16 + unit * (size // len(unit))
     tracemalloc.start()
     try:
-        assert sum(match.end() - match.start() for match in _BASE64_RUN.finditer(content)) >= size - len(unit)
-        assert tracemalloc.get_traced_memory()[1] < 32 * 1024 * 1024
+        for offset in range(4):
+            assert len(_base64(content, DecodeBudget(size), offset)) >= size // 4 - 64
+        assert tracemalloc.get_traced_memory()[1] < 16 * 1024 * 1024
     finally:
         tracemalloc.stop()
 

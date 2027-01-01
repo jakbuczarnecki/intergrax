@@ -22,7 +22,7 @@ Findings F1 to F10 are addressed in code. A row names test files; a directory is
 | Approval forgery and replay | adv/test_execution_attacks.py, adv/test_jobs_attacks.py | REQ-SFX-028, T-R2-02 (approval part) |
 | Self-approval | ../blueprint/test_sfx_approval.py, ../blueprint/test_authorship.py, ../engineering/agentic/test_agentic_handoff.py, studio/serving/test_approval_decisions.py | REQ-SFX-028 |
 | Tampered digests and trees | adv/test_execution_attacks.py (F1); ../persistence/test_artifact_records.py, ../evaluation/test_evaluation.py, ../safety/test_recorded_verdict.py, ../safety/test_gate_service.py | REQ-SFX-031 |
-| Egress from an L2 run | ../execution/test_execution.py, ../safety/test_confinement_and_egress.py (declaration and request of denial; enforcement is open, see below) | REQ-SFX-031, T-R2-06 |
+| Egress from an L2 run | ../execution/test_execution.py, ../safety/test_confinement_and_egress.py (declaration of denial; enforcement is open, see below) | REQ-SFX-031, T-R2-06 |
 | Self-certified sandbox success | ../evaluation/test_evaluation.py, adv/test_reporting_attacks.py | T-R2-05 |
 | Grant forgery and replayed use | adv/test_delegation_attacks.py; ../autonomy/test_sfx_autonomy_enforcement.py, ../autonomy/test_sfx_autonomy_record.py | T-R2-02, REQ-R2-017 |
 | Grant of another mission or tenant at engineering submit | adv/test_delegation_attacks.py; ../engineering/delegated/test_delegated_submit.py | T-R2-02, REQ-R2-017 |
@@ -42,9 +42,9 @@ Findings F1 to F10 are addressed in code. A row names test files; a directory is
 |---|---|
 | Delegation grant against sandbox execution and jobs, revoked grant on a running job | SFS-W3-04: the grant is checked at engineering submit only; no run path calls it (T-R2-02, T-R2-08) |
 | Audience of a token in the platform identity adapter | the adapter asks `/userinfo`, which does not state the audience; the Studio host reads `aud` and `exp` itself after the provider vouched for the token, and no test here uses a real provider |
-| A secret the scan does not know: another vendor's format, another name, a password in plain words, a column of passwords, a value cut by a blank before it looks like a credential, a value written like a placeholder or like a name in code, a value whose name stands elsewhere | the scan is a bounded help: it knows the credential formats and the credential names listed in `intake/secrets.py` and `reporting/verify_bundle.py` (T-R2-07) |
+| A secret the scan does not know: another vendor's format, another name, a password in plain words, a column of passwords, a value cut by a blank before it looks like a credential, a value written like a placeholder or like a name in code, a value whose name stands elsewhere (`name: password, value: ...`) | the scan is a bounded help: it knows the credential formats and the credential names listed in `intake/secrets.py` and `reporting/verify_bundle.py` (T-R2-07) |
 | PDF text coded by glyph (font CMaps) or placed glyph by glyph | not decoded: reading it takes the fonts of the document and a renderer |
 | Injected text reaching a live model | needs a live model; not a deterministic test |
 | Real malware engine, semgrep, pip-audit | these tests use doubles; the Studio host composes Microsoft Defender when configured |
-| Enforced denial of network access from an L2 run | the platform enforces it; SFX asks for `DENY_ALL` and refuses anything else, and no test here opens a socket from a run (REQ-SFX-031, T-R2-06) |
+| Enforced denial of network access from an L2 run | no run is confined by a proven denial: SFX admits a run only with `DENY_ALL`, and the sandbox process of the host refuses network calls of Python code as a guard against accidents, not as a security boundary, so only deterministic scaffold packages run; no run path asks the platform sandbox to prove the denial, and no test here opens a socket from a run (REQ-SFX-031, T-R2-06) |
 | Currency cost cap | the platform run budget has none |

@@ -97,8 +97,12 @@ _SECRETS = tuple(
         # An environment variable named as a secret, with a value: a line of a settings file, or a mixed value anywhere.
         rf"(?m:^)[ \t]*(?:\#[ \t]*)?(?:export[ \t]+)?{_SECRET_VARIABLE}=[ \t]*[\"']?[^\s\"'$<{{]{{4,}}",
         rf"{_SECRET_VARIABLE}[ \t]*=[ \t]*(?:[(\[]\s{{0,64}}){{0,3}}[\"']?{_MIXED_VALUE}",
-        r"\b(password|passwd|client_secret|api[_-]?key|access[_-]?token)\b[\"']?\s*[:=]\s*(?:[(\[]\s{0,64}){0,3}"
-        r"(?:[\"'][^\s\"']{4,}|[^\s\"',}]{4,})",
+        r"\b(?P<field>password|passwd|client_secret|api[_-]?key|access[_-]?token)\b(?:[\"']?\s*[:=]\s*"
+        r"(?:(?:[(\[]\s{0,64}){1,3}(?:[\"'][^\"'\r\n]{0,32}[\"']\s{0,8},\s{0,64}){0,4})?"
+        r"(?:[\"'][^\s\"']{4,}|[^\s\"',}]{4,})"
+        # <password>changeme</password>, <entry key="password">hunter2x</entry>
+        r"|[^<>]{0,64}>\s{0,64}(?:<!\[CDATA\[\s{0,64})?[^\s<>]{4,256}\s{0,64}(?:\]\]>)?\s{0,64}</"
+        r"(?:[\w:.-]{0,64}(?P=field)|entry|property|setting|value|string))",
     )
 )
 _ABSOLUTE_PATHS = tuple(
@@ -110,7 +114,19 @@ _ABSOLUTE_PATHS = tuple(
     )
 )
 #: A user name and a password may hold characters that otherwise end an address in a text.
-_URL = re.compile(r"[A-Za-z0-9+.\-]://((?:[^\s\"'<>\\/?#`]*@)?)([^\s\"'<>\\)\]}`,]*)")
+_URL = re.compile(
+    r"[A-Za-z0-9+.\-]://("
+    r"(?:[^\s\"'<>\\/?#`]*@"
+    # "user:p/ss@host"; "host:8080/a@b" and "{host}:{port}/a@b" hold a port.
+    r"|[^\s\"'<>\\/?#`@:]{1,128}:(?![0-9]{0,5}[/?#]|[${<%(\[])[^\s\"'<>\\`@]{1,256}@)?"
+    r")([^\s\"'<>\\)\]}`,]*)"
+)
+#: A reader of addresses drops a line break and may take a backslash for a slash: the host stands after the "@".
+_HIDDEN_HOST = re.compile(
+    r"://(?:(?:localhost|127\.0\.0\.1)[^/?#\"'<>` ]{0,256}"
+    r"|[^\s\"'<>\\/?#`@]{1,256}(?:\\[nrt]?|[\t\r\n]){1,3})@",
+    re.IGNORECASE,
+)
 _LOCAL_HOSTS = ("localhost", "127.0.0.1", "[::1]", "json-schema.org", "example.com", "example.org", "example.net")
 _RESERVED_SUFFIXES = (".example", ".invalid", ".test", ".example.com", ".example.org", ".example.net")
 _JSON_STRING = re.compile(r'"(?:[^"\\\n]|\\.)*"')
@@ -176,6 +192,9 @@ def _text_findings(text: str) -> list[str]:
         findings.append("secret")
     if any(pattern.search(text) for pattern in _ABSOLUTE_PATHS):
         findings.append("absolute_path")
+    if _HIDDEN_HOST.search(text):
+        findings.append("url_credential")
+        return findings
     for authority, _ in url_targets(text):
         if "@" in authority:
             findings.append("url_credential")

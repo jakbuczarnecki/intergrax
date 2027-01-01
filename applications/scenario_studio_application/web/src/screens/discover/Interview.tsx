@@ -5,9 +5,9 @@ import type { OperationResult } from "../../api/client";
 import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
 import { stepPath } from "../../shell/steps";
-import { useDraft } from "../common-c/drafts";
+import { useDraft, useDraftChange } from "../common-c/drafts";
 import { ActionResult, NeedsWorkspace, Ready, useAction, VersionLine } from "../common-c/parts";
-import { readVersion } from "../common-c/reads";
+import { orReload, readVersion } from "../common-c/reads";
 import { useScenario } from "../common-c/scenario";
 import type { Discovery } from "../common-c/types";
 import { useLoad } from "../common-c/useLoad";
@@ -80,14 +80,22 @@ function Assumption({ fact, busy, settle }: { fact: Fact; busy: boolean; settle:
   );
 }
 
-/** What a person wrote for a question and has not stored, by question id. */
+/** What a person wrote for a question and has not stored, by the question as it was shown. */
 type Answers = Record<string, { asked: string; text: string }>;
 
-/** Text whose question closed meanwhile, for example because another person answered it. */
+interface Question {
+  id: string;
+  text: string;
+}
+
+/** An id alone is not enough: the same id is asked again with other words once its goal changed. */
+const keyOf = (question: Question) => `${question.id}\n${question.text}`;
+
+/** Text whose question closed or was reworded meanwhile, or was skipped. */
 function LeftOver({ asked, text, discard }: { asked: string; text: string; discard: () => void }) {
   return (
     <section aria-label="Answer that was not stored" className="statement-group">
-      <p>You wrote this for a question that is no longer open. It was not stored.</p>
+      <p>You wrote this for a question that is not open now, or not in these words. It was not stored.</p>
       <p>{asked}</p>
       <p className="user-text">{text}</p>
       <Button onClick={discard}>Discard this text</Button>
@@ -115,69 +123,92 @@ export function Interview() {
   const interview = useLoad(artifacts ? load : undefined);
   // The answer of the last turn stands until the stored interview is read again.
   const [turn, setTurn] = useState<Turn | null>(null);
-  const [answers, setAnswers, clearAnswers] = useDraft<Answers>(`answer:${scenarioId}`, {});
+  const [answers] = useDraft<Answers>(`answer:${scenarioId}`, {});
+  const changeAnswers = useDraftChange<Answers>(`answer:${scenarioId}`);
   const action = useAction();
 
-  function discard(questionId: string) {
-    const rest = Object.fromEntries(Object.entries(answers).filter(([id]) => id !== questionId));
-    if (Object.keys(rest).length > 0) {
-      setAnswers(rest);
-    } else {
-      clearAnswers();
-    }
+  function write(question: Question, text: string) {
+    changeAnswers((current) => ({ ...current, [keyOf(question)]: { asked: question.text, text } }));
   }
 
-  function send(body: { action: "START" | "ANSWER"; question_id: string | null; answer: string | null }) {
-    action.run(async () => {
-      const { record } = await door.client.call(
-        "discovery_turn",
-        { workspace_id: door.workspace, scenario_id: scenarioId, ...body },
-        { workspace: door.workspace },
+  /** Drops one text; with `only`, not when the person wrote on meanwhile. */
+  function discard(key: string, only?: string) {
+    changeAnswers((current = {}) => {
+      const rest = Object.fromEntries(
+        Object.entries(current).filter(([at, left]) => at !== key || (only !== undefined && left.text !== only)),
       );
-      setTurn(record);
-      if (body.question_id !== null) {
-        discard(body.question_id);
-      }
-      reload();
-      if (body.action === "START") {
-        return "The interview started.";
-      }
-      return body.answer === null ? "The question was skipped." : "The answer was stored.";
+      return Object.keys(rest).length > 0 ? rest : undefined;
     });
   }
 
+  function send(question: Question | null, answer: string | null) {
+    const typed = question !== null && Boolean(answers[keyOf(question)]?.text.trim());
+    action.run(() =>
+      orReload(reload, async () => {
+        const { record } = await door.client.call(
+          "discovery_turn",
+          {
+            workspace_id: door.workspace,
+            scenario_id: scenarioId,
+            action: question ? "ANSWER" : "START",
+            question_id: question?.id ?? null,
+            question_text: question?.text ?? null,
+            answer,
+          },
+          { workspace: door.workspace },
+        );
+        setTurn(record);
+        if (question && answer !== null) {
+          discard(keyOf(question), answer);
+        }
+        reload();
+        if (!question) {
+          return "The interview started.";
+        }
+        if (answer !== null) {
+          return "The answer was stored.";
+        }
+        return typed ? "The question was skipped. What you wrote was not stored; it is kept here." : "The question was skipped.";
+      }),
+    );
+  }
+
   /** Answers the question on the screen, which after a new sign-in comes from the stored interview. */
-  function store(event: FormEvent, questionId: string, answer: string) {
+  function store(event: FormEvent, question: Question, answer: string) {
     event.preventDefault();
     if (answer.trim()) {
-      send({ action: "ANSWER", question_id: questionId, answer });
+      send(question, answer);
     }
   }
 
   function settle(operation: "confirm_assumption" | "edit_discovery", fact: Fact, text: string | null) {
-    action.run(async () => {
-      const at = { workspace_id: door.workspace, scenario_id: scenarioId };
-      if (operation === "confirm_assumption") {
-        await door.client.call(operation, { ...at, fact_id: fact.fact_id }, { workspace: door.workspace });
-      } else {
-        await door.client.call(
-          operation,
-          { ...at, open_questions: null, remove_facts: [], set_facts: { [fact.fact_id]: text ?? "" } },
-          { workspace: door.workspace },
-        );
-      }
-      setTurn(null);
-      reload();
-      return text === null ? "The assumption was confirmed." : "The assumption was corrected.";
-    });
+    action.run(() =>
+      orReload(reload, async () => {
+        const at = { workspace_id: door.workspace, scenario_id: scenarioId };
+        if (operation === "confirm_assumption") {
+          await door.client.call(operation, { ...at, fact_id: fact.fact_id }, { workspace: door.workspace });
+        } else {
+          await door.client.call(
+            operation,
+            { ...at, open_questions: null, remove_facts: [], set_facts: { [fact.fact_id]: text ?? "" } },
+            { workspace: door.workspace },
+          );
+        }
+        setTurn(null);
+        reload();
+        return text === null ? "The assumption was confirmed." : "The assumption was corrected.";
+      }),
+    );
   }
 
   function view({ record, view: stored }: Stored) {
     const newest = turn && (!record || turn.discovery.version > record.version) ? turn : null;
     const latest = newest?.discovery ?? record;
     const asked = newest ?? stored;
-    const open = asked.next_question_id ? { id: asked.next_question_id, text: asked.next_question_text ?? "" } : null;
-    const answer = (open && answers[open.id]?.text) ?? "";
+    const open: Question | null = asked.next_question_id
+      ? { id: asked.next_question_id, text: asked.next_question_text ?? "" }
+      : null;
+    const answer = (open && answers[keyOf(open)]?.text) ?? "";
     const finished = latest !== null && !open;
     return (
       <>
@@ -190,19 +221,17 @@ export function Interview() {
         {!latest ? (
           <>
             <p>The interview asks only what the description does not say. It has not started.</p>
-            <Button onClick={() => send({ action: "START", question_id: null, answer: null })}>
-              Start the interview
-            </Button>
+            <Button onClick={() => send(null, null)}>Start the interview</Button>
           </>
         ) : null}
-        {Object.entries(answers).map(([id, left]) =>
-          id !== open?.id && left.text.trim() ? (
-            <LeftOver key={id} asked={left.asked} text={left.text} discard={() => discard(id)} />
+        {Object.entries(answers).map(([key, left]) =>
+          !(open && key === keyOf(open)) && left.text.trim() ? (
+            <LeftOver key={key} asked={left.asked} text={left.text} discard={() => discard(key)} />
           ) : null,
         )}
         {open ? (
           <form
-            onSubmit={(event) => store(event, open.id, answer)}
+            onSubmit={(event) => store(event, open, answer)}
             noValidate
             className="question-card"
           >
@@ -214,9 +243,7 @@ export function Interview() {
                   rows={5}
                   value={answer}
                   onChange={(event) =>
-                    event.target.value
-                      ? setAnswers({ ...answers, [open.id]: { asked: open.text, text: event.target.value } })
-                      : discard(open.id)
+                    event.target.value ? write(open, event.target.value) : discard(keyOf(open))
                   }
                 />
               )}
@@ -225,9 +252,7 @@ export function Interview() {
             <Button type="submit" disabledReason={answer.trim() ? undefined : "Write an answer, or skip the question."}>
               Store answer
             </Button>
-            <Button onClick={() => send({ action: "ANSWER", question_id: open.id, answer: null })}>
-              Skip this question
-            </Button>
+            <Button onClick={() => send(open, null)}>Skip this question</Button>
           </form>
         ) : null}
         {finished ? (

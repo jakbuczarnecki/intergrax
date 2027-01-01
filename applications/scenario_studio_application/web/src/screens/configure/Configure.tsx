@@ -9,7 +9,7 @@ import { StatusChip } from "../../components/StatusChip";
 import { stepPath } from "../../shell/steps";
 import { useDraft } from "../common-c/drafts";
 import { ActionResult, NeedsWorkspace, Ready, useAction, VersionLine } from "../common-c/parts";
-import { latestRef, readLatest, readVersion, requireCurrent } from "../common-c/reads";
+import { latestRef, orReload, readLatest, readVersion, requireCurrent } from "../common-c/reads";
 import { useScenario } from "../common-c/scenario";
 import type { Blueprint, IntegrationPlan, IntegrationSetup, Specification } from "../common-c/types";
 import { useLoad } from "../common-c/useLoad";
@@ -87,7 +87,15 @@ interface Records {
   plan: IntegrationPlan | null;
 }
 
-function Settings({ records, onStored }: { records: Records; onStored: (plan: IntegrationPlan) => void }) {
+function Settings({
+  records,
+  onStored,
+  reload,
+}: {
+  records: Records;
+  onStored: (plan: IntegrationPlan) => void;
+  reload: () => void;
+}) {
   const { door, scenarioId } = useScenario();
   const { blueprint, specification, plan } = records;
   const required = specification?.integrations_required ?? [];
@@ -125,12 +133,12 @@ function Settings({ records, onStored }: { records: Records; onStored: (plan: In
     if (reason || !blueprint) {
       return;
     }
-    action.run(async () => {
+    const store = async () => {
       const current = await latestRef(door, scenarioId, blueprint.artifact_id);
       if (current.canonical_digest !== blueprint.canonical_digest) {
         throw new SfxError(
           "client.stale_version",
-          "The design changed after this page was loaded. Nothing was saved. Reload the page and check again.",
+          "The design changed after this page was loaded. Nothing was saved. The newest version is shown now: check it, then try again.",
           409,
         );
       }
@@ -168,7 +176,8 @@ function Settings({ records, onStored }: { records: Records; onStored: (plan: In
       clear();
       onStored(record);
       return "The connection settings were saved.";
-    });
+    };
+    action.run(() => orReload(reload, store));
   }
 
   return (
@@ -325,6 +334,7 @@ export function Configure() {
                         </ul>
                         <Settings
                           records={{ ...read, plan }}
+                          reload={reload}
                           onStored={(record) => {
                             setSaved(record);
                             reload();

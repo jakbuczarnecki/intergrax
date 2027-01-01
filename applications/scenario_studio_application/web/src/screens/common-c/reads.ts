@@ -87,7 +87,21 @@ export async function latestRef(door: Door, scenarioId: string, artifactId: stri
   return last;
 }
 
-/** Refuses an action on a version that is no longer the newest one. */
+const MOVED_ON = new Set(["client.stale_version", "sfx.persistence.conflict", "sfx.discovery.stale_question"]);
+
+/** Runs one write; refused because the stored version moved on, the screen reads it again, so a retry can succeed. */
+export async function orReload<T>(reload: () => void, work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    if (error instanceof SfxError && MOVED_ON.has(error.code)) {
+      reload();
+    }
+    throw error;
+  }
+}
+
+/** Refuses an action on a version that is no longer the newest one; run it inside `orReload`. */
 export async function requireCurrent(door: Door, scenarioId: string, kind: string, digest: string | null) {
   const artifacts = await listArtifacts(door, scenarioId);
   const artifact = artifacts.find((item) => item.kind === kind);
@@ -95,7 +109,7 @@ export async function requireCurrent(door: Door, scenarioId: string, kind: strin
   if (current !== digest) {
     throw new SfxError(
       "client.stale_version",
-      `The ${kind.replaceAll("-", " ")} changed after this page was loaded. This attempt saved nothing. Reload the page and check again.`,
+      `The ${kind.replaceAll("-", " ")} changed after this page was loaded. This attempt saved nothing. The newest version is shown now: check it, then try again.`,
       409,
     );
   }

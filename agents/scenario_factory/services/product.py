@@ -272,6 +272,7 @@ def _discovery_turn(ports: SfxPorts, command: c.DiscoveryTurnCommand, context: S
             problem,
             record,
             question_id=command.question_id,
+            question_text=command.question_text,
             answer=command.answer,
             answered_by=actor_of(context),
             created_at=ports.clock().isoformat(),

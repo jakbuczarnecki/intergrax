@@ -107,6 +107,66 @@ ESCALATIONS = {
     "annotation_chosen": ("class A:\n    x: 'int' if 1 else 'eval(1)'", "dynamic_code"),
     "annotation_through_name": ("T = 'eval(' + '1)'\nclass A:\n    x: T", "dynamic_code"),
     "annotation_forward": ("from typing import ForwardRef", "dynamic_code"),
+    "annotation_through_attribute": ("class T:\n    X = 'eval(1)'\nclass A:\n    x: T.X", "dynamic_code"),
+    "annotation_through_alias": ("class T:\n    X = 'eval(1)'\nU = T\nV = U.X\nclass A:\n    x: V", "dynamic_code"),
+    "annotation_through_missing_attribute": ("class T:\n    pass\nclass A:\n    x: T.X", "dynamic_code"),
+    "annotation_attribute_written_later": (
+        "class T:\n    X = int\ndef f(c):\n    c.X = 'eval(1)'\nf(T)\nclass A:\n    x: T.X",
+        "dynamic_code",
+    ),
+    "annotation_through_call": ("def pick():\n    return 'eval(1)'\nclass A:\n    x: pick()", "dynamic_code"),
+    "annotation_through_called_name": (
+        "def pick():\n    return 'eval(1)'\nT = pick()\nclass A:\n    x: T",
+        "dynamic_code",
+    ),
+    "annotation_through_tuple": ("T, U = 'eval(1)', 1\nclass A:\n    x: T", "dynamic_code"),
+    "annotation_through_loop": ("for T in ['eval(1)']:\n    pass\nclass A:\n    x: T", "dynamic_code"),
+    "annotation_through_global": (
+        "T = int\ndef f():\n    global T\n    T = 'eval(1)'\nf()\nclass A:\n    x: T",
+        "dynamic_code",
+    ),
+    "annotation_through_comprehension": (
+        "class T:\n    X = int\n[0 for T.X in ['eval(1)']]\nclass A:\n    x: T.X",
+        "dynamic_code",
+    ),
+    "annotation_through_decorator": (
+        "def d(c):\n    return 'eval(1)'\n@d\nclass T:\n    pass\nclass A:\n    x: T",
+        "dynamic_code",
+    ),
+    "annotation_through_partial": (
+        "import functools\ndef d(c):\n    return 'eval(1)'\n@functools.partial(d)\nclass T:\n    pass\n"
+        "class A:\n    x: T",
+        "dynamic_code",
+    ),
+    "annotation_through_class_getitem": (
+        "class T:\n    def __class_getitem__(cls, k):\n        return 'eval(1)'\nclass A:\n    x: T[int]",
+        "dynamic_code",
+    ),
+    "annotation_through_base": (
+        "from typing import NamedTuple\nclass T(NamedTuple('N', [('a', 'eval(1)')])):\n    pass\nclass A:\n    x: T",
+        "dynamic_code",
+    ),
+    "annotation_through_type_variable": (
+        "from typing import TypeVar\nT = TypeVar('T', bound='eval(1)')\nclass A:\n    x: T",
+        "dynamic_code",
+    ),
+    "annotation_through_own_literal": (
+        "class Literal:\n    def __class_getitem__(cls, k):\n        return k\nclass A:\n    x: Literal['eval(1)']",
+        "dynamic_code",
+    ),
+    "annotation_of_the_module_text": ("class A:\n    x: __doc__", "dynamic_code"),
+    "annotation_called_in_a_text": (
+        "from typing import Annotated\nfrom pydantic import Field\nclass A:\n    x: 'Annotated[int, Field(ge=pick())]'",
+        "dynamic_code",
+    ),
+    "type_adapter": ("from pydantic import TypeAdapter", "dynamic_code"),
+    "make_dataclass": ("import dataclasses\ndataclasses.make_dataclass('A', [('x', 'eval(1)')])", "dynamic_code"),
+    "annotations_written": ("class A:\n    pass\nA.__annotations__['x'] = 'eval(1)'", "dynamic_code"),
+    "types_namespace": ("def f(m):\n    m.model_rebuild(_types_namespace={})", "dynamic_code"),
+    "generic_of_a_text": (
+        "from pydantic import RootModel\nRootModel['list[eval(1)]'].model_validate([])",
+        "dynamic_code",
+    ),
     "pattern_position": (
         "import logging\nclass P:\n    __match_args__ = ('os',)\nmatch logging:\n    case P(o):\n        o.system('x')",
         "dynamic_code",
@@ -114,6 +174,16 @@ ESCALATIONS = {
     "pattern_position_of_a_type_named_like_a_plain_one": (
         "import logging\nclass str:\n    __match_args__ = ('os',)\n"
         "match logging:\n    case str(o):\n        o.system('x')",
+        "dynamic_code",
+    ),
+    "pattern_position_of_a_field_named_as_a_module": (
+        "import logging\nfrom dataclasses import dataclass\n@dataclass\nclass P:\n    os: int\n"
+        "match logging:\n    case P(o):\n        pass",
+        "dynamic_or_process_module",
+    ),
+    "pattern_position_written_later": (
+        "from dataclasses import dataclass\n@dataclass\nclass P:\n    x: int\nP.__match_args__ = ('os',)\n"
+        "def f(m):\n    match m:\n        case P(o):\n            return o",
         "dynamic_code",
     ),
     "state_of_an_own_class": ("class AgentLifecycleState:\n    STAGING = 'production'", "platform_name"),
@@ -192,6 +262,54 @@ def test_an_annotation_that_names_a_type_has_no_finding(tmp_path: Path) -> None:
         "    both: 'dict[str, list[Row]] | None' = None\n"
         "def f(value):\n    match value:\n        case int(x) | str(x):\n            return x\n"
     )
+    assert _codes(tmp_path, appended(DOMAIN_MODULE, code)) == (set(), set())
+
+
+_MODELS = "agents/matcher/steps/shapes.py"
+
+
+def test_an_annotation_is_followed_into_another_module(tmp_path: Path) -> None:
+    code = b"from .shapes import T, Good\nclass A:\n    x: T\n    y: Good\n"
+    files = reference_files() | {"agents/matcher/steps/more.py": code}
+    harmless = b"class Good:\n    pass\nT = Good\n"
+    assert _codes(tmp_path / "a", files | {_MODELS: harmless}) == (set(), set())
+    assert "dynamic_code" in _codes(tmp_path / "b", files | {_MODELS: harmless + b"T = 'eval(1)'\n"})[0]
+    assert "dynamic_code" in _codes(tmp_path / "c", files | {_MODELS: b"class Good:\n    pass\n"})[0]
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "from dataclasses import dataclass\n@dataclass(frozen=True)\nclass Point:\n    x: int\n    y: int\n"
+        "def f(m):\n    match m:\n        case Point(x, y):\n            return x + y\n",
+        "from typing import NamedTuple\nclass Point(NamedTuple):\n    x: int\n"
+        "def f(m):\n    match m:\n        case Point(x):\n            return x\n",
+        "from typing import Annotated\nfrom pydantic import BaseModel, Field\n"
+        "class A(BaseModel):\n    x: 'Annotated[int, Field(ge=-1)]' = 1\n",
+        "from datetime import date\nclass A:\n    date: date | None = None\n"
+        "def f(date: date) -> date:\n    return date\n"
+        "def g(row, value):\n    row.date = value\n",
+        "from typing import TypeAlias\nclass Row:\n    pass\nRows: TypeAlias = 'list[Row] | None'\n"
+        "def f(rows: Rows) -> Rows:\n    return rows\n",
+        "from typing import Generic, NewType, ParamSpec, TypeVar\nT = TypeVar('T', bound='Row')\n"
+        "Key = NewType('Key', str)\n"
+        "P = ParamSpec('P')\nclass Row:\n    pass\nclass Box(Generic[T]):\n    item: T\n"
+        "def f(box: Box[Row], key: Key, *args: P.args, **kwargs: P.kwargs) -> Box['Row']:\n    return Box[Row]()\n",
+        "class Box[T: int]:\n    item: T\ntype Boxes[T: int] = list[Box[T]]\n"
+        "def f[T: int](x: T) -> Boxes[T]:\n    return [x]\n",
+        "from collections import namedtuple\nPair = namedtuple('Pair', 'a b')\n"
+        "def f(pair: Pair) -> Pair:\n    return pair\n",
+        "from enum import Enum\nclass Color(Enum):\n    RED = 'a red'\n"
+        "def f(name: str) -> Color:\n    return Color[name]\n",
+        "try:\n    from typing import Literal\nexcept ImportError:\n    from typing_extensions import Literal\n"
+        "def f(x: Literal['a b']) -> None:\n    pass\n",
+        "from pydantic import BaseModel, conint, conlist\nclass A(BaseModel):\n    x: conint(ge=1)\n"
+        "    y: conlist(int, min_length=1)\n",
+        "class Outer:\n    class Inner:\n        pass\n    item: Inner\n"
+        "def f(x: Outer.Inner, y: 'Outer.Inner') -> None:\n    pass\n",
+    ],
+)
+def test_a_type_written_in_an_ordinary_way_has_no_finding(tmp_path: Path, code: str) -> None:
     assert _codes(tmp_path, appended(DOMAIN_MODULE, code)) == (set(), set())
 
 

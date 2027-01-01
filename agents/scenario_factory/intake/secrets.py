@@ -12,12 +12,14 @@ value of four characters beside five of the names, also in a data model.
 The search is a bounded help, not a proof that no secret is there. It knows the credential formats listed in
 the code and a value written beside one of the credential names listed there (``=``, ``:``, a call with a
 quoted value, an XML element), given to a command or in a ``.netrc`` line. A quoted value is read to its
-closing quote or the first blank, any other to the next blank, quote or semicolon. Not recognised, so that the
+closing quote or the first blank, any other to the next blank, quote or semicolon. The value may also stand in a
+list, or directly below its name: quoted, in an element, or alone on an indented line. Not recognised, so that the
 author stays responsible for them: another vendor's format, another name, a password in plain words ("the
 password is blue", "password: blue"), a value cut by a blank before it looks like a credential, a value that is
 written like a placeholder (``<value>``, ``{value}``) or like a name in code, a table column of passwords and a
-value whose name stands elsewhere. Some harmless texts are refused, for instance "bearer" before one long
-joined word, or ``f(password=value2)``.
+value whose name stands elsewhere (``name: password, value: ...``). Some harmless texts are refused, for instance
+"bearer" before one long joined word, ``f(password=value2)``, or an address with an ``@`` mention at the start of
+the next line.
 """
 
 from __future__ import annotations
@@ -129,8 +131,12 @@ _NAME = (
     r"|(?:ACCOUNT|SHARED|SUBSCRIPTION|SESSION|SSH)_KEY)"
     r"|(?:access|auth|refresh|bearer)[ _-]?token|" + _WORD_START + r"pwd|(?-i:(?<=[A-Z0-9]_)PASS))" + _SUFFIX
 )
-#: A value in brackets or in a list, also on the next line: password = ("hunter2x"), "password": ["hunter2x"].
-_OPENED = r"[ \t]*(?:[(\[][ \t\r\n]{0,64}){0,3}"
+#: A value on the next line, in brackets or in a list: password = ("hunter2x"), "password": ["", "hunter2x"].
+#: A longer list is read from the parsed JSON document.
+_OPENED = (
+    r"[ \t]*(?:\r?\n[ \t]{0,64})?"
+    r"(?:(?:[(\[][ \t\r\n]{0,64}){1,3}(?:[\"'][^\"'\r\n]{0,32}[\"'][ \t]{0,8},[ \t\r\n]{0,64}){0,4})?"
+)
 _EQUALS_VALUE = (
     r"=[ \t]*(?:" + _MARKS + _PLACEHOLDER + _CODE + _CHAR + r"{4,}|={0,2}" + _OPENED + _quoted("equals", 4)
     + "|" + _PLACEHOLDER + _EXPRESSION + _OPEN_MIXED + _OPEN_CHAR + "{6,})"
@@ -140,15 +146,21 @@ _TYPED_VALUE = r":[ \t]*[A-Za-z_][\w.\[\]| ]{0,64}=" + _OPENED + _quoted("typed"
 #: setPassword("hunter2x")
 _CALL_VALUE = r"\(" + _OPENED + _quoted("call", 6, mixed=_DIGIT)
 _MIXED_VALUE = _PLACEHOLDER + _DESCRIPTION + r"(?:[0-9]{6,}|" + _MIXED + _CHAR + r"{6,})"
+#: YAML: the value alone on the line below its name, also as a block or a list item.
+_NEXT_LINE_VALUE = (
+    r"[ \t]*(?:[|>][-+0-9]{0,2}[ \t]*)?\r?\n[ \t]{1,64}(?:-[ \t]{1,8})?" + _PLACEHOLDER + _DESCRIPTION + _EXPRESSION
+    + _OPEN_MIXED + _OPEN_CHAR + r"{6,256}(?<!:)[ \t]*(?:[\r\n]|\Z)"
+)  # fmt: skip
 _COLON_VALUE = (
     r"(?::=?|[=-]>)(?:" + _MARKS + r"[ \t]*" + _MARKS + _MIXED_VALUE
     + "|" + _OPENED + _quoted("colon", 6, mixed=_DIGIT_OR_SIGN, rules=_DESCRIPTION)
-    + r"|[ \t]*" + _PLACEHOLDER + _DESCRIPTION + _EXPRESSION + _OPEN_MIXED + _OPEN_CHAR + "{6,})"
+    + r"|[ \t]*" + _PLACEHOLDER + _DESCRIPTION + _EXPRESSION + _OPEN_MIXED + _OPEN_CHAR + "{6,}"
+    + "|" + _NEXT_LINE_VALUE + ")"
 )  # fmt: skip
 #: <password>changeme</password>, <entry key="password">hunter2x</entry>, <password><![CDATA[hunter2x]]></password>
-_ELEMENT_END = r"(?:\]\]>)?[ \t]*</"
+_ELEMENT_END = r"[ \t\r\n]{0,64}(?:\]\]>)?[ \t\r\n]{0,64}</"
 _ELEMENT_VALUE = (
-    r"[^<>]{0,64}>[ \t]*(?:<!\[CDATA\[)?" + _PLACEHOLDER + r"(?:[^\s<>]{4,256}" + _ELEMENT_END
+    r"[^<>]{0,64}>[ \t\r\n]{0,64}(?:<!\[CDATA\[[ \t\r\n]{0,64})?" + _PLACEHOLDER + r"(?:[^\s<>]{4,256}" + _ELEMENT_END
     + r"[\w:.-]{0,64}(?P=name)|(?=[^\s<>]{0,256}?[0-9$])(?=[^\s<>]{0,256}?[A-Za-z])[^\s<>]{6,256}" + _ELEMENT_END + ")"
 )  # fmt: skip
 #: A bracket closes the name in settings["password"] = "hunter2x".
@@ -187,6 +199,13 @@ _COMMAND_VALUE = re.compile(
 #: No pattern above matches a text without one of these; looking for them first is many times faster.
 _HINTS = ("pass", "pwd", "key", "secret", "token", "auth", "bearer", "kennwort", "contrase", "haslo", "curl")
 _LOCAL_LETTER_HINT = re.compile(r"has[^\x00-\x7f]")
+
+
+def _has_hint(text: str) -> bool:
+    folded = text.casefold()
+    return any(hint in folded for hint in _HINTS) or _LOCAL_LETTER_HINT.search(folded) is not None
+
+
 _ESCAPE = re.compile(
     r"\\(?:u([0-9a-fA-F]{4})|U([0-9a-fA-F]{8})|x([0-9a-fA-F]{2})|([0-7]{3})|(\r?\n[ \t]*)|([nrtbf])|([^0-9A-Za-z\r\n]))"
 )
@@ -230,8 +249,7 @@ def _written_secret(text: str) -> bool:
 
     if credential_format(text):
         return True
-    folded = text.casefold()
-    if (any(hint in folded for hint in _HINTS) or _LOCAL_LETTER_HINT.search(folded)) and any(
+    if _has_hint(text) and any(
         pattern.search(text) for pattern in (_NAMED_VALUE, _LOOSELY_NAMED_VALUE, _COMMAND_VALUE)
     ):
         return True
@@ -316,17 +334,25 @@ def _unescaped(match: re.Match[str]) -> str:
 
 
 def _json_strings(text: str) -> Iterator[str]:
-    """Every member name and string value of a JSON document; duplicate members are all kept."""
+    """Every member name and string value of a JSON document; duplicate members are all kept.
+
+    A string that belongs to a credential name, also through a list, is given together with that name.
+    """
     if not text.lstrip().startswith(("{", "[", '"')):
         return
     try:
-        document = json.loads(text, object_pairs_hook=lambda pairs: [item for pair in pairs for item in pair])
+        document = json.loads(text, object_pairs_hook=tuple)
     except (ValueError, RecursionError):
         return
-    pending: list[object] = [document]
+    # A list is a JSON array; a tuple holds the members of an object as pairs.
+    pending: list[tuple[str, object]] = [("", document)]
     while pending:
-        node = pending.pop()
+        name, node = pending.pop()
         if isinstance(node, str):
-            yield node
+            yield f'"{name}": {json.dumps(node, ensure_ascii=False)}' if name else node
         elif isinstance(node, list):
-            pending.extend(node)
+            pending.extend((name, item) for item in node)
+        elif isinstance(node, tuple):
+            for member, value in node:
+                yield member
+                pending.append((member if _has_hint(member) else "", value))

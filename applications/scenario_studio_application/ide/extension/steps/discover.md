@@ -11,5 +11,6 @@ Persona: `personas/sfx-discovery-analyst.md`.
    (`sfx.discovery_record.v1`) as text; only the architect persona turns them into draft files.
 5. Check every draft with `sfx canonicalize FILE`, then `sfx validate FILE` or the `sfx_validate` tool.
 6. Record in the Studio when the user asks: `sfx_open_scenario` stores the problem, `sfx_discovery_turn` gives the
-   next question and stores the user's answer. Pass the answer word for word and show the question word for word.
+   next question and stores the user's answer. Show the question word for word, and pass the answer word for word
+   together with the question the user read (`question_id`, `question_text`).
    What was not recorded there is a local draft; say which is which.

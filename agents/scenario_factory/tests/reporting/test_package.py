@@ -167,12 +167,33 @@ def test_demonstration_package_expires(ref1: World, tmp_path: Path) -> None:
         b'{"password": ["hunter22"]}',
         b'{"password": [\n  "hunter22"\n]}',
         b'DB_PASSWORD = ["a1b2c3d4e5f6"]',
+        b'{"password": ["", "hunter22"]}',
+        b"<password>changeme</password>",
+        b"<password>\n  changeme\n</password>",
+        b"<password><![CDATA[changeme]]></password>",
+        b'<entry key="password">hunter22</entry>',
+        b"http://localhost\n@db.invalid/x",
+        b"url = 'http://localhost\\n@db.invalid/x'",
+        b"http://localhost\\@db.invalid/x",
+        b"http://example.com\\@db.invalid/x",
+        b"postgres://user:p/w@db.invalid/x",
     ],
 )
 def test_secret_path_or_url_is_never_packaged(ref1: World, content: bytes) -> None:
     request = ref1.package_request(sources=(PackageSource("leak.txt", content, "SYNTHETIC"),))
     with pytest.raises(PackageExportRefused, match="sfx.reporting.leak"):
         build_package(SCOPE, request, approvals=Approvals())
+
+
+def test_an_address_and_a_form_without_a_value_are_packaged(ref1: World) -> None:
+    content = (
+        b"Open http://localhost:8080/a@b or http://localhost:8080, then write to reader@example.test.\n"
+        b"https://shop.example.test\nreader@example.test\n"
+        b'<label for="password">Password</label><password></password>\n{"password": "", "email": "a"}\n'
+    )
+    request = ref1.package_request(sources=(PackageSource("notes.txt", content, "SYNTHETIC"),))
+
+    assert dict(build_package(SCOPE, request, approvals=Approvals()).files)["fixtures/notes.txt"] == content
 
 
 def test_a_template_that_names_a_variable_without_a_value_is_packaged(ref1: World) -> None:

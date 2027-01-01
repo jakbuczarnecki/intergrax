@@ -14,10 +14,10 @@ import re
 
 from intergrax.runtime.architecture.agent_lifecycle_bypass_ast import collect_agent_registry_lifecycle_violations
 
+from .annotations import PackageTypes
 from .results import Finding
 from .snapshot import TreeSnapshot
 from .syntax import (
-    annotation_faults,
     annotation_nodes,
     call_functions,
     dotted,
@@ -56,12 +56,13 @@ _PROTECTED_FIELDS = frozenset(
 _PROTECTED_ATTRIBUTE_WRITES = _PROTECTED_FIELDS | {"profile", "environment", "environment_profile"}
 _DYNAMIC_NAMES = frozenset(
     {"exec", "eval", "compile", "__import__", "getattr", "setattr", "delattr", "vars", "globals", "locals",
-     "breakpoint", "__builtins__", "__loader__", "__spec__"}
+     "breakpoint", "__builtins__", "__loader__", "__spec__", "__annotations__", "__annotate__"}
 )  # fmt: skip
 _DYNAMIC_ATTRIBUTES = frozenset(
     {"__dict__", "__class__", "__subclasses__", "__setattr__", "__getattribute__", "__globals__", "__builtins__",
      "__code__", "__bases__", "__mro__", "model_construct", "__loader__", "__spec__",
-     "f_globals", "f_locals", "f_builtins", "InteractiveInterpreter", "InteractiveConsole"}
+     "f_globals", "f_locals", "f_builtins", "InteractiveInterpreter", "InteractiveConsole",
+     "__annotations__", "__annotate__"}
 )  # fmt: skip
 _DYNAMIC_MODULES = frozenset(
     {"importlib", "builtins", "ctypes", "pickle", "marshal", "shelve", "runpy", "code", "codeop", "pkgutil",
@@ -72,8 +73,9 @@ _DYNAMIC_MODULES = frozenset(
 )  # fmt: skip
 #: They reach a member by its name in a text, evaluate one, or start a process.
 _DYNAMIC_MEMBERS = frozenset(
-    {"attrgetter", "methodcaller", "get_field", "get_type_hints", "ForwardRef", "create_model", "ProcessPoolExecutor"}
-)
+    {"attrgetter", "methodcaller", "get_field", "get_type_hints", "ForwardRef", "create_model", "TypeAdapter",
+     "make_dataclass", "ProcessPoolExecutor"}
+)  # fmt: skip
 #: ``case int(x)`` binds the value itself. A position of any other class reads an attribute the pattern does not name.
 _PLAIN_TYPES = frozenset(
     {"bool", "bytearray", "bytes", "dict", "float", "frozenset", "int", "list", "set", "str", "tuple"}
@@ -114,8 +116,9 @@ def _is_allowed_state(expr: ast.expr) -> bool:
 
 
 class _ModuleRules:
-    def __init__(self, path: str, tree: ast.Module) -> None:
+    def __init__(self, path: str, tree: ast.Module, types: PackageTypes) -> None:
         self.path = path
+        self.types = types
         self.tree = tree
         self.bindings = import_bindings(tree)
         self.bound = {name for _, name, _ in name_bindings(tree)}
@@ -147,7 +150,7 @@ class _ModuleRules:
                 self.reject(node, "star_import", "a star import hides what is bound")
             elif isinstance(node, ast.MatchClass):
                 self._class_pattern(node)
-        for line, fault in annotation_faults(self.tree):
+        for line, fault in self.types.faults(self.path):
             self.reject(ast.Pass(lineno=line), "dynamic_code", fault)
         for line, name in rebound_platform_names(self.tree, _TRUSTED_NAMES):
             self.reject(ast.Pass(lineno=line), "platform_name", f"{name} is not the one of the platform")
@@ -155,9 +158,13 @@ class _ModuleRules:
 
     def _class_pattern(self, node: ast.MatchClass) -> None:
         """``case object(os=found)`` reads the attribute ``os``."""
+        names = list(node.kwd_attrs)
         if node.patterns and dotted(node.cls) not in _PLAIN_TYPES - self.bound:
-            self.reject(node.cls, "dynamic_code", "a pattern reads an attribute by its position, without its name")
-        for name in node.kwd_attrs:
+            fields = self.types.positional_fields(self.path, node)
+            if fields is None:
+                self.reject(node.cls, "dynamic_code", "a pattern reads an attribute by its position, without its name")
+            names.extend(fields or ())
+        for name in names:
             if name in _REACHED_MODULES | _DYNAMIC_ATTRIBUTES | _DYNAMIC_MEMBERS | _PROCESS_METHODS or (
                 _PROCESS_MEMBERS.fullmatch(name)
             ):
@@ -245,6 +252,8 @@ class _ModuleRules:
         if attr == "model_copy":
             self._model_copy(node)
         for keyword in node.keywords:
+            if keyword.arg == "_types_namespace":
+                self.reject(node, "dynamic_code", "gives the names of a type another meaning")
             if keyword.arg is None or keyword.arg not in _PROTECTED_FIELDS:
                 continue
             value = keyword.value
@@ -280,6 +289,7 @@ class _ModuleRules:
 
 def escalation_findings(snapshot: TreeSnapshot) -> list[Finding]:
     findings = list(snapshot.parse_findings)
+    types = PackageTypes(snapshot.modules)
     for path, tree in sorted(snapshot.modules.items()):
-        findings.extend(_ModuleRules(path, tree).run())
+        findings.extend(_ModuleRules(path, tree, types).run())
     return findings

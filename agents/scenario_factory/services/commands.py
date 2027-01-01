@@ -232,6 +232,13 @@ class IntakeSourcesCommand(ScenarioCommand):
 class DiscoveryTurnCommand(ScenarioCommand):
     action: Literal["START", "ANSWER"]
     question_id: Identifier | None = None
+    question_text: str | None = Field(
+        default=None,
+        description=(
+            "The question as the person was shown it. When the open question reads otherwise by now, the answer is "
+            "refused with sfx.discovery.stale_question. Without this member only question_id is compared."
+        ),
+    )
     #: ``None`` or blank skips the question.
     answer: str | None = None
 

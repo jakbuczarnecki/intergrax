@@ -72,7 +72,7 @@ _BASE64_LINE = rb"(?:[A-Za-z0-9+/_-]++|\\/)++"
 _BASE64_RUN = re.compile(
     rb"(?=(?:[A-Za-z0-9+/_-]|\\/){16})" + _BASE64_LINE + rb"(?:" + _BASE64_LINE_END + _BASE64_LINE + rb")*+"
 )
-_BASE64_JOINT = re.compile(rb"\s+|\\[rn]|\\(?=/)")
+_BASE64_ALPHABET = bytes.maketrans(b"-_", b"+/")
 _FLATE = frozenset({b"FlateDecode", b"Fl"})
 _ASCII_HEX = frozenset({b"ASCIIHexDecode", b"AHx"})
 _ASCII_85 = frozenset({b"ASCII85Decode", b"A85"})
@@ -146,13 +146,17 @@ def encoded_readings(content: bytes, budget: DecodeBudget) -> Iterator[bytes]:
         if hex_strings:
             yield hex_strings
             documents.append(hex_strings)
-    first = b"\n".join(_base64(document, budget) for document in documents)
-    if first.strip():
+    # One alignment at a time: the four readings together are three times as long as the text.
+    for offset in range(4):
+        first = b"\n".join(_base64(document, budget, offset) for document in documents)
+        if not first.strip():
+            continue
         yield first
         # One more level: base64 of base64.
-        nested = _base64(first, budget)
-        if nested.strip():
-            yield nested
+        for inner in range(4):
+            nested = _base64(first, budget, inner)
+            if nested.strip():
+                yield nested
 
 
 def _unescaped_names(data: bytes) -> bytes:
@@ -450,17 +454,20 @@ def _hex(data: bytes, budget: DecodeBudget) -> bytes:
     return decoded
 
 
-def _base64(document: bytes, budget: DecodeBudget) -> bytes:
-    """Decoded base64 runs, read from each of the four alignments of a run."""
+def _base64(document: bytes, budget: DecodeBudget, offset: int) -> bytes:
+    """Decoded base64 runs, read from one of the four alignments of a run.
+
+    The budget counts the first alignment: the others give the same number of bytes and are not kept beside it.
+    """
     readings: list[bytes] = []
     for match in _BASE64_RUN.finditer(document):
-        run = _BASE64_JOINT.sub(b"", match.group(0)).translate(bytes.maketrans(b"-_", b"+/"))
-        for offset in range(4):
-            part = run[offset:]
-            decoded = base64.b64decode(part[: len(part) - len(part) % 4])
-            if offset == 0:
-                budget.take(len(decoded))
-                if is_archive(decoded) or decoded.startswith(PDF_MAGIC):
-                    raise Undecodable("a document or an archive stands inside the document")
-            readings.append(decoded)
+        run = match.group(0).translate(_BASE64_ALPHABET, b" \t\r\n")
+        for joint, left in ((b"\\r", b""), (b"\\n", b""), (b"\\/", b"/")):
+            run = run.replace(joint, left)
+        decoded = base64.b64decode(run[offset : len(run) - (len(run) - offset) % 4])
+        if offset == 0:
+            budget.take(len(decoded))
+            if is_archive(decoded) or decoded.startswith(PDF_MAGIC):
+                raise Undecodable("a document or an archive stands inside the document")
+        readings.append(decoded)
     return b"\n".join(readings)
