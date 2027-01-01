@@ -29,6 +29,7 @@ CLONE_LINEAGE_KIND = "clone-lineage"
 ADMISSION_DOSSIER_KIND = "admission-dossier"
 RUN_REPORT_KIND = "run-report"
 VALUE_REPORT_KIND = "value-report"
+ACTION_OUTCOME_KIND = "action-outcome"
 SPECIFICATION_VALIDATION_KIND = "specification-validation"
 RESERVED_KINDS = frozenset(
     {
@@ -50,6 +51,7 @@ RESERVED_KINDS = frozenset(
         ADMISSION_DOSSIER_KIND,
         RUN_REPORT_KIND,
         VALUE_REPORT_KIND,
+        ACTION_OUTCOME_KIND,
         SPECIFICATION_VALIDATION_KIND,
     }
 )

@@ -10,7 +10,8 @@ The binding is the record and Collaborative Work authorizes its creation; SFX st
 
 from __future__ import annotations
 
-from typing import Protocol
+from collections.abc import Mapping
+from typing import ClassVar, Protocol
 
 from intergrax.collaborative_work.decision_binding_service import (
     TRUSTED_OPERATION_COLLABORATIVE_DECISION_BINDING_CREATE,
@@ -112,12 +113,6 @@ def _approval_key(*, kind: str, tenant_id: str, work_item_id: str, digest: str, 
     return "|".join(("sfx-approval", kind, tenant_id, work_item_id, digest, decision_id, approver))
 
 
-def _require_kind(kind: str, artifact: SfxArtifactRecord) -> None:
-    expected = _APPROVABLE.get(kind)
-    if expected is None or type(artifact) is not expected:
-        raise ApprovalError("approval kind does not fit the approved record", code="sfx.approval.kind")
-
-
 def require_human_approver(evidence: HumanApproverEvidence, principal: CollaborativePrincipal, tenant_id: str) -> None:
     """Refuse unless ``principal`` is the identity-provider authenticated human of this tenant (OD-SFX-17)."""
     if evidence.auth_mode is not HumanApproverAuthMode.IDENTITY_PROVIDER:
@@ -160,6 +155,14 @@ def _require_not_author(
 
 
 class ScenarioApprovalService:
+    #: The record types this service approves, by approval kind; a subclass names its own.
+    approvable: ClassVar[Mapping[str, type[SfxArtifactRecord]]] = _APPROVABLE
+
+    def _require_kind(self, kind: str, artifact: SfxArtifactRecord) -> None:
+        expected = self.approvable.get(kind)
+        if expected is None or type(artifact) is not expected:
+            raise ApprovalError("approval kind does not fit the approved record", code="sfx.approval.kind")
+
     def __init__(
         self,
         *,
@@ -197,6 +200,52 @@ class ScenarioApprovalService:
         records the decision, then the binding is made. A client need not name the
         proposal; one that does must name the proposal of exactly this version.
         """
+        binding, decision_proposal = self._record_decision(
+            approval_kind=approval_kind,
+            artifact=artifact,
+            reviewed_digest=reviewed_digest,
+            version_ref=version_ref,
+            approver=approver,
+            principal=principal,
+            contributors=contributors,
+            decision_proposal=decision_proposal,
+            reason=reason,
+        )
+        lineage = decision_proposal.lineage_ref
+        return ScenarioApprovalRef.sealed(
+            tenant_id=artifact.tenant_id,
+            workspace_id=artifact.workspace_id,
+            work_item_id=artifact.work_item_id,
+            binding_id=binding.binding_id,
+            approval_kind=approval_kind,
+            work_artifact_version_ref=WorkArtifactVersionLocator(
+                work_artifact_id=version_ref.work_artifact_id,
+                work_artifact_version_id=version_ref.work_artifact_version_id,
+            ),
+            approved_artifact_digest=artifact.canonical_digest,
+            decision_proposal_ref=DecisionProposalLocator(
+                decision_id=str(decision_proposal.identity.decision_id),
+                lineage_version=str(lineage.version.value),
+                branch_id=str(lineage.branch_id),
+            ),
+            approver=HumanApprover(principal_id=principal.principal_id, actor_kind="HUMAN"),
+            created_at=binding.created_at,
+        )
+
+    def _record_decision(
+        self,
+        *,
+        approval_kind: str,
+        artifact: SfxArtifactRecord,
+        reviewed_digest: str,
+        version_ref: WorkArtifactVersionRef,
+        approver: HumanApproverEvidence,
+        principal: CollaborativePrincipal,
+        contributors: tuple[PrincipalRef, ...],
+        decision_proposal: DecisionProposalRef | None,
+        reason: str | None,
+    ) -> tuple[CollaborativeDecisionBinding, DecisionProposalRef]:
+        """Every refusal, then the platform decision and the one binding that backs it."""
         decisions, subject, expected = self._require_decidable(
             approval_kind=approval_kind,
             artifact=artifact,
@@ -238,26 +287,7 @@ class ScenarioApprovalService:
                 "this decision already backs another approval",
                 code="sfx.approval.decision_reused",
             )
-        lineage = decision_proposal.lineage_ref
-        return ScenarioApprovalRef.sealed(
-            tenant_id=artifact.tenant_id,
-            workspace_id=artifact.workspace_id,
-            work_item_id=artifact.work_item_id,
-            binding_id=binding.binding_id,
-            approval_kind=approval_kind,
-            work_artifact_version_ref=WorkArtifactVersionLocator(
-                work_artifact_id=version_ref.work_artifact_id,
-                work_artifact_version_id=version_ref.work_artifact_version_id,
-            ),
-            approved_artifact_digest=artifact.canonical_digest,
-            decision_proposal_ref=DecisionProposalLocator(
-                decision_id=decision_id,
-                lineage_version=str(lineage.version.value),
-                branch_id=str(lineage.branch_id),
-            ),
-            approver=HumanApprover(principal_id=principal.principal_id, actor_kind="HUMAN"),
-            created_at=binding.created_at,
-        )
+        return binding, decision_proposal
 
     def reject(
         self,
@@ -291,7 +321,7 @@ class ScenarioApprovalService:
     def _require_decidable(
         self,
         *,
-        approval_kind: ApprovalKind,
+        approval_kind: str,
         artifact: SfxArtifactRecord,
         reviewed_digest: str,
         version_ref: WorkArtifactVersionRef,
@@ -301,7 +331,7 @@ class ScenarioApprovalService:
         decision_proposal: DecisionProposalRef | None,
     ) -> tuple[ApprovalDecisionRecorder, ApprovalSubject, DecisionProposalRef]:
         """Every refusal of a human decision, before anything is recorded."""
-        _require_kind(approval_kind, artifact)
+        self._require_kind(approval_kind, artifact)
         artifact.verify_digest()
         if reviewed_digest != artifact.canonical_digest:
             raise ApprovalError("the reviewed digest is not the current one", code="sfx.approval.stale_digest")
@@ -333,27 +363,39 @@ class ScenarioApprovalService:
         contributors: tuple[PrincipalRef, ...],
     ) -> None:
         """Refuse unless the approval covers this exact digest and its binding exists."""
-        _require_kind(approval_kind, artifact)
+        self._require_kind(approval_kind, artifact)
         require_covering_approval(approval, artifact, approval_kind=approval_kind)
         _require_not_author({approval.approver.principal_id}, artifact, contributors)
-        binding = self._bindings.get_binding(
-            tenant_id=approval.tenant_id,
-            workspace_id=approval.workspace_id,
+        self._require_binding(
+            approval_kind,
+            artifact,
             binding_id=approval.binding_id,
-        )
-        key = _approval_key(
-            kind=approval_kind,
-            tenant_id=approval.tenant_id,
-            work_item_id=approval.work_item_id,
-            digest=approval.approved_artifact_digest,
             decision_id=approval.decision_proposal_ref.decision_id,
             approver=approval.approver.principal_id,
+        )
+
+    def _require_binding(
+        self, kind: str, artifact: SfxArtifactRecord, *, binding_id: str, decision_id: str, approver: str
+    ) -> None:
+        """The stored binding must be the one of exactly this digest, decision and approver."""
+        binding = self._bindings.get_binding(
+            tenant_id=artifact.tenant_id,
+            workspace_id=artifact.workspace_id,
+            binding_id=binding_id,
+        )
+        key = _approval_key(
+            kind=kind,
+            tenant_id=artifact.tenant_id,
+            work_item_id=artifact.work_item_id,
+            digest=artifact.canonical_digest,
+            decision_id=decision_id,
+            approver=approver,
         )
         if (
             binding is None
             or binding.binding_id != mint_collaborative_decision_binding_id(idempotency_key=key)
-            or binding.created_by_principal_id != approval.approver.principal_id
-            or binding.work_item_id != approval.work_item_id
+            or binding.created_by_principal_id != approver
+            or binding.work_item_id != artifact.work_item_id
         ):
             raise ApprovalError("no decision binding backs this", code="sfx.approval.no_binding")
 

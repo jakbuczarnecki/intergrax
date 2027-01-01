@@ -42,6 +42,7 @@ from ..catalog.reuse import ScenarioCloneLineage
 from ..dossier.models import DossierRequest
 from ..dossier.operations import DossierExportRequest
 from ..evaluation.contracts import ScenarioEvaluationReport, ScenarioEvaluationVerdict
+from ..execution.action_records import ActionApprovalRef, ActionOutcome, ActionProposal
 from ..execution.models import SandboxRunResult
 from ..execution.recorded import SandboxRunRecord
 from ..intake.manifest import SourceIntakeManifest
@@ -63,6 +64,9 @@ _NAMED_SUBSCHEMAS = frozenset({"properties", "patternProperties"})
 
 #: Records declared by their owners outside this package: R2, request and handoff contracts.
 OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
+    ActionApprovalRef,
+    ActionOutcome,
+    ActionProposal,
     AutonomyEnvelope,
     CandidateComparison,
     CandidateComparisonReport,
