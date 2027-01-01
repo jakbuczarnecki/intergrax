@@ -166,6 +166,7 @@ class MongoCollectionClient:
             keyset_filter = build_mongo_keyset_filter(
                 normalized_sort,
                 decode_v2_sort_values(payload),
+                payload.last_row_key,
             )
         elif cursor is not None and cursor_codec is not None and not normalized_sort:
             after_row_key = cursor_codec.decode_v2(
@@ -184,6 +185,9 @@ class MongoCollectionClient:
         for spec in normalized_sort:
             direction = -1 if spec.direction == "desc" else 1
             mongo_sort.append((build_mongo_data_field(spec.path), direction))
+        # Rows that tie on every sort field are read in row_key order, which the keyset filter continues.
+        if mongo_sort and all(field != "row_key" for field, _ in mongo_sort):
+            mongo_sort.append(("row_key", 1))
 
         # Expired rows are dropped after the read, so a batch can come back short while more rows remain.
         # Keep reading from the last row seen until the page is full or the partition is exhausted.
@@ -225,6 +229,7 @@ class MongoCollectionClient:
                 keyset_filter = build_mongo_keyset_filter(
                     normalized_sort,
                     document_sort_key_values(_row_from_doc(last), normalized_sort),
+                    str(last.get("row_key", "")),
                 )
             else:
                 after_row_key = str(last.get("row_key", ""))

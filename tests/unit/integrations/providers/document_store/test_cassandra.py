@@ -392,6 +392,34 @@ def test_query_prefix_end_stays_exclusive_when_bound_is_looser() -> None:
     assert [d.row_key for d in page.documents] == ["2026-05-01"]
 
 
+@pytest.mark.parametrize(
+    ("prefix", "inside", "outside"),
+    [
+        ("a:", ["a:", "a:1", "a:\uffff", "a:\uffff1", "a:\U0001f600", "a:\U0010ffff"], ["a", "a;"]),
+        ("a\ud7ff", ["a\ud7ff", "a\ud7ff\U0001f600"], ["a\ue000"]),
+        ("a\U0010ffff", ["a\U0010ffff", "a\U0010ffff1"], ["b"]),
+        ("\U0010ffff", ["\U0010ffff", "\U0010ffff\U0010ffff"], ["z"]),
+    ],
+)
+def test_query_prefix_keeps_every_key_that_starts_with_it(
+    prefix: str,
+    inside: list[str],
+    outside: list[str],
+) -> None:
+    store, _ = _store_with_rows(inside + outside)
+
+    seen: list[str] = []
+    cursor: str | None = None
+    while True:
+        page = store.query("t1", row_key_prefix=prefix, limit=1, cursor=cursor)
+        seen.extend(document.row_key for document in page.documents)
+        cursor = page.next_cursor
+        if cursor is None:
+            break
+
+    assert seen == sorted(inside)
+
+
 def test_query_cursor_from_other_bound_is_rejected() -> None:
     store, _ = _store_with_rows(["a", "b", "c", "d"])
     first = store.query("t1", limit=1, row_key_upper_bound="d")

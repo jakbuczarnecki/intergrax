@@ -79,6 +79,7 @@ _FILTERS: tuple[tuple[tuple[DocumentDataEquality, ...], tuple[DocumentDataSort, 
     ((DocumentDataEquality("kind", "x"),), ()),
     ((), (DocumentDataSort("n", "desc"), DocumentDataSort("$row_key", "asc"))),
     ((DocumentDataEquality("kind", "y"),), (DocumentDataSort("$row_key", "desc"),)),
+    ((), (DocumentDataSort("n", "asc"),)),  # ties: row_key decides
 )
 _LIMITS = (1, 4, 100)
 

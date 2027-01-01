@@ -9,6 +9,7 @@ import json
 from collections.abc import Mapping
 from typing import Any, Protocol
 
+from intergrax.integrations._shared.document_store_query_support import prefix_end
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.contracts.document_store import DocumentQueryResult, DocumentRecord
 from intergrax.integrations.providers.document_store.cassandra.config import CassandraIntegrationConfig
@@ -95,6 +96,7 @@ class CassandraCqlClient:
         select = f"SELECT row_key, payload FROM {table} WHERE partition_key = ?"
         self._select_partition = session.prepare(f"{select} LIMIT ?")
         self._select_partition_range = session.prepare(f"{select} AND row_key >= ? AND row_key < ? LIMIT ?")
+        self._select_partition_from = session.prepare(f"{select} AND row_key >= ? LIMIT ?")
         self._select_partition_after = session.prepare(f"{select} AND row_key > ? LIMIT ?")
         self._select_partition_before = session.prepare(f"{select} AND row_key < ? LIMIT ?")
         self._select_partition_after_before = session.prepare(f"{select} AND row_key > ? AND row_key < ? LIMIT ?")
@@ -214,7 +216,7 @@ class CassandraCqlClient:
         """Keyset read in clustering order; every bound is a bound parameter."""
         bounded_limit = max(1, int(limit))
         lower = row_key_prefix or None
-        upper = f"{row_key_prefix}\uffff" if row_key_prefix else None
+        upper = prefix_end(row_key_prefix) if row_key_prefix else None
         upper_inclusive = False
         if row_key_upper_bound is not None and (upper is None or row_key_upper_bound < upper):
             upper = row_key_upper_bound
@@ -233,8 +235,10 @@ class CassandraCqlClient:
                     self._select_partition_after_before_incl if upper_inclusive else self._select_partition_after_before
                 )
                 params = (partition_key, after_row_key, upper, bounded_limit)
+        elif lower is not None and upper is None:
+            statement = self._select_partition_from
+            params = (partition_key, lower, bounded_limit)
         elif lower is not None:
-            assert upper is not None
             statement = self._select_partition_range_incl if upper_inclusive else self._select_partition_range
             params = (partition_key, lower, upper, bounded_limit)
         elif upper is not None:
