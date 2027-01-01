@@ -18,6 +18,7 @@ from intergrax.contracts.execution_identity import (
     require_active_execution_id,
 )
 from intergrax.contracts.run_budget import RunBudget
+from intergrax.contracts.structured_json_value import StructuredJsonValue
 from intergrax.runtime.execution.active_execution_budget import (
     bind_root_execution_budget,
     peek_active_execution_budget,
@@ -67,7 +68,7 @@ def _node(node_id: str) -> ExecutionNode:
     return ExecutionNode(node_id=node_id, agent_id="echo", capability="echo.basic", delegation=_delegation())
 
 
-def _governance(delta: PlanDelta) -> tuple[AgentDecision, dict[str, object]]:
+def _governance(delta: PlanDelta) -> tuple[AgentDecision, dict[str, StructuredJsonValue]]:
     """The admitted MODIFY_PLAN decision, resolved by the real interrupt handler."""
     decision = AgentDecision(type=AgentDecisionType.MODIFY_PLAN, reason="new fact", suggested_plan_delta=delta)
     resolution = ExecutionInterruptHandler(allow_dynamic_replan=True).resolve_decision(
@@ -103,6 +104,9 @@ async def _run_live(
         decision, resolution = (None, None)
         if node_id == "a" and ran.count("a") == 1:
             decision, resolution = _governance(delta)
+        data: dict[str, StructuredJsonValue] = {"answer": node_id}
+        if resolution is not None:
+            data["governance"] = resolution
         return SimpleNamespace(
             output=AgentExecutionResult(
                 agent_id=request.input.agent_id,
@@ -110,7 +114,7 @@ async def _run_live(
                 status=AgentExecutionStatus.COMPLETED,
                 summary=f"output of {node_id}",
                 agent_decision=decision,
-                structured_data={"answer": node_id} | ({"governance": resolution} if resolution else {}),
+                structured_data=data,
             )
         )
 
@@ -130,7 +134,8 @@ async def _run_live(
     task.metadata[PLAN_REVISION_CONTEXT_METADATA_KEY] = PlanRevisionContext(plan=plan).to_metadata()
 
     class _GraphDelegate:
-        async def execute(self, _request: object) -> None:
+        async def execute(self, request: None) -> None:
+            del request
             token = None
             if peek_active_execution_budget() is None:
                 token = bind_root_execution_budget(execution_id=require_active_execution_id(), ledger=ledger)
@@ -157,13 +162,25 @@ async def _run_live(
     return ran, held, reserved, ledger, graph, task
 
 
-def _delta(**changes: object) -> PlanDelta:
-    return PlanDelta(description="new fact", parent_plan_id="plan1", parent_revision=0, **changes)
+def _delta(
+    *,
+    add: list[PlanStep] | None = None,
+    replace: list[PlanStep] | None = None,
+    remove: list[str] | None = None,
+) -> PlanDelta:
+    return PlanDelta(
+        description="new fact",
+        parent_plan_id="plan1",
+        parent_revision=0,
+        add_nodes=[step.model_dump(mode="json") for step in add or []],
+        replace_nodes=[step.model_dump(mode="json") for step in replace or []],
+        remove_node_ids=remove or [],
+    )
 
 
 @pytest.mark.asyncio
 async def test_changed_node_is_admitted_again_under_the_run_budget(monkeypatch: pytest.MonkeyPatch) -> None:
-    delta = _delta(replace_nodes=[_step("b", description="revised").model_dump(mode="json")])
+    delta = _delta(replace=[_step("b", description="revised")])
 
     ran, held, reserved, ledger, graph, _ = await _run_live(monkeypatch, delta, root_calls=10)
 
@@ -186,9 +203,7 @@ async def test_revision_is_admitted_against_the_remaining_run_budget(
     # A new step cannot carry a delegation: the only difference between the cases is the estimate.
     added = _step("e").model_copy(update={"estimate": PlanStepEstimate(llm_calls=estimate), "delegation": None})
 
-    ran, _, _, _, graph, _ = await _run_live(
-        monkeypatch, _delta(add_nodes=[added.model_dump(mode="json")]), root_calls=5
-    )
+    ran, _, _, _, graph, _ = await _run_live(monkeypatch, _delta(add=[added]), root_calls=5)
 
     assert graph.plan_revision == int(applied)
     assert ("e" in ran) is applied
@@ -197,7 +212,7 @@ async def test_revision_is_admitted_against_the_remaining_run_budget(
 
 @pytest.mark.asyncio
 async def test_removed_node_leaves_no_shared_context_evidence(monkeypatch: pytest.MonkeyPatch) -> None:
-    ran, _, _, _, graph, task = await _run_live(monkeypatch, _delta(remove_node_ids=["b"]), root_calls=10)
+    ran, _, _, _, graph, task = await _run_live(monkeypatch, _delta(remove=["b"]), root_calls=10)
 
     assert graph.plan_revision == 1
     assert sorted(ran) == ["a", "b"]

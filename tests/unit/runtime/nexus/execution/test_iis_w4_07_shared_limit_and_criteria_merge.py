@@ -119,7 +119,8 @@ async def _in_run(budget: RunBudget | None, work: Callable[[GraphExecutor], Awai
     ledger = create_execution_budget_ledger(budget)
 
     class _Delegate:
-        async def execute(self, _request: object) -> None:
+        async def execute(self, request: None) -> None:
+            del request
             token = None
             if peek_active_execution_budget() is None:
                 token = bind_root_execution_budget(execution_id=require_active_execution_id(), ledger=ledger)

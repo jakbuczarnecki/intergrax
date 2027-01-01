@@ -18,6 +18,7 @@ from intergrax.contracts.execution_identity import (
 )
 from intergrax.contracts.progress_verdict import NonProgressKind, ProgressAction
 from intergrax.contracts.run_budget import RunBudget
+from intergrax.contracts.structured_json_value import StructuredJsonValue
 from intergrax.runtime.execution.active_execution_budget import (
     bind_root_execution_budget,
     peek_active_execution_budget,
@@ -37,6 +38,7 @@ from intergrax.runtime.nexus.planning.plan_revision import (
     PlanRevisionContext,
 )
 from intergrax.runtime.nexus.planning.task_planner import NexusPlan, PlanStep
+from intergrax.runtime.nexus.retry.retry_engine import RetryRecord
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task, TaskContext
 
@@ -74,7 +76,7 @@ async def _run_live(monkeypatch: pytest.MonkeyPatch, *, productive: bool):
         index = len(ran)
         ran.append(node_id)
         decision: AgentDecision | None = None
-        data: dict[str, object] = {"answer": node_id}
+        data: dict[str, StructuredJsonValue] = {"answer": node_id}
         if index < _MODEL_REQUESTS:
             accepted = PlanRevisionContext.from_metadata(task.metadata[PLAN_REVISION_CONTEXT_METADATA_KEY])
             assert accepted is not None
@@ -123,7 +125,10 @@ async def _run_live(monkeypatch: pytest.MonkeyPatch, *, productive: bool):
     ledger = create_execution_budget_ledger(RunBudget(max_replans=_REPLANS))
 
     class _GraphDelegate:
-        async def execute(self, _request: object) -> object:
+        async def execute(
+            self, request: None
+        ) -> tuple[list[AgentExecutionResult], list[RetryRecord], ExecutionGraph, bool]:
+            del request
             token = None
             if peek_active_execution_budget() is None:
                 token = bind_root_execution_budget(execution_id=require_active_execution_id(), ledger=ledger)
@@ -144,7 +149,9 @@ async def _run_live(monkeypatch: pytest.MonkeyPatch, *, productive: bool):
             authority=ParentExecutionAuthority.unknown(),
         ).execute(None)
     )[0]
-    return ran, executions, graph, task, _REPLANS - ledger.snapshot_root_available().max_replans
+    remaining = ledger.snapshot_root_available().max_replans
+    assert remaining is not None
+    return ran, executions, graph, task, _REPLANS - remaining
 
 
 @pytest.mark.asyncio
