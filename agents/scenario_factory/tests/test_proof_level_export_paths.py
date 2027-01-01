@@ -27,6 +27,7 @@ GUARDED = {
     "reporting/reporter.py::BusinessRunReport",
     "services/layer.py::SfxResult",
     "value/service.py::render_handoff",
+    "discovery/root_cause.py::render_root_cause",
 }
 #: Paths that only pass on what a guarded type holds.
 COVERED = {

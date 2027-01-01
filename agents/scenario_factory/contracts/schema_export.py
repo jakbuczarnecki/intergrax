@@ -39,6 +39,7 @@ from ..catalog.operations import (
     ScenarioCloneRequest,
 )
 from ..catalog.reuse import ScenarioCloneLineage
+from ..discovery.root_cause import RootCauseRecord
 from ..dossier.models import DossierRequest
 from ..dossier.operations import DossierExportRequest
 from ..evaluation.contracts import ScenarioEvaluationReport, ScenarioEvaluationVerdict
@@ -86,6 +87,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     MissionRunReceipt,
     MissionStatusView,
     MissionStepView,
+    RootCauseRecord,
     SafetyReportRecord,
     SpecificationValidationRecord,
     SandboxRunRecord,

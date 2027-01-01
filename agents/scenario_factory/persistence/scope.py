@@ -30,6 +30,7 @@ ADMISSION_DOSSIER_KIND = "admission-dossier"
 RUN_REPORT_KIND = "run-report"
 VALUE_REPORT_KIND = "value-report"
 SPECIFICATION_VALIDATION_KIND = "specification-validation"
+ROOT_CAUSE_KIND = "root-cause"
 RESERVED_KINDS = frozenset(
     {
         LIFECYCLE_KIND,
@@ -51,6 +52,7 @@ RESERVED_KINDS = frozenset(
         RUN_REPORT_KIND,
         VALUE_REPORT_KIND,
         SPECIFICATION_VALIDATION_KIND,
+        ROOT_CAUSE_KIND,
     }
 )
 
