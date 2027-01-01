@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-import contextlib
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -53,9 +52,12 @@ from intergrax.contracts.execution_identity import peek_active_execution_identit
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.runtime.execution.active_execution_budget import require_active_execution_budget
 from intergrax.runtime.execution.budget.ledger import ExecutionBudgetLedger
-from intergrax.runtime.execution.budget.models import ExecutionBudgetError
-from intergrax.runtime.nexus.orchestration.goal_completion import goal_criterion_decision_scope
-from intergrax.runtime.task.task import Task, TaskContext, TaskResult
+from intergrax.runtime.nexus.orchestration.goal_completion import (
+    GOAL_END_REASON_METADATA_KEY,
+    goal_criterion_decision_scope,
+)
+from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
+from intergrax.runtime.task.task_state import ControlledStopReason
 from testing_support.application_environment_test_support import stub_environment_llm_adapter
 from tests.unit.applications.iis_hosted_run_support import ECHO, TENANT, Host, PlannerAdapter, Visits, host
 
@@ -262,7 +264,9 @@ async def test_a_record_the_producer_fabricates_is_not_progress(
 
     assert visits.of(ECHO)
     assert _criterion(result)["status"] == status
-    assert not any(decision_id in ref for ref in _criterion(result)["evidence_refs"])
+    evidence_refs = _criterion(result)["evidence_refs"]
+    assert isinstance(evidence_refs, list)
+    assert not any(decision_id in ref for ref in evidence_refs)
     assert (result.metadata["goal_outcome.v1"] == "accepted") is passes
 
 
@@ -289,12 +293,36 @@ async def test_an_exhausted_run_budget_denies_the_goal_work(
     hosted = _goal_host(tmp_path, goal, visits, adapter, max_llm_calls=max_llm_calls)
     results: list[TaskResult] = []
     try:
-        # How the denial ends the run is not asserted here; that it grants nothing is.
-        with contextlib.suppress(ExecutionBudgetError):
-            results.append(await hosted.runtime.execution.execute(_task(goal)))
+        results.append(await hosted.runtime.execution.execute(_task(goal)))
     finally:
         hosted.runtime.close()
 
     assert effects == ([ECHO] if granted else [])
-    assert [item.metadata.get("goal_outcome.v1") == "accepted" for item in results] == ([True] if granted else [])
+    assert [item.metadata.get("goal_outcome.v1") == "accepted" for item in results] == [granted]
     assert ledgers[0].snapshot_root_available().max_llm_calls == 0
+
+
+@pytest.mark.asyncio
+async def test_a_goal_run_that_spends_its_budget_ends_with_a_typed_outcome(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    stub_environment_llm_adapter(monkeypatch)
+    goal, visits, adapter = _goal(), Visits(), _planner()
+    effects: list[str] = []
+
+    async def work(ctx: RuntimeExecutionContext) -> None:
+        adapter.generate_messages([])
+        effects.append(ctx.agent_id)
+
+    visits.acts[ECHO] = work
+    hosted = _goal_host(tmp_path, goal, visits, adapter, max_llm_calls=1)
+    try:
+        result = await hosted.runtime.execution.execute(_task(goal))
+    finally:
+        hosted.runtime.close()
+
+    assert effects == []
+    assert result.state is TaskState.FAILED
+    assert result.metadata[GOAL_END_REASON_METADATA_KEY] == ControlledStopReason.BUDGET_EXHAUSTED.value
+    assert result.metadata.get("goal_outcome.v1") != "accepted"

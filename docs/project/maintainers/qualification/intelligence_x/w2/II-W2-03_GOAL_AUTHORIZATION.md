@@ -83,4 +83,4 @@ only its spending is refused. Refusing it at the grant contradicts existing test
 
 `tests/unit/applications/test_iis_w3_05_hosted_goal_run.py` (`test_an_exhausted_run_budget_denies_the_goal_work`): nothing is granted past the budget.
 
-Defect, open: the denial leaves `runtime.execution.execute` as a raw `ExecutionBudgetError`; no `TaskResult`, goal outcome or `BUDGET_EXHAUSTED` stop reason is recorded.
+Repaired: a consumption past the grant inside a graph run ends it with a failed `TaskResult`, stop reason `budget_exhausted` (also as the goal end reason); no accepted outcome. `test_a_goal_run_that_spends_its_budget_ends_with_a_typed_outcome`. Open: a denial during planning, before any graph runs, and a refused child budget reservation still raise.

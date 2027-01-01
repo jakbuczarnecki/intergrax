@@ -77,7 +77,8 @@ def application_graph_spec_to_nexus_plan(
                 step_id=step_id,
                 agent_id=node.agent_id,
                 capability=task.context.capability,
-                description=f"graph node {node.agent_id}",
+                # A declared node states no part of its own: its agent gets the request itself.
+                description="",
                 depends_on=list(depends_on.get(step_id, [])),
                 delegation=delegation,
             )

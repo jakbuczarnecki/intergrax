@@ -44,3 +44,18 @@ async def test_each_agent_receives_its_own_part_and_only_its_dependencies(tmp_pa
     for visit in (first, second):
         bundle = visit.metadata["agent_context_bundle"]
         assert isinstance(bundle, dict) and bundle["message"] == visit.message
+
+
+@pytest.mark.asyncio
+async def test_each_agent_of_a_declared_graph_receives_the_request_as_its_part(tmp_path: Path) -> None:
+    hosted = host(tmp_path, delegates=True)
+    task = delegated_task()
+    try:
+        await hosted.runtime.execution.execute(task)
+    finally:
+        hosted.runtime.close()
+
+    for agent_id in (ECHO, PROBE):
+        visit = hosted.visits.of(agent_id)
+        assert task.message and f"Your task: {task.message}" in visit.message
+        assert "graph node" not in visit.message

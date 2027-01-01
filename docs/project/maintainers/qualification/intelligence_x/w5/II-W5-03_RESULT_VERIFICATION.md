@@ -46,4 +46,6 @@ verify-hook tests, and a host fixture with a malformed result and a permitted al
 
 `tests/unit/applications/test_iis_w5_03_hosted_tool_alternative.py`: with the shipped invoker, a rejected planned call is replaced by the permitted alternative (through `nexus.capability_plan` naming both tools; the model planner is scripted).
 
-Defects, open: a `nexus.tools` request gives the planner an empty permitted set even when the agent allows tools, so no alternative is offered (`runtime/nexus/tools/tool_runtime.py`, `has_authoritative_scope`); a call the planner proposes outside the permitted set is still executed (seen with an agent that allows no tool).
+Repaired: a `nexus.tools` request that names no tool offers the planner the effective allowed set, never wider, and a call outside that set is refused before it runs, for every pattern and the plugin bridge (`PERMISSION_ERROR`, effect not started, `tool_call_refused` trace). `test_iis_w5_03_hosted_tool_permission.py`, `tests/unit/runtime/nexus/tools/test_iis_permitted_tool_enforcement.py`.
+
+Defect, open: `SinglePassPattern` passes `tool_choice` to the planner, which the shipped `CatalogToolPlanner.plan_tools` does not accept, so the shipped planner cannot run under `single_pass`.

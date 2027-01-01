@@ -6,9 +6,10 @@ from __future__ import annotations
 
 import json
 import threading
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from contextvars import copy_context
+from contextlib import contextmanager
+from contextvars import ContextVar, copy_context
 from dataclasses import dataclass, replace
 
 from pydantic import BaseModel
@@ -19,6 +20,7 @@ from intergrax.contracts.execution_identity import (
     require_active_execution_identity,
 )
 from intergrax.contracts.model_visible_evidence import ModelVisibleEvidenceReference
+from intergrax.contracts.runtime_error_code import RuntimeErrorCode
 from intergrax.contracts.structured_json_value import StructuredJsonValue
 from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.llm.messages import ChatMessage
@@ -33,6 +35,7 @@ from intergrax.runtime.nexus.engine.runtime_state import RuntimeState, ToolCallT
 from intergrax.runtime.nexus.errors.declarative_policy_violation_error import (
     DeclarativePolicyHitlRequiredError,
 )
+from intergrax.runtime.nexus.errors.tool_scope_violation_error import ToolScopeViolationError
 from intergrax.runtime.nexus.tools.declarative_policy_hitl_bridge import (
     DeclarativeHitlCandidateStatus,
     DeclarativeHitlGrantCandidateMismatch,
@@ -67,7 +70,12 @@ from intergrax.runtime.nexus.tools.tool_verify_hooks import (
 from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceLevel
 from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.core.tool_plan import PlannedToolCall
-from intergrax.tools.execution_models import ToolExecutionRequest, ToolExecutionResult, ToolModelObservation
+from intergrax.tools.execution_models import (
+    ToolEffectCertainty,
+    ToolExecutionRequest,
+    ToolExecutionResult,
+    ToolModelObservation,
+)
 from intergrax.tools.model_observation_format import format_tool_model_observation_content
 
 _TRACE_OUTPUT_PREVIEW_LIMIT = 400
@@ -79,6 +87,20 @@ class PlannedToolCallOutcome:
 
     trace: ToolCallTrace
     model_observation: ToolModelObservation
+
+
+# ``None``: the running loop names no tool filter; an empty set permits nothing.
+_PERMITTED_TOOL_IDS: ContextVar[frozenset[str] | None] = ContextVar("permitted_tool_ids", default=None)
+
+
+@contextmanager
+def _permitted_tool_scope(allowed_tool_ids: Sequence[str] | None) -> Iterator[None]:
+    """Bound every call of one tool loop to the loop's allow-list; a nested loop states its own."""
+    token = _PERMITTED_TOOL_IDS.set(None if allowed_tool_ids is None else frozenset(allowed_tool_ids))
+    try:
+        yield
+    finally:
+        _PERMITTED_TOOL_IDS.reset(token)
 
 
 def _coerce_messages(planner_input: str | list[ChatMessage]) -> list[ChatMessage]:
@@ -154,6 +176,25 @@ def _invoke_admitted(
         raise
 
 
+_REFUSED_NOT_PERMITTED = "tool_not_permitted"
+
+
+def _refused_result(*, state: RuntimeState, tool_id: str) -> ToolExecutionResult[BaseModel]:
+    """Typed, traced refusal of a call outside the loop's allow-list; the tool never starts."""
+    refusal = ToolScopeViolationError(run_id=state.run_id, agent_id=state.request.agent_id, tool_id=tool_id)
+    state.trace_event(
+        component=TraceComponent.TOOLS,
+        step="tool_call_refused",
+        message=f"{_REFUSED_NOT_PERMITTED}: {refusal}",
+        level=TraceLevel.ERROR,
+    )
+    return ToolExecutionResult.fail(
+        RuntimeErrorCode.PERMISSION_ERROR,
+        str(refusal),
+        effect_certainty=ToolEffectCertainty.NOT_STARTED,
+    )
+
+
 def _finish_canonical_tool_invocation(
     *,
     state: RuntimeState,
@@ -175,6 +216,18 @@ def _finish_canonical_tool_invocation(
         else:
             state.tool_traces.append(trace)
             enforce_tool_call_budget(state)
+
+    permitted = _PERMITTED_TOOL_IDS.get()
+    # Alternatives below come only from the eligible set, so the proposed call is what is checked here.
+    if permitted is not None and request.tool_id not in permitted:
+        result = _refused_result(state=state, tool_id=request.tool_id)
+        trace = _trace_from_result(call, result)
+        trace.raw_trace["refused"] = _REFUSED_NOT_PERMITTED
+        _record(trace)
+        return result, PlannedToolCallOutcome(
+            trace=trace,
+            model_observation=ToolModelObservation.from_execution_result(result),
+        )
 
     result = _invoke_admitted(state=state, invoker=invoker, request=request)
     trace = _trace_from_result(call, result)
@@ -632,27 +685,28 @@ def run_bounded_tool_loop(
     )
     from intergrax.runtime.nexus.tools.patterns.bounded_react import BoundedReactPattern
 
-    if isinstance(resolved, BoundedReactPattern):
-        result = resolved.execute(
-            state=state,
-            invoker=invoker,
-            planner=tool_planner,
-            plan=None,
-            allowed_tool_ids=allowed_tool_ids,
-            max_iterations=max_iterations,
-            planner_input=planner_input,
-            prior_model_visible_references=prior_model_visible_references,
-        )
-    else:
-        result = resolved.execute(
-            state=state,
-            invoker=invoker,
-            planner=tool_planner,
-            plan=None,
-            allowed_tool_ids=allowed_tool_ids,
-            max_iterations=max_iterations,
-            planner_input=planner_input,
-        )
+    with _permitted_tool_scope(allowed_tool_ids):
+        if isinstance(resolved, BoundedReactPattern):
+            result = resolved.execute(
+                state=state,
+                invoker=invoker,
+                planner=tool_planner,
+                plan=None,
+                allowed_tool_ids=allowed_tool_ids,
+                max_iterations=max_iterations,
+                planner_input=planner_input,
+                prior_model_visible_references=prior_model_visible_references,
+            )
+        else:
+            result = resolved.execute(
+                state=state,
+                invoker=invoker,
+                planner=tool_planner,
+                plan=None,
+                allowed_tool_ids=allowed_tool_ids,
+                max_iterations=max_iterations,
+                planner_input=planner_input,
+            )
     pattern_id = resolved.pattern_id
     if not result.pattern_id:
         return replace(result, pattern_id=pattern_id)
@@ -692,15 +746,16 @@ async def run_bounded_tool_loop_async(
             run_ce_bounded_tool_loop,
         )
 
-        return await run_ce_bounded_tool_loop(
-            state=state,
-            invoker=invoker,
-            tool_planner=tool_planner,
-            planner_input=planner_input,
-            allowed_tool_ids=allowed_tool_ids,
-            max_iterations=max_iters,
-            prior_model_visible_references=prior_model_visible_references,
-        )
+        with _permitted_tool_scope(allowed_tool_ids):
+            return await run_ce_bounded_tool_loop(
+                state=state,
+                invoker=invoker,
+                tool_planner=tool_planner,
+                planner_input=planner_input,
+                allowed_tool_ids=allowed_tool_ids,
+                max_iterations=max_iters,
+                prior_model_visible_references=prior_model_visible_references,
+            )
     if state.skill_prompt_instructions:
         # Pinned skill instructions are composed by Context Engineering, also for one planner round.
         engine = state.context.config.context_engine

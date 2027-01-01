@@ -80,7 +80,7 @@ async def test_the_delegate_reads_the_producers_artifact_and_bad_reads_are_refus
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     stub_environment_llm_adapter(monkeypatch)
-    store = SQLiteArtifactStore(tmp_path / "artifacts.sqlite")
+    store = SQLiteArtifactStore(str(tmp_path / "artifacts.sqlite"))
     port, foreign_port = _port(store), _port(store, "tenant-b")
     visits = Visits()
     seen: dict[str, object] = {}

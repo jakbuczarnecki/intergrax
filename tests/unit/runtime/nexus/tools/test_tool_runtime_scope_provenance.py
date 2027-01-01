@@ -199,3 +199,61 @@ async def test_unconstrained_empty_plan_keeps_planner_unrestricted() -> None:
         await ToolRuntime.invoke(state=state, plan=plan)
 
     assert captured_allowed == [None]
+
+
+async def _planner_set(
+    state: RuntimeState, plan: ToolInvocationPlan, allowed: list[str] | None
+) -> tuple[str, ...] | None:
+    captured: list[tuple[str, ...] | None] = []
+
+    async def _capture_loop(**kwargs: object) -> ToolInvocationResult:
+        value = kwargs.get("allowed_tool_ids")
+        assert value is None or isinstance(value, (list, tuple))
+        captured.append(None if value is None else tuple(str(item) for item in value))
+        return ToolInvocationResult()
+
+    with (
+        patch(
+            "intergrax.runtime.nexus.tools.plan_context_invocation.run_bounded_tool_loop_async",
+            side_effect=_capture_loop,
+        ),
+        canonical_execution_identity_scope(state.run_id),
+    ):
+        await ToolRuntime.invoke(state=state, plan=plan, allowed_tools=allowed)
+    return captured[0]
+
+
+def _state_over(*tool_ids: str, **config: object) -> RuntimeState:
+    registry = _registry_with(*tool_ids)
+    state = _runtime_state(tool_invoker=RuntimeToolInvoker(registry=registry, executor=RegistryToolExecutor(registry)))
+    for name, value in config.items():
+        setattr(state.context.config, name, value)
+    return state
+
+
+@pytest.mark.asyncio
+async def test_a_plan_that_names_no_tool_keeps_the_effective_allowed_set() -> None:
+    plan = ToolInvocationPlan(tool_ids=(), use_tools=True)
+    state = _state_over("tool.a", "tool.b", "tool.c")
+
+    assert await _planner_set(state, plan, ["tool.a", "tool.b"]) == ("tool.a", "tool.b")
+
+    narrowed = _state_over("tool.a", "tool.b", tool_scope_policy=StaticToolScopePolicy(allowed_tools={"tool.b"}))
+
+    assert await _planner_set(narrowed, plan, ["tool.a", "tool.b"]) == ("tool.b",)
+
+
+@pytest.mark.asyncio
+async def test_a_fail_closed_plan_without_an_allow_list_stays_within_the_declared_tools() -> None:
+    plan = ToolInvocationPlan(tool_ids=(), use_tools=True)
+    state = _state_over("tool.a", "tool.b", tool_access_fail_closed=True, declared_tool_ids=("tool.a",))
+
+    assert await _planner_set(state, plan, None) == ("tool.a",)
+
+
+@pytest.mark.asyncio
+async def test_a_plan_whose_named_tools_are_all_denied_is_not_widened() -> None:
+    plan = ToolInvocationPlan(tool_ids=("tool.c",), use_tools=True)
+    state = _state_over("tool.a", "tool.c")
+
+    assert await _planner_set(state, plan, ["tool.a"]) == ()
