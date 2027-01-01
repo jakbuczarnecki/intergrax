@@ -69,3 +69,7 @@ class RunInProgress(ExecutionRefused):
         )
         self.run_id = run_id
         self.started_at = started_at
+
+
+class ActionRefused(ExecutionRefused):
+    """A write or compensation was refused before any effect."""

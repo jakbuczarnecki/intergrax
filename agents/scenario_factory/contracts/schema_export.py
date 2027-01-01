@@ -42,6 +42,7 @@ from ..catalog.reuse import ScenarioCloneLineage
 from ..dossier.models import DossierRequest
 from ..dossier.operations import DossierExportRequest
 from ..evaluation.contracts import ScenarioEvaluationReport, ScenarioEvaluationVerdict
+from ..execution.action_records import ActionApprovalRef, ActionOutcome, ActionProposal
 from ..execution.models import SandboxRunResult
 from ..execution.recorded import SandboxRunRecord
 from ..intake.manifest import SourceIntakeManifest
@@ -49,6 +50,7 @@ from ..mission.operations import MissionCommand, MissionStatusView
 from ..mission.receipts import MissionRunReceipt
 from ..mission.step_job import MissionStepView
 from ..persistence.contracts import CandidateIteration, MissionRecord
+from ..resolution.inventory import SystemInventory
 from ..safety.recorded import SafetyReportRecord
 from ..services.lifecycle_read import LifecycleQuery, LifecycleStreamView
 from ..specification.validation_record import SpecificationValidationRecord
@@ -63,6 +65,9 @@ _NAMED_SUBSCHEMAS = frozenset({"properties", "patternProperties"})
 
 #: Records declared by their owners outside this package: R2, request and handoff contracts.
 OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
+    ActionApprovalRef,
+    ActionOutcome,
+    ActionProposal,
     AutonomyEnvelope,
     CandidateComparison,
     CandidateComparisonReport,
@@ -98,6 +103,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     ScenarioTakeoverRecord,
     SfxGrantRecord,
     SourceIntakeManifest,
+    SystemInventory,
     ValueRequest,
 )
 SCHEMA_CONTRACTS: Final = CONTRACTS + OWNER_CONTRACTS
