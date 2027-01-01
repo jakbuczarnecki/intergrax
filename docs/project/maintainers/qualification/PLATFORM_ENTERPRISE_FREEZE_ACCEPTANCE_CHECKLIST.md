@@ -615,6 +615,10 @@ For M3 `af686cd497310f2133eae49caac86428a2a77546` only, [OD-AF-116](arch_freeze_
 
 No row cell and no status label is changed by this note. OD-AF-08 allows the normalization only after the independent W7 row verdict and gives no cell text; `FRZ-EVOL-07` reads "PASS (EVOL-X SCOPED)". The specification rule that SCOPED is never final is not settled by this note.
 
+### Dated note on the FRZ-HRN-02 cell (2027-01-01, AFS-W8-04-P472)
+
+The `FRZ-HRN-02` cell cites the A-Z scorecard at `026479a835588a281517cf302e390e6770b725bc`, an earlier `M3`. The M3 in force is `af686cd497310f2133eae49caac86428a2a77546` (DF-294). No A-Z scorecard section bound to it is independently confirmed: section 8 of the [harness final records](arch_freeze_program/w7_records/AFS_W7_D1_HARNESS_FINAL_RECORDS.md) is recorder-added. No row cell and no status is changed by this note.
+
 ## Update protocol
 
 ### Before task
