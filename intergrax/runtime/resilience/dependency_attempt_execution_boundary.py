@@ -366,7 +366,9 @@ class DependencyAttemptExecutionBoundary:
             raise
 
         with self._registry_lock:
-            self._in_flight_acquire_futures[in_flight_seq] = acquire_future
+            # A coroutine that already ended removed its entry; storing the future now would keep it for ever.
+            if in_flight_seq in self._in_flight_acquire_handoffs:
+                self._in_flight_acquire_futures[in_flight_seq] = acquire_future
             self._pending_acquire_futures.add(acquire_future)
             self._pending_acquire_terminals += 1
             if self._lifecycle is not _BoundaryLifecycle.OPEN:
