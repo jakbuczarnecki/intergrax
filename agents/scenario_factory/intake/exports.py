@@ -15,6 +15,7 @@ from typing import Literal
 
 from intergrax.integrations.contracts.document_parser import DocumentParser
 
+from .classification import FieldClassificationRecord, FieldDeclaration, classify
 from .dataset import ColumnTotal, DataSet, DataTable, DecimalSeparator, decimal_of
 from .errors import ExportRefused, IntakeRefusalCode
 from .manifest import SourceIntakeManifest
@@ -61,6 +62,8 @@ class ExportControls:
 class ExportImport:
     data: DataSet
     manifest: SourceIntakeManifest
+    #: Which columns are personal (SFP-S7-04); what it does not clear is masked.
+    classification: FieldClassificationRecord
 
 
 def _totals_refusal(what: str, place: str) -> ExportRefused:
@@ -179,6 +182,7 @@ def import_exports(
     controls: ExportControls | None = None,
     limits: ExportLimits | None = None,
     pdf_parser: DocumentParser | None = None,
+    declared: Sequence[FieldDeclaration] = (),
 ) -> ExportImport:
     """Screen every file through ``intake`` and read the released ones into one data set.
 
@@ -211,4 +215,4 @@ def import_exports(
         tables=tuple(tables.values()),
         totals=tuple(totals),
     )
-    return ExportImport(data, outcome.manifest)
+    return ExportImport(data, outcome.manifest, classify(data, declared))

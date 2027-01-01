@@ -18,6 +18,7 @@ from agents.scenario_factory.dossier import (
     DossierExportService,
     DossierRequest,
 )
+from agents.scenario_factory.intake.masking import Masker, masking
 from agents.scenario_factory.tests.blueprint.support import APPROVER, evidence, principal
 from agents.scenario_factory.tests.catalog.support import (
     ACTOR,
@@ -333,3 +334,15 @@ def test_a_newer_source_version_makes_the_dossier_stale() -> None:
     )
     with pytest.raises(DossierError, match="stale"):
         exports.export(SCOPE, scenario_id=SCENARIO, dossier_ref=dossier.artifact_ref(), approval=approval)
+
+
+def test_an_export_that_holds_a_personal_value_is_refused() -> None:
+    world, _, dossier = complete()
+    exports, _ = service(world)
+    approval = approve(exports, dossier)
+    hidden = Masker(withheld={"REPORT": (SCENARIO,)})
+
+    with masking(hidden), pytest.raises(DossierError) as refused:
+        exports.export(SCOPE, scenario_id=SCENARIO, dossier_ref=dossier.artifact_ref(), approval=approval)
+
+    assert refused.value.code == "sfx.dossier.personal_data"

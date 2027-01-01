@@ -26,6 +26,7 @@ from ..contracts import (
     ScenarioBlueprint,
     ScenarioQualificationRecord,
 )
+from ..intake.masking import bound_masker
 from ..persistence import SfxArtifactStore, SfxPersistenceError, SfxScope, version_id
 from ..proof_level import require_proven_bytes
 from .assembler import require_current
@@ -91,7 +92,12 @@ class DossierExportService:
     ) -> DossierExport:
         dossier, contributors = self._current(scope, scenario_id, dossier_ref)
         self._approvals.require_valid(approval, dossier, approval_kind="DOSSIER_EXPORT", contributors=contributors)
-        return DossierExport(dossier, approval, canonical_json_bytes(dossier))
+        content = canonical_json_bytes(dossier)
+        masker = bound_masker()
+        decoded = content.decode("utf-8")
+        if masker is not None and masker.mask(decoded, "REPORT") != decoded:
+            raise DossierError("the dossier holds a personal field", code="sfx.dossier.personal_data")
+        return DossierExport(dossier, approval, content)
 
     def _current(
         self, scope: SfxScope, scenario_id: str, dossier_ref: ArtifactVersionRef

@@ -131,8 +131,14 @@ def _require_l2(order: ApprovedPackageRun, runtime: SandboxRuntime) -> None:
         raise SandboxProfileRefused("sfx.execution.authority", f"only L2 runs, got {levels}")
     if profile.blueprint_ref != order.blueprint.artifact_ref():
         raise SandboxProfileRefused("sfx.execution.profile_stale", "the profile belongs to another blueprint")
-    if profile.environment_profile != "LAB" or runtime.runtime_mode != _LAB_MODE:
+    # Every class runs in the LAB runtime posture; no run path exists for customer data yet.
+    if runtime.runtime_mode != _LAB_MODE:
         raise SandboxProfileRefused("sfx.execution.environment", "only a LAB runtime may run; production is refused")
+    if profile.data_origin != "SYNTHETIC":
+        raise SandboxProfileRefused(
+            "sfx.execution.customer_data",
+            "no run path for customer data yet: it needs a sandbox that attests the denial of egress",
+        )
     if profile.network_egress.mode != "DENY_ALL" or profile.network_egress.allowlist:
         raise SandboxProfileRefused("sfx.execution.egress", "the sandbox denies all egress")
 

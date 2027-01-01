@@ -248,6 +248,23 @@
           "title": "Code Verdict",
           "type": "string"
         },
+        "environment_class": {
+          "anyOf": [
+            {
+              "enum": [
+                "LAB",
+                "CUSTOMER_SANDBOX",
+                "SHADOW"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Environment Class"
+        },
         "evidence_refs": {
           "items": {
             "maxLength": 256,

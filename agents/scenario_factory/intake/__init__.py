@@ -4,7 +4,10 @@
 
 from __future__ import annotations
 
+from .classification import FieldClassification, FieldClassificationRecord, FieldDeclaration, classify
+from .dataplane import CustomerDataPlane
 from .dataset import CellValue, Column, ColumnTotal, DataRecord, DataSet, DataTable, SourcePointer
+from .erasure import ContentEraser, ObjectStorageContentEraser
 from .errors import ExportRefused, IntakeRefusalCode, IntakeRefused
 from .exports import ControlTotal, ExportControls, ExportImport, ExportSource, import_exports
 from .manifest import (
@@ -13,6 +16,9 @@ from .manifest import (
     SourceRecord,
     require_released_source,
 )
+from .masking import Masker, masking
+from .processing_contracts import CustomerDataProcessingRecord, DataDeletionProof
+from .processing_ref import ProcessingRef
 from .scanner import MalwareScanner, MalwareScanResult, MalwareVerdict
 from .screening import ScreeningLimits, ScreeningReason, ScreeningResult, screen_upload
 from .service import IntakeOutcome, IntakeScope, SourceIntakeService, SourceUpload
@@ -23,7 +29,11 @@ __all__ = [
     "CellValue",
     "Column",
     "ColumnTotal",
+    "ContentEraser",
     "ControlTotal",
+    "CustomerDataPlane",
+    "CustomerDataProcessingRecord",
+    "DataDeletionProof",
     "DataRecord",
     "DataSet",
     "DataTable",
@@ -32,6 +42,9 @@ __all__ = [
     "ExportLimits",
     "ExportRefused",
     "ExportSource",
+    "FieldClassification",
+    "FieldClassificationRecord",
+    "FieldDeclaration",
     "IntakeOutcome",
     "IntakeRefusalCode",
     "IntakeRefused",
@@ -39,6 +52,9 @@ __all__ = [
     "MalwareScanResult",
     "MalwareScanner",
     "MalwareVerdict",
+    "Masker",
+    "ObjectStorageContentEraser",
+    "ProcessingRef",
     "ScreeningLimits",
     "ScreeningReason",
     "ScreeningResult",
@@ -47,7 +63,9 @@ __all__ = [
     "SourcePointer",
     "SourceRecord",
     "SourceUpload",
+    "classify",
     "import_exports",
+    "masking",
     "require_released_source",
     "screen_upload",
 ]

@@ -42,6 +42,9 @@ STRATEGY_CRITERIA_KIND = "strategy-criteria"
 STRATEGY_COMPARISON_KIND = "strategy-comparison"
 STRATEGY_DECISION_KIND = "strategy-decision"
 REGENERATION_COMPARISON_KIND = "regeneration-comparison"
+PROCESSING_RECORD_KIND = "data-processing"
+DATA_HOLDING_KIND = "data-holding"
+DELETION_PROOF_KIND = "data-deletion-proof"
 RESERVED_KINDS = frozenset(
     {
         LIFECYCLE_KIND,
@@ -72,6 +75,9 @@ RESERVED_KINDS = frozenset(
         STRATEGY_DECISION_KIND,
         REGENERATION_COMPARISON_KIND,
         FAMILY_ASSET_KIND,
+        PROCESSING_RECORD_KIND,
+        DATA_HOLDING_KIND,
+        DELETION_PROOF_KIND,
     }
 )
 

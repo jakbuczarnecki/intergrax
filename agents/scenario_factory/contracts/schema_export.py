@@ -47,7 +47,9 @@ from ..evaluation.contracts import ScenarioEvaluationReport, ScenarioEvaluationV
 from ..execution.action_records import ActionApprovalRef, ActionOutcome, ActionProposal
 from ..execution.models import SandboxRunResult
 from ..execution.recorded import SandboxRunRecord
+from ..intake.classification import FieldClassificationRecord
 from ..intake.manifest import SourceIntakeManifest
+from ..intake.processing_contracts import CustomerDataProcessingRecord, DataDeletionProof, DataHoldingRecord
 from ..intake.quality_contracts import DataQualityProfile
 from ..mission.operations import MissionCommand, MissionStatusView
 from ..mission.receipts import MissionRunReceipt
@@ -86,11 +88,15 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     CatalogLookupRequest,
     CatalogSetStateRequest,
     CommercialHandoff,
+    CustomerDataProcessingRecord,
+    DataDeletionProof,
+    DataHoldingRecord,
     DossierExportRequest,
     DataQualityProfile,
     DossierRequest,
     FamilyAssetEntry,
     FamilyDomainModel,
+    FieldClassificationRecord,
     GrantQuery,
     GrantRequest,
     GrantRevocation,

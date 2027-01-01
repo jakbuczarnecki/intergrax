@@ -1,0 +1,106 @@
+{
+  "$defs": {
+    "FieldClassification": {
+      "additionalProperties": false,
+      "properties": {
+        "basis": {
+          "enum": [
+            "DETECTED_VALUE",
+            "DETECTED_NAME",
+            "DECLARED",
+            "NONE"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "column": {
+          "maxLength": 500,
+          "title": "Column",
+          "type": "string"
+        },
+        "field_class": {
+          "enum": [
+            "PERSONAL",
+            "NOT_PERSONAL",
+            "UNCLASSIFIED"
+          ],
+          "title": "Field Class",
+          "type": "string"
+        },
+        "table": {
+          "maxLength": 500,
+          "title": "Table",
+          "type": "string"
+        }
+      },
+      "required": [
+        "table",
+        "column",
+        "field_class",
+        "basis"
+      ],
+      "title": "FieldClassification",
+      "type": "object"
+    }
+  },
+  "$id": "sfx.field_classification.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The classification of one imported data set, bound to it by its digest.",
+  "properties": {
+    "canonical_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Canonical Digest",
+      "type": "string"
+    },
+    "dataset_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Dataset Digest",
+      "type": "string"
+    },
+    "fields": {
+      "items": {
+        "$ref": "#/$defs/FieldClassification"
+      },
+      "title": "Fields",
+      "type": "array"
+    },
+    "mission_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Mission Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "sfx.field_classification.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tenant_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "workspace_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Workspace Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "canonical_digest",
+    "schema_version",
+    "tenant_id",
+    "workspace_id",
+    "mission_id",
+    "dataset_digest",
+    "fields"
+  ],
+  "title": "FieldClassificationRecord",
+  "type": "object"
+}

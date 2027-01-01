@@ -22,6 +22,7 @@ from agents.scenario_factory.contracts import (
     SfxRecord,
 )
 from agents.scenario_factory.contracts.base import Digest, SfxContractModel, sorted_set
+from agents.scenario_factory.intake.environment import EnvironmentClass
 from agents.scenario_factory.testplan import CaseInputRef
 
 CodeVerdict = Literal["PASSED", "FAILED", "BLOCKED", "ERROR"]
@@ -106,11 +107,21 @@ class SandboxRunResult(SfxRecord):
     test_plan_digest: Digest
     package_tree_digest: Digest
     sandbox_profile_digest: Digest
+    #: The environment class of the run; absent only in records made before the class was kept.
+    environment_class: EnvironmentClass | None = None
     result_label: Literal["SCAFFOLD_NOT_A_POC"] | None
     code_verdict: CodeVerdict
     blocked_reason: BlockedReason | None
     observations: Annotated[NonEmptyArrayOf[CaseObservation], sorted_set("case_id")]
     evidence_refs: ArrayOf[Identifier]
+
+    # No return annotation: it would replace the published JSON schema of the model.
+    @model_serializer(mode="wrap")
+    def _omit_absent_class(self, handler: SerializerFunctionWrapHandler):
+        data = handler(self)
+        if self.environment_class is None:
+            data.pop("environment_class", None)
+        return data
 
     @model_validator(mode="after")
     def _verdict_is_consistent(self) -> SandboxRunResult:

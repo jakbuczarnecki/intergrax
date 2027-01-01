@@ -27,6 +27,7 @@ from agents.scenario_factory.canonical import canonical_json_bytes
 from agents.scenario_factory.contracts import PrincipalRef, ScenarioApprovalRef
 from agents.scenario_factory.contracts.base import SfxRecord
 from agents.scenario_factory.execution import BlueprintApprovalCheck
+from agents.scenario_factory.intake.masking import bound_masker
 from agents.scenario_factory.intake.secrets import content_holds_secret
 from agents.scenario_factory.persistence import SfxScope
 from agents.scenario_factory.proof_level import require_proven_package
@@ -250,4 +251,12 @@ def _require_clean(files: dict[str, bytes], sealed_digests: frozenset[str]) -> N
         if kinds:
             raise PackageExportRefused(
                 "sfx.reporting.leak", f"the file {verifier.sha256(content)} contains {sorted(set(kinds))}"
+            )
+        # A packaged file is bound by its digest and cannot be rewritten, so it is refused.
+        masker = bound_masker()
+        decoded = content.decode("utf-8", errors="replace")
+        if masker is not None and masker.mask(decoded, "REPORT") != decoded:
+            raise PackageExportRefused(
+                "sfx.reporting.personal_data",
+                f"the file {verifier.sha256(content)} holds a personal field; remove or mask it at its source",
             )
