@@ -2,13 +2,17 @@
 
 DRAFT. Not approved. Approval is the Operator's.
 
-Type: scoped. Inventory revision `c410fc49e24dc8bb1d31e8384d80171322b1c426`, baseline `G2` `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`. Exception record draft: HPX-0001. Freeze remains in force for all unaffected surfaces.
+Type: scoped. Inventory revision `d008cb682d2f687dfb735671490953e5cacef6b5`, baseline `G2` `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`. Exception record draft: HPX-0001. Freeze remains in force for all unaffected surfaces.
+
+## Precondition
+
+`held_path_freeze.v1.json` has phase `FREEZE_HOLD`. In that phase no exception record is valid: a needed held change is an escalation to the Operator and, if accepted, a new `G2`. This record can be used only after an Operator decision (phase change to `POST_FREEZE`, or a new `G2`). The inventory, the path list and the blob hashes of exception record draft HPX-0001 must be regenerated at the final candidate.
 
 ## Trigger and scoped surface
 
 Trigger: `DENY` semantics and the authorization boundary change. The audit bound is ambiguous (evidence retention), so C.
 
-Change: Blocking context hooks now stop graph execution; a tenant request on a tenant-less resource is denied unless marked global; the production UAEP executor refuses to build without context engine and model adapter; the in-memory audit sink is bounded and drops the oldest entries.
+Change: Blocking context hooks now stop graph execution; a tenant request on a tenant-less resource is denied unless marked global; the UAEP executor in strict or production posture refuses to build without context engine and model adapter; the in-memory audit sink is bounded and drops the oldest entries.
 
 Surfaces: Governance boundary; Nexus ownership; evidence. Exactly these 8 held paths; `intergrax/runtime/execution` is not among them.
 
@@ -23,7 +27,7 @@ Surfaces: Governance boundary; Nexus ownership; evidence. Exactly these 8 held p
 
 ## Affected invariants
 
-INV-2, INV-9; REL-5, REL-6. Review must confirm that each still holds; this draft does not certify it.
+INV-2, INV-5, INV-9; REL-5, REL-6. Review must confirm that each still holds; this draft does not certify it.
 
 ## Reason and alternatives considered
 
@@ -33,17 +37,23 @@ Alternatives (reconstructed for this draft, not a record of a past decision): (a
 
 ## Compatibility and migration
 
-Resources that are intentionally global must set the marker or they are denied. Hosts building the executor in production mode without engine and adapter now fail at construction. The bounded sink discards old in-memory audit entries.
+Resources that are intentionally global must set `resource_is_global` or they are denied. Hosts building the executor in strict or production posture without a context engine and model adapter now fail at construction.
+
+Production hosts do rely on the in-memory audit sink: the declarative tool wiring (`intergrax/applications/_shared/declarative_tool_wiring.py`) builds the boundary without a sink, and no shipped host passes a durable one. The trail is lost at a restart and, with the new bound, is incomplete after 10,000 events. This is a REL-5 question that the reviewer must answer. The audit read reports an incomplete trail and the wiring accepts an optional sink (ECS-S5-42-FIXX).
+
+Version markers: a constant marks the middleware subject contract (ECS-S5-42-FIXX).
+
+Installer texts: `MIGRATION_AND_ROLLBACK.md` C-M7, C-M8, C-M9.
 
 ## Recertification scope
 
 Gate families 3, 14, 7 (files in `PUBLICATION_CLASSIFICATION.md`), the group's EC test files, ruff, format, pyright, and an independent audit of the published SHA.
-Additionally: Nexus and governance gates; a statement on whether any production host relies on the in-memory audit sink.
+Additionally: Nexus and governance gates. The statement on production hosts and the in-memory audit sink is under Compatibility and migration.
 
 Existing check: AI sessions. D01 delta check (`0cc58f6d1c`) for `uaep_executor.py` only. Final delivered fixes verdict at `a506e17367` covers the run-time guard and reports the build-time refusal as not delivered at that revision.
 
-Open: No independent check found for `tenant_scope.py`, `defense_plugin.py`, `application_security_wiring.py`, `middleware_hook_semantics.py`, `context_manager.py`, `graph_executor.py`, `audit.py`.
+Open: Audit C (AI session, `INDEPENDENT_AUDIT_C.md`) read the group; its finding F3 (LLM hook subject without `resource_tenant_id`) is not assigned to a fix package. Before that audit no independent check was found for `tenant_scope.py`, `defense_plugin.py`, `application_security_wiring.py`, `middleware_hook_semantics.py`, `context_manager.py`, `graph_executor.py`, `audit.py`.
 
 ## Rollback
 
-Before publication: drop the group from the publication; nothing on `development` changes. After publication: revert the group's changes to the `G2` blobs with a new commit and re-run the same families (a path restored to `G2` needs no exception). Groups share callers, so a partial revert must pass the group tests before it is merged; IDENTITY underlies TOOL_AUTHORIZATION and cannot be reverted alone.
+Before publication: drop the group from the publication; nothing on `development` changes. After publication: restore the group's files to their `G2` versions with a new commit and re-run the same families (a path restored to `G2` needs no exception). Groups share callers, so a partial revert must be built and pass the group tests before it is merged. The old unbounded sink returns.

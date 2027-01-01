@@ -2,13 +2,17 @@
 
 DRAFT. Not approved. Approval is the Operator's.
 
-Type: scoped. Inventory revision `c410fc49e24dc8bb1d31e8384d80171322b1c426`, baseline `G2` `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`. Exception record draft: HPX-0005. Freeze remains in force for all unaffected surfaces.
+Type: scoped. Inventory revision `d008cb682d2f687dfb735671490953e5cacef6b5`, baseline `G2` `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`. Exception record draft: HPX-0005. Freeze remains in force for all unaffected surfaces.
+
+## Precondition
+
+`held_path_freeze.v1.json` has phase `FREEZE_HOLD`. In that phase no exception record is valid: a needed held change is an escalation to the Operator and, if accepted, a new `G2`. This record can be used only after an Operator decision (phase change to `POST_FREEZE`, or a new `G2`). The inventory, the path list and the blob hashes of exception record draft HPX-0005 must be regenerated at the final candidate.
 
 ## Trigger and scoped surface
 
 Trigger: Identity semantics of the host principal and composition-root behaviour change; messages on the unsuffixed topic are no longer consumed.
 
-Change: The Local Workspace host acts as a service principal for one tenant, recovers only covered tenants, refuses startup on uncovered retention, and uses tenant-suffixed Kafka topics and groups.
+Change: The Local Workspace host acts as a service principal for one tenant, recovers only its host tenant, refuses startup when a recovery, Slack or watcher setting names another tenant, refuses an uncovered retention sweep at run time, and uses tenant-suffixed Kafka topics and groups.
 
 Surfaces: Production composition roots; identity authority. Exactly these 48 held paths; `intergrax/runtime/execution` is not among them.
 
@@ -63,7 +67,7 @@ Surfaces: Production composition roots; identity authority. Exactly these 48 hel
 
 ## Affected invariants
 
-INV-2, INV-8; REL-7. Review must confirm that each still holds; this draft does not certify it.
+INV-2, INV-8; REL-5, REL-7. For INV-8, `applications/local_workspace_application/serving/tenant_authority.py` is the approved place where the host builds its `SERVICE` identity (`lkw_host_identity`); the reviewer must confirm that no other place mints one. Review must confirm that each still holds; this draft does not certify it.
 
 ## Reason and alternatives considered
 
@@ -73,7 +77,9 @@ Alternatives (reconstructed for this draft, not a record of a past decision): (a
 
 ## Compatibility and migration
 
-Topic and consumer group names change; drain the old topic first and create the new one. Operators must list covered tenants.
+Topic and consumer group names change. Start-up is refused when a recovery, Slack or watcher setting names another tenant. Coverage of the retention sweep is derived from the host tenant, the API-key tenants, the enabled watcher tenant and, with the bus on, the proof tenant; there is no separate list of covered tenants, and an uncovered sweep is refused when it runs, not at start-up. Host-owned jobs run as a `SERVICE` principal. `BackgroundWorkerConstructor` must accept `tenant_coverage` (deprecation entry or stated reason needed). The HTTP host bus can now publish. The sync worker is bound to the host tenant.
+
+Installer texts: `MIGRATION_AND_ROLLBACK.md` B-M1 to B-M7; order rules in its section 1.
 
 ## Recertification scope
 
@@ -84,6 +90,10 @@ Existing check: AI sessions. FIXF (`b56cb484e4`), FIXG (`0ba068ebe0`), FIXJ (`a1
 
 Open: `sidecar.py`, worker constructor and factory, compose file and README changed after every checked revision; no check found for `tenant_authority.py` and the execution call sites. Operator runbook for the topic change.
 
+## Dependency
+
+This group imports the tenant topic names, the tenant coverage and the Kafka bundle from `MESSAGING`. It is not published before `MESSAGING`.
+
 ## Rollback
 
-Before publication: drop the group from the publication; nothing on `development` changes. After publication: revert the group's changes to the `G2` blobs with a new commit and re-run the same families (a path restored to `G2` needs no exception). Groups share callers, so a partial revert must pass the group tests before it is merged; IDENTITY underlies TOOL_AUTHORIZATION and cannot be reverted alone.
+Before publication: drop the group from the publication; nothing on `development` changes. After publication: restore the group's files to their `G2` versions with a new commit and re-run the same families (a path restored to `G2` needs no exception). Groups share callers, so a partial revert must be built and pass the group tests before it is merged. Drain the suffixed topic first (B-M2). This group is restored before `MESSAGING` or together with it, never after.

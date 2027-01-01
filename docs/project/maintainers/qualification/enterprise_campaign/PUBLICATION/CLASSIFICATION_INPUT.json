@@ -20,7 +20,7 @@
     },
     "LONG_RUNNING": {
       "change_class": "C",
-      "title": "Tenant scope of the checkpoint, schedule and reconciliation contracts"
+      "title": "Tenant scope and checkpoint conflicts of long-running persistence"
     },
     "MESSAGING": {
       "change_class": "C",
@@ -39,8 +39,8 @@
       "title": "Legal application serving identity and model selection"
     },
     "PERSISTENCE_PROVIDERS": {
-      "change_class": "B",
-      "title": "Persistence provider implementations"
+      "change_class": "C",
+      "title": "Persistence provider behaviour and stored format"
     },
     "HARDENING": {
       "change_class": "B",
@@ -482,43 +482,43 @@
       "reason": "Adds a public identity rule that refuses a tenant or user conflict."
     },
     "intergrax/debug/models.py": {
-      "group": "HARDENING",
-      "class": "B",
-      "reason": "Adds optional snapshot validity fields to a debug response."
+      "group": "LONG_RUNNING",
+      "class": "C",
+      "reason": "Adds snapshot validity fields to the progress response of the debug surface that product hosts mount."
     },
     "intergrax/debug/progress_service.py": {
-      "group": "HARDENING",
-      "class": "B",
+      "group": "LONG_RUNNING",
+      "class": "C",
       "reason": "Fills the snapshot validity fields."
     },
     "intergrax/debug/router.py": {
-      "group": "HARDENING",
-      "class": "B",
-      "reason": "Maps a snapshot conflict to HTTP 409 on the debug surface."
+      "group": "LONG_RUNNING",
+      "class": "C",
+      "reason": "Changes three checkpoint errors from a server error to HTTP 409 on the mounted debug surface."
     },
     "intergrax/integrations/_shared/document_store_query_support.py": {
       "group": "PERSISTENCE_PROVIDERS",
-      "class": "B",
+      "class": "C",
       "reason": "Keyset paging helpers behind the existing query contract."
     },
     "intergrax/integrations/_shared/p2/clients.py": {
       "group": "PERSISTENCE_PROVIDERS",
-      "class": "B",
+      "class": "C",
       "reason": "DynamoDB provider: paging, float encoding, TTL and existing conditional writes."
     },
     "intergrax/integrations/_shared/p2/factories.py": {
       "group": "PERSISTENCE_PROVIDERS",
-      "class": "B",
+      "class": "C",
       "reason": "Builds the changed DynamoDB provider."
     },
     "intergrax/integrations/providers/document_store/postgresql/bundle.py": {
       "group": "PERSISTENCE_PROVIDERS",
-      "class": "B",
+      "class": "C",
       "reason": "Builds the changed PostgreSQL document store."
     },
     "intergrax/integrations/providers/document_store/postgresql/client.py": {
       "group": "PERSISTENCE_PROVIDERS",
-      "class": "B",
+      "class": "C",
       "reason": "PostgreSQL document store: SQL pushdown, index and connection reuse."
     },
     "intergrax/integrations/providers/message_bus/kafka/bundle.py": {
@@ -558,12 +558,12 @@
     },
     "intergrax/integrations/providers/relational_store/postgresql/config.py": {
       "group": "PERSISTENCE_PROVIDERS",
-      "class": "B",
+      "class": "C",
       "reason": "Adds an optional statement timeout."
     },
     "intergrax/integrations/providers/relational_store/postgresql/session.py": {
       "group": "PERSISTENCE_PROVIDERS",
-      "class": "B",
+      "class": "C",
       "reason": "Optional connection pool, keepalives, timeout and locked schema creation."
     },
     "intergrax/queueing/contracts/message_consumer.py": {
@@ -662,8 +662,8 @@
       "reason": "Sets the quota scope kind that the tenant filter reads."
     },
     "intergrax/runtime/long_running/checkpoint_resume_validation.py": {
-      "group": "HARDENING",
-      "class": "B",
+      "group": "LONG_RUNNING",
+      "class": "C",
       "reason": "Redacts the snapshot error summary and handles a type error."
     },
     "intergrax/runtime/long_running/paused_row_isolation.py": {
@@ -747,8 +747,8 @@
       "reason": "The production executor refuses construction without context engine and model adapter."
     },
     "intergrax/runtime/persistence/postgresql_opens.py": {
-      "group": "PERSISTENCE_PROVIDERS",
-      "class": "B",
+      "group": "LONG_RUNNING",
+      "class": "C",
       "reason": "Ensures the schema before the decision checkpoint store is used."
     },
     "intergrax/runtime/resilience/dependency_attempt_execution_boundary.py": {

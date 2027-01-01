@@ -2,16 +2,24 @@
 
 Draft. Nothing is activated. `G2`, `FCS` and `M3` stay where the ladder records them; no decision below moves them.
 
-Today the held-path guard refuses the EC head (phase `FREEZE_HOLD`, exit 1). 181 held paths differ: A 33, B 17, C 131. The frozen tree `intergrax/runtime/execution` does not differ.
+Today the held-path guard refuses the EC head (phase `FREEZE_HOLD`, exit 1). 181 held paths differ: A 33, B 5, C 143. The frozen tree `intergrax/runtime/execution` does not differ. These figures and all hashes belong to `d008cb682d`; the inventory and the exception drafts must be regenerated at the final candidate.
+
+## Facts since the first draft
+
+- Three audits of the publication groups are done (`INDEPENDENT_AUDIT_A.md`, `_B.md`, `_C.md`). They are AI sessions, not external audits. None reports a HIGH finding. They read code and ran no gate. No review record, approval or recertification follows from them.
+- Identity rule: the policy demands that `executable_identity_violations(M3, HEAD)` is empty from `M3` on (`INTEGRAX_POST_FREEZE_EVOLUTION_GOVERNANCE.md` lines 541, 565 and 574). Measured on 2027-01-01 by the campaign orchestrator: 9 paths on `development`, 342 on the candidate. An Operator decision is therefore needed (decision 4). This package does not weaken or reinterpret the rule.
+- Installer texts: `MIGRATION_AND_ROLLBACK.md`. Sentences marked ECS-S5-42-FIXW or ECS-S5-42-FIXX must be checked after those packages merge.
+
+## Decisions
 
 | No. | Decision | Permits | Without it |
 | --- | --- | --- | --- |
 | 1 | Change `phase` from `FREEZE_HOLD` to `POST_FREEZE` in `held_path_freeze.v1.json` (protected file). | The guard reads exception records. Alone it allows no path. | No EC product change reaches `development`. |
-| 2 | Approve or reject each of the nine `ARCHITECTURE_REOPEN_DRAFT_*.md` records. | The named Class C group may go to recertification and audit. | That group is not published. |
+| 2 | Approve or reject each of the ten `ARCHITECTURE_REOPEN_DRAFT_*.md` records (the tenth, PERSISTENCE_PROVIDERS, is new: the group moved to Class C). | The named Class C group may go to recertification and audit. | That group is not published. |
 | 3 | After recertification and independent review, accept each exception record (HPX-0001 to HPX-0013) with its approval file. | The guard admits exactly the listed blobs. | The listed paths stay refused. |
-| 4 | Decide how the EBH-7 identity rule from `M3` applies: the policy says `executable_identity_violations(M3, HEAD)` must be empty, which published product changes are not expected to satisfy (not run). Options: a new execution pin after requalification, or an explicit post-freeze reading that covers excepted paths. | A consistent publication gate. | Publication has two rules that cannot both be met as written. |
+| 4 | Decide how the EBH-7 identity rule from `M3` applies: the policy says `executable_identity_violations(M3, HEAD)` must be empty, and it is not (9 paths on `development`, 342 on the candidate). Options: a new execution pin after requalification, or an explicit post-freeze reading that covers excepted paths. | A consistent publication gate. | Publication has two rules that cannot both be met as written. |
 | 5 | Confirm that publication needs no re-freeze. The policy updates the freeze record after an explicit re-freeze; the EC Specification says EC moves no rung. | A single end state for the reopened surfaces. | The Class C records have no closing step. |
 
-**What the policy does not admit.** No change was found that the policy forbids outright: each can be filed as A, B or C. Not admissible **today**: all 181 paths. Points the audit must settle: three `getattr` reads added in `intergrax/` (forbidden only as architecture dispatch); evolved public contracts carry no new version marker, which the policy requires; breaking changes (record tools, transport builders, topic names) need the deprecation and migration text the policy asks for.
+**What the policy does not admit.** No change was found that the policy forbids outright: each can be filed as A, B or C. Not admissible **today**: all 181 paths. Points a review must settle: three `getattr` reads added in `intergrax/` (forbidden only as architecture dispatch); version markers for evolved public contracts, which the policy requires (partly delivered by ECS-S5-42-FIXX; some contracts have no version field); the deprecation entries for breaking changes (transport builders, worker constructor, record partition, topic names), whose migration texts now exist; the REL-5 question of the in-memory audit sink on production hosts.
 
-**Recommendation.** Take decision 1 only after a publication branch exists and decisions 4 and 5 are answered. Approve reopens group by group, IDENTITY first because others depend on it. Before approving GOVERNANCE_BOUNDARY and MESSAGING, require the missing independent checks. Publish with a merge commit, so the qualified candidate stays an ancestor of `development`.
+**Recommendation.** Take decision 1 only after a publication branch exists and decisions 4 and 5 are answered. Approve reopens group by group, IDENTITY first because others depend on it. Approve GOVERNANCE_BOUNDARY, MESSAGING, LONG_RUNNING and PERSISTENCE_PROVIDERS only after the fix packages are merged and checked. Keep the group order of `MIGRATION_AND_ROLLBACK.md` section 1. Publish with a merge commit, so the qualified candidate stays an ancestor of `development`.

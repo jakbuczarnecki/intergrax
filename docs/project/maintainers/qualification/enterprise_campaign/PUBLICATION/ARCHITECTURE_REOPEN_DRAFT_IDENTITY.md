@@ -2,7 +2,11 @@
 
 DRAFT. Not approved. Approval is the Operator's.
 
-Type: scoped. Inventory revision `c410fc49e24dc8bb1d31e8384d80171322b1c426`, baseline `G2` `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`. Exception record draft: HPX-0003. Freeze remains in force for all unaffected surfaces.
+Type: scoped. Inventory revision `d008cb682d2f687dfb735671490953e5cacef6b5`, baseline `G2` `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`. Exception record draft: HPX-0003. Freeze remains in force for all unaffected surfaces.
+
+## Precondition
+
+`held_path_freeze.v1.json` has phase `FREEZE_HOLD`. In that phase no exception record is valid: a needed held change is an escalation to the Operator and, if accepted, a new `G2`. This record can be used only after an Operator decision (phase change to `POST_FREEZE`, or a new `G2`). The inventory, the path list and the blob hashes of exception record draft HPX-0003 must be regenerated at the final candidate.
 
 ## Trigger and scoped surface
 
@@ -27,7 +31,7 @@ Surfaces: Identity authority; `ExecutionRequest` boundary; Decision and governan
 
 ## Affected invariants
 
-INV-2, INV-3, INV-8; REL-6. Review must confirm that each still holds; this draft does not certify it.
+INV-2, INV-3, INV-5, INV-8; REL-6. Review must confirm that each still holds; this draft does not certify it.
 
 ## Reason and alternatives considered
 
@@ -37,7 +41,11 @@ Alternatives (reconstructed for this draft, not a record of a past decision): (a
 
 ## Compatibility and migration
 
-New request and context fields are optional. The `bind_run` protocol gains a parameter, so third-party implementations must be updated. No data migration.
+New request and context fields are optional. The `bind_run` protocol gains the `canonical_identity` keyword, so third-party implementations must be updated. The identity on `AgentRunRequest` is runtime-only and is lost on serialization. No data migration.
+
+Version markers: a constant marks the `bind_run` contract (ECS-S5-42-FIXX). `AgentRunRequest` keeps its version literal, and the tool execution request and wiring models have no version field; this record and the migration text name the change instead.
+
+Installer texts: `MIGRATION_AND_ROLLBACK.md` C-M1.
 
 ## Recertification scope
 
@@ -50,4 +58,4 @@ Open: Independent check of the contract files `agent_run.py`, `request_identity_
 
 ## Rollback
 
-Before publication: drop the group from the publication; nothing on `development` changes. After publication: revert the group's changes to the `G2` blobs with a new commit and re-run the same families (a path restored to `G2` needs no exception). Groups share callers, so a partial revert must pass the group tests before it is merged; IDENTITY underlies TOOL_AUTHORIZATION and cannot be reverted alone.
+Before publication: drop the group from the publication; nothing on `development` changes. After publication: restore the group's files to their `G2` versions with a new commit and re-run the same families (a path restored to `G2` needs no exception). Groups share callers, so a partial revert must be built and pass the group tests before it is merged. Restore `TOOL_AUTHORIZATION` before this group or together with it.

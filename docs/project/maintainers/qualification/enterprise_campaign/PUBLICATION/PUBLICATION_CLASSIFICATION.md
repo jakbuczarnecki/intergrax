@@ -1,19 +1,19 @@
 # EC publication classification
 
-Draft publication package for item ECS-X-PUBPKG. Nothing here is approved, activated or wired to the guard. Reviewers named below are AI sessions, not persons. Inventory revision: `c410fc49e24dc8bb1d31e8384d80171322b1c426`; baseline `G2` = `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`.
+Draft publication package for item ECS-X-PUBPKG. Nothing here is approved, activated or wired to the guard. Reviewers named below are AI sessions, not persons. Inventory revision: `d008cb682d2f687dfb735671490953e5cacef6b5` (not the final candidate: the inventory and all blob hashes must be regenerated there, after the fix packages ECS-S5-42-FIXW and ECS-S5-42-FIXX merge); baseline `G2` = `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`.
 
 ## Method
 
-- `HELD_PATH_INVENTORY.json` is built by `build_held_path_inventory.py` (`--head c410fc49e24dc8bb1d31e8384d80171322b1c426`, `--check` reproduces it). Held paths come from `scripts/governance/held_paths.is_held`, the baseline from `held_path_freeze.v1.json`.
+- `HELD_PATH_INVENTORY.json` is built by `build_held_path_inventory.py` (`--head d008cb682d2f687dfb735671490953e5cacef6b5`, `--check` reproduces it). Held paths come from `scripts/governance/held_paths.is_held`, the baseline from `held_path_freeze.v1.json`.
 - Separation from `development`: at `development` = `fb1c4a0d09b9fb1df0ab5ce72383dc5e877b3503` the diff `G2..development` over held paths is empty, so all 181 held differences are EC's. Dependency bumps that reached `development` after `G2` were reverted there (`0dfea6397a`), net zero. Merge base with the inventoried head: `5044a6c8357cd506480b07e4c32b59802b393c61`.
 - Each product diff `G2..head` was read before classification; class and reason are hand-written in `CLASSIFICATION_INPUT.json`. One group has one class. Ambiguous cases are C.
-- The frozen tree `intergrax/runtime/execution` does **not** differ (`git diff --stat 4d605cc0ce c410fc49e2 -- intergrax/runtime/execution` is empty). `intergrax/runtime/nexus/execution/graph_executor.py` is a different tree and differs.
+- The frozen tree `intergrax/runtime/execution` does **not** differ (`git diff --stat 4d605cc0ce d008cb682d -- intergrax/runtime/execution` is empty). `intergrax/runtime/nexus/execution/graph_executor.py` is a different tree and differs.
 - No file mode changes and no deletions. 18 added (all `100644`), 163 modified.
 - No frozen gate file named by the guard matrix differs from `G2`.
 
 ## Counts
 
-181 held paths. By class: A 33, B 17, C 131.
+181 held paths. By class: A 33, B 5, C 143.
 
 | Group | Class | Paths | Exception record draft |
 | --- | --- | --- | --- |
@@ -21,13 +21,13 @@ Draft publication package for item ECS-X-PUBPKG. Nothing here is approved, activ
 | TOOL_AUTHORIZATION | C | 16 | HPX-0012 |
 | TOOL_EFFECT | C | 1 | HPX-0013 |
 | GOVERNANCE_BOUNDARY | C | 8 | HPX-0001 |
-| LONG_RUNNING | C | 9 | HPX-0006 |
+| LONG_RUNNING | C | 14 | HPX-0006 |
 | MESSAGING | C | 27 | HPX-0007 |
 | SKILL_REGISTRY | C | 1 | HPX-0010 |
 | LKW_HOST | C | 48 | HPX-0005 |
 | LEGAL_HOST | C | 9 | HPX-0004 |
-| PERSISTENCE_PROVIDERS | B | 8 | HPX-0009 |
-| HARDENING | B | 9 | HPX-0002 |
+| PERSISTENCE_PROVIDERS | C | 7 | HPX-0009 |
+| HARDENING | B | 5 | HPX-0002 |
 | PACKAGING | A | 22 | HPX-0008 |
 | TOOLING | A | 11 | HPX-0011 |
 
@@ -50,6 +50,12 @@ Family 3 also names `tests/unit/contracts/test_decision_contract_architecture_ga
 | 12 | Provider neutrality | `tests/unit/runtime/execution/test_inference_profile_resolution.py` |
 | 13 | Composition-root ownership | `tests/unit/runtime/architecture/test_npsc4_2_residual_compatibility_gate.py`<br>`tests/unit/applications/architecture/test_binding_contract_identity_authority.py` |
 | 14 | Nexus ownership | `tests/unit/runtime/architecture/test_npsc4_2_residual_compatibility_gate.py`<br>`tests/unit/runtime/architecture/test_npsc4_agent_runtime_governance_gate.py` |
+
+## Independent audits
+
+Three audits by AI sessions, not external audits, read the code at an earlier head of this line: `INDEPENDENT_AUDIT_A.md` (messaging, persistence providers, long-running), `INDEPENDENT_AUDIT_B.md` (LKW host) and `INDEPENDENT_AUDIT_C.md` (the remaining groups). None reports a HIGH finding; each reports lower findings. They read code and ran no gate. Their migration texts are collected and corrected in `MIGRATION_AND_ROLLBACK.md`.
+
+The invariants and statements they asked for are in the reopen drafts. Where a group's text below says that no independent check was found, these audits are a later reading of that group; they are not a recertification.
 
 ## Groups
 
@@ -190,15 +196,15 @@ Family 3 also names `tests/unit/contracts/test_decision_contract_architecture_ga
 
 </details>
 
-### LONG_RUNNING - Class C (9 paths)
+### LONG_RUNNING - Class C (14 paths)
 
-- **Changed:** Checkpoint, schedule and uncertain-reconciliation contracts take a tenant; stores filter by it; scheduler and recurrence refuse foreign-tenant rows; PostgreSQL creates its schema before use.
-- **Why C:** Persistence contracts and recovery ownership change.
+- **Changed:** Checkpoint, schedule and uncertain-reconciliation contracts take a tenant; stores filter by it; scheduler and recurrence refuse foreign-tenant rows; PostgreSQL creates its schema before use, also for the decision checkpoint store (`postgresql_opens.py`, moved here from PERSISTENCE_PROVIDERS); the mounted debug surface returns 409 for three checkpoint errors and reports an unreadable task snapshot (`debug/` and `checkpoint_resume_validation.py`, moved here from HARDENING).
+- **Why C:** Persistence contracts and recovery ownership change. The debug surface changes external behaviour (see HARDENING).
 - **Frozen surfaces:** Persistence contract semantics; recovery ownership; composition roots.
-- **Gate families:** 6, 5, 13.
+- **Gate families:** 6, 5, 13, 10.
 - **Existing evidence:** `ECS-S5-42/PG_CHECKPOINT_SCHEMA_RECORD.md`, tests listed below.
 - **Independent check:** AI sessions. SCH check: NOT CONFIRMED for the full intent at `4f4247d8df`. SCH2 check: CONFIRMED WITH FINDINGS at `807539b774`. FIXB check at `0af3d3b426`.
-- **Missing:** `harness_host_auxiliary_wiring.py`, `postgresql_task_checkpoint_store.py`, `scheduler.py`, `uncertain_reconciler.py` changed after every checked revision. Handling of existing rows in the PostgreSQL `public` schema is only a warning.
+- **Missing:** `harness_host_auxiliary_wiring.py`, `postgresql_task_checkpoint_store.py`, `scheduler.py`, `uncertain_reconciler.py` changed after every checked revision. The handling of existing rows in the PostgreSQL `public` schema must be checked after ECS-S5-42-FIXW merges.
 
 <details><summary>EC test files to run (changed by the group's commits)</summary>
 
@@ -218,6 +224,9 @@ Family 3 also names `tests/unit/contracts/test_decision_contract_architecture_ga
 - `tests/unit/tools/core/test_run_tenant_bound_tools.py`
 - `tests/unit/tools/providers/cost/test_cost_tools.py`
 - `tests/unit/tools/providers/test_cost_quota_scope_kind.py`
+
+- `tests/unit/debug/test_g6_api.py`
+- `tests/unit/runtime/architecture/test_npsc5e_r2_checkpoint_durable_resume_hardening.py`
 
 </details>
 
@@ -279,7 +288,7 @@ Family 3 also names `tests/unit/contracts/test_decision_contract_architecture_ga
 - **Frozen surfaces:** Plugin contract framework.
 - **Gate families:** 11.
 - **Existing evidence:** Tests listed below.
-- **Independent check:** AI sessions. FIXB check (`0af3d3b426`, finding F5 LOW) and FIXC check (`f0c15b6a1f`); the file is identical to a checked revision.
+- **Independent check:** AI sessions. FIXB check (`0af3d3b426`, finding F5 LOW, closed in `skills/registry/factory.py`) and FIXC check (`f0c15b6a1f`); the file is identical to a checked revision.
 - **Missing:** Plugin gate run at the publication revision.
 
 <details><summary>EC test files to run (changed by the group's commits)</summary>
@@ -298,7 +307,7 @@ Family 3 also names `tests/unit/contracts/test_decision_contract_architecture_ga
 
 ### LKW_HOST - Class C (48 paths)
 
-- **Changed:** The Local Workspace host acts as a service principal for one tenant, recovers only covered tenants, refuses startup on uncovered retention, and uses tenant-suffixed Kafka topics and groups.
+- **Changed:** The Local Workspace host acts as a service principal for one tenant, recovers only its host tenant, refuses startup when a recovery, Slack or watcher setting names another tenant, refuses an uncovered retention sweep at run time, and uses tenant-suffixed Kafka topics and groups.
 - **Why C:** Identity semantics of the host principal and composition-root behaviour change; messages on the unsuffixed topic are no longer consumed.
 - **Frozen surfaces:** Production composition roots; identity authority.
 - **Gate families:** 13, 8.
@@ -393,11 +402,11 @@ Family 3 also names `tests/unit/contracts/test_decision_contract_architecture_ga
 
 </details>
 
-### PERSISTENCE_PROVIDERS - Class B (8 paths)
+### PERSISTENCE_PROVIDERS - Class C (7 paths)
 
 - **Changed:** DynamoDB and PostgreSQL providers: keyset paging, SQL pushdown, pooling, schema creation under lock, conditional writes on the existing contract. The DynamoDB float encoding changes the stored item format.
-- **Why B:** Provider implementation behind unchanged contracts (policy row: A, or B for a core wiring bug fix); B.
-- **Frozen surfaces:** Persistence provider implementation.
+- **Why C:** DynamoDB items are stored in a new format and expired items are no longer returned. The code does not show that persistence contract semantics are unchanged, so the fail-safe rule applies (policy lines 41-45; registry row "Persistence contract semantics"). One group has one class, so the PostgreSQL provider files are C with it, although audit A judged provider changes B in general. Reopen draft: `ARCHITECTURE_REOPEN_DRAFT_PERSISTENCE_PROVIDERS.md`.
+- **Frozen surfaces:** Persistence provider implementation; persistence contract semantics (in doubt).
 - **Gate families:** 6, 12.
 - **Existing evidence:** `ECS-S5-42/DSQ_RECORD.md`, `ECS-S5-42/PG_CONNECTION_REUSE_RECORD.md`, tests listed below.
 - **Independent check:** AI sessions. FIXH (`59c9700b83`), FIXM (`b2ffb31304`), FIXO check of PGC (`e31f284a23`, reading only).
@@ -441,15 +450,16 @@ Family 3 also names `tests/unit/contracts/test_decision_contract_architecture_ga
 
 </details>
 
-### HARDENING - Class B (9 paths)
+### HARDENING - Class B (5 paths)
 
-- **Changed:** A future leak fix, an optional audit sink parameter, redacted snapshot errors and new optional debug response fields with 409 mapping, a read-only host tenant property.
+- **Changed:** A future leak fix, an optional audit sink parameter, a tenant id removed from a log line, a read-only host tenant property.
+- **Debug surface:** the debug response fields and the 409 mapping are not in this group any more. It could not be shown that the debug contracts are not frozen public contracts: the Frozen Surface Registry (policy lines 152-176) has no row for them, but product hosts mount the debug application, and changed status codes are a change of external behaviour, while Class B asks for the same external behaviour (policy line 85). An existing frozen public contract changed in any way is C (line 139), and an ambiguous case is C (lines 41-45). The four files are in LONG_RUNNING.
 - **Why B:** Core implementation touched; no public contract meaning, ownership or authority change.
 - **Frozen surfaces:** Reliability contracts (implementation); composition roots (optional binding).
 - **Gate families:** 10, 13.
 - **Existing evidence:** Tests listed below.
 - **Independent check:** AI sessions. FIXB and SCH2 checks for two of the files.
-- **Missing:** No independent check found for the other seven files.
+- **Missing:** No independent check found for the other files before audit C.
 
 <details><summary>EC test files to run (changed by the group's commits)</summary>
 
@@ -551,16 +561,18 @@ Family 3 also names `tests/unit/contracts/test_decision_contract_architecture_ga
 - An independent audit of the published code on GitHub, bound to its SHA.
 - Baseline and architecture impact statements per group (policy audit evidence).
 - A recorded result of the consolidated qualification at the publication revision; this package does not establish one.
-- The EBH-7 executable identity check from `M3` (`executable_identity_violations`) was not run.
+- The EBH-7 executable identity check from `M3` (`executable_identity_violations`, policy lines 541, 565, 574) was not run by this package. The campaign orchestrator reports a measurement of 2027-01-01: 9 paths on `development`, 342 on the candidate (see `OPERATOR_DECISION_REQUEST.md`).
 
 ## Discrepancies found in the policy text
 
 - The policy states `G2` = `bcb445293091656b47c22d6589b23398c0c23666`, `FCS` = `65f08e048a...` and `M3` NOT SET. `ARCH_FREEZE_SHA_LADDER.md` and `held_path_freeze.v1.json` state `G2` = `4d605cc0ce...`, `FCS` = `M3` = `af686cd497...`. This package follows the ladder and the record.
 - Family 3 names a test file that does not exist (above).
 
-## Guard result today
+## Guard result
 
-`uv run --no-sync python scripts/governance/verify_held_path_freeze.py --repo-root . --head c410fc49e24dc8bb1d31e8384d80171322b1c426` (phase `FREEZE_HOLD`): exit=1, 181 `DENIED` lines. First lines:
+Taken at the inventory revision `d008cb682d`; it must be taken again at the final candidate.
+
+`uv run --no-sync python scripts/governance/verify_held_path_freeze.py --repo-root . --head d008cb682d2f687dfb735671490953e5cacef6b5` (phase `FREEZE_HOLD`): exit=1, 181 `DENIED` lines. First lines:
 
 ```
 DENIED: applications/attestation_demo/docker/Dockerfile
