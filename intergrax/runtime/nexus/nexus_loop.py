@@ -481,6 +481,8 @@ class NexusLoop:
             uaep_executor=UAEPExecutor(
                 event_bus=self._event_bus,
                 policy_engine=self._policy_engine,
+                # One owner of decision governance: replan switch and evidence recorder included.
+                interrupt_handler=self._interrupt_handler,
                 governance_service=governance_service,
                 shadow_manager=self._shadow_manager,
                 sandbox_manager=self._sandbox_manager,
