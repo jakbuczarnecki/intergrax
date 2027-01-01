@@ -73,7 +73,8 @@ test("a new scenario goes from the description to the certification and the doss
     await page.getByLabel("Connect to").selectOption({ index: 1 });
     await page.getByLabel("Adapter name").fill("erp.adapter");
     await press(page, "Save connections");
-    await said(page, /saved/i);
+    // The whole sentence: the page says "saved" before the save too, and leaving early would lose it.
+    await said(page, "The connection settings were saved.");
   });
 
   await test.step("approve", async () => {
