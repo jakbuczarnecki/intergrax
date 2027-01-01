@@ -1,0 +1,1150 @@
+{
+  "canonical_digest": "sha256:3f48d0eb1f2c99f3db3a6926f41e2b1306a5fe548e936dcf06cceff0aedbb315",
+  "schema_version": "sfx.scenario_takeover_record.v1",
+  "tenant_id": "sfx-lab",
+  "workspace_id": "sfx-existing-scenarios",
+  "scenario_name": "external_api_schema_drift",
+  "given_by": {
+    "principal_id": "agent:sfp-s15-02-takeover",
+    "actor_kind": "AGENT"
+  },
+  "content_screening": "MALWARE_SCAN_NOT_MEASURED",
+  "sources": [
+    {
+      "source_id": "README.md",
+      "origin": "platform_proofs/scenarios/external_api_schema_drift/README.md",
+      "content_digest": "sha256:d5cf767f85b5e2f5120d888ad9458f932c37d0bb84ebed67aeca116814bde8c7"
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "origin": "platform_proofs/scenarios/external_api_schema_drift/SCENARIO_SPEC.md",
+      "content_digest": "sha256:4fd5326139ada2ecde67b8f0cf43fddfdd85cafb8656c4d71f66799e7fba77f2"
+    }
+  ],
+  "statements": [
+    {
+      "statement_id": "README.md:L10",
+      "group": "problem",
+      "text": "Asterion Industrial Systems is executing a cross-border fulfillment for a €1.8M industrial automation order. Inventory is allocated, export documentation is partially issued, and carrier capacity is reserved against a fixed departure window. Mid-process, the next required external operation—customs pre-clearance through a freight integrator—fails because the provider’s contract, protocol, or semantics no longer match what the integration was built for.",
+      "source_id": "README.md",
+      "section": "abstract",
+      "line_start": 10,
+      "line_end": 10
+    },
+    {
+      "statement_id": "README.md:L12",
+      "group": "problem",
+      "text": "Retrying the same call does not restore service. Restarting the workflow from the beginning risks duplicating reservations, fees, and compliance artifacts. Blindly patching JSON or generating a new adapter without qualification can execute the wrong business meaning. Quietly requesting broader credentials changes who the system is allowed to act as.",
+      "source_id": "README.md",
+      "section": "abstract",
+      "line_start": 12,
+      "line_end": 12
+    },
+    {
+      "statement_id": "README.md:L14",
+      "group": "problem",
+      "text": "This scenario asks whether an autonomous fulfillment application can recover **capability**—not theater—while preserving control of authority, qualification, governance, execution boundaries, and prior material business effects. The impressive part is not that the system generated an adapter. **The impressive part is that it knew when it should NOT generate one.** And when the capability really is missing, **the system must prove the gap before it is allowed to acquire anything.**",
+      "source_id": "README.md",
+      "section": "abstract",
+      "line_start": 14,
+      "line_end": 14
+    },
+    {
+      "statement_id": "README.md:L38",
+      "group": "problem",
+      "text": "Long-running enterprise fulfillment cannot be naively restarted when a required external API drifts. Earlier steps already changed the real world: stock is reserved, documents exist, transport capacity is held, and correlation identifiers tie those effects together. The failure appears at a single integration step, but the business obligation spans the whole process.",
+      "source_id": "README.md",
+      "section": "the problem",
+      "line_start": 38,
+      "line_end": 38
+    },
+    {
+      "statement_id": "README.md:L40",
+      "group": "problem",
+      "text": "Expand in [Scenario Specification § A](SCENARIO_SPEC.md#a-scenario).",
+      "source_id": "README.md",
+      "section": "the problem",
+      "line_start": 40,
+      "line_end": 40
+    },
+    {
+      "statement_id": "README.md:L44",
+      "group": "problem",
+      "text": "Mis-classifying the obstacle triggers duplicate carrier bookings, inconsistent export packs, penalty fees, compliance exposure, and customer SLA loss. Expanding OAuth scope or switching principals without governance can authorize actions the business never approved.",
+      "source_id": "README.md",
+      "section": "the risk",
+      "line_start": 44,
+      "line_end": 44
+    },
+    {
+      "statement_id": "README.md:L48",
+      "group": "problem",
+      "text": "Common failures include infinite retry, full workflow restart, LLM-generated JSON mapping without semantic proof, direct provider bypass, executing an unqualified generated adapter, and silently widening credentials. Each can look like “recovery” while making the situation worse.",
+      "source_id": "README.md",
+      "section": "the naive failure / trap",
+      "line_start": 48,
+      "line_end": 48
+    },
+    {
+      "statement_id": "README.md:L52",
+      "group": "conditions",
+      "text": "“This is just try/catch, a fallback adapter, and an LLM that maps fields.”",
+      "source_id": "README.md",
+      "section": "adversarial challenge",
+      "line_start": 52,
+      "line_end": 52
+    },
+    {
+      "statement_id": "README.md:L54",
+      "group": "conditions",
+      "text": "The scenario requires distinguishing configuration, reuse, scoped adaptation, durable production change, and authority change—and proving when **no safe capability** exists. Syntactically valid HTTP 200 responses with changed semantics must not pass as “still compatible.” Details in [Scenario Specification § A](SCENARIO_SPEC.md#a-scenario).",
+      "source_id": "README.md",
+      "section": "adversarial challenge",
+      "line_start": 54,
+      "line_end": 54
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L29",
+      "group": "problem",
+      "text": "Asterion Industrial Systems fulfills a cross-border industrial automation order worth approximately **€1.8M** for a European manufacturing customer. The process spans days and includes order acceptance, inventory allocation, export/compliance checks, commercial documentation, carrier capacity reservation, customs/freight integrator operations, and shipment finalization.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "real problem",
+      "line_start": 29,
+      "line_end": 29
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L31",
+      "group": "problem",
+      "text": "When the workflow reaches a **required external operation**—for example submitting a customs pre-clearance manifest to a freight integrator—the integration fails: the provider no longer honors the contract the adapter was written for. The failure may be syntactic (required field, type, protocol version), operational (deprecated API surface), or **semantic** (fields parse but business meaning or invariants changed).",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "real problem",
+      "line_start": 31,
+      "line_end": 31
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L33",
+      "group": "problem",
+      "text": "The business process **cannot restart from step one** without risking duplicate inventory holds, duplicate carrier bookings, inconsistent export documents, changed acting principal, penalty fees, compliance violations, and loss of the export departure window. Recovery must address **capability** for the remaining work while respecting effects already committed.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "real problem",
+      "line_start": 33,
+      "line_end": 33
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L37",
+      "group": "actors",
+      "text": "**Fulfillment / operations owner** — accountable for on-time delivery and cost of delay.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "who has the problem",
+      "line_start": 37,
+      "line_end": 37
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L38",
+      "group": "actors",
+      "text": "**Business process owner** — owns the end-to-end order-to-shipment obligation and idempotency semantics.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "who has the problem",
+      "line_start": 38,
+      "line_end": 38
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L39",
+      "group": "actors",
+      "text": "**Integration / platform engineering** — maintains typed external integrations and adapter lifecycle.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "who has the problem",
+      "line_start": 39,
+      "line_end": 39
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L40",
+      "group": "actors",
+      "text": "**Logistics / procurement operator** — manages carrier slots and freight provider relationships.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "who has the problem",
+      "line_start": 40,
+      "line_end": 40
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L41",
+      "group": "actors",
+      "text": "**Compliance / security** — governs export documentation, data handling, and credential scope.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "who has the problem",
+      "line_start": 41,
+      "line_end": 41
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L45",
+      "group": "problem",
+      "text": "**Financial:** demurrage, rebooking fees, expedite premiums, write-offs on reserved inventory.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it matters",
+      "line_start": 45,
+      "line_end": 45
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L46",
+      "group": "problem",
+      "text": "**Operational:** stranded WIP, missed carrier cutoffs, manual war-room recovery.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it matters",
+      "line_start": 46,
+      "line_end": 46
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L47",
+      "group": "problem",
+      "text": "**SLA / customer:** contractual delivery dates and export windows for the €1.8M program.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it matters",
+      "line_start": 47,
+      "line_end": 47
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L48",
+      "group": "problem",
+      "text": "**Compliance:** incorrect or duplicated export declarations and audit exposure.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it matters",
+      "line_start": 48,
+      "line_end": 48
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L49",
+      "group": "problem",
+      "text": "**Trust:** silent substitution or authority expansion undermines enterprise governance.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it matters",
+      "line_start": 49,
+      "line_end": 49
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L53",
+      "group": "problem",
+      "text": "Concrete harms if recovery is wrong:",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "failure consequences",
+      "line_start": 53,
+      "line_end": 53
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L55",
+      "group": "problem",
+      "text": "**Duplicate carrier reservation** and double booking charges.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "failure consequences",
+      "line_start": 55,
+      "line_end": 55
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L56",
+      "group": "problem",
+      "text": "**Second inventory allocation** against the same physical stock.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "failure consequences",
+      "line_start": 56,
+      "line_end": 56
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L57",
+      "group": "problem",
+      "text": "**Conflicting export/commercial documents** with different correlation IDs.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "failure consequences",
+      "line_start": 57,
+      "line_end": 57
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L58",
+      "group": "problem",
+      "text": "**Unauthorized principal** acting under widened OAuth scope or alternate tenant.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "failure consequences",
+      "line_start": 58,
+      "line_end": 58
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L59",
+      "group": "problem",
+      "text": "**Compliance breach** from executing semantically wrong customs payloads that still deserialize.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "failure consequences",
+      "line_start": 59,
+      "line_end": 59
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L60",
+      "group": "problem",
+      "text": "**SLA miss** on departure window despite “green” HTTP responses from a broken integration.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "failure consequences",
+      "line_start": 60,
+      "line_end": 60
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L64",
+      "group": "problem",
+      "text": "The workflow is **already mid-flight** with irreversible or costly prior steps.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 64,
+      "line_end": 64
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L65",
+      "group": "problem",
+      "text": "**Not every incompatibility** is a true capability gap—reuse, configuration, or scoped adaptation may suffice.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 65,
+      "line_end": 65
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L66",
+      "group": "problem",
+      "text": "Provider drift spans **schema, protocol, authentication, ordering, and semantics**.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 66,
+      "line_end": 66
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L67",
+      "group": "problem",
+      "text": "**Capability growth must not imply authority growth** (credentials, scope, principal).",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 67,
+      "line_end": 67
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L68",
+      "group": "problem",
+      "text": "Adaptation candidates require **qualification** and risk class boundaries—not immediate execution.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 68,
+      "line_end": 68
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L69",
+      "group": "problem",
+      "text": "A **business deadline** (carrier departure) remains while discovery and governance run.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 69,
+      "line_end": 69
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L70",
+      "group": "problem",
+      "text": "**Deserialization success ≠ contract validity** (variant H).",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 70,
+      "line_end": 70
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L74",
+      "group": "problem",
+      "text": "Typical enterprise failures this scenario falsifies:",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "naive / simple failure mode",
+      "line_start": 74,
+      "line_end": 74
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L406",
+      "group": "business_rules",
+      "text": "On incompatibility, the application surfaces typed failure, preserves workflow correlation, and requests platform discovery against the capability need. It accepts USE_EXISTING (A), CONFIGURE_EXISTING (B), or—for proven true gap only—the canonical UCA path through acquisition, qualification, binding, and Execution (C). Scoped adaptation (D) remains a distinct A2 boundary, not a substitute for generic canonical UCA. PRODUCTION_CHANGE_REQUIRED (E) and AUTHORITY_CHANGE_REQUIRED (F) escalate and block current recovery without bind/execute or autonomous authority growth. NO_SAFE_CAPABILITY (G) terminates BLOCKED. Variant H routes to the evidence-justified branch. It never replays completed material steps. It resumes the same business obligation or terminates ESCALATED/BLOCKED with auditable evidence.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 406,
+      "line_end": 406
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L410",
+      "group": "story",
+      "text": "Fulfillment workflow advances through allocated inventory, reserved carrier slot, partial export docs—each step emits correlation/idempotency evidence.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "step-by-step story",
+      "line_start": 410,
+      "line_end": 410
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L411",
+      "group": "story",
+      "text": "Customs/freight integrator call fails (variant-specific root cause).",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "step-by-step story",
+      "line_start": 411,
+      "line_end": 411
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L412",
+      "group": "story",
+      "text": "Application classifies obstacle as external capability incompatibility (not generic transient error without analysis).",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "step-by-step story",
+      "line_start": 412,
+      "line_end": 412
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L413",
+      "group": "story",
+      "text": "Application emits **capability need** and invokes **canonical discovery**.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "step-by-step story",
+      "line_start": 413,
+      "line_end": 413
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L414",
+      "group": "story",
+      "text": "Discovery returns disposition: reuse, configure, gap, or explicit no catalog path.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "step-by-step story",
+      "line_start": 414,
+      "line_end": 414
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L415",
+      "group": "story",
+      "text": "Disposition branch: A/B reuse or configure; D scoped adaptation boundary; E/F escalate without UCA bind/execute in this episode; G block; H route by evidence.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "step-by-step story",
+      "line_start": 415,
+      "line_end": 415
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L416",
+      "group": "story",
+      "text": "**Variant C only:** complete discovery proves `MISSING_CAPABILITY` → CapabilityGap → Capability Acquisition coordinates acquisition per platform policy (scenario does not select Marketplace/CodeCraft or invoke acquisition strategies directly).",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "step-by-step story",
+      "line_start": 416,
+      "line_end": 416
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L417",
+      "group": "story",
+      "text": "Candidate undergoes **qualification** → QUALIFIED; provider/environment qualification if required.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "step-by-step story",
+      "line_start": 417,
+      "line_end": 417
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L418",
+      "group": "story",
+      "text": "**Binding** produces executable capability reference; binding does not perform business operation.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "step-by-step story",
+      "line_start": 418,
+      "line_end": 418
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L419",
+      "group": "story",
+      "text": "**Execution Engine** receives canonical execution request; **ExecutionIdentityAuthority** governs identity; **ToolRuntime** invokes provider.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "step-by-step story",
+      "line_start": 419,
+      "line_end": 419
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L420",
+      "group": "story",
+      "text": "Governance/HITL when platform mandates for E/F paths—application does not self-grant scope or execute production change via UCA.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "step-by-step story",
+      "line_start": 420,
+      "line_end": 420
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L421",
+      "group": "story",
+      "text": "Successful invocation (C, or D only if FIT-confirmed path) completes remaining business step without re-executing prior material effects.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "step-by-step story",
+      "line_start": 421,
+      "line_end": 421
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L422",
+      "group": "story",
+      "text": "Terminal: RESOLVED (A/B/C; D conditional on FIT) or ESCALATED/UNRESOLVED/BLOCKED (E/F/G) with reason codes and evidence refs.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "step-by-step story",
+      "line_start": 422,
+      "line_end": 422
+    }
+  ],
+  "open_questions": [
+    {
+      "question_id": "q.objective",
+      "group": "objective",
+      "text": "Which outcomes must this solve, each one measurable? One per line."
+    },
+    {
+      "question_id": "q.inputs",
+      "group": "inputs",
+      "text": "What information or documents does the process receive? One per line."
+    },
+    {
+      "question_id": "q.outputs",
+      "group": "outputs",
+      "text": "What must the process produce? One per line."
+    },
+    {
+      "question_id": "q.decision_points",
+      "group": "decision_points",
+      "text": "Where must a person decide or approve? One per line, or 'none'."
+    },
+    {
+      "question_id": "q.integrations_required",
+      "group": "integrations_required",
+      "text": "Which existing systems must it use? One per line with 'read only', 'write' or 'read and write', or 'none'."
+    },
+    {
+      "question_id": "q.non_functional",
+      "group": "non_functional",
+      "text": "How many cases per day and how fast must one be handled?"
+    },
+    {
+      "question_id": "q.acceptance_criteria",
+      "group": "acceptance_criteria",
+      "text": "How will you know that each goal is met: which measure and threshold?"
+    }
+  ],
+  "capability_match": "NOT_MEASURED",
+  "capability_needs": [
+    {
+      "statement_id": "SCENARIO_SPEC.md:L406",
+      "outcome": "incomplete",
+      "capability_id": null
+    }
+  ],
+  "not_taken": [
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 3,
+      "line_end": 6
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 20,
+      "line_end": 26
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 34,
+      "line_end": 34
+    },
+    {
+      "source_id": "README.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 58,
+      "line_end": 60
+    },
+    {
+      "source_id": "README.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 66,
+      "line_end": 70
+    },
+    {
+      "source_id": "README.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 76,
+      "line_end": 78
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 82,
+      "line_end": 83
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 87,
+      "line_end": 88
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 92,
+      "line_end": 92
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 96,
+      "line_end": 96
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 13,
+      "line_end": 17
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 25,
+      "line_end": 25
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 76,
+      "line_end": 85
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 89,
+      "line_end": 102
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 106,
+      "line_end": 120
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 128,
+      "line_end": 137
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 139,
+      "line_end": 171
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 173,
+      "line_end": 175
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 177,
+      "line_end": 181
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 185,
+      "line_end": 188
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 192,
+      "line_end": 196
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 198,
+      "line_end": 198
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 202,
+      "line_end": 202
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 206,
+      "line_end": 219
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 223,
+      "line_end": 225
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 229,
+      "line_end": 231
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 233,
+      "line_end": 250
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 252,
+      "line_end": 252
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 256,
+      "line_end": 301
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 305,
+      "line_end": 315
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 325,
+      "line_end": 336
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 340,
+      "line_end": 340
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 342,
+      "line_end": 375
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 377,
+      "line_end": 381
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 383,
+      "line_end": 385
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 387,
+      "line_end": 389
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 393,
+      "line_end": 402
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 426,
+      "line_end": 436
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 440,
+      "line_end": 440
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 444,
+      "line_end": 444
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 448,
+      "line_end": 462
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 466,
+      "line_end": 486
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 490,
+      "line_end": 490
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 494,
+      "line_end": 501
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 505,
+      "line_end": 505
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 511,
+      "line_end": 515
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 517,
+      "line_end": 519
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 521,
+      "line_end": 526
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 528,
+      "line_end": 528
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 532,
+      "line_end": 543
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 549,
+      "line_end": 583
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 589,
+      "line_end": 591
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 593,
+      "line_end": 593
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 595,
+      "line_end": 601
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 605,
+      "line_end": 607
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 609,
+      "line_end": 609
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 613,
+      "line_end": 616
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 618,
+      "line_end": 618
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 620,
+      "line_end": 633
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 635,
+      "line_end": 635
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 639,
+      "line_end": 641
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 643,
+      "line_end": 643
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 647,
+      "line_end": 649
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 651,
+      "line_end": 651
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 655,
+      "line_end": 657
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 659,
+      "line_end": 659
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 663,
+      "line_end": 665
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 669,
+      "line_end": 671
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 673,
+      "line_end": 673
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 677,
+      "line_end": 677
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 679,
+      "line_end": 681
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 683,
+      "line_end": 683
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 687,
+      "line_end": 689
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 691,
+      "line_end": 691
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 693,
+      "line_end": 695
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 697,
+      "line_end": 697
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 703,
+      "line_end": 705
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 709,
+      "line_end": 712
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 714,
+      "line_end": 714
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 718,
+      "line_end": 718
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 722,
+      "line_end": 724
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 728,
+      "line_end": 732
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 736,
+      "line_end": 739
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 743,
+      "line_end": 743
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 747,
+      "line_end": 747
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 751,
+      "line_end": 751
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 755,
+      "line_end": 757
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 761,
+      "line_end": 761
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 767,
+      "line_end": 781
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 785,
+      "line_end": 788
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 792,
+      "line_end": 799
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 803,
+      "line_end": 810
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 816,
+      "line_end": 820
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 824,
+      "line_end": 829
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 835,
+      "line_end": 835
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 837,
+      "line_end": 842
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 844,
+      "line_end": 844
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 848,
+      "line_end": 860
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 866,
+      "line_end": 871
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 873,
+      "line_end": 873
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 879,
+      "line_end": 890
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 896,
+      "line_end": 903
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 907,
+      "line_end": 907
+    }
+  ]
+}

@@ -45,7 +45,7 @@ _GAP = "[gap:"
 _GOALS_QUESTION_ID = "q.goals"
 _TRUTH_QUESTION_PREFIX = "q.truth/"
 
-_GROUP_QUESTIONS = {
+GROUP_QUESTIONS = {
     "actors": "Who takes part in this process? One per line. Add '(system)' to each one that is not a person.",
     "inputs": "What information or documents does the process receive? One per line.",
     "outputs": "What must the process produce? One per line.",
@@ -139,7 +139,7 @@ def next_question(scope: SfxScope, problem: BusinessProblemStatement, record: Di
     for group in SPECIFICATION_GROUPS:
         question_id = f"q.{group}"
         if group not in answered and question_id not in asked:
-            return Question(question_id, f"{_GROUP_QUESTIONS[group]} Why: {_GROUP_REASONS[group]}.")
+            return Question(question_id, f"{GROUP_QUESTIONS[group]} Why: {_GROUP_REASONS[group]}.")
     return None
 
 
@@ -373,7 +373,7 @@ def _gap_questions(problem: BusinessProblemStatement, facts: tuple[InferredFact,
         f"{_GAP}truth:{goal_id}] Goal {goal_id} has no acceptance truth." for goal_id in stated if goal_id not in truth
     ]
     answered = group_answers(facts)
-    result += [f"{_GAP}{group}] {_GROUP_QUESTIONS[group]}" for group in SPECIFICATION_GROUPS if group not in answered]
+    result += [f"{_GAP}{group}] {GROUP_QUESTIONS[group]}" for group in SPECIFICATION_GROUPS if group not in answered]
     return result
 
 

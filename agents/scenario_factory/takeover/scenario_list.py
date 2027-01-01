@@ -25,6 +25,7 @@ from pydantic import ValidationError
 from ..canonical import CanonicalizationError, parse_json_strict
 from ..contracts import ArrayOf, BusinessScenarioSpecification, SfxContractModel
 from ..contracts.base import bounded
+from .records import ScenarioTakeoverRecord
 
 LIST_DIR: Final = "docs/project/maintainers/qualification/scenario_factory_x"
 LIST_FILE: Final = f"{LIST_DIR}/SFX_EXISTING_SCENARIOS.json"
@@ -70,6 +71,12 @@ MANDATORY: Final = (
     f"{HOST_ROOT}/legal_application",
     f"{HOST_ROOT}/research_application",
 )
+
+#: The records that show a scenario is in the factory, and the member that names the scenario.
+_RECORD_KINDS: Final[dict[str, type[ScenarioTakeoverRecord] | type[BusinessScenarioSpecification]]] = {
+    ScenarioTakeoverRecord.SCHEMA_ID: ScenarioTakeoverRecord,
+    BusinessScenarioSpecification.SCHEMA_ID: BusinessScenarioSpecification,
+}
 
 Text = Annotated[str, bounded(1000)]
 
@@ -126,19 +133,23 @@ def record_problem(repo: Path, row: ScenarioRow) -> str | None:
     name = row.path.rsplit("/", 1)[-1]
     try:
         data = parse_json_strict(file.read_bytes())
-        if not isinstance(data, dict) or data.get("schema_version") != BusinessScenarioSpecification.SCHEMA_ID:
+        kind = _RECORD_KINDS.get(str(data.get("schema_version"))) if isinstance(data, dict) else None
+        if kind is None:
             return f"{row.path}: factory record has no accepted schema_version"
-        record = BusinessScenarioSpecification.model_validate(data).verify_digest()
+        record = kind.model_validate(data).verify_digest()
     except (ValidationError, CanonicalizationError):
         return f"{row.path}: factory record {row.factory_record!r} is not valid or was changed after sealing"
-    if record.scenario_slug != name:
-        return f"{row.path}: factory record belongs to scenario {record.scenario_slug!r}"
+    named = record.scenario_name if isinstance(record, ScenarioTakeoverRecord) else record.scenario_slug
+    if named != name:
+        return f"{row.path}: factory record belongs to scenario {named!r}"
     return None
 
 
 def _row_problems(repo: Path, row: ScenarioRow) -> list[str]:
     problems: list[str] = []
     included = row.disposition != "LEFT_OUT"
+    if included and row.factory_record is None and row.path in EXISTING_AT_START:
+        problems.append(f"{row.path}: an included scenario has a takeover record (SFP-S15-02)")
     if included != (row.order is not None):
         problems.append(f"{row.path}: an included row has an order and a left out row has none")
     if (row.path in MANDATORY) != (row.disposition == "GENERATE"):

@@ -52,6 +52,7 @@ from ..persistence.contracts import CandidateIteration, MissionRecord
 from ..safety.recorded import SafetyReportRecord
 from ..services.lifecycle_read import LifecycleQuery, LifecycleStreamView
 from ..specification.validation_record import SpecificationValidationRecord
+from ..takeover.records import ScenarioTakeoverRecord
 from ..value.contracts import CommercialHandoff, HandoffRequest, ValueRequest
 from . import CONTRACTS, SfxRecord
 
@@ -94,6 +95,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     ScenarioCloneRequest,
     ScenarioEvaluationReport,
     ScenarioEvaluationVerdict,
+    ScenarioTakeoverRecord,
     SfxGrantRecord,
     SourceIntakeManifest,
     ValueRequest,

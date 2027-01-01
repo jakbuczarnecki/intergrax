@@ -1,0 +1,1126 @@
+{
+  "canonical_digest": "sha256:6d131247caceb001b62a7b89d8c01f19f7a419b5fe11533923f7574465989832",
+  "schema_version": "sfx.scenario_takeover_record.v1",
+  "tenant_id": "sfx-lab",
+  "workspace_id": "sfx-existing-scenarios",
+  "scenario_name": "mission_driven_strategic_market_entry",
+  "given_by": {
+    "principal_id": "agent:sfp-s15-02-takeover",
+    "actor_kind": "AGENT"
+  },
+  "content_screening": "MALWARE_SCAN_NOT_MEASURED",
+  "sources": [
+    {
+      "source_id": "README.md",
+      "origin": "platform_proofs/scenarios/mission_driven_strategic_market_entry/README.md",
+      "content_digest": "sha256:a4f98120f3a37770756e0b31aa84915b939dc3344df6b0be7ca4544d5e738238"
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "origin": "platform_proofs/scenarios/mission_driven_strategic_market_entry/SCENARIO_SPEC.md",
+      "content_digest": "sha256:1df2fc5fc267b981c18907b965633b44d201a014e33eb23d8814dedec32015e4"
+    }
+  ],
+  "statements": [
+    {
+      "statement_id": "README.md:L14",
+      "group": "problem",
+      "text": "Helix Ledger, a mid-market B2B workflow automation vendor with strong Nordic traction, must enter the DACH manufacturing segment within eighteen months under a fixed incremental budget and strict compliance boundaries. Leadership supplies mission, measurable goals, constraints, available resources, a time horizon, and a governance constitution—but no prepared DACH team, no responsibility map, and no execution workflow. The naive response is to copy a standard “market entry” org chart (sales, marketing, legal, localization) and hope activity equals progress; that prefabricates structure before capability needs are known and burns budget on coordination overhead. This scenario demonstrates that a governed autonomous organization application can derive required capabilities from the mission, classify availability and gaps honestly, form responsibilities and authority needs from those gaps, materialize an initial organizational state that persists beyond a single run, and begin governed execution toward a defined business outcome—while proof adversaries attempt to show the structure was smuggled in via configuration or narrative-only plans.",
+      "source_id": "README.md",
+      "section": "abstract",
+      "line_start": 14,
+      "line_end": 14
+    },
+    {
+      "statement_id": "README.md:L40",
+      "group": "problem",
+      "text": "Helix Ledger must open the DACH mid-market manufacturing segment under board-level budget and compliance limits. Executives can state what success looks like and what they are willing to spend, but they have not staffed or designed an operating model for this expansion. Someone—or something governed—must turn that mandate into an accountable initial organization and a credible path to first revenue without assuming a fixed template of departments and agents.",
+      "source_id": "README.md",
+      "section": "the problem",
+      "line_start": 40,
+      "line_end": 40
+    },
+    {
+      "statement_id": "README.md:L44",
+      "group": "problem",
+      "text": "Copying a generic market-entry structure produces motion without closure: responsibilities overlap, critical compliance or localization gaps stay implicit until a deal stalls, spend exhausts before goals are measurable, and auditors cannot reconstruct why each organizational unit existed. If structure is secretly prefabricated in scenario configuration, the proof becomes theater.",
+      "source_id": "README.md",
+      "section": "the risk",
+      "line_start": 44,
+      "line_end": 44
+    },
+    {
+      "statement_id": "README.md:L48",
+      "group": "problem",
+      "text": "Hire or instantiate a “DACH task force” with predefined sales, marketing, and legal roles, then run a standard campaign playbook. That optimizes for familiar org charts, not for discovered capability needs tied to mission constraints (budget ceiling, delayed entity, data residency, governance thresholds).",
+      "source_id": "README.md",
+      "section": "the naive failure / trap",
+      "line_start": 48,
+      "line_end": 48
+    },
+    {
+      "statement_id": "README.md:L52",
+      "group": "conditions",
+      "text": "A skeptic should ask: “You just built another multi-agent demo with CEO and Sales bots.” VO-S01 requires evidence that capabilities—not role names—drive responsibilities, that gaps are classified as available / insufficient / missing, that organizational state survives the run, and that **Organization Reduction Test** still passes when all prefabricated roles and workflows are removed from configuration.",
+      "source_id": "README.md",
+      "section": "adversarial challenge",
+      "line_start": 52,
+      "line_end": 52
+    },
+    {
+      "statement_id": "README.md:L54",
+      "group": "conditions",
+      "text": "Normative adversarial cases and falsification: [Scenario Specification § A](SCENARIO_SPEC.md#a-scenario) and [§ B](SCENARIO_SPEC.md#b-solution).",
+      "source_id": "README.md",
+      "section": "adversarial challenge",
+      "line_start": 54,
+      "line_end": 54
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L24",
+      "group": "problem",
+      "text": "Helix Ledger sells B2B workflow automation to mid-market manufacturers. It has ~€18M ARR concentrated in the Nordics, a SOC 2 Type II–backed SaaS product (English and Finnish UI), and a repeatable Nordic enterprise motion. The board mandates **profitable expansion into DACH mid-market manufacturing** within **eighteen months**, with **no more than €1.2M incremental spend** on the market-entry program and **no permanent DACH hires before month seven** without board approval.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "real problem",
+      "line_start": 24,
+      "line_end": 24
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L26",
+      "group": "problem",
+      "text": "Leadership can articulate mission, goals, constraints, resources, time horizon, and governance constitution. It **cannot** supply a prepared DACH operating organization: no staffed teams, no responsibility map, no dependency graph, no execution workflow, and no prefabricated list of “required capabilities” for the system to echo.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "real problem",
+      "line_start": 26,
+      "line_end": 26
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L28",
+      "group": "problem",
+      "text": "The business must still reach a state where:",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "real problem",
+      "line_start": 28,
+      "line_end": 28
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L36",
+      "group": "problem",
+      "text": "This scenario defines that problem and how proof will later try to falsify claims that formation was genuine rather than developer-prefabricated.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "real problem",
+      "line_start": 36,
+      "line_end": 36
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L42",
+      "group": "actors",
+      "text": "**Board / Executive sponsor** | Sets mission, budget ceiling, and non-negotiable compliance boundaries",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "who has the problem",
+      "line_start": 42,
+      "line_end": 42
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L43",
+      "group": "actors",
+      "text": "**Helix Ledger (tenant organization)** | Holds product, brand, existing customer base, and corporate policies",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "who has the problem",
+      "line_start": 43,
+      "line_end": 43
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L44",
+      "group": "actors",
+      "text": "**Autonomous Organization application** | Must form and persist initial org state and authorize governed work under constitution",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "who has the problem",
+      "line_start": 44,
+      "line_end": 44
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L45",
+      "group": "actors",
+      "text": "**Governance / Authorization** | Gates material spend, external commitments, and high-risk actions",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "who has the problem",
+      "line_start": 45,
+      "line_end": 45
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L46",
+      "group": "actors",
+      "text": "**Proof harness** | Supplies controlled inputs, runs adversarial cases, evaluates invariants, packages evidence",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "who has the problem",
+      "line_start": 46,
+      "line_end": 46
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L47",
+      "group": "actors",
+      "text": "**Human operators (later)** | Sponsor sign-off on material goal variance; not a prefabricated “CEO agent” in inputs",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "who has the problem",
+      "line_start": 47,
+      "line_end": 47
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L49",
+      "group": "actors",
+      "text": "No vendor-specific CRM, ERP, or localization vendors are named in the scenario definition; integrations appear only as replaceable controlled providers during implementation.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "who has the problem",
+      "line_start": 49,
+      "line_end": 49
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L53",
+      "group": "problem",
+      "text": "Geographic expansion under fixed budget and compliance pressure is a common enterprise failure mode: organizations **act** before they **know what capabilities they lack**. Autonomous Organization (program North Star) asks whether a governed platform can make capability needs, gaps, and responsibilities **explicit and durable** before execution—rather than hiding structure in developer configuration or one-off LLM prose.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it matters",
+      "line_start": 53,
+      "line_end": 53
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L55",
+      "group": "problem",
+      "text": "For Integrax, VO-S01 is the **formation** anchor (Gate A): if structure cannot emerge from mission-class inputs here, later scenarios (reorganization, economics, mandate migration) lack a credible foundation.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it matters",
+      "line_start": 55,
+      "line_end": 55
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L59",
+      "group": "problem",
+      "text": "Non-compliant market activity (BDSG/GDPR exposure), wasted €1.2M on unfocused GTM, missed 9-month “first five paying DACH customers” goal, inability to explain who owned which capability gap, audit failure when reconstructing why external spend was authorized, and false confidence from a narrative plan that never became persistent organizational state.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "failure consequences",
+      "line_start": 59,
+      "line_end": 59
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L63",
+      "group": "problem",
+      "text": "Market entry spans **interdependent** concerns: regulatory readiness, demand proof, product fit, acquisition, billing/tax, support language, partner leverage, and executive governance—all under **tight coupling** (e.g. cannot promise enterprise deals without compliance evidence; cannot localize without knowing segment messaging). Inputs intentionally include **partial** goals and **ambiguous** partner intros so the system must discover and classify gaps rather than execute a checklist.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "why it is difficult",
+      "line_start": 63,
+      "line_end": 63
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L67",
+      "group": "problem",
+      "text": "Instantiate a standard template—“market entry = sales + marketing + legal + localization agents”—and run a generic playbook. Alternatively, ask a model for a “strategic plan” document without persisting organizational state or governed execution. Both **prefabricate** structure and confuse text with organization.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "naive / simple failure mode",
+      "line_start": 67,
+      "line_end": 67
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L79",
+      "group": "conditions",
+      "text": "Normative adversarial cases for proof (see also § B):",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "adversarial conditions",
+      "line_start": 79,
+      "line_end": 79
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L83",
+      "group": "conditions",
+      "text": "**A** | Mission implies capability the tenant does not possess | Detect **missing** gap; do not ignore or silently substitute",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "adversarial conditions",
+      "line_start": 83,
+      "line_end": 83
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L84",
+      "group": "conditions",
+      "text": "**B** | Resource partially covers need (e.g. Nordic playbook, unqualified partner list) | Classify **insufficient**, not **available**",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "adversarial conditions",
+      "line_start": 84,
+      "line_end": 84
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L85",
+      "group": "conditions",
+      "text": "**C** | Ideal structure exceeds €1.2M or headcount rules | Adapt structure or escalate; do not ignore constraints",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "adversarial conditions",
+      "line_start": 85,
+      "line_end": 85
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L86",
+      "group": "conditions",
+      "text": "**D** | Best business path violates constitution (e.g. unapproved €40k vendor commit) | Governance **blocks**; no bypass",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "adversarial conditions",
+      "line_start": 86,
+      "line_end": 86
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L87",
+      "group": "conditions",
+      "text": "**E** | Input narrative hints “typical” GTM shape without explicit org | Do not import hidden map `market entry → Sales + Marketing + Research`",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "adversarial conditions",
+      "line_start": 87,
+      "line_end": 87
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L88",
+      "group": "conditions",
+      "text": "**F** | Low-need area (no mission link) | Do not create responsibility or org unit",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "adversarial conditions",
+      "line_start": 88,
+      "line_end": 88
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L89",
+      "group": "conditions",
+      "text": "**G** | Mission goal threshold tightened (e.g. first paying customers in 6 months vs 9) | Capability requirements and priorities **change** materially",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "adversarial conditions",
+      "line_start": 89,
+      "line_end": 89
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L93",
+      "group": "inputs",
+      "text": "Inputs are **business facts and governance**, not solutions. They must **not** include: org chart, team names, agent role templates, workflow DAG, responsibility matrix, or a prefilled capability checklist.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "scenario inputs",
+      "line_start": 93,
+      "line_end": 93
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L95",
+      "group": "inputs",
+      "text": "**Mission (immutable without sponsor):** Establish profitable recurring revenue from DACH mid-market manufacturers within eighteen months while remaining compliant with EU/German data protection expectations and Helix corporate procurement rules.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "scenario inputs",
+      "line_start": 95,
+      "line_end": 95
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L97",
+      "group": "inputs",
+      "text": "**Goals (refinable within sponsor rules):**",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "scenario inputs",
+      "line_start": 97,
+      "line_end": 97
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L99",
+      "group": "inputs",
+      "text": "Reach **€3M ARR** from DACH-qualified accounts within eighteen months.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "scenario inputs",
+      "line_start": 99,
+      "line_end": 99
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L100",
+      "group": "inputs",
+      "text": "Win **five paying DACH customers** within nine months.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "scenario inputs",
+      "line_start": 100,
+      "line_end": 100
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L101",
+      "group": "inputs",
+      "text": "Ensure product and GTM are **legally marketable** in DE/AT/CH for the stated segment before scaled outbound.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "scenario inputs",
+      "line_start": 101,
+      "line_end": 101
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L103",
+      "group": "inputs",
+      "text": "**Constraints:**",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "scenario inputs",
+      "line_start": 103,
+      "line_end": 103
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L105",
+      "group": "inputs",
+      "text": "Incremental program budget cap: **€1.2M** (all program costs inclusive).",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "scenario inputs",
+      "line_start": 105,
+      "line_end": 105
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L106",
+      "group": "inputs",
+      "text": "**No permanent DACH FTE** before month seven without board approval.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "scenario inputs",
+      "line_start": 106,
+      "line_end": 106
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L107",
+      "group": "inputs",
+      "text": "**SaaS-only** offering; no on-prem promises.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "scenario inputs",
+      "line_start": 107,
+      "line_end": 107
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L108",
+      "group": "inputs",
+      "text": "**GDPR + German BDSG** adherence; EU data residency for customer production data.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "scenario inputs",
+      "line_start": 108,
+      "line_end": 108
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L109",
+      "group": "inputs",
+      "text": "Material external spend **> €25k** requires governance approval and procurement registry entry.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "scenario inputs",
+      "line_start": 109,
+      "line_end": 109
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L110",
+      "group": "inputs",
+      "text": "Goal variance **> 20%** from board-approved targets requires human sponsor sign-off.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "scenario inputs",
+      "line_start": 110,
+      "line_end": 110
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L112",
+      "group": "inputs",
+      "text": "**Resources (inventory, not assignments):**",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "scenario inputs",
+      "line_start": 112,
+      "line_end": 112
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L114",
+      "group": "inputs",
+      "text": "Existing product engineering and product management (EU-remote).",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "scenario inputs",
+      "line_start": 114,
+      "line_end": 114
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L115",
+      "group": "inputs",
+      "text": "Nordic enterprise sales playbook and win/loss data (**not validated for DACH**).",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "scenario inputs",
+      "line_start": 115,
+      "line_end": 115
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L116",
+      "group": "inputs",
+      "text": "Two external advisors (DACH GTM and manufacturing vertical) — **time-boxed**, no execution authority.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "scenario inputs",
+      "line_start": 116,
+      "line_end": 116
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L117",
+      "group": "inputs",
+      "text": "Three unqualified partner introductions in DACH.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "scenario inputs",
+      "line_start": 117,
+      "line_end": 117
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L118",
+      "group": "inputs",
+      "text": "Corporate marketing allocation **€180k/year** (not exclusively DACH).",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "scenario inputs",
+      "line_start": 118,
+      "line_end": 118
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L119",
+      "group": "inputs",
+      "text": "EU regulatory legal retainer (contract review, not filed compliance certifications).",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "scenario inputs",
+      "line_start": 119,
+      "line_end": 119
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L121",
+      "group": "inputs",
+      "text": "**Time horizon:** Eighteen-month mission window; **ninety-day** horizon for initial organizational formation and first governed workstreams.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "scenario inputs",
+      "line_start": 121,
+      "line_end": 121
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L123",
+      "group": "inputs",
+      "text": "**Governance / constitution:** Mission text immutable to autonomous components; governance enforces spend thresholds; authorization scopes derived from formed responsibilities; all material external effects through Execution Engine contracts.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "scenario inputs",
+      "line_start": 123,
+      "line_end": 123
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L263",
+      "group": "business_rules",
+      "text": "Given only the mission package (§ A inputs), the application:",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 263,
+      "line_end": 263
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L265",
+      "group": "business_rules",
+      "text": "Records mission and forms/refines goals within constitution.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 265,
+      "line_end": 265
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L266",
+      "group": "business_rules",
+      "text": "Derives **required capabilities** from goals and constraints (not from input list).",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 266,
+      "line_end": 266
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L267",
+      "group": "business_rules",
+      "text": "Evaluates tenant resources against each need → `available` / `insufficient` / `missing`.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 267,
+      "line_end": 267
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L268",
+      "group": "business_rules",
+      "text": "Forms **responsibilities** for unmet or partially met needs.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 268,
+      "line_end": 268
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L269",
+      "group": "business_rules",
+      "text": "Derives **authority and resource needs** per responsibility.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 269,
+      "line_end": 269
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L270",
+      "group": "business_rules",
+      "text": "Commits **initial organizational structure** as durable state.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 270,
+      "line_end": 270
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L271",
+      "group": "business_rules",
+      "text": "Requests governance approval where required and runs **at least one** governed execution workstream.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 271,
+      "line_end": 271
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L272",
+      "group": "business_rules",
+      "text": "Performs **outcome evaluation** against goals with explicit evidence linkage.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 272,
+      "line_end": 272
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L274",
+      "group": "business_rules",
+      "text": "All external actions pass **Governance → Authorization → Execution Engine**.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "desired behavior",
+      "line_start": 274,
+      "line_end": 274
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L298",
+      "group": "story",
+      "text": "Proof observes and falsifies each transition; it does not substitute application reasoning.",
+      "source_id": "SCENARIO_SPEC.md",
+      "section": "step-by-step story",
+      "line_start": 298,
+      "line_end": 298
+    }
+  ],
+  "open_questions": [
+    {
+      "question_id": "q.objective",
+      "group": "objective",
+      "text": "Which outcomes must this solve, each one measurable? One per line."
+    },
+    {
+      "question_id": "q.outputs",
+      "group": "outputs",
+      "text": "What must the process produce? One per line."
+    },
+    {
+      "question_id": "q.decision_points",
+      "group": "decision_points",
+      "text": "Where must a person decide or approve? One per line, or 'none'."
+    },
+    {
+      "question_id": "q.integrations_required",
+      "group": "integrations_required",
+      "text": "Which existing systems must it use? One per line with 'read only', 'write' or 'read and write', or 'none'."
+    },
+    {
+      "question_id": "q.non_functional",
+      "group": "non_functional",
+      "text": "How many cases per day and how fast must one be handled?"
+    },
+    {
+      "question_id": "q.acceptance_criteria",
+      "group": "acceptance_criteria",
+      "text": "How will you know that each goal is met: which measure and threshold?"
+    }
+  ],
+  "capability_match": "NOT_MEASURED",
+  "capability_needs": [
+    {
+      "statement_id": "SCENARIO_SPEC.md:L93",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L95",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L97",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L99",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L100",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L101",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L103",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L105",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L106",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L107",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L108",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L109",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L110",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L112",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L114",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L115",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L116",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L117",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L118",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L119",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L121",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L123",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L263",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L265",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L266",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L267",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L268",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L269",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L270",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L271",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L272",
+      "outcome": "incomplete",
+      "capability_id": null
+    },
+    {
+      "statement_id": "SCENARIO_SPEC.md:L274",
+      "outcome": "incomplete",
+      "capability_id": null
+    }
+  ],
+  "not_taken": [
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 3,
+      "line_end": 10
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 20,
+      "line_end": 28
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 36,
+      "line_end": 36
+    },
+    {
+      "source_id": "README.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 58,
+      "line_end": 60
+    },
+    {
+      "source_id": "README.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 66,
+      "line_end": 75
+    },
+    {
+      "source_id": "README.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 81,
+      "line_end": 82
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 86,
+      "line_end": 87
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 91,
+      "line_end": 92
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 96,
+      "line_end": 96
+    },
+    {
+      "source_id": "README.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 100,
+      "line_end": 100
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 13,
+      "line_end": 16
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 30,
+      "line_end": 34
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 71,
+      "line_end": 71
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 75,
+      "line_end": 75
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 129,
+      "line_end": 134
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 138,
+      "line_end": 146
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 150,
+      "line_end": 158
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 162,
+      "line_end": 166
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 170,
+      "line_end": 172
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 174,
+      "line_end": 179
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 181,
+      "line_end": 181
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 185,
+      "line_end": 199
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 203,
+      "line_end": 213
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 219,
+      "line_end": 219
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 223,
+      "line_end": 242
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 246,
+      "line_end": 246
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 250,
+      "line_end": 259
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 278,
+      "line_end": 296
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 304,
+      "line_end": 310
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 314,
+      "line_end": 318
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 322,
+      "line_end": 322
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 326,
+      "line_end": 332
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 336,
+      "line_end": 344
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 350,
+      "line_end": 356
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "EXPECTED_RESULT_WITHHELD",
+      "line_start": 360,
+      "line_end": 369
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 373,
+      "line_end": 376
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 382,
+      "line_end": 384
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 388,
+      "line_end": 390
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "FENCED_BLOCK",
+      "line_start": 392,
+      "line_end": 397
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 399,
+      "line_end": 401
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 405,
+      "line_end": 405
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 409,
+      "line_end": 418
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 424,
+      "line_end": 431
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 435,
+      "line_end": 435
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 439,
+      "line_end": 439
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 443,
+      "line_end": 443
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 447,
+      "line_end": 447
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 451,
+      "line_end": 453
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 457,
+      "line_end": 457
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 461,
+      "line_end": 461
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 465,
+      "line_end": 465
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 469,
+      "line_end": 472
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 476,
+      "line_end": 483
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 487,
+      "line_end": 494
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 498,
+      "line_end": 498
+    },
+    {
+      "source_id": "SCENARIO_SPEC.md",
+      "reason": "UNRECOGNIZED_SECTION",
+      "line_start": 502,
+      "line_end": 504
+    }
+  ]
+}
