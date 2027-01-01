@@ -1,0 +1,143 @@
+{
+  "$defs": {
+    "Difference": {
+      "additionalProperties": false,
+      "properties": {
+        "billed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "code": {
+          "enum": [
+            "BILLED_NOT_METERED",
+            "METERED_NOT_BILLED",
+            "AMOUNT_DIFFERS",
+            "CURRENCY_DIFFERS",
+            "METERED_COST_UNKNOWN",
+            "VENDOR_NOT_RECORDED"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "metered": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Money"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "subject": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Subject",
+          "type": "string"
+        },
+        "use_ids": {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "type": "string"
+          },
+          "title": "Use Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "code",
+        "subject",
+        "billed",
+        "metered",
+        "use_ids"
+      ],
+      "title": "Difference",
+      "type": "object"
+    },
+    "Money": {
+      "additionalProperties": false,
+      "properties": {
+        "amount_micros": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Amount Micros",
+          "type": "integer"
+        },
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        }
+      },
+      "required": [
+        "amount_micros",
+        "currency"
+      ],
+      "title": "Money",
+      "type": "object"
+    }
+  },
+  "$id": "sfx.usage_reconciliation.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "agrees": {
+      "title": "Agrees",
+      "type": "boolean"
+    },
+    "bill_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Bill Id",
+      "type": "string"
+    },
+    "canonical_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Canonical Digest",
+      "type": "string"
+    },
+    "differences": {
+      "items": {
+        "$ref": "#/$defs/Difference"
+      },
+      "title": "Differences",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "sfx.usage_reconciliation.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "statement_digest": {
+      "title": "Statement Digest",
+      "type": "string"
+    },
+    "tenant_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Tenant Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "canonical_digest",
+    "schema_version",
+    "tenant_id",
+    "statement_digest",
+    "bill_id",
+    "differences",
+    "agrees"
+  ],
+  "title": "UsageReconciliation",
+  "type": "object"
+}

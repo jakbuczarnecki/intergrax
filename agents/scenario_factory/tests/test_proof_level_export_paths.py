@@ -22,6 +22,7 @@ _MODE = re.compile(r"[rwaxbt+]{1,3}\Z")
 
 #: Exports that check for themselves: their source calls the validator.
 GUARDED = {
+    "audit_export/service.py::CustomerAuditExport",
     "dossier/export.py::DossierExport",
     "reporting/bundle.py::PocPackage",
     "reporting/reporter.py::BusinessRunReport",
@@ -33,6 +34,8 @@ GUARDED = {
 }
 #: Paths that only pass on what a guarded type holds.
 COVERED = {
+    "audit_export/service.py::AuditExportService.export": "returns CustomerAuditExport",
+    "audit_export/service.py::CustomerAuditExport.write": "writes a checked CustomerAuditExport",
     "cli/main.py::_render": "prints an SfxResult",
     "dossier/export.py::DossierExportService.export": "returns DossierExport",
     "dossier/operations.py::dossier_handlers._export": "returns SfxResult",

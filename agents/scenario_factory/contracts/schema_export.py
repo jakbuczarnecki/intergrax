@@ -22,6 +22,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, Final
 
+from ..audit_export.records import AuditExportApprovalRef, CustomerAuditManifest
 from ..autonomy.contracts import (
     AutonomyEnvelope,
     GrantQuery,
@@ -53,6 +54,8 @@ from ..intake.classification import FieldClassificationRecord
 from ..intake.manifest import SourceIntakeManifest
 from ..intake.processing_contracts import CustomerDataProcessingRecord, DataDeletionProof, DataHoldingRecord
 from ..intake.quality_contracts import DataQualityProfile
+from ..metering.contracts import UsageCostStatement
+from ..metering.reconcile import UsageReconciliation
 from ..mission.operations import MissionCommand, MissionStatusView
 from ..mission.receipts import MissionRunReceipt
 from ..mission.step_job import MissionStepView
@@ -82,6 +85,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     ActionApprovalRef,
     ActionOutcome,
     ActionProposal,
+    AuditExportApprovalRef,
     AutonomyEnvelope,
     CandidateComparison,
     CandidateComparisonReport,
@@ -91,7 +95,10 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     CatalogLookupRequest,
     CatalogSetStateRequest,
     CommercialHandoff,
+    CustomerAuditManifest,
     CustomerDataProcessingRecord,
+    UsageCostStatement,
+    UsageReconciliation,
     DataDeletionProof,
     DataHoldingRecord,
     DeploymentRecord,

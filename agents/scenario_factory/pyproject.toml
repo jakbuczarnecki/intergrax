@@ -50,6 +50,8 @@ packages = [
   "scenario_factory.regeneration",
   "scenario_factory.model_configuration",
   "scenario_factory.deployment",
+  "scenario_factory.metering",
+  "scenario_factory.audit_export",
 ]
 
 [tool.setuptools.package-dir]

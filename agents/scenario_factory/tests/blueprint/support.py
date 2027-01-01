@@ -171,8 +171,8 @@ class _UnusedRuntimeEvaluator:
 class Harness:
     """Real Collaborative Work services over its in-memory reference repositories."""
 
-    def __init__(self, members: tuple[str, ...] = (APPROVER,)) -> None:
-        scope = work_item_resource_scope(work_item_id=WORK_ITEM)
+    def __init__(self, members: tuple[str, ...] = (APPROVER,), work_item: str = WORK_ITEM) -> None:
+        scope = work_item_resource_scope(work_item_id=work_item)
         memberships = InMemoryWorkspaceMembershipRepository()
         authority = InMemoryPrincipalAuthorityRepository()
         profiles = InMemoryCollaborativeOperationPolicyProfileRepository()
@@ -216,7 +216,7 @@ class Harness:
             CreateWorkItemCommand(
                 tenant_id=TENANT,
                 workspace_id=WORKSPACE,
-                work_item_id=WORK_ITEM,
+                work_item_id=work_item,
                 created_by_principal_id="user-author",
                 created_at=NOW,
                 updated_at=NOW,

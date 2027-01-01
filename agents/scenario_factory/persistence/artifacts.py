@@ -10,6 +10,7 @@ content body is the canonical byte form, so the content digest is the record dig
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, TypeVar
 
@@ -37,6 +38,7 @@ from intergrax.collaborative_work.repository import (
 )
 from intergrax.contracts.collaborative_decision_binding import CollaborativeDecisionBinding
 from intergrax.contracts.collaborative_work import WorkArtifactVersion, WorkItem, WorkItemState
+from intergrax.contracts.validation import compute_sha256_content_digest
 
 from agents.scenario_factory.canonical import canonical_digest, canonical_json_bytes, parse_json_strict
 from agents.scenario_factory.contracts import ScenarioCatalogEntry, ScenarioLifecycleRecord, SfxSessionState
@@ -60,6 +62,19 @@ PersistedRecord = SfxRecord
 RecordT = TypeVar("RecordT", bound=PersistedRecord)
 
 _VERSION_SUFFIX = re.compile(r":v([1-9][0-9]*)$")
+
+
+@dataclass(frozen=True, slots=True)
+class StoredVersion:
+    """One published version; ``body`` is ``None`` when the content is no longer stored."""
+
+    artifact_id: str
+    version: int
+    work_item_id: str
+    schema_id: str
+    digest: str
+    published_at: datetime
+    body: bytes | None
 
 
 def media_type_for(record_type: type[PersistedRecord]) -> str:
@@ -317,6 +332,44 @@ class SfxArtifactStore:
             work_item_id=work_item_id,
         )
         return tuple(item.work_artifact_id for item in found)
+
+    def work_item_ids(self, scope: SfxScope) -> tuple[str, ...]:
+        """Every work item of the caller scope."""
+        items = self._work_items.list_for_workspace(tenant_id=scope.tenant_id, workspace_id=scope.workspace_id)
+        return tuple(sorted(item.work_item_id for item in items))
+
+    def stored_versions(self, scope: SfxScope, artifact_id: str) -> tuple[StoredVersion, ...]:
+        """The published versions in version order as stored bytes, for an export of records of any type."""
+        listed = self._versions.list_for_artifact(
+            tenant_id=scope.tenant_id,
+            workspace_id=scope.workspace_id,
+            work_artifact_id=artifact_id,
+        )
+        found: list[StoredVersion] = []
+        for item in sorted(listed, key=lambda one: self._head_number(one.work_artifact_version_id)):
+            scope.require(tenant_id=item.tenant_id, workspace_id=item.workspace_id)
+            content = self._content.get(
+                GetArtifactContentRequest(
+                    tenant_id=scope.tenant_id, workspace_id=scope.workspace_id, content_ref=item.content_ref
+                )
+            )
+            digest = item.content_ref.integrity_digest
+            if content is not None and compute_sha256_content_digest(content.body) != digest:
+                raise SfxIntegrityError("stored bytes differ from the published digest")
+            found.append(
+                StoredVersion(
+                    artifact_id=artifact_id,
+                    version=self._head_number(item.work_artifact_version_id),
+                    work_item_id=item.work_item_id,
+                    schema_id=item.content_ref.media_type.removeprefix("application/vnd.intergrax.").removesuffix(
+                        "+json"
+                    ),
+                    digest=digest,
+                    published_at=item.created_at,
+                    body=None if content is None else content.body,
+                )
+            )
+        return tuple(found)
 
     def scenario_artifact_ids(self, scope: SfxScope, scenario_id: str) -> tuple[str, ...]:
         """Every artifact of the scenario in the caller scope, whichever work item holds it."""
