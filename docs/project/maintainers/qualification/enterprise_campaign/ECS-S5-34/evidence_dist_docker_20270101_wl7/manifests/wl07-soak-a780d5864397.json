@@ -1,0 +1,59 @@
+{
+  "catalog_integrity_sha256": "118155c03887d12d04184526018bf8020f7a124ceb513b39ec2c025e0c826268",
+  "code_sha": "6b01ef1c2952c14e4b6d6ea2fa85254b5e633c06",
+  "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN taken from the INTERGRAX_POSTGRESQL_DSN environment variable (never recorded); PostgreSQL server version declared, not detected; ACTUAL RUN ENVIRONMENT NOT DECLARED (the harness does not detect it; the locked profile is only claimed, not verified; set DIST_SCALE_X_ACTUAL_ENV_LABEL for any other environment); P6 envelope DIST-SCALE-X-ENVELOPE-P6-v1; WL-7 soak + chaos N",
+  "qualification_phase": "P6",
+  "records": [
+    {
+      "code_sha": "6b01ef1c2952c14e4b6d6ea2fa85254b5e633c06",
+      "container_service_versions": [],
+      "correctness_violations": [],
+      "dimension_ids": [
+        "M"
+      ],
+      "disposition": "PASS",
+      "duration_seconds": 3604.4529999999795,
+      "environment_definition": "local Windows; docker compose postgresql:16.6 + rabbitmq:3.13-management; DSN taken from the INTERGRAX_POSTGRESQL_DSN environment variable (never recorded); PostgreSQL server version declared, not detected; ACTUAL RUN ENVIRONMENT NOT DECLARED (the harness does not detect it; the locked profile is only claimed, not verified; set DIST_SCALE_X_ACTUAL_ENV_LABEL for any other environment); P6 envelope DIST-SCALE-X-ENVELOPE-P6-v1; WL-7 soak + chaos N",
+      "fault_description": "executed ops: WL-1=12171, WL-3=6085, WL-4=4564, WL-5=3042, WL-6=4564; WL-6 offered handler fault 5%; governance negatives: cross_tenant_queue_read, mse_denial",
+      "historical_reconciliation": null,
+      "mandatory_fields_complete": true,
+      "metrics": {
+        "error_rate": null,
+        "extra": {
+          "driver_count": 4.0,
+          "envelope_profile": "amended-1h-substitute",
+          "error_count": 0.0,
+          "evidence_floors": "harness floors, not locked thresholds: latency>=100, window>=20, wl6_slots>=100",
+          "four_hour_soak": "NOT PROVEN: scoped 1 h substitute only, 14400 s not run",
+          "handle_scope": "harness process only",
+          "handle_slope_per_sample": 155.92307692307693,
+          "latency_sample_count": 30426.0,
+          "latency_window_p95_ms": "532.00,953.00,1828.00,1625.00,2109.00",
+          "max_hot_key_in_flight": 4.0,
+          "max_slots_in_flight": 4.0,
+          "min_envelope_seconds": 3600.0,
+          "op_count": 30426.0,
+          "queue_depth_sample_count": 62.0,
+          "rss_sample_count": 14.0,
+          "rss_scope": "harness process plus all descendants (launchers and workers), sum",
+          "rss_slope_per_sample": 46706688.0,
+          "skipped_read_slots": 0.0,
+          "soak_complete_envelope": 1.0,
+          "wl6_injected_faults": 202.0
+        },
+        "max_queue_depth": 4,
+        "p95_latency_ms": 1312.000000005355,
+        "p99_latency_ms": null,
+        "retry_amplification_factor": null,
+        "throughput_per_sec": null
+      },
+      "performance_threshold_metric_ids": [],
+      "record_id": "wl07-soak-a780d5864397-m",
+      "topology_description": "WL-7 soak duration_s=3600; workers=2 per queue backend; tenants=3; driver_threads=4; hot_key_burst=4; PG+DocumentStore queue+RabbitMQ+HTTP loopback; queue_sample_s=60; rss_sample_s=300; p95_window_s=900; min_envelope_s=3600; envelope_profile=amended-1h-substitute; 14400 s soak NOT PROVEN (scoped 1 h substitute)",
+      "workload_id": "WL-7"
+    }
+  ],
+  "run_id": "wl07-soak-a780d5864397",
+  "schema_version": 1,
+  "topology_description": "WL-7 soak duration_s=3600; workers=2 per queue backend; tenants=3; driver_threads=4; hot_key_burst=4; PG+DocumentStore queue+RabbitMQ+HTTP loopback; queue_sample_s=60; rss_sample_s=300; p95_window_s=900; min_envelope_s=3600; envelope_profile=amended-1h-substitute; 14400 s soak NOT PROVEN (scoped 1 h substitute)"
+}
