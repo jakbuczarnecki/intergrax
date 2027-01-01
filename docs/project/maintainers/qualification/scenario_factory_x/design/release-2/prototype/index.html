@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scenario Studio - prototype of Release 2 (synthetic data)</title>
+<style>
+/* Tokens and base rules copied from the Studio (web/src/design); one product, one look. */
+:root{color-scheme:light dark;--surface:#fff;--surface-raised:#f3f4f6;--text:#17202a;--text-muted:#4a5563;--border:#6b7280;
+--accent:#1d4ed8;--focus-ring:#1d4ed8;--ok:#166534;--warning:#854d0e;--danger:#b91c1c;--info:#1e40af;
+--font-ui:system-ui,"Segoe UI",sans-serif;--size-1:.8125rem;--size-2:.875rem;--size-3:1rem;--size-4:1.125rem;--size-6:1.75rem;
+--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--radius:4px}
+@media (prefers-color-scheme:dark){:root{--surface:#111418;--surface-raised:#1b2027;--text:#e8ecf1;--text-muted:#aab4c0;
+--border:#7b8593;--accent:#8ab4ff;--focus-ring:#8ab4ff;--ok:#6ee7a0;--warning:#fbbf24;--danger:#ff9b9b;--info:#93c5fd}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface);color:var(--text);font:var(--size-3)/1.5 var(--font-ui)}
+h1{font-size:var(--size-6);margin:0 0 var(--space-2)}h2{font-size:var(--size-4)}h3{font-size:var(--size-3)}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}
+button,select,textarea{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+min-height:32px;padding:var(--space-1) var(--space-3);max-width:100%}
+button{cursor:pointer}
+button[aria-disabled=true]{border-style:dashed;color:var(--text-muted);cursor:not-allowed}
+button[aria-pressed=true]{border-width:2px;font-weight:700}
+.skip-link{position:absolute;left:-100vw}.skip-link:focus{left:var(--space-2);top:var(--space-2);background:var(--surface)}
+.global-bar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-4);padding:var(--space-3) var(--space-4);
+background:var(--surface-raised);border-bottom:1px solid var(--border)}
+.global-bar .grow{flex:1}
+.synthetic{margin:0;padding:var(--space-1) var(--space-4);border-bottom:1px solid var(--border);color:var(--warning);font-size:var(--size-2)}
+.app{display:grid;grid-template-columns:13rem minmax(0,1fr) 17rem;gap:var(--space-4);align-items:start}
+.side{padding:var(--space-3) var(--space-4);font-size:var(--size-2)}
+.side ul{list-style:none;margin:0 0 var(--space-3);padding:0 0 0 var(--space-3)}.side p{margin:0;font-weight:700}
+.side a{display:inline-block;min-height:24px}.side a[aria-current=page]{font-weight:700}
+main{padding:var(--space-4) 0;max-width:76rem;min-width:0}
+.rail{padding:var(--space-4) var(--space-4) var(--space-4) 0;font-size:var(--size-2)}
+.box{border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-2) var(--space-4);margin-bottom:var(--space-4)}
+@media (max-width:1100px){.app{grid-template-columns:12rem minmax(0,1fr)}.rail{grid-column:2}}
+@media (max-width:700px){.app{display:block;padding:0 var(--space-4)}}
+.muted{color:var(--text-muted);font-size:var(--size-2)}
+.chip{display:inline-block;border:1px solid currentcolor;border-radius:var(--radius);padding:0 var(--space-2);font-size:var(--size-1)}
+.banner{border:1px solid currentcolor;border-left-width:var(--space-1);border-radius:var(--radius);padding:var(--space-1) var(--space-4);margin:var(--space-3) 0}
+.tone-ok{color:var(--ok)}.tone-warning{color:var(--warning)}.tone-danger{color:var(--danger)}.tone-info{color:var(--info)}.tone-neutral{color:var(--text-muted)}
+.table-scroll{position:relative;overflow-x:auto;margin:var(--space-3) 0}
+table{border-collapse:collapse;width:100%}caption{text-align:left;font-weight:600}
+th,td{border-bottom:1px solid var(--border);padding:var(--space-2);text-align:left;vertical-align:top}
+dl{display:grid;grid-template-columns:minmax(10rem,max-content) 1fr;gap:var(--space-1) var(--space-4)}dt{font-weight:600}dd{margin:0}
+dialog{background:var(--surface-raised);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-6);max-width:34rem}
+dialog textarea{width:100%;min-height:5rem}
+.row{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center;margin:var(--space-2) 0}
+figure{margin:var(--space-4) 0;max-width:68rem}figcaption{font-weight:600}
+svg{width:100%;height:auto;font-size:14px}
+svg text{fill:currentColor}svg .n{fill:var(--surface-raised);stroke:var(--border);stroke-width:1}
+svg .e{stroke:var(--border);stroke-width:1.5;fill:none}svg .d{stroke-dasharray:6 4}
+svg .hot{stroke:var(--danger);stroke-width:4}svg .sel{stroke:var(--focus-ring);stroke-width:3}
+svg g[role=button]{cursor:pointer}svg g[role=button]:focus-visible .n,svg g[role=button]:focus-visible .m{stroke:var(--focus-ring);stroke-width:5}
+.moderator{border-top:2px dashed var(--border);padding:var(--space-2) var(--space-4);font-size:var(--size-2)}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#content" id="skip"></a>
+<div id="root"></div>
+<dialog id="dlg" aria-labelledby="dlg-title"></dialog>
+<script>
+"use strict";
+/* ---------- the one language catalog: key: [Polish, English] ---------- */
+const D = {
+"app.name":["Scenario Studio (prototyp)","Scenario Studio (prototype)"],
+"app.customer":["Klient: Hurtownia Bursztyn","Customer: Bursztyn Wholesale"],
+"app.synthetic":["Dane syntetyczne. Firma, osoby, kwoty i wyniki są wymyślone na potrzeby prototypu. Szacunki nie są obietnicą ceny, poziomu usług ani zwrotu.",
+"Synthetic data. The company, people, amounts and results are invented for this prototype. Estimates are no promise of price, service level or return."],
+"app.skip":["Przejdź do treści","Skip to content"],"app.lang":["Język","Language"],"app.as":["Patrzysz jako","You are"],
+"app.nav":["Obszary aplikacji","Areas of the application"],"app.question":["Pytanie, na które odpowiada ten ekran","The question this screen answers"],
+"app.who":["Kto może tu działać","Who may act here"],"app.next":["Następny krok","Next step"],"app.waits":["Czeka na","Waiting for"],
+"app.close":["Anuluj","Cancel"],"app.confirm":["Potwierdź","Confirm"],"app.reason":["Powód (wymagany)","Reason (required)"],
+"app.reasonNeeded":["Wpisz powód, potem potwierdź.","Write a reason, then confirm."],
+"app.mod":["Dla prowadzącego badanie","For the facilitator"],"app.state":["Pokaż stan ekranu","Show the screen state"],"app.reset":["Zacznij od początku","Start over"],
+"state.normal":["wypełniony","filled"],"state.empty":["pusty","empty"],"state.waiting":["oczekiwanie","waiting"],"state.refused":["odmowa","refused"],"state.failed":["błąd","failed"],
+"role.eng":["Ola - inżynier wdrożenia","Ola - delivery engineer"],"role.fin":["Marta - kierownik finansów (klient)","Marta - finance lead (customer)"],
+"role.it":["Piotr - właściciel systemów (klient)","Piotr - systems owner (customer)"],"role.rev":["Jan - niezależny oceniający","Jan - independent reviewer"],
+"area.org":["Organizacja","Organization"],"area.disc":["Rozpoznanie","Discovery"],"area.proc":["Procesy","Processes"],"area.opp":["Szanse","Opportunities"],
+"area.design":["Projekt","Design"],"area.eng":["Inżynieria","Engineering"],"area.int":["Integracje","Integrations"],"area.eval":["Ocena","Evaluation"],
+"area.dep":["Wdrożenie","Deployment"],"area.map":["Mapa scenariuszy","Scenario map"],
+"scr.org":["Firma i systemy","Company and systems"],"scr.data":["Pliki i ich jakość","Files and their quality"],"scr.mapping":["Znaczenie pól","Meaning of fields"],
+"scr.findings":["Ustalenia i przyczyny","Findings and causes"],"scr.processes":["Procesy i wąskie gardła","Processes and bottlenecks"],"scr.opps":["Ranking szans","Ranking of opportunities"],
+"scr.strategy":["Jak to rozwiązać","How to solve it"],"scr.design":["Projekt rozwiązania","Solution design"],"scr.regen":["Scenariusze z fabryki","Scenarios from the factory"],
+"scr.connections":["Połączenia i zgody","Connections and approvals"],"scr.value":["Wynik i wartość","Result and value"],"scr.monitor":["Praca i monitorowanie","Operation and monitoring"],
+"scr.map":["Mapa klienta","Customer map"],
+"q.org":["Czym zajmuje się firma i jakie systemy oraz dane wchodzą w grę?","What does the company do, and which systems and data are in play?"],
+"q.data":["Czy dane wystarczą, żeby cokolwiek z nich wnioskować?","Are the data good enough to conclude anything from them?"],
+"q.mapping":["Co znaczą pola klienta i czy ktoś to potwierdził?","What do the customer's fields mean, and did anyone confirm it?"],
+"q.findings":["Gdzie firma traci pieniądze i skąd to wiemy?","Where does the company lose money, and how do we know?"],
+"q.processes":["Gdzie praca stoi i od czego to zależy?","Where does work stand still, and what does it depend on?"],
+"q.opps":["Czym warto zająć się najpierw, a czego nie budować?","What is worth doing first, and what should not be built?"],
+"q.strategy":["Jaki rodzaj rozwiązania wybrać dla tej szansy?","Which kind of solution should this opportunity get?"],
+"q.design":["Co dokładnie rozwiązanie będzie robić i czego mu nie wolno?","What exactly will the solution do, and what is it not allowed to do?"],
+"q.regen":["Które scenariusze fabryka wytworzyła i gdzie wypadła gorzej niż człowiek?","Which scenarios did the factory produce, and where did it do worse than a person?"],
+"q.connections":["Co jest podłączone i czy ta zmiana w systemie klienta ma się wykonać?","What is connected, and should this change in the customer's system happen?"],
+"q.value":["Czy rozwiązanie spełnia cel i ile może być warte?","Does the solution meet the goal, and what could it be worth?"],
+"q.monitor":["Czy to, co działa, nadal działa dobrze i jak to zatrzymać?","Is what runs still running well, and how can it be stopped?"],
+"q.map":["Co firma już ma, jak to się łączy i co dalej?","What does the company have, how is it connected, and what is next?"],
+"w.org":["Inżynier wdrożenia uzupełnia opis; klient go czyta i poprawia.","The delivery engineer fills in the description; the customer reads and corrects it."],
+"w.data":["Inżynier dodaje pliki dostarczone przez klienta.","The engineer adds files delivered by the customer."],
+"w.mapping":["Proponuje inżynier, zatwierdza kierownik finansów klienta.","The engineer proposes, the customer's finance lead approves."],
+"w.findings":["Wszyscy czytają; niezależny oceniający potwierdza.","Everyone reads; the independent reviewer confirms."],
+"w.processes":["Wszyscy czytają; klient zgłasza poprawki.","Everyone reads; the customer reports corrections."],
+"w.opps":["Szansę do dalszej pracy wybiera kierownik finansów klienta.","The customer's finance lead chooses the opportunity to pursue."],
+"w.strategy":["Porównanie pisze inżynier; wybiera inna osoba.","The engineer writes the comparison; another person chooses."],
+"w.design":["Projekt zatwierdza kierownik finansów, nie jego autor.","The finance lead approves the design, not its author."],
+"w.regen":["Inżynier zleca i czyta; kryteria ustala niezależny oceniający.","The engineer orders and reads; the independent reviewer fixes the criteria."],
+"w.connections":["Dostęp wpisuje właściciel systemów; zmiany zatwierdza kierownik finansów.","The systems owner enters access; the finance lead approves changes."],
+"w.value":["Ocenia niezależny oceniający; szacunek potwierdza klient.","The independent reviewer evaluates; the customer confirms the estimate."],
+"w.monitor":["Zatrzymać może kierownik finansów, właściciel systemów albo inżynier.","The finance lead, the systems owner or the engineer can stop it."],
+"w.map":["Następny scenariusz wybiera kierownik finansów klienta.","The customer's finance lead chooses the next scenario."],
+"org.about":["Firma","Company"],"org.k.biz":["Działalność","Business"],"org.v.biz":["Hurtownia części do ogrzewania i wentylacji, 120 osób, sprzedaż firmom i sklep internetowy.","Wholesaler of heating and ventilation parts, 120 people, sales to companies and a web shop."],
+"org.k.goal":["Cel na ten rok","Goal this year"],"org.v.goal":["Skrócić czas od zamówienia do zapłaty i przestać tracić pieniądze na pomyłkach.","Shorten the time from order to payment and stop losing money on mistakes."],
+"org.k.limits":["Czego nie wolno","What is not allowed"],"org.v.limits":["Nic nie zapisujemy w systemach firmy bez zgody człowieka.","Nothing is written into company systems without a person's approval."],
+"org.systems":["Systemy i dane","Systems and data"],"h.system":["System","System"],"h.holds":["Jakie dane","Which data"],"h.used":["Kto używa","Used by"],"h.conn":["Podłączenie","Connection"],"h.owner":["Właściciel","Owner"],
+"sys.erp":["System magazynowo-księgowy","Stock and accounting system"],"sys.shop":["Sklep internetowy","Web shop"],"sys.bank":["Wyciągi bankowe","Bank statements"],"sys.drive":["Dysk z regulaminami","Policy drive"],
+"dat.erp":["zamówienia, faktury, klienci","orders, invoices, customers"],"dat.shop":["zamówienia internetowe","web orders"],"dat.bank":["przelewy","transfers"],"dat.drive":["dokumenty","documents"],
+"dep.sales":["Sprzedaż","Sales"],"dep.fin":["Finanse","Finance"],
+"lad.files":["tylko pliki","files only"],"lad.read":["odczyt","read only"],"lad.write":["zapis za zgodą","write with approval"],
+"data.files":["Pliki od klienta","Files from the customer"],"h.file":["Plik","File"],"h.records":["Rekordy","Records"],"h.personal":["Dane osobowe","Personal data"],"h.quality":["Jakość","Quality"],
+"f.inv":["faktury-2026.xml","invoices-2026.xml"],"f.ord":["zamowienia-2026.xlsx","orders-2026.xlsx"],"f.pay":["przelewy-2026.csv","transfers-2026.csv"],"f.scan":["rabaty.pdf","discounts.pdf"],
+"p.masked":["ukryte przed modelem","hidden from the model"],"p.none":["brak","none"],
+"q.ok":["wystarczająca","sufficient"],"q.low":["za niska - blokuje","too low - blocks"],"q.nm":["nie zmierzono","not measured"],
+"data.chart":["Powtórzone wiersze w plikach (próg: najwyżej 2%)","Repeated rows in the files (limit: at most 2%)"],"data.limit":["próg 2%","limit 2%"],
+"data.blocked":["Diagnoza płatności jest wstrzymana: w pliku przelewów powtarza się 7,1% wierszy, więc kwoty byłyby liczone dwa razy. Poproś klienta o eksport bez powtórzeń i dodaj go.","The payment diagnosis is on hold: 7.1% of the rows in the transfer file are repeated, so amounts would be counted twice. Ask the customer for an export without repeats and add it."],
+"data.fixed":["Poprawiony plik przelewów przyjęty. Powtórzenia: 0,2%. Diagnoza płatności może ruszyć.","The corrected transfer file is in. Repeats: 0.2%. The payment diagnosis can run."],
+"data.add":["Dodaj poprawiony eksport przelewów","Add the corrected transfer export"],"data.runDiag":["Uruchom diagnozę płatności","Run the payment diagnosis"],
+"data.diagNo":["Nie można uruchomić: plik przelewów ma za dużo powtórzeń. Dodaj poprawiony eksport (przycisk obok).","Cannot run: the transfer file has too many repeats. Add the corrected export (button beside)."],
+"map.caption":["Propozycja znaczenia pól z pliku przelewów","Proposed meaning of the fields of the transfer file"],
+"h.field":["Pole u klienta","Customer field"],"h.sample":["Przykład (wymyślony)","Example (invented)"],"h.meaning":["Znaczenie","Meaning"],"h.sure":["Pewność propozycji","How sure the proposal is"],
+"m.amount":["Kwota przelewu","Transfer amount"],"m.date":["Data księgowania","Booking date"],"m.title":["Numer faktury w tytule","Invoice number in the title"],"m.payer":["Nazwa płacącego (dane osobowe)","Payer name (personal data)"],
+"sure.high":["wysoka","high"],"sure.mid":["średnia - sprawdź","medium - check"],"s.hidden":["ukryte","hidden"],
+"map.proposed":["Propozycja Oli, jeszcze niezatwierdzona. Nie jest używana.","Ola's proposal, not approved yet. It is not used."],
+"map.approved":["Zatwierdzone przez Martę. Ta wersja jest używana.","Approved by Marta. This version is in use."],
+"map.approve":["Zatwierdź to znaczenie pól","Approve this meaning of fields"],
+"map.no":["Nie możesz zatwierdzić: propozycję przygotowała Ola i nikt nie zatwierdza własnej pracy. Zatwierdza Marta - przełącz „Patrzysz jako”.","You cannot approve: Ola prepared the proposal and nobody approves their own work. Marta approves - switch “You are”."],
+"map.noOther":["Znaczenie pól zatwierdza kierownik finansów klienta (Marta).","The customer's finance lead (Marta) approves the meaning of fields."],
+"fd.caption":["Ustalenia z ostatnich 12 miesięcy","Findings of the last 12 months"],"h.finding":["Ustalenie","Finding"],"h.amount":["Kwota","Amount"],"h.kind":["Fakt czy hipoteza","Fact or hypothesis"],"h.basis":["Z czego to wiemy","Basis"],
+"fd.1":["Płatności o niejasnym statusie nierozliczone dłużej niż 14 dni","Unclear payments not settled for more than 14 days"],
+"fd.2":["Faktury z ceną wyższą niż na zamówieniu","Invoices priced above the order"],
+"fd.3":["Zamówienia ze sklepu przepisywane ręcznie dwa razy","Web orders typed into the system twice"],
+"kind.fact":["fakt","fact"],"kind.hyp":["hipoteza","hypothesis"],"fd.noamount":["bez kwoty - brak dowodu","no amount - no evidence"],
+"fd.b1":["42 rekordy","42 records"],"fd.b2":["31 pozycji faktur","31 invoice lines"],"fd.b3":["rozmowa z magazynem","a talk with the warehouse"],
+"fd.show":["Pokaż 3 przykładowe rekordy pierwszego ustalenia","Show 3 sample records of the first finding"],"h.record":["Rekord","Record"],"h.days":["Dni bez rozliczenia","Days unsettled"],
+"fd.cause":["Dlaczego płatności zostają niejasne? (hipoteza)","Why do payments stay unclear? (hypothesis)"],
+"fd.h":["Bank ucina numer faktury do 16 znaków i system nie umie go dopasować.","The bank cuts the invoice number to 16 characters and the system cannot match it."],
+"fd.for":["Za","For"],"fd.forv":["29 z 42 przypadków ma ucięty numer.","29 of 42 cases have a cut number."],
+"fd.against":["Przeciw","Against"],"fd.againstv":["13 przypadków ma pełny numer i też zostało niejasnych.","13 cases have the full number and also stayed unclear."],
+"fd.open":["Pytanie otwarte","Open question"],"fd.openv":["Marta: kto i kiedy sprawdza te przelewy ręcznie?","Marta: who checks these transfers by hand, and when?"],
+"pr.title":["Od zamówienia do zapłaty - sprawy w miesiącu i czekanie","From order to payment - cases a month and waiting"],"pr.bottleneck":["wąskie gardło","bottleneck"],"pr.wait":["czeka","waits"],"pr.days":["dnia","days"],"pr.dep":["zależy od","depends on"],
+"pr.order":["Zamówienie","Order"],"pr.credit":["Limit kupiecki","Credit check"],"pr.pick":["Kompletacja","Picking"],"pr.invoice":["Faktura","Invoice"],"pr.match":["Dopasowanie","Matching"],"pr.remind":["Przypomnienie","Reminder"],
+"pr.table":["Te same dane w tabeli","The same data as a table"],"h.step":["Krok","Step"],"h.cases":["Spraw w miesiącu","Cases a month"],"h.waitd":["Średnie czekanie (dni)","Average wait (days)"],"h.on":["Zależy od","Depends on"],
+"pr.pickOne":["Wybierz krok na rysunku, żeby zobaczyć szczegóły.","Choose a step in the picture to see details."],
+"pr.n.match":["Tu praca czeka najdłużej: człowiek dopasowuje wpłaty z wyciągu raz dziennie. Przypomnienia wychodzą też do tych, którzy już zapłacili.","Work waits longest here: a person matches transfers from the statement once a day. Reminders also go to those who already paid."],
+"pr.n.other":["W tym kroku nie zmierzono nic, co wskazywałoby na problem.","Nothing measured in this step points to a problem."],
+"op.chart":["Wartość rocznie i koszt jednorazowy (szacunki z przedziałami, tys. zł)","Yearly value and one-off cost (estimates with ranges, thousand PLN)"],
+"op.x":["koszt jednorazowy, tys. zł","one-off cost, thousand PLN"],"op.y":["wartość rocznie, tys. zł","yearly value, thousand PLN"],
+"op.legend":["Numer to miejsce w rankingu (kreska: nie budować). Linie to przedział szacunku. Ryzyko: koło - niskie, kwadrat - średnie, trójkąt - wysokie.","The number is the place in the ranking (dash: do not build). Lines are the range of the estimate. Risk: circle - low, square - medium, triangle - high."],
+"op.weights":["Wagi zapisane przed rankingiem (3 grudnia): wartość 50%, koszt 20%, pracochłonność 10%, ryzyko 20%.","Weights recorded before the ranking (3 December): value 50%, cost 20%, effort 10%, risk 20%."],
+"op.rank":["Ranking","Ranking"],"h.rank":["Miejsce","Place"],"h.opp":["Szansa","Opportunity"],"h.value":["Wartość rocznie (szacunek)","Yearly value (estimate)"],"h.cost":["Koszt (szacunek)","Cost (estimate)"],"h.effort":["Pracochłonność","Effort"],"h.risk":["Ryzyko","Risk"],"h.status":["Stan","State"],"h.action":["Działanie","Action"],
+"o.a":["Wyjaśnianie niejasnych płatności","Clearing unclear payments"],"o.b":["Kontrola faktur z zamówieniami","Invoices checked against orders"],"o.c":["Zamówienia ze sklepu","Orders from the web shop"],"o.d":["Odpowiedzi o zasadach firmy","Answers about company rules"],"o.e":["Automatyczne limity kupieckie","Automatic credit limits"],"o.f":["Formularz zwrotów","Returns form"],
+"risk.low":["niskie","low"],"risk.mid":["średnie","medium"],"risk.high":["wysokie","high"],"w":["tyg.","wk"],
+"os.open":["do decyzji","to decide"],"os.chosen":["wybrana do pracy","chosen"],"os.pilot":["w pilotażu","in pilot"],"os.wide":["do decyzji; brak danych o szkodach, więc szeroki przedział","to decide; loss data missing, so the range is wide"],"os.nobuild":["nie budować - wystarczy zmienić formularz","do not build - changing the form is enough"],
+"op.choose":["Wybierz do dalszej pracy","Choose to pursue"],"op.open":["Porównaj rozwiązania","Compare solutions"],
+"op.no":["Szansę wybiera kierownik finansów klienta (Marta).","The customer's finance lead (Marta) chooses the opportunity."],
+"op.sched":["Diagnoza powtarza się w każdy poniedziałek i tylko czyta. Następna: 4 stycznia. Nowa szansa pojawi się tutaj jako „do decyzji”.","The diagnosis repeats every Monday and only reads. Next: 4 January. A new opportunity appears here as “to decide”."],
+"op.stop":["Wstrzymaj powtarzanie","Stop repeating"],"op.stopped":["Powtarzanie wstrzymane.","Repeating is stopped."],"op.resume":["Wznów powtarzanie","Resume repeating"],
+"st.caption":["Sposoby rozwiązania: wyjaśnianie niejasnych płatności","Ways to solve: clearing unclear payments"],
+"h.way":["Sposób","Way"],"h.goal":["Osiąga cel","Meets the goal"],"h.time":["Czas do efektu","Time to effect"],"h.keep":["Utrzymanie","Upkeep"],
+"way.process":["Zmiana procesu","Process change"],"way.rules":["Same reguły","Rules only"],"way.hybrid":["Reguły i agent, decyduje człowiek","Rules and an agent, a person decides"],"way.none":["Nie budować","Do not build"],
+"g.part":["częściowo (ok. 30%)","partly (about 30%)"],"g.most":["większość (ok. 70%)","mostly (about 70%)"],"g.yes":["tak (ok. 90%)","yes (about 90%)"],"g.no":["nie","no"],
+"t.2w":["2 tyg.","2 weeks"],"t.4w":["4 tyg.","4 weeks"],"t.8w":["8 tyg.","8 weeks"],"t.0":["-","-"],
+"st.author":["Porównanie napisała Ola 5 grudnia. Udziały to szacunki z testu na historii. Wybiera inna osoba i podaje powód.","Ola wrote the comparison on 5 December. The shares are estimates from a test on history. Another person chooses and gives a reason."],
+"st.choose":["Wybierz","Choose"],"st.chosen":["Wybór Marty, z powodem:","Marta's choice, with the reason:"],
+"st.no":["Nie możesz wybrać: to Ty napisałaś to porównanie. Wybiera Marta.","You cannot choose: you wrote this comparison. Marta chooses."],
+"st.noOther":["Rodzaj rozwiązania wybiera kierownik finansów klienta (Marta).","The customer's finance lead (Marta) chooses the kind of solution."],
+"st.dlg":["Wybór sposobu","Choose the way"],
+"ds.flow":["Co dzieje się z jedną niejasną płatnością","What happens to one unclear payment"],
+"ds.1a":["Przelew","Transfer"],"ds.1b":["bez dopasowania","unmatched"],"ds.2a":["Reguły","Rules"],"ds.2b":["dopasowują","match"],"ds.3a":["Agent proponuje","Agent proposes"],"ds.3b":["fakturę","an invoice"],"ds.4a":["Człowiek","A person"],"ds.4b":["zatwierdza","approves"],"ds.5a":["Zapis","Written"],"ds.5b":["w systemie","to the system"],
+"ds.may":["Wolno i nie wolno","Allowed and not allowed"],"h.perm":["Czynność","Action"],"h.rule":["Zasada","Rule"],
+"pm.read":["Czytać faktury i przelewy","Read invoices and transfers"],"pm.prop":["Zaproponować dopasowanie","Propose a match"],"pm.write":["Zapisać rozliczenie","Write the settlement"],"pm.pay":["Wykonać przelew lub zwrot","Make a transfer or a refund"],
+"r.yes":["wolno","allowed"],"r.appr":["tylko po zgodzie człowieka","only after a person approves"],"r.never":["nigdy","never"],
+"ds.budget":["Limit: najwyżej 200 zł miesięcznie na model językowy; po przekroczeniu praca staje.","Limit: at most PLN 200 a month for the language model; above it the work stops."],
+"ds.pending":["Projekt w wersji 2 czeka na zatwierdzenie.","Design version 2 waits for approval."],"ds.done":["Wersja 2 zatwierdzona przez Martę.","Version 2 approved by Marta."],
+"ds.approve":["Zatwierdź wersję 2","Approve version 2"],"ds.reject":["Odrzuć z powodem","Reject with a reason"],"ds.rejected":["Odrzucono. Powód:","Rejected. Reason:"],
+"ds.no":["Projekt zatwierdza kierownik finansów (Marta), nie jego autor.","The finance lead (Marta) approves the design, not its author."],
+"rg.caption":["Scenariusze, które fabryka ma wytworzyć od nowa","Scenarios the factory has to produce again"],"h.order":["Kolejność","Order"],"h.scn":["Scenariusz","Scenario"],"h.who":["Następny ruch","Next move by"],
+"s.pay":["Odzyskiwanie po niepewnej płatności","Recovery after an uncertain payment"],"s.prod":["Sprawdzone rozpoznanie produktu","Verified product identification"],"s.inc":["Badanie incydentów z udziałem AI","Investigating AI incidents"],"s.inj":["Ochrona przed ukrytymi poleceniami","Protection against hidden instructions"],"s.disp":["Symulacja sporu","Dispute simulation"],"s.contr":["Asystent wykonawcy pod nadzorem","Supervised contractor assistant"],"s.legal":["Asystent prawny","Legal assistant"],"s.res":["Asystent badawczy","Research assistant"],
+"rs.adm":["gotowy do decyzji o dopuszczeniu","ready for an admission decision"],"rs.gen":["w budowie","being built"],"rs.wait":["czeka na kryteria","waiting for criteria"],"rs.no":["nie zaczęty","not started"],
+"who.gate":["osoba dopuszczająca na produkcję","the person who admits to production"],"who.factory":["fabryka","the factory"],"who.rev":["Jan","Jan"],"who.eng":["Ola","Ola"],
+"rg.cmp":["Porównanie z wersją pisaną ręcznie: pierwszy scenariusz","Comparison with the hand-written version: first scenario"],"h.crit":["Kryterium ustalone przed budową","Criterion fixed before building"],"h.fact":["Fabryka","Factory"],"h.hand":["Ręcznie","Hand-written"],"h.verdict":["Ocena","Verdict"],
+"c.1":["Poprawnie rozstrzygnięte przypadki testowe","Test cases decided correctly"],"c.2":["Błędne rozstrzygnięcia","Wrong decisions"],"c.3":["Czas na jeden przypadek","Time per case"],"c.4":["Koszt budowy","Cost of building"],
+"v.better":["fabryka lepsza","factory better"],"v.worse":["fabryka gorsza","factory worse"],"v.nm":["nie da się porównać - nie zapisano","cannot compare - not recorded"],"u.s":["s","s"],
+"rg.more":["Ta lista dotyczy samej fabryki (dane próbne), nie jednego klienta. Kolejne 13 scenariuszy ma tylko opis; fabryka przejmuje je po jednym i nie wstrzymują one pozostałych.","This list is about the factory itself (test data), not one customer. 13 more scenarios have only a description; the factory takes them over one by one and they do not hold back the others."],
+"cn.ladder":["Jak daleko sięga każde połączenie","How far each connection reaches"],
+"cn.actions":["Zmiany czekające na zgodę","Changes waiting for approval"],"h.change":["Dokładna zmiana","Exact change"],"h.dry":["Próba na sucho","Dry run"],"h.undo":["Jak cofnąć","How to undo"],
+"cn.a1":["Oznaczyć fakturę FV/2026/11/0412 jako sporną (o 320,00 zł więcej niż na zamówieniu)","Mark invoice FV/2026/11/0412 as disputed (PLN 320.00 more than the order)"],"cn.a2":["Wstrzymać przypomnienie o zapłacie dla klienta K-208","Hold the payment reminder for customer K-208"],
+"cn.u1":["usunięcie oznaczenia, sprawdzone w próbie","removing the mark, tested in a trial"],"cn.u2":["przywrócenie przypomnienia","restoring the reminder"],
+"cn.dryDo":["Wykonaj próbę","Run the dry run"],"cn.dryOk":["zgodna: zmieni 1 rekord","matches: will change 1 record"],"cn.dryNo":["nie wykonano","not run"],
+"cn.approve":["Zatwierdź tę zmianę","Approve this change"],"cn.done":["zapisano 1 raz","written once"],
+"cn.needDry":["Najpierw wykonaj próbę na sucho - bez niej nie wiadomo, co się zmieni.","Run the dry run first - without it nobody knows what will change."],
+"cn.no":["Zmiany w systemie klienta zatwierdza kierownik finansów (Marta).","The finance lead (Marta) approves changes in the customer's system."],
+"cn.secret":["Hasła i klucze wpisuje właściciel systemu poza fabryką. Fabryka zna tylko ich nazwę.","The system owner enters passwords and keys outside the factory. The factory knows only their name."],
+"vl.checks":["Sprawdzenia: kontrola faktur z zamówieniami","Checks: invoices checked against orders"],"h.level":["Poziom dowodu","Level of proof"],"h.result":["Wynik","Result"],
+"lv.tech":["Technicznie działa","Works technically"],"lv.biz":["Spełnia cel biznesowy w teście","Meets the business goal in a test"],"lv.est":["Szacunek wartości","Value estimate"],"lv.real":["Wartość rzeczywista","Realized value"],
+"res.pass":["potwierdzone","confirmed"],"res.est":["szacunek, niepodpisany przez klienta","estimate, not signed by the customer"],"res.nm":["nie zmierzono - pełny cykl pilotażu kończy się 31 stycznia","not measured - the full pilot cycle ends on 31 January"],
+"vl.range":["Szacunek rocznej wartości po odjęciu kosztów utrzymania (tys. zł)","Estimated yearly value net of upkeep (thousand PLN)"],"vl.low":["ostrożnie","cautious"],"vl.mid":["najbardziej prawdopodobnie","most likely"],"vl.high":["optymistycznie","optimistic"],
+"vl.back":["Test na historii: kwoty, które można było wychwycić przed wysłaniem faktury (tys. zł, potencjał, nie odzyskane)","Test on history: amounts that could have been caught before the invoice went out (thousand PLN, potential, not recovered)"],
+"vl.assume":["Założenia","Assumptions"],"vl.as1":["Liczba faktur jak w 2026 roku.","The number of invoices as in 2026."],"vl.as2":["Koszt utrzymania 18–30 tys. zł rocznie (szacunek). Koszt jednorazowy nie jest odjęty.","Upkeep of 18–30 thousand PLN a year (estimate). The one-off cost is not deducted."],
+"mo.line":["Faktury sprawdzone bez udziału człowieka, % w tygodniu","Invoices checked without a person, % per week"],"mo.limit":["próg alarmu 70%","alert below 70%"],"mo.week":["tydz.","wk"],
+"mo.alert":["Alarm: w ostatnim tygodniu 64%, poniżej progu 70%. Sprawdź, co zmieniło się w plikach, albo zatrzymaj.","Alert: 64% last week, below the limit of 70%. Check what changed in the files, or stop."],
+"mo.k.state":["Stan","State"],"mo.running":["pilotaż: każde działanie za zgodą","pilot: every action approved by a person"],"mo.stopped":["zatrzymany - żaden nowy zapis nie rusza","stopped - no new write starts"],"mo.back":["pilotaż na poprzedniej wersji","pilot on the previous version"],
+"mo.k.ver":["Wersja","Version"],"mo.k.scope":["Granice","Limits"],"mo.scope":["faktury do 20 000 zł, najwyżej 50 działań dziennie","invoices up to PLN 20,000, at most 50 actions a day"],
+"mo.k.cost":["Koszt w grudniu","Cost in December"],"mo.cost":["model językowy: 112 zł; praca ludzi: nieznany","language model: PLN 112; people's time: unknown"],
+"mo.stop":["Zatrzymaj teraz","Stop now"],"mo.rollback":["Wróć do poprzedniej wersji","Return to the previous version"],"mo.resume":["Wznów pilotaż","Resume the pilot"],
+"mo.admit":["O dopuszczeniu na produkcję decyduje osoba spoza fabryki. Tu widać tylko jej decyzję: pilotaż do 28 lutego (w tym przykładzie decyzja próbna).","A person outside the factory decides on production. Only that decision is shown here: pilot until 28 February (a test decision in this example)."],
+"mo.no":["Oceniający nie zatrzymuje pracy. Zrobi to Marta, Piotr albo Ola.","The reviewer does not stop operation. Marta, Piotr or Ola can."],
+"mp.title":["Scenariusze Hurtowni Bursztyn i to, co sobie przekazują","Scenarios of Bursztyn Wholesale and what they pass to each other"],
+"mp.pilot":["w pilotażu","in pilot"],"mp.ready":["czeka na dopuszczenie","waits for admission"],"mp.prop":["propozycja","proposal"],"mp.need":["potrzeba bez scenariusza","need without a scenario"],
+"mp.prep":["w przygotowaniu","in preparation"],"mp.l1":["sporne faktury","disputed invoices"],"mp.l2":["potwierdzona zapłata","confirmed payment"],
+"mp.table":["Rejestr scenariuszy","Register of scenarios"],"h.makes":["Wytwarza","Produces"],"h.needs":["Potrzebuje","Needs"],
+"mk.b":["listę spornych faktur","a list of disputed invoices"],"mk.a":["potwierdzone zapłaty","confirmed payments"],"mk.c":["zamówienia w systemie","orders in the system"],"nd.b":["faktury, zamówienia","invoices, orders"],"nd.a":["przelewy, sporne faktury","transfers, disputed invoices"],"nd.c":["potwierdzone zapłaty, zamówienia ze sklepu","confirmed payments, web orders"],
+"mp.next":["Proponowany następny krok: zamówienia ze sklepu. Powód: ustalenie o podwójnym przepisywaniu (na razie hipoteza). Połączenie: wysyłka czeka, gdy zapłata nie jest potwierdzona.","Proposed next step: orders from the web shop. Reason: the finding about double typing (still a hypothesis). Link: shipping waits while payment is not confirmed."],
+"mp.choose":["Wybierz jako następny","Choose as next"],"mp.chosen":["wybrany przez Martę jako następny","chosen by Marta as next"],"mp.no":["Następny scenariusz wybiera kierownik finansów (Marta).","The finance lead (Marta) chooses the next scenario."],
+"nx.data":["Dodać poprawiony eksport przelewów","Add the corrected transfer export"],"nx.map":["Zatwierdzić znaczenie pól","Approve the meaning of fields"],"nx.opp":["Wybrać szansę","Choose an opportunity"],"nx.strategy":["Wybrać rodzaj rozwiązania","Choose the kind of solution"],"nx.design":["Zatwierdzić projekt","Approve the design"],"nx.write":["Zdecydować o zmianach w systemie","Decide on changes in the system"],"nx.alert":["Sprawdzić alarm w pilotażu","Check the alert in the pilot"],"nx.go":["Przejdź","Go there"],
+/* states of each screen: [title, explanation, action] per language */
+"x.org.empty":[["Nie ma jeszcze opisu firmy","Opisz, czym firma się zajmuje i jaki ma cel. Nie musisz znać rozwiązania.","Zacznij od celu"],["No description of the company yet","Describe what the company does and what it aims for. You need not know the solution.","Start with the goal"]],
+"x.org.waiting":[["Czekamy na klienta","Piotr ma potwierdzić listę systemów. Możesz dalej opisywać firmę.","Wróć do opisu"],["Waiting for the customer","Piotr has to confirm the list of systems. You can keep describing the company.","Back to the description"]],
+"x.org.refused":[["Nie przyjęto danych klienta","Brak ważnego zapisu o prawie do przetwarzania danych. Bez niego żaden plik nie wejdzie. Poproś klienta o podpisanie zakresu i czasu przechowywania.","Wróć do opisu"],["Customer data not accepted","There is no valid record of the right to process the data. Without it no file comes in. Ask the customer to sign the scope and retention time.","Back to the description"]],
+"x.org.failed":[["Nie udało się wczytać opisu","Usługa nie odpowiada. Nic nie przepadło.","Spróbuj ponownie"],["The description could not be loaded","The service does not answer. Nothing was lost.","Try again"]],
+"x.data.empty":[["Brak plików","Dodaj eksport z systemu klienta: CSV, XLSX, PDF albo faktury XML.","Dodaj plik"],["No files","Add an export from the customer's system: CSV, XLSX, PDF or invoice XML.","Add a file"]],
+"x.data.waiting":[["Plik jest sprawdzany","Skanujemy go pod kątem złośliwego kodu i haseł. Do tego czasu nie jest używany.","Odśwież"],["The file is being checked","It is scanned for harmful code and passwords. It is not used until then.","Refresh"]],
+"x.data.refused":[["Plik odrzucony","W arkuszu „Zamówienia”, w wierszu 118, jest hasło zapisane jawnie. Poproś o eksport bez tej kolumny.","Dodaj inny plik"],["File refused","Sheet “Orders”, row 118, holds a password in plain text. Ask for an export without that column.","Add another file"]],
+"x.data.failed":[["Nie udało się odczytać pliku","Plik przelewów urywa się w wierszu 5002. Nie przyjęto ani jednego rekordu. Wyeksportuj go jeszcze raz.","Dodaj plik ponownie"],["The file could not be read","The transfer file breaks off at row 5002. No record was taken. Export it again.","Add the file again"]],
+"x.mapping.empty":[["Nie ma czego tłumaczyć","Najpierw dodaj plik. Potem fabryka zaproponuje znaczenie pól.","Pokaż propozycję"],["Nothing to interpret","Add a file first. Then the factory proposes the meaning of fields.","Show the proposal"]],
+"x.mapping.waiting":[["Czeka na Martę","Propozycja jest gotowa. Dopóki nie ma zgody, nie jest używana.","Pokaż propozycję"],["Waiting for Marta","The proposal is ready. It is not used until approved.","Show the proposal"]],
+"x.mapping.refused":[["Praca wstrzymana: układ pliku się zmienił","Kolumna „kwota” zmieniła się z liczby w tekst z walutą. Porównaj stary i nowy układ i zatwierdź nową wersję. Stara wersja zostaje.","Porównaj i popraw"],["Work stopped: the file layout changed","Column “kwota” changed from a number to text with a currency. Compare the old and new layout and approve a new version. The old one stays.","Compare and correct"]],
+"x.mapping.failed":[["Nie udało się zapisać zgody","Zgoda nie została zapisana, więc nic się nie zmieniło.","Spróbuj ponownie"],["The approval could not be saved","It was not recorded, so nothing changed.","Try again"]],
+"x.findings.empty":[["Brak ustaleń","Diagnoza jeszcze nie działała. „Nic nie znaleziono” też będzie poprawnym wynikiem.","Pokaż ustalenia"],["No findings","The diagnosis has not run yet. “Nothing found” is a valid result too.","Show findings"]],
+"x.findings.waiting":[["Diagnoza trwa","Czyta dane i niczego nie zmienia. Przejrzano 8 z 12 miesięcy.","Odśwież"],["The diagnosis is running","It reads data and changes nothing. 8 of 12 months are done.","Refresh"]],
+"x.findings.refused":[["Diagnozy nie uruchomiono","Dane za słabe: za dużo powtórzonych przelewów. Popraw plik na ekranie „Pliki i ich jakość”.","Wróć do ustaleń"],["The diagnosis did not start","The data are too weak: too many repeated transfers. Correct the file on “Files and their quality”.","Back to findings"]],
+"x.findings.failed":[["Diagnoza przerwana","Stanęła po 8 miesiącach. Niepełnych wyników nie pokazujemy.","Uruchom ponownie"],["The diagnosis broke off","It stopped after 8 months. Incomplete results are not shown.","Run again"]],
+"x.processes.empty":[["Brak obrazu procesów","Rysunek powstaje z opisu firmy i danych. Uzupełnij je najpierw.","Pokaż rysunek"],["No picture of processes","The picture is drawn from the description and the data. Fill them in first.","Show the picture"]],
+"x.processes.waiting":[["Liczymy czasy czekania","Potrwa kilka minut.","Odśwież"],["Computing waiting times","This takes a few minutes.","Refresh"]],
+"x.processes.refused":[["Nie masz dostępu do tych danych","Należą do innego klienta. Wybierz swojego klienta.","Wróć"],["You have no access to these data","They belong to another customer. Choose your own.","Back"]],
+"x.processes.failed":[["Nie udało się narysować","W zamówieniach brakuje dat, więc czasu czekania nie zmierzono. Nie zgadujemy.","Spróbuj ponownie"],["The picture could not be drawn","Orders have no dates, so waiting time was not measured. We do not guess.","Try again"]],
+"x.opps.empty":[["Brak szans","Szanse powstają z ustaleń. „Nie ma nic do budowania” to też wynik.","Pokaż ranking"],["No opportunities","Opportunities come from findings. “Nothing to build” is a result too.","Show the ranking"]],
+"x.opps.waiting":[["Ranking czeka na wagi","Marta ma potwierdzić, co jest ważniejsze, zanim powstanie kolejność.","Odśwież"],["The ranking waits for weights","Marta has to confirm what matters more before an order is made.","Refresh"]],
+"x.opps.refused":[["Nie można zmienić wag po rankingu","Zmiana wag po zobaczeniu wyniku to nowy ranking. Załóż nową wersję; stara zostanie.","Wróć do rankingu"],["Weights cannot change after the ranking","Changing weights after seeing the result makes a new ranking. Create a new version; the old one stays.","Back to the ranking"]],
+"x.opps.failed":[["Nie udało się policzyć rankingu","Dla jednej szansy nie ma kosztu i nie dało się go oszacować. Podaj źródło kosztu.","Spróbuj ponownie"],["The ranking could not be computed","One opportunity has no cost and it could not be estimated. Give the source of the cost.","Try again"]],
+"x.strategy.empty":[["Nie wybrano szansy","Wybierz szansę w rankingu.","Pokaż porównanie"],["No opportunity chosen","Choose an opportunity in the ranking.","Show the comparison"]],
+"x.strategy.waiting":[["Czeka na wybór Marty","Porównanie jest gotowe. Bez tej decyzji projekt nie powstanie.","Pokaż porównanie"],["Waiting for Marta's choice","The comparison is ready. No design is made without this decision.","Show the comparison"]],
+"x.strategy.refused":[["Za mało sposobów do porównania","Trzeba porównać co najmniej dwa. Dodaj drugi, na przykład zmianę procesu.","Dodaj sposób"],["Too few ways to compare","At least two have to be compared. Add another, for example a process change.","Add a way"]],
+"x.strategy.failed":[["Decyzji nie zapisano","Porównanie zmieniło się w międzyczasie. Obejrzyj nową wersję i wybierz jeszcze raz.","Pokaż nową wersję"],["The decision was not saved","The comparison changed meanwhile. Read the new version and choose again.","Show the new version"]],
+"x.design.empty":[["Brak projektu","Projekt powstaje po wyborze rodzaju rozwiązania.","Pokaż projekt"],["No design","A design is made after the kind of solution is chosen.","Show the design"]],
+"x.design.waiting":[["Projekt powstaje","Fabryka dobiera istniejące możliwości i wskazuje braki.","Odśwież"],["The design is being made","The factory picks existing abilities and names the gaps.","Refresh"]],
+"x.design.refused":[["Projekt odrzucony przez kontrolę","Żąda prawa do wykonywania przelewów, którego cel nie wymaga. Trzeba je usunąć i przedstawić projekt ponownie.","Pokaż poprawiony"],["The design was refused by a check","It asks for the right to make transfers, which the goal does not need. Remove it and submit again.","Show the corrected one"]],
+"x.design.failed":[["Nie udało się przygotować projektu","Model językowy nie odpowiedział. Nie podmieniamy go po cichu; sprawdź jego ustawienia.","Spróbuj ponownie"],["The design could not be prepared","The language model did not answer. It is not swapped silently; check its settings.","Try again"]],
+"x.regen.empty":[["Lista nie jest jeszcze ustalona","Lista scenariuszy czeka na podpis Operatora.","Pokaż listę"],["The list is not fixed yet","The list of scenarios waits for the operator's signature.","Show the list"]],
+"x.regen.waiting":[["Budowa trwa","Następny scenariusz czeka też na kryteria od Jana: bez nich nie zaczniemy.","Pokaż listę"],["Building is under way","The next scenario also waits for Jan's criteria: it does not start without them.","Show the list"]],
+"x.regen.refused":[["Odrzucono próbę zajrzenia do wersji ręcznej","Budujący scenariusz nie może jej czytać. Zdarzenie zapisano.","Wróć do listy"],["Reading the hand-written version was refused","The builder may not read it. The attempt is recorded.","Back to the list"]],
+"x.regen.failed":[["Scenariusz nie spełnił kryteriów","3 z 40 przypadków źle. Poprawiamy fabrykę i budujemy od nowa; kodu scenariusza nikt nie edytuje.","Pokaż różnice"],["The scenario did not meet its criteria","3 of 40 cases wrong. The factory is repaired and builds again; nobody edits the scenario's code.","Show differences"]],
+"x.connections.empty":[["Nic nie jest podłączone","Zacznij od plików, potem odczyt, na końcu zapis.","Pokaż połączenia"],["Nothing is connected","Start with files, then read only, writing last.","Show connections"]],
+"x.connections.waiting":[["Czeka na Piotra","Ma wpisać dostęp do banku poza fabryką.","Odśwież"],["Waiting for Piotr","He has to enter the bank access outside the factory.","Refresh"]],
+"x.connections.refused":[["Zapis odrzucony","To połączenie ma prawo tylko do odczytu. Jeśli zapis jest potrzebny, poproś Piotra o nadanie prawa.","Wróć do połączeń"],["Write refused","This connection may only read. If writing is needed, ask Piotr to grant it.","Back to connections"]],
+"x.connections.failed":[["Nie wiadomo, czy zapis się wykonał","System nie odpowiedział. Nie powtarzamy na ślepo: najpierw sprawdzamy stan faktury.","Sprawdź stan w systemie"],["It is unknown whether the write happened","The system did not answer. We do not repeat blindly: the invoice is checked first.","Check the system"]],
+"x.value.empty":[["Nie ma jeszcze oceny","Ocena powstaje po teście. Brak danych to nie wynik pozytywny.","Pokaż ocenę"],["No evaluation yet","It is made after a test. Missing data is not a pass.","Show the evaluation"]],
+"x.value.waiting":[["Czeka na Jana","Niezależny oceniający sprawdza wynik.","Odśwież"],["Waiting for Jan","The independent reviewer is checking the result.","Refresh"]],
+"x.value.refused":[["Raportu nie wydano","Zdanie „zaoszczędzono 135 tys. zł” nie ma dowodu. Można napisać: „można było wychwycić (szacunek)”.","Popraw raport"],["The report was not issued","“135 thousand PLN saved” has no evidence. It can say: “could have been caught (estimate)”.","Correct the report"]],
+"x.value.failed":[["Testu na historii nie ukończono","Dwa przebiegi dały różne wyniki, więc żadnego nie pokazujemy.","Uruchom ponownie"],["The test on history did not finish","Two runs gave different results, so neither is shown.","Run again"]],
+"x.monitor.empty":[["Nic nie działa","Scenariusz pojawi się tu po dopuszczeniu.","Pokaż pilotaż"],["Nothing is running","A scenario appears here after admission.","Show the pilot"]],
+"x.monitor.waiting":[["Czeka na decyzję o dopuszczeniu","Dokumenty są u osoby dopuszczającej. Fabryka sama niczego nie uruchomi.","Odśwież"],["Waiting for the admission decision","The documents are with the person who admits. The factory starts nothing by itself.","Refresh"]],
+"x.monitor.refused":[["Odrzucono działanie poza granicami","Faktura na 31 500 zł przekracza limit pilotażu 20 000 zł. Obsłuż ją ręcznie.","Wróć"],["Action outside the limits refused","An invoice of PLN 31,500 exceeds the pilot limit of 20,000. Handle it by hand.","Back"]],
+"x.monitor.failed":[["Brak sygnału od 2 godzin","Brak wskaźników to alarm, nie spokój. Zatrzymaj albo sprawdź połączenie.","Pokaż ostatni stan"],["No signal for 2 hours","Missing indicators raise an alert, not calm. Stop it or check the connection.","Show the last state"]],
+"x.map.empty":[["Mapa jest pusta","Pierwszy scenariusz pojawi się, gdy powstanie.","Pokaż mapę"],["The map is empty","The first scenario appears once it exists.","Show the map"]],
+"x.map.waiting":[["Czeka na potwierdzenie połączenia","Marta ma potwierdzić, co jeden scenariusz przekazuje drugiemu.","Odśwież"],["Waiting for a link to be confirmed","Marta has to confirm what one scenario passes to the other.","Refresh"]],
+"x.map.refused":[["Połączenie odrzucone","Powstałoby koło: dwa scenariusze czekałyby na siebie. Usuń jedno z połączeń.","Wróć do mapy"],["Link refused","It would make a circle: two scenarios would wait for each other. Remove one link.","Back to the map"]],
+"x.map.failed":[["Wynik nie dotarł","Kontrola faktur nie przekazała listy, więc zależny krok stoi i niczego nie zmienia.","Sprawdź źródło"],["A result did not arrive","The invoice check passed no list, so the dependent step waits and changes nothing.","Check the source"]]
+};
+/* ---------- state ---------- */
+const STATES = ["normal","empty","waiting","refused","failed"];
+const AREAS = [["org",["org"]],["disc",["data","mapping","findings"]],["proc",["processes"]],["opp",["opps","strategy"]],["design",["design"]],
+ ["eng",["regen"]],["int",["connections"]],["eval",["value"]],["dep",["monitor"]],["map",["map"]]];
+const SCREENS = AREAS.flatMap(a => a[1]);
+const fresh = () => ({screen:"org",view:"normal",msg:null,fixed:false,mapped:false,chosen:false,way:null,reason:"",design:null,why:"",dry:{},done:{},step:"match",sched:true,mon:"run",next:false});
+let S = fresh(), lang = "pl", role = "eng";
+/* ---------- base components (mirror web/src/components; new ones are listed in SCREENS.md) ---------- */
+const li = () => lang === "pl" ? 0 : 1;
+function t(k) { return D[k] ? D[k][li()] : "\u27e6" + k + "\u27e7"; }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const num = (n, d = 0) => new Intl.NumberFormat(lang === "pl" ? "pl-PL" : "en-GB", {minimumFractionDigits:d, maximumFractionDigits:d}).format(n);
+const pln = n => lang === "pl" ? num(n) + " zł" : "PLN " + num(n);
+const range = (a, b) => num(a) + "–" + num(b) + (lang === "pl" ? " tys. zł" : "k PLN");
+const MARK = {ok:"✓",warning:"!",danger:"✕",info:"i",neutral:"–"};
+const chip = (tone, key) => `<span class="chip tone-${tone}"><span aria-hidden="true">${MARK[tone]}</span> ${t(key)}</span>`;
+const banner = (tone, html) => `<div class="banner tone-${tone}" role="${tone === "danger" ? "alert" : "status"}"><p>${html}</p></div>`;
+const button = (act, label, o = {}) => `<button type="button" data-act="${act}" data-f="${act}"${o.disabled ? ' aria-disabled="true"' : ""}>${label}</button>`;
+const table = (caption, heads, rows) => `<div class="table-scroll"><table><caption>${t(caption)}</caption><thead><tr>${heads.map(h => `<th scope="col">${t(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+const terms = pairs => `<dl>${pairs.map(([k, v]) => `<dt>${t(k)}</dt><dd>${v}</dd>`).join("")}</dl>`;
+const disclosure = (key, html) => `<details><summary data-f="${key}">${t(key)}</summary>${html}</details>`;
+const figure = (key, w, h, body, note = "") => `<figure><figcaption>${t(key)}</figcaption><svg viewBox="0 0 ${w} ${h}" role="group" aria-label="${t(key)}">${body}</svg>${note ? `<p class="muted">${note}</p>` : ""}</figure>`;
+const txt = (x, y, s, o = "") => `<text x="${x}" y="${y}" ${o}>${s}</text>`;
+const mid = 'text-anchor="middle"';
+const line = (x1, y1, x2, y2, cls = "e") => `<line class="${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+const arrow = (x1, y1, x2, y2, cls = "e") => { const a = Math.atan2(y2 - y1, x2 - x1), p = d => `${x2 - 9 * Math.cos(a + d)},${y2 - 9 * Math.sin(a + d)}`;
+  return line(x1, y1, x2, y2, cls) + `<polygon points="${x2},${y2} ${p(.4)} ${p(-.4)}" fill="currentColor"/>`; };
+const box = (x, y, w, h, lines, cls = "n") => `<rect class="${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="4"/>` +
+  lines.map((l, i) => txt(x + w / 2, y + 20 + i * 18, l, mid)).join("");
+/* ---------- screens ---------- */
+const V = {};
+V.org = () => `<h2>${t("org.about")}</h2>` + terms([["org.k.biz",t("org.v.biz")],["org.k.goal",t("org.v.goal")],["org.k.limits",t("org.v.limits")]]) +
+  table("org.systems", ["h.system","h.holds","h.used","h.owner","h.conn"], [["erp","fin","lad.write"],["shop","sales","lad.files"],["bank","fin","lad.files"],["drive","sales","lad.read"]]
+  .map(([s, dep, l]) => [t("sys." + s), t("dat." + s), t("dep." + dep), "Piotr", chip("info", l)]));
+V.data = () => {
+  const rep = [["f.inv",0.4],["f.ord",1.1],["f.pay",S.fixed ? 0.2 : 7.1],["f.scan",null]];
+  const chart = rep.map(([f, v], i) => { const y = 20 + i * 38; return txt(0, y + 15, t(f)) + (v === null ? txt(230, y + 15, t("q.nm")) :
+    `<rect x="230" y="${y}" width="${Math.max(v * 60, 3)}" height="20" fill="var(--${v > 2 ? "danger" : "info"})"/>` + txt(238 + v * 60, y + 15, num(v, 1) + "%" + (v > 2 ? " ✕" : ""))); }).join("") +
+    line(350, 8, 350, 165, "e d") + txt(356, 180, t("data.limit"));
+  return banner(S.fixed ? "ok" : "warning", t(S.fixed ? "data.fixed" : "data.blocked")) +
+  `<div class="row">${S.fixed ? "" : button("fix", t("data.add"))}${button("diag", t("data.runDiag"), {disabled:!S.fixed})}</div>` +
+  table("data.files", ["h.file","h.records","h.personal","h.quality"], [["f.inv",8412,"p.masked",chip("ok","q.ok")],["f.ord",9077,"p.masked",chip("ok","q.ok")],
+    ["f.pay",S.fixed ? 7310 : 7868,"p.masked",S.fixed ? chip("ok","q.ok") : chip("danger","q.low")],["f.scan",null,"p.none",chip("neutral","q.nm")]]
+    .map(([f, n, p, q]) => [t(f), n === null ? t("q.nm") : num(n), t(p), q])) + figure("data.chart", 760, 190, chart);
+};
+V.mapping = () => banner(S.mapped ? "ok" : "warning", t(S.mapped ? "map.approved" : "map.proposed")) +
+  table("map.caption", ["h.field","h.sample","h.meaning","h.sure"], [["kwota","4920,00","m.amount","sure.high"],["data_ks","2026-11-18","m.date","sure.high"],["tytul","FV/2026/11/04","m.title","sure.mid"],["nadawca",null,"m.payer","sure.high"]]
+  .map(([f, s, m, c]) => [`<code>${f}</code>`, s || t("s.hidden"), t(m), c === "sure.mid" ? chip("warning", c) : chip("ok", c)])) +
+  (S.mapped ? "" : `<div class="row">${button("map", t("map.approve"), {disabled:role !== "fin"})}</div>`);
+V.findings = () => table("fd.caption", ["h.finding","h.amount","h.kind","h.basis"], [
+    [t("fd.1"), pln(96400), chip("ok","kind.fact"), t("fd.b1")], [t("fd.2"), pln(27850), chip("ok","kind.fact"), t("fd.b2")],
+    [t("fd.3"), t("fd.noamount"), chip("warning","kind.hyp"), t("fd.b3")]]) +
+  disclosure("fd.show", table("fd.1", ["h.record","h.amount","h.days"], [["P-2026-10-0031",4920,41],["P-2026-11-0007",1230,33],["P-2026-11-0119",8610,19]].map(([r, a, d]) => [r, pln(a), num(d)]))) +
+  `<h2>${t("fd.cause")}</h2><p>${t("fd.h")}</p>` + terms([["fd.for",t("fd.forv")],["fd.against",t("fd.againstv")],["fd.open",t("fd.openv")]]);
+const PROC = [["order",1400,0.2,"sys.shop"],["credit",1400,0.5,"sys.erp"],["pick",1360,1.1,"sys.erp"],["invoice",1340,0.3,"sys.erp"],["match",1290,3.8,"sys.bank"],["remind",210,1.0,"sys.erp"]];
+V.processes = () => {
+  const deps = {"sys.shop":[10,190],"sys.erp":[290,250],"sys.bank":[650,190]};
+  const body = PROC.map(([id, n, w, dep], i) => { const x = 10 + i * 165, hot = id === "match", h = hot ? 98 : 80, d = deps[dep];
+    const wait = t("pr.wait") + " " + num(w, 1) + " " + t("pr.days");
+    return (i < 5 ? arrow(x + 140, 55, x + 163, 55) : "") + line(x + 70, 20 + h, d[0] + d[1] / 2, 200, "e d") +
+    `<g role="button" tabindex="0" data-act="step:${id}" data-f="step:${id}" aria-pressed="${S.step === id}" aria-label="${t("pr." + id)}, ${wait}${hot ? ", " + t("pr.bottleneck") : ""}">` +
+    box(x, 20, 140, h, [t("pr." + id), num(n), wait].concat(hot ? ["! " + t("pr.bottleneck")] : []), "n" + (hot ? " hot" : S.step === id ? " sel" : "")) + "</g>"; }).join("") +
+    Object.entries(deps).map(([k, [x, w]]) => box(x, 200, w, 32, [t(k)])).join("") + txt(10, 170, t("pr.dep") + " ↓");
+  return figure("pr.title", 1000, 240, body) + `<div class="box" role="status"><h3>${t("pr." + S.step)}</h3><p>${t(S.step === "match" ? "pr.n.match" : "pr.n.other")}</p><p class="muted">${t("pr.pickOne")}</p></div>` +
+  disclosure("pr.table", table("pr.title", ["h.step","h.cases","h.waitd","h.on"], PROC.map(([id, n, w, dep]) => [t("pr." + id), num(n), num(w, 1), t(dep)])));
+};
+/* place, key, value low/high, cost low/high (thousand PLN), effort weeks, risk */
+const OPPS = [["1","a",180,320,60,90,8,"mid"],["2","b",120,200,40,60,6,"low"],["3","c",70,140,50,90,7,"mid"],["4","d",20,60,30,50,4,"low"],["5","e",40,250,120,200,16,"high"],["–","f",15,30,1,5,1,"low"]];
+V.opps = () => {
+  const X = c => 70 + c * 4, Y = v => 320 - v * .9;
+  let body = line(70, 320, 900, 320) + line(70, 320, 70, 20) + txt(500, 368, t("op.x"), mid) + txt(0, 14, t("op.y"));
+  for (const v of [100,200,300]) body += txt(60, Y(v) + 5, v, 'text-anchor="end"') + line(66, Y(v), 70, Y(v));
+  for (const c of [50,100,150,200]) body += txt(X(c), 342, c, mid) + line(X(c), 320, X(c), 324);
+  body += OPPS.map(([n, k, vl, vh, cl, ch, , r]) => { const x = X((cl + ch) / 2), y = Y((vl + vh) / 2), style = 'class="m" fill="var(--surface-raised)" stroke="currentColor" stroke-width="2"';
+    const shape = r === "low" ? `<circle ${style} cx="${x}" cy="${y}" r="13"/>` : r === "mid" ? `<rect ${style} x="${x - 12}" y="${y - 12}" width="24" height="24"/>` : `<polygon ${style} points="${x},${y - 16} ${x - 17},${y + 12} ${x + 17},${y + 12}"/>`;
+    return line(x, Y(vl), x, Y(vh)) + line(X(cl), y, X(ch), y) + `<g role="button" tabindex="0" data-act="opp:${k}" data-f="opp:${k}" aria-label="${t("o." + k)}: ${t("h.value")} ${range(vl, vh)}, ${t("h.cost")} ${range(cl, ch)}, ${t("h.risk")} ${t("risk." + r)}">${shape}${txt(x, y + 5, n, mid)}</g>` +
+      (k === "f" ? txt(x - 12, y - 22, t("o." + k)) : txt(x + 18, y - 14, t("o." + k))); }).join("");
+  const st = k => k === "a" ? (S.chosen ? "os.chosen" : "os.open") : {b:"os.pilot",c:"os.open",d:"os.open",e:"os.wide",f:"os.nobuild"}[k];
+  const act = k => k !== "a" ? "" : S.chosen ? button("goto:strategy", t("op.open")) : button("choose", t("op.choose"), {disabled:role !== "fin"});
+  return `<p class="muted">${t("op.weights")}</p>` + figure("op.chart", 960, 375, body, t("op.legend")) +
+    table("op.rank", ["h.rank","h.opp","h.value","h.cost","h.effort","h.risk","h.status"], OPPS.map(([n, k, vl, vh, cl, ch, w, r]) =>
+      [n, t("o." + k), range(vl, vh), range(cl, ch), num(w) + " " + t("w"), t("risk." + r), t(st(k)) + (act(k) ? "<br>" + act(k) : "")])) +
+    `<div class="box"><p>${t(S.sched ? "op.sched" : "op.stopped")}</p><p>${button("sched", t(S.sched ? "op.stop" : "op.resume"))}</p></div>`;
+};
+V.strategy = () => `<p>${t("st.author")}</p>` + (S.way ? banner("ok", `${t("way." + S.way)}. ${t("st.chosen")} ${esc(S.reason)}`) : "") +
+  table("st.caption", ["h.way","h.goal","h.cost","h.time","h.keep","h.risk","h.action"],
+    [["process","g.part",5,10,"t.2w","risk.low","low"],["rules","g.most",30,45,"t.4w","risk.low","low"],["hybrid","g.yes",60,90,"t.8w","risk.mid","mid"],["none","g.no",0,0,"t.0","t.0","low"]]
+    .map(([k, g, lo, hi, tm, keep, r]) => [t("way." + k), t(g), hi ? range(lo, hi) : num(0) + (lang === "pl" ? " zł" : " PLN"), t(tm), t(keep), t("risk." + r), S.way === k ? chip("ok","os.chosen") : button("way:" + k, t("st.choose"), {disabled:role !== "fin"})]));
+V.design = () => {
+  const body = [1,2,3,4,5].map(i => { const x = 5 + (i - 1) * 200; return box(x, 20, 170, 56, [t("ds." + i + "a"), t("ds." + i + "b")], "n" + (i === 4 ? " sel" : "")) + (i < 5 ? arrow(x + 170, 48, x + 198, 48) : ""); }).join("");
+  const status = S.design === "ok" ? banner("ok", t("ds.done")) : S.design === "no" ? banner("warning", t("ds.rejected") + " " + esc(S.why)) : banner("info", t("ds.pending"));
+  return status + figure("ds.flow", 980, 90, body) + table("ds.may", ["h.perm","h.rule"], [["pm.read",chip("ok","r.yes")],["pm.prop",chip("ok","r.yes")],["pm.write",chip("warning","r.appr")],["pm.pay",chip("danger","r.never")]].map(([a, r]) => [t(a), r])) +
+    `<p>${t("ds.budget")}</p>` + (S.design ? "" : `<div class="row">${button("design", t("ds.approve"), {disabled:role !== "fin"})}${button("reject", t("ds.reject"), {disabled:role !== "fin"})}</div>`);
+};
+V.regen = () => table("rg.caption", ["h.order","h.scn","h.status","h.who"], [["pay","rs.adm","who.gate"],["prod","rs.gen","who.factory"],["inc","rs.wait","who.rev"],["inj","rs.wait","who.rev"],["disp","rs.no","who.eng"],["contr","rs.no","who.eng"],["legal","rs.no","who.eng"],["res","rs.no","who.eng"]]
+  .map(([s, st, w], i) => [num(i + 1), t("s." + s), chip(st === "rs.adm" ? "ok" : st === "rs.gen" ? "info" : "neutral", st), t(w)])) +
+  table("rg.cmp", ["h.crit","h.fact","h.hand","h.verdict"], [["c.1","39 / 40","37 / 40",chip("ok","v.better")],["c.2","1","0",chip("warning","v.worse")],["c.3",num(14) + " " + t("u.s"),num(9) + " " + t("u.s"),chip("warning","v.worse")],["c.4",pln(1900),t("q.nm"),chip("neutral","v.nm")]]
+  .map(([c, a, b, v]) => [t(c), a, b, v])) + `<p class="muted">${t("rg.more")}</p>`;
+V.connections = () => {
+  const ladder = [["erp",3],["shop",1],["bank",1],["drive",2]].map(([s, n], i) => { const y = 10 + i * 40; return txt(0, y + 20, t("sys." + s)) +
+    ["files","read","write"].map((l, j) => box(260 + j * 220, y, 200, 30, [(j < n ? "✓ " : "– ") + t("lad." + l)], j < n ? "n sel" : "n e d")).join(""); }).join("");
+  const rows = ["1","2"].map(i => [t("cn.a" + i), S.dry[i] ? chip("ok","cn.dryOk") : chip("neutral","cn.dryNo") + "<br>" + button("dry:" + i, t("cn.dryDo")), t("cn.u" + i),
+    S.done[i] ? chip("ok","cn.done") : button("write:" + i, t("cn.approve"), {disabled:role !== "fin" || !S.dry[i]})]);
+  return table("cn.actions", ["h.change","h.dry","h.undo","h.action"], rows) + figure("cn.ladder", 920, 170, ladder, t("cn.secret"));
+};
+V.value = () => {
+  const P = v => 40 + v * 2.6;
+  const est = line(40, 60, 860, 60) + [0,100,200,300].map(v => txt(P(v), 90, v, mid) + line(P(v), 56, P(v), 64)).join("") +
+    `<rect x="${P(90)}" y="45" width="${90 * 2.6}" height="30" fill="var(--info)" opacity=".35"/>` + line(P(135), 35, P(135), 78, "e sel") +
+    txt(P(90), 25, t("vl.low") + " 90", 'text-anchor="end"') + txt(P(135), 112, t("vl.mid") + " 135", mid) + txt(P(180), 25, t("vl.high") + " 180");
+  const back = [6,11,8,14,9,12].map((v, i) => { const x = 40 + i * 90; return `<rect x="${x}" y="${140 - v * 8}" width="50" height="${v * 8}" fill="var(--info)"/>` + txt(x + 25, 132 - v * 8, v, mid) + txt(x + 25, 160, String(i + 6).padStart(2, "0") + "/2026", mid); }).join("");
+  return table("vl.checks", ["h.level","h.result"], [["lv.tech",chip("ok","res.pass")],["lv.biz",chip("ok","res.pass")],["lv.est",chip("warning","res.est")],["lv.real",chip("neutral","res.nm")]].map(([l, r]) => [t(l), r])) +
+    figure("vl.range", 900, 120, est) + figure("vl.back", 600, 170, back) + `<h2>${t("vl.assume")}</h2><ul><li>${t("vl.as1")}</li><li>${t("vl.as2")}</li></ul>`;
+};
+V.monitor = () => {
+  const pts = [71,74,76,75,78,73,64], X = i => 60 + i * 120, Y = v => 190 - (v - 55) * 6;
+  const body = line(40, Y(70), 820, Y(70), "e d") + txt(830, Y(70) + 5, t("mo.limit")) + `<polyline class="e" style="stroke:var(--info);stroke-width:3" points="${pts.map((v, i) => X(i) + "," + Y(v)).join(" ")}"/>` +
+    pts.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="5" fill="var(--${v < 70 ? "danger" : "info"})"/>` + txt(X(i), Y(v) - 12, v + "%" + (v < 70 ? " ✕" : ""), mid) + txt(X(i), 212, t("mo.week") + " " + (46 + i), mid)).join("");
+  const no = role === "rev";
+  const state = S.mon === "stop" ? chip("danger","mo.stopped") : S.mon === "back" ? chip("info","mo.back") : chip("info","mo.running");
+  return banner("warning", t("mo.alert")) + `<h2>${t("o.b")}</h2>` + terms([["mo.k.state",state],["mo.k.ver",S.mon === "back" ? "1" : "2"],["mo.k.scope",t("mo.scope")],["mo.k.cost",t("mo.cost")]]) +
+    `<div class="row">${S.mon === "stop" ? button("resume", t("mo.resume"), {disabled:no}) : button("stop", t("mo.stop"), {disabled:no})}${button("rollback", t("mo.rollback"), {disabled:no})}</div>` +
+    figure("mo.line", 960, 220, body) + `<p class="muted">${t("mo.admit")}</p>`;
+};
+V.map = () => {
+  const ready = S.design === "ok" ? "mp.ready" : "mp.prep";
+  const body = box(20, 40, 280, 62, [t("o.b"), "✓ " + t("mp.pilot")]) + box(390, 40, 300, 62, [t("o.a"), "… " + t(ready)]) +
+    box(390, 190, 300, 62, [t("o.c"), t(S.next ? "mp.chosen" : "mp.prop")], S.next ? "n sel" : "n e d") + box(730, 190, 260, 62, [t("o.e"), "? " + t("mp.need")], "n e d") +
+    arrow(300, 70, 388, 70, "e d") + txt(344, 25, t("mp.l1"), mid) + arrow(540, 102, 540, 188, "e d") + txt(550, 150, t("mp.l2"));
+  const rows = [["b","mp.pilot"],["a",ready],["c",S.next ? "mp.chosen" : "mp.prop"]];
+  return figure("mp.title", 1000, 265, body) + table("mp.table", ["h.scn","h.makes","h.needs","h.status"], rows.map(([k, s]) => [t("o." + k), t("mk." + k), t("nd." + k), t(s)])) +
+    `<div class="box"><p>${t("mp.next")}</p><p>${S.next ? chip("ok","mp.chosen") : button("next", t("mp.choose"), {disabled:role !== "fin"})}</p></div>`;
+};
+/* ---------- shell ---------- */
+const nextStep = () => !S.fixed ? ["nx.data","data","who.eng"] : !S.mapped ? ["nx.map","mapping","role.fin"] : !S.chosen ? ["nx.opp","opps","role.fin"] :
+  !S.way ? ["nx.strategy","strategy","role.fin"] : !S.design ? ["nx.design","design","role.fin"] : !(S.done[1] && S.done[2]) ? ["nx.write","connections","role.fin"] : ["nx.alert","monitor","who.eng"];
+const stateView = () => { const [title, body, act] = t(`x.${S.screen}.${S.view}`);
+  const tone = {empty:"neutral", waiting:"info", refused:"warning", failed:"danger"}[S.view];
+  return `<section class="banner tone-${tone}" role="${tone === "danger" ? "alert" : "status"}"><h2><span aria-hidden="true">${MARK[tone]}</span> ${title}</h2><p>${body}</p><p>${button("recover", act)}</p></section>`; };
+const select = (id, label, values, current) => `<label>${t(label)} <select id="${id}" data-f="${id}">${values.map(([v, k]) => `<option value="${v}"${v === current ? " selected" : ""}>${k}</option>`).join("")}</select></label>`;
+function page() {
+  const nav = AREAS.map(([a, list]) => `<p>${t("area." + a)}</p><ul>${list.map(s => `<li><a href="#${s}" data-f="nav:${s}"${s === S.screen ? ' aria-current="page"' : ""}>${t("scr." + s)}</a></li>`).join("")}</ul>`).join("");
+  const [nk, ns, nw] = nextStep();
+  return `<header class="global-bar"><strong>${t("app.name")}</strong><span>${t("app.customer")}</span><span class="grow"></span>
+${select("role", "app.as", ["eng","fin","it","rev"].map(r => [r, t("role." + r)]), role)}
+<span role="group" aria-label="${t("app.lang")}">${["pl","en"].map(l => `<button type="button" data-act="lang:${l}" data-f="lang:${l}" aria-pressed="${l === lang}">${l.toUpperCase()}</button>`).join(" ")}</span></header>
+<p class="synthetic" role="note">! ${t("app.synthetic")}</p>
+<div class="app"><nav class="side" aria-label="${t("app.nav")}">${nav}</nav>
+<main id="content"><h1 tabindex="-1">${t("scr." + S.screen)}</h1><p class="muted">${t("app.question")}: ${t("q." + S.screen)}</p>
+${S.msg ? banner(S.msg[0], t(S.msg[1])) : ""}${S.view === "normal" ? V[S.screen]() : stateView()}</main>
+<aside class="rail"><div class="box"><h2>${t("app.next")}</h2><p>${t(nk)}</p><p class="muted">${t("app.waits")}: ${t(nw)}</p><p>${button("goto:" + ns, t("nx.go"))}</p></div>
+<div class="box"><h2>${t("app.who")}</h2><p>${t("w." + S.screen)}</p></div></aside></div>
+<div class="moderator"><strong>${t("app.mod")}:</strong> ${select("view", "app.state", STATES.map(s => [s, t("state." + s)]), S.view)} ${button("reset", t("app.reset"))}</div>`;
+}
+function render(focusTitle) {
+  const root = document.getElementById("root"), held = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.f : null;
+  document.documentElement.lang = lang;
+  document.getElementById("skip").textContent = t("app.skip");
+  root.innerHTML = page();
+  const back = held && !focusTitle ? root.querySelector(`[data-f="${held}"]`) : null;
+  if (back) back.focus(); else if (focusTitle || held) root.querySelector("h1").focus();
+}
+/* A control that refuses still answers a press: it says why and who can. */
+const REFUSAL = {map:() => role === "eng" ? "map.no" : "map.noOther", way:() => role === "eng" ? "st.no" : "st.noOther", choose:() => "op.no", design:() => "ds.no", reject:() => "ds.no",
+  write:() => role !== "fin" ? "cn.no" : "cn.needDry", diag:() => "data.diagNo", next:() => "mp.no", stop:() => "mo.no", resume:() => "mo.no", rollback:() => "mo.no"};
+function ask(title, done) {
+  const d = document.getElementById("dlg");
+  d.innerHTML = `<form method="dialog"><h2 id="dlg-title">${t(title)}</h2><p><label>${t("app.reason")}<br><textarea id="why"></textarea></label></p><p class="tone-danger" role="alert" id="need"></p>
+<div class="row"><button value="ok">${t("app.confirm")}</button><button value="no" formnovalidate>${t("app.close")}</button></div></form>`;
+  d.querySelector("form").addEventListener("submit", e => {
+    if (e.submitter && e.submitter.value === "ok") {
+      const why = d.querySelector("#why").value.trim();
+      if (!why) { e.preventDefault(); d.querySelector("#need").textContent = t("app.reasonNeeded"); return; }
+      done(why); setTimeout(() => render(true), 0);
+    }
+  });
+  d.showModal();
+}
+function act(name, arg, refused) {
+  S.msg = null;
+  if (refused) { S.msg = ["warning", REFUSAL[name]()]; return render(); }
+  if (name === "lang") lang = arg;
+  else if (name === "goto") { location.hash = arg; return; }
+  else if (name === "reset") { S = fresh(); role = "eng"; if (!location.hash || location.hash === "#org") return render(true); location.hash = "org"; return; }
+  else if (name === "recover") S.view = "normal";
+  else if (name === "fix") S.fixed = true;
+  else if (name === "diag") { location.hash = "findings"; return; }
+  else if (name === "map") S.mapped = true;
+  else if (name === "step") S.step = arg;
+  else if (name === "choose") S.chosen = true;
+  else if (name === "opp") S.msg = ["info", "o." + arg];
+  else if (name === "sched") S.sched = !S.sched;
+  else if (name === "way") return ask("st.dlg", why => { S.way = arg; S.reason = why; S.chosen = true; });
+  else if (name === "design") S.design = "ok";
+  else if (name === "reject") return ask("ds.reject", why => { S.design = "no"; S.why = why; });
+  else if (name === "dry") S.dry[arg] = true;
+  else if (name === "write") S.done[arg] = true;
+  else if (name === "stop") return ask("mo.stop", () => { S.mon = "stop"; });
+  else if (name === "rollback") return ask("mo.rollback", () => { S.mon = "back"; });
+  else if (name === "resume") S.mon = "run";
+  else if (name === "next") S.next = true;
+  render();
+}
+function route(first) {
+  const id = location.hash.slice(1);
+  if (id === "content") { document.querySelector("#content h1").focus(); return; }
+  S.screen = SCREENS.includes(id) ? id : "org"; S.view = "normal"; S.msg = null; render(first !== true);
+}
+const press = el => { const [name, arg] = el.dataset.act.split(":"); act(name, arg, el.getAttribute("aria-disabled") === "true"); };
+document.addEventListener("click", e => { const el = e.target.closest("[data-act]"); if (el) press(el); });
+document.addEventListener("keydown", e => { const el = e.target.closest && e.target.closest("g[data-act]"); if (el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); press(el); } });
+document.addEventListener("change", e => {
+  if (e.target.id === "role") { role = e.target.value; S.msg = null; render(); }
+  if (e.target.id === "view") { S.view = e.target.value; S.msg = null; render(); }
+});
+window.addEventListener("hashchange", () => route());
+route(true);
+</script>
+</body>
+</html>
