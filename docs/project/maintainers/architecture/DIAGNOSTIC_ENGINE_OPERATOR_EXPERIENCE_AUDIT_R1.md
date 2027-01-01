@@ -1,4 +1,4 @@
-# Central Diagnostic Engine — Operator Experience audit (R7 / R1)
+# Central Diagnostic Engine - Operator Experience audit (R7 / R1)
 
 **Task:** `DIAGNOSTIC-ENGINE-OPERATOR-EXPERIENCE-R1` · **Etap 1**
 

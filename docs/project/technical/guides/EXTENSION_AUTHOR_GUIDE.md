@@ -262,7 +262,7 @@ Optional env: `INTERGRAX_DISCOVER_PLUGINS=true` enables entry-point discovery wh
 
 ## 2. External integration plugin
 
-**Domain architecture:** [`INTEGRATIONS.md`](../../architecture/INTEGRATIONS.md) - third-party developer path · **Typed reference (first-party):** `intergrax/integrations/providers/notification_channel/email_smtp/` · **External-plugin walkthrough:** §2 `custom_memory_kv` (canonical typed shape in this guide; in-repo `integrations/examples/custom_memory_kv/` is legacy plugin-only — pending migration)
+**Domain architecture:** [`INTEGRATIONS.md`](../../architecture/INTEGRATIONS.md) - third-party developer path · **Typed reference (first-party):** `intergrax/integrations/providers/notification_channel/email_smtp/` · **External-plugin walkthrough:** §2 `custom_memory_kv` (canonical typed shape in this guide; in-repo `integrations/examples/custom_memory_kv/` is legacy plugin-only - pending migration)
 
 ### Purpose
 
@@ -282,8 +282,8 @@ An **Integration** is an infrastructure/provider backend - database, cache, stor
 | Import | `intergrax.integrations.core.plugin` |
 | Manifest | `IntegrationManifest` - `intergrax.integrations.core.manifest` |
 | Required methods | `integration_manifest() -> IntegrationManifest` · `create_integration(**kwargs) -> <category contract>` |
-| Typed discovery metadata | Provider-owned `CONTRACT_SPECS` in `contract_spec.py` — passed explicitly at registration (not inferred) |
-| Register | `register_integration_plugin(cls, *, override=False, contract_specs=CONTRACT_SPECS)` — `intergrax.integrations.registry.plugin_register` |
+| Typed discovery metadata | Provider-owned `CONTRACT_SPECS` in `contract_spec.py` - passed explicitly at registration (not inferred) |
+| Register | `register_integration_plugin(cls, *, override=False, contract_specs=CONTRACT_SPECS)` - `intergrax.integrations.registry.plugin_register` |
 | Entry point group | `intergrax.integrations` |
 | Runtime materialization | `resolve_from_profile(profile, IntegrationCategory.…)` |
 
@@ -292,9 +292,9 @@ An **Integration** is an infrastructure/provider backend - database, cache, stor
 | Path | Who | Mechanism |
 |------|-----|-----------|
 | **Third-party external** | Package authors | `IntegrationPlugin` + provider-owned `CONTRACT_SPECS` + `register_integration_plugin(..., contract_specs=...)`; setuptools EP `intergrax.integrations` locates the plugin class only |
-| **First-party shipped** | Intergrax maintainers | `manifest.py` + `create_*` factory + `register_from_manifest(..., contract_specs=CONTRACT_SPECS)` — internal bootstrap at scale; **not** the public third-party compatibility contract |
+| **First-party shipped** | Intergrax maintainers | `manifest.py` + `create_*` factory + `register_from_manifest(..., contract_specs=CONTRACT_SPECS)` - internal bootstrap at scale; **not** the public third-party compatibility contract |
 
-**Canonical discovery rule (normative owner):** [`INTEGRATIONS.md`](../../architecture/INTEGRATIONS.md#provider-discovery-contract-canonical--p2-003-doc) — typed providers **MUST** register explicit provider-owned `IntegrationContractSpec` metadata; reflection-based discovery is **FORBIDDEN**.
+**Canonical discovery rule (normative owner):** [`INTEGRATIONS.md`](../../architecture/INTEGRATIONS.md#provider-discovery-contract-canonical--p2-003-doc) - typed providers **MUST** register explicit provider-owned `IntegrationContractSpec` metadata; reflection-based discovery is **FORBIDDEN**.
 
 ### Integration provider authoring (typed contract discovery)
 
@@ -302,7 +302,7 @@ An **Integration** is an infrastructure/provider backend - database, cache, stor
 
 #### Minimum canonical package shape (first-party shipped)
 
-Under `intergrax/integrations/providers/<category>/<provider>/` — minimum canonical roles (additional files allowed when needed):
+Under `intergrax/integrations/providers/<category>/<provider>/` - minimum canonical roles (additional files allowed when needed):
 
 ```text
 providers/<category>/<provider>/
@@ -316,13 +316,13 @@ providers/<category>/<provider>/
 
 | File | Role |
 |------|------|
-| `manifest.py` | `IntegrationManifest` — slug, categories, status, env_prefix |
+| `manifest.py` | `IntegrationManifest` - slug, categories, status, env_prefix |
 | `integration.py` | Typed `*Integration` class implementing the category contract |
 | `contract_spec.py` | Provider-owned `CONTRACT_SPEC` / `CONTRACT_SPECS` via `declare_integration_contract` |
 | `bundle.py` | Runtime factory / compatibility shim delegating to `integration.py` |
 | `register.py` | Calls `register_from_manifest(..., contract_specs=CONTRACT_SPECS)` |
 
-`contract_spec.py` **MUST** own `CONTRACT_SPECS`. `register.py` **MUST** pass `contract_specs=CONTRACT_SPECS` — never rely on generic reflection or central vendor maps.
+`contract_spec.py` **MUST** own `CONTRACT_SPECS`. `register.py` **MUST** pass `contract_specs=CONTRACT_SPECS` - never rely on generic reflection or central vendor maps.
 
 #### Canonical registration example
 
@@ -375,13 +375,13 @@ External `IntegrationPlugin` packages **MUST** pass the same explicit `contract_
 
 #### Multi-category providers
 
-Discovery identity is **`(provider_id, category)`**. One explicit `IntegrationContractSpec` per category membership — for example `slack` publishes separate specs under `notification_channel/slack/` and `conversation_channel/slack/`.
+Discovery identity is **`(provider_id, category)`**. One explicit `IntegrationContractSpec` per category membership - for example `slack` publishes separate specs under `notification_channel/slack/` and `conversation_channel/slack/`.
 
 #### How to add a new typed provider
 
-1. Choose or reuse a canonical Integration category (architecture review if none fits — do **not** fake-fit or add vendor exceptions).
+1. Choose or reuse a canonical Integration category (architecture review if none fits - do **not** fake-fit or add vendor exceptions).
 2. Implement the typed Integration boundary in `integration.py`.
-3. Keep vendor runtime logic in provider adapter/bundle — not in registry or generic infrastructure.
+3. Keep vendor runtime logic in provider adapter/bundle - not in registry or generic infrastructure.
 4. Create provider-owned `contract_spec.py` with `CONTRACT_SPECS` covering every typed category membership.
 5. Register manifest + runtime factory + `contract_specs` in `register.py`.
 6. Add bootstrap/plugin wiring using existing lifecycle hooks.
@@ -405,12 +405,12 @@ Before a typed provider is accepted:
 - [ ] No reflection/introspection for contract metadata
 - [ ] No generic registry vendor edit
 - [ ] No central vendor map
-- [ ] `registry_v2` derives entry from catalog — no manual vendor registration
+- [ ] `registry_v2` derives entry from catalog - no manual vendor registration
 - [ ] Missing explicit spec fails closed at registration
 - [ ] Runtime factory compatibility preserved
 - [ ] Provider qualification status remains independently proven (discovery ≠ qualification)
 
-**Do not use** reflective discovery helpers — `contract_capture.py` was removed in P2-003-C. Publish explicit `IntegrationContractSpec` rows only.
+**Do not use** reflective discovery helpers - `contract_capture.py` was removed in P2-003-C. Publish explicit `IntegrationContractSpec` rows only.
 
 ### Minimal implementation (`custom_memory_kv`)
 
@@ -513,18 +513,18 @@ def register_custom_memory_kv(*, override: bool = False) -> None:
 
 See [§16.4](#164-external-integration-package-quickstart). Summary:
 
-1. Own `pyproject.toml` with `[project.entry-points."intergrax.integrations"]` (locates `IntegrationPlugin` class — package discovery only).
+1. Own `pyproject.toml` with `[project.entry-points."intergrax.integrations"]` (locates `IntegrationPlugin` class - package discovery only).
 2. Provider-owned `contract_spec.py` with `CONTRACT_SPECS` for every typed category membership.
 3. `register.py` (or host composition root) calls `register_integration_plugin(..., contract_specs=CONTRACT_SPECS)`.
-4. `pip install` alone does **not** activate — host must enable discovery (`INTERGRAX_DISCOVER_PLUGINS=true` or `bootstrap_catalogs(discover_entry_points=True)`) **and** complete catalog registration with explicit specs.
-5. Host selects provider on `IntegrationProfile` and calls `resolve(category)` (runtime materialization — separate from discovery).
+4. `pip install` alone does **not** activate - host must enable discovery (`INTERGRAX_DISCOVER_PLUGINS=true` or `bootstrap_catalogs(discover_entry_points=True)`) **and** complete catalog registration with explicit specs.
+5. Host selects provider on `IntegrationProfile` and calls `resolve(category)` (runtime materialization - separate from discovery).
 
 ```toml
 [project.entry-points."intergrax.integrations"]
 my_kv = "my_pkg.plugin:MyKvIntegrationPlugin"
 ```
 
-Host composition root (explicit typed registration — required for typed categories):
+Host composition root (explicit typed registration - required for typed categories):
 
 ```python
 from my_pkg.contract_spec import CONTRACT_SPECS
@@ -549,7 +549,7 @@ from intergrax.integrations.registry.factory import resolve_from_profile
 register_integration_plugin(
     MyIntegrationPlugin,
     contract_specs=CONTRACT_SPECS,
-)  # explicit typed metadata — no EP required
+)  # explicit typed metadata - no EP required
 profile = IntegrationProfile(key_value_cache=MyIntegrationPlugin)
 cache = resolve_from_profile(profile, IntegrationCategory.KEY_VALUE_CACHE)
 ```
@@ -603,9 +603,9 @@ IntegrationPlugin / provider package
   → resolve_from_profile(profile, category) → factory(**merged options)   # runtime materialization
 ```
 
-Setuptools entry-point scanning (`intergrax.integrations`) may **locate** an `IntegrationPlugin` class in an installed wheel — that is **package/plugin discovery**. It **MUST NOT** infer typed contract metadata from the plugin implementation. Typed contract discovery is **only** through explicit `IntegrationContractSpec` rows registered into the catalog.
+Setuptools entry-point scanning (`intergrax.integrations`) may **locate** an `IntegrationPlugin` class in an installed wheel - that is **package/plugin discovery**. It **MUST NOT** infer typed contract metadata from the plugin implementation. Typed contract discovery is **only** through explicit `IntegrationContractSpec` rows registered into the catalog.
 
-`installed` ≠ `discovered` ≠ `enabled` ≠ `production-qualified`. For Integrations, **discovered** means registered in the canonical catalog with explicit typed contract metadata — not merely importable via entry point. Discovery default **off** - see §1.
+`installed` ≠ `discovered` ≠ `enabled` ≠ `production-qualified`. For Integrations, **discovered** means registered in the canonical catalog with explicit typed contract metadata - not merely importable via entry point. Discovery default **off** - see §1.
 
 ### Qualification
 
@@ -686,7 +686,7 @@ Run: `pytest tests/unit/integrations/test_p2_003_explicit_contract_specs.py -q`
 | Package installed, slug missing | Discovery disabled | Enable `INTERGRAX_DISCOVER_PLUGINS` or pass plugin to `bootstrap_catalogs(integration_plugins=…)` |
 | Discovered but not used | Profile slot unset | Set `IntegrationProfile.<category>=<slug or plugin>` |
 | `UnknownIntegrationError` | Slug not registered | Call `register_integration_plugin(..., contract_specs=...)` or fix EP target + explicit registration |
-| Missing `contract_specs` for typed category | Registration without explicit metadata | Add provider-owned `CONTRACT_SPECS`; fail-closed — no inference |
+| Missing `contract_specs` for typed category | Registration without explicit metadata | Add provider-owned `CONTRACT_SPECS`; fail-closed - no inference |
 | `IntegrationCategoryMismatchError` | Wrong category on manifest | Align `categories` with profile slot |
 | `IntegrationConfigurationError` | Missing options/env | Check `options` dict and `env_prefix` vars |
 | Qualification rejected | Host gate | Collect production evidence; compatible ≠ qualified |

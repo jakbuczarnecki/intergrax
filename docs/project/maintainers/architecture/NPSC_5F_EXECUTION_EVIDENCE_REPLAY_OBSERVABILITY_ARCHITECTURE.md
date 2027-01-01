@@ -1,6 +1,6 @@
-# NPSC-5F — Execution Evidence, Replay & Observability Architecture
+# NPSC-5F - Execution Evidence, Replay & Observability Architecture
 
-> **Status:** NPSC-5F **FROZEN / PASS** (Evidence Plane Final) — P0 reconciled; **NPSC-5F/R1** **FROZEN / PASS**; **NPSC-5F/R2** **FROZEN / PASS** (journal completeness & ordering Final); **NPSC-5F/R3** **FROZEN / PASS** (governed evidence export Final); **NPSC-5F/R4** **FROZEN / PASS** (reconstruction / as-of / bitemporal Final); post-freeze **REQUALIFIED / RE-FROZEN** @ `cd0217ef0cbf2386f5f6134c30cfb80adf6ecddb` (R3 + Final) · EE-FINAL-02 enterprise reconciliation **PASS** @ `7a3569c64e892588992635c9cee10c264a9fc200`
+> **Status:** NPSC-5F **FROZEN / PASS** (Evidence Plane Final) - P0 reconciled; **NPSC-5F/R1** **FROZEN / PASS**; **NPSC-5F/R2** **FROZEN / PASS** (journal completeness & ordering Final); **NPSC-5F/R3** **FROZEN / PASS** (governed evidence export Final); **NPSC-5F/R4** **FROZEN / PASS** (reconstruction / as-of / bitemporal Final); post-freeze **REQUALIFIED / RE-FROZEN** @ `cd0217ef0cbf2386f5f6134c30cfb80adf6ecddb` (R3 + Final) · EE-FINAL-02 enterprise reconciliation **PASS** @ `7a3569c64e892588992635c9cee10c264a9fc200`
 > **Frozen execution baseline:** NPSC-5E Final `fabdcfe931dfd3a0b22d35cbf06ac94b2b0176f7` (behavioral regression via NPSC-5E Final gate, not broad post-5E path immutability)  
 > **R1 qualification:** [`NPSC_5F_R1_FINAL_DURABLE_EVIDENCE_COMMIT_TENANT_INTEGRITY_QUALIFICATION_AND_FREEZE.md`](../qualification/NPSC_5F_R1_FINAL_DURABLE_EVIDENCE_COMMIT_TENANT_INTEGRITY_QUALIFICATION_AND_FREEZE.md)  
 > **R3 qualification:** [`NPSC_5F_R3_FINAL_GOVERNED_EVIDENCE_EXPORT_QUALIFICATION_AND_FREEZE.md`](../qualification/NPSC_5F_R3_FINAL_GOVERNED_EVIDENCE_EXPORT_QUALIFICATION_AND_FREEZE.md)  
@@ -25,7 +25,7 @@ Reconcile the existing Harness Observability Spine (HOS), `RuntimeEvent` persist
 | **Execution evidence** | Immutable durable facts about what happened (`RuntimeEvent` + related persisted envelopes) |
 | **Observability** | Projections/signals derived from execution/system behavior (metrics, traces, export) |
 | **Diagnostics** | Analysis over evidence/observability (`execution_reconstruction`, Problems) |
-| **Replay taxonomy** | (A) reconstruction — no execution; (B) simulation/re-evaluation — sandboxed; (C) active re-execution — **new** Execution through current governance |
+| **Replay taxonomy** | (A) reconstruction - no execution; (B) simulation/re-evaluation - sandboxed; (C) active re-execution - **new** Execution through current governance |
 
 **Invariant:** evidence may prove and reconstruct history; it must never decide whether execution may run, mint lineage, resume checkpoints, retry, recover slots, or apply policy.
 
@@ -81,12 +81,12 @@ Reconcile the existing Harness Observability Spine (HOS), `RuntimeEvent` persist
 
 | Class | Examples |
 | ----- | -------- |
-| **A — Authoritative durable execution evidence** | Persisted `RuntimeEvent` lifecycle transitions (step/task/attempt boundaries on canonical path) |
-| **B — Audit/security evidence** | Authority/governance **references** on events; causal evidence records; export audit metadata |
-| **C — Operational telemetry** | Bus history before persist; subscriber dispatch; exporter health |
-| **D — Metrics** | Aggregates downstream of events |
-| **E — Diagnostic-only** | `TraceEvent` / Plane B rows, `PlatformProblemSignal` |
-| **F — Application/domain** | Product-specific payloads inside allowed envelope fields |
+| **A - Authoritative durable execution evidence** | Persisted `RuntimeEvent` lifecycle transitions (step/task/attempt boundaries on canonical path) |
+| **B - Audit/security evidence** | Authority/governance **references** on events; causal evidence records; export audit metadata |
+| **C - Operational telemetry** | Bus history before persist; subscriber dispatch; exporter health |
+| **D - Metrics** | Aggregates downstream of events |
+| **E - Diagnostic-only** | `TraceEvent` / Plane B rows, `PlatformProblemSignal` |
+| **F - Application/domain** | Product-specific payloads inside allowed envelope fields |
 
 ## Durability model
 
@@ -98,11 +98,11 @@ Reconcile the existing Harness Observability Spine (HOS), `RuntimeEvent` persist
 | **projected** | Journal, as-of, metrics, DIAG view |
 | **consumed** | Subscriber/export sink acknowledged |
 
-Transport (`RuntimeEventBus`) ≠ durable commit. Today, persistence failure in `_store_event` is **logged and swallowed** — execution path may continue (**FAIL-OPEN** for mandatory evidence).
+Transport (`RuntimeEventBus`) ≠ durable commit. Today, persistence failure in `_store_event` is **logged and swallowed** - execution path may continue (**FAIL-OPEN** for mandatory evidence).
 
 ### Mandatory durable (target classification)
 
-Lifecycle admission facts, attempt boundaries, terminal transitions, governance decision **references**, checkpoint/retry/recovery **references**, child lineage **references**, side-effect authorization **references** — persisted as typed `RuntimeEvent` (or causal envelope) when emit path uses `should_persist_event`.
+Lifecycle admission facts, attempt boundaries, terminal transitions, governance decision **references**, checkpoint/retry/recovery **references**, child lineage **references**, side-effect authorization **references** - persisted as typed `RuntimeEvent` (or causal envelope) when emit path uses `should_persist_event`.
 
 ### Best-effort
 
@@ -111,18 +111,18 @@ Metrics, in-memory bus history, optional trace rows, exporter delivery, default 
 ## Ordering scopes
 
 - **`ExecutionEventPosition`:** monotonic per `(tenant_id, run_id)`; allocated atomically in SQLite (`BEGIN IMMEDIATE` + sequence table).
-- **Not task-global:** `list_for_task` orders by `execution_position` across runs — positions restart per run (**documented gap** for cross-run chronology).
+- **Not task-global:** `list_for_task` orders by `execution_position` across runs - positions restart per run (**documented gap** for cross-run chronology).
 - **As-of prefix:** `load_positioned_run_journal_through` fail-closed on truncation (`PositionedJournalPrefixTruncatedError`).
 
 ## Idempotency
 
-- **Current:** `reconcile_idempotent_event_acceptance` — same `EventId` requires identical canonical `RuntimeEvent` equality; tenant scope mismatch fails closed.
+- **Current:** `reconcile_idempotent_event_acceptance` - same `EventId` requires identical canonical `RuntimeEvent` equality; tenant scope mismatch fails closed.
 - **Tests:** `tests/unit/runtime/events/test_event_id_persistence_semantics.py` (DG-002 R1).
 
 ## Tenant isolation
 
 - Reads scoped by persistence `tenant_id`; wrong tenant → empty/`None`.
-- **Gap:** `resolve_event_tenant_id` prefers explicit route tenant without requiring `event.tenant_id` equality when both set — index tenant may differ from deserialized event tenant.
+- **Gap:** `resolve_event_tenant_id` prefers explicit route tenant without requiring `event.tenant_id` equality when both set - index tenant may differ from deserialized event tenant.
 
 ## Schema evolution
 
@@ -139,9 +139,9 @@ Metrics, in-memory bus history, optional trace rows, exporter delivery, default 
 | ---- | --------- | --------- |
 | **Reconstruction** | `ExecutionReconstructionService`, `RunExecutionAsOfProjection`, journal loaders | No |
 | **Simulation** | Policy/decision re-evaluation over frozen inputs (domain-specific) | No external effects unless sandboxed |
-| **Active re-execution** | New `Execution` via boundary + governance | Yes — not “evidence replay” |
+| **Active re-execution** | New `Execution` via boundary + governance | Yes - not “evidence replay” |
 
-Reconstructed views must remain read-only — never call execution methods on hydrated runtime objects.
+Reconstructed views must remain read-only - never call execution methods on hydrated runtime objects.
 
 ## Interactions with 5E planes
 
@@ -176,11 +176,11 @@ See qualification doc for severity. Summary:
 
 ## Implementation roadmap (proposed)
 
-1. **5F/R1** — **FROZEN / PASS** at `455d3b216f0ad56ea9cdf9db6e0f760b50063a81` (durable evidence contract hardening + R1 Final qualification; P0 drift sentinel scoped to R1 protected surfaces).
-2. **5F/R2** — **FROZEN / PASS** at `632507420f0ab8360aede43a2740e8fccc44efb4` — `read_run_journal_page` / `RunJournalReadPage` (`is_complete`, `next_cursor`), `load_complete_run_journal`, snapshot-bounded pagination, `list_positioned_for_task_grouped_by_run` (R2 Final qualification).
-3. **5F/R3** — **FROZEN / PASS** at `0346face3ef68d8f21504822a26f8f45f2384cf9` — governed export: `journal_export.v2` typed snapshots; safe projection only (R3 Final qualification).
-4. **5F/R4** — Reconstruction quality model, as-of/bitemporal public query alignment (build on TRACE slices).
-5. **5F Final** — Platform evidence plane qualification & freeze.
+1. **5F/R1** - **FROZEN / PASS** at `455d3b216f0ad56ea9cdf9db6e0f760b50063a81` (durable evidence contract hardening + R1 Final qualification; P0 drift sentinel scoped to R1 protected surfaces).
+2. **5F/R2** - **FROZEN / PASS** at `632507420f0ab8360aede43a2740e8fccc44efb4` - `read_run_journal_page` / `RunJournalReadPage` (`is_complete`, `next_cursor`), `load_complete_run_journal`, snapshot-bounded pagination, `list_positioned_for_task_grouped_by_run` (R2 Final qualification).
+3. **5F/R3** - **FROZEN / PASS** at `0346face3ef68d8f21504822a26f8f45f2384cf9` - governed export: `journal_export.v2` typed snapshots; safe projection only (R3 Final qualification).
+4. **5F/R4** - Reconstruction quality model, as-of/bitemporal public query alignment (build on TRACE slices).
+5. **5F Final** - Platform evidence plane qualification & freeze.
 
 ## Flow map (repository)
 

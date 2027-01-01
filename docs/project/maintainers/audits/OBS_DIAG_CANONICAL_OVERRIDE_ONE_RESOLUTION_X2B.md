@@ -1,13 +1,13 @@
-# OBS-DIAG-X2B — Canonical Override One-Resolution Enforcement
+# OBS-DIAG-X2B - Canonical Override One-Resolution Enforcement
 
-> **Maintainer audit / qualification evidence — not architecture SSOT.**
+> **Maintainer audit / qualification evidence - not architecture SSOT.**
 > **CURRENT AUTHORITY:** [`DIAGNOSTICS.md`](../../architecture/DIAGNOSTICS.md)
 
 | Field | Value |
 | ----- | ----- |
 | **Program** | OBS-DIAG-X2B |
 | **Branch** | `development` |
-| **Verdict** | `PASS — CANONICAL DIAGNOSTIC OVERRIDES PRESERVE ONE-RESOLUTION` |
+| **Verdict** | `PASS - CANONICAL DIAGNOSTIC OVERRIDES PRESERVE ONE-RESOLUTION` |
 
 ## Defect closed
 

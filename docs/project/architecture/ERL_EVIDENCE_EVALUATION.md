@@ -34,15 +34,15 @@ Reliability case lifecycle aligns with `EVIDENCE_AVAILABLE` → `RESOLUTION_PEND
 | Orchestration after reconciliation | `intergrax/runtime/enterprise_reliability/evidence_evaluation.py` |
 | Resolution planning integration | `intergrax/runtime/enterprise_reliability/resolution_orchestration.py` |
 | Optional future strategy hook (not gateway-registered) | `EvidenceEvaluatorStrategy` in `plugin_spi.py` |
-| Evidence record shape (no duplicate model) | `reconciliation_evidence.py` — `ExternalEffectEvidence` |
+| Evidence record shape (no duplicate model) | `reconciliation_evidence.py` - `ExternalEffectEvidence` |
 
 ## Input contract
 
 `EvidenceEvaluationContext` carries:
 
-- `tenant_id`, `correlation_id`, `contract_id` — correlation references
-- `evidence_items` — one or more `ExternalEffectEvidence` records (refs + provenance via `operation_link`)
-- `collected_at` — optional timestamp anchor
+- `tenant_id`, `correlation_id`, `contract_id` - correlation references
+- `evidence_items` - one or more `ExternalEffectEvidence` records (refs + provenance via `operation_link`)
+- `collected_at` - optional timestamp anchor
 
 Platform checks (domain-neutral):
 
@@ -61,11 +61,11 @@ Platform checks (domain-neutral):
 | Outcome | Meaning |
 | --- | --- |
 | `READY_FOR_DECISION` | Resolution planning may proceed |
-| `INSUFFICIENT_EVIDENCE` | Defer — more reconciliation or evidence required |
-| `CONFLICTING_EVIDENCE` | Fail closed — contradictory definitive reads |
-| `EVALUATION_FAILED` | Fail closed — invalid episode, provenance, or evaluator |
+| `INSUFFICIENT_EVIDENCE` | Defer - more reconciliation or evidence required |
+| `CONFLICTING_EVIDENCE` | Fail closed - contradictory definitive reads |
+| `EVALUATION_FAILED` | Fail closed - invalid episode, provenance, or evaluator |
 
-Rationale strings are operational (for example `missing_evidence`, `invalid_provenance_correlation`) — never business verdicts.
+Rationale strings are operational (for example `missing_evidence`, `invalid_provenance_correlation`) - never business verdicts.
 
 ## Relationship with reconciliation
 
@@ -77,9 +77,9 @@ Rationale strings are operational (for example `missing_evidence`, `invalid_prov
 
 `plan_external_effect_resolution` invokes evaluation first:
 
-- `READY_FOR_DECISION` — existing disposition and plugin strategy flow unchanged
-- `INSUFFICIENT_EVIDENCE` — defer plan with `evidence_evaluation` attached
-- `CONFLICTING_EVIDENCE` / `EVALUATION_FAILED` — `ResolutionOrchestrationError` (no silent fallback)
+- `READY_FOR_DECISION` - existing disposition and plugin strategy flow unchanged
+- `INSUFFICIENT_EVIDENCE` - defer plan with `evidence_evaluation` attached
+- `CONFLICTING_EVIDENCE` / `EVALUATION_FAILED` - `ResolutionOrchestrationError` (no silent fallback)
 
 ## Future extension
 

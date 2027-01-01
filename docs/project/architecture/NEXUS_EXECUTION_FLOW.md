@@ -23,7 +23,7 @@ The "Owner document" column is a mapping by subject drafted from the code layout
 
 **Semantic authority:** Subordinate to frozen [`UNIFIED_EXECUTION_ARCHITECTURE.md`](UNIFIED_EXECUTION_ARCHITECTURE.md) (UEA). Where Nexus docs and UEA conflict, **UEA wins**.
 
-**Contract-first consumer rule:** External platform consumers **MUST** bind to Execution-owned contracts and the public execution boundary — **not** to `NexusLoop`, `GraphExecutor`, or other Nexus implementation types. Dependency direction:
+**Contract-first consumer rule:** External platform consumers **MUST** bind to Execution-owned contracts and the public execution boundary - **not** to `NexusLoop`, `GraphExecutor`, or other Nexus implementation types. Dependency direction:
 
 ```text
 External consumer → Execution-owned contract → orchestration strategy (when selected) → private Nexus implementation
@@ -492,7 +492,7 @@ Harness FLOW/ORCH **Done** does **not** mean: Execution-centric target implement
 | [`TOOLS.md`](TOOLS.md) | Third planning plane |
 | [`GOVERNED_EXECUTION.md`](GOVERNED_EXECUTION.md) | Policy at flow boundaries |
 | [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md) | Retry ownership, Attempt Ledger, HITL semantics - approval binds exact Decision Version (**TARGET:** [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md)) |
-| [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md) | **CURRENT:** Decision capability **hosted by canonical Execution**; private Nexus participates only when ORCHESTRATION routes child work — Nexus does **not** own Decision lifecycle semantics, persistence, or authority |
+| [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md) | **CURRENT:** Decision capability **hosted by canonical Execution**; private Nexus participates only when ORCHESTRATION routes child work - Nexus does **not** own Decision lifecycle semantics, persistence, or authority |
 | [`OBSERVABILITY.md`](OBSERVABILITY.md) | Event spine - Nexus emits, Observability persists |
 | [`APPLICATION_HOSTING.md`](APPLICATION_HOSTING.md) | Tier-3 bootstrap wires **CURRENT** `NexusLoop` |
 
@@ -1081,4 +1081,4 @@ AgentGraph()
 
 Each `PlanStep` → `ExecutionNode` with `depends_on`, optional `delegation`.
 
-**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) - horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.

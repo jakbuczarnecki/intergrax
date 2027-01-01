@@ -29,7 +29,7 @@ This guide documents **six public memory store plugin factory surfaces** (five t
 | D15 | Production checklist | COMPLETE | §15 |
 | D16 | Troubleshooting | COMPLETE | §16 |
 
-**Overall:** **COMPLETE** (author guide) — **six public** Memory store plugin factory contracts share one EP group and typed classification. **Host activation is surface-specific:** user-profile and session-storage overlay via `MemoryProfile` plugin ids in `resolve_memory_platform_wiring`; session turn index via `enable_session_vector_index` and `build_session_turn_index_store` (classified EP or explicit candidates, not profile plugin ids); entity temporal via feature-gated `entity_graph_wiring` in baseline memory wiring; procedural and long-horizon via dedicated resolver wiring when a composition root calls those modules (`enable_*` flags + optional plugin ids). Bootstrap counting alone does not activate stores (§9).
+**Overall:** **COMPLETE** (author guide) - **six public** Memory store plugin factory contracts share one EP group and typed classification. **Host activation is surface-specific:** user-profile and session-storage overlay via `MemoryProfile` plugin ids in `resolve_memory_platform_wiring`; session turn index via `enable_session_vector_index` and `build_session_turn_index_store` (classified EP or explicit candidates, not profile plugin ids); entity temporal via feature-gated `entity_graph_wiring` in baseline memory wiring; procedural and long-horizon via dedicated resolver wiring when a composition root calls those modules (`enable_*` flags + optional plugin ids). Bootstrap counting alone does not activate stores (§9).
 
 ---
 
@@ -337,7 +337,7 @@ flowchart TB
   MS --> SM
 ```
 
-*Interpretation:* one EP group and **six** public factory contracts, all classified the same way; **host activation is not uniform.** `MemoryProfile` plugin ids select user-profile and session-storage overlays in `resolve_memory_platform_wiring`. Session turn index uses dedicated vector wiring (`enable_session_vector_index`, first classified EP match or builtin default) — not profile plugin ids. Entity temporal, procedural, and long-horizon stores use the shared resolver materializers from separate feature-gated wiring modules when the host composition root invokes them (see §11).
+*Interpretation:* one EP group and **six** public factory contracts, all classified the same way; **host activation is not uniform.** `MemoryProfile` plugin ids select user-profile and session-storage overlays in `resolve_memory_platform_wiring`. Session turn index uses dedicated vector wiring (`enable_session_vector_index`, first classified EP match or builtin default) - not profile plugin ids. Entity temporal, procedural, and long-horizon stores use the shared resolver materializers from separate feature-gated wiring modules when the host composition root invokes them (see §11).
 
 ```text
 plugin contract (Protocol + plugin_id)
@@ -415,7 +415,7 @@ MemoryProfile.user_profile_store_plugin_id / session_storage_plugin_id (optional
         / materialize_session_storage(plugin_id, ctx, catalog=…)
       → MemoryStoreMaterializationContext (internal: tenant_id, integration_profile, …)
       → TenantScopedMemoryStoreCreationContext passed to plugin factories
-  → IntegrationProfile baseline (SQLite / MongoDB / in-memory) for unselected slots (host resolver — not passed to plugin factories)
+  → IntegrationProfile baseline (SQLite / MongoDB / in-memory) for unselected slots (host resolver - not passed to plugin factories)
   → MemoryPlatformWiring(session_storage, user_profile_store, memory_store_plugin_load_report, …)
   → build_session_manager_from_environment(env, memory_wiring=wiring, tenant_id=…, rag_stack=…)
 ```
@@ -477,7 +477,7 @@ Memory emits vendor-neutral `MemoryDiagnosticEvent` records via `MemoryDiagnosti
 Canonical platform execution identity (`TaskId`, `RunId`, `AttemptId`, `ExecutionId` from `intergrax.contracts.execution_identity`) may be **projected** onto diagnostic events when Memory runs inside an execution flow. Memory **does not mint, own, or mutate** execution identity.
 
 - `MemoryDiagnosticEvent.event_id` identifies the diagnostic event (distinct from `execution_id`).
-- Standalone Memory (outside execution flow): `task_id`, `run_id`, `attempt_id`, and `execution_id` remain `None` — no synthetic identifiers.
+- Standalone Memory (outside execution flow): `task_id`, `run_id`, `attempt_id`, and `execution_id` remain `None` - no synthetic identifiers.
 - **Memory W3C trace propagation:** **NOT INTEGRATED** (`traceparent` is not part of the Memory diagnostic contract). Platform/runtime tracing may carry W3C headers separately; that boundary is intentional.
 
 Sink failure does not change Memory business outcomes (`OBSERVABILITY = NOT AUTHORITY`).

@@ -1,11 +1,11 @@
-# Scenario Factory — architecture (multi-layer feature)
+# Scenario Factory - architecture (multi-layer feature)
 
 **SFX source of truth (accepted roadmap set):** [`SCENARIO_FACTORY_ROADMAP.md`](../../maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md) is the single entry point to SFX product scope and its companion registers. **Authority switch rule:** The Operator accepted this SFX roadmap set ([acceptance record](../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md)). The acceptance takes effect once `development` contains the finalization change that adds the acceptance record (the follow-up to pull request #1057). Until `development` contains it, the set is a candidate for activation and the master plan is the normative plan, also on a feature branch that already carries this text. From then on the set is the single source of truth for SFX, on `development` and on every ref cut from it, and [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) is superseded as a plan, binding only in the annex ranges of the source register. At no time are two plans normative.
 
-**Status:** **Proposed** *(this page; stage status is decided by the roadmap row `SCENARIO-FACTORY-X`; the pre-freeze documentation closeout is recorded as `SFX_PRE_FREEZE_DOCS_CLOSED`, PR #507 merge `7d1d89415eb234531b6f6592160c1bcbd236b859`, per `SFX_INDEX.md`)* — documentation only; no product code. Implementation (SFX-P5+) is allowed on an isolated branch once PF-4 (GEN custody) is settled ([OD-SFX-22](../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-22.md)); its publication, activation and final acceptance are gated by `ARCH-FREEZE` = CLOSED and the external gates.
+**Status:** **Proposed** *(this page; stage status is decided by the roadmap row `SCENARIO-FACTORY-X`; the pre-freeze documentation closeout is recorded as `SFX_PRE_FREEZE_DOCS_CLOSED`, PR #507 merge `7d1d89415eb234531b6f6592160c1bcbd236b859`, per `SFX_INDEX.md`)* - documentation only; no product code. Implementation (SFX-P5+) is allowed on an isolated branch once PF-4 (GEN custody) is settled ([OD-SFX-22](../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-22.md)); its publication, activation and final acceptance are gated by `ARCH-FREEZE` = CLOSED and the external gates.
 **Pair:** [plan/SCENARIO_FACTORY.md](../plan/SCENARIO_FACTORY.md)
-**Stage:** `SCENARIO-FACTORY-X` (SFX) — Enterprise Scenario Factory · roadmap `PLANNED / MANDATORY / POST-ARCH-FREEZE PRIORITY` ([roadmap](../../maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md) §3, §3.0.7b)
-**SSOT:** the [SFX roadmap set](../../maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md) (active once `development` contains the finalization change that adds the acceptance record) — this page is a summary; the SSOT wins on any difference.
+**Stage:** `SCENARIO-FACTORY-X` (SFX) - Enterprise Scenario Factory · roadmap `PLANNED / MANDATORY / POST-ARCH-FREEZE PRIORITY` ([roadmap](../../maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md) §3, §3.0.7b)
+**SSOT:** the [SFX roadmap set](../../maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md) (active once `development` contains the finalization change that adds the acceptance record) - this page is a summary; the SSOT wins on any difference.
 **Master plan:** [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) (R1, operator-approved 2026-11-12), superseded as a plan from then; "SSOT §n" citations on this page point to its sections, which bind only as the source register states.
 **Dossier:** [`SFX_INDEX.md`](../../maintainers/qualification/scenario_factory_x/SFX_INDEX.md)
 **Public overview (reader-facing, planned status):** [`overview/SCENARIO_FACTORY.md`](../../overview/SCENARIO_FACTORY.md)
@@ -14,7 +14,7 @@
 
 Turn a business problem into a discoverable, configurable, executable, testable and demonstrable scenario, built **only** from existing platform mechanisms: no second engine, governance authority, ToolRuntime, registry or audit mechanism. Scenarios produced by SFX stay proposal-only or sandbox (LAB). SFX is product tooling; it consumes SEF-X (engineering engine) and READINESS-X (Delivery Kit) and replaces neither SCENARIO-GATE nor PROD-Q (OD-SFX-01).
 
-## Layering — Option B
+## Layering - Option B
 
 | Layer | Location | Role |
 |---|---|---|
@@ -28,7 +28,7 @@ Rejected options: A (new core domain in `intergrax/`) and C (external product). 
 
 ```mermaid
 flowchart TB
-  subgraph FD[Front doors — adapters only]
+  subgraph FD[Front doors - adapters only]
     ST[Studio SPA React+TS]
     IDE[Claude Code / Cursor skills+agents]
   end
@@ -40,14 +40,14 @@ flowchart TB
   subgraph T2[Tier-2 agents/scenario_factory]
     SVC[Service layer = single semantic implementation]
     CON[Contracts + JSON Schemas + canonicalizer]
-    AG[Discovery / Spec agents — STAGING, NexusLoop]
+    AG[Discovery / Spec agents - STAGING, NexusLoop]
     RES[Resolver] --- BP[Blueprint/Profile composer] --- INT[Integration setup]
     HO[EngineeringHandoffPort<br/>DETERMINISTIC_SCAFFOLD · AGENTIC_ENGINEERING]
     QUAL[Scenario qualification + security gates]
     REP[Reporter / ROI] --- CATS[Catalog sidecar]
     PERS[Persistence adapters → existing owners]
   end
-  subgraph P[Frozen platform — reuse only]
+  subgraph P[Frozen platform - reuse only]
     EXE[execute_scenario_task → HostTaskExecutionPort → NexusLoop → PolicyEngine → ToolRuntime]
     CW[Collaborative Work: WorkItem · WorkArtifact(Version) · DecisionBinding · ContentStore]
     SES[SessionManager / SessionStorage]
@@ -56,7 +56,7 @@ flowchart TB
     CATP[FederatedCapabilityCatalog + UCA]
     SCAF[intergrax.scaffold + init_scenario_implementation]
   end
-  SEF[SEF-X EEA — after GATE-SEF-CONSUME]
+  SEF[SEF-X EEA - after GATE-SEF-CONSUME]
   ADM[Scenario programme admission owner (OD-SFX-13) + PROD-Q]
   ST-->API; IDE-->CLI; IDE-.->MCP
   API & CLI & MCP --> SVC
@@ -70,7 +70,7 @@ flowchart TB
   QUAL -->|admission dossier only| ADM
 ```
 
-## Platform mechanisms — reuse only
+## Platform mechanisms - reuse only
 
 SFX owns product composition only. Every semantic authority stays with its existing owner (full list SFX-CAP-01..37 in SSOT §5):
 
@@ -85,8 +85,8 @@ SFX owns product composition only. Every semantic authority stays with its exist
 
 One `EngineeringHandoffPort`, two modes (SSOT §3):
 
-- `DETERMINISTIC_SCAFFOLD` — template fill from an approved blueprint with the existing scaffold tools; no LLM; same blueprint digest gives the same tree digest.
-- `AGENTIC_ENGINEERING` — business logic, tests and evidence by the SEF-X EEA; available only after `GATE-SEF-CONSUME`; a human submits every intent (HO-2); merge stays operator-only (HO-6). SFX closure requires this mode verified end to end on Accepted and certified SEF-X mechanisms.
+- `DETERMINISTIC_SCAFFOLD` - template fill from an approved blueprint with the existing scaffold tools; no LLM; same blueprint digest gives the same tree digest.
+- `AGENTIC_ENGINEERING` - business logic, tests and evidence by the SEF-X EEA; available only after `GATE-SEF-CONSUME`; a human submits every intent (HO-2); merge stays operator-only (HO-6). SFX closure requires this mode verified end to end on Accepted and certified SEF-X mechanisms.
 
 ## Parity contract (Studio ↔ CLI ↔ MCP)
 
@@ -148,4 +148,4 @@ One line per area (as of 2026-11-26 @ `646e63953`); "not applicable" lines state
 ## Related domain architecture
 
 Coordinates, does not override: [`COLLABORATIVE_WORK.md`](../../architecture/COLLABORATIVE_WORK.md), [`GOVERNED_EXECUTION.md`](../../architecture/GOVERNED_EXECUTION.md), [`CAPABILITY_CATALOG_AND_DISCOVERY.md`](../../architecture/CAPABILITY_CATALOG_AND_DISCOVERY.md), [`APPLICATION_HOSTING.md`](../../architecture/APPLICATION_HOSTING.md), [`AGENT_DISTRIBUTION.md`](../../architecture/AGENT_DISTRIBUTION.md), [`INTEGRATIONS.md`](../../architecture/INTEGRATIONS.md). Architecture principles: [`INTERGRAX_ARCHITECTURE_PRINCIPLES.md`](../../architecture/INTERGRAX_ARCHITECTURE_PRINCIPLES.md).
-**Integrax Intelligence consumer (architecture ratified under OD-INTELLIGENCE-01):** [`INTEGRAX_INTELLIGENCE.md`](INTEGRAX_INTELLIGENCE.md) — Scenario Factory is the first strategic product consumer of qualified shared intelligence once runtime qualification exists. **PROPOSED / DEFERRED_PENDING_AUTHORITY** additional SFX-P5+ entry: scoped `GATE-INTELLIGENCE-CONSUME` (pending amendment of approved `SFX-MASTER-PLAN.md` digest; does not alter SFX-P0..P4 preparatory work).
+**Integrax Intelligence consumer (architecture ratified under OD-INTELLIGENCE-01):** [`INTEGRAX_INTELLIGENCE.md`](INTEGRAX_INTELLIGENCE.md) - Scenario Factory is the first strategic product consumer of qualified shared intelligence once runtime qualification exists. **PROPOSED / DEFERRED_PENDING_AUTHORITY** additional SFX-P5+ entry: scoped `GATE-INTELLIGENCE-CONSUME` (pending amendment of approved `SFX-MASTER-PLAN.md` digest; does not alter SFX-P0..P4 preparatory work).

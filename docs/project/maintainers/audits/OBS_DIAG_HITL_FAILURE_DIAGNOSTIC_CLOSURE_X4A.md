@@ -1,6 +1,6 @@
-# OBS-DIAG-X4A — HITL Resume Failure Diagnostic Closure
+# OBS-DIAG-X4A - HITL Resume Failure Diagnostic Closure
 
-**Verdict:** `PASS — HITL RESUME FAILURE DURABLE DIAGNOSTICS QUALIFIED` (verified on clean `development` worktree @ `8f2887887d32728b2a7210f2d91eaeea641cd40d` with X4A patch).
+**Verdict:** `PASS - HITL RESUME FAILURE DURABLE DIAGNOSTICS QUALIFIED` (verified on clean `development` worktree @ `8f2887887d32728b2a7210f2d91eaeea641cd40d` with X4A patch).
 
 ## Gap closed
 
@@ -10,8 +10,8 @@ OBS-DIAG-X4 proved real OS-process HITL pause/resume and human-governed rejectio
 
 | Path | Governed outcome? | Diagnostic Problem? |
 | --- | --- | --- |
-| Operator `REJECT` after valid pause | **YES** — `TaskState.FAILED`, `TASK_FAILED` runtime event | **NO** — expected policy terminal; `problem_count == 0` |
-| Approved resume + lab post-terminal violation (`inject_violation_on_resume`) | Task completes; `RETRY_SCHEDULED` appended after `TASK_COMPLETED` on canonical `RuntimeEventBus` | **YES** — same mechanism as Kafka X4 failure proof |
+| Operator `REJECT` after valid pause | **YES** - `TaskState.FAILED`, `TASK_FAILED` runtime event | **NO** - expected policy terminal; `problem_count == 0` |
+| Approved resume + lab post-terminal violation (`inject_violation_on_resume`) | Task completes; `RETRY_SCHEDULED` appended after `TASK_COMPLETED` on canonical `RuntimeEventBus` | **YES** - same mechanism as Kafka X4 failure proof |
 
 The violation hook is **not** a direct `DiagnosticOrchestrator` bypass: it subscribes to persisted terminal completion on the Nexus loop and appends an anomaly event that flows through the production terminal diagnostic port (identical to `build_diagnostic_nexus_loop(inject_violation=True)` used elsewhere in OBS spine qualification).
 
@@ -30,14 +30,14 @@ Fresh reader (parent) → new SQLite adapters + DiagnosticReadService → same P
 | Test | Role |
 | --- | --- |
 | `test_hitl_cross_process_human_rejection_terminal_behavior` | Renamed from misleading `...failure_problem`; asserts FAILED + no Problem |
-| `test_hitl_cross_process_resume_injected_violation_creates_durable_problem` | **X4A mandatory proof** — Problem + fresh read + identity continuity |
+| `test_hitl_cross_process_resume_injected_violation_creates_durable_problem` | **X4A mandatory proof** - Problem + fresh read + identity continuity |
 
 Module: `tests/integration/runtime/test_obs_universal_spine_cross_process_x4_e2e.py`
 
 ## Harness notes
 
-- `HitlProcessResult.terminal_event_type` — typed subprocess evidence (no log parsing).
-- `testing_support/cross_process_spine/runtime_terminal_read.py` — lightweight terminal read shared by HITL CLI and Kafka stack (avoids heavy Kafka/Echo imports in HITL subprocess).
+- `HitlProcessResult.terminal_event_type` - typed subprocess evidence (no log parsing).
+- `testing_support/cross_process_spine/runtime_terminal_read.py` - lightweight terminal read shared by HITL CLI and Kafka stack (avoids heavy Kafka/Echo imports in HITL subprocess).
 
 ## Honest history
 
@@ -45,4 +45,4 @@ X4 originally left the HITL resume failure → durable Problem assertion unprove
 
 ## Out of scope
 
-External HITL vendor, provider outage/recovery matrices — OBS-DIAG-X5+.
+External HITL vendor, provider outage/recovery matrices - OBS-DIAG-X5+.

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-5H — final cross-slice enterprise certification gates (ContextView / MP-5)."""
+"""MP-5H - final cross-slice enterprise certification gates (ContextView / MP-5)."""
 
 from __future__ import annotations
 
@@ -44,9 +44,9 @@ _STATUS_DOCS: dict[str, Path] = {
 }
 
 _REQUIRED_CLOSURE_MARKERS = (
-    "MP-5 — ENTERPRISE CERTIFIED / CLOSED",
-    "MP-5H — CLOSED / FINAL CERTIFICATION PASSED",
-    "MP-6 — ENTERPRISE CERTIFIED / CLOSED",
+    "MP-5 - ENTERPRISE CERTIFIED / CLOSED",
+    "MP-5H - CLOSED / FINAL CERTIFICATION PASSED",
+    "MP-6 - ENTERPRISE CERTIFIED / CLOSED",
 )
 
 _CAPABILITY_STATEMENT = (
@@ -55,9 +55,9 @@ _CAPABILITY_STATEMENT = (
 )
 
 _FORBIDDEN_ACTIVE_DRIFT = (
-    re.compile(r"\*\*MP-5H\s+—\s+NEXT\*\*", re.I),
-    re.compile(r"Current active task:\*\*\s+MP-5G\s+—\s+NEXT", re.I),
-    re.compile(r"Next task:\*\*\s+\*\*MP-5G\s+—\s+NEXT", re.I),
+    re.compile(r"\*\*MP-5H\s+-\s+NEXT\*\*", re.I),
+    re.compile(r"Current active task:\*\*\s+MP-5G\s+-\s+NEXT", re.I),
+    re.compile(r"Next task:\*\*\s+\*\*MP-5G\s+-\s+NEXT", re.I),
 )
 
 _PRODUCTION_FLOW_MODULES = (
@@ -74,8 +74,8 @@ def _read(path: Path) -> str:
 
 def test_mp5h_qualification_record_exists_and_passed() -> None:
     text = _read(_QUALIFICATION)
-    assert "MP-5H — FINAL ENTERPRISE CERTIFICATION PASSED" in text
-    assert "MP-5 — ENTERPRISE CERTIFIED / CLOSED" in text
+    assert "MP-5H \u2014 FINAL ENTERPRISE CERTIFICATION PASSED" in text
+    assert "MP-5 \u2014 ENTERPRISE CERTIFIED / CLOSED" in text
     assert "BLOCKING FINDINGS: NONE" in text
 
 

@@ -6,12 +6,12 @@ Use, modification, or distribution without written permission is prohibited.
 
 # Multiplayer AI - Multi-layer Feature Plan
 
-**Status:** Delivery roadmap for Multiplayer AI. **Canonical maturity SSOT:** [`../architecture/MULTIPLAYER_AI.md`](../architecture/MULTIPLAYER_AI.md)#current-enterprise-maturity-boundary — **ENTERPRISE CORE** MP-1…MP-7 closed in certified scopes; **MP-5 — ENTERPRISE CERTIFIED / CLOSED**; **MP-6 — ENTERPRISE CERTIFIED / CLOSED**; **MP-7 — ENTERPRISE BOUNDARY CERTIFIED / CLOSED**; **MP-4 documentation certification — CLOSED** (MP-4D1–D8); **MP-8 / MP-9 — PLANNED / NOT STARTED**.
+**Status:** Delivery roadmap for Multiplayer AI. **Canonical maturity SSOT:** [`../architecture/MULTIPLAYER_AI.md`](../architecture/MULTIPLAYER_AI.md)#current-enterprise-maturity-boundary - **ENTERPRISE CORE** MP-1…MP-7 closed in certified scopes; **MP-5 - ENTERPRISE CERTIFIED / CLOSED**; **MP-6 - ENTERPRISE CERTIFIED / CLOSED**; **MP-7 - ENTERPRISE BOUNDARY CERTIFIED / CLOSED**; **MP-4 documentation certification - CLOSED** (MP-4D1–D8); **MP-8 / MP-9 - PLANNED / NOT STARTED**.
 **Feature architecture (1:1):** [`../architecture/MULTIPLAYER_AI.md`](../architecture/MULTIPLAYER_AI.md)
 **Primary anchor domain:** [`COLLABORATIVE_WORK`](../../architecture/COLLABORATIVE_WORK.md) (MP-1…MP-3, MP-5, MP-6) · [`DECISION_APPROVAL_GOVERNANCE`](../../architecture/DECISION_APPROVAL_GOVERNANCE.md) (MP-4R)
 **Related domains:** `UNIFIED_EXECUTION_RUNTIME`, `ORCHESTRATION`, `UNIFIED_CONTEXT_LIFECYCLE`, `CONTEXT_ENGINEERING`, `MEMORY`, `RAG`, `RELIABILITY_FAILURE_AND_HITL`, `NEXUS_EXECUTION_FLOW`, `GOVERNED_EXECUTION`, `OBSERVABILITY`, `PROOF_RECEIPTS`, `INTEGRATIONS`, `AGENT_CONTRACTS_AND_ASSEMBLY`, `APPLICATION_HOSTING`
-**Current active task:** **MP-FINAL-4 — FINAL RECERTIFICATION PASSED / CLOSED** — **MP-FINAL-4-R1 — CLOSED / CERTIFIED** (evidence-chain integrity) — **MULTIPLAYER ENTERPRISE CORE — FINAL CERTIFIED / CLOSED** — **MP-FINAL-3 — CLOSED / CERTIFIED** — **MP-FINAL-2 — CLOSED / RECERTIFIED** (**MP-FINAL-2-C1 — CLOSED / CERTIFIED**) — **MP-FINAL-1 — CLOSED / RECERTIFIED** (R1 composition-flow + provenance correction). **MP-7 — ENTERPRISE BOUNDARY CERTIFIED / CLOSED** (Tier-3 consumability boundary). **MP-5 / MP-6 — ENTERPRISE CERTIFIED / CLOSED**. **MP-8 / MP-9 — PLANNED / NOT STARTED**.
-**Previous:** **MP-FINAL-3 — CLOSED / CERTIFIED** · **MP-7D — CLOSED / ENTERPRISE CERTIFIED** · **MP-7C / MP-7B / MP-7A** closed per architecture hub.
+**Current active task:** **MP-FINAL-4 - FINAL RECERTIFICATION PASSED / CLOSED** - **MP-FINAL-4-R1 - CLOSED / CERTIFIED** (evidence-chain integrity) - **MULTIPLAYER ENTERPRISE CORE - FINAL CERTIFIED / CLOSED** - **MP-FINAL-3 - CLOSED / CERTIFIED** - **MP-FINAL-2 - CLOSED / RECERTIFIED** (**MP-FINAL-2-C1 - CLOSED / CERTIFIED**) - **MP-FINAL-1 - CLOSED / RECERTIFIED** (R1 composition-flow + provenance correction). **MP-7 - ENTERPRISE BOUNDARY CERTIFIED / CLOSED** (Tier-3 consumability boundary). **MP-5 / MP-6 - ENTERPRISE CERTIFIED / CLOSED**. **MP-8 / MP-9 - PLANNED / NOT STARTED**.
+**Previous:** **MP-FINAL-3 - CLOSED / CERTIFIED** · **MP-7D - CLOSED / ENTERPRISE CERTIFIED** · **MP-7C / MP-7B / MP-7A** closed per architecture hub.
 
 ---
 
@@ -88,17 +88,17 @@ architecture hub:
 
 ```text
 MP-0 (docs) → MP-1 (identity & authority) → MP-2 (shared work)
-→ MP-3 (work artifacts) → MP-4R (canonical Decision / Governance / Execution integration) — CLOSED
-→ MP-5 (context view) → MP-6 (activity & evidence) → MP-7 (Tier-3 consumability boundary) — ENTERPRISE CORE CLOSED
+→ MP-3 (work artifacts) → MP-4R (canonical Decision / Governance / Execution integration) - CLOSED
+→ MP-5 (context view) → MP-6 (activity & evidence) → MP-7 (Tier-3 consumability boundary) - ENTERPRISE CORE CLOSED
 → MP-FINAL-1 (docs/visual) → MP-FINAL-2 (diagnostics) → MP-FINAL-3 (capability-wide backend E2E)
 → MP-FINAL-4 (final core recertification)
-→ MP-8 (agent directory & external agents) — PLANNED / NOT STARTED
-→ MP-9 (advanced UX / notifications / optional realtime) — PLANNED / NOT STARTED
+→ MP-8 (agent directory & external agents) - PLANNED / NOT STARTED
+→ MP-9 (advanced UX / notifications / optional realtime) - PLANNED / NOT STARTED
 ```
 
 **Canonical maturity:** [`../architecture/MULTIPLAYER_AI.md`](../architecture/MULTIPLAYER_AI.md)#current-enterprise-maturity-boundary (this plan is delivery roadmap, not a second maturity SSOT).
 
-**Historical (superseded):** pre-rebase **MP-4** (decisions + public Nexus HITL bridge) — replaced by **MP-4R** and ADR-MP-009. **Historical (at time of slice notes):** roadmap rows that listed **MP-4D** as active or **MP-5F — NEXT** while later slices were open.
+**Historical (superseded):** pre-rebase **MP-4** (decisions + public Nexus HITL bridge) - replaced by **MP-4R** and ADR-MP-009. **Historical (at time of slice notes):** roadmap rows that listed **MP-4D** as active or **MP-5F - NEXT** while later slices were open.
 
 ---
 
@@ -107,7 +107,7 @@ MP-0 (docs) → MP-1 (identity & authority) → MP-2 (shared work)
 | Field | Value |
 |-------|-------|
 | **Priority** | P0 |
-| **Status** | **ACCEPTED / CLOSED** — architecture baseline accepted as dependency of MP-1+; maturity SSOT lives in architecture hub |
+| **Status** | **ACCEPTED / CLOSED** - architecture baseline accepted as dependency of MP-1+; maturity SSOT lives in architecture hub |
 | **Purpose** | Establish canonical Multiplayer AI architecture, MP-0…MP-9 roadmap, capability classification, anti-substitution rules, and provisional domain ownership map. |
 | **Owning domain plan** | Feature plan + feature architecture hub only - **no domain plan edits in MP-0** |
 | **Dependencies** | None |
@@ -135,7 +135,7 @@ MP-0 (docs) → MP-1 (identity & authority) → MP-2 (shared work)
 | **NEW CAPABILITY REQUIRED** | Principal (collaborative), WorkspaceMembership, Delegation / effective authority |
 | **Explicit out of scope** | Using `LKW-CONVERSATION-CONTEXT-*` or `CONVERSATION-CHANNEL-1` as MP-1 anchor |
 | **Architecture/ADR gate** | ADR-MP-001 and ADR-MP-002 **Accepted**; COLLAB-WORK-1A…1J-R2 **CLOSED** per [`COLLABORATIVE_WORK.md`](../../maintainers/plans/COLLABORATIVE_WORK.md) |
-| **Pre-implementation domain-sync gate** | **Done** — MP-1 final independent review pass closed |
+| **Pre-implementation domain-sync gate** | **Done** - MP-1 final independent review pass closed |
 | **User-visible outcome** | Governed multi-principal identity and authority model |
 | **Acceptance criteria** | Meaningful mutations resolve an effective Principal; membership is explicit where required; delegation cannot amplify authority; tenant/workspace identifiers alone cannot authorize; agent authority remains distinct and failures are closed |
 | **Expected proof/evidence** | Contract tests; isolation/authorization tests; fail-closed tests; delegation non-amplification tests; idempotency tests for membership/invite and delegation mutations |
@@ -147,21 +147,21 @@ MP-0 (docs) → MP-1 (identity & authority) → MP-2 (shared work)
 | Field | Value |
 |-------|-------|
 | **Priority** | P1 |
-| **Status** | **APPROVED / CLOSED** — COLLAB-WORK-2A…2G APPROVED / CLOSED; ADR-MP-003 implementation **COMPLETE** |
+| **Status** | **APPROVED / CLOSED** - COLLAB-WORK-2A…2G APPROVED / CLOSED; ADR-MP-003 implementation **COMPLETE** |
 | **Purpose** | Platform-owned shared work primitives with lifecycle and concurrency semantics. |
-| **Owning domain plan** | [`COLLABORATIVE_WORK.md`](../../maintainers/plans/COLLABORATIVE_WORK.md) — frozen by ADR-MP-003 |
-| **Reused domain capabilities** | `ORCHESTRATION` (explicit WorkItem context consumption), `UNIFIED_EXECUTION_RUNTIME` (canonical execution identities), `NEXUS` (internal orchestration only — not Collaborative Work contract dependency), `BACKGROUND_TASKS` (associated execution), `OBSERVABILITY` / `PROOF_RECEIPTS` (provenance) |
+| **Owning domain plan** | [`COLLABORATIVE_WORK.md`](../../maintainers/plans/COLLABORATIVE_WORK.md) - frozen by ADR-MP-003 |
+| **Reused domain capabilities** | `ORCHESTRATION` (explicit WorkItem context consumption), `UNIFIED_EXECUTION_RUNTIME` (canonical execution identities), `NEXUS` (internal orchestration only - not Collaborative Work contract dependency), `BACKGROUND_TASKS` (associated execution), `OBSERVABILITY` / `PROOF_RECEIPTS` (provenance) |
 | **Dependencies** | MP-1 accepted |
 | **Exact scope** | WorkItem; Assignment; collaborative lifecycle; explicit optimistic concurrency and idempotency semantics |
 | **REUSED EXISTING CAPABILITY** | MP-1 authority, repository concurrency/idempotency patterns; canonical `TaskId`/`RunId`/`AttemptId`/`ExecutionId` via neutral `ExecutionProvenanceRef` |
 | **NEW CAPABILITY REQUIRED** | WorkItem, Assignment, shared-work lifecycle and concurrency |
 | **Explicit out of scope** | Slack shared-conversation or any channel adapter as Shared Work owner; WorkArtifact (MP-3); Decision (MP-4); Activity (MP-6) |
 | **Architecture/ADR gate** | WorkItem/Task separation and concurrency direction accepted; **ADR-MP-003 Accepted** |
-| **Pre-implementation domain-sync gate** | **Done** — bounded ownership check closed; COLLAB-WORK-2A…2G rows registered |
+| **Pre-implementation domain-sync gate** | **Done** - bounded ownership check closed; COLLAB-WORK-2A…2G rows registered |
 | **User-visible outcome** | Addressable shared work units assignable to principals and agents |
 | **Acceptance criteria** | WorkItems are durable and independently addressable; WorkItemState is not TaskState; multiple tasks/runs may relate to one WorkItem; stale authoritative mutations fail explicitly; Nexus does not own WorkItem lifecycle |
 | **Expected proof/evidence** | Contract tests; lifecycle tests; assignment authorization tests; concurrency/conflict tests; idempotency tests; provenance linkage to real four-part `ExecutionProvenanceRef` |
-| **Next implementation row** | *(none — MP-2 closed)*. **Historical (superseded):** **MP-5F — NEXT** |
+| **Next implementation row** | *(none - MP-2 closed)*. **Historical (superseded):** **MP-5F - NEXT** |
 
 ---
 
@@ -170,25 +170,25 @@ MP-0 (docs) → MP-1 (identity & authority) → MP-2 (shared work)
 | Field | Value |
 |-------|-------|
 | **Priority** | P1 |
-| **Status** | **ENTERPRISE CERTIFIED / CLOSED** — ADR-MP-004 **Accepted**; **architecture decomposition — APPROVED / CLOSED**; **MP-3A…MP-3H — APPROVED / CLOSED** |
+| **Status** | **ENTERPRISE CERTIFIED / CLOSED** - ADR-MP-004 **Accepted**; **architecture decomposition - APPROVED / CLOSED**; **MP-3A…MP-3H - APPROVED / CLOSED** |
 | **Purpose** | Durable collaborative outputs with versioning and provenance. |
-| **Owning domain plan** | [`COLLABORATIVE_WORK.md`](../../maintainers/plans/COLLABORATIVE_WORK.md) — frozen by ADR-MP-004; full slice rows § COLLAB-WORK-3 |
+| **Owning domain plan** | [`COLLABORATIVE_WORK.md`](../../maintainers/plans/COLLABORATIVE_WORK.md) - frozen by ADR-MP-004; full slice rows § COLLAB-WORK-3 |
 | **Reused domain capabilities** | UCL (consumption only); Memory indexing/retrieval; Proof Receipts attestation; MP-1 authority; MP-2 repository/CAS/idempotency patterns; optional `ExecutionProvenanceRef` |
 | **Dependencies** | MP-2 accepted (MP-1 authority on artifacts) |
 | **Exact scope** | WorkArtifact; authoritative immutable WorkArtifactVersion; publication; CAS-protected current-version pointer; `ArtifactPublicationRepository` transactional boundary for **both** atomic initial creation (`create_artifact_with_initial_version(...)`) and subsequent publication (`publish_version(...)`); lineage; principal provenance; optional execution provenance; neutral `ArtifactContentRef` |
 | **REUSED EXISTING CAPABILITY** | MP-1 effective authority; MP-2 persistence/concurrency patterns; neutral execution provenance contracts |
 | **NEW CAPABILITY REQUIRED** | WorkArtifact, WorkArtifactVersion runtime contracts and services (slices MP-3A…MP-3H) |
 | **Explicit out of scope** | `LKW-HYBRID-ASK-*` as WorkArtifact owner; UCL/Memory/Proof Receipts as owners; MP-4 Decision state; MP-6 Activity projection; MP-3B+ runtime until scheduled |
-| **Architecture/ADR gate** | **Done** — WorkArtifact separated from UCL OptimizationArtifact; immutable version + CAS current pointer accepted; **ADR-MP-004 Accepted** |
-| **Pre-implementation domain-sync gate** | **Done** — MP-3 bounded ownership check closed; decomposition **APPROVED / CLOSED**; MP-3A…MP-3H rows registered |
+| **Architecture/ADR gate** | **Done** - WorkArtifact separated from UCL OptimizationArtifact; immutable version + CAS current pointer accepted; **ADR-MP-004 Accepted** |
+| **Pre-implementation domain-sync gate** | **Done** - MP-3 bounded ownership check closed; decomposition **APPROVED / CLOSED**; MP-3A…MP-3H rows registered |
 | **User-visible outcome** | Versioned collaborative artifacts with lineage |
 | **Acceptance criteria** | A WorkArtifactVersion is the authoritative collaborative output; versions remain addressable after executions end; publication preserves principal/work/execution lineage; current-version updates detect stale writes; atomic initial creation and subsequent publication via dedicated port (no dangling `current_version_id`, no orphan initial version) |
 | **Expected proof/evidence** | Contract tests; authorization/isolation tests; version/concurrency tests; idempotent initial create tests; idempotent publication tests; cross-process publication proof (MP-3E); provenance/evidence integration proof (MP-3G) |
-| **Next implementation row** | *(none — MP-3 closed)*. **Historical (superseded):** **MP-5F — NEXT** |
+| **Next implementation row** | *(none - MP-3 closed)*. **Historical (superseded):** **MP-5F - NEXT** |
 
 ### MP-3 architectural implementation slices
 
-Decomposition **APPROVED / CLOSED** — canonical rows in [`COLLABORATIVE_WORK.md`](../../maintainers/plans/COLLABORATIVE_WORK.md) § COLLAB-WORK-3.
+Decomposition **APPROVED / CLOSED** - canonical rows in [`COLLABORATIVE_WORK.md`](../../maintainers/plans/COLLABORATIVE_WORK.md) § COLLAB-WORK-3.
 
 | Slice | Scope | Status |
 |-------|-------|--------|
@@ -203,19 +203,19 @@ Decomposition **APPROVED / CLOSED** — canonical rows in [`COLLABORATIVE_WORK.m
 
 ---
 
-## MP-4R — Decision integration (canonical core rebase)
+## MP-4R - Decision integration (canonical core rebase)
 
 **Domain plan (1:1):** [`DECISION_APPROVAL_GOVERNANCE.md`](../../maintainers/plans/DECISION_APPROVAL_GOVERNANCE.md) · **ADR:** [ADR-MP-009](../../technical/adr/entries/2026-09-15/ADR-MP-009.md)
 
 | Field | Value |
 |-------|-------|
 | **Priority** | P1 |
-| **Status** | **MP-4 — FORMALLY CLOSED** · **MP-4R0…MP-4R8 CLOSED**; MP-4B/MP-4C/MP-4D **RETIRED** |
-| **Purpose** | Multiplayer **bindings/projections** over canonical Decision, Governance/HITL, Execution continuation, Evidence, and Diagnostics — no duplicate authorities |
+| **Status** | **MP-4 - FORMALLY CLOSED** · **MP-4R0…MP-4R8 CLOSED**; MP-4B/MP-4C/MP-4D **RETIRED** |
+| **Purpose** | Multiplayer **bindings/projections** over canonical Decision, Governance/HITL, Execution continuation, Evidence, and Diagnostics - no duplicate authorities |
 | **Owning domain** | [`DECISION_APPROVAL_GOVERNANCE`](../../architecture/DECISION_APPROVAL_GOVERNANCE.md) + Collaborative Work for work primitives |
 | **Dependencies** | MP-1 **CLOSED**; MP-2 **CLOSED**; MP-3 ownership **FROZEN**; canonical Decision + GR-5 continuation |
 | **REUSED EXISTING CAPABILITY** | Decision System; Decision human review; Governance/HITL; `ExecutionContinuationPort`; Evidence Plane; Diagnostics |
-| **NEW CAPABILITY REQUIRED (delivered)** | Collaborative Decision binding / projection — **MP-4R4 CLOSED** |
+| **NEW CAPABILITY REQUIRED (delivered)** | Collaborative Decision binding / projection - **MP-4R4 CLOSED** |
 | **Explicit out of scope (SUPERSEDED / HISTORICAL)** | Legacy MP-4 program rows treating Decision, Approval, `DecisionResponse`, or public Nexus HITL bridge as **NEW Multiplayer primitives** |
 | **Architecture/ADR gate** | ADR-MP-009 **Accepted** at MP-4R0 |
 | **User-visible outcome** | Collaborative work associated with canonical decisions and governed execution without parallel decision/approval stores |
@@ -234,7 +234,7 @@ Decomposition **APPROVED / CLOSED** — canonical rows in [`COLLABORATIVE_WORK.m
 | MP-4R7 | Enterprise integration qualification | **CLOSED** |
 | MP-4R8 | Final closure audit | **CLOSED** |
 
-### MP-4D — Enterprise documentation & proof closure
+### MP-4D - Enterprise documentation & proof closure
 
 **Does not reopen MP-4 implementation.** Canonical architecture: [`DECISION_APPROVAL_GOVERNANCE`](../../architecture/DECISION_APPROVAL_GOVERNANCE.md).
 
@@ -263,7 +263,7 @@ Decomposition **APPROVED / CLOSED** — canonical rows in [`COLLABORATIVE_WORK.m
 
 ## MP-5 - Principal-scoped ContextView
 
-**MP-5 ownership — FROZEN** — [`COLLABORATIVE_WORK`](../../architecture/COLLABORATIVE_WORK.md) · [ADR-MP-006](../../technical/adr/entries/2026-09-17/ADR-MP-006.md) **Accepted**. **MP-5E — APPROVED / CLOSED** (`ContextViewComposer` / `DefaultContextViewComposer`, `intergrax/contracts/context_view_composition.py`). **MP-5F — ENTERPRISE SOURCE INTEGRATION CERTIFIED / CLOSED** (`context_view_source_adapters.py`). **MP-5 — ENTERPRISE CERTIFIED / CLOSED**.
+**MP-5 ownership - FROZEN** - [`COLLABORATIVE_WORK`](../../architecture/COLLABORATIVE_WORK.md) · [ADR-MP-006](../../technical/adr/entries/2026-09-17/ADR-MP-006.md) **Accepted**. **MP-5E - APPROVED / CLOSED** (`ContextViewComposer` / `DefaultContextViewComposer`, `intergrax/contracts/context_view_composition.py`). **MP-5F - ENTERPRISE SOURCE INTEGRATION CERTIFIED / CLOSED** (`context_view_source_adapters.py`). **MP-5 - ENTERPRISE CERTIFIED / CLOSED**.
 
 | Slice | Purpose | Status |
 |-------|---------|--------|
@@ -271,19 +271,19 @@ Decomposition **APPROVED / CLOSED** — canonical rows in [`COLLABORATIVE_WORK.m
 | MP-5B | Core typed Principal-scoped ContextView contracts | **APPROVED / CLOSED** |
 | MP-5C | Principal-scope visibility policy | **APPROVED / CLOSED** |
 | MP-5D | Source composition ports | **APPROVED / CLOSED** |
-| MP-5E | Default composition implementation | **MP-5E — APPROVED / CLOSED** |
-| MP-5F | Source adapters / integration | **MP-5F — ENTERPRISE SOURCE INTEGRATION CERTIFIED / CLOSED** |
+| MP-5E | Default composition implementation | **MP-5E - APPROVED / CLOSED** |
+| MP-5F | Source adapters / integration | **MP-5F - ENTERPRISE SOURCE INTEGRATION CERTIFIED / CLOSED** |
 | MP-5G | E2E / isolation qualification | **CLOSED** |
 | MP-5H | Final MP-5 enterprise certification | **CLOSED / FINAL CERTIFICATION PASSED** |
 | MP-5 | Principal-scoped ContextView capability | **ENTERPRISE CERTIFIED / CLOSED** |
 | MP-6 | Collaborative Activity + provenance | **ENTERPRISE CERTIFIED / CLOSED** |
 
-### MP-5A — ContextView ownership & contract architecture gate
+### MP-5A - ContextView ownership & contract architecture gate
 
 | Field | Value |
 |-------|-------|
 | **Priority** | P2 |
-| **Status** | **MP-5A — APPROVED / CLOSED** |
+| **Status** | **MP-5A - APPROVED / CLOSED** |
 | **Owning domain** | [`COLLABORATIVE_WORK`](../../architecture/COLLABORATIVE_WORK.md) |
 | **Dependencies** | MP-1 **CLOSED** |
 | **REUSED EXISTING CAPABILITY** | MP-1 authority; UCL; CE; Memory; RAG/Knowledge; Token Optimization |
@@ -291,45 +291,45 @@ Decomposition **APPROVED / CLOSED** — canonical rows in [`COLLABORATIVE_WORK.m
 | **Explicit out of scope** | Runtime resolver, adapters, storage, providers, Nexus contract surface |
 | **Architecture/ADR gate** | **ADR-MP-006 Accepted** |
 | **Acceptance criteria** | Single owner; `ContextView ≠ storage`; dependency direction frozen; threat model documented |
-| **Next step** | *(none — MP-5A closed; MP-5 ENTERPRISE CERTIFIED / CLOSED)*. **Historical (superseded):** **MP-5F — NEXT** |
+| **Next step** | *(none - MP-5A closed; MP-5 ENTERPRISE CERTIFIED / CLOSED)*. **Historical (superseded):** **MP-5F - NEXT** |
 
 | Field | Value |
 |-------|-------|
 | **Priority** | P2 |
-| **Status** | **MP-5B — APPROVED / CLOSED** |
+| **Status** | **MP-5B - APPROVED / CLOSED** |
 | **Purpose** | Typed, extra-forbid Principal-scoped ContextView contracts in Collaborative Work namespace |
 | **Owning domain plan** | [`plan/COLLABORATIVE_WORK.md`](../../maintainers/plans/COLLABORATIVE_WORK.md) |
 | **Dependencies** | MP-5A **CLOSED** |
 | **REUSED EXISTING CAPABILITY** | `EffectiveAuthorityRequest`, `WorkArtifactVersionRef`, domain source locator refs |
-| **NEW CAPABILITY REQUIRED** | `intergrax/contracts/context_view.py` — request/scope/entry/ref/result |
+| **NEW CAPABILITY REQUIRED** | `intergrax/contracts/context_view.py` - request/scope/entry/ref/result |
 | **Explicit out of scope** | Default composer (MP-5E); source adapters (MP-5F); composition ports (MP-5D) |
 | **Expected proof/evidence** | `test_context_view_contracts.py`; architecture gates; docs regression |
-| **Next step** | **MP-5C — APPROVED / CLOSED** |
+| **Next step** | **MP-5C - APPROVED / CLOSED** |
 
-### MP-5C — Principal-scope visibility policy
+### MP-5C - Principal-scope visibility policy
 
 | Field | Value |
 |-------|-------|
 | **Priority** | P2 |
-| **Status** | **MP-5C — APPROVED / CLOSED** |
+| **Status** | **MP-5C - APPROVED / CLOSED** |
 | **Purpose** | Fail-closed principal visibility eligibility (`ContextViewVisibilityPolicy` + `ContextViewPolicyDecision`) |
 | **NEW CAPABILITY REQUIRED** | `intergrax/contracts/context_view_visibility_policy.py`; default `intergrax/collaborative_work/context_view_visibility.py` |
 | **REUSED EXISTING CAPABILITY** | MP-1 `CollaborativeWorkAuthorityResolver` |
 | **Explicit out of scope** | Composition ports (MP-5D); retrieval; source adapters |
 | **Expected proof/evidence** | `test_context_view_visibility_policy.py`; architecture gates; docs regression |
-| **Next step** | **MP-5D — APPROVED / CLOSED** |
+| **Next step** | **MP-5D - APPROVED / CLOSED** |
 
-### MP-5D — Source composition ports
+### MP-5D - Source composition ports
 
 | Field | Value |
 |-------|-------|
 | **Priority** | P2 |
-| **Status** | **MP-5D — APPROVED / CLOSED** |
-| **Purpose** | **source composition ports** — typed per-domain source ports for reference-first candidates after `ContextViewPolicyDecision` |
+| **Status** | **MP-5D - APPROVED / CLOSED** |
+| **Purpose** | **source composition ports** - typed per-domain source ports for reference-first candidates after `ContextViewPolicyDecision` |
 | **NEW CAPABILITY REQUIRED** | `intergrax/contracts/context_view_source_ports.py` |
 | **Explicit out of scope** | Default composer (MP-5E); source adapters (MP-5F); retrieval; storage |
 | **Expected proof/evidence** | `test_context_view_source_ports.py`; architecture gates; docs regression |
-| **Next step** | *(none — MP-5D closed; MP-5 ENTERPRISE CERTIFIED / CLOSED)*. **Historical (superseded):** **MP-5F — NEXT** |
+| **Next step** | *(none - MP-5D closed; MP-5 ENTERPRISE CERTIFIED / CLOSED)*. **Historical (superseded):** **MP-5F - NEXT** |
 
 ---
 
@@ -338,9 +338,9 @@ Decomposition **APPROVED / CLOSED** — canonical rows in [`COLLABORATIVE_WORK.m
 | Field | Value |
 |-------|-------|
 | **Priority** | P2 |
-| **Status** | **MP-6 — ENTERPRISE CERTIFIED / CLOSED**; **MP-6A — CLOSED / RECERTIFIED** (**MP-6A-C1**); **MP-6B — CLOSED / RECERTIFIED** (**MP-6B-C1** / **MP-6B-C1-R1**); **MP-6C — CLOSED / RECERTIFIED**; **MP-6D — CLOSED / RECERTIFIED**; **MP-6E — CLOSED / RECERTIFIED**; **MP-6F — CLOSED / RECERTIFIED**; **MP-6G — CLOSED / CERTIFIED**; **MP-6H — CLOSED / CERTIFIED** |
+| **Status** | **MP-6 - ENTERPRISE CERTIFIED / CLOSED**; **MP-6A - CLOSED / RECERTIFIED** (**MP-6A-C1**); **MP-6B - CLOSED / RECERTIFIED** (**MP-6B-C1** / **MP-6B-C1-R1**); **MP-6C - CLOSED / RECERTIFIED**; **MP-6D - CLOSED / RECERTIFIED**; **MP-6E - CLOSED / RECERTIFIED**; **MP-6F - CLOSED / RECERTIFIED**; **MP-6G - CLOSED / CERTIFIED**; **MP-6H - CLOSED / CERTIFIED** |
 | **Purpose** | Collaborative activity stream linked to provenance and evidence. |
-| **Owning domain** | **COLLABORATIVE_WORK** — **MP-6 ownership — FROZEN** ([ADR-MP-007](../../technical/adr/entries/2026-09-18/ADR-MP-007.md)) |
+| **Owning domain** | **COLLABORATIVE_WORK** - **MP-6 ownership - FROZEN** ([ADR-MP-007](../../technical/adr/entries/2026-09-18/ADR-MP-007.md)) |
 | **Dependencies** | MP-2, MP-3, MP-4, MP-5 recommended |
 | **Exact scope** | Typed collaborative activity records + reference-only provenance; no authority transfer |
 | **REUSED EXISTING CAPABILITY** | `ExecutionProvenanceRef`, observability run/step IDs, `GovernanceEvidenceRef`, `ProofReceipt` IDs, Decision/Approval IDs |
@@ -350,43 +350,43 @@ Decomposition **APPROVED / CLOSED** — canonical rows in [`COLLABORATIVE_WORK.m
 | **User-visible outcome** | Auditable collaborative activity tied to evidence |
 | **Expected proof/evidence** | `test_mp6a_*`, `test_mp6a_c1_*`; `MP-6G_E2E_ISOLATION_IDEMPOTENCY_QUALIFICATION.md` |
 
-### MP-6A — ownership / contract architecture gate
+### MP-6A - ownership / contract architecture gate
 
 | Field | Value |
 |-------|-------|
-| **Status** | **MP-6A — CLOSED / RECERTIFIED** |
+| **Status** | **MP-6A - CLOSED / RECERTIFIED** |
 | **Proof** | ADR-MP-007; `test_mp6a_collaborative_activity_architecture_gates.py`; `test_mp6a_documentation_regression_gates.py`; `test_mp6a_c1_identity_extensibility_ordering_gates.py`; `test_mp6a_c1_r1_append_ownership_gates.py` |
-| **Next step** | **MP-8 FUTURE** (AgentDirectory / external-agent interoperability); **MP-7 — ENTERPRISE BOUNDARY CERTIFIED / CLOSED**; MP-6 — **ENTERPRISE CERTIFIED / CLOSED** |
+| **Next step** | **MP-8 FUTURE** (AgentDirectory / external-agent interoperability); **MP-7 - ENTERPRISE BOUNDARY CERTIFIED / CLOSED**; MP-6 - **ENTERPRISE CERTIFIED / CLOSED** |
 
-### MP-6A-C1 — identity / extensibility / timeline semantics
+### MP-6A-C1 - identity / extensibility / timeline semantics
 
 | Field | Value |
 |-------|-------|
 | **Status** | **CLOSED** (subject to independent audit) |
 | **Scope** | Tenant/workspace idempotency; `CollaborativeActivityTypeId` / `CollaborativeActivitySourceId`; opaque pagination cursor vs event time |
 
-### MP-6A-C1-R1 — atomic append ownership
+### MP-6A-C1-R1 - atomic append ownership
 
 | Field | Value |
 |-------|-------|
 | **Status** | **CLOSED** (subject to independent audit) |
 | **Scope** | Append-store atomic idempotency + per-workspace `append_position` / `recorded_at` materialization; publication is append input only (no sequencing fields) |
 
-### MP-6B — core contract hardening
+### MP-6B - core contract hardening
 
 | Field | Value |
 |-------|-------|
 | **Status** | **CLOSED / RECERTIFIED** (subject to independent audit) |
 | **Proof** | `test_mp6b_collaborative_activity_contracts.py` |
 
-### MP-6B-C1 — policy-resolved append intent
+### MP-6B-C1 - policy-resolved append intent
 
 | Field | Value |
 |-------|-------|
 | **Status** | **CLOSED / RECERTIFIED** (subject to independent audit) |
 | **Proof** | `test_mp6b_c1_policy_resolved_append_intent_boundary.py` |
 
-### MP-6B-C1-R1 — AppendIntent pluginability proof
+### MP-6B-C1-R1 - AppendIntent pluginability proof
 
 | Field | Value |
 |-------|-------|
@@ -415,7 +415,7 @@ Decomposition **APPROVED / CLOSED** — canonical rows in [`COLLABORATIVE_WORK.m
 | Field | Value |
 |-------|-------|
 | **Priority** | P2 |
-| **Status** | **ENTERPRISE BOUNDARY CERTIFIED / CLOSED** — **MP-7A CLOSED / CERTIFIED**; **MP-7B — TIER-3 MULTIPLAYER CONSUMER BOUNDARY QUALIFIED / CLOSED**; **MP-7C-C1-R1 — CLOSED / CERTIFIED**; **MP-7C-C1 — CLOSED / RECERTIFIED**; **MP-7C — CLOSED / RECERTIFIED** (TIER-3 HOST COMPOSITION & BOUNDARY E2E); **MP-7D — CLOSED / ENTERPRISE CERTIFIED**; Multiplayer Tier-3 consumability boundary certified (not LKW product adoption) |
+| **Status** | **ENTERPRISE BOUNDARY CERTIFIED / CLOSED** - **MP-7A CLOSED / CERTIFIED**; **MP-7B - TIER-3 MULTIPLAYER CONSUMER BOUNDARY QUALIFIED / CLOSED**; **MP-7C-C1-R1 - CLOSED / CERTIFIED**; **MP-7C-C1 - CLOSED / RECERTIFIED**; **MP-7C - CLOSED / RECERTIFIED** (TIER-3 HOST COMPOSITION & BOUNDARY E2E); **MP-7D - CLOSED / ENTERPRISE CERTIFIED**; Multiplayer Tier-3 consumability boundary certified (not LKW product adoption) |
 | **Purpose** | Qualify Tier-3 consumability of Multiplayer via public contracts (LKW as reference host); product primitive adoption remains later slices. |
 | **Likely owning plans** | Tier-3 LKW application implementation plan (consumer); platform primitives in Tier-0/Tier-1 domain plans |
 | **Dependencies** | MP-1…MP-6 platform primitives accepted for the adopted subset |
@@ -423,7 +423,7 @@ Decomposition **APPROVED / CLOSED** — canonical rows in [`COLLABORATIVE_WORK.m
 | **REUSED EXISTING CAPABILITY** | Prior LKW conversation, Ask, channel capabilities until explicitly integrated |
 | **NEW CAPABILITY REQUIRED** | LKW integration rows per adopted primitive (consumer-side only) |
 | **Explicit out of scope** | Transferring platform primitive ownership to LKW |
-| **Architecture/ADR gate** | **Done (MP-7A)** — ADR-MP-008 **Accepted**; LKW remains Tier-3 **reference consumer** (**MP-INV-30**); product workspace Option B (`collaborative_workspace_ref`) |
+| **Architecture/ADR gate** | **Done (MP-7A)** - ADR-MP-008 **Accepted**; LKW remains Tier-3 **reference consumer** (**MP-INV-30**); product workspace Option B (`collaborative_workspace_ref`) |
 | **Pre-implementation domain-sync gate** | Bounded ownership check → LKW plan sync; no substitution of LKW-local rows for missing primitives |
 | **User-visible outcome** | LKW demonstrates end-to-end Multiplayer on platform contracts |
 | **Acceptance criteria** | LKW consumes the selected platform contracts without redefining them; current LKW Workspace is not moved by this phase; ownership and authority boundaries remain enforceable end to end |
@@ -431,18 +431,18 @@ Decomposition **APPROVED / CLOSED** — canonical rows in [`COLLABORATIVE_WORK.m
 
 ---
 
-## MP-FINAL — Final hardening (after enterprise core MP-1…MP-7)
+## MP-FINAL - Final hardening (after enterprise core MP-1…MP-7)
 
 Delivery roadmap only. Maturity SSOT remains the architecture hub.
 
 | Etap | Status | Opis |
 | ---- | ------ | ---- |
-| **MP-FINAL-1** — SSOT Reconciliation & Visual Architecture Baseline | **CLOSED / RECERTIFIED** | Docs + Mermaid visual architecture reconciled; R1 corrected composition flow + evidence provenance |
-| **MP-FINAL-2** — Multiplayer Diagnostics & Operability E2E | **CLOSED / RECERTIFIED** | Multiplayer → Evidence → Functional Diagnostics → public operator contract (certified scenarios); C1 closed operator-facing contract boundary |
-| **MP-FINAL-2-C1** — Operator-Facing Diagnostics Contract Boundary | **CLOSED / CERTIFIED** | Operator result DTOs owned by `intergrax.contracts.diagnostics`; analyzer/projector remain runtime implementations |
-| **MP-FINAL-3** — Capability-Wide Backend E2E | **CLOSED / CERTIFIED** | Cross-primitive backend scenario (Principal → Activity); evidence [`MP-FINAL-3_CAPABILITY_WIDE_BACKEND_E2E_CERTIFICATION.md`](../../maintainers/qualification/MP-FINAL-3_CAPABILITY_WIDE_BACKEND_E2E_CERTIFICATION.md) |
-| **MP-FINAL-4** — Final Enterprise Core Recertification | **CLOSED / FINAL RECERTIFICATION PASSED** | Evidence [`MP-FINAL-4_MULTIPLAYER_ENTERPRISE_CORE_FINAL_RECERTIFICATION.md`](../../maintainers/qualification/MP-FINAL-4_MULTIPLAYER_ENTERPRISE_CORE_FINAL_RECERTIFICATION.md) |
-| **MP-FINAL-4-R1** — Final certification evidence-chain integrity | **CLOSED / CERTIFIED** | [`MP-FINAL-4-R1_FINAL_CERTIFICATION_EVIDENCE_CHAIN_INTEGRITY_CORRECTION.md`](../../maintainers/qualification/MP-FINAL-4-R1_FINAL_CERTIFICATION_EVIDENCE_CHAIN_INTEGRITY_CORRECTION.md) |
+| **MP-FINAL-1** - SSOT Reconciliation & Visual Architecture Baseline | **CLOSED / RECERTIFIED** | Docs + Mermaid visual architecture reconciled; R1 corrected composition flow + evidence provenance |
+| **MP-FINAL-2** - Multiplayer Diagnostics & Operability E2E | **CLOSED / RECERTIFIED** | Multiplayer → Evidence → Functional Diagnostics → public operator contract (certified scenarios); C1 closed operator-facing contract boundary |
+| **MP-FINAL-2-C1** - Operator-Facing Diagnostics Contract Boundary | **CLOSED / CERTIFIED** | Operator result DTOs owned by `intergrax.contracts.diagnostics`; analyzer/projector remain runtime implementations |
+| **MP-FINAL-3** - Capability-Wide Backend E2E | **CLOSED / CERTIFIED** | Cross-primitive backend scenario (Principal → Activity); evidence [`MP-FINAL-3_CAPABILITY_WIDE_BACKEND_E2E_CERTIFICATION.md`](../../maintainers/qualification/MP-FINAL-3_CAPABILITY_WIDE_BACKEND_E2E_CERTIFICATION.md) |
+| **MP-FINAL-4** - Final Enterprise Core Recertification | **CLOSED / FINAL RECERTIFICATION PASSED** | Evidence [`MP-FINAL-4_MULTIPLAYER_ENTERPRISE_CORE_FINAL_RECERTIFICATION.md`](../../maintainers/qualification/MP-FINAL-4_MULTIPLAYER_ENTERPRISE_CORE_FINAL_RECERTIFICATION.md) |
+| **MP-FINAL-4-R1** - Final certification evidence-chain integrity | **CLOSED / CERTIFIED** | [`MP-FINAL-4-R1_FINAL_CERTIFICATION_EVIDENCE_CHAIN_INTEGRITY_CORRECTION.md`](../../maintainers/qualification/MP-FINAL-4-R1_FINAL_CERTIFICATION_EVIDENCE_CHAIN_INTEGRITY_CORRECTION.md) |
 | **MP-8** | **PLANNED / NOT STARTED** | AgentDirectory / external agents |
 | **MP-9** | **PLANNED / NOT STARTED** | Advanced UX / notifications / realtime |
 

@@ -6,7 +6,7 @@
 
 Roadmap entries are **outcome gates**, not release promises. Progress is measured by **qualified Scenario Proofs** and resolved **platform gaps**, not by documentation alone.
 
-**Integrax Intelligence (architecture ratified; consumer adoption pending):** [../../capabilities/architecture/INTEGRAX_INTELLIGENCE.md](../../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — shared cross-domain intelligence architecture is ratified; qualified runtime adoption for organizational scenarios remains pending proper authority; not implemented.
+**Integrax Intelligence (architecture ratified; consumer adoption pending):** [../../capabilities/architecture/INTEGRAX_INTELLIGENCE.md](../../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) - shared cross-domain intelligence architecture is ratified; qualified runtime adoption for organizational scenarios remains pending proper authority; not implemented.
 
 ---
 
@@ -43,7 +43,7 @@ This table is the **only** canonical implementation priority record for the prog
 
 ---
 
-## Epoch I — Formation
+## Epoch I - Formation
 
 **Scenarios:** VO-S01, VO-S02
 
@@ -53,7 +53,7 @@ This table is the **only** canonical implementation priority record for the prog
 
 ---
 
-## Epoch II — Economics & Alignment
+## Epoch II - Economics & Alignment
 
 **Scenarios:** VO-S03, VO-S10
 
@@ -63,7 +63,7 @@ This table is the **only** canonical implementation priority record for the prog
 
 ---
 
-## Epoch III — Meta-Organization
+## Epoch III - Meta-Organization
 
 **Scenarios:** VO-S04, VO-S05
 
@@ -73,7 +73,7 @@ This table is the **only** canonical implementation priority record for the prog
 
 ---
 
-## Epoch IV — Transformation & Resilience
+## Epoch IV - Transformation & Resilience
 
 **Scenarios:** VO-S06, VO-S08, VO-S09
 
@@ -83,23 +83,23 @@ This table is the **only** canonical implementation priority record for the prog
 
 ---
 
-## Epoch V — Open-Ended Cognition
+## Epoch V - Open-Ended Cognition
 
 **Scenarios:** VO-S07
 
-**Outcome gate:** The organization can discover **material opportunities or problems** without a human-supplied task for each insight — within constitution and resource bounds.
+**Outcome gate:** The organization can discover **material opportunities or problems** without a human-supplied task for each insight - within constitution and resource bounds.
 
 **Capability emphasis:** Discovery, experimentation, mission-linked goal formation (clusters 3, 4, 1).
 
-**Note:** Last in implementation priority — depends on qualified substrate from earlier epochs.
+**Note:** Last in implementation priority - depends on qualified substrate from earlier epochs.
 
 ---
 
 ## Qualification
 
-**Scenario:** VO-IQ-01 — *Strategic Transformation Under Market Shock*
+**Scenario:** VO-IQ-01 - *Strategic Transformation Under Market Shock*
 
-**Outcome gate:** Integrated proof that organizational capabilities exercised across **VO-S01–S10** compose under compound external shock — not a replacement for individual scenario proofs.
+**Outcome gate:** Integrated proof that organizational capabilities exercised across **VO-S01–S10** compose under compound external shock - not a replacement for individual scenario proofs.
 
 **Portfolio status:** Referenced program milestone; **not** a member of frozen ten-scenario v1 selection table.
 
@@ -107,9 +107,9 @@ This table is the **only** canonical implementation priority record for the prog
 
 ## North Star
 
-**Scenario:** VO-NS-01 — *Self-Organizing Virtual Organization Challenge*
+**Scenario:** VO-NS-01 - *Self-Organizing Virtual Organization Challenge*
 
-**Outcome gate:** End-to-end challenge where input is primarily **mission, objectives, constraints, resources, constitution, and human authority boundaries** — without developer-predefined teams, roles, capability graph, initiative portfolio, or organizational topology.
+**Outcome gate:** End-to-end challenge where input is primarily **mission, objectives, constraints, resources, constitution, and human authority boundaries** - without developer-predefined teams, roles, capability graph, initiative portfolio, or organizational topology.
 
 **Portfolio status:** North Star integrative test; **not** frozen portfolio v1 membership.
 
@@ -134,4 +134,4 @@ Epoch work **assumes** enterprise execution substrate scenarios and platform mec
 
 ## Success criteria (program-level, not per scenario)
 
-An epoch is **not** complete when design docs exist. It completes when associated scenarios reach **accepted proof outcomes** under normal Proof Library discipline — adversarial cases, evidence, and honest falsification — without VO-specific runtimes or bypass paths.
+An epoch is **not** complete when design docs exist. It completes when associated scenarios reach **accepted proof outcomes** under normal Proof Library discipline - adversarial cases, evidence, and honest falsification - without VO-specific runtimes or bypass paths.

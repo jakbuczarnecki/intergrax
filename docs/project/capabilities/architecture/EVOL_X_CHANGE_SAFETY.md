@@ -1,15 +1,15 @@
-# EVOL-X Change Safety — Architecture (multi-layer feature)
+# EVOL-X Change Safety - Architecture (multi-layer feature)
 
 **Status:** see the roadmap row `EVOL-X`, which decides stage status; the W1 text below is historical.  
 **Pair:** [plan/EVOL_X_CHANGE_SAFETY.md](../plan/EVOL_X_CHANGE_SAFETY.md)  
-**Stage:** EVOL-X — Enterprise Evolvability & Change Safety Certification  
+**Stage:** EVOL-X - Enterprise Evolvability & Change Safety Certification  
 **START_HEAD:** `5a4e922ffacabef0ee24eb676e5c8705c20ef4a1`
 
 ## Purpose
 
 Deliver **change-time** impact analysis, consumer closure, regression selection, workflow/deploy **assessment**, and passive diagnostics **without** a second release, governance, or execution authority.
 
-## St zones (OD-EVOL-01 recommendation — pending approval)
+## St zones (OD-EVOL-01 recommendation - pending approval)
 
 | Zone | Path | Role |
 |------|------|------|
@@ -23,14 +23,14 @@ Deliver **change-time** impact analysis, consumer closure, regression selection,
 
 | Component | Zone | Duplicate authority? |
 |-----------|------|-------------------|
-| Closed-world inventory | Q | No — adapts COMPAT-X discovery |
-| Semantic graph builder | Q | No — slice + provenance vs CTL-11 SSOT |
-| Contract diff at change | Q | No — consumes COMPAT policy |
-| Suite selection | Q | No — consumes QUAL-X P5 |
-| Workflow matrix | Q | No — reads profile resolution types |
-| Deploy assessor | Q | No — read-only AD facts |
-| Precondition port (optional) | P | **Extends** AD rollback — not parallel executor |
-| Change dossier | Q | No — passive vs TRACE-X runtime |
+| Closed-world inventory | Q | No - adapts COMPAT-X discovery |
+| Semantic graph builder | Q | No - slice + provenance vs CTL-11 SSOT |
+| Contract diff at change | Q | No - consumes COMPAT policy |
+| Suite selection | Q | No - consumes QUAL-X P5 |
+| Workflow matrix | Q | No - reads profile resolution types |
+| Deploy assessor | Q | No - read-only AD facts |
+| Precondition port (optional) | P | **Extends** AD rollback - not parallel executor |
+| Change dossier | Q | No - passive vs TRACE-X runtime |
 
 ## Import boundaries
 

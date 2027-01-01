@@ -1,5 +1,5 @@
 # Unified Execution Runtime
-**Integrax Intelligence adoption surface (architecture ratified under OD-INTELLIGENCE-01; runtime qualification not established):** [`../capabilities/architecture/INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — intelligent goal execution adopts through canonical admission, lifecycle, checkpoint, and child execution mechanisms defined here; no parallel runtime or scheduler.
+**Integrax Intelligence adoption surface (architecture ratified under OD-INTELLIGENCE-01; runtime qualification not established):** [`../capabilities/architecture/INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) - intelligent goal execution adopts through canonical admission, lifecycle, checkpoint, and child execution mechanisms defined here; no parallel runtime or scheduler.
 
 **Intergrax Unified Execution Runtime (UER)** owns Run/Attempt lifecycle structure, Execution identity coordination, executor strategy routing, and lifecycle facts for every platform work unit.
 
@@ -11,7 +11,7 @@
 **Primary audience:** Principal / Staff architects and implementation sessions (including Cursor) that will migrate runtime code toward the frozen execution model.
 
 > [!NOTE]
-> **Maturity boundary:** **Execution Engine core** is **FROZEN / ENTERPRISE-QUALIFIED** per UEA and execution qualification artifacts. Canonical `ExecutionId`, root `ExecutionRuntime`, `ExecutionBoundary`, `StrategyExecutionRouter`, `RuntimeEvent.execution_id`, child Execution lineage, `ExecutionTreeSnapshot`, and certified recovery semantics exist on approved Execution boundaries. **Consumer adoption** (legacy harness routing, full five-ID evidence convergence on every surface, product-host qualification) may still be **PARTIAL** — a separate dimension from frozen core. Extended engineering sections (§42.8+) live in the [runtime extended satellite](satellites/UNIFIED_EXECUTION_RUNTIME_runtime_extended.md).
+> **Maturity boundary:** **Execution Engine core** is **FROZEN / ENTERPRISE-QUALIFIED** per UEA and execution qualification artifacts. Canonical `ExecutionId`, root `ExecutionRuntime`, `ExecutionBoundary`, `StrategyExecutionRouter`, `RuntimeEvent.execution_id`, child Execution lineage, `ExecutionTreeSnapshot`, and certified recovery semantics exist on approved Execution boundaries. **Consumer adoption** (legacy harness routing, full five-ID evidence convergence on every surface, product-host qualification) may still be **PARTIAL** - a separate dimension from frozen core. Extended engineering sections (§42.8+) live in the [runtime extended satellite](satellites/UNIFIED_EXECUTION_RUNTIME_runtime_extended.md).
 
 > **Scope label (EQO-A remediation note, as of 2026-11-16):** the FROZEN / ENTERPRISE-QUALIFIED statement is a domain-hub statement. At roadmap level it is carried by the freeze checklist rows FRZ-EXE-01..07 (PASS) and by the scoped stage closures `GOV-X2`, `EBH-4` and `HARNESS-FINAL`; those are not an ARCH-FREEZE closure. This note does not establish that those records cover the current head; that is established only by replay evidence.
 
@@ -506,16 +506,16 @@ UER-INV specialize frozen UEA invariants for the runtime domain. Full cross-doma
 - Full retry/pause/resume/cancel taxonomy per frozen UEA
 - Governance/Budget/Observability/Checkpoint coordination without ownership absorption
 
-### FROZEN CORE — CURRENT (descriptive)
+### FROZEN CORE - CURRENT (descriptive)
 
 | Area | As-built |
 | ---- | -------- |
-| Execution Engine | **FROZEN / ENTERPRISE-QUALIFIED** — sole canonical execution authority |
+| Execution Engine | **FROZEN / ENTERPRISE-QUALIFIED** - sole canonical execution authority |
 | Identity spine | Canonical `ExecutionId` + `parent_execution_id` on approved Execution boundaries |
 | Runtime events | `RuntimeEvent.execution_id` on canonical contract |
 | Checkpoints | `ExecutionTreeSnapshot` in `RuntimeCheckpoint`; recovery plane qualified on certified paths |
 | Entry boundary | `ExecutionBoundary` + `StrategyExecutionRouter` + bypass protection on certified paths |
-| Nexus placement | Orchestration strategy only; Nexus is **private** implementation — not public entry |
+| Nexus placement | Orchestration strategy only; Nexus is **private** implementation - not public entry |
 
 ### CONSUMER ADOPTION GAPS (may be PARTIAL)
 
@@ -594,11 +594,11 @@ Foundational contracts and boundary components (items 1–3, 8) **exist** - rema
 
 | Dimension | Status |
 | --------- | ------ |
-| **Execution Engine (frozen core)** | **FROZEN / ENTERPRISE-QUALIFIED** — NPSC-3C, EE cross-session certification |
+| **Execution Engine (frozen core)** | **FROZEN / ENTERPRISE-QUALIFIED** - NPSC-3C, EE cross-session certification |
 | **Architecture semantics** | **A4** aligned with frozen UEA |
-| **Consumer adoption** | **PARTIAL** — legacy harness routing, evidence surfaces, product qualification |
-| **Production readiness** | **P2** — harness lab/reference; no universal product-host handoff claim |
-| **Evidence maturity** | **E3** — unit/gate + qualification; no dedicated public UER proof route |
+| **Consumer adoption** | **PARTIAL** - legacy harness routing, evidence surfaces, product qualification |
+| **Production readiness** | **P2** - harness lab/reference; no universal product-host handoff claim |
+| **Evidence maturity** | **E3** - unit/gate + qualification; no dedicated public UER proof route |
 
 ### Capability coverage (summary)
 
@@ -610,7 +610,7 @@ Foundational contracts and boundary components (items 1–3, 8) **exist** - rema
 | Typed Task/Run/Attempt/Event/Execution | **FROZEN CORE** contracts |
 | Neutral Execution Boundary | **FROZEN CORE**; legacy intake adoption **PARTIAL** |
 | UAEP on agentic strategy | **Implemented** (agent-specific, not universal runtime) |
-| Nexus orchestration strategy | **Private implementation** behind orchestration strategy — not public API |
+| Nexus orchestration strategy | **Private implementation** behind orchestration strategy - not public API |
 | HITL / pause / resume / cancel | **Implemented** on certified wired paths |
 | Public UER lifecycle proof | **Not claimed** |
 

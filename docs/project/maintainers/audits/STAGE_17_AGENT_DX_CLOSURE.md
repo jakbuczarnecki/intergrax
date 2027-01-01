@@ -1,4 +1,4 @@
-# Stage 17 — Agent DX Closure
+# Stage 17 - Agent DX Closure
 
 **Audit ID:** STAGE-17-AGENT-DX-CLOSURE  
 **Date:** 2026-09-05  
@@ -26,15 +26,15 @@ Public surfaces route to `AGENT_CREATION_GUIDE`, `AGENT_DISTRIBUTION`, and `APPL
 
 | ID | Stage 16 state | Stage 17 resolution |
 | --- | --- | --- |
-| S16-006 | Historical notebooks with `NexusLoop` | **Retained (historical)** — banner added; not linked as canonical tutorials |
-| S16-007 | Legacy agent tests via `NexusLoop` | **Closed** — migrated to `agent.run()` |
-| S16-008 | Appendices I–O Nexus quickstart semantics | **Closed** — terminology blocks + Appendix C/D integration rewrite |
-| S16-009 | Scenario `AgentRegistry()` fallback | **Closed** — removed scenario-owned registry construction |
-| S16-010 | `RuntimeContext` / `RuntimeRequest` in `intergrax.runtime.nexus.*` | **Accepted namespace debt** — no neutral public re-export; not a lifecycle bypass |
+| S16-006 | Historical notebooks with `NexusLoop` | **Retained (historical)** - banner added; not linked as canonical tutorials |
+| S16-007 | Legacy agent tests via `NexusLoop` | **Closed** - migrated to `agent.run()` |
+| S16-008 | Appendices I–O Nexus quickstart semantics | **Closed** - terminology blocks + Appendix C/D integration rewrite |
+| S16-009 | Scenario `AgentRegistry()` fallback | **Closed** - removed scenario-owned registry construction |
+| S16-010 | `RuntimeContext` / `RuntimeRequest` in `intergrax.runtime.nexus.*` | **Accepted namespace debt** - no neutral public re-export; not a lifecycle bypass |
 
 ---
 
-## S16-006 status — notebooks
+## S16-006 status - notebooks
 
 **Option B (KEEP AS HISTORICAL)** for all 10 experiment notebooks under `agents/*/notebooks/`:
 
@@ -45,9 +45,9 @@ First markdown cell now states historical / non-production status and points to 
 
 ---
 
-## S16-007 status — legacy agent tests
+## S16-007 status - legacy agent tests
 
-**Migrated (TYPE 1 — agent unit smoke):** 12 packages
+**Migrated (TYPE 1 - agent unit smoke):** 12 packages
 
 - `signoff_probe`, `dispute_analyst`, `dispute_scenario`, `dispute_intake`, `dispute_strategist`
 - `intergrax_assistant`, `legal`, `local_search`, `local_synthesizer`, `local_indexer`
@@ -58,11 +58,11 @@ Pattern: `canonical_execution_identity_scope` + `AgentRunRequest`. Removed `Nexu
 
 **Removed from agent contract tests:** `local_search` / `local_indexer` registry-bootstrap assertions (registry skill resolution remains framework-owned).
 
-**Retained as internal (TYPE 3):** Tier-1 `tests/unit/runtime/nexus/*`, execution integration tests, conformance gates — unchanged.
+**Retained as internal (TYPE 3):** Tier-1 `tests/unit/runtime/nexus/*`, execution integration tests, conformance gates - unchanged.
 
 ---
 
-## S16-008 status — appendices
+## S16-008 status - appendices
 
 Bounded audit of appendices I–O: internal `NexusLoop` references retained only as orchestration control-plane documentation.
 
@@ -77,7 +77,7 @@ Bounded authoring gate scope unchanged (main guide Steps 1–6 + anti-patterns; 
 
 ---
 
-## S16-009 status — scenario fallback
+## S16-009 status - scenario fallback
 
 **Consumer audit:** `build_runtime_bundle` callers use fixture/platform composition; `is_platform_attached` fallback had no real non-platform production consumer.
 
@@ -85,11 +85,11 @@ Bounded authoring gate scope unchanged (main guide Steps 1–6 + anti-patterns; 
 
 ---
 
-## S16-010 status — Nexus namespace
+## S16-010 status - Nexus namespace
 
 **Option 2:** No neutral public contract/re-export for `RuntimeContext` / `RuntimeRequest`. Dependencies remain on `intergrax.runtime.nexus.*` in agent authoring scaffold.
 
-Documented as **namespace debt only** — not a lifecycle or public-execution bypass. No broad namespace move (Stage 17 stop rule).
+Documented as **namespace debt only** - not a lifecycle or public-execution bypass. No broad namespace move (Stage 17 stop rule).
 
 ---
 
@@ -127,7 +127,7 @@ Documented as **namespace debt only** — not a lifecycle or public-execution by
 | Scenario architecture gates | Pass (run in Stage 17 verification) |
 | Dedicated ai_incident real-package conformance | PASS with zero lifecycle exemptions |
 | Aggregate initialized-scenario architecture conformance | PASS |
-| indirect_prompt_injection / verified_product_identification lifecycle | PASS — zero `AGENT_LIFECYCLE_BYPASS` |
+| indirect_prompt_injection / verified_product_identification lifecycle | PASS - zero `AGENT_LIFECYCLE_BYPASS` |
 | Application lifecycle gates | Pass (run in Stage 17 verification) |
 | Stage 15 architecture gate | Pass (run in Stage 17 verification) |
 | Stage 15 E2E | Pass (run in Stage 17 verification) |

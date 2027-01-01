@@ -76,7 +76,7 @@ Architecture hub additions: tool-result feedback ≠ automatic durable memory; M
 
 **Recommended remediation order (prioritization, not dependency graph):** MEMORY-SCOPE-AUTHORITY-INTEGRITY → MEMORY-DURABILITY-LIFECYCLE-INTEGRITY → MEMORY-READ-MUTATION-CONSISTENCY
 
-### MP-5F-B1 — scoped reference read boundary (CLOSED)
+### MP-5F-B1 - scoped reference read boundary (CLOSED)
 
 **Status:** **CLOSED** (contract + hardened default user-profile enumerator). **Next:** MP-5F-B3 (UCL read boundary). **MP-5F** remains **BLOCKED** until B3…B4 + B5 adapter integration.
 
@@ -168,15 +168,15 @@ Load **only** the satellite matching your task or cited gap ID.
 
 ---
 
-## Enterprise memory hardening (MEM-ENT) — program closure
+## Enterprise memory hardening (MEM-ENT) - program closure
 
 | Program / stage | Status | Notes |
 | --------------- | ------ | ----- |
-| **Memory Enterprise Hardening** | **CLOSED** | MEM-HARDEN-FINAL-1…4 — see qualification ledger |
+| **Memory Enterprise Hardening** | **CLOSED** | MEM-HARDEN-FINAL-1…4 - see qualification ledger |
 | **Memory Enterprise Certification** | **CLOSED** | **MEM-ENTERPRISE-CLOSURE** · **`CERTIFIED_SHA` = `4db4bb69671c7f6091284e448e2d09094ebd54cd`** |
 | MEM-ENT-1…15 | **CLOSED** | Core, lifecycle, governance, providers, durability, resilience, E2E certification |
-| MEM-ENT-16 | **CLOSED** | Architecture & documentation — [`architecture/MEMORY_ARCHITECTURE.md`](../../architecture/MEMORY_ARCHITECTURE.md) |
-| MEM-FINAL-ZERO-GAP-1 | **CLOSED** | `1484ba06a24b2f2bfe2ea6d77c922a9045fffc95` — unified discovery/evidence/STRICT |
+| MEM-ENT-16 | **CLOSED** | Architecture & documentation - [`architecture/MEMORY_ARCHITECTURE.md`](../../architecture/MEMORY_ARCHITECTURE.md) |
+| MEM-FINAL-ZERO-GAP-1 | **CLOSED** | `1484ba06a24b2f2bfe2ea6d77c922a9045fffc95` - unified discovery/evidence/STRICT |
 | MEM-FINAL-ZERO-GAP-AUDIT-R2 | **CLOSED** | Zero material gaps at certified SHA |
 | MEM-XINT-1 | **FUTURE** | Memory × Context Engineering × Tools × RAG cross-layer integration (post-certification) |
 

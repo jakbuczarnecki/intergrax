@@ -138,7 +138,7 @@ Platform Foundation is a rules domain: it owns tier layering and dependency dire
 
 **Status:** Canonical architecture (domain pair 1:1)
 
-**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; runtime qualification not established):** [`../capabilities/architecture/INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — intelligent composition of Tier-0–Tier-3 foundation mechanisms; import boundaries and tier ownership in this document remain authoritative.
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; runtime qualification not established):** [`../capabilities/architecture/INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) - intelligent composition of Tier-0–Tier-3 foundation mechanisms; import boundaries and tier ownership in this document remain authoritative.
 **Hub:** [`intergrax_runtime_architecture.md`](intergrax_runtime_architecture.md)
 **Plan (1:1):** [`plan/PLATFORM_FOUNDATION.md`](../maintainers/plans/PLATFORM_FOUNDATION.md)
 **Target:** [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md)
@@ -286,7 +286,7 @@ An application is not an agent. It is the **product shell** - the “Cursor AI f
 |-------|----------------|
 | **Applications / domains** | Claim meaning, ``claim_kind`` vocabulary, optional ``defect_code`` values, acceptance criteria |
 | **Platform contracts** | Typed ``EvidenceBackedClaim``, ``EvidenceChallenge``, identity carriers, structural invariants |
-| **Domain / scenario attribution** *(ai_incident DS-E2E-12)* | Deterministic `supporting_evidence_ids` / `contradicting_evidence_ids` binding at claim conversion — **not** model-owned |
+| **Domain / scenario attribution** *(ai_incident DS-E2E-12)* | Deterministic `supporting_evidence_ids` / `contradicting_evidence_ids` binding at claim conversion - **not** model-owned |
 | **Decision System / Verification** | May produce or evaluate challenges - does **not** own the contract - the legacy Critic runtime is retired (DS-MIG-04) |
 | **Observability** | Records execution evidence - does **not** define semantic claim truth |
 | **Attestation** | May seal exported claim artifacts - does **not** define claim semantics |

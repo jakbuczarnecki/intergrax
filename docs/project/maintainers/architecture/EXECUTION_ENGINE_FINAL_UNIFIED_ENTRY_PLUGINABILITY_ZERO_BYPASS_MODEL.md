@@ -1,4 +1,4 @@
-# Execution Engine — Final Unified Entry, Pluginability & Zero-Bypass Model (EE-FINAL-ARCH)
+# Execution Engine - Final Unified Entry, Pluginability & Zero-Bypass Model (EE-FINAL-ARCH)
 
 **Classification:** `MAINTAINER_CERTIFICATION`  
 **Status:** `CERTIFIED` (audit EE-FINAL-ARCH on `development`)  
@@ -20,7 +20,7 @@ All **supported platform execution** converges on one authoritative boundary (mu
 Applications · Scenarios · Agents · Decision · Workflows · Plugins · Integrations · HITL · Nexus · Tools
         │
         ▼
-PLATFORM EXECUTION ENTRY (intent / admission — not lifecycle owner)
+PLATFORM EXECUTION ENTRY (intent / admission - not lifecycle owner)
         │
         ▼
 ExecutionRuntime                    ← sole root lifecycle owner
@@ -101,7 +101,7 @@ Static production import scan (applications / agents) blocks direct imports of `
 | Declarative / catalog tools | `RuntimeToolInvoker` → `ToolExecutor` protocol → registry adapter | Yes (EP-14) |
 | Compensation enqueue | Admitted tool path via invoker wiring | Yes |
 | External operations (LLM, etc.) | `external_operations` admission + termination ports | Yes (under active execution) |
-| Agent-local `RuntimeToolInvoker(` construction | — | **Forbidden** in `intergrax/agents` |
+| Agent-local `RuntimeToolInvoker(` construction | - | **Forbidden** in `intergrax/agents` |
 
 ---
 
@@ -157,7 +157,7 @@ Vendor SDK imports in `intergrax/runtime/execution/*` core files: **0** (EE-FINA
 
 ## 10. Accepted legacy and test-only paths
 
-P0 **LEGACY BUT NON-PRODUCTION** rows (3): contract-only or test-wired loops (e.g. EP-17 work-stage capability loop) gated by U5 — no production `applications/` import of the loop module. UNSUPPORTED / DEAD: 0. Legacy allowlisting is **documented + gated**, not composition-wired.
+P0 **LEGACY BUT NON-PRODUCTION** rows (3): contract-only or test-wired loops (e.g. EP-17 work-stage capability loop) gated by U5 - no production `applications/` import of the loop module. UNSUPPORTED / DEAD: 0. Legacy allowlisting is **documented + gated**, not composition-wired.
 
 ---
 

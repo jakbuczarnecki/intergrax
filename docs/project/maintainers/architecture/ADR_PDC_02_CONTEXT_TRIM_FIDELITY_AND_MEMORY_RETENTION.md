@@ -1,4 +1,4 @@
-# ADR-PDC-02 — Context trim fidelity, durable compaction closure and memory retention enforcement
+# ADR-PDC-02 - Context trim fidelity, durable compaction closure and memory retention enforcement
 
 | Field | Value |
 | --- | --- |
@@ -6,7 +6,7 @@
 | **Status** | **Accepted** (OD-PDC-ADR-01, 2026-11-12) |
 | **Campaign** | PDC-X P3 (T-IGX-036-D) |
 | **Domain** | PDC-D2 Context & Knowledge |
-| **Requirements** | PDC-D2-R011, PDC-D2-R012, PDC-D2-R015 (and PDC-D6-R022 for memory) — see [`PDC_DOMAIN_REQUIREMENTS_MATRIX.md`](../qualification/platform_domain_completeness/PDC_DOMAIN_REQUIREMENTS_MATRIX.md) |
+| **Requirements** | PDC-D2-R011, PDC-D2-R012, PDC-D2-R015 (and PDC-D6-R022 for memory) - see [`PDC_DOMAIN_REQUIREMENTS_MATRIX.md`](../qualification/platform_domain_completeness/PDC_DOMAIN_REQUIREMENTS_MATRIX.md) |
 | **FRZ** | FRZ-TRC-05, FRZ-REC-04, FRZ-STA-06, FRZ-SEC-09 |
 
 ## Context

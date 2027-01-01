@@ -1,16 +1,16 @@
-# OBS-DIAG-X2 — Diagnostic Composition Pluginability
+# OBS-DIAG-X2 - Diagnostic Composition Pluginability
 
-> **Maintainer audit / qualification evidence — not architecture SSOT.**
+> **Maintainer audit / qualification evidence - not architecture SSOT.**
 > **CURRENT AUTHORITY:** [`DIAGNOSTICS.md`](../../architecture/DIAGNOSTICS.md) · [`OBSERVABILITY.md`](../../architecture/OBSERVABILITY.md)
 > **Historical predecessor:** [`OBS_DIAG_UNIVERSAL_ENTERPRISE_GAP_BASELINE_X1.md`](OBS_DIAG_UNIVERSAL_ENTERPRISE_GAP_BASELINE_X1.md)
-> (X1 recorded host composition replaceability as **PARTIAL** at that SHA — preserved.)
+> (X1 recorded host composition replaceability as **PARTIAL** at that SHA - preserved.)
 
 | Field | Value |
 | ----- | ----- |
 | **Program** | OBS-DIAG-X2 |
 | **Branch** | `development` |
 | **Commit SHA** | `0d706beec95fcf8593e40683ff7c64447dd49ab2` |
-| **Verdict** | `PASS — DIAGNOSTIC HOST COMPOSITION IS CONTRACT-DRIVEN AND PLUGINABLE` |
+| **Verdict** | `PASS - DIAGNOSTIC HOST COMPOSITION IS CONTRACT-DRIVEN AND PLUGINABLE` |
 
 ## Architecture
 
@@ -71,4 +71,4 @@ canonical host factory ownership (one materialized bundle on `HarnessHostRuntime
 
 - Real Mongo/Kafka/Postgres/OTLP provider qualification (X7 / X4 / X9)
 - Universal entry-path zero-bypass (X3)
-- Second DiagnosticOrchestrator / alternate diagnostic authority — **forbidden**
+- Second DiagnosticOrchestrator / alternate diagnostic authority - **forbidden**

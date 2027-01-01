@@ -18,7 +18,7 @@ _FORBIDDEN_DRIFT_SUBSTRINGS: tuple[str, ...] = (
     "ROADMAP-REPLAY-X has not started",
     "ROADMAP-REPLAY-X **not** started",
     "READY FOR INDEPENDENT AUDIT** (implementation wave)",
-    "B6 **OPEN** — external Protocol 03",
+    "B6 **OPEN** - external Protocol 03",
 )
 
 
@@ -30,17 +30,17 @@ def roadmap_drift_violations() -> list[str]:
             hits.append(f"forbidden:{needle}")
 
     table_closed = re.search(
-        r"\| \*\*ROADMAP-REPLAY-X\*\* \|[^\n]+\| \*\*\[x\] CLOSED — INDEPENDENTLY ACCEPTED \(SCOPED\)\*\*",
+        r"\| \*\*ROADMAP-REPLAY-X\*\* \|[^\n]+\| \*\*\[x\] CLOSED - INDEPENDENTLY ACCEPTED \(SCOPED\)\*\*",
         text,
     )
     if not table_closed:
-        hits.append("§3_table:ROADMAP-REPLAY-X not marked CLOSED — INDEPENDENTLY ACCEPTED (SCOPED)")
+        hits.append("§3_table:ROADMAP-REPLAY-X not marked CLOSED - INDEPENDENTLY ACCEPTED (SCOPED)")
 
     dossier = _REPO_ROOT / "docs/project/maintainers/qualification/ROADMAP_REPLAY_X_PARENT_IMPLEMENTATION_DOSSIER.md"
     if dossier.is_file():
         body = dossier.read_text(encoding="utf-8")
-        if "CLOSED — INDEPENDENTLY ACCEPTED (SCOPED)" not in body:
-            hits.append("qual:parent dossier missing CLOSED — INDEPENDENTLY ACCEPTED (SCOPED)")
+        if "CLOSED \u2014 INDEPENDENTLY ACCEPTED (SCOPED)" not in body:
+            hits.append("qual:parent dossier missing CLOSED - INDEPENDENTLY ACCEPTED (SCOPED)")
         if "NOT CLOSED" in body or "B6 OPEN" in body:
             hits.append("qual:parent dossier still asserts NOT CLOSED or B6 OPEN")
 
@@ -54,8 +54,8 @@ def roadmap_drift_violations() -> list[str]:
         _REPO_ROOT
         / "docs/project/maintainers/qualification/ROADMAP_REPLAY_X_PROTOCOL_03_INDEPENDENT_AUDIT_PASS_RECORD.md"
     )
-    if pass_rec.is_file() and "ISSUED — PASS (SCOPED)" not in pass_rec.read_text(encoding="utf-8"):
-        hits.append("qual:Protocol 03 pass record missing ISSUED — PASS (SCOPED)")
+    if pass_rec.is_file() and "ISSUED \u2014 PASS (SCOPED)" not in pass_rec.read_text(encoding="utf-8"):
+        hits.append("qual:Protocol 03 pass record missing ISSUED - PASS (SCOPED)")
 
     return hits
 

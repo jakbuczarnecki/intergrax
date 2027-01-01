@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| **Status** | Accepted (OD-EBH7-01 — retain pending reconciliation) |
+| **Status** | Accepted (OD-EBH7-01 - retain pending reconciliation) |
 | **Date** | 2026-10-30 |
 | **Deciders** | Operator (OD-EBH7-01); Runtime/Nexus maintainers |
 | **Related** | [`EBH_7_OD_EBH7_01_ENTRY_READINESS_RECORD.md`](../../qualification/EBH_7_OD_EBH7_01_ENTRY_READINESS_RECORD.md) · W1-PROD-DELTA |
@@ -11,7 +11,7 @@
 
 Gap-closure wave W1 introduced `_require_current_attempt_authorization` in `RuntimeToolInvoker`, comparing `ToolExecutionRequest.invocation_context.tenant_id` to `RuntimeState.tenant_id` and raising `ToolScopeViolationError` on mismatch.
 
-Historical introduction predates OD-EBH7-01; operator disposition **RETAIN — PENDING ARCHITECTURAL RECONCILIATION** forbids silent revert and forbids a second parallel tenant resolver or governance admission path.
+Historical introduction predates OD-EBH7-01; operator disposition **RETAIN - PENDING ARCHITECTURAL RECONCILIATION** forbids silent revert and forbids a second parallel tenant resolver or governance admission path.
 
 Canonical authority for root execution remains `RootExecutionAuthorityAdmissionService` and runtime policy admission. Tool access policy and catalog admission remain upstream of physical invocation.
 
@@ -21,9 +21,9 @@ Canonical authority for root execution remains `RootExecutionAuthorityAdmissionS
 
 **Rejected:**
 
-- Revert without operator ADR — violates OD-EBH7-01 RETAIN disposition.
-- Extract a new shared “tenant guard service” duplicated across Nexus and Governance — violates “no duplicate tenant authority.”
-- Promote the guard alone to satisfy TEN-E2E-04 EXACT — insufficient; integrated ToolRuntime → admission chain still required for qualification.
+- Revert without operator ADR - violates OD-EBH7-01 RETAIN disposition.
+- Extract a new shared “tenant guard service” duplicated across Nexus and Governance - violates “no duplicate tenant authority.”
+- Promote the guard alone to satisfy TEN-E2E-04 EXACT - insufficient; integrated ToolRuntime → admission chain still required for qualification.
 
 ## Consequences
 
@@ -44,7 +44,7 @@ Canonical authority for root execution remains `RootExecutionAuthorityAdmissionS
 
 ## Implementation notes
 
-- Code: `intergrax/runtime/nexus/tools/invoker.py` — `_require_current_attempt_authorization`.
+- Code: `intergrax/runtime/nexus/tools/invoker.py` - `_require_current_attempt_authorization`.
 - Probes: `tests/qualification/ebh_7/tenant_platform_e2e/_ebh7_w1w2_reconciliation_probes.py`.
 - Verification: `uv run pytest tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_w1w2_qualification_reconciliation.py -q`.
 
@@ -54,10 +54,10 @@ Canonical authority for root execution remains `RootExecutionAuthorityAdmissionS
 
 | Question | Finding |
 | --- | --- |
-| Is the guard necessary defense in depth? | **Yes** — physical invoke remains a distinct seam from governance admission; mismatch on `ToolInvocationContext.tenant_id` vs runtime state must fail closed. |
-| Does it duplicate admission authority? | **No semantic ownership transfer** — guard does not mint permissions; it rejects inconsistent attempt context only. |
-| Parallel owner risk? | **Mitigated** — no second resolver service; single method on existing invoker. |
-| Further product change required? | **Optional** — TEN-04 EXACT requires ToolRuntime chain evidence (Batch D); guard retained regardless. |
+| Is the guard necessary defense in depth? | **Yes** - physical invoke remains a distinct seam from governance admission; mismatch on `ToolInvocationContext.tenant_id` vs runtime state must fail closed. |
+| Does it duplicate admission authority? | **No semantic ownership transfer** - guard does not mint permissions; it rejects inconsistent attempt context only. |
+| Parallel owner risk? | **Mitigated** - no second resolver service; single method on existing invoker. |
+| Further product change required? | **Optional** - TEN-04 EXACT requires ToolRuntime chain evidence (Batch D); guard retained regardless. |
 | Additional operator gate? | **OD-EBH7-INVOKER-RECON** optional sign-off before B5; not blocking authorized implementation. |
 
 **Adversarial entrypoint matrix (qualification):** `test_ebh7_ten_adversarial_semantic_a2.py` + `assert_exec_tool_cross_tenant_via_tool_runtime` cover invoker and ToolRuntime paths; other entrypoints must remain covered by TEN/XDM integrated proofs (Wave D).

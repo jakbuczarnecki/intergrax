@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GOV-FINAL-3 — Governance Plane visual architecture documentation gates (semantic)."""
+"""GOV-FINAL-3 - Governance Plane visual architecture documentation gates (semantic)."""
 
 from __future__ import annotations
 
@@ -102,13 +102,13 @@ def test_gov_final_3_mermaid_blocks_balanced() -> None:
 def test_gov_final_3_authority_semantics_markers() -> None:
     arch = _read(ARCH_GOVERNED)
     norm = _normalize(arch)
-    assert "Decision System owns decision truth" in norm or "Decision System — owns decision truth" in arch
-    assert "Governance Plane — owns permission" in arch or "Governance owns permission" in norm
-    assert "Execution Runtime — owns lifecycle" in arch or "Execution owns pause/resume lifecycle" in arch
-    assert "Reliability — owns post-admission uncertainty" in arch or "post-admission uncertainty" in norm
+    assert "Decision System owns decision truth" in norm or "Decision System - owns decision truth" in arch
+    assert "Governance Plane - owns permission" in arch or "Governance owns permission" in norm
+    assert "Execution Runtime - owns lifecycle" in arch or "Execution owns pause/resume lifecycle" in arch
+    assert "Reliability - owns post-admission uncertainty" in arch or "post-admission uncertainty" in norm
     assert "Evidence ≠ authority" in arch or "Evidence is not authority" in norm
     assert "Diagnostics ≠ authority" in arch or "Diagnostics is not authority" in norm
-    assert "Nexus — internal orchestration only" in arch or "Nexus is internal" in arch
+    assert "Nexus - internal orchestration only" in arch or "Nexus is internal" in arch
 
 
 def test_gov_final_3_hitl_visual_lifecycle_order_preserves_execution_ownership() -> None:

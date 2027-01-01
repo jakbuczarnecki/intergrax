@@ -1,6 +1,6 @@
-# OBS-DIAG-X4 — Real Cross-Process Async & Recovery Spine
+# OBS-DIAG-X4 - Real Cross-Process Async & Recovery Spine
 
-**Verdict:** `PASS — REAL CROSS-PROCESS ASYNC & RECOVERY SPINE QUALIFIED` (requires real Kafka broker at `localhost:9092` for Phase A gate execution).
+**Verdict:** `PASS - REAL CROSS-PROCESS ASYNC & RECOVERY SPINE QUALIFIED` (requires real Kafka broker at `localhost:9092` for Phase A gate execution).
 
 ## Proof level distinction
 
@@ -8,9 +8,9 @@
 | --- | --- | --- |
 | In-process async worker spine | P3 | P3 (unchanged) |
 | Kafka transport only | P4 (existing integration proofs) | P4 |
-| Kafka → worker → execution → OBS → DIAG | P2/P3 | **P4** — `test_obs_universal_spine_cross_process_x4_e2e.py` (marker `obs_coverage_p4`, `external_proof`) |
-| HITL durable runtime rebuild | P3 — `test_obs_universal_spine_hitl_restart_e2e.py` | P3 (unchanged semantics) |
-| HITL OS process pause → new process resume | NOT_PROVEN | **P4** — same X4 module, `CrossProcessSpineHarness.run_hitl_cross_process_proof` |
+| Kafka → worker → execution → OBS → DIAG | P2/P3 | **P4** - `test_obs_universal_spine_cross_process_x4_e2e.py` (marker `obs_coverage_p4`, `external_proof`) |
+| HITL durable runtime rebuild | P3 - `test_obs_universal_spine_hitl_restart_e2e.py` | P3 (unchanged semantics) |
+| HITL OS process pause → new process resume | NOT_PROVEN | **P4** - same X4 module, `CrossProcessSpineHarness.run_hitl_cross_process_proof` |
 
 ## Phase A (Kafka)
 
@@ -24,7 +24,7 @@
 - **Process A:** pause + durable checkpoint + continuation export JSON.
 - **Process B:** new host runtime, restore continuation backing, resume with checkpoint; `process_pid` differs (enforced in tests).
 - **Platform fix:** `resolve_root_task_identity` restores checkpoint root `execution_id` when resuming without explicit override (governed HITL approval alignment).
-- **X4A closure (successor):** [`OBS_DIAG_HITL_FAILURE_DIAGNOSTIC_CLOSURE_X4A.md`](OBS_DIAG_HITL_FAILURE_DIAGNOSTIC_CLOSURE_X4A.md) — cross-process approved resume + post-terminal violation → durable Problem visible via fresh read; human `REJECT` remains governed FAILED without false Problem.
+- **X4A closure (successor):** [`OBS_DIAG_HITL_FAILURE_DIAGNOSTIC_CLOSURE_X4A.md`](OBS_DIAG_HITL_FAILURE_DIAGNOSTIC_CLOSURE_X4A.md) - cross-process approved resume + post-terminal violation → durable Problem visible via fresh read; human `REJECT` remains governed FAILED without false Problem.
 
 ## X4A note (honest gap history)
 

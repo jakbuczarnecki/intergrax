@@ -8,9 +8,9 @@ It coordinates work across existing semantic domains. It does **not** replace do
 
 **As-built audit baseline:** `development @ a189282b35e7a4ac549489f0d06b7acd271e9a5b`, re-baselined on 2026-09-14 (task **HARNESS-REBASE-EE1**).
 
-**Top-tier harness gap audit (2026-09-16):** [`HARNESS_TOP_TIER_GAP_AUDIT.md`](../maintainers/qualification/HARNESS_TOP_TIER_GAP_AUDIT.md) — code-first A–Z scorecard, matrices, and ordered workstreams. Audited commit at publish time: `55db3f95f2af61166cedfdb4667fbac97cb075a5` (local `development` ahead of `origin/development`); revalidate HEAD before implementation.
+**Top-tier harness gap audit (2026-09-16):** [`HARNESS_TOP_TIER_GAP_AUDIT.md`](../maintainers/qualification/HARNESS_TOP_TIER_GAP_AUDIT.md) - code-first A–Z scorecard, matrices, and ordered workstreams. Audited commit at publish time: `55db3f95f2af61166cedfdb4667fbac97cb075a5` (local `development` ahead of `origin/development`); revalidate HEAD before implementation.
 
-**Execution Engine position (evidence-backed):** the canonical Execution Engine is **enterprise-qualified, frozen, and the sole legal platform execution authority**. Harness evolution work must compose through that boundary or close illegal bypass/adoption gaps — not re-converge or reimplement the engine.
+**Execution Engine position (evidence-backed):** the canonical Execution Engine is **enterprise-qualified, frozen, and the sole legal platform execution authority**. Harness evolution work must compose through that boundary or close illegal bypass/adoption gaps - not re-converge or reimplement the engine.
 
 The roadmap is deliberately based on repository reality, not only architecture intent. Before any implementation session, the relevant status labels must be revalidated against the then-current `development` HEAD.
 
@@ -20,13 +20,13 @@ The roadmap is deliberately based on repository reality, not only architecture i
 
 Status labels:
 
-- **FROZEN / ENTERPRISE** — frozen contracts, enterprise qualification, and architecture gates; no fundamental reimplementation in harness roadmap work (consumer adoption and conformance only).
-- **CURRENT** — real implementation and/or canonical contract exists and is usable as a foundation.
-- **PARTIAL** — substantial implementation exists, but convergence, migration, hardening, proof, or adoption remains.
-- **GAP** — materially missing from canonical runtime paths.
-- **TARGET** — target architecture is defined but implementation/proof is incomplete.
-- **OPTIONAL** — implement only when a Scenario Proof or concrete product need justifies it.
-- **CONSOLIDATE** — converge existing surfaces instead of creating a new authority.
+- **FROZEN / ENTERPRISE** - frozen contracts, enterprise qualification, and architecture gates; no fundamental reimplementation in harness roadmap work (consumer adoption and conformance only).
+- **CURRENT** - real implementation and/or canonical contract exists and is usable as a foundation.
+- **PARTIAL** - substantial implementation exists, but convergence, migration, hardening, proof, or adoption remains.
+- **GAP** - materially missing from canonical runtime paths.
+- **TARGET** - target architecture is defined but implementation/proof is incomplete.
+- **OPTIONAL** - implement only when a Scenario Proof or concrete product need justifies it.
+- **CONSOLIDATE** - converge existing surfaces instead of creating a new authority.
 
 Hard rule:
 
@@ -120,7 +120,7 @@ An overlay, read model, preset, inspector, or effective view is never an indepen
 
 ## 2.2 Domain ownership remains distributed
 
-- **Execution Engine (UER)** owns execution lifecycle, execution identity, admission coordination, strategy routing, retry/recovery/checkpoint semantics on canonical paths, and execution-tree runtime semantics (**frozen foundation** — see §1).
+- **Execution Engine (UER)** owns execution lifecycle, execution identity, admission coordination, strategy routing, retry/recovery/checkpoint semantics on canonical paths, and execution-tree runtime semantics (**frozen foundation** - see §1).
 - **Nexus** implements private orchestration topology execution **inside** the Execution strategy layer; it does not mint root identity, own public execution contracts, or replace UER admission.
 - **Decision System** owns decision semantics and authoritative decision lifecycle outcomes; it is a semantic capability **hosted by** Execution, not a second runtime. Council is a Decision Strategy, not scheduler/runtime authority.
 - Governance owns policy, authority, approval, and meaningful-side-effect authorization decisions.
@@ -161,7 +161,7 @@ Consumers must not depend directly on concrete providers when a provider-neutral
 
 ## 2.5 Cross-domain ownership matrix (execution-adjacent)
 
-Planning aid only — domain architecture documents remain authoritative.
+Planning aid only - domain architecture documents remain authoritative.
 
 | Concern | Owner |
 | --- | --- |
@@ -173,7 +173,7 @@ Planning aid only — domain architecture documents remain authoritative.
 | authorization | Governance |
 | diagnostic interpretation | Diagnostics |
 | canonical execution evidence | Execution / Observability spine (`RuntimeEvent`, HOS) |
-| runtime invariant evaluation | **CURRENT (RI-01)** — shared typed runner + domain rule packs (`intergrax/runtime/invariants/`) |
+| runtime invariant evaluation | **CURRENT (RI-01)** - shared typed runner + domain rule packs (`intergrax/runtime/invariants/`) |
 | provider dispatch (delegation) | `DelegatedExecutionProvider` contract under frozen Execution boundary |
 
 ---
@@ -182,85 +182,85 @@ Planning aid only — domain architecture documents remain authoritative.
 
 These invariants must be reflected in canonical documentation, code, conformance tests, runtime diagnostics, and Scenario Proofs where applicable.
 
-1. **INV-1 — One environment composition authority**  
+1. **INV-1 - One environment composition authority**  
    `ApplicationEnvironmentProfile` is the only Tier-3 environment composition authority.
 
-2. **INV-2 — Configured is not effective**  
+2. **INV-2 - Configured is not effective**  
    `CONFIGURED != EFFECTIVE`.
 
-3. **INV-3 — Effective decisions are explainable**  
+3. **INV-3 - Effective decisions are explainable**  
    Effective values, permissions, capability availability, context decisions, and strategy decisions have attributable provenance.
 
-4. **INV-4 — Model-visible means reconstructable according to evidence policy**  
+4. **INV-4 - Model-visible means reconstructable according to evidence policy**  
    `MODEL_VISIBLE => RECONSTRUCTABLE` through an explicit reconstruction level.
 
-5. **INV-5 — Child authority cannot exceed parent authority**  
+5. **INV-5 - Child authority cannot exceed parent authority**  
    `child_authority ⊆ parent_authority`.
 
-6. **INV-6 — Proposal is not permission**.
+6. **INV-6 - Proposal is not permission**.
 
-7. **INV-7 — Permission is not execution**.
+7. **INV-7 - Permission is not execution**.
 
-8. **INV-8 — Topology identity is not runtime identity**  
+8. **INV-8 - Topology identity is not runtime identity**  
    `NodeId != ExecutionId`.
 
-9. **INV-9 — Agent is not Execution**.
+9. **INV-9 - Agent is not Execution**.
 
-10. **INV-10 — Plugin package is not domain capability**.
+10. **INV-10 - Plugin package is not domain capability**.
 
-11. **INV-11 — Model-context compaction is not evidence deletion**.
+11. **INV-11 - Model-context compaction is not evidence deletion**.
 
-12. **INV-12 — Observability records truth; it does not invent execution truth**.
+12. **INV-12 - Observability records truth; it does not invent execution truth**.
 
-13. **INV-13 — Runtime extensions cannot self-expand authority**.
+13. **INV-13 - Runtime extensions cannot self-expand authority**.
 
-14. **INV-14 — Temporary capability expires with owner scope unless explicitly promoted**.
+14. **INV-14 - Temporary capability expires with owner scope unless explicitly promoted**.
 
-15. **INV-15 — Dynamic registration is reversible**.
+15. **INV-15 - Dynamic registration is reversible**.
 
-16. **INV-16 — Meaningful side effects cross fresh governed authorization immediately before the effect**.
+16. **INV-16 - Meaningful side effects cross fresh governed authorization immediately before the effect**.
 
-17. **INV-17 — Every canonical model call crosses Context Engineering**.
+17. **INV-17 - Every canonical model call crosses Context Engineering**.
 
-18. **INV-18 — Every canonical tool call crosses ToolRuntime**.
+18. **INV-18 - Every canonical tool call crosses ToolRuntime**.
 
-19. **INV-19 — Independently meaningful child work is admitted by UER**.
+19. **INV-19 - Independently meaningful child work is admitted by UER**.
 
-20. **INV-20 — Canonical runtime boundaries are transport-independent**.
+20. **INV-20 - Canonical runtime boundaries are transport-independent**.
 
-21. **INV-21 — Required causal evidence precedes meaningful work**  
+21. **INV-21 - Required causal evidence precedes meaningful work**  
    When durable causal/audit evidence is required to establish an admission, recovery, or side-effect boundary, persistence must succeed before meaningful work begins. Failure fails closed at that boundary.
 
-22. **INV-22 — Profile overlays are inputs, not authorities**.
+22. **INV-22 - Profile overlays are inputs, not authorities**.
 
-23. **INV-23 — Consumers depend on provider-neutral contracts**.
+23. **INV-23 - Consumers depend on provider-neutral contracts**.
 
-24. **INV-24 — Tool and capability authority is monotonic**  
+24. **INV-24 - Tool and capability authority is monotonic**  
    Downstream scope may narrow upstream authority but may never widen it.
 
-25. **INV-25 — Activation is atomic from the runtime-consumer perspective**.
+25. **INV-25 - Activation is atomic from the runtime-consumer perspective**.
 
-26. **INV-26 — In-flight Executions are version-pinned**  
+26. **INV-26 - In-flight Executions are version-pinned**  
    Live reconfiguration must not silently rebind provider/profile/schema semantics of admitted Executions.
 
-27. **INV-27 — Human interaction absence never implies approval**.
+27. **INV-27 - Human interaction absence never implies approval**.
 
-28. **INV-28 — Checkpoint is durable state, not identity authority**.
+28. **INV-28 - Checkpoint is durable state, not identity authority**.
 
-29. **INV-29 — Session/read models are projections where facts already exist canonically**.
+29. **INV-29 - Session/read models are projections where facts already exist canonically**.
 
-30. **INV-30 — Security claims are bounded by a declared threat model and evidence**.
+30. **INV-30 - Security claims are bounded by a declared threat model and evidence**.
 
-31. **INV-31 — Skill requirement is not host capability grant**  
+31. **INV-31 - Skill requirement is not host capability grant**  
    A Skill may require a Tool; it must not silently expand host `ToolProfile` availability.
 
-32. **INV-32 — Caller-provided tool scope is narrowing only**  
+32. **INV-32 - Caller-provided tool scope is narrowing only**  
    An explicit per-call/invoker allow-list must intersect stricter upstream authorities; it must never replace them.
 
-33. **INV-33 — Effective profile revisions are immutable**  
+33. **INV-33 - Effective profile revisions are immutable**  
    Reconfiguration produces a new revision; it does not mutate an already bound effective profile in place.
 
-34. **INV-34 — Inbound interaction and execution-to-human continuation remain distinct contracts**.
+34. **INV-34 - Inbound interaction and execution-to-human continuation remain distinct contracts**.
 
 ---
 
@@ -294,7 +294,7 @@ These invariants must be reflected in canonical documentation, code, conformance
 | V | Process/filesystem/terminal/code providers | PARTIAL / OPTIONAL | tools/execution providers | provider-first |
 | W | SDK/API/ACP/MCP/host convergence | PARTIAL | host/application boundaries + UER | convergence |
 | X | Generated architecture/capability metadata | PARTIAL | tooling/control plane | automation |
-| Y | Documentation architecture synchronization | **CLOSED** (Y1–Y5, 2026-09-14) | documentation canon | — |
+| Y | Documentation architecture synchronization | **CLOSED** (Y1–Y5, 2026-09-14) | documentation canon | - |
 | Z | Security/trust/supply-chain hardening | PARTIAL | security/governance/plugins | hardening |
 | AA | Memory and RAG hardening | CURRENT / PARTIAL | Memory + RAG + CE | hardening |
 | AB | AHI expansion | CURRENT / PARTIAL | AHI + Evaluation/HOS | controlled expansion |
@@ -312,11 +312,11 @@ This matrix is a planning baseline, not a permanent truth. Revalidate against `d
 
 ---
 
-# 5. Initiative A — Unified Execution Runtime (frozen foundation)
+# 5. Initiative A - Unified Execution Runtime (frozen foundation)
 
 ## Verdict (HARNESS-REBASE-EE1 @ `a189282b…`)
 
-**Status: FROZEN / ENTERPRISE — sole canonical execution authority.**
+**Status: FROZEN / ENTERPRISE - sole canonical execution authority.**
 
 Enterprise freeze and post-freeze gap audit confirm: frozen contracts, single identity/lifecycle owner, architecture bypass gates, and qualification closure (NPSC-3C through EE-FINAL; recovery plane NPSC-5E Final). **Do not treat Initiative A as a greenfield convergence or reimplementation program.**
 
@@ -330,17 +330,17 @@ Evidence anchors (code + gates):
 
 Residual **non-foundation** work (other initiatives / adoption tasks):
 
-1. Consumer adoption audits (hosts, agents, SDK surfaces) — prefer Execution-owned ports over Nexus types.
+1. Consumer adoption audits (hosts, agents, SDK surfaces) - prefer Execution-owned ports over Nexus types.
 2. Conformance re-verification when touching ingress adapters (no production changes to frozen `intergrax/runtime/execution/` without architectural reopening).
-3. Documented residual intake debt (e.g. `task_run_bridge.mint_intake_execution_identity`) — track under adoption/hardening, not “finish UER convergence.”
-4. Execution Environment semantics, neutral Result ABI leaks, and extended budget dimensions — bounded hardening only.
-5. Explicitly reopened architecture work only via qualification-gated reopening — not harness roadmap default.
+3. Documented residual intake debt (e.g. `task_run_bridge.mint_intake_execution_identity`) - track under adoption/hardening, not “finish UER convergence.”
+4. Execution Environment semantics, neutral Result ABI leaks, and extended budget dimensions - bounded hardening only.
+5. Explicitly reopened architecture work only via qualification-gated reopening - not harness roadmap default.
 
 **Acceptance:** Initiative A is **closed as a foundation**. New execution features compose through the frozen boundary.
 
 ---
 
-# 6. Initiative B — Profile resolution and effective composition
+# 6. Initiative B - Profile resolution and effective composition
 
 1. Preserve `ApplicationEnvironmentProfile` as the sole Tier-3 composition authority.
 2. Define canonical resolution order:
@@ -366,7 +366,7 @@ Residual **non-foundation** work (other initiatives / adoption tasks):
 
 ---
 
-# 7. Initiative C — Runtime inspection and explanation
+# 7. Initiative C - Runtime inspection and explanation
 
 Create one programmatic read-model API consumed by CLI, web, SDK, diagnostics, and future hosts.
 
@@ -401,7 +401,7 @@ Inspection is a projection only. It may not mint canonical identities or create 
 
 ---
 
-# 8. Initiative D — Reconstructable model execution
+# 8. Initiative D - Reconstructable model execution
 
 `LLM_CALL` telemetry is not sufficient by itself.
 
@@ -425,15 +425,15 @@ Required fields/relations:
 
 Three reconstruction levels:
 
-1. **Exact** — exact model-visible payload can be reconstructed.
-2. **Referential** — exact content is recoverable through immutable authorized artifact/reference.
-3. **Structural provenance** — content was legitimately deleted/redacted, but source identity/hash/revision/reason/retention event remain.
+1. **Exact** - exact model-visible payload can be reconstructed.
+2. **Referential** - exact content is recoverable through immutable authorized artifact/reference.
+3. **Structural provenance** - content was legitimately deleted/redacted, but source identity/hash/revision/reason/retention event remain.
 
 Every request declares which level is promised and must satisfy it.
 
 ---
 
-# 9. Initiative E — Context Engineering provider convergence
+# 9. Initiative E - Context Engineering provider convergence
 
 ## Current reality
 
@@ -455,7 +455,7 @@ Remaining work:
 
 ---
 
-# 10. Initiative F — Canonical ToolRuntime pipeline
+# 10. Initiative F - Canonical ToolRuntime pipeline
 
 Preserve ToolRuntime as the execution authority for tools.
 
@@ -486,7 +486,7 @@ Required hardening:
 - removal/routing of private tool loops,
 - small guard plugins/hooks for repeat-call/runaway/deadline behavior.
 
-## P0-SAFETY-1 — Tool Authority Intersection Integrity
+## P0-SAFETY-1 - Tool Authority Intersection Integrity
 
 Current code path must be corrected so explicit caller/invoker allow-lists cannot override stricter `RuntimePolicyBundle.tool_access` or other upstream authority.
 
@@ -508,7 +508,7 @@ No downstream list may widen upstream permission.
 
 ---
 
-# 11. Initiative G — Runtime credentials and secret references
+# 11. Initiative G - Runtime credentials and secret references
 
 Preserve existing `SecretsStore` and provider integrations.
 
@@ -531,7 +531,7 @@ Do not build a second secret store.
 
 ---
 
-# 12. Initiative H — Execution sandbox and isolation convergence
+# 12. Initiative H - Execution sandbox and isolation convergence
 
 ## Current reality
 
@@ -554,43 +554,43 @@ Do not rebuild existing sandbox providers solely for parity.
 
 ---
 
-# 13. Initiative I — Subagent and external-agent providers
+# 13. Initiative I - Subagent and external-agent providers
 
 ## Current reality
 
-**P2.1-S1 — `DelegatedExecutionProvider` contracts + `LocalDelegatedExecutionProvider` = CLOSED.**
+**P2.1-S1 - `DelegatedExecutionProvider` contracts + `LocalDelegatedExecutionProvider` = CLOSED.**
 
-**P2.1-S2A — production adoption via `DelegatedExecutionService` + child `ExecutionBoundary` dispatch = CLOSED** (CREATE/DELEGATE path only).
+**P2.1-S2A - production adoption via `DelegatedExecutionService` + child `ExecutionBoundary` dispatch = CLOSED** (CREATE/DELEGATE path only).
 
-**P2.1-S2B — capability-gated provider-native cancel/interrupt control propagation = CLOSED** (control plane only; canonical Execution lifecycle unchanged).
+**P2.1-S2B - capability-gated provider-native cancel/interrupt control propagation = CLOSED** (control plane only; canonical Execution lifecycle unchanged).
 
-**P2.1-S2B-C1 — invocation binding correlation contract = CLOSED** (platform-owned ``DelegatedExecutionInvocationBinding``; control consumes platform-issued binding only).
+**P2.1-S2B-C1 - invocation binding correlation contract = CLOSED** (platform-owned ``DelegatedExecutionInvocationBinding``; control consumes platform-issued binding only).
 
-**P2.1-S2B-C2 — authoritative S2A invocation binding issuance = CLOSED** (Execution-owned dispatch enriches outcomes with platform-issued ``DelegatedExecutionInvocationBinding``; no durable registry).
+**P2.1-S2B-C2 - authoritative S2A invocation binding issuance = CLOSED** (Execution-owned dispatch enriches outcomes with platform-issued ``DelegatedExecutionInvocationBinding``; no durable registry).
 
-**P2.1-S2B-C3 — provider-supplied binding rejection = CLOSED** (provider ``execute`` outcomes MUST NOT carry ``invocation_binding``; fail-closed at S2A gate + enrichment helper).
+**P2.1-S2B-C3 - provider-supplied binding rejection = CLOSED** (provider ``execute`` outcomes MUST NOT carry ``invocation_binding``; fail-closed at S2A gate + enrichment helper).
 
-**P2.1-S2B-C4 — provider evidence sanitization on contract violation = CLOSED** (``OUTCOME_CONTRACT_MISMATCH`` drops unvalidated ``provider_invocation`` / ``provider_outcome`` / ``invocation_binding`` / ``result``; platform-owned failure only).
+**P2.1-S2B-C4 - provider evidence sanitization on contract violation = CLOSED** (``OUTCOME_CONTRACT_MISMATCH`` drops unvalidated ``provider_invocation`` / ``provider_outcome`` / ``invocation_binding`` / ``result``; platform-owned failure only).
 
 **P2.1-S2B = CLOSED** (S2A adoption + S2B control + C1 correlation + C2 authoritative binding issuance + C3 platform binding ownership + C4 contract-violation evidence sanitization).
 
-**P2.1-S2C1 — durable delegated invocation correlation foundation = CLOSED** (platform ``DelegatedInvocationCorrelationStore`` + persistence after platform-issued binding; lookup by child ``ExecutionId``; explicit ``DelegatedInvocationCorrelationDurabilityPolicy`` via ``ApplicationEnvironmentProfile`` / composition — no silent non-durable fallback in production).
+**P2.1-S2C1 - durable delegated invocation correlation foundation = CLOSED** (platform ``DelegatedInvocationCorrelationStore`` + persistence after platform-issued binding; lookup by child ``ExecutionId``; explicit ``DelegatedInvocationCorrelationDurabilityPolicy`` via ``ApplicationEnvironmentProfile`` / composition - no silent non-durable fallback in production).
 
-**P2.1-S2C1-C1 — correlation failure normalization and explicit durability policy = CLOSED** (all post-dispatch correlation persistence/conflict/integrity errors normalize to typed ``PLATFORM_FAILURE``; validated provider evidence preserved; required durability fails composition when durable store missing).
+**P2.1-S2C1-C1 - correlation failure normalization and explicit durability policy = CLOSED** (all post-dispatch correlation persistence/conflict/integrity errors normalize to typed ``PLATFORM_FAILURE``; validated provider evidence preserved; required durability fails composition when durable store missing).
 
-**P2.1-S2C2-C1 — durable control truthfulness, typed correlation failures and resolver ABI hardening = CLOSED** (no synthetic binding/identity on lookup failure; ``DelegatedInvocationCorrelationNotFoundError``; platform-owned failure messages; ``DelegatedExecutionDurableControlOutcome``; ``DelegatedExecutionProviderHandle`` resolver ABI without ``Any``).
+**P2.1-S2C2-C1 - durable control truthfulness, typed correlation failures and resolver ABI hardening = CLOSED** (no synthetic binding/identity on lookup failure; ``DelegatedInvocationCorrelationNotFoundError``; platform-owned failure messages; ``DelegatedExecutionDurableControlOutcome``; ``DelegatedExecutionProviderHandle`` resolver ABI without ``Any``).
 
-**P2.1-S2C2 — provider-neutral delegated status read model and durable lookup = CLOSED** (``ExecutionId`` → durable ``DelegatedInvocationCorrelationLookup`` → ``DelegatedExecutionStatusProvider`` → typed ``DelegatedExecutionStatusView``; ``supports_status_read`` capability; durable ``apply_control_by_execution_id`` reuses S2B control core).
+**P2.1-S2C2 - provider-neutral delegated status read model and durable lookup = CLOSED** (``ExecutionId`` → durable ``DelegatedInvocationCorrelationLookup`` → ``DelegatedExecutionStatusProvider`` → typed ``DelegatedExecutionStatusView``; ``supports_status_read`` capability; durable ``apply_control_by_execution_id`` reuses S2B control core).
 
-**P2.1-S2C3 — delegated operation list and query read model = CLOSED** (``DelegatedExecutionQueryPort`` → ``DelegatedExecutionQueryService`` → ``DelegatedInvocationCorrelationQueryStore``; typed ``DelegatedInvocationCorrelationQuery`` + ``DelegatedExecutionCorrelationView``; bounded opaque keyset pagination over persisted correlation facts only — no provider calls, no lifecycle mutation).
+**P2.1-S2C3 - delegated operation list and query read model = CLOSED** (``DelegatedExecutionQueryPort`` → ``DelegatedExecutionQueryService`` → ``DelegatedInvocationCorrelationQueryStore``; typed ``DelegatedInvocationCorrelationQuery`` + ``DelegatedExecutionCorrelationView``; bounded opaque keyset pagination over persisted correlation facts only - no provider calls, no lifecycle mutation).
 
-**P2.1-S2C3-C1 — bounded query scaling, backend continuation and legacy correlation compatibility = CLOSED** (hard per-page ``DocumentStore`` scan budget; ``DelegatedInvocationCorrelationQueryStorePage`` with backend continuation; HMAC authenticated delegated query cursors; legacy correlation discoverability via decoded-record filters + optional ``backfill_correlation_document_query_index``).
+**P2.1-S2C3-C1 - bounded query scaling, backend continuation and legacy correlation compatibility = CLOSED** (hard per-page ``DocumentStore`` scan budget; ``DelegatedInvocationCorrelationQueryStorePage`` with backend continuation; HMAC authenticated delegated query cursors; legacy correlation discoverability via decoded-record filters + optional ``backfill_correlation_document_query_index``).
 
-**P2.1-S2C3-C2 — bounded resumable legacy correlation query-index backfill = CLOSED** (``DelegatedCorrelationQueryIndexBackfillRequest`` / ``DelegatedCorrelationQueryIndexBackfillPage``; one call = one backend scan window bounded by ``scan_limit`` inspected rows; raw ``DocumentStore`` continuation cursor; no query-path writes).
+**P2.1-S2C3-C2 - bounded resumable legacy correlation query-index backfill = CLOSED** (``DelegatedCorrelationQueryIndexBackfillRequest`` / ``DelegatedCorrelationQueryIndexBackfillPage``; one call = one backend scan window bounded by ``scan_limit`` inspected rows; raw ``DocumentStore`` continuation cursor; no query-path writes).
 
 **P2.1-S2C3 = CLOSED** (S2C3 read model + C1 query scaling + C2 maintenance backfill).
 
-**P2.1-S2C4 — durable delegated reattachment boundary = CLOSED** (``ExecutionId`` → durable ``DelegatedInvocationCorrelationLookup`` → ``DelegatedExecutionReattachmentProvider`` → typed ``DelegatedExecutionContinuationOutcome``; ``supports_reattachment`` capability; pure provider-plane reattachment without identity minting, correlation mutation, lifecycle transition, or automatic retry).
+**P2.1-S2C4 - durable delegated reattachment boundary = CLOSED** (``ExecutionId`` → durable ``DelegatedInvocationCorrelationLookup`` → ``DelegatedExecutionReattachmentProvider`` → typed ``DelegatedExecutionContinuationOutcome``; ``supports_reattachment`` capability; pure provider-plane reattachment without identity minting, correlation mutation, lifecycle transition, or automatic retry).
 
 **P2.1-S2C = CLOSED / ENTERPRISE QUALIFIED** (P2.1-S2C-Q1 on development ``d1e18296bff0f3ad5e006f355dcfad256c1c2a6a``: full regression certification of durable correlation, status, control, query, legacy backfill, reattachment; 336 passed / 0 failed / 0 errors; collection PASS on required delegated suite + canonical execution continuation gates; architecture invariant audit PASS).
 
@@ -598,9 +598,9 @@ Do not rebuild existing sandbox providers solely for parity.
 
 **P2.1-S2 delegated provider plane = CLOSED / ENTERPRISE QUALIFIED** (S2A–S2D-C2 + P2.1 closeout; optional additional provider **integrations** remain product backlog, not open plane defects).
 
-**P2.1-S2D — real external delegated provider production qualification = CLOSED** (provider seam production-qualified against ``subprocess_delegated_execution``; P2.1-S2D-C2 trust-boundary hardening: provider explicit ERROR ≠ transport; observation correlation from worker evidence only; fail-closed mismatch/spoof; evidence: ``tests/unit/runtime/execution/test_delegated_execution_subprocess_provider_s2d.py`` + S2C regression suite).
+**P2.1-S2D - real external delegated provider production qualification = CLOSED** (provider seam production-qualified against ``subprocess_delegated_execution``; P2.1-S2D-C2 trust-boundary hardening: provider explicit ERROR ≠ transport; observation correlation from worker evidence only; fail-closed mismatch/spoof; evidence: ``tests/unit/runtime/execution/test_delegated_execution_subprocess_provider_s2d.py`` + S2C regression suite).
 
-**P2.1-S2D qualified provider:** ``subprocess_delegated_execution`` — ``SubprocessDelegatedExecutionProvider`` (``provider_version=1.0.0``).
+**P2.1-S2D qualified provider:** ``subprocess_delegated_execution`` - ``SubprocessDelegatedExecutionProvider`` (``provider_version=1.0.0``).
 
 **P2.1-S2D qualification SHA:** ``878f0ca88f6a6fbcec3c826f76b1d5c1724099f0`` (P2.1-S2D-C2).
 
@@ -608,15 +608,15 @@ Do not rebuild existing sandbox providers solely for parity.
 
 **P2.1-S2D qualification evidence:** ``.tmp/session/P2.1-S2D-C2/regression.log`` (session-local; not committed).
 
-**P2.1-S2D-C1 — required durability, process-local state loss and restart recovery = CLOSED** (``DurabilityMode.REQUIRED`` + durable ``DelegatedInvocationCorrelationStore``; fresh platform services operate on ``ExecutionId`` + durable correlation only).
+**P2.1-S2D-C1 - required durability, process-local state loss and restart recovery = CLOSED** (``DurabilityMode.REQUIRED`` + durable ``DelegatedInvocationCorrelationStore``; fresh platform services operate on ``ExecutionId`` + durable correlation only).
 
-**P2.1-S2D-C2 — subprocess provider observation trust boundary = CLOSED** (qualification SHA ``878f0ca88f6a6fbcec3c826f76b1d5c1724099f0``; provider explicit ERROR ≠ transport; correlation proof from worker evidence only; fail-closed spoof/mismatch).
+**P2.1-S2D-C2 - subprocess provider observation trust boundary = CLOSED** (qualification SHA ``878f0ca88f6a6fbcec3c826f76b1d5c1724099f0``; provider explicit ERROR ≠ transport; correlation proof from worker evidence only; fail-closed spoof/mismatch).
 
 **P2.1 = CLOSED / ENTERPRISE QUALIFIED** (final delegated-provider plane closeout on development ``6fbccd65813bb8eb2e2056f0e636758ef00592d0``: execution-governed adoption via ``ChildExecutionRunner`` + ``ExecutionBoundary``; durable immutable ``ExecutionId`` ↔ ``ProviderInvocation`` correlation; provider-neutral status/control/query/reattachment; ``SubprocessDelegatedExecutionProvider`` production-qualified across process + TCP boundaries; no canonical identity/lifecycle authority for providers; no automatic retry on ambiguous outcomes; replaceable provider/resolver/store seams; architecture invariant audit PASS).
 
 **P2.1 enterprise qualification SHA:** ``6fbccd65813bb8eb2e2056f0e636758ef00592d0``.
 
-**P2.1 qualified provider:** ``subprocess_delegated_execution`` — ``SubprocessDelegatedExecutionProvider`` (``provider_version=1.0.0``).
+**P2.1 qualified provider:** ``subprocess_delegated_execution`` - ``SubprocessDelegatedExecutionProvider`` (``provider_version=1.0.0``).
 
 **P2.1 key invariants:** execution-owned canonical identity; child authority ⊆ parent; durable correlation source of truth (immutable on status/control/query/reattach); provider observations untrusted; reattachment ≠ retry; no global mutable registries; no Nexus/vendor leakage in stable delegated contracts.
 
@@ -624,7 +624,7 @@ Do not rebuild existing sandbox providers solely for parity.
 
 Tests: `tests/unit/runtime/execution/test_delegated_execution_provider.py`, `tests/unit/runtime/execution/test_delegated_execution_adoption.py`, `tests/unit/runtime/execution/test_delegated_execution_control.py`, `tests/unit/runtime/execution/test_delegated_execution_invocation_binding_issuance.py`, `tests/unit/runtime/execution/test_delegated_invocation_correlation_durability.py`, `tests/unit/runtime/execution/test_delegated_execution_status.py`, `tests/unit/runtime/execution/test_delegated_execution_query.py`, `tests/unit/runtime/execution/test_delegated_execution_continuation.py`, `tests/unit/runtime/architecture/test_mp4r3_execution_continuation_integration_gates.py`, `tests/unit/runtime/execution/continuation/test_gr5_r5_restart_exact_identity.py`, `tests/unit/runtime/execution/test_delegated_execution_subprocess_provider_s2d.py`
 
-## Remaining work (P2.1-S2 — adoption slices after S2A, not new seam)
+## Remaining work (P2.1-S2 - adoption slices after S2A, not new seam)
 
 Integrate external/subagent providers **through the frozen Execution Engine boundary** (child Execution admission, authority/budget inheritance). Do **not** route public delegation through Nexus APIs or Nexus-specific consumer contracts.
 
@@ -659,7 +659,7 @@ External provider convenience must not bypass UER/Governance/Evidence.
 
 ---
 
-# 14. Initiative J — Background Execution control surface
+# 14. Initiative J - Background Execution control surface
 
 Background Tasks already exist. Do not create a second Job runtime.
 
@@ -676,7 +676,7 @@ Converge existing background work with final UER semantics:
 
 ---
 
-# 15. Initiative K — Verified external event intake
+# 15. Initiative K - Verified external event intake
 
 Generalize authenticated external events into canonical governed work:
 
@@ -704,7 +704,7 @@ Required:
 
 ---
 
-# 16. Initiative L — Artifacts, attachments, and large-output spill
+# 16. Initiative L - Artifacts, attachments, and large-output spill
 
 Consolidate around durable artifact identity rather than a separate context system.
 
@@ -728,7 +728,7 @@ Invariant:
 
 ---
 
-# 17. Initiative M — Context compaction and retention
+# 17. Initiative M - Context compaction and retention
 
 Implement/converge automatic and manual compaction under CE/UCL ownership.
 
@@ -752,15 +752,15 @@ Compaction never deletes audit/evidence merely to reduce model tokens.
 
 ---
 
-# 18. Initiative N — Runtime invariant service
+# 18. Initiative N - Runtime invariant service
 
 Rules remain domain-owned; execution is shared.
 
-**As-built (RI-01 CLOSED):** Shared `RuntimeInvariantService` + typed contracts (`intergrax/contracts/runtime_invariants.py`) execute domain-owned rule packs with deterministic reports. Diagnostics remains a separate consumer plane — it may project RI reports but does not own invariant meaning.
+**As-built (RI-01 CLOSED):** Shared `RuntimeInvariantService` + typed contracts (`intergrax/contracts/runtime_invariants.py`) execute domain-owned rule packs with deterministic reports. Diagnostics remains a separate consumer plane - it may project RI reports but does not own invariant meaning.
 
 Qualification: [`RUNTIME_INVARIANT_SERVICE_RI01_QUALIFICATION.md`](../maintainers/qualification/RUNTIME_INVARIANT_SERVICE_RI01_QUALIFICATION.md).
 
-Further work: broader invariant catalog adoption, diagnostics/CI consumers, and domain pack expansion — not a second runner.
+Further work: broader invariant catalog adoption, diagnostics/CI consumers, and domain pack expansion - not a second runner.
 
 Each invariant has:
 
@@ -788,9 +788,9 @@ Do not create a central business-policy engine.
 
 ---
 
-# 19. Initiative O — Dynamic orchestration
+# 19. Initiative O - Dynamic orchestration
 
-## Shipped (execution topology — not governed live reconfiguration)
+## Shipped (execution topology - not governed live reconfiguration)
 
 Bounded dynamic topology execution is **implemented and qualified** on canonical paths (separate from Initiative AH live composition reconfiguration):
 
@@ -824,7 +824,7 @@ Do not equate **dynamic topology execution** with **versioned live architecture 
 
 ---
 
-# 20. Initiative P — Capability Skills + Instruction Skills
+# 20. Initiative P - Capability Skills + Instruction Skills
 
 ## Current Capability Skills
 
@@ -838,7 +838,7 @@ Specific hardening items:
 4. Make policy fragment bridge consumption explicit and canonical where needed.
 5. Preserve deterministic no-LLM capability resolution.
 
-## P0-SAFETY-2 — Skill Authority Integrity
+## P0-SAFETY-2 - Skill Authority Integrity
 
 Current Tier-3 wiring must not allow Skill requirements to silently expand host ToolProfile availability.
 
@@ -875,7 +875,7 @@ Instruction Skills cannot grant Tool/Integration/credential authority.
 
 ---
 
-# 21. Initiative Q — Dynamic and reversible runtime registration
+# 21. Initiative Q - Dynamic and reversible runtime registration
 
 The Platform Plugins implementation program is already closed at the package/control-plane layer and must **not** be reopened as a global plugin-engine rewrite.
 
@@ -909,7 +909,7 @@ Platform Plugins remain trusted in-process deployed packages; runtime-generated 
 
 ---
 
-# 22. Initiative R — Governance UX and permission presets
+# 22. Initiative R - Governance UX and permission presets
 
 Preserve deep governance semantics while making them easier to operate.
 
@@ -934,13 +934,13 @@ Presets are configuration shortcuts only; they never bypass canonical Governance
 
 ---
 
-# 23. Initiative S — Workspace, Settings, Credentials separation
+# 23. Initiative S - Workspace, Settings, Credentials separation
 
 Keep three different concepts:
 
-- **Workspace** — runtime/project boundary containing files, instructions, artifacts, source bindings, configuration references.
-- **Settings** — user/operator preferences and non-secret behavior configuration.
-- **Credentials** — secret-bearing authorization resources and references.
+- **Workspace** - runtime/project boundary containing files, instructions, artifacts, source bindings, configuration references.
+- **Settings** - user/operator preferences and non-secret behavior configuration.
+- **Credentials** - secret-bearing authorization resources and references.
 
 Do not collapse them into one profile blob.
 
@@ -948,7 +948,7 @@ Execution obtains an effective scoped projection through ProfileResolution/runti
 
 ---
 
-# 24. Initiative T — Feedback, goals, plans, and work-state
+# 24. Initiative T - Feedback, goals, plans, and work-state
 
 Do not create architecture simply because a state type is fashionable.
 
@@ -968,7 +968,7 @@ Goals/plans/todos are work-state artifacts, not authority.
 
 ---
 
-# 25. Initiative U — Scheduling convergence
+# 25. Initiative U - Scheduling convergence
 
 Schedule definitions are admission sources, not a second execution lifecycle.
 
@@ -992,7 +992,7 @@ Required:
 
 ---
 
-# 26. Initiative V — Process, filesystem, terminal, and code-runtime providers
+# 26. Initiative V - Process, filesystem, terminal, and code-runtime providers
 
 Provider-first strategy:
 
@@ -1007,7 +1007,7 @@ Do not enter a feature-parity race for coding-agent subsystems.
 
 ---
 
-# 27. Initiative W — SDK/API/ACP/MCP/host convergence
+# 27. Initiative W - SDK/API/ACP/MCP/host convergence
 
 All transports and host adapters must route through the same canonical runtime semantics.
 
@@ -1024,7 +1024,7 @@ Generate transport/client schemas from canonical contracts where practical.
 
 ---
 
-# 28. Initiative X — Generated architecture and capability metadata
+# 28. Initiative X - Generated architecture and capability metadata
 
 Generate and freshness-gate in CI where feasible:
 
@@ -1051,19 +1051,19 @@ Capability descriptors should include:
 
 ---
 
-# 29. Initiative Y — Documentation architecture synchronization
+# 29. Initiative Y - Documentation architecture synchronization
 
-**Status:** **CLOSED** (2026-09-14) — **Y1–Y5 documentation synchronization complete.** **Y1:** frozen Execution CURRENT sync (UEA, UER, `NEXUS_EXECUTION_FLOW.md`, hub registry). **Y2:** Observability + Diagnostics primary hubs. **Y3:** Background Tasks + UER extended satellite + maintainer adoption split. **Y4:** public/community + technical maps, `ARCHITECTURE_OVERVIEW.md`, README execution/decision wording. **Y5:** deep Decision System / Verification / Deliberation maturity + Nexus cross-refs, maintainer verification qualification row, flagship companion alt text, Nexus→Decision neighbor row, P0A Y5 addendum.
+**Status:** **CLOSED** (2026-09-14) - **Y1–Y5 documentation synchronization complete.** **Y1:** frozen Execution CURRENT sync (UEA, UER, `NEXUS_EXECUTION_FLOW.md`, hub registry). **Y2:** Observability + Diagnostics primary hubs. **Y3:** Background Tasks + UER extended satellite + maintainer adoption split. **Y4:** public/community + technical maps, `ARCHITECTURE_OVERVIEW.md`, README execution/decision wording. **Y5:** deep Decision System / Verification / Deliberation maturity + Nexus cross-refs, maintainer verification qualification row, flagship companion alt text, Nexus→Decision neighbor row, P0A Y5 addendum.
 
 **Closed semantics:** **Y1–Y5** reconciled the active authoritative documentation surfaces covered by Initiative Y. **Remaining active authoritative documentation drift (Initiative Y scope):** **NONE**. **Remaining legacy/historical text** in audit addenda, ADR/index phrases, SVG subcaptions, and pre-closeout P0A inventories is **non-authoritative** and does not represent CURRENT platform architecture (new drift after Y closeout is out of Initiative Y scope).
 
-**Historical-only drift (non-blocking):** legacy ADR/index phrases, SVG diagram subcaptions (e.g. deliberation budget line), `PLATFORM_FOUNDATION.md` agent-in-Nexus composition shorthand — not used as CURRENT decision authority.
+**Historical-only drift (non-blocking):** legacy ADR/index phrases, SVG diagram subcaptions (e.g. deliberation budget line), `PLATFORM_FOUNDATION.md` agent-in-Nexus composition shorthand - not used as CURRENT decision authority.
 
-## Historical P0A re-baseline context (pre-Y1 — audit inventory)
+## Historical P0A re-baseline context (pre-Y1 - audit inventory)
 
 **Historical (EE1 / pre-Y1):** the P0A pair list below scoped **Y1–Y5** work. It is **not** an open backlog after closeout. **OBSERVABILITY.md** and **DIAGNOSTICS.md** primary hubs were re-baselined in **Y2**; UER satellites, Background Tasks, Tools, Skills, public maps, Decision deep docs, and maintainer rows were addressed in **Y3–Y5** per P0A addenda.
 
-## P0A documentation re-baseline (historical inventory — superseded by Y1–Y5)
+## P0A documentation re-baseline (historical inventory - superseded by Y1–Y5)
 
 Historical P0A recorded cases where older CURRENT documentation lagged behind shipped runtime code and enterprise qualification. Initiative Y executed the synchronization process below.
 
@@ -1075,7 +1075,7 @@ Historical process (pre-closeout):
 4. Mark implemented milestones as CURRENT/DONE rather than asking future sessions to reimplement them.
 5. Ensure cross-references do not contradict code reality.
 
-Historical priority document inventory (Y1–Y5 scope — **reconciled**):
+Historical priority document inventory (Y1–Y5 scope - **reconciled**):
 
 - UEA/UER,
 - UER satellites,
@@ -1099,7 +1099,7 @@ Initiative Y closeout affirms authoritative surfaces in this inventory were sync
 
 ---
 
-# 30. Initiative Z — Security, trust, and supply-chain hardening
+# 30. Initiative Z - Security, trust, and supply-chain hardening
 
 Cover:
 
@@ -1119,7 +1119,7 @@ Avoid absolute claims such as “escape is impossible.” Claims must be bounded
 
 ---
 
-# 31. Initiative AA — Memory and RAG hardening
+# 31. Initiative AA - Memory and RAG hardening
 
 Preserve existing domain depth.
 
@@ -1141,7 +1141,7 @@ Memory remains source-of-truth lifecycle; vector stores remain retrieval indexes
 
 ---
 
-# 32. Initiative AB — Adaptive Harness Intelligence expansion
+# 32. Initiative AB - Adaptive Harness Intelligence expansion
 
 Preserve AHI as evidence-driven governed adaptation, not uncontrolled self-modification.
 
@@ -1175,7 +1175,7 @@ Auto-apply remains bounded and policy-controlled.
 
 ---
 
-# 33. Initiative AC — Governed Runtime Evolution
+# 33. Initiative AC - Governed Runtime Evolution
 
 **Late P4 only.**
 
@@ -1212,7 +1212,7 @@ A temporary runtime extension is not automatically a Platform Plugin installatio
 
 ---
 
-# 34. Initiative AD — Test and qualification infrastructure
+# 34. Initiative AD - Test and qualification infrastructure
 
 Standardize deterministic support for:
 
@@ -1234,7 +1234,7 @@ Every high-value architecture invariant needs at least one executable conformanc
 
 ---
 
-# 35. Initiative AE — Developer and operator experience
+# 35. Initiative AE - Developer and operator experience
 
 Provide simple surfaces over canonical semantics:
 
@@ -1257,11 +1257,11 @@ DX must consume read models; it must not create parallel runtime logic.
 
 ---
 
-# 36. Initiative AF — Checkpoint, durability, and recovery convergence
+# 36. Initiative AF - Checkpoint, durability, and recovery convergence
 
 ## Current reality
 
-**NPSC-5E Final — recovery plane (retry R1, checkpoint/resume R2, partial fan-out recovery R3) = FROZEN / PASS.**
+**NPSC-5E Final - recovery plane (retry R1, checkpoint/resume R2, partial fan-out recovery R3) = FROZEN / PASS.**
 
 Checkpoint/recovery is substantially implemented already:
 
@@ -1306,7 +1306,7 @@ Acceptance is bounded by explicit delivery/failure models.
 
 ---
 
-# 37. Initiative AG — Effective capability health, readiness, and atomic activation
+# 37. Initiative AG - Effective capability health, readiness, and atomic activation
 
 Implement an operational read-model, not a new semantic authority.
 
@@ -1358,7 +1358,7 @@ Failure before commit rolls back staged registrations/effects.
 
 ---
 
-# 38. Initiative AH — Controlled live composition reconfiguration
+# 38. Initiative AH - Controlled live composition reconfiguration
 
 Later-stage capability.
 
@@ -1392,7 +1392,7 @@ No silent rebind of in-flight Executions.
 
 ---
 
-# 39. Initiative AI — Canonical Human Continuation Interaction seam
+# 39. Initiative AI - Canonical Human Continuation Interaction seam
 
 Existing inbound `InteractionAdapter` normalizes external input into Tasks. Do not overload it as the outbound Human-in-the-Loop contract.
 
@@ -1428,7 +1428,7 @@ Never auto-allow.
 
 ---
 
-# 40. P0A — As-built re-baseline
+# 40. P0A - As-built re-baseline
 
 **No feature implementation in this phase.**
 
@@ -1467,7 +1467,7 @@ Tasks:
 
 ---
 
-# 41. P0B — Safety and authority closure
+# 41. P0B - Safety and authority closure
 
 Complete before adding stronger dynamic capability surfaces.
 
@@ -1487,9 +1487,9 @@ No caller, Skill, child Execution, plugin/runtime extension proposal, or host sh
 
 ---
 
-# 42. P0C — Execution and durability convergence
+# 42. P0C - Execution and durability convergence
 
-**Execution Engine foundation:** treated as **FROZEN** after EE1 re-baseline; P0C items below are adoption, durability consumer gaps, and proof — not UER reimplementation.
+**Execution Engine foundation:** treated as **FROZEN** after EE1 re-baseline; P0C items below are adoption, durability consumer gaps, and proof - not UER reimplementation.
 
 After P0A/P0B:
 
@@ -1513,7 +1513,7 @@ Representative inference, agentic, orchestration, background, delegated, pause/r
 
 ---
 
-# 43. P1 — Composition, inspection, credentials, sandbox, health
+# 43. P1 - Composition, inspection, credentials, sandbox, health
 
 **P1 PROGRAM STATUS: CLOSED** (closeout evidence: [`HARNESS_ARCHITECTURE_EVOLUTION_P0A_AS_BUILT_AUDIT.md`](../maintainers/plans/HARNESS_ARCHITECTURE_EVOLUTION_P0A_AS_BUILT_AUDIT.md) §6, HEAD `376c2086fa82107e08e95898332a5850aa9a1e71`)
 
@@ -1535,9 +1535,9 @@ Profile resolution, revision pinning, capability validation, inspection/health p
 
 ---
 
-# 44. P2 — Delegation, background UX, event intake, artifacts, compaction
+# 44. P2 - Delegation, background UX, event intake, artifacts, compaction
 
-1. **P2.1-S2** — Remaining external/subagent provider **adoption** slices (follow-up/cancel/remote/ACP); **P2.1-S2A CLOSED** — CREATE/DELEGATE through frozen Execution boundary (`DelegatedExecutionService`).
+1. **P2.1-S2** - Remaining external/subagent provider **adoption** slices (follow-up/cancel/remote/ACP); **P2.1-S2A CLOSED** - CREATE/DELEGATE through frozen Execution boundary (`DelegatedExecutionService`).
 2. Background execution UX/control convergence.
 3. Verified external-event intake durability.
 4. Artifact/attachment/spill convergence.
@@ -1549,7 +1549,7 @@ Profile resolution, revision pinning, capability validation, inspection/health p
 
 ---
 
-# 45. P3 — Dynamic orchestration and controlled reconfiguration
+# 45. P3 - Dynamic orchestration and controlled reconfiguration
 
 1. Workflow/topology proposal path.
 2. Instruction Skills.
@@ -1562,7 +1562,7 @@ Profile resolution, revision pinning, capability validation, inspection/health p
 
 ---
 
-# 46. P4 — Governed Runtime Evolution
+# 46. P4 - Governed Runtime Evolution
 
 Only after P0–P3 are proven:
 
@@ -1864,6 +1864,6 @@ The program is complete only when all applicable statements are proven against t
 
 **Harness top-tier gap audit (2026-09-16) is complete.** See [`HARNESS_TOP_TIER_GAP_AUDIT.md`](../maintainers/qualification/HARNESS_TOP_TIER_GAP_AUDIT.md).
 
-**TR-01 — ToolRuntime** is **CLOSED / ENTERPRISE QUALIFIED** (TR-01-RQ-FINAL at `94c0abde805f3da244bd1eb3e9d5362e0ec2fdcc`; independent GitHub audit required). **TOOL-ENG-RX** and **TR-01-RQ-C1A/B/C** remain closed prerequisites. **GV-01 — Governance adoption sweep** is **CLOSED / ENTERPRISE QUALIFIED** (GV-01-C1R at `13db6b2e65c654a2736966aba3f7d61bfc06ee14`; independent GitHub audit required). **SESSION-01 — Session/Checkpoint SSOT** is **CLOSED / ENTERPRISE QUALIFIED** (SESSION-01-C1R at `b10000a87`; independent GitHub audit required). **Next recommended workstream:** **INSPECT-01 — Runtime Inspection Expansion**. **RI-01 — Runtime Invariant Service foundation** is **CLOSED / ENTERPRISE QUALIFIED**.
+**TR-01 - ToolRuntime** is **CLOSED / ENTERPRISE QUALIFIED** (TR-01-RQ-FINAL at `94c0abde805f3da244bd1eb3e9d5362e0ec2fdcc`; independent GitHub audit required). **TOOL-ENG-RX** and **TR-01-RQ-C1A/B/C** remain closed prerequisites. **GV-01 - Governance adoption sweep** is **CLOSED / ENTERPRISE QUALIFIED** (GV-01-C1R at `13db6b2e65c654a2736966aba3f7d61bfc06ee14`; independent GitHub audit required). **SESSION-01 - Session/Checkpoint SSOT** is **CLOSED / ENTERPRISE QUALIFIED** (SESSION-01-C1R at `b10000a87`; independent GitHub audit required). **Next recommended workstream:** **INSPECT-01 - Runtime Inspection Expansion**. **RI-01 - Runtime Invariant Service foundation** is **CLOSED / ENTERPRISE QUALIFIED**.
 
 P0A/P0B/P0C items remain valid for consumer adoption and durability convergence; do not reimplement frozen Execution Engine or P2.1 delegated provider plane.

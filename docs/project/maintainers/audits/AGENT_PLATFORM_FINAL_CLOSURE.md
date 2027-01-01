@@ -1,4 +1,4 @@
-# Agent Platform — Final Architecture Closure (Stage 18)
+# Agent Platform - Final Architecture Closure (Stage 18)
 
 **Audit ID:** STAGE-18-AGENT-PLATFORM-FINAL-CLOSURE  
 **Date:** 2026-09-06  
@@ -97,7 +97,7 @@ No alternate production lifecycle path was introduced or discovered in Stage 18 
 | Registry construction | `build_scenario_lab_agent_registry`, `build_manifest_development_registry`, optional `AgentRegistry()` in `ScenarioRuntimeMode.LAB` | `Distribution → install → bind → revision → materialize → activate → project` | PASS |
 | Serving state | must not write production serving | `ActivationService` + CAS on `traffic_serving_revision_id` | PASS |
 | Agent Distribution impersonation | scenarios cannot install production agents via local registry | canonical admin/control plane only | PASS |
-| Tool registration in scenarios | `ToolRegistry.register` in scenario tools (not agent lifecycle) | N/A — tool catalog only | PASS |
+| Tool registration in scenarios | `ToolRegistry.register` in scenario tools (not agent lifecycle) | N/A - tool catalog only | PASS |
 
 ---
 
@@ -129,9 +129,9 @@ Strategy Resolver
 Inference / Agentic / Orchestration (Nexus internal)
 ```
 
-- Tier-3 production hosts wire `NexusLoop` only inside `build_host_task_execution` composition roots — not as author-facing lifecycle API.
+- Tier-3 production hosts wire `NexusLoop` only inside `build_host_task_execution` composition roots - not as author-facing lifecycle API.
 - No public Tier-3 dependency on `NexusLoop` for serving authority.
-- `legal_application` serving bridge maps HTTP ↔ `RuntimeRequest` — transport adapter, not lifecycle bypass.
+- `legal_application` serving bridge maps HTTP ↔ `RuntimeRequest` - transport adapter, not lifecycle bypass.
 - Nexus does not own identity, activation, or routing authority.
 
 ---
@@ -244,24 +244,24 @@ Active public docs (`AGENT_DISTRIBUTION.md`, `AGENT_CREATION_GUIDE`, scaffolds, 
 
 ## Findings
 
-### P0 — blockers
+### P0 - blockers
 
 **none**
 
-### P1 — must fix before closure
+### P1 - must fix before closure
 
 **none**
 
-### P2 — accepted debt
+### P2 - accepted debt
 
 | ID | Area | Description | Status |
 | --- | --- | --- | --- |
 | S18-P2-001 | Namespace | `RuntimeContext` / `RuntimeRequest` remain under `intergrax.runtime.nexus.*` (carried from S16-010) | accepted |
 | S18-P2-002 | Historical artifacts | Bannered experiment notebooks retain legacy Nexus imports | accepted |
 | S18-P2-003 | LAB ergonomics | `build_scenario_lab_runtime_from_manifest` allows optional `AgentRegistry()` only under `ScenarioRuntimeMode.LAB` | accepted |
-| S18-P2-004 | Application internal wiring | Tier-3 hosts (e.g. LKW, legal) compose `NexusLoop` inside execution wiring — internal strategy runtime, not public lifecycle API | accepted |
+| S18-P2-004 | Application internal wiring | Tier-3 hosts (e.g. LKW, legal) compose `NexusLoop` inside execution wiring - internal strategy runtime, not public lifecycle API | accepted |
 
-### P3 — optional
+### P3 - optional
 
 | ID | Area | Description |
 | --- | --- | --- |
@@ -272,7 +272,7 @@ Active public docs (`AGENT_DISTRIBUTION.md`, `AGENT_CREATION_GUIDE`, scaffolds, 
 
 ## Fixes made (Stage 18)
 
-**none** — audit-only closure. No bounded P0/P1 required code changes.
+**none** - audit-only closure. No bounded P0/P1 required code changes.
 
 ---
 
@@ -295,7 +295,7 @@ AGENT PLATFORM ARCHITECTURE:
 CLOSED / ARCHITECTURE FROZEN
 ```
 
-Stage 18 confirms Agent Platform lifecycle authority is singular, fail-closed, and gate-protected. Residual P2/P3 items are documented namespace/historical/navigation debt — not architecture blockers.
+Stage 18 confirms Agent Platform lifecycle authority is singular, fail-closed, and gate-protected. Residual P2/P3 items are documented namespace/historical/navigation debt - not architecture blockers.
 
 ---
 

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Accepted — architecture and planning only; runtime implementation NOT STARTED |
+| **Status** | Accepted - architecture and planning only; runtime implementation NOT STARTED |
 | **Date** | 2026-09-02 |
 | **Deciders** | Intergrax platform architecture |
 | **Related** | [`architecture/AUTONOMOUS_WORK.md`](../../../../architecture/AUTONOMOUS_WORK.md) · [`plan/AUTONOMOUS_WORK.md`](../../../../maintainers/plans/AUTONOMOUS_WORK.md) · [`COLLABORATIVE_WORK.md`](../../../../architecture/COLLABORATIVE_WORK.md) · [`CODE_CRAFT.md`](../../../../architecture/CODE_CRAFT.md) |

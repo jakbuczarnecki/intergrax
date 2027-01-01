@@ -6,7 +6,7 @@
 
 ## Cause
 
-The package directory `intergrax/contracts/decision/` shadows the sibling module file `intergrax/contracts/decision.py`. Python resolves `intergrax.contracts.decision` to the package `__init__.py`, which previously exported only integration adapters—not `DecisionId`, `SCHEMA_DECISION_OUTCOME_V1`, or related MP-4B contracts used by `intergrax/contracts/approval.py` and unit tests.
+The package directory `intergrax/contracts/decision/` shadows the sibling module file `intergrax/contracts/decision.py`. Python resolves `intergrax.contracts.decision` to the package `__init__.py`, which previously exported only integration adapters-not `DecisionId`, `SCHEMA_DECISION_OUTCOME_V1`, or related MP-4B contracts used by `intergrax/contracts/approval.py` and unit tests.
 
 ## Fix
 

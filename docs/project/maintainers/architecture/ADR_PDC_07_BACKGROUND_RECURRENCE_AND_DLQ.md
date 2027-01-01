@@ -1,4 +1,4 @@
-# ADR-PDC-07 — Recurrence as one-shot occurrences on the scheduler ledger; terminal dead-letter semantics
+# ADR-PDC-07 - Recurrence as one-shot occurrences on the scheduler ledger; terminal dead-letter semantics
 
 | Field | Value |
 | --- | --- |
@@ -6,14 +6,14 @@
 | **Status** | **Accepted** (OD-PDC-ADR-01, 2026-11-12) |
 | **Campaign** | PDC-X P3 (T-IGX-036-D) |
 | **Domain** | PDC-D7 Background & Scheduling |
-| **Requirements** | PDC-D7-R006..R008 (subject to OD-PDC-SCOPE-05), PDC-D7-R013, PDC-D7-R016 — see [`PDC_DOMAIN_REQUIREMENTS_MATRIX.md`](../qualification/platform_domain_completeness/PDC_DOMAIN_REQUIREMENTS_MATRIX.md) |
+| **Requirements** | PDC-D7-R006..R008 (subject to OD-PDC-SCOPE-05), PDC-D7-R013, PDC-D7-R016 - see [`PDC_DOMAIN_REQUIREMENTS_MATRIX.md`](../qualification/platform_domain_completeness/PDC_DOMAIN_REQUIREMENTS_MATRIX.md) |
 | **FRZ** | FRZ-EXE-06, FRZ-EXE-07, FRZ-REL-07, FRZ-REL-09, FRZ-TRC-12 |
 
 ## Context
 
 - SCHED-01 certified one-shot delayed resume only; cron/interval/calendar/DST were NOT APPLICABLE and no stage owns recurrence.
 - No DLQ exists anywhere in `intergrax/queueing`; enqueue carries only tenant_id, run_id and idempotency_key.
-- GAP_AUDIT §16: Execution Engine (UER) FROZEN — extend via boundary only (PDC-P1-F05).
+- GAP_AUDIT §16: Execution Engine (UER) FROZEN - extend via boundary only (PDC-P1-F05).
 
 ## Decision (proposed)
 

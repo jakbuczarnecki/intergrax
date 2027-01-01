@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-4D7 — documentation regression gates (semantic invariants across MP-4 SSOT docs)."""
+"""MP-4D7 - documentation regression gates (semantic invariants across MP-4 SSOT docs)."""
 
 from __future__ import annotations
 
@@ -76,7 +76,7 @@ def _status_semantic_text(text: str) -> str:
 
 
 def _d7_closed(text: str) -> bool:
-    if "MP-4D7 — CLOSED" in text:
+    if "MP-4D7 - CLOSED" in text:
         return True
     if re.search(r"\*\*MP-4D7\*\*\s*\|\s*\*\*CLOSED\*\*", text):
         return True
@@ -85,7 +85,7 @@ def _d7_closed(text: str) -> bool:
 
 
 def _d8_closed(text: str) -> bool:
-    if "MP-4D8 — CLOSED" in text:
+    if "MP-4D8 - CLOSED" in text:
         return True
     if re.search(r"\*\*MP-4D8\*\*\s*\|\s*\*\*CLOSED\*\*", text):
         return True
@@ -93,19 +93,19 @@ def _d8_closed(text: str) -> bool:
 
 
 def _documentation_certification_closed(text: str) -> bool:
-    if "MP-4 documentation certification — CLOSED" in text:
+    if "MP-4 documentation certification - CLOSED" in text:
         return True
     normalized = _status_semantic_text(text)
     return bool(
         re.search(
-            r"MP-4 documentation certification\s*[—:]\s*CLOSED",
+            r"MP-4 documentation certification\s*[-:]\s*CLOSED",
             normalized,
         )
     )
 
 
 _CONFLICTING_D8_ACTIVE_STATUS_RE = re.compile(
-    r"MP-4D8\s*(?:[—:\|]|[-–])\s*(?:NEXT|NOT\s+STARTED|IN\s+PROGRESS)\b",
+    r"MP-4D8\s*(?:[-:\|]|[-–])\s*(?:NEXT|NOT\s+STARTED|IN\s+PROGRESS)\b",
     re.IGNORECASE,
 )
 _CONFLICTING_D8_BARE_ACTIVE_STATUS_RE = re.compile(
@@ -136,13 +136,13 @@ def test_mp4d7_status_documents_are_synchronized() -> None:
     assert _documentation_certification_closed(canonical), (
         "MP-4 status drift: canonical SSOT must mark MP-4 documentation certification CLOSED"
     )
-    assert "MP-4D8 — NEXT" not in canonical, (
+    assert "MP-4D8 - NEXT" not in canonical, (
         "MP-4 status drift: canonical SSOT must not mark MP-4D8 as NEXT after D8 close"
     )
     _assert_no_conflicting_d8_status(canonical, "canonical")
     _assert_contains_any(
         canonical,
-        ("MP-4 — FORMALLY CLOSED", "MP-4 implementation — FORMALLY CLOSED"),
+        ("MP-4 - FORMALLY CLOSED", "MP-4 implementation - FORMALLY CLOSED"),
         "MP-4 implementation closure",
     )
     assert "MP-4R0…MP-4R8 CLOSED" in canonical or "MP-4R0…MP-4R8 **CLOSED**" in canonical, (
@@ -153,7 +153,7 @@ def test_mp4d7_status_documents_are_synchronized() -> None:
         if name == "canonical":
             continue
         assert "FORMALLY CLOSED" in text, f"MP-4 status drift: {name} disagrees with canonical implementation closure"
-        assert "MP-4D7 — NEXT" not in text and "**MP-4D7** — Documentation regression gates (**NEXT**)" not in text, (
+        assert "MP-4D7 - NEXT" not in text and "**MP-4D7** - Documentation regression gates (**NEXT**)" not in text, (
             f"MP-4 status drift: {name} still marks MP-4D7 NEXT while canonical SSOT has D7 CLOSED"
         )
         assert _d7_closed(text), f"MP-4 status drift: {name} does not reflect MP-4D7 CLOSED"
@@ -161,12 +161,12 @@ def test_mp4d7_status_documents_are_synchronized() -> None:
         assert _documentation_certification_closed(text), (
             f"MP-4 status drift: {name} does not reflect MP-4 documentation certification CLOSED"
         )
-        assert "MP-4D8 — NEXT" not in text and "**MP-4D8** | **NEXT**" not in text, (
+        assert "MP-4D8 - NEXT" not in text and "**MP-4D8** | **NEXT**" not in text, (
             f"MP-4 status drift: {name} still marks MP-4D8 NEXT after D8 close"
         )
         _assert_no_conflicting_d8_status(text, name)
-        assert "MP-4D7 — NEXT" not in text, f"MP-4 status drift: {name} still marks MP-4D7 NEXT"
-        assert "MP-4 implementation IN PROGRESS" not in text and "MP-4 — IN PROGRESS" not in text, (
+        assert "MP-4D7 - NEXT" not in text, f"MP-4 status drift: {name} still marks MP-4D7 NEXT"
+        assert "MP-4 implementation IN PROGRESS" not in text and "MP-4 - IN PROGRESS" not in text, (
             f"MP-4 status drift: {name} contradicts formally closed MP-4 implementation"
         )
 

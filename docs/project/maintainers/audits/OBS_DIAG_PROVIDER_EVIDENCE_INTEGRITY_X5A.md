@@ -1,10 +1,10 @@
-# OBS-DIAG-X5A — Provider Qualification Evidence Integrity & Lifecycle Closure
+# OBS-DIAG-X5A - Provider Qualification Evidence Integrity & Lifecycle Closure
 
-**Verdict:** `PASS — PROVIDER QUALIFICATION EVIDENCE INTEGRITY CLOSED`
+**Verdict:** `PASS - PROVIDER QUALIFICATION EVIDENCE INTEGRITY CLOSED`
 
 ## A. Verdict
 
-`PASS — PROVIDER QUALIFICATION EVIDENCE INTEGRITY CLOSED` — sqlite lifecycle proof uses public `close()`; platform export semantics separated from catalog OTLP adapters; manifest discovery anti-drift enforced; Kafka consumer lifecycle is public; X5 audit provenance reconciled.
+`PASS - PROVIDER QUALIFICATION EVIDENCE INTEGRITY CLOSED` - sqlite lifecycle proof uses public `close()`; platform export semantics separated from catalog OTLP adapters; manifest discovery anti-drift enforced; Kafka consumer lifecycle is public; X5 audit provenance reconciled.
 
 ## B. Git baseline
 
@@ -57,18 +57,18 @@ final status: sqlite-file SUPPORTED + QUALIFIED (PLATFORM_INTERNAL)
 ## G. OTEL semantics
 
 ```text
-platform export semantics: observability_export_semantics — SUPPORTED + QUALIFIED (HARDEN-3C)
+platform export semantics: observability_export_semantics - SUPPORTED + QUALIFIED (HARDEN-3C)
 OTLP HTTP / catalog otel adapter: ADAPTER ONLY
-collector live qualification: NOT EXECUTED — opentelemetry_collector ADAPTER ONLY
+collector live qualification: NOT EXECUTED - opentelemetry_collector ADAPTER ONLY
 ```
 
 ## H. Kafka lifecycle
 
 ```text
-public consumer close: MessageConsumer.close() — ConfluentKafkaMessageConsumer
+public consumer close: MessageConsumer.close() - ConfluentKafkaMessageConsumer
 private reach-through in qualification tests: 0
-redelivery: consumer A poll, no commit, A.close(), consumer B same group — PASS
-unreachable endpoint failure: publish to 127.0.0.1:1 — PASS
+redelivery: consumer A poll, no commit, A.close(), consumer B same group - PASS
+unreachable endpoint failure: publish to 127.0.0.1:1 - PASS
 recovery scope: unreachable endpoint + fresh live producer (not broker stop/start)
 ```
 
@@ -91,7 +91,7 @@ X5A closure commit: 5ffb5e1bf01654f2a81ac9393aa8ba60450bb66f
 
 ## K. Ready for X6?
 
-`YES` — provider matrix reconciled with evidence integrity; X6 is exact-SHA OBS/DIAG backbone gate.
+`YES` - provider matrix reconciled with evidence integrity; X6 is exact-SHA OBS/DIAG backbone gate.
 
 ---
 

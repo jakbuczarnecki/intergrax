@@ -134,7 +134,7 @@ Explicit `@` / `Read` only (reduces accidental index/search noise):
 
 **Coordination SDD exchange:**
 
-- `coordination/` — task `SPEC.md` / `REPORT.md` trees; no repo search; explicit `@` / `Read` on the cited task path only (`coordination/README.md` for protocol)
+- `coordination/` - task `SPEC.md` / `REPORT.md` trees; no repo search; explicit `@` / `Read` on the cited task path only (`coordination/README.md` for protocol)
 
 **Satellite directories (F4 / G1 / multi-layer features):**
 

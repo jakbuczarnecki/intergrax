@@ -109,7 +109,7 @@ Durable persistence stores only typed reconstruction authority (RuntimeRegistryP
 
 ## Descriptor contract
 
-RuntimeRegistryProjectionDescriptor is a typed, versioned durable artifact — not a generic JSON blob. Persistence fields must not use Any or untyped dict payloads.
+RuntimeRegistryProjectionDescriptor is a typed, versioned durable artifact - not a generic JSON blob. Persistence fields must not use Any or untyped dict payloads.
 
 ```text
 RuntimeRegistryProjectionDescriptor
@@ -189,7 +189,7 @@ Implementation: [registry_projection_rehydrator.py](../../../../../../intergrax/
 
 ## Failure semantics
 
-Fail-closed — process cannot become serving-ready when any of the following occur:
+Fail-closed - process cannot become serving-ready when any of the following occur:
 
 | Condition | Result |
 |-----------|--------|
@@ -235,11 +235,11 @@ Non-authoritative runtime caches such as __pycache__ and .pyc are excluded from 
 
 | Test | File |
 |------|------|
-| Durable lifecycle happy path + restart | [test_enterprise_agent_lifecycle_durable_e2e.py](../../../../../../tests/integration/agent_distribution/test_enterprise_agent_lifecycle_durable_e2e.py) — test_enterprise_durable_lifecycle_happy_path_and_restart, test_enterprise_restart_preserves_active_revision |
+| Durable lifecycle happy path + restart | [test_enterprise_agent_lifecycle_durable_e2e.py](../../../../../../tests/integration/agent_distribution/test_enterprise_agent_lifecycle_durable_e2e.py) - test_enterprise_durable_lifecycle_happy_path_and_restart, test_enterprise_restart_preserves_active_revision |
 | Enterprise projection rehydration E2E | [test_enterprise_projection_rehydration_e2e.py](../../../../../../tests/integration/agent_distribution/test_enterprise_projection_rehydration_e2e.py) |
-| Durable F3 — revoked install, serving unchanged after reopen | same — test_enterprise_durable_f3_revoked_install_rejected_serving_unchanged_after_reopen |
-| Durable F4 — failed activation preserves serving after reopen | same — test_enterprise_durable_f4_failed_activation_preserves_serving_after_reopen |
-| Durable F5 — emergency rollback rehydrates prior revision | same — test_enterprise_durable_f5_emergency_rollback_rehydrates_prior_revision |
+| Durable F3 - revoked install, serving unchanged after reopen | same - test_enterprise_durable_f3_revoked_install_rejected_serving_unchanged_after_reopen |
+| Durable F4 - failed activation preserves serving after reopen | same - test_enterprise_durable_f4_failed_activation_preserves_serving_after_reopen |
+| Durable F5 - emergency rollback rehydrates prior revision | same - test_enterprise_durable_f5_emergency_rollback_rehydrates_prior_revision |
 
 ### Unit / contract / architecture gates
 
@@ -247,7 +247,7 @@ Non-authoritative runtime caches such as __pycache__ and .pyc are excluded from 
 |------|------|
 | Descriptor contract (typed round-trip, version mismatch, no Any) | [test_registry_projection_descriptor_contract.py](../../../../../../tests/unit/applications/test_registry_projection_descriptor_contract.py) |
 | Descriptor corruption fail-closed | [test_registry_projection_descriptor_corruption.py](../../../../../../tests/unit/applications/test_registry_projection_descriptor_corruption.py) |
-| SQLite bounded store + descriptor reopen | [test_sqlite_agent_distribution_bounded_store.py](../../../../../../tests/unit/agent_distribution/test_sqlite_agent_distribution_bounded_store.py) — test_sqlite_revision_serving_and_descriptor_reopen |
+| SQLite bounded store + descriptor reopen | [test_sqlite_agent_distribution_bounded_store.py](../../../../../../tests/unit/agent_distribution/test_sqlite_agent_distribution_bounded_store.py) - test_sqlite_revision_serving_and_descriptor_reopen |
 | Rehydration architecture gates | [test_registry_projection_rehydration_architecture_gates.py](../../../../../../tests/unit/applications/test_registry_projection_rehydration_architecture_gates.py) |
 | Digest hardening (__pycache__ exclusion, authoritative mutation) | [test_directory_content_digest_hardening.py](../../../../../../tests/unit/agent_distribution/test_directory_content_digest_hardening.py) |
 

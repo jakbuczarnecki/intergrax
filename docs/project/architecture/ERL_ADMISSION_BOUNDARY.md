@@ -57,10 +57,10 @@ It does **not** introduce payment, order, or customer fields, and does not add r
 
 Admission uses a short **pipeline phase** enum (`ExternalEffectAdmissionPhase`) distinct from `ReliabilityCaseLifecycleState`:
 
-1. **RECEIVED** — request validated (`assert_external_effect_admission_request`, effect contract validation).
-2. **CLASSIFIED** — `project_external_effect_to_reliability` determines whether ERL case work is required.
-3. **CASE_CREATED** — for `UNCERTAINTY_FAIL_CLOSED`, uncertainty state and `initial_reliability_case_lifecycle` run.
-4. **HANDED_OFF** — case transitions to `RECONCILIATION_RUNNING`; result returned to callers for downstream orchestration.
+1. **RECEIVED** - request validated (`assert_external_effect_admission_request`, effect contract validation).
+2. **CLASSIFIED** - `project_external_effect_to_reliability` determines whether ERL case work is required.
+3. **CASE_CREATED** - for `UNCERTAINTY_FAIL_CLOSED`, uncertainty state and `initial_reliability_case_lifecycle` run.
+4. **HANDED_OFF** - case transitions to `RECONCILIATION_RUNNING`; result returned to callers for downstream orchestration.
 
 Definitive `SUCCESS` or `FAILURE` outcomes complete at **HANDED_OFF** with projection only (no reliability case), preserving fail-closed Reliability semantics without opening an uncertainty episode.
 
@@ -70,9 +70,9 @@ Definitive `SUCCESS` or `FAILURE` outcomes complete at **HANDED_OFF** with proje
 
 Admission requests carry:
 
-- `external_effect_ref` — opaque handle to the external effect occurrence
-- `correlation_id` — stable chain across effect, case, and orchestration
-- optional `uncertainty_state_ref` — must match `erl:uncertainty:{correlation_id}` when supplied
+- `external_effect_ref` - opaque handle to the external effect occurrence
+- `correlation_id` - stable chain across effect, case, and orchestration
+- optional `uncertainty_state_ref` - must match `erl:uncertainty:{correlation_id}` when supplied
 
 Platform helpers:
 
@@ -87,8 +87,8 @@ The admission **result** binds `external_effect_ref`, `correlation_id`, and opti
 
 Explicit errors (no silent continue):
 
-- `ExternalEffectAdmissionContextError` — invalid or inconsistent request (e.g. missing correlation, wrong uncertainty ref).
-- `ExternalEffectAdmissionCaseError` — reliability case initialization failed after UNKNOWN admission.
+- `ExternalEffectAdmissionContextError` - invalid or inconsistent request (e.g. missing correlation, wrong uncertainty ref).
+- `ExternalEffectAdmissionCaseError` - reliability case initialization failed after UNKNOWN admission.
 
 ---
 

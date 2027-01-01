@@ -1,4 +1,4 @@
-# Central Diagnostic Engine — Predictive Quality Governance (R4)
+# Central Diagnostic Engine - Predictive Quality Governance (R4)
 
 **Task:** `DIAGNOSTIC-ENGINE-PREDICTIVE-CONTEXT-INTELLIGENCE-QUALITY-GOVERNANCE-R4`
 
@@ -126,7 +126,7 @@ No hidden plugins; no random execution order.
 - `context_quality`
 - `prediction_explanation`
 
-Attached to `DiagnosticInvestigationView.forecast_risk_signals` via projection — readonly only.
+Attached to `DiagnosticInvestigationView.forecast_risk_signals` via projection - readonly only.
 
 ---
 

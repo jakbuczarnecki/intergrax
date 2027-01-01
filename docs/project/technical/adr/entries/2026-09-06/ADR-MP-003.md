@@ -1,8 +1,8 @@
-﻿# ADR-MP-003: WorkItem vs Nexus Task — Shared Work ownership
+﻿# ADR-MP-003: WorkItem vs Nexus Task - Shared Work ownership
 
 | Field | Value |
 |-------|-------|
-| **Status** | Accepted — architecture and contract planning only; MP-2 runtime implementation NOT STARTED |
+| **Status** | Accepted - architecture and contract planning only; MP-2 runtime implementation NOT STARTED |
 | **Date** | 2026-09-06 |
 | **Deciders** | Intergrax platform architecture (MP-2 ownership freeze) |
 | **Related** | [`architecture/COLLABORATIVE_WORK.md`](../../../../architecture/COLLABORATIVE_WORK.md) · [`plan/COLLABORATIVE_WORK.md`](../../../../maintainers/plans/COLLABORATIVE_WORK.md) · [`capabilities/architecture/MULTIPLAYER_AI.md`](../../../../capabilities/architecture/MULTIPLAYER_AI.md) · [ADR-MP-001](../2026-08-11/ADR-MP-001.md) · [ADR-MP-002](../2026-08-11/ADR-MP-002.md) |
@@ -11,8 +11,8 @@
 
 Multiplayer AI MP-2 requires platform-owned shared work primitives:
 
-- **WorkItem** — durable collaborative work identity and lifecycle,
-- **Assignment** — explicit collaborative assignment to principals,
+- **WorkItem** - durable collaborative work identity and lifecycle,
+- **Assignment** - explicit collaborative assignment to principals,
 - optimistic concurrency and idempotency for authoritative mutations,
 - zero..N execution linkage to Nexus/UER identities without conflating planes.
 
@@ -21,9 +21,9 @@ MP-0 provisionally listed `ORCHESTRATION`, `UNIFIED_EXECUTION_RUNTIME`, and `BAC
 - **CW-INV-06:** `WorkItem != Nexus Task`; collaborative work plane != execution plane.
 - **COLLABORATIVE_WORK** ownership boundary lists WorkItem, Assignment, WorkArtifact, Decision, Activity as future MP-2…MP-6 extensions of the same collaborative work plane.
 - **MP-INV-14:** Nexus does not own collaborative WorkItem lifecycle.
-- **UER** owns Task, Run, Attempt, Execution lifecycle — not collaborative work semantics.
-- **Orchestration** owns topology and graph policy — not WorkItem or Assignment lifecycle.
-- **Background Tasks** owns enqueue/dispatch/worker execution of registered background handlers — not collaborative WorkItem authority.
+- **UER** owns Task, Run, Attempt, Execution lifecycle - not collaborative work semantics.
+- **Orchestration** owns topology and graph policy - not WorkItem or Assignment lifecycle.
+- **Background Tasks** owns enqueue/dispatch/worker execution of registered background handlers - not collaborative WorkItem authority.
 
 Split ownership would violate PLATFORM-INV-003 (single ownership) and create lifecycle authority conflicts (e.g. inferring WorkItemState from TaskState or deleting WorkItem when a run ends).
 
@@ -74,7 +74,7 @@ Accepted. MP-1 established the collaborative work plane for identity and authori
 3. **Assignment != AgentAssignment** (naming boundary):
 
    - **Assignment** (MP-2) is a collaborative primitive: `work_item_id`, `principal_id`, assignment state, revision, authority/lifecycle provenance; supports multiple principals and assignment history.
-   - **AgentAssignment** (when used elsewhere in canon) denotes runtime/agent execution assignment — not collaborative WorkItem assignment. Do not encode assignments as a single `WorkItem.assignee_id` when MP-2 requires multi-principal semantics.
+   - **AgentAssignment** (when used elsewhere in canon) denotes runtime/agent execution assignment - not collaborative WorkItem assignment. Do not encode assignments as a single `WorkItem.assignee_id` when MP-2 requires multi-principal semantics.
 
 4. **Execution linkage model:**
 
@@ -90,7 +90,7 @@ Accepted. MP-1 established the collaborative work plane for identity and authori
 
 6. **Lifecycle, concurrency, idempotency:**
 
-   - WorkItem lifecycle is collaborative — explicit, validated, deterministic transitions; optimistic-concurrency protected; authority checked; auditable. Do not copy TaskState. No arbitrary caller-supplied state replacement.
+   - WorkItem lifecycle is collaborative - explicit, validated, deterministic transitions; optimistic-concurrency protected; authority checked; auditable. Do not copy TaskState. No arbitrary caller-supplied state replacement.
    - Reuse MP-1 repository semantics: revision 0 create, `expected_revision` CAS, typed conflict, idempotency replay. Required for WorkItem and Assignment authoritative mutations. No silent last-write-wins.
 
 7. **Durability:**
@@ -99,9 +99,9 @@ Accepted. MP-1 established the collaborative work plane for identity and authori
 
 8. **Extension boundaries (not MP-2):**
 
-   - MP-3: WorkArtifact / WorkArtifactVersion — not WorkItem payload.
-   - MP-4: Decision / Approval — not encoded in WorkItem state machine.
-   - MP-6: Collaborative Activity — mutations expose stable identity/revision for future projection; no activity feed in MP-2.
+   - MP-3: WorkArtifact / WorkArtifactVersion - not WorkItem payload.
+   - MP-4: Decision / Approval - not encoded in WorkItem state machine.
+   - MP-6: Collaborative Activity - mutations expose stable identity/revision for future projection; no activity feed in MP-2.
    - MP-7 / LKW: channel/thread/message IDs remain adapter mappings, not canonical WorkItem identity.
 
 9. **Dependency direction:**

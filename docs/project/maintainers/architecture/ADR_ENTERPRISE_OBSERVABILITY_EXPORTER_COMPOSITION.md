@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | **Accepted** — W5-D freezes exporter DI boundary |
+| **Status** | **Accepted** - W5-D freezes exporter DI boundary |
 | **Date** | 2026-09-12 |
 | **Baseline** | W5-D on `development` (`f719a1bbaeb81308d9f1c977e57550a88cd445aa`) |
 | **Related** | W5-C event export · W5-B2 composition wiring · [`ENTERPRISE_EXECUTION_SCALE_RESILIENCE_W5_D_OTLP_EXPORTER_COMPOSITION_INVENTORY.md`](../qualification/ENTERPRISE_EXECUTION_SCALE_RESILIENCE_W5_D_OTLP_EXPORTER_COMPOSITION_INVENTORY.md) |
@@ -19,7 +19,7 @@ W5-C introduced `EventExportSinkPort` and `RuntimeEventExportSink` but compositi
 
 | Topic | Decision |
 |-------|----------|
-| Exporter selection | **Dependency injection boundary** — `EventExportSinkFactoryPort` maps `ObservabilityExportProfile` → `EventExportSinkPort`. |
+| Exporter selection | **Dependency injection boundary** - `EventExportSinkFactoryPort` maps `ObservabilityExportProfile` → `EventExportSinkPort`. |
 | Owner | **`ApplicationEnvironmentWiring`** / `runtime_event_delivery_wiring.py` creates profile, factory, exporter, bridge, bounded sink, bus. |
 | Not owners | `RuntimeEventBus`, `BoundedEventSink`, `RuntimeEventExportSink` do **not** choose or register exporter implementations. |
 | OTLP SDK | Behind `OtlpTransportPort`; runtime ships adapter sink only. |

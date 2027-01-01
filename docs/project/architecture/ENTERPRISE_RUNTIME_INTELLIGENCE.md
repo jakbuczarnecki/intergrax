@@ -6,7 +6,7 @@ See LICENSE for permitted evaluation, collaboration, and contribution use.
 
 # Enterprise Runtime Intelligence
 
-**Enterprise Runtime Intelligence (ERI)** is the planned platform layer that **explains, correlates, and scores** runtime execution using **canonical facts** already produced by W1–W5 — without becoming a second diagnostic engine, without owning execution truth, and without introducing god components.
+**Enterprise Runtime Intelligence (ERI)** is the planned platform layer that **explains, correlates, and scores** runtime execution using **canonical facts** already produced by W1–W5 - without becoming a second diagnostic engine, without owning execution truth, and without introducing god components.
 
 > [!NOTE]
 > **W6-A:** Architecture inventory and qualification. **W6-B:** Contract freeze in `intergrax/contracts/runtime_intelligence/` (SPI + immutable envelopes). **W6-C:** Context builder + deterministic analyzer in `intergrax/runtime/runtime_intelligence/`. **W6-D:** Multi-analyzer orchestration in `intergrax/runtime/runtime_intelligence/analyzer_orchestrator.py`. **W6-E:** Execution integration port + service + optional execution call site. See [`ADR_ENTERPRISE_RUNTIME_INTELLIGENCE_ARCHITECTURE.md`](../maintainers/architecture/ADR_ENTERPRISE_RUNTIME_INTELLIGENCE_ARCHITECTURE.md), [`ADR-RUNTIME-INTELLIGENCE-CONTRACTS-W6-B.md`](../maintainers/architecture/ADR/ADR-RUNTIME-INTELLIGENCE-CONTRACTS-W6-B.md), [`ENTERPRISE_RUNTIME_INTELLIGENCE_W6_A_QUALIFICATION.md`](../maintainers/qualification/ENTERPRISE_RUNTIME_INTELLIGENCE_W6_A_QUALIFICATION.md), [`ENTERPRISE_RUNTIME_INTELLIGENCE_W6_C_QUALIFICATION.md`](../maintainers/qualification/ENTERPRISE_RUNTIME_INTELLIGENCE_W6_C_QUALIFICATION.md), [`ENTERPRISE_RUNTIME_INTELLIGENCE_W6_D_QUALIFICATION.md`](../maintainers/qualification/ENTERPRISE_RUNTIME_INTELLIGENCE_W6_D_QUALIFICATION.md), and [`ENTERPRISE_RUNTIME_INTELLIGENCE_W6_E_QUALIFICATION.md`](../maintainers/qualification/ENTERPRISE_RUNTIME_INTELLIGENCE_W6_E_QUALIFICATION.md).
@@ -24,7 +24,7 @@ See LICENSE for permitted evaluation, collaboration, and contribution use.
 | W5 | Observability platform | W5-H final qualification |
 | **W6** | **Runtime intelligence** | **This document** |
 
-**Diagnostic authority (unchanged):** [`DIAGNOSTICS.md`](DIAGNOSTICS.md) — ERI is **advisory** relative to Problems.
+**Diagnostic authority (unchanged):** [`DIAGNOSTICS.md`](DIAGNOSTICS.md) - ERI is **advisory** relative to Problems.
 
 ---
 
@@ -32,10 +32,10 @@ See LICENSE for permitted evaluation, collaboration, and contribution use.
 
 ERI answers operator and automation questions that cross-cut execution planes:
 
-1. **Execution intelligence** — Why did this run succeed or fail (attempts, dependencies, recovery, terminal)?
-2. **Runtime diagnostics** — What bounded automated findings can be surfaced without minting Problems?
-3. **Decision intelligence** — How were resume, cancel, reconcile, or self-heal decisions taken and how should they be scored?
-4. **Adaptive policy foundation** — What signals indicate whether policy changes are **safe to recommend** (action still via governance)?
+1. **Execution intelligence** - Why did this run succeed or fail (attempts, dependencies, recovery, terminal)?
+2. **Runtime diagnostics** - What bounded automated findings can be surfaced without minting Problems?
+3. **Decision intelligence** - How were resume, cancel, reconcile, or self-heal decisions taken and how should they be scored?
+4. **Adaptive policy foundation** - What signals indicate whether policy changes are **safe to recommend** (action still via governance)?
 
 ---
 
@@ -47,7 +47,7 @@ Intergrax Platform
    Agent / Application Layer
         │
         ▼
-   Execution Runtime (W1) — lifecycle, identity, terminal
+   Execution Runtime (W1) - lifecycle, identity, terminal
         │
         ├── Resilience & admission (W2)
         ├── Checkpoint & recovery (W3)
@@ -72,7 +72,7 @@ Intergrax Platform
 |------|--------|
 | **Port → adapter → policy/engine** | No `RuntimeIntelligenceManager` |
 | **Contract first** | `intergrax/contracts/runtime_intelligence/` before code |
-| **Plugin analyzers** | Local, ML, external service — composed registry |
+| **Plugin analyzers** | Local, ML, external service - composed registry |
 | **Fail-soft** | Intelligence errors do not fail runs |
 | **No new canonical store** | Read projections from existing durable facts |
 | **Separation** | `checkpoint ≠ evidence ≠ terminal ≠ Problem ≠ intelligence envelope` |
@@ -108,7 +108,7 @@ intergrax/contracts/runtime_intelligence/
 | `RuntimeIntelligenceContext` | Immutable snapshot of runtime IDs + observed fact pointers |
 | `RuntimeIntelligenceResult` | Versioned analysis envelope (advisory) |
 | `IntelligenceEvidence` | Traceable refs into canonical stores (not a second authority) |
-| `IntelligenceRecommendation` | Recommend-only output — no execution hooks |
+| `IntelligenceRecommendation` | Recommend-only output - no execution hooks |
 | `RuntimeIntelligenceAnalyzerPort` | Local / ML / external analyzers behind one Protocol |
 
 **Deferred (post W6-E):** `AdaptivePolicySignalPort`.
@@ -118,7 +118,7 @@ intergrax/contracts/runtime_intelligence/
 ## Runtime integration (W6-C + W6-D + W6-E)
 
 ```text
-Execution Runtime (W1 — lifecycle owner)
+Execution Runtime (W1 - lifecycle owner)
         │
         │  optional, fail-soft
         ▼
@@ -161,7 +161,7 @@ Signal observations from read ports are projected into context as stable fact po
 | Orchestration (ordering, isolation, aggregation) | `RuntimeIntelligenceAnalyzerOrchestrator` |
 | Result envelope | Runtime Intelligence contract plane |
 | Recommendations | Runtime Intelligence contract plane (governance decides action) |
-| Execution / retry / cancel / checkpoints | Existing W1–W4 owners — **unchanged** |
+| Execution / retry / cancel / checkpoints | Existing W1–W4 owners - **unchanged** |
 
 ---
 
@@ -173,7 +173,7 @@ create facts input → analyze_advisory (port) → advisory response → dispose
 
 Direct facade path: `facade.analyze` / `facade.analyze_orchestrated` → build context → analyze → return response.
 
-- **Request-scoped** — no W6 managers, schedulers, or daemons.
+- **Request-scoped** - no W6 managers, schedulers, or daemons.
 - Execution should use the **integration port**; application code may use **`RuntimeIntelligenceFacade`** directly.
 - Analyzers are **injected per request** (composition root / caller), not discovered via a central registry.
 - Multi-analyzer paths use an explicit `tuple` order; orchestrator delegates each slot to `run_runtime_intelligence_analyzer_isolated`.
@@ -209,7 +209,7 @@ RuntimeIntelligenceAnalyzerOrchestrator aggregates per-analyzer outcomes (W6-D)
 Execution hot path continues unchanged (no exception propagation)
 ```
 
-Typed errors: `RuntimeIntelligenceError`, `AnalyzerExecutionError`, `InvalidIntelligenceContextError` — never generic execution exceptions on the hot path.
+Typed errors: `RuntimeIntelligenceError`, `AnalyzerExecutionError`, `InvalidIntelligenceContextError` - never generic execution exceptions on the hot path.
 
 ---
 
@@ -221,4 +221,4 @@ Typed errors: `RuntimeIntelligenceError`, `AnalyzerExecutionError`, `InvalidInte
 
 Optional future port: `AdaptivePolicySignalPort` (recommend-only signals).
 
-**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) - horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.

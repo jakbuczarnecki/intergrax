@@ -1,4 +1,4 @@
-# Artifact Lifecycle — delivery plan
+# Artifact Lifecycle - delivery plan
 
 **Architecture pair:** [architecture/ARTIFACT_LIFECYCLE.md](../architecture/ARTIFACT_LIFECYCLE.md)  
 **Ticket and plan:** [`governance/tickets/T-IGX-036-Q.md`](../../../../governance/tickets/T-IGX-036-Q.md), [`PLAN_T-IGX-036-Q.md`](../../../../governance/tickets/plans/PLAN_T-IGX-036-Q.md) (PDC-X batch B-D8)  

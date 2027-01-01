@@ -1,6 +1,6 @@
 # Self-Healing Strategy Recommendation Engine (R5.3)
 
-**Status:** Foundation (R5.3) — advisory recommendations only.
+**Status:** Foundation (R5.3) - advisory recommendations only.
 
 ## Purpose
 

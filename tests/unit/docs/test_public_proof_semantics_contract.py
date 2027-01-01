@@ -55,7 +55,7 @@ def test_governed_flagship_proof_distinguishes_controlled_live_from_external_saa
     assert "four live organizational sources" not in governed_proof_text.lower()
     assert "four independent live provider connections" not in governed_proof_text.lower()
 
-    lkw_section = proofs_text.split("## LKW — Active reference product evidence", 1)[1].split("\n---\n", 1)[0]
+    lkw_section = proofs_text.split("## LKW - Active reference product evidence", 1)[1].split("\n---\n", 1)[0]
     governed_row = re.search(
         r"^\| \*\*Governed Evidence Decision Proof\*\* \|.*$",
         lkw_section,
@@ -90,7 +90,7 @@ def test_public_lkw_projection_maintains_controlled_live_boundary(
     ):
         assert phrase in governed_proof_text.lower(), f"canonical proof missing: {phrase}"
 
-    lkw_section = proofs_text.split("## LKW — Active reference product evidence", 1)[1].split("\n---\n", 1)[0]
+    lkw_section = proofs_text.split("## LKW - Active reference product evidence", 1)[1].split("\n---\n", 1)[0]
     governed_row = re.search(
         r"^\| \*\*Governed Evidence Decision Proof\*\* \|.*$",
         lkw_section,
@@ -159,7 +159,7 @@ def test_web_url_pass_wording_protects_insufficient_evidence_boundary(
 
 
 def test_proofs_surface_lkw_product_quickstart_taxonomy(proofs_text: str) -> None:
-    lkw_section = proofs_text.split("## LKW — Active reference product evidence", 1)[1].split("\n---\n", 1)[0]
+    lkw_section = proofs_text.split("## LKW - Active reference product evidence", 1)[1].split("\n---\n", 1)[0]
 
     assert "Product Quick Start" in lkw_section
     assert "Earlier reference application" in lkw_section
@@ -198,7 +198,7 @@ def test_proofs_surface_lkw_product_quickstart_taxonomy(proofs_text: str) -> Non
 
 
 def test_proofs_additional_bounded_lkw_proof_table_structure(proofs_text: str) -> None:
-    lkw_section = proofs_text.split("## LKW — Active reference product evidence", 1)[1].split("\n---\n", 1)[0]
+    lkw_section = proofs_text.split("## LKW - Active reference product evidence", 1)[1].split("\n---\n", 1)[0]
     assert "### Additional bounded LKW proof paths" in lkw_section
     supporting_table = lkw_section.split("### Additional bounded LKW proof paths", 1)[1]
     assert "| Capability | Status | What it demonstrates | Limitation |" in supporting_table
@@ -228,7 +228,7 @@ def test_maintainer_lkw_classification_is_active_reference_product(
 
 def test_doc_arch_lkw_product_separated_from_proof_identity(doc_arch_text: str) -> None:
     lkw_placement = doc_arch_text.split("## 4. LKW placement contract", 1)[1].split("## 4a.", 1)[0]
-    layer3 = doc_arch_text.split("### Layer 3 — Proofs and capability spotlights", 1)[1].split("### Layer 4", 1)[0]
+    layer3 = doc_arch_text.split("### Layer 3 - Proofs and capability spotlights", 1)[1].split("### Layer 4", 1)[0]
 
     assert "active reference product" in lkw_placement.lower()
     assert "primary product-development and product-proof path" not in lkw_placement.lower()

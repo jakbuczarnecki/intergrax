@@ -41,7 +41,7 @@ Without a single durable-memory authority and a single final-context authority:
 
 **Session episodic:** `SessionSemanticRecallProvider` reads `session_vector_hits` handles filled by `SessionManager.search_session_semantic_recall` (SessionTurnIndex store). Session **turn log** authority remains `SessionStorage` behind `SessionManager`.
 
-### Diagram 1 — Current split architecture
+### Diagram 1 - Current split architecture
 
 ```mermaid
 flowchart TB
@@ -82,14 +82,14 @@ flowchart TB
 
 | Question | Owner |
 |----------|--------|
-| Who owns **final model context**? | **Context Engineering** — `ContextEngine.assemble` → `AssembledContext.messages` (single composition gate after migration) |
+| Who owns **final model context**? | **Context Engineering** - `ContextEngine.assemble` → `AssembledContext.messages` (single composition gate after migration) |
 | Who is **semantic authority for durable user memory**? | **`MemoryControlPlane`** (`remember` / `recall` / governed lifecycle) |
 | Who owns **recall governance** for user durable memory? | **`MemoryControlPlane`** (before any CE fragment emission) |
 | Can runtime fetch canonical LTM via manager directly? | **NO** (target). Only typed Memory capability / control plane contract |
 | Who owns **token budget** for model-facing context? | **Context Engineering** (`ContextBudgetSnapshot`, `ContextCompiler`, unified accounting) |
-| Who owns **cross-source conflict resolution**? | **Context Engineering** — pluggable **`ContextConflictResolver`** stage (MXINT-5); must not mutate Memory |
-| Who owns **cross-source score normalization**? | **Context Engineering** — pluggable **`ContextScoreNormalizer`** (MXINT-5) |
-| Where do **adapters** live? | **Application / runtime composition** (`intergrax/runtime/nexus/context/*`, `intergrax/applications/_shared/*`) — bridge typed domain results → `ContextFragment`, not CE → concrete stores |
+| Who owns **cross-source conflict resolution**? | **Context Engineering** - pluggable **`ContextConflictResolver`** stage (MXINT-5); must not mutate Memory |
+| Who owns **cross-source score normalization**? | **Context Engineering** - pluggable **`ContextScoreNormalizer`** (MXINT-5) |
+| Where do **adapters** live? | **Application / runtime composition** (`intergrax/runtime/nexus/context/*`, `intergrax/applications/_shared/*`) - bridge typed domain results → `ContextFragment`, not CE → concrete stores |
 
 **No god object:** reject `UnifiedInformationManager`, `SuperContextMemoryService`, or monolithic knowledge services.
 
@@ -101,7 +101,7 @@ flowchart TB
 
 **Tool output is ephemeral** until an explicit `remember` path.
 
-### Diagram 2 — Target information flow
+### Diagram 2 - Target information flow
 
 ```mermaid
 flowchart TB
@@ -135,7 +135,7 @@ flowchart TB
     COMP --> FMC[FINAL MODEL CONTEXT]
 ```
 
-### Diagram 3 — Memory read/write authority
+### Diagram 3 - Memory read/write authority
 
 ```mermaid
 flowchart LR
@@ -193,7 +193,7 @@ flowchart LR
 | RAG index update | RAG pipeline | Automatic from tool output |
 | Tool state | Tool runtime | Memory plane without explicit remember |
 
-### Diagram 4 — Cross-source policy pipeline (normative CE inner pipeline)
+### Diagram 4 - Cross-source policy pipeline (normative CE inner pipeline)
 
 ```mermaid
 flowchart TD
@@ -216,7 +216,7 @@ flowchart TD
 
 **Raw vs normalized scores:** provider/domain adapters set `raw_relevance_signal` (and existing `freshness_score` / `confidence_score` where applicable). The **Score normalization** stage writes `normalized_relevance_score` and updates ranking input; raw signals are retained on the fragment contract and are not dropped into unbounded metadata as the canonical store.
 
-### Diagram 5 — Migration phases
+### Diagram 5 - Migration phases
 
 ```mermaid
 flowchart LR
@@ -230,7 +230,7 @@ flowchart LR
 
 Each phase: reversible flags, working runtime, **no permanent dual-path**; removal condition documented per flag.
 
-### MXINT-01/02/03 — current vs target vs migration
+### MXINT-01/02/03 - current vs target vs migration
 
 **MXINT-01**
 
@@ -276,7 +276,7 @@ Each phase: reversible flags, working runtime, **no permanent dual-path**; remov
 
 Deprecation states: **ACTIVE → MIGRATION (flag) → DEPRECATED → REMOVE**.
 
-### MEM-XINT-2-R — Typed source boundary (closure)
+### MEM-XINT-2-R - Typed source boundary (closure)
 
 **Formal answer:** `ContextProviderContext.handles: dict[str, Any]` is **not** the canonical cross-layer semantic transport for new enterprise paths. It remains **legacy/internal compatibility envelope** until MXINT-4/6 migration completes.
 
@@ -286,30 +286,30 @@ Deprecation states: **ACTIVE → MIGRATION (flag) → DEPRECATED → REMOVE**.
 |-------|----------|------|
 | Domain | `MemoryControlRecallResult`, RAG `RetrievalResult` / chunk records, `ToolExecutionResult` / `IterativeToolOutputBlock`, session episodic hit rows, `RequestIdentity` | Semantic authority stays in bounded domains |
 | Composition (Tier-1 Nexus) | **`ContextProviderSourceInputs`** (new Tier-0 carrier) + **`ContextSourceAccess`** (new provider-facing accessor) | Typed bridge built by `intergrax/runtime/nexus/context/*`; adapters translate domain results → `ContextFragment` |
-| CE collect | `ContextSourceProvider.collect(request, ctx)` | Provider receives **only** the typed slice for its `supported_sources` via `ContextSourceAccess` — not the full cross-source bag |
+| CE collect | `ContextSourceProvider.collect(request, ctx)` | Provider receives **only** the typed slice for its `supported_sources` via `ContextSourceAccess` - not the full cross-source bag |
 
-**`ContextProviderSourceInputs` (design — MXINT-4 implements):** frozen, runtime-only, non-serialized dataclass with optional typed slots (not a growing union god-type):
+**`ContextProviderSourceInputs` (design - MXINT-4 implements):** frozen, runtime-only, non-serialized dataclass with optional typed slots (not a growing union god-type):
 
-- `identity: RequestIdentity | None` — trusted scope spine (tenant / user / session / workspace refs); **not** `handles["request_identity"]` on target paths
-- `memory: MemoryContextSourceInput | None` — wraps `MemoryControlRecallResult | None`
-- `rag: RagContextSourceInput | None` — wraps domain `RetrievalResult` or normalized chunk tuple per RAG contract
-- `tools: ToolContextSourceInput | None` — wraps `tuple[IterativeToolOutputBlock, ...]` plus tool observation contracts when wired
-- `session_semantic: SessionSemanticContextSourceInput | None` — wraps typed episodic hit records (replacing ad-hoc `session_vector_hits` dict rows at the boundary)
-- `legacy_handles: dict[str, Any] | None` — **compatibility only**; populated during migration from today's `ContextProviderContext.handles`
+- `identity: RequestIdentity | None` - trusted scope spine (tenant / user / session / workspace refs); **not** `handles["request_identity"]` on target paths
+- `memory: MemoryContextSourceInput | None` - wraps `MemoryControlRecallResult | None`
+- `rag: RagContextSourceInput | None` - wraps domain `RetrievalResult` or normalized chunk tuple per RAG contract
+- `tools: ToolContextSourceInput | None` - wraps `tuple[IterativeToolOutputBlock, ...]` plus tool observation contracts when wired
+- `session_semantic: SessionSemanticContextSourceInput | None` - wraps typed episodic hit records (replacing ad-hoc `session_vector_hits` dict rows at the boundary)
+- `legacy_handles: dict[str, Any] | None` - **compatibility only**; populated during migration from today's `ContextProviderContext.handles`
 
 **`ContextProviderContext` (target shape):** retains `engine_id`, `plugin_ids`; adds `sources: ContextProviderSourceInputs`; keeps `handles` as deprecated alias to `legacy_handles` during migration.
 
-**Custom / external `ContextSourceProvider` plugins:** register a **`RegisteredContextSourceDescriptor`** (source id + payload type + adapter protocol) in the plugin catalog — not string→`Any`. CE dispatches typed payload to the registered adapter; escape hatch stays typed.
+**Custom / external `ContextSourceProvider` plugins:** register a **`RegisteredContextSourceDescriptor`** (source id + payload type + adapter protocol) in the plugin catalog - not string→`Any`. CE dispatches typed payload to the registered adapter; escape hatch stays typed.
 
 **Provider isolation (hard):** `builtin.longterm_memory` sees memory slot only; `builtin.rag` sees RAG slot only; `builtin.tool_output` sees tool slot only; `SessionSemanticRecallProvider` sees session semantic slot only. Composition layer enforces segregation; providers **consume** scope and **do not establish** authority/trust.
 
 **Removal condition for `handles`:** after all builtin providers + reference Nexus hosts read inputs via `ContextProviderSourceInputs` / `ContextSourceAccess`, legacy_bridge is MIGRATE→DEPRECATE, and **MXINT-6** certification proves no production dependency on raw handle keys for semantic data.
 
-### MEM-XINT-2-R — Source origin vs authority
+### MEM-XINT-2-R - Source origin vs authority
 
 **`ContextFragmentSource` = origin/category only** (where the fragment entered CE: `LONGTERM_MEMORY`, `RAG`, `TOOL_OUTPUT`, `SESSION_HISTORY_SEMANTIC`, etc.). It does **not** imply authority, trust, or sensitivity.
 
-**Authority classification (separate typed contract — MXINT-5 fields on `ContextFragment`):**
+**Authority classification (separate typed contract - MXINT-5 fields on `ContextFragment`):**
 
 | `ContextAuthorityClass` (new enum) | Typical `ContextFragmentSource` | Assigned by |
 |-----------------------------------|---------------------------------|-------------|
@@ -335,7 +335,7 @@ Providers **must not** self-elevate to `CANONICAL_MEMORY`, `SYSTEM_CONTEXT`, or 
 | Ranking | CE policy layer | Strategy | `ContextRanker` (existing); consumes post-conflict fragments |
 | Budget allocation | CE policy layer | Strategy | `ContextBudgetAllocator` / compiler integration |
 | Compression / overflow | CE policy layer | Strategy | Separate stage after budget; may drop optional / truncate allowed types |
-| Compile / format | CE platform | Contract-driven | `ContextFormatter` + compile service — **no semantic authority decisions** |
+| Compile / format | CE platform | Contract-driven | `ContextFormatter` + compile service - **no semantic authority decisions** |
 
 Default implementations for strategy stages: **deterministic, LLM-free**. Optional semantic LLM strategies are external plugins only.
 
@@ -347,8 +347,8 @@ Default implementations for strategy stages: **deterministic, LLM-free**. Option
 | `normalized_relevance_score` | Typed `ContextFragment` field (new) | Score normalization stage |
 | `relevance_score` | Existing `[0,1]` field | Becomes ranking-facing normalized score after MXINT-5 (migration alias during transition) |
 | `freshness_score`, `confidence_score` | Existing typed fields | Domain adapter; normalization may adjust per policy |
-| `authority_class`, `trust_tier`, `sensitivity`, `scope_ref` | Typed `ContextFragment` fields (new) | Composition/domain assignment — **not** `metadata[...]` |
-| `metadata` | `dict[str, Any]` | Provider-specific auxiliary data only — not central enterprise invariants |
+| `authority_class`, `trust_tier`, `sensitivity`, `scope_ref` | Typed `ContextFragment` fields (new) | Composition/domain assignment - **not** `metadata[...]` |
+| `metadata` | `dict[str, Any]` | Provider-specific auxiliary data only - not central enterprise invariants |
 
 `ContextFragment.metadata` and `ContextProviderContext.handles` remain in CE-1.x code; **future hard semantics must not be added only via metadata keys.**
 
@@ -356,7 +356,7 @@ Default implementations for strategy stages: **deterministic, LLM-free**. Option
 
 #### Core contract evolution decision
 
-**MINIMAL CORE CONTRACT EVOLUTION REQUIRED** (Tier-0 `intergrax/context/contracts.py` + protocols, implemented MXINT-4/5 — not in MEM-XINT-2-R):
+**MINIMAL CORE CONTRACT EVOLUTION REQUIRED** (Tier-0 `intergrax/context/contracts.py` + protocols, implemented MXINT-4/5 - not in MEM-XINT-2-R):
 
 | New / extended contract | Purpose |
 |-------------------------|---------|
@@ -372,9 +372,9 @@ Reuse unchanged semantics:
 | Contract | Role |
 |----------|------|
 | `ContextFragment` | Universal CE candidate; `source` = origin only |
-| `ContextFragmentSource` | **Origin/category only** — not authority |
+| `ContextFragmentSource` | **Origin/category only** - not authority |
 | `ContextAssemblyRequest` | Scoped assembly input (`tenant_id`, trace/run/task ids) |
-| `ContextProviderContext.handles` | **Legacy compatibility envelope** during migration — not canonical transport |
+| `ContextProviderContext.handles` | **Legacy compatibility envelope** during migration - not canonical transport |
 | `ContextSourceProvider` | Provider plugin boundary |
 | `ContextAssemblyProvenance` / `AssembledContext.provenance` | Lineage v2 |
 | `MemoryControlRecallResult` / `MemoryControlRememberRequest` | Memory recall/write semantics |
@@ -458,11 +458,11 @@ Legacy APIs as thin adapters to plane; no dual governance; migration-only featur
 
 ## Rejected alternatives
 
-1. **Keep manager fallback for resilience** — resilience ≠ authority bypass.
-2. **ToolRuntime as final composition owner** — duplicates CE.
-3. **Monolithic UnifiedInformationService** — breaks bounded contexts.
-4. **Simple numeric scale normalization** — incomparable scores.
-5. **Automatic tool output → Memory** — governance drift.
+1. **Keep manager fallback for resilience** - resilience ≠ authority bypass.
+2. **ToolRuntime as final composition owner** - duplicates CE.
+3. **Monolithic UnifiedInformationService** - breaks bounded contexts.
+4. **Simple numeric scale normalization** - incomparable scores.
+5. **Automatic tool output → Memory** - governance drift.
 
 ## Consequences
 
@@ -503,11 +503,11 @@ Tier boundaries preserved; MEM-ENT invariants authoritative; aligns with ADR-UCL
 
 MEM-XINT-2: documentation only. **MEM-XINT-2-R:** typed source boundary + normative policy pipeline ordering closure (this revision). Bounded regression: `.tmp/session/MEM-XINT-2-R/pytest.log`. Production code unchanged in MEM-XINT-2-R.
 
-**MEM-XINT-4-R (UE-9D):** MXINT-4 closed for iterative ReAct — multi-round bounded tool loops require `run_bounded_tool_loop_async` with wired `ContextEngine`; sync `BoundedReactPattern` no longer appends native tool messages for model-facing feedback.
+**MEM-XINT-4-R (UE-9D):** MXINT-4 closed for iterative ReAct - multi-round bounded tool loops require `run_bounded_tool_loop_async` with wired `ContextEngine`; sync `BoundedReactPattern` no longer appends native tool messages for model-facing feedback.
 
 ## MEM-XINT-5 / MEM-XINT-5-R / MEM-XINT-5-R2 implementation status (2026-09-17)
 
-**Status:** MEM-XINT-5 **CLOSED** (authority ownership, policy replaceability, and hard invariant envelope — MEM-XINT-5-R2).
+**Status:** MEM-XINT-5 **CLOSED** (authority ownership, policy replaceability, and hard invariant envelope - MEM-XINT-5-R2).
 
 **Traceability:** An earlier revision marked MEM-XINT-5 closed after MEM-XINT-5-R alone; **R2** was required to block replaceable pipelines from mutating immutable source facts (provenance, authority after trusted assignment, sensitivity, scope, source identity, canonical content, raw relevance signal, fragment lineage).
 
@@ -549,7 +549,7 @@ MEM-XINT-2: documentation only. **MEM-XINT-2-R:** typed source boundary + normat
 
 **Contracts:** `ContextFragmentInvariantSnapshot`, `ContextPolicyInvariantViolationCode`, `ContextPolicyInvariantViolationError`; logic in `intergrax/context/policy/invariants.py`; hard pre-stages in `intergrax/context/policy/hard_stages.py`.
 
-**Replaceable `ContextPolicyPipeline`:** behavioral stages only — cannot skip hard canonicalize/exact dedup (engine runs them before snapshot). No registry override for the invariant validator.
+**Replaceable `ContextPolicyPipeline`:** behavioral stages only - cannot skip hard canonicalize/exact dedup (engine runs them before snapshot). No registry override for the invariant validator.
 ## MEM-XINT-6 cross-layer E2E certification (2026-09-17)
 
 **Baseline ancestor:** `945c3dee7aa2959378d07d39c383d6b1b037e782` (confirmed on `development`).
@@ -558,7 +558,7 @@ MEM-XINT-2: documentation only. **MEM-XINT-2-R:** typed source boundary + normat
 
 **Guards:** `scripts/maintenance/check_mem_xint6_canonical_context_bypass.py`; tier-0 import boundary via `scripts/maintenance/check_context_tier0_import_boundary.py`.
 
-**Verdict:** `PASS WITH CORRECTIONS — MEM-XINT PROGRAM NOT CLOSED` — canonical runtime bypass count for legacy direct injection helpers is zero; builtin semantic collection still uses `ContextProviderContext.handles` / `legacy_bridge` (typed source boundary debt documented in `intergrax/context/providers/legacy_bridge.py`).
+**Verdict:** `PASS WITH CORRECTIONS - MEM-XINT PROGRAM NOT CLOSED` - canonical runtime bypass count for legacy direct injection helpers is zero; builtin semantic collection still uses `ContextProviderContext.handles` / `legacy_bridge` (typed source boundary debt documented in `intergrax/context/providers/legacy_bridge.py`).
 
 **Certified invariants:** Memory recall via `MemoryControlPlane`; model-facing semantic sources through `ContextEngine.assemble`; cross-source policy stages + hard invariant envelope; scope isolation; ReAct one CE assembly per model round; remember→recall→CE path with in-memory vendor.
 
@@ -571,13 +571,13 @@ MEM-XINT-2: documentation only. **MEM-XINT-2-R:** typed source boundary + normat
 
 **Candidate events:** `DefaultNexusContextEngine` emits `CONTEXT_CANDIDATE_DROPPED` for policy hard-stage and cross-source exclusions (not only provider failures).
 
-**Audit:** PASS — MEM-XINT-6-R2 INDEPENDENTLY AUDIT-CLOSED (baseline 1bb54885a8df629a8872c8de33f821d9d3836b5f).
+**Audit:** PASS - MEM-XINT-6-R2 INDEPENDENTLY AUDIT-CLOSED (baseline 1bb54885a8df629a8872c8de33f821d9d3836b5f).
 
-## MEM-XINT-6-FINAL — Final enterprise certification (2026-09-17)
+## MEM-XINT-6-FINAL - Final enterprise certification (2026-09-17)
 
 **Certification HEAD (pre-docs commit):** 1c21eb774e7dd6c24148cf67be98ddc894cbd3c9 on development (baseline ancestor = YES).
 
-**Final verdict:** PASS — MEM-XINT PROGRAM CLOSED (all hard gates green; no production correction required).
+**Final verdict:** PASS - MEM-XINT PROGRAM CLOSED (all hard gates green; no production correction required).
 
 ### Final architecture (code-aligned)
 
@@ -614,7 +614,7 @@ model invocation
 
 **Policy order (engine-owned, code-aligned):** collect → scope isolation → canonicalize → exact dedup → invariant snapshot → pluginable policy (`NORMALIZE` → `SEMANTIC_DEDUP` → `CONFLICT` → `RANK` → `BUDGET`) → `validate_policy_pipeline_result` → authority/scope post-gates → compile.
 
-**Authority:** `MemoryControlPlane` = sole semantic durable Memory authority (persistence remains provider/vendor abstraction). `ContextEngine.assemble` = sole final model-context composition authority (sources still produce typed evidence). Trusted builtin authority follows trusted provider binding — CE policy does **not** infer authority from `ContextFragmentSource` alone. External providers default to non-privileged authority and cannot self-elevate to `SYSTEM_CONTEXT` or `CANONICAL_MEMORY` without platform-defined trusted binding. Builtin semantic `ctx.handles` reads = 0; no `legacy_bridge` in `builtin.py`.
+**Authority:** `MemoryControlPlane` = sole semantic durable Memory authority (persistence remains provider/vendor abstraction). `ContextEngine.assemble` = sole final model-context composition authority (sources still produce typed evidence). Trusted builtin authority follows trusted provider binding - CE policy does **not** infer authority from `ContextFragmentSource` alone. External providers default to non-privileged authority and cannot self-elevate to `SYSTEM_CONTEXT` or `CANONICAL_MEMORY` without platform-defined trusted binding. Builtin semantic `ctx.handles` reads = 0; no `legacy_bridge` in `builtin.py`.
 
 **Typed source boundary:** Canonical provider-facing semantic contracts contain no `Any`/raw semantic bags; legacy/runtime ingestion adapters may translate older metadata shapes into typed `ContextProviderSourceInputs`.
 
@@ -654,13 +654,13 @@ model invocation
 | recall plane + tool feedback + contracts | 22 |
 | final aggregate (E2E + typed boundary) | 27 |
 
-**Supersedes:** MEM-XINT-6 PASS WITH CORRECTIONS — MEM-XINT PROGRAM NOT CLOSED (pre–6-R2 typed boundary debt).
+**Supersedes:** MEM-XINT-6 PASS WITH CORRECTIONS - MEM-XINT PROGRAM NOT CLOSED (pre–6-R2 typed boundary debt).
 
-## MEM-XINT-6-FINAL-R — Final ADR accuracy closure (2026-09-17)
+## MEM-XINT-6-FINAL-R - Final ADR accuracy closure (2026-09-17)
 
 **Status:** docs-only correction on final certification ADR; **MEM-XINT PROGRAM CLOSED** (technical certification unchanged).
 
 **Supersedes formatting/errors in:** MEM-XINT-6-FINAL section of this ADR (prior docs commit `1b4087d97511b4dd52994875b435f6766058a8fd`).
 
-**Traceability:** MEM-XINT-6-R2 audited baseline: `1bb54885a8df629a8872c8de33f821d9d3836b5f`. Historical checkpoint **PASS WITH CORRECTIONS — MEM-XINT PROGRAM NOT CLOSED** (MEM-XINT-6 / pre–6-R2) retained above; superseded by MEM-XINT-6-FINAL enterprise closure narrative.
+**Traceability:** MEM-XINT-6-R2 audited baseline: `1bb54885a8df629a8872c8de33f821d9d3836b5f`. Historical checkpoint **PASS WITH CORRECTIONS - MEM-XINT PROGRAM NOT CLOSED** (MEM-XINT-6 / pre–6-R2) retained above; superseded by MEM-XINT-6-FINAL enterprise closure narrative.
 

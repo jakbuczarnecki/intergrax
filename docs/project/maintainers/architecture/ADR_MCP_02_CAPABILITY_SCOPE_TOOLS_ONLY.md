@@ -1,4 +1,4 @@
-# ADR-MCP-02 — MCP capability scope (Tools mandatory; Resources/Prompts out of v1)
+# ADR-MCP-02 - MCP capability scope (Tools mandatory; Resources/Prompts out of v1)
 
 | Field | Value |
 | --- | --- |
@@ -14,7 +14,7 @@ MCP protocol defines Tools, Resources, and Prompts. The closed-world inventory s
 
 | MCP capability | v1 classification |
 | --- | --- |
-| Tools | **MANDATORY** — via `ToolContract` + explicit host tools |
+| Tools | **MANDATORY** - via `ToolContract` + explicit host tools |
 | Resources | **UNSUPPORTED_BY_DESIGN** |
 | Prompts | **UNSUPPORTED_BY_DESIGN** |
 | sampling / roots extensions | **DEFERRED_WITH_JUSTIFICATION** |
@@ -25,8 +25,8 @@ Clients MUST receive honest capability advertisement: **tools only** on the stre
 
 | Option | Outcome |
 | --- | --- |
-| A. Implement Resources with ad-hoc document store | **Rejected** — second content authority, out of campaign scope |
-| B. Expose Prompts for agent instructions | **Rejected** — collides with SKILL-X |
+| A. Implement Resources with ad-hoc document store | **Rejected** - second content authority, out of campaign scope |
+| B. Expose Prompts for agent instructions | **Rejected** - collides with SKILL-X |
 | C. Tools only v1 | **Recommended** |
 
 ## Consequences

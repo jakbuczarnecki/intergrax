@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | Accepted (architecture only — assessment stage) |
+| **Status** | Accepted (architecture only - assessment stage) |
 | **Date** | 2026-09-07 |
 | **Deciders** | Platform architecture (Capability Catalog Stage 12) |
 | **Related** | [`PLATFORM_PLUGINS.md`](../../../architecture/PLATFORM_PLUGINS.md) · [`CAPABILITY_CATALOG_AND_DISCOVERY.md`](../../../architecture/CAPABILITY_CATALOG_AND_DISCOVERY.md) · [`PLATFORM_PLUGIN_PRODUCTION_AUDIT.md`](../../../maintainers/plans/PLATFORM_PLUGIN_PRODUCTION_AUDIT.md) · [`AUTONOMOUS_WORK.md`](../../../architecture/AUTONOMOUS_WORK.md) · [`CODE_CRAFT.md`](../../../architecture/CODE_CRAFT.md) · [ADR-SEC-001](../2026-06-19/ADR-SEC-001.md) · [ADR-GOVERNED-EXECUTION-001](../2026-08-16/ADR-GOVERNED-EXECUTION-001.md) |
@@ -11,9 +11,9 @@
 
 Capability Catalog Stages 1–11 delivered federated discovery, governance narrowing, AW integration, bootstrap evidence, and a read-only Marketplace product surface. Stage 11 increases pressure to host third-party capabilities from public and enterprise-private sources.
 
-The platform as-built Platform Plugin model is **trusted in-process Python** (`PlatformPluginTrustModel.TRUSTED_IN_PROCESS` only). Production audit confirms: no sandbox, no signing verification, no process isolation. This is truthful current posture — not a defect to paper over.
+The platform as-built Platform Plugin model is **trusted in-process Python** (`PlatformPluginTrustModel.TRUSTED_IN_PROCESS` only). Production audit confirms: no sandbox, no signing verification, no process isolation. This is truthful current posture - not a defect to paper over.
 
-Stage 12 is an **assessment and architecture decision** stage. It must freeze threat model vocabulary, authority boundaries, go/no-go criteria for future isolation providers, and explicit rejection of premature universal execution engines — **without** shipping sandbox runtime, remote execution, or mandatory bootstrap changes.
+Stage 12 is an **assessment and architecture decision** stage. It must freeze threat model vocabulary, authority boundaries, go/no-go criteria for future isolation providers, and explicit rejection of premature universal execution engines - **without** shipping sandbox runtime, remote execution, or mandatory bootstrap changes.
 
 **User goal:** Platform assesses trusted in-process limitations and defines a governed path toward stronger third-party isolation when required.
 
@@ -21,7 +21,7 @@ Stage 12 is an **assessment and architecture decision** stage. It must freeze th
 
 | Area | As-built fact |
 |------|---------------|
-| Plugin trust model | `PlatformPluginTrustModel.TRUSTED_IN_PROCESS` only — contract forbids sandbox/signing enum values |
+| Plugin trust model | `PlatformPluginTrustModel.TRUSTED_IN_PROCESS` only - contract forbids sandbox/signing enum values |
 | Default bootstrap | `wire_application_environment()` remains canonical Tier-3 composition; no isolation provider default |
 | Capability Catalog | Read-only federating consumer; discovery does not mutate registries |
 | Marketplace | Read-only product layer; listing ≠ execution permission |
@@ -58,14 +58,14 @@ Stage 12 is an **assessment and architecture decision** stage. It must freeze th
 
 | Plane | Question | Current state |
 |-------|----------|---------------|
-| **Package isolation / loading** | Can host inspect/admit package metadata without importing executable third-party code? | **Partial** — metadata scan exists; import occurs on load path |
+| **Package isolation / loading** | Can host inspect/admit package metadata without importing executable third-party code? | **Partial** - metadata scan exists; import occurs on load path |
 | **Execution isolation** | Where/how does admitted code execute? | **Trusted in-process** for Platform Plugins; CodeCraft has separate sandbox tiers for generated code only |
 
 ### Risk classes
 
-**A. Plugin loading/import risk** — Python package imported into host during bootstrap or plugin load.
+**A. Plugin loading/import risk** - Python package imported into host during bootstrap or plugin load.
 
-**B. Runtime capability execution risk** — Tool/Agent operation after bootstrap.
+**B. Runtime capability execution risk** - Tool/Agent operation after bootstrap.
 
 If future goal is **untrusted third-party code**, architecture must ensure untrusted package code is **not imported into the trusted host**. A remote Tool executor is insufficient when plugin modules already execute in-process at import.
 
@@ -73,7 +73,7 @@ If future goal is **untrusted third-party code**, architecture must ensure untru
 
 **Code contract (today):** `PlatformPluginTrustModel.TRUSTED_IN_PROCESS` in `intergrax/core/plugins/platform_qualification.py`.
 
-**Documentation-only execution trust classes** (future decision vocabulary — no new enum until ≥2 producers/consumers):
+**Documentation-only execution trust classes** (future decision vocabulary - no new enum until ≥2 producers/consumers):
 
 | Class | Meaning |
 |-------|---------|
@@ -82,7 +82,7 @@ If future goal is **untrusted third-party code**, architecture must ensure untru
 | `REMOTE_ONLY` | Execution must occur outside host process |
 | `UNSPECIFIED` | Posture not declared; host policy decides |
 
-**Execution posture metadata** (future catalog field — descriptive only):
+**Execution posture metadata** (future catalog field - descriptive only):
 
 Examples: `TRUSTED_IN_PROCESS`, `HOST_ISOLATION_REQUIRED`, `REMOTE_EXECUTION_REQUIRED`, `UNKNOWN`.
 
@@ -110,7 +110,7 @@ Signing proves provenance/integrity, **not** behavior safety. Signed package ≠
 
 ### Multi-tenancy
 
-Plugin classes and catalog metadata are process-global. Third-party plugins with mutable global tenant caches create cross-tenant contamination risk. Stronger isolation may be required for hostile tenants — container isolation does not automatically solve all tenant semantics (secrets, shared caches, domain wiring).
+Plugin classes and catalog metadata are process-global. Third-party plugins with mutable global tenant caches create cross-tenant contamination risk. Stronger isolation may be required for hostile tenants - container isolation does not automatically solve all tenant semantics (secrets, shared caches, domain wiring).
 
 ### Generated code (LLM)
 
@@ -128,7 +128,7 @@ Isolated execution does not replace Tool permission, side-effect policy, budgets
 
 Future isolation providers should support host-defined: deny-all / allowlist / explicit egress network policy; no filesystem / read-only / scoped writable workspace; scoped secret capability references (not full host environment); CPU, memory, wall time, process count, output size limits; deterministic cancellation/termination.
 
-Stage 12 records requirements only — no implementation.
+Stage 12 records requirements only - no implementation.
 
 ## Decision
 
@@ -170,13 +170,13 @@ Catalog metadata may **inform** decisions only.
 |--------|---------------------|
 | Tool | `RuntimeToolInvoker` / Tool domain execution |
 | Agent | Agent runtime / `RuntimeRevision` / Nexus path |
-| Skill | Declarative resolution into Tool/runtime requirements — **Skill is not directly executable** |
+| Skill | Declarative resolution into Tool/runtime requirements - **Skill is not directly executable** |
 
 Never define `isolate_skill_execution(skill)`. Skills may carry requirements that result in isolated Tool/Agent execution.
 
 Isolation wraps domain execution boundaries; it does **not** unify Tool/Agent/Skill/Integration semantics.
 
-### 4. Future isolation provider boundary (conceptual — not implemented)
+### 4. Future isolation provider boundary (conceptual - not implemented)
 
 A future provider **may** be responsible for: prepare execution boundary; execute isolated workload; return typed result/evidence; terminate/cleanup boundary.
 
@@ -184,7 +184,7 @@ A future provider **must not** own: capability discovery; `ToolRegistry` / `Skil
 
 Provider implementation requires **explicit follow-up approval** after prerequisites below are satisfied.
 
-### 5. Future effective posture resolution (governed — not implemented in Stage 12)
+### 5. Future effective posture resolution (governed - not implemented in Stage 12)
 
 ```text
 requested posture + source trust + host policy + operation risk
@@ -194,12 +194,12 @@ effective execution posture
 
 Reuse existing governance architecture ([ADR-GOVERNED-EXECUTION-001](../2026-08-16/ADR-GOVERNED-EXECUTION-001.md)); do not introduce a new policy engine in Stage 12.
 
-### 6. Fail-closed future rules (hard contract — not wired yet)
+### 6. Fail-closed future rules (hard contract - not wired yet)
 
 When effective posture requires isolation and no qualifying provider exists:
 
 ```text
-FAIL CLOSED — no implicit fallback to trusted in-process
+FAIL CLOSED - no implicit fallback to trusted in-process
 ```
 
 Do not silently downgrade `REMOTE_REQUIRED` → in-process, including dev mode, unless host profile **explicitly** configures permissive override (future product decision).
@@ -294,7 +294,7 @@ Authenticated transport; request integrity; replay protection/idempotency where 
 
 ### Future failure semantics (vocabulary)
 
-`ISOLATION_UNAVAILABLE`, `ISOLATION_POLICY_DENIED`, `ISOLATION_START_FAILED`, `EXECUTION_TIMEOUT`, `EXECUTION_CANCELLED`, `REMOTE_TRANSPORT_FAILED`, `REMOTE_RESULT_INVALID` — document only until implementation approved.
+`ISOLATION_UNAVAILABLE`, `ISOLATION_POLICY_DENIED`, `ISOLATION_START_FAILED`, `EXECUTION_TIMEOUT`, `EXECUTION_CANCELLED`, `REMOTE_TRANSPORT_FAILED`, `REMOTE_RESULT_INVALID` - document only until implementation approved.
 
 ### Future provider qualification axes
 
@@ -329,7 +329,7 @@ execution evidence ≠ runtime authority
 
 ## Compliance
 
-- Tier boundaries preserved — no Tier-0 universal execution engine
+- Tier boundaries preserved - no Tier-0 universal execution engine
 - Capability Catalog remains read-only federator
 - Domain registries and Nexus execution paths unchanged
 - [`PLATFORM_PLUGINS.md`](../../../architecture/PLATFORM_PLUGINS.md), [`CAPABILITY_CATALOG_AND_DISCOVERY.md`](../../../architecture/CAPABILITY_CATALOG_AND_DISCOVERY.md), and plan Stage 12 row updated

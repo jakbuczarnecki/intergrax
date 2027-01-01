@@ -1,4 +1,4 @@
-# Central Diagnostic Engine — Operator Experience (R7 / R1)
+# Central Diagnostic Engine - Operator Experience (R7 / R1)
 
 **Task:** `DIAGNOSTIC-ENGINE-OPERATOR-EXPERIENCE-R1`
 
@@ -21,9 +21,9 @@ Operator Experience **must not** implement diagnostics, Problem authority, linea
 | `FailureInvestigationSummary` | Boundary vs impact vs **unknown** root cause |
 | `DiagnosticTimeline` | Chronological evidence only |
 | `DiagnosticEvidenceExplanation` | PROVEN / SUPPORTED / UNKNOWN |
-| `DiagnosticImpactGraph` | Lineage-derived health — no graph store |
+| `DiagnosticImpactGraph` | Lineage-derived health - no graph store |
 | `DiagnosticRecommendation` | Text recommendations only |
-| `DiagnosticStructuredInvestigationPayload` | Future AI assistant input — LLM not authority |
+| `DiagnosticStructuredInvestigationPayload` | Future AI assistant input - LLM not authority |
 
 ## Contracts (`intergrax/contracts/diagnostic_investigation.py`)
 

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | **Accepted** — W5-F freezes distributed collector export behind `OtlpTransportPort` |
+| **Status** | **Accepted** - W5-F freezes distributed collector export behind `OtlpTransportPort` |
 | **Date** | 2026-09-12 |
 | **Baseline** | W5-F on `development` (`fff58c41d087b55f338de719c14e987729e15299`) |
 | **Related** | W5-E OTLP adapter · [`ENTERPRISE_EXECUTION_SCALE_RESILIENCE_W5_F_DISTRIBUTED_OBSERVABILITY_TRANSPORT_QUALIFICATION.md`](../qualification/ENTERPRISE_EXECUTION_SCALE_RESILIENCE_W5_F_DISTRIBUTED_OBSERVABILITY_TRANSPORT_QUALIFICATION.md) |
@@ -47,6 +47,6 @@ Runtime → Kafka / OpenTelemetry client
 
 ## 3. Consequences
 
-- `ExporterKind.OTLP` — process-local OTLP endpoint (`OtlpTransport`).
-- `ExporterKind.DISTRIBUTED_OTLP` — collector boundary with required `observability_export_service_name`.
+- `ExporterKind.OTLP` - process-local OTLP endpoint (`OtlpTransport`).
+- `ExporterKind.DISTRIBUTED_OTLP` - collector boundary with required `observability_export_service_name`.
 - OpenTelemetry SDK remains confined to the existing OTLP adapter; distributed adapter delegates serialization and SDK export to that layer.
