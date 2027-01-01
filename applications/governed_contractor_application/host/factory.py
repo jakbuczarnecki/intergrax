@@ -627,10 +627,11 @@ def create_governed_contractor_backend_app(
         app.state.governed_external_work_host_session_resources = external_work_session_resources
     if accepted_goals is not None and strict_serving_tenant_binding is not None:
         # Shared goal consumer boundary (IIS-W8-07), through the guarded serving execution. No route is added.
+        # Goal tasks get the same host task enrichment as intake and task control (replan policy included).
         app.state.submit_goal = StrictServingGoalSubmission(
             GoalConsumerAdapter(
                 consumer=GoalConsumer(manifest.app_id, requires_human_submission=True),
-                execution=host_execution,
+                execution=HostTaskExecutionExecutor(host_execution, task_enricher=task_enricher),
                 recorder=accepted_goals,
             ),
             binding=strict_serving_tenant_binding,

@@ -47,6 +47,13 @@ The worker path (`nexus_worker_execution.py`, not changed) reports the resume re
 - DEC-10 (evaluator independence) open. No host implements `CitedReceiptProvider` or `ReceiptDigestResolver` (IIS-W6-07).
 - The restore path skips launcher admission; events and lineage carry no goal (IIS-W2-02).
 
+## Goal task enrichment (update 2027-01-01)
+
+- `app.state.submit_goal` enriches the goal task once with the host's task enricher. LKW already did (`LocalWorkspaceTaskExecutor`); the governed contractor now does (`HostTaskExecutionExecutor` over the same guarded execution). Test: `tests/unit/applications/governed_contractor/test_iis_w3_05_gca_goal_replan.py`.
+- The benchmark harness runs its goal task on `runtime.execution` without an enricher, as its baseline task does.
+- Open, unchanged here: a host with post-run governance (strict governed contractor) ends every goal run `FAILED` with `post-run governance: blank agent_id`, because a goal task names no agent.
+- Open: `GoalConsumptionResult.plan_revision` was `None` on the governed contractor goal run, also after an applied revision.
+
 ## Protected paths
 
 Read against `governance/merge_policy/protected_paths.yaml`: no changed file is Operator-tier or elevated.

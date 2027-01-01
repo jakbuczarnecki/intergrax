@@ -45,7 +45,7 @@ Trace: `DECISION_EMITTED` holds the proposal; `PLAN_UPDATED` holds the decision 
 
 IMPLEMENTED: `scope_agent_context` puts `replan_feedback` of an affected node into that agent's mandatory context block; other nodes do not receive it.
 
-Update 2027-01-01: IMPLEMENTED. `NexusLoop` now passes its interrupt handler to `UAEPExecutor`, so hosted decisions follow `allow_dynamic_replan` and reach the loop's governance evidence recorder (production hosts only). Live tests: `tests/unit/applications/test_iis_w3_05_hosted_replan.py` (admitted revision runs the revised plan; off case and runtime policy refusal). Limits: `replan_policy.v1` is set by the intake task enricher, so a direct `runtime.execution` call still refuses a revision; the direct single-agent path has no plan graph; the host offers no declared policy rule that refuses a revision.
+Update 2027-01-01: IMPLEMENTED. `NexusLoop` now passes its interrupt handler to `UAEPExecutor`, so hosted decisions follow `allow_dynamic_replan` and reach the loop's governance evidence recorder (production hosts only). Live tests: `tests/unit/applications/test_iis_w3_05_hosted_replan.py` (admitted revision runs the revised plan; off case and runtime policy refusal). Limits: `replan_policy.v1` is set by the host task enricher, which intake and goal submission (LKW, governed contractor) apply; a direct `runtime.execution` call, as in the benchmark target runs, still refuses a revision; a revision of a goal plan is refused as `plan_invalid` when no step covers a mandatory criterion; the direct single-agent path has no plan graph; the host offers no declared policy rule that refuses a revision.
 
 ## Hosted run (local tests, not a qualification)
 
