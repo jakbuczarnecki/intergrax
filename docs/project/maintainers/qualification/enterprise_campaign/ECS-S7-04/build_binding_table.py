@@ -3,6 +3,8 @@
 
 BINDING_INPUT.json is hand-written. The builder makes no verdict: it derives the PT-Q nodes of a surface from
 the owner tasks of ECS-S5-31, copies each node entry, and computes the product delta against M3 from git.
+A node entry may carry `by_surface` overrides where its record answers one surface and not another. A result
+states its `scope` (FULL or SCOPED); a SCOPED result states its `limits`.
 ARCH-FREEZE records are read at `arch_records_revision`. To refresh, edit that revision and the node entries.
 
 Run from the repository root:
@@ -26,6 +28,7 @@ OTHER_CODE_ROOTS = ("scripts", "proof_infrastructure", ".github", "pyproject.tom
 BLOCKER_KEYS = ("task", "missing", "clears")
 NODE_RANGE = [f"PT-Q{n:02d}" for n in (5, 6, 7, 8, 9, 11, 12, 13)]  # PT-Q10 is VOID
 FULL = "FULL_REQUAL_REQUIRED"
+SCOPES = ("FULL", "SCOPED")
 EC_EVIDENCE = (
     "The PT-Q result does not cover this change. EC evidence is to come from the consolidated qualification "
     "(EC specification section 1.8b phase B) or the ECS-S7-02 replay on the freeze candidate. "
@@ -68,6 +71,8 @@ def check_node(name: str, node: dict, doc: dict) -> None:
         return
     if node["status"] != "RESULT" or not record:
         raise InputError(f"{name}: neither a result nor a blocker")
+    if node.get("scope") not in SCOPES or (node["scope"] == "SCOPED" and not str(node.get("limits", "")).strip()):
+        raise InputError(f"{name}: a result needs scope FULL or SCOPED, and SCOPED needs limits")
     carry = node.get("carried_by")
     if node["result_revision"] != m3:
         if not carry or m3 not in read_at(rev, carry["path"]) or carry["quote"] not in read_at(rev, carry["path"]):
@@ -99,10 +104,14 @@ def build(input_path: Path) -> dict:
     if sorted(nodes) != NODE_RANGE:
         raise InputError(f"nodes must be exactly {NODE_RANGE}")
     for name, node in nodes.items():
-        check_node(name, node, doc)
-        if "record" in node and node["result_revision"] != m3:
-            span = (node["result_revision"], m3)
-            node["product_files_differing_from_m3"] = len(lines("diff", "--name-only", *span, "--", *PRODUCT_ROOTS))
+        entries = [(name, node)] + [(f"{name}[{s}]", v) for s, v in node.get("by_surface", {}).items()]
+        for label, entry in entries:
+            check_node(label, entry, doc)
+            if "record" in entry and entry["result_revision"] != m3:
+                span = (entry["result_revision"], m3)
+                entry["product_files_differing_from_m3"] = len(
+                    lines("diff", "--name-only", *span, "--", *PRODUCT_ROOTS)
+                )
 
     product = lines("diff", "--name-only", m3, "HEAD", "--", *PRODUCT_ROOTS)
     other = lines("diff", "--name-only", m3, "HEAD", "--", *OTHER_CODE_ROOTS)
@@ -119,14 +128,16 @@ def build(input_path: Path) -> dict:
         hit = [
             p for p in product + other if p in ps["files"] or any(p.startswith(d.rstrip("/") + "/") for d in ps["dirs"])
         ]
-        complete = bool(mapped) and not surface_blocker and all(nodes[n]["status"] == "RESULT" for n in mapped)
+        found = {n: nodes[n].get("by_surface", {}).get(name, nodes[n]) for n in mapped}
+        complete = bool(mapped) and not surface_blocker and all(v["status"] == "RESULT" for v in found.values())
+        scoped = complete and any(v["scope"] == "SCOPED" for v in found.values())
         rows.append(
             {
                 "surface": name,
-                "state": "ALL_RESULTS" if complete else "BLOCKED",
+                "state": ("BOUND_SCOPED" if scoped else "BOUND_FULL") if complete else "BLOCKED",
                 "mapping_binding": surface["binding"],
                 "owner_tasks": tasks,
-                "nodes": [{"node": n, "status": nodes[n]["status"]} for n in mapped],
+                "nodes": [{"node": n, "status": v["status"], "scope": v.get("scope")} for n, v in found.items()],
                 "surface_blocker": surface_blocker,
                 "ec_change_in_path_set": hit,
                 "ec_evidence": EC_EVIDENCE if hit else None,
@@ -146,7 +157,8 @@ def build(input_path: Path) -> dict:
         "ec_changed_other_code_files": other,
         "counts": {
             "surfaces": len(rows),
-            "surfaces_all_results": state.count("ALL_RESULTS"),
+            "surfaces_bound_full": state.count("BOUND_FULL"),
+            "surfaces_bound_scoped": state.count("BOUND_SCOPED"),
             "surfaces_blocked": state.count("BLOCKED"),
             "nodes": len(nodes),
             "nodes_with_result": sum(v["status"] == "RESULT" for v in nodes.values()),
@@ -156,7 +168,7 @@ def build(input_path: Path) -> dict:
         },
         "rows": rows,
         "nodes": nodes,
-        "claims": "binding only: no acceptance, no PASS beyond what a cited record states, no qualification status change, no PT-Q rerun, no rung moved",
+        "claims": "binding only, awaiting independent check: no acceptance, no PASS beyond what a cited record states, no qualification status change, no PT-Q rerun, no rung moved",
     }
 
 
@@ -197,27 +209,35 @@ def render(t: dict) -> str:
         "|---|---|---|---|",
     ]
     for r in t["rows"]:
-        nodes = ", ".join(f"{n['node']} {n['status']}" for n in r["nodes"]) or "none mapped"
+        nodes = (
+            ", ".join(f"{n['node']} {n['status']}" + (f" ({n['scope']})" if n["scope"] else "") for n in r["nodes"])
+            or "none mapped"
+        )
         hit = ", ".join(f"`{p.rsplit('/', 1)[1]}`" for p in r["ec_change_in_path_set"]) or "none"
         out.append(f"| {r['surface']} | {r['state']} | {nodes} | {hit} |")
     out += ["", "Each marked surface: " + EC_EVIDENCE, "", "## Surface-level blockers", ""]
     out += [f"- **{r['surface']}**. {blocker_text(r['surface_blocker'])}" for r in t["rows"] if r["surface_blocker"]]
     out += ["", "## Nodes"]
-    for name, n in t["nodes"].items():
-        out += ["", f"### {name} ({n['owner_task']}): {n['status']}", ""]
-        out.append(f"- Record: `{n['record']['path']}`, quote: {n['record']['quote']}")
-        out.append(f"- Result revision: `{n['result_revision']}`")
-        out.append(f"- Verdict as recorded: {n['verdict']}")
-        out.append(f"- Produced by: {n['produced_by']}")
-        out.append(f"- Verified by: {n['verified_by']}")
-        if "product_files_differing_from_m3" in n:
-            out.append(
-                f"- Product files differing between that revision and M3: {n['product_files_differing_from_m3']}"
-            )
-        if n["status"] == "BLOCKED":
-            out.append(f"- Blocker. {blocker_text(n['blocker'])}")
-        if n.get("note"):
-            out.append(f"- Note: {n['note']}")
+    for name, node in t["nodes"].items():
+        entries = [(f"{name} ({node['owner_task']})", node)]
+        entries += [(f"{name} for {s}", v) for s, v in node.get("by_surface", {}).items()]
+        for label, n in entries:
+            out += ["", f"### {label}: {n['status']}" + (f" ({n['scope']})" if n.get("scope") else ""), ""]
+            out.append(f"- Record: `{n['record']['path']}`, quote: {n['record']['quote']}")
+            out.append(f"- Result revision: `{n['result_revision']}`")
+            out.append(f"- Verdict as recorded: {n['verdict']}")
+            if n.get("limits"):
+                out.append(f"- Scope limits (not PASS beyond this): {n['limits']}")
+            out.append(f"- Produced by: {n['produced_by']}")
+            out.append(f"- Verified by: {n['verified_by']}")
+            if "product_files_differing_from_m3" in n:
+                out.append(
+                    f"- Product files differing between that revision and M3: {n['product_files_differing_from_m3']}"
+                )
+            if n["status"] == "BLOCKED":
+                out.append(f"- Blocker. {blocker_text(n['blocker'])}")
+            if n.get("note"):
+                out.append(f"- Note: {n['note']}")
     return "\n".join(out) + "\n"
 
 
