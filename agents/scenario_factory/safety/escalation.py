@@ -59,13 +59,17 @@ _DYNAMIC_MODULES = frozenset(
 )  # fmt: skip
 _PROCESS_CALLS = re.compile(
     r"^(?:os\.(?:system|popen|startfile|fork\w*|putenv|unsetenv|exec\w+|spawn\w+|posix_spawn\w*)"
-    r"|asyncio\.(?:subprocess\b.*|(?:\w+\.)*create_subprocess_\w+))$"
+    r"|asyncio\.(?:(?:subprocess|base_subprocess|windows_utils|windows_events|unix_events)\b.*"
+    r"|(?:\w+\.)*create_subprocess_\w+))$"
 )
 #: Methods of an event loop start a process too, whatever the loop is called.
 _PROCESS_METHODS = frozenset(
     {"subprocess_exec", "subprocess_shell", "create_subprocess_exec", "create_subprocess_shell"}
 )
-_ENVIRON_MUTATORS = frozenset({"os.environ.update", "os.environ.setdefault", "os.environ.pop", "os.environ.clear"})
+#: Under another name their members are no longer seen.
+_NAMED_MODULES = frozenset({"os", "sys", "asyncio"})
+_ENVIRON = frozenset({"os.environ", "os.environb"})
+_ENVIRON_READS = frozenset({"get", "keys", "values", "items", "copy"})
 
 # The only factories the platform scaffold uses; every other use of these types is refused.
 _ALLOWED_FACTORIES = {"ApplicationEnvironmentProfile": "lab_defaults", "ApplicationManifest": "lab"}
@@ -137,13 +141,18 @@ class _ModuleRules:
         last = name.rsplit(".", 1)[-1] or (node.attr if isinstance(node, ast.Attribute) else "")
         if _PROCESS_CALLS.match(name) or last in _PROCESS_METHODS:
             self.reject(node, "process", f"uses {name or last}")
+        parent = self.parents.get(id(node))
         if name in ("sys.modules", "sys.path"):
             self.reject(node, "runtime_state", f"uses {name}")
+        if name in _NAMED_MODULES and isinstance(node, ast.Name) and node.id in self.bindings:
+            if not isinstance(parent, ast.Attribute):
+                self.reject(node, "runtime_state", f"passes the module {name} on")
+        if name in _ENVIRON and not self._reads_environ(node, parent):
+            self.reject(node, "environment_variables", f"uses {name} other than to read a variable")
         if _PROTECTED_SYMBOLS.fullmatch(last) or last in _PROTECTED_ENUMS:
             self.reject(node, "protected_symbol", f"uses {last}")
         if last == "PRODUCTION":
             self.reject(node, "production_state", f"uses {name or last}")
-        parent = self.parents.get(id(node))
         if last == "AgentLifecycleState" and not (isinstance(parent, ast.Attribute) and _is_allowed_state(parent)):
             self.reject(node, "production_state", "AgentLifecycleState only as a literal non-production member")
         if last in _ALLOWED_FACTORIES:
@@ -151,6 +160,14 @@ class _ModuleRules:
             grandparent_calls = isinstance(parent, ast.Attribute) and id(parent) in self.callees
             if not (grandparent_calls and isinstance(parent, ast.Attribute) and parent.attr == allowed):
                 self.reject(node, "environment_profile", f"{last} only through {last}.{allowed}(...)")
+
+    @staticmethod
+    def _reads_environ(node: ast.expr, parent: ast.AST | None) -> bool:
+        if isinstance(parent, ast.Attribute):
+            return parent.attr in _ENVIRON_READS
+        if isinstance(parent, ast.Subscript):
+            return parent.value is node
+        return isinstance(parent, ast.Compare)
 
     def _call(self, node: ast.Call) -> None:
         name = qualified(node.func, self.bindings)
@@ -163,8 +180,6 @@ class _ModuleRules:
             self.reject(node, "production_state", f"calls {attr}")
         if name == "type" and len(node.args) == 3:
             self.reject(node, "dynamic_code", "creates a type at run time")
-        if name in _ENVIRON_MUTATORS:
-            self.reject(node, "environment_variables", f"calls {name}")
         if attr == "lab_defaults" and (node.args or any(kw.arg != "profile_id" for kw in node.keywords)):
             self.reject(node, "environment_profile", "lab_defaults takes profile_id only")
         if attr == "model_copy":

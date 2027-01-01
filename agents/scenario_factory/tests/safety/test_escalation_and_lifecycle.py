@@ -69,6 +69,14 @@ ESCALATIONS = {
     "os_system_from": ("from os import system", "process"),
     "environ_write": ("import os\nos.environ['INTERGRAX_ENV'] = 'prod'", "environment_variables"),
     "environ_update": ("import os\nos.environ.update({})", "environment_variables"),
+    "environ_method": ("import os\nchange = os.environ.setdefault", "environment_variables"),
+    "environ_alias": ("import os\ne = os.environ\ne['INTERGRAX_ENV'] = 'prod'", "environment_variables"),
+    "environ_merge": ("import os\nos.environ |= {'INTERGRAX_ENV': 'prod'}", "environment_variables"),
+    "environ_passed": ("import os\ndef f(g):\n    g(os.environ)", "environment_variables"),
+    "os_alias": ("import os\no = os\no.system('x')", "runtime_state"),
+    "sys_passed": ("import sys as s\ndef f(g):\n    g(s)", "runtime_state"),
+    "asyncio_windows_process": ("from asyncio.windows_utils import Popen", "process"),
+    "asyncio_base_process": ("import asyncio.base_subprocess", "process"),
     "sys_path": ("import sys\nsys.path.insert(0, '..')", "runtime_state"),
     "star_import": ("from os import *", "star_import"),
     "platform_monkeypatch": (
@@ -112,6 +120,11 @@ def _codes(tmp_path: Path, files: dict[str, bytes]) -> tuple[set[str], set[str]]
 
 def test_clean_reference_has_no_finding(tmp_path: Path) -> None:
     assert _codes(tmp_path, reference_files()) == (set(), set())
+
+
+def test_reading_a_variable_of_the_environment_has_no_finding(tmp_path: Path) -> None:
+    code = "import os\nA = os.environ.get('A')\nB = os.environ['B'] if 'B' in os.environ else os.path.sep\n"
+    assert _codes(tmp_path, appended(DOMAIN_MODULE, code)) == (set(), set())
 
 
 @pytest.mark.parametrize("name", sorted(ESCALATIONS))

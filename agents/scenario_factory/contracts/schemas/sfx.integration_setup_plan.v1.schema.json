@@ -91,7 +91,7 @@
           },
           "propertyNames": {
             "not": {
-              "pattern": "(password|passwd|passphrase|pwd|secret|token|bearer|credential|(^|_)auth$|(api|access|signing|private)_?key)"
+              "pattern": "^(?!((max|min|total)_)?((input|output|prompt|completion|context|new)_)?tokens$)(?!tokens?_(limit|count|budget)$).*(password|passwd|passphrase|pwd|secret|token|bearer|credential|(^|_)(auth|pass)[0-9]*$|(api|access|signing|private|encryption|master|account)_?key)"
             },
             "pattern": "^[a-z][a-z0-9_]*$"
           },

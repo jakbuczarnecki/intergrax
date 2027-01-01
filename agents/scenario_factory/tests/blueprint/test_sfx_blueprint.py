@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from pydantic import ValidationError
 
 from agents.scenario_factory import contracts as c
 from agents.scenario_factory.blueprint import (
@@ -107,6 +108,18 @@ def test_secret_values_live_vendors_and_open_egress_are_refused(overrides: dict)
     with pytest.raises(BlueprintError) as refused:
         _plan(composed(), _setup(**overrides))
     assert "a1B2c3D4" not in str(refused.value)
+
+
+@pytest.mark.parametrize("name", ["smtp_pass", "db_password2", "encryption_key", "max_secret_tokens", "refresh_token"])
+def test_a_setting_named_like_a_credential_is_refused(name: str) -> None:
+    with pytest.raises(ValidationError, match="secret_refs"):
+        _setup(settings={name: "blue"})
+
+
+def test_a_limit_of_model_tokens_is_an_ordinary_setting() -> None:
+    settings = {"max_tokens": 1200, "token_limit": 900, "max_output_tokens": 300, "bypass": False}
+    (stored,) = _plan(composed(), _setup(settings=settings)).integrations
+    assert dict(stored.settings) == settings
 
 
 def test_the_plan_covers_exactly_the_required_integrations() -> None:

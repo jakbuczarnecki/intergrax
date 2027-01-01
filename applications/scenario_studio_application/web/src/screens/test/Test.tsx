@@ -18,6 +18,7 @@ import { useAction, useLoad, useScope } from "../shared/hooks";
 import { ActionFeedback, Load, ScreenFrame, Tech } from "../shared/parts";
 import { EvidenceLinks } from "../shared/record";
 import { ForRun, listRuns, type OfRun, RunChooser, useRunIds } from "../shared/runIds";
+import { readRun } from "../shared/runReport";
 import { words } from "../shared/words";
 
 type Plan = Schemas["ScenarioTestPlan"];
@@ -390,8 +391,7 @@ export function Test({ scenarioId }: { scenarioId: string }) {
                       if (!found) {
                         throw error;
                       }
-                      const ref = found.record_ref;
-                      record = await readVersion<Run>(scope, ref.artifact_id, ref.version);
+                      record = await readRun(scope, found.evidence_ref);
                       recorded = true;
                     }
                     setRun(record);

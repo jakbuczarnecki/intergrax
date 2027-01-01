@@ -112,9 +112,11 @@ class ScenarioBlueprint(SfxArtifactRecord):
 
 
 _SETTING_KEY_PATTERN = r"^[a-z][a-z0-9_]*$"
+#: A limit or a count of model tokens is no credential.
 _SECRET_KEY_PATTERN = (
-    r"(password|passwd|passphrase|pwd|secret|token|bearer|credential|(^|_)auth$"
-    r"|(api|access|signing|private)_?key)"
+    r"^(?!((max|min|total)_)?((input|output|prompt|completion|context|new)_)?tokens$)(?!tokens?_(limit|count|budget)$)"
+    r".*(password|passwd|passphrase|pwd|secret|token|bearer|credential|(^|_)(auth|pass)[0-9]*$"
+    r"|(api|access|signing|private|encryption|master|account)_?key)"
 )
 SettingValue = str | SignedInt | bool
 _SETTINGS_SCHEMA = {

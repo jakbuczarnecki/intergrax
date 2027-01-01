@@ -54,6 +54,16 @@ export async function makeRunReport(scope: Scope, ids: RunIds): Promise<RunRepor
   };
 }
 
+/** The record of one run. `sfx.read_version` does not answer for run records; the evidence read does. */
+export async function readRun(scope: Scope, evidenceRef: string): Promise<Schemas["SandboxRunResult"]> {
+  const { record } = await scope.client.call(
+    "read_evidence",
+    { workspace_id: scope.workspace, scenario_id: scope.scenarioId, evidence_ref: evidenceRef },
+    { workspace: scope.workspace },
+  );
+  return (JSON.parse(record.text_untrusted) as { run: Schemas["SandboxRunResult"] }).run;
+}
+
 /** The plan version the run executed; none when the service does not give it, never the newest one. */
 async function planOfRun(scope: Scope, runId: string): Promise<Schemas["ScenarioTestPlan"] | undefined> {
   try {
@@ -61,14 +71,7 @@ async function planOfRun(scope: Scope, runId: string): Promise<Schemas["Scenario
     if (!summary) {
       return undefined;
     }
-    // `sfx.read_version` does not answer for run records; the evidence read does.
-    const { record } = await scope.client.call(
-      "read_evidence",
-      { workspace_id: scope.workspace, scenario_id: scope.scenarioId, evidence_ref: summary.evidence_ref },
-      { workspace: scope.workspace },
-    );
-    // Parsed as data: only the reference is taken.
-    const { run } = JSON.parse(record.text_untrusted) as { run: Schemas["SandboxRunResult"] };
+    const run = await readRun(scope, summary.evidence_ref);
     return await readVersion<Schemas["ScenarioTestPlan"]>(scope, run.test_plan_ref.artifact_id, run.test_plan_ref.version);
   } catch (error) {
     // The report is already stored and the descriptions are an extra: a read that fails only leaves them out.

@@ -133,6 +133,17 @@ def test_credential_inside_content_fails() -> None:
         "api_" + "key: a1b2c3d4",
         "Use DB_PASS" + "WORD=changeme in the test system.",
         "see https://example.test/export?api_" + "key=abc",
+        "API " + "key: q8Zr2Lx0",
+        "pass" + "word = Pa$$w0rd",
+        "pass" + "word: Pa$$w0rd",
+        "DB_PA" + "SS=changeme",
+        "db_pa" + "ss=hunter2x",
+        "pass" + "word2 = hunter2x",
+        "pass" + "word => 'hunter2x'",
+        "<pass" + "word>changeme</pass" + "word>",
+        "<db:Pass" + "word>hunter2x</db:Pass" + "word>",
+        '<entry key="pass' + 'word">hunter2x</entry>',
+        "token: hunter2x",
     ],
 )
 def test_a_credential_written_in_running_text_fails(text: str) -> None:
@@ -149,6 +160,11 @@ def test_a_credential_written_in_running_text_fails(text: str) -> None:
         "def connect(password=None, show_password=True): ...",
         "The host is https://[your-host]/api?page=2&sort=name, write to it@example.test.",
         "Every invoice token is counted; tokens: 1200.",
+        "The first pass: 95% of rows; pass = 1200 rows; bypass: manual2step.",
+        'Set DB_PASSWORD=$DB_PASSWORD, password: "$DB_PASS2" or password => $env.',
+        "password varchar(64), password: varchar(64)",
+        '<label for="password">Password</label><password></password>',
+        "A PDF file starts with %PDF-1.7 and is refused when it is encrypted.",
     ],
 )
 def test_prose_and_data_models_that_only_name_a_password_pass(text: str) -> None:
@@ -175,7 +191,15 @@ def test_a_value_beside_a_credential_name_fails(text: str) -> None:
 
 @pytest.mark.parametrize(
     "text",
-    ["auth: oauth2_client", "token = sha256sum(body)", "secret: secretref:lab/erp2/reader", "Token: 1200 per page."],
+    [
+        "auth: oauth2_client",
+        "token = sha256sum(body)",
+        "secret: secretref:lab/erp2/reader",
+        "Token: 1200 per page.",
+        "token: base64-encoded",
+        "auth: saml2-assertion.",
+        "secret: secretref:lab/7d3f2a10-9b4c-4e21-8f5a-0c1d2e3f4a5b",
+    ],
 )
 def test_a_setting_that_only_names_a_credential_passes(text: str) -> None:
     assert _reasons(text.encode())[0] == "SCAN_PASS"
@@ -195,6 +219,13 @@ def test_a_setting_that_only_names_a_credential_passes(text: str) -> None:
         "PASSWORD =\t",
         "token=a.",
         "xToken",
+        "<password>",
+        "api key ",
+        "pass=",
+        "password2",
+        "password:$a",
+        "token=abc-",
+        "password>abcd</",
     ],
 )
 def test_the_search_for_credentials_stays_linear(unit: str) -> None:
@@ -228,6 +259,51 @@ def test_encoded_credential_fails() -> None:
         zip_bytes({"a.pdf": flate}),
     ):
         assert _reasons(content) == ("SCAN_FAIL", ScreeningReason.SECRET_IN_CONTENT)
+
+
+@pytest.mark.parametrize(
+    "outside",
+    [
+        b"<< /Contents (pass\\167ord = hunter2x) >>",
+        b"<< /T (pass\\\nword = hunter2x) >>",
+        b"<< /V (\xfe\xff" + "".join(f"\\000{char}" for char in "pass" + "word = hunter2x").encode() + b") >>",
+        b"<< /T (note) /V (to\\153en: q8Zr2Lx0) >>",
+    ],
+)
+def test_a_credential_in_an_escaped_string_outside_the_page_text_fails(outside: bytes) -> None:
+    plain = _pdf(b"/Length 1", b"\x80(") + b"2 0 obj\n" + outside + b"\nendobj\n"
+    packed = _pdf(b"/Type /ObjStm /Filter /FlateDecode", zlib.compress(b"2 0 " + outside))
+    for content in (plain, packed):
+        assert _reasons(content) == ("SCAN_FAIL", ScreeningReason.SECRET_IN_CONTENT)
+
+
+def test_a_document_inside_a_document_is_quarantined() -> None:
+    archive = zip_bytes({"a.txt": b"a"})
+    for inner in (
+        archive,
+        b"note " + archive,
+        _pdf(b"/Length 1", b"x"),
+        b"\n" + _pdf(b"/Length 1", b"x"),
+        b"\x1f\x8b\x08\0",
+    ):
+        for content in (
+            _pdf(b"/Type /EmbeddedFile /Filter /FlateDecode", zlib.compress(inner)),
+            _pdf(b"/Type /EmbeddedFile /Filter /ASCIIHexDecode", inner.hex().encode() + b">"),
+        ):
+            assert _reasons(content) == ("QUARANTINED", ScreeningReason.UNDECODABLE_CONTENT), inner[:8]
+    for inner in (archive, _pdf(b"/Length 1", b"x")):
+        content = b'{"attachment": "' + base64.b64encode(inner) + b'"}'
+        assert _reasons(content) == ("QUARANTINED", ScreeningReason.UNDECODABLE_CONTENT)
+    assert _reasons(zip_bytes({"a.txt": _pdf(b"/Length 1", b"x") + archive})) == (
+        "QUARANTINED",
+        ScreeningReason.NESTED_ARCHIVE,
+    )
+
+
+def test_text_before_an_image_filter_is_read() -> None:
+    secret = b"(" + ("pass" + "word = hunter2x").encode() + b") Tj"
+    content = _pdf(b"/Filter [/FlateDecode /DCTDecode]", zlib.compress(secret))
+    assert _reasons(content) == ("SCAN_FAIL", ScreeningReason.SECRET_IN_CONTENT)
 
 
 @pytest.mark.parametrize("prefix", [b"\n", b"note\n", b"x" * 1000])
@@ -286,6 +362,20 @@ def test_a_credential_behind_row_prediction_fails(tag: int) -> None:
     body = b"(synthetic invoice) Tj (" + ("pass" + "word = hunter2x").encode() + b") Tj"
     parameters = b"/Filter /FlateDecode /DecodeParms << /Predictor 1%d /Columns 7 >>" % tag
     content = _pdf(parameters, zlib.compress(_rows(tag, body, 7)))
+    assert _reasons(content) == ("SCAN_FAIL", ScreeningReason.SECRET_IN_CONTENT)
+
+
+def test_a_credential_behind_row_prediction_of_uneven_pixels_fails() -> None:
+    """Three samples of four bits: a pixel of one and a half bytes counts as two."""
+    body = ("(pass" + "word = hunter2x) Tj  ").encode()
+    columns, width = 4, 6
+    body += b" " * (-len(body) % width)
+    predicted = b"".join(
+        b"\x01" + bytes((row[i] - (row[i - 2] if i >= 2 else 0)) & 255 for i in range(width))
+        for row in (body[start : start + width] for start in range(0, len(body), width))
+    )
+    parameters = b"<< /Predictor 11 /Colors 3 /BitsPerComponent 4 /Columns %d >>" % columns
+    content = _pdf(b"/Filter /FlateDecode /DecodeParms " + parameters, zlib.compress(predicted))
     assert _reasons(content) == ("SCAN_FAIL", ScreeningReason.SECRET_IN_CONTENT)
 
 

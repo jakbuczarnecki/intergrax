@@ -665,6 +665,20 @@ describe("SCR-06 configure", () => {
     expect(calls.some((call) => call.operation === "store_integration_plan")).toBe(false);
   });
 
+  it.each([
+    ["mail-fixture", [{ name: "mail_ref", secret_ref: "secretref:lab/mail" }]],
+    ["other-fixture", []],
+  ])("sends the stored references only to the adapter they belong to: %s", async (adapter, references) => {
+    const calls = serve(scenarioHost());
+    open("/scenarios/inv/configure");
+    fireEvent.change(await screen.findByLabelText("Adapter name"), { target: { value: adapter } });
+    click("Save connections");
+
+    await waitFor(() => expect(calls.some((call) => call.operation === "store_integration_plan")).toBe(true));
+    const sent = calls.find((call) => call.operation === "store_integration_plan")?.body;
+    expect(sent?.["integrations"]).toMatchObject([{ adapter_ref: adapter, secret_refs: references }]);
+  });
+
   it("marks an unbound system as the open choice and saves for the current design", async () => {
     const calls = serve(
       scenarioHost(["problem-statement", "specification", "blueprint"], {

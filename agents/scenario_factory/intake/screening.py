@@ -21,22 +21,19 @@ from enum import StrEnum
 
 from agents.scenario_factory.canonical import CanonicalizationError, parse_json_strict
 
-from .decoding import DecodeBudget, Undecodable, encoded_readings
+from .decoding import (
+    PDF_MAGIC,
+    ZIP_MAGICS,
+    DecodeBudget,
+    Undecodable,
+    encoded_readings,
+    is_archive,
+    is_displaced_pdf,
+)
 from .manifest import SourceKind, ValidationStatus
 from .secrets import content_holds_secret
 
 _READ_BYTES = 64 * 1024
-_PDF_MAGIC = b"%PDF-"
-_PDF_HEADER_WINDOW = 1024
-_ZIP_MAGICS = (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")
-_OTHER_ARCHIVE_MAGICS = (
-    b"\x1f\x8b",
-    b"BZh",
-    b"\xfd7zXZ\x00",
-    b"7z\xbc\xaf\x27\x1c",
-    b"Rar!\x1a\x07",
-    b"\x28\xb5\x2f\xfd",
-)
 _ARCHIVE_KINDS = frozenset({"SYNTHETIC_FIXTURE", "OTHER"})
 _ZIP_METHODS = frozenset({zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED})
 _TEXT_MEDIA_TYPES: dict[str, str] = {"CSV": "text/csv", "JSON": "application/json"}
@@ -86,19 +83,6 @@ class _Rejected(Exception):
         self.status: ValidationStatus = status
 
 
-def _is_archive(head: bytes) -> bool:
-    return head.startswith(_ZIP_MAGICS + _OTHER_ARCHIVE_MAGICS) or head[257:262] == b"ustar"
-
-
-def _is_pdf(head: bytes) -> bool:
-    """Readers also open a PDF whose header stands further on; such a file is refused, not read as text."""
-    if head.startswith(_PDF_MAGIC):
-        return True
-    if _PDF_MAGIC in head[:_PDF_HEADER_WINDOW]:
-        raise _Rejected(ScreeningReason.TYPE_MISMATCH, "SCAN_FAIL")
-    return False
-
-
 def _decode_text(content: bytes) -> str:
     if b"\x00" in content:
         raise _Rejected(ScreeningReason.TYPE_MISMATCH, "SCAN_FAIL")
@@ -128,9 +112,9 @@ def _screen_member(
     pieces: list[bytes] = []
     with archive.open(info) as member:
         head = member.read(_READ_BYTES)
-        if _is_archive(head):
+        if is_archive(head):
             raise _Rejected(ScreeningReason.NESTED_ARCHIVE)
-        is_pdf = _is_pdf(head)
+        is_pdf = head.startswith(PDF_MAGIC)
         piece = head
         while piece:
             size += len(piece)
@@ -152,7 +136,12 @@ def _screen_member(
             text.decode(b"", final=True)
         except UnicodeDecodeError as exc:
             raise _Rejected(ScreeningReason.TYPE_MISMATCH, "SCAN_FAIL") from exc
-    _screen_document(b"".join(pieces), budget)
+    document = b"".join(pieces)
+    if zipfile.is_zipfile(io.BytesIO(document)):
+        raise _Rejected(ScreeningReason.NESTED_ARCHIVE)
+    if is_displaced_pdf(document):
+        raise _Rejected(ScreeningReason.TYPE_MISMATCH, "SCAN_FAIL")
+    _screen_document(document, budget)
     return size
 
 
@@ -209,17 +198,20 @@ def _screen(content: bytes, kind: SourceKind, limits: ScreeningLimits) -> str:
     """Return the media type of accepted content or raise :class:`_Rejected`."""
     if not content:
         raise _Rejected(ScreeningReason.EMPTY, "SCAN_FAIL")
-    if content.startswith(_ZIP_MAGICS):
+    if content.startswith(ZIP_MAGICS):
         if kind not in _ARCHIVE_KINDS:
             raise _Rejected(ScreeningReason.TYPE_MISMATCH, "SCAN_FAIL")
         _screen_zip(content, limits)
         return "application/zip"
-    if _is_archive(content[:512]):
+    if is_archive(content[:512]):
         raise _Rejected(ScreeningReason.ARCHIVE_UNSUPPORTED)
     # A document that is also a readable ZIP is a polyglot.
     if zipfile.is_zipfile(io.BytesIO(content)):
         raise _Rejected(ScreeningReason.TYPE_MISMATCH)
-    if _is_pdf(content):
+    # Readers also open a PDF whose header stands further on; it is refused, not read as text.
+    if is_displaced_pdf(content):
+        raise _Rejected(ScreeningReason.TYPE_MISMATCH, "SCAN_FAIL")
+    if content.startswith(PDF_MAGIC):
         if kind != "PDF" and kind not in _ARCHIVE_KINDS:
             raise _Rejected(ScreeningReason.TYPE_MISMATCH, "SCAN_FAIL")
         _screen_document(content, DecodeBudget(limits.max_total_uncompressed_bytes))

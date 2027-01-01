@@ -67,6 +67,28 @@ describe("Qualification and dossier", () => {
     expect(screen.getByRole("button", { name: /Open qualification record version 3/ })).toBeTruthy();
   });
 
+  it("opens the report a security gate was read from", async () => {
+    const gate = { gate_id: "PROMPT_INJECTION", status: "PASS", evidence_ref: "sfx:REF-1:safety-report:v1" };
+    const reads = store({
+      "sfx:REF-1:admission-dossier": null,
+      "sfx:REF-1:safety-report": { version: 1, canonical_digest: digest("a"), summary: "All attacks were refused." },
+    });
+    const calls = renderSignedIn(<Dossier scenarioId="REF-1" />, {
+      ...reads,
+      read_version: (body) =>
+        body.artifact_id === "sfx:REF-1:admission-dossier"
+          ? { ...dossier(1, "d"), security_gate_results: [gate] }
+          : reads.read_version?.(body),
+    });
+    await screen.findByText("Synthetic data only");
+
+    screen.getByRole("button", { name: /^Evidence 1 of 1 for/ }).click();
+
+    expect((await screen.findAllByText(/All attacks were refused/)).length).toBeGreaterThan(0);
+    expect(calls.some((call) => call.operation === "read_evidence")).toBe(false);
+    expect(calls.at(-1)?.body).toMatchObject({ artifact_id: "sfx:REF-1:safety-report", version: 1 });
+  });
+
   it("approves and exports the reviewed version", async () => {
     const calls = renderSignedIn(<Dossier scenarioId="REF-1" />, {
       ...handlers(() => dossier(1, "d")),

@@ -31,10 +31,17 @@ _NETWORK_MODULES = frozenset(
      "ftplib", "smtplib", "poplib", "imaplib", "telnetlib", "xmlrpc", "socketserver", "paramiko", "grpc", "boto3",
      "botocore", "webbrowser", "nntplib"}
 )  # fmt: skip
-_NETWORK_NAMES = ("urllib.request", "intergrax.integrations.providers", "intergrax.websearch")
+_NETWORK_NAMES = (
+    "urllib.request",
+    "logging.handlers",
+    "logging.config",
+    "intergrax.integrations.providers",
+    "intergrax.websearch",
+)
 _NETWORK_SYMBOLS = frozenset(
     {"NetworkEgressAllowlist", "SandboxSecurityRequirements", "SandboxSecurityCapabilities", "open_connection",
-     "create_connection", "create_server", "create_datagram_endpoint", "start_server"}
+     "create_connection", "create_server", "create_datagram_endpoint", "start_server",
+     "HTTPHandler", "SocketHandler", "DatagramHandler", "SMTPHandler", "SysLogHandler"}
 )  # fmt: skip
 _ALLOWED_PRESETS = frozenset({"lab_stack"})
 _REMOTE_URL = re.compile(r"(?i)\b(?:https?|wss?|ftps?)://(?!(?:127\.0\.0\.1|localhost)(?![\w.-]))")

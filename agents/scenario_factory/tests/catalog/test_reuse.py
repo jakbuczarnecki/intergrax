@@ -30,7 +30,7 @@ def clone(world: World, scope: object = SCOPE, **overrides: object):
 
 
 def list_ref1_entry(world: World) -> c.ScenarioCatalogEntry:
-    return ScenarioCatalog(world.records).entries(SCOPE)[0]
+    return ScenarioCatalog(world.records).entries(SCOPE, include_retired=True)[0]
 
 
 def listed_world() -> World:
@@ -103,6 +103,26 @@ def test_the_same_clone_again_returns_the_stored_one() -> None:
 
     assert clone(world) == first
     assert LifecycleStore(world.records).history(SCOPE, "ref1-copy") == (first.lifecycle,)
+
+
+def test_a_clone_is_returned_again_after_its_package_was_retired() -> None:
+    world = listed_world()
+    first = clone(world)
+    entry = list_ref1_entry(world)
+    ScenarioCatalog(world.records).set_listing_state(
+        SCOPE,
+        package_id=entry.package_id,
+        package_version=entry.package_version,
+        state="retired",
+        reason="replaced",
+        replacement_package_id=None,
+        actor=ACTOR,
+        at=later(3),
+    )
+
+    assert clone(world) == first
+    with pytest.raises(CatalogError, match="retired"):
+        clone(world, scenario_id="ref1-other", work_item_id="wi-other")
 
 
 def interrupted_before_the_problem(world: World, monkeypatch: pytest.MonkeyPatch) -> None:

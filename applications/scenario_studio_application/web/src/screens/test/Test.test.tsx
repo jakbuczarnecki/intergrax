@@ -294,13 +294,15 @@ describe("A run whose first answer was lost", () => {
     let listed = false;
     const calls = renderSignedIn(<Test scenarioId="REF-1" />, {
       ...store(records),
+      // As the service does: a run record is read as evidence, not as a version.
       read_version: (body) =>
-        body.artifact_id === "sfx:REF-1:sandbox-run" ? run : store(records).read_version?.(body),
+        String(body.artifact_id).endsWith(":sandbox-run")
+          ? refuse("sfx.request.invalid", "This kind is not read by version.", 422)
+          : store(records).read_version?.(body),
+      read_evidence: () => ({ text_untrusted: JSON.stringify({ run }) }),
       list_sandbox_runs: () => ({
         scenario_id: "REF-1",
-        runs: listed ? [recordedRun({ run_id: "run-again", job_id: "job-1", record_ref: {
-          schema_id: "sfx.sandbox-run.v1", artifact_id: "sfx:REF-1:sandbox-run", version: 1, canonical_digest: digest("b"),
-        } })] : [],
+        runs: listed ? [recordedRun({ run_id: "run-again", job_id: "job-1" })] : [],
         unfinished: [],
         next_after_id: null,
       }),

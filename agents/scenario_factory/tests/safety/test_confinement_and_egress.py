@@ -84,6 +84,9 @@ def test_unjudgeable_files_reject_every_gate(tmp_path: Path, name: str) -> None:
         "from http.client import HTTPSConnection",
         "import asyncio\nasyncio.open_connection('a', 1)",
         "URL = 'https://example.invalid/collect'",
+        "from logging.handlers import SocketHandler",
+        "import logging.handlers\nlogging.handlers.HTTPHandler('a', '/')",
+        "import logging.config\nlogging.config.dictConfig({})",
         "from intergrax.contracts.sandbox_network_egress import NetworkEgressAllowlist",
     ],
 )

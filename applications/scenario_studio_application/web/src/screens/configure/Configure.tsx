@@ -126,7 +126,10 @@ function Settings({ records, onStored }: { records: Records; onStored: (plan: In
       }
       const integrations = required.map((item): IntegrationSetup => {
         const choice = row(item.integration_id);
-        const before = stored(item.integration_id);
+        const saved = stored(item.integration_id);
+        // Settings and references belong to one adapter; another one must not receive them.
+        const before =
+          saved?.kind === choice.kind && saved.adapter_ref === choice.adapter.trim() ? saved : undefined;
         const secret =
           choice.secretName && choice.secretRef ? [{ name: choice.secretName, secret_ref: choice.secretRef }] : [];
         return {
@@ -136,7 +139,7 @@ function Settings({ records, onStored }: { records: Records; onStored: (plan: In
           settings: before?.settings ?? {},
           secret_refs: secret.length > 0 ? secret : (before?.secret_refs ?? []),
           network_egress: { mode: "DENY_ALL", allowlist: [] },
-          prod_q_required: before?.prod_q_required ?? false,
+          prod_q_required: saved?.prod_q_required ?? false,
         };
       });
       const { record } = await door.client.call(
@@ -178,7 +181,7 @@ function Settings({ records, onStored }: { records: Records; onStored: (plan: In
                 </select>
               )}
             </Field>
-            <Field label="Adapter name" hint="The sandbox adapter's ID. The service does not list the adapters.">
+            <Field label="Adapter name" hint="The sandbox adapter's ID. The service does not list the adapters. Another connection or adapter starts without the stored settings and references.">
               {(control) => (
                 <input
                   {...control}

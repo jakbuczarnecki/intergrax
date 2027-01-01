@@ -5,6 +5,7 @@
 PDF streams and hex strings and base64 runs are decoded so that they can be checked, and the text
 that a PDF shows in pieces is read joined. Image data is not text and is left as it is. What a
 document asks to be decoded and cannot be, within the shared byte budget, raises :class:`Undecodable`.
+A document or an archive inside a document raises it too: only one level is read.
 Glyph-coded PDF text (font CMaps) and text placed glyph by glyph are not read.
 """
 
@@ -12,12 +13,27 @@ from __future__ import annotations
 
 import base64
 import binascii
+import io
 import re
+import zipfile
 import zlib
 from collections.abc import Iterator
 from itertools import accumulate
 
-_PDF_MAGIC = b"%PDF-"
+PDF_MAGIC = b"%PDF-"
+ZIP_MAGICS = (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")
+_OTHER_ARCHIVE_MAGICS = (
+    b"\x1f\x8b\x08",
+    b"BZh",
+    b"\xfd7zXZ\x00",
+    b"7z\xbc\xaf\x27\x1c",
+    b"Rar!\x1a\x07",
+    b"\x28\xb5\x2f\xfd",
+)
+#: Readers accept the header this far into a file.
+_PDF_HEADER_WINDOW = 1024
+_PDF_HEADER = re.compile(rb"%PDF-\d")
+_PDF_STRUCTURE = re.compile(rb"\b(?:obj|endstream|startxref|trailer)\b")
 _STREAM = re.compile(rb">>\s*stream\r?\n")
 #: The keyword anywhere else, for example after a comment: its dictionary cannot be read here.
 _STRAY_STREAM = re.compile(rb"\bstream[ \t]*[\r\n]")
@@ -71,16 +87,47 @@ class DecodeBudget:
         self.left -= size
 
 
+def is_archive(head: bytes) -> bool:
+    return head.startswith(ZIP_MAGICS + _OTHER_ARCHIVE_MAGICS) or head[257:262] == b"ustar"
+
+
+def is_displaced_pdf(content: bytes) -> bool:
+    """A PDF whose header stands further on; text that only names the header is none."""
+    return (
+        not content.startswith(PDF_MAGIC)
+        and _PDF_HEADER.search(content[:_PDF_HEADER_WINDOW]) is not None
+        and _PDF_STRUCTURE.search(content) is not None
+    )
+
+
+def _refuse_container(content: bytes) -> None:
+    if (
+        is_archive(content[:512])
+        or content.startswith(PDF_MAGIC)
+        or is_displaced_pdf(content)
+        or zipfile.is_zipfile(io.BytesIO(content))
+    ):
+        raise Undecodable("a document or an archive stands inside the document")
+
+
 def encoded_readings(content: bytes, budget: DecodeBudget) -> Iterator[bytes]:
     """Every decoded reading of ``content``; nothing is yielded for plain content."""
     documents = [content]
     shown: tuple[list[bytes], list[bytes]] = ([], [])
-    if content.startswith(_PDF_MAGIC):
+    if content.startswith(PDF_MAGIC):
         if _ENCRYPT.search(_unescaped_names(content)):
             raise Undecodable("the document is encrypted")
+        # Titles, notes and form fields are strings outside the streams.
+        outside = _literals(_without_streams(content))
+        if outside:
+            yield outside
+            documents.append(outside)
         for stream, encoded in _pdf_streams(content, budget):
             for pieces, body in zip(shown, (stream, _without_inline_images(stream)), strict=True):
                 pieces.extend(_shown_text(body))
+            strings = _literals(stream)
+            if strings:
+                yield strings
             if encoded:
                 yield stream
                 documents.append(stream)
@@ -116,15 +163,39 @@ def _pdf_streams(content: bytes, budget: DecodeBudget) -> Iterator[tuple[bytes, 
         position = end + len(b"endstream")
         filters = _filters(dictionary)
         data = content[start.end() : end]
-        for name in filters:
+        for applied, name in enumerate(filters):
             if name in _IMAGE:
+                if applied:
+                    # What the filters before the image gave can still be text.
+                    _refuse_container(data)
+                    yield data, True
                 break
             data = _apply(name, data, budget)
             if name in _FLATE:
                 data = _without_predictor(data, dictionary, filters)
         else:
+            _refuse_container(data)
             yield data, bool(filters)
     _refuse_stray_stream(content, position, len(content))
+
+
+def _without_streams(content: bytes) -> bytes:
+    kept: list[bytes] = []
+    position = 0
+    while (start := _STREAM.search(content, position)) is not None:
+        end = content.find(b"endstream", start.end())
+        if end < 0:
+            raise Undecodable("a stream does not end")
+        kept.append(content[position : start.end()])
+        position = end
+    return b"".join(kept) + content[position:]
+
+
+def _literals(document: bytes) -> bytes:
+    """Every string of the document, unescaped, one on a line."""
+    return b"\n".join(
+        _literal(value) for kind, value, _ in _tokens(_STRUCTURE, document, 0, len(document)) if kind == "string"
+    )
 
 
 def _refuse_stray_stream(content: bytes, start: int, end: int) -> None:
@@ -274,7 +345,7 @@ def _without_predictor(data: bytes, dictionary: bytes, filters: list[bytes]) -> 
     # The sizes are the document's own claim, so they never decide how much memory is taken.
     if row_bytes == 0 or (data and row_bytes >= len(data)):
         raise Undecodable("the declared row does not fit the stream")
-    step = max(1, bits // 8)
+    step = (bits + 7) // 8
     above = bytes(row_bytes)
     rows: list[bytes] = []
     for start in range(0, len(data), row_bytes + 1):
@@ -377,5 +448,7 @@ def _base64(document: bytes, budget: DecodeBudget) -> bytes:
             decoded = base64.b64decode(part[: len(part) - len(part) % 4])
             if offset == 0:
                 budget.take(len(decoded))
+                if is_archive(decoded) or decoded.startswith(PDF_MAGIC):
+                    raise Undecodable("a document or an archive stands inside the document")
             readings.append(decoded)
     return b"\n".join(readings)

@@ -78,12 +78,16 @@ class ScenarioReuse:
     ) -> ClonedScenario:
         """Open ``scenario_id`` as a new ``DRAFT`` from a listed package of this scope.
 
-        The same request again by the same person returns the stored clone.
+        The same request again by the same person returns the stored clone, also when the entry was
+        retired in the meantime; a retired entry starts no new one.
         """
         entry = self._catalog.lookup(scope, package_id, package_version)
         if entry is None:
             raise CatalogError("no such catalog entry", code="sfx.catalog.not_found")
-        if entry.listing_state == "retired":
+        problem_id = sfx_artifact_id(scenario_id, PROBLEM_KIND)
+        stored = self._records.current(scope, problem_id, BusinessProblemStatement)
+        own = stored is not None and (stored.work_item_id, stored.created_by) == (work_item_id, actor)
+        if entry.listing_state == "retired" and not own:
             raise CatalogError("a retired entry is not reused", code="sfx.catalog.retired")
         lifecycle_id = sfx_artifact_id(scenario_id, "lifecycle")
         lifecycle = LifecycleStore(self._records)
@@ -100,8 +104,6 @@ class ScenarioReuse:
         discovery = load_ref(self._records, scope, source, specification.discovery_record_ref, DiscoveryRecord)
         original = load_ref(self._records, scope, source, discovery.problem_statement_ref, BusinessProblemStatement)
 
-        problem_id = sfx_artifact_id(scenario_id, PROBLEM_KIND)
-        stored = self._records.current(scope, problem_id, BusinessProblemStatement)
         if stored is None:
             # An interrupted clone with this request leaves an empty work item; any other existing one is
             # refused, so a clone never writes into a running scenario.
@@ -111,7 +113,7 @@ class ScenarioReuse:
                 self._records.open_scenario(
                     scope, work_item_id=work_item_id, principal_id=actor.principal_id, at=at, title=mark
                 )
-        elif (stored.work_item_id, stored.created_by) != (work_item_id, actor):
+        elif not own:
             raise CatalogError("a clone needs a new scenario and work item", code="sfx.catalog.not_new")
         envelope = {
             "tenant_id": scope.tenant_id,

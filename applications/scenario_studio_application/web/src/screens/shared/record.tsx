@@ -75,7 +75,19 @@ function digestOf(reference: string): string | undefined {
   return /^(?:sfx-record:[^:]+:)?(sha256:[0-9a-f]{64})$/.exec(reference)?.[1];
 }
 
+/** `<artifact id>:v<version>`, as a security gate names the record it was read from. */
+const RECORD_VERSION = /^(sfx:.+):v(\d+)$/;
+
 async function open(scope: Scope, target: Target): Promise<Opened> {
+  const [, artifactId, version] = (typeof target === "string" && RECORD_VERSION.exec(target)) || [];
+  if (artifactId) {
+    const known = (await listArtifacts(scope)).some(
+      (item) => item.artifact_id === artifactId && READABLE.has(item.kind) && Number(version) <= item.latest_version,
+    );
+    return known
+      ? { found: true, record: await readVersion(scope, artifactId, Number(version)), version: Number(version) }
+      : { found: false, why: "The API has no operation that reads this record." };
+  }
   const digest = typeof target === "string" ? digestOf(target) : undefined;
   if (typeof target === "string" && !digest) {
     if (EVENT_EVIDENCE.test(target)) {
