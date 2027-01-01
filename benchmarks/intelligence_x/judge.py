@@ -16,11 +16,13 @@ from enum import StrEnum
 from pathlib import Path
 from statistics import NormalDist
 
+from benchmarks.intelligence_x.harness.load_cli import LoadReport
 from benchmarks.intelligence_x.harness.receipts import RunPlan, SystemUnderTest, load_run
 from benchmarks.intelligence_x.harness.summary import Cell, Interval, Refused, Report, open_report
 from benchmarks.intelligence_x.loader import SUITE_ROOT, load_open_population
 from benchmarks.intelligence_x.metrics import (
     NEEDS_BASELINE,
+    UNMEASURED,
     W9_04_REQUIRED_METRICS,
     LoadFigure,
     call_amplification,
@@ -408,12 +410,22 @@ def claim_refusals(
     candidate: Judged,
     baseline: Judged | None,
     claimed: Sequence[LoadFigure],
-    measured: Sequence[LoadFigure],
+    loads: Sequence[LoadReport] = (),
 ) -> tuple[str, ...]:
-    """``check_w9_04_claim`` over the total of a report; nothing is supplied that it does not hold."""
+    """``check_w9_04_claim`` over the total of a report and the load reports of the same candidate.
+
+    Nothing is supplied that they do not hold; a load report of another candidate or setting is refused.
+    """
+    foreign = tuple(
+        f"load report {load.run_id} does not match the candidate: {', '.join(names)}"
+        for load in loads
+        if (names := _unmatched_load(candidate.report, load))
+    )
+    usable = [] if foreign else [load.result for load in loads if load.result.measured]
+    measured = [figure for result in usable for figure in result.measured]
     total = candidate.report.total
     if total is None:
-        return check_w9_04_claim(
+        return foreign + check_w9_04_claim(
             {}, dict.fromkeys(W9_04_REQUIRED_METRICS, "the total is suppressed"), claimed, measured
         )
     values: dict[str, float | None] = {
@@ -446,4 +458,20 @@ def claim_refusals(
             values["call_amplification"] = call_amplification(
                 (total.model_calls, total.tool_calls), (base.model_calls, base.tool_calls)
             )
-    return check_w9_04_claim(values, unavailable, claimed, measured)
+    for name in UNMEASURED:
+        values[name] = next((v for r in usable if (v := r.values.get(name)) is not None), None)
+    return foreign + check_w9_04_claim(values, unavailable, claimed, measured)
+
+
+def _unmatched_load(report: Report, load: LoadReport) -> list[str]:
+    """What keeps a load report from describing the judged candidate."""
+    same = {
+        "code_sha": (report.code_sha, load.environment.code_sha),
+        "system": (report.system, load.system),
+        "provider": (report.profile.provider, load.profile.provider),
+        "model": (report.profile.model, load.profile.model),
+        "live": (report.profile.live, load.profile.live),
+        "temperature": (report.profile.temperature, load.profile.temperature),
+        "max_output_tokens": (report.profile.max_output_tokens, load.profile.max_output_tokens),
+    }
+    return [name for name, (judged, loaded) in same.items() if judged != loaded]

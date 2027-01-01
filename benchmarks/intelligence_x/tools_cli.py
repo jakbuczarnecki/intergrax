@@ -10,6 +10,7 @@ from pathlib import Path
 from benchmarks.intelligence_x.custody import CustodyError
 from benchmarks.intelligence_x.evidence_builder import build_evidence
 from benchmarks.intelligence_x.evidence_manifest import Production, build_manifest, load_records, verify_manifest
+from benchmarks.intelligence_x.harness.load_cli import LoadReport
 from benchmarks.intelligence_x.harness.receipts import LedgerError
 from benchmarks.intelligence_x.harness.summary import Refused, differences
 from benchmarks.intelligence_x.judge import (
@@ -23,7 +24,6 @@ from benchmarks.intelligence_x.judge import (
 from benchmarks.intelligence_x.load_profiles import LoadProfileName
 from benchmarks.intelligence_x.metrics import LoadFigure
 from benchmarks.intelligence_x.sealed_check import check_sealed
-from pydantic import TypeAdapter
 
 COMMANDS = (
     "judge",
@@ -33,7 +33,6 @@ COMMANDS = (
     "evidence-manifest",
     "contamination-check",
 )
-_FIGURES = TypeAdapter(list[LoadFigure])
 
 
 def add_commands(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -48,7 +47,7 @@ def add_commands(commands: argparse._SubParsersAction[argparse.ArgumentParser]) 
     claim.add_argument("--candidate", type=Path, required=True)
     claim.add_argument("--baseline", type=Path)
     claim.add_argument("--claim", type=_figure, action="append", default=[], help="PROFILE:concurrency:seconds:tenants")
-    claim.add_argument("--measured", type=Path, help="JSON list of measured load figures")
+    claim.add_argument("--load-report", type=Path, action="append", default=[], help="load_report.json of a load-run")
     evidence = commands.add_parser("coverage-evidence")
     evidence.add_argument("--candidate", required=True)
     evidence.add_argument("--output", type=Path, required=True)
@@ -97,9 +96,9 @@ def _compare_released(args: argparse.Namespace) -> int:
 
 
 def _claim(args: argparse.Namespace) -> int:
-    measured = [] if args.measured is None else _FIGURES.validate_json(args.measured.read_bytes())
+    loads = [LoadReport.model_validate_json(path.read_bytes()) for path in args.load_report]
     baseline = None if args.baseline is None else load_side(args.baseline)
-    refusals = claim_refusals(load_side(args.candidate), baseline, args.claim, measured)
+    refusals = claim_refusals(load_side(args.candidate), baseline, args.claim, loads)
     print("\n".join(refusals) if refusals else "nothing here refuses the claim; this grants no pass")
     return 1 if refusals else 0
 

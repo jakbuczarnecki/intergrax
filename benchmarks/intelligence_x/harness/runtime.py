@@ -68,8 +68,17 @@ class AdmittedRuntimeTrialRunner:
 
     agent_type: type[BaselineAgent] = BaselineAgent
 
-    def __init__(self, *, profile: RunProfile, work_directory: Path, prices: PriceSource | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        profile: RunProfile,
+        work_directory: Path,
+        prices: PriceSource | None = None,
+        durable_telemetry: bool = True,
+    ) -> None:
         self._profile = profile
+        # Off only to measure telemetry overhead: in-memory trace, no runtime event journal.
+        self._durable_telemetry = durable_telemetry
         self._work = work_directory
         # An offline run reports no tokens, so it needs no prices.
         self._prices = load_configured_price_source() if prices is None and profile.live else prices
@@ -202,6 +211,10 @@ class AdmittedRuntimeTrialRunner:
         environment.policy_rules = PolicyRulesProfile(
             inline_rules=[rule.model_dump(mode="json") for rule in allow_rules(task.allowed_tools)]
         )
+        if not self._durable_telemetry:
+            environment.observability_profile = environment.observability_profile.model_copy(
+                update={"trace_sqlite_enabled": False}
+            )
         if system.planner_kind is not None:
             environment.orchestration_profile = environment.orchestration_profile.model_copy(
                 update={"planner_kind": system.planner_kind}

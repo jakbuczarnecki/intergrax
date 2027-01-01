@@ -24,6 +24,35 @@ Recorded per trial in `usage.observed` for both systems by the same code; no gra
 
 Cost is kept in `observed.priced_cost`, not in `usage.cost_units`: the latter is graded against the task's `max_cost_units`, whose unit the protocol does not tie to a currency. Cached input tokens are priced at the input rate, as the price table has no other. The new time metrics are totals or means; no percentile distributions of them are produced.
 
+## Load runner (`load-run`)
+
+IMPLEMENTED: `benchmarks/intelligence_x/harness/load.py` runs one profile over `TrialRunner` on one Windows host.
+
+```
+uv run python -m benchmarks.intelligence_x load-run --load-profile <profile> --population development --profile-id <id> --run-dir <run> --arrivals-per-second <rate> [--scale <0..1>] [--telemetry-pairs <n>]
+```
+
+Live runs need the same `--live`, `--authority`, `--provider`, `--model` (target: `--thresholds-ref`) as `baseline-run`. Open populations only. Output: `load_report.json` and `goals.jsonl`.
+
+- `topology: single_process`, `host_sharing: one_host_per_goal`: every goal gets its own host and stores. Nothing is claimed about several processes (DEC-07) or a shared host, so no cross-tenant isolation evidence comes from it.
+- Arrivals are open loop at the stated rate for base concurrency, scaled with the phase's concurrency. Phase splits are proposals (SPIKE thirds base/peak/base; other ramps one third base, two thirds peak). A full queue sheds and counts. The queue is drained after the window.
+- Faulted share: a model fault (`unavailable`), in RECOVERY a process interruption, through the sandbox's existing fault point.
+- One warm-up goal runs alone before the clock and is in no figure (see limits).
+- Pass conditions are recorded, not judged. A scaled or offline run states no measured load and refuses every claim.
+
+| Metric | Method and limit |
+|---|---|
+| concurrent_goals | largest number of goals running at once |
+| queue_seconds | p95 wait from arrival to start over started goals (p50, p99 reported beside it; p99 needs 100) |
+| resource_saturation | larger of process CPU time over wall x logical CPUs and largest sampled working set over physical memory; harness included. A share of the whole host, so a single process bound to about one core reads low |
+| telemetry_overhead | `--telemetry-pairs` (at least 5): mean wall seconds per goal with the durable trace store and runtime event journal on, minus `observability_profile.trace_sqlite_enabled=False`. In-memory tracing and metrics plugins stay on in both and are not measured. Serial, after the load run |
+
 ## Unmeasured
 
-`concurrent_goals`, `queue_seconds`, `resource_saturation`, `telemetry_overhead` need load runs (IIS-W8-01, decision DEC-07). So a W9-04 claim is still refused. No load has been measured.
+Without a load run `concurrent_goals`, `queue_seconds`, `resource_saturation` and `telemetry_overhead` stay unavailable; `metrics.UNMEASURED` still describes the serial runs. No live load has been run, so nothing is measured and a W9-04 claim is still refused. A load report has no `call_amplification` (no matched baseline).
+
+## Observed limits (offline stub, diagnostic only)
+
+- Product: concurrent first-time `bootstrap_catalogs` (`intergrax/core/catalog_bootstrap.py`, unlocked `_tier0_shipped_done` check) raises `ValueError: ... contract spec category 'embedding_provider' is already registered`. The warm-up goal avoids it; not fixed here.
+- Throughput in one process did not rise with concurrency (host construction is CPU-bound Python).
+- Harness: an injected model fault reaches the target's planner as `ToolFailure`, not as an `LLMProviderError`, so the product cannot treat it as transient and the goal ends errored. Faulted shares of target runs are biased by this; the baseline loop retries.

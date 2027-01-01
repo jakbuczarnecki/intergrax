@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""CLI: ``check``, ``build-manifests``, ``coverage``, ``baseline-*``, ``seal``, ``verify-seal``, ``log`` and tools."""
+"""CLI: suite checks, ``coverage``, ``baseline-*``, ``load-run``, ``seal``, ``verify-seal``, ``log`` and tools."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from benchmarks.intelligence_x.coverage import SPECIFICATION_PATH, CoverageError
 from benchmarks.intelligence_x.custody import CustodyAction, CustodyError, append_log, seal, verify_seal
 from benchmarks.intelligence_x.harness.cli import COMMANDS as BASELINE_COMMANDS
 from benchmarks.intelligence_x.harness.cli import add_commands, run_command
+from benchmarks.intelligence_x.harness.load_cli import LOAD_COMMAND, add_load_command, run_load_command
 from benchmarks.intelligence_x.loader import load_open_population
 from benchmarks.intelligence_x.manifest import load_manifest, manifest_path, open_manifest
 from benchmarks.intelligence_x.suite import check_open_suite
@@ -53,6 +54,7 @@ def _parser() -> argparse.ArgumentParser:
     coverage.add_argument("--output", type=Path, help="write the matrix as JSON")
     add_commands(commands)
     add_tool_commands(commands)
+    add_load_command(commands)
     return parser
 
 
@@ -64,6 +66,8 @@ def main(argv: list[str] | None = None) -> int:
                 run_command(args)
             case command if command in TOOL_COMMANDS:
                 return run_tool(args)
+            case command if command == LOAD_COMMAND:
+                run_load_command(args)
             case "check":
                 problems = check_open_suite()
                 print("\n".join(problems) if problems else "no problems found")
