@@ -383,6 +383,6 @@ Dispositions at the closure publication. They record the cited acts only; no FRZ
 | --- | --- | --- |
 | AFS-W8-01..03 | records published; W8-03 row verdicts `PASS_SCOPED` | [`w8_records/`](w8_records/) |
 | AFS-W8-04, AFS-W8-05 | acts applied | [OD-AF-123](operator_decisions/OD-AF-123-APPLICATION-OF-OD-AF-122-STEP-3-AF686CD4-2027-01-01.md) |
-| AFS-W8-06 | closure text published; `<S>` is the merged publication commit; ladder row follows | [closure publication](w8_records/AFS_W8_06_CLOSURE_PUBLICATION.md) |
-| AFS-W8-07 | pending (handoff) | none |
-| AFS-W8-08 | pending (N13 at `<S>`) | none |
+| AFS-W8-06 | closure text published; `<S>` = `1d6173e62b18d0bd141855d4ae7a4a98a6f75312`; ladder row written | [closure publication](w8_records/AFS_W8_06_CLOSURE_PUBLICATION.md) |
+| AFS-W8-07 | handoff record written; acceptance met by decision, not literally (OD-AF-118 point 8) | [handoff record](ARCH_FREEZE_ECAP16_HANDOFF.md) |
+| AFS-W8-08 | terminal check recorded; N13 met (scoped) | [terminal record](w8_records/AFS_W8_08_N13_TERMINAL_VERIFICATION.md), [OD-AF-125](operator_decisions/OD-AF-125-APPLICATION-OF-OD-AF-122-STEP-7-AT-1D6173E6-2027-01-01.md) |
