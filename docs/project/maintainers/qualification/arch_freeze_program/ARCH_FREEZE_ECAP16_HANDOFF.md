@@ -1,6 +1,6 @@
 # ARCH-FREEZE ECAP section 16 handoff record (AFS-W8-07)
 
-**DRAFT - the fields marked `<S>` or "pending" depend on CLOSED. Nothing is handed over while ARCH-FREEZE is not CLOSED.**
+**Final fields written by AFS-W8-08-P478 (2027-01-01) for the closure SHA `1d6173e62b18d0bd141855d4ae7a4a98a6f75312`. ARCH-FREEZE is CLOSED with declared scope and residuals.**
 
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md`, AFS-W8-07 (depends on AFS-W8-06; do not edit it). ECAP: [protocol section 16](../ENTERPRISE_CONTINUOUS_ARCHITECTURE_ASSURANCE_PROTOCOL.md).
 
@@ -10,8 +10,8 @@ Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DEL
 
 | Fact | Reference |
 | --- | --- |
-| FORMAL_CLOSURE_PUBLICATION_SHA | `<S>` pending |
-| CLOSED declaration | pending |
+| FORMAL_CLOSURE_PUBLICATION_SHA (`<S>`) | `1d6173e62b18d0bd141855d4ae7a4a98a6f75312` ([ladder](../ARCH_FREEZE_SHA_LADDER.md)) |
+| CLOSED declaration | [closure publication](w8_records/AFS_W8_06_CLOSURE_PUBLICATION.md), applied at `<S>` by [OD-AF-125](operator_decisions/OD-AF-125-APPLICATION-OF-OD-AF-122-STEP-7-AT-1D6173E6-2027-01-01.md); [terminal check](w8_records/AFS_W8_08_N13_TERMINAL_VERIFICATION.md) |
 | M3 / G2 | `af686cd497310f2133eae49caac86428a2a77546` / `4d605cc0ce7ed1a469ee4b9a42441a91e411d999` |
 | Frozen manifests | [`manifests/FINAL_INDEX.json`](manifests/FINAL_INDEX.json), generated from G2; drift gate `scripts/maintenance/check_arch_freeze_manifest_drift.py` |
 | Layer manifest | `layer_manifest.json`, SHA-256 `318fc426416ebca222ca7f1bdafba199501e45cf8215275207d470abbf03fe38` |
@@ -25,13 +25,21 @@ Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DEL
 
 ## Receiving programmes
 
-Each receives: the four manifests above at G2, the post-freeze policy, the ENT baseline, and `<S>` once it exists.
+Each receives: the four manifests above at G2, the post-freeze policy, the ENT baseline, and `<S>`.
 
-| Programme | Its carrier document (not edited) | Reference state |
+The frozen-contract reference is the same for the three programmes: the contract, layer, ownership and composition manifests pinned by [`manifests/FINAL_INDEX.json`](manifests/FINAL_INDEX.json) (G2 `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`; SHA-256 values above), as frozen at `<S>` = `1d6173e62b18d0bd141855d4ae7a4a98a6f75312`.
+
+| Programme | Its carrier document (not edited) | Frozen-contract reference |
 | --- | --- | --- |
-| SFX | `docs/project/maintainers/delivery-specifications/SCENARIO_FACTORY_DELIVERY_SPECIFICATION.md` (OD-ECAP-16) | recorded here; `<S>` pending |
-| SEF-X | `docs/project/maintainers/plans/satellites/ASF_SEF_MASTER_ARCHITECTURE_AND_IMPLEMENTATION_PLAN.md` | recorded here; `<S>` pending |
-| SCENARIO-READINESS-X | `docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md` section 3.0.7 | recorded here; `<S>` pending |
+| SFX | `docs/project/maintainers/delivery-specifications/SCENARIO_FACTORY_DELIVERY_SPECIFICATION.md` (OD-ECAP-16) | `FINAL_INDEX.json` and the four manifests at `<S>`, recorded here |
+| SEF-X | `docs/project/maintainers/plans/satellites/ASF_SEF_MASTER_ARCHITECTURE_AND_IMPLEMENTATION_PLAN.md` | `FINAL_INDEX.json` and the four manifests at `<S>`, recorded here |
+| SCENARIO-READINESS-X | `docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md` section 3.0.7 | `FINAL_INDEX.json` and the four manifests at `<S>`, recorded here |
+
+## Acceptance (AFS-W8-07)
+
+- "Each receiving programme references the frozen contracts" is **met by decision, not literally**: OD-AF-118 point 8 records the references required by AFS-W8-07 here and leaves the carrier documents unedited, so those documents themselves do not carry the reference. This is the authoring session's reading, not an independent verdict.
+- The four manifest files hash to the SHA-256 values in the table above at `<S>`.
+- Also travelling with the handoff: DF-305 (six `FRZ-EVOL` rows keep `SCOPED` labels), DF-307 (the ENT-AUDIT-X closure preflight fails) and DF-308 (no PFP audit run at `<S>`).
 
 ## After CLOSED
 
