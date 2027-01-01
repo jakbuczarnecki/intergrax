@@ -60,6 +60,10 @@ def _value_report(document: Mapping[str, object]) -> Iterator[Claim]:
         yield "TECHNICAL", (_version_ref(ref, "run_report_refs"),), "estimate"
 
 
+def _findings_report(document: Mapping[str, object]) -> Iterator[Claim]:
+    yield "TECHNICAL", _texts(document.get("evidence_refs"), "evidence_refs"), "totals"
+
+
 def _sources(numbers: object, name: str) -> tuple[str, ...]:
     refs: list[str] = []
     for number in _array(numbers, name):
@@ -129,6 +133,7 @@ def _package_view(document: Mapping[str, object]) -> Iterator[Claim]:
 
 DOCUMENT_RULES: Final[Mapping[str, Callable[[Mapping[str, object]], Iterator[Claim]]]] = {
     "sfx.commercial_handoff.v1": _commercial_handoff,
+    "sfx.diagnostic_findings_report.v1": _findings_report,
     "sfx.dossier_request.v1": _dossier_assembly,
     "sfx.poc_package_view.v1": _package_view,
     "sfx.scenario_admission_dossier.v1": _dossier,
@@ -176,6 +181,7 @@ LEVEL_FREE_SCHEMAS: Final[frozenset[str]] = frozenset(
         "sfx.delivery_view.v1",
         "sfx.deployment_record.v1",
         "sfx.incident_record.v1",
+        "sfx.diagnostic_finding.v1",
         "sfx.discovery_record.v1",
         "sfx.discovery_turn_view.v1",
         "sfx.dossier_export_request.v1",

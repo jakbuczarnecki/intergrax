@@ -51,6 +51,8 @@ DELETION_PROOF_KIND = "data-deletion-proof"
 #: One composed version of a scenario in one environment (SFP-S11-02).
 DEPLOYMENT_RECORD_KIND = "deployment-record"
 INCIDENT_RECORD_KIND = "incident-record"
+#: A finding of a diagnostic run (SFP-S8-02); written only by its service, which recomputes it.
+DIAGNOSTIC_FINDING_KIND = "diagnostic-finding"
 RESERVED_KINDS = frozenset(
     {
         LIFECYCLE_KIND,
@@ -87,6 +89,7 @@ RESERVED_KINDS = frozenset(
         MODEL_CONFIGURATION_KIND,
         DEPLOYMENT_RECORD_KIND,
         INCIDENT_RECORD_KIND,
+        DIAGNOSTIC_FINDING_KIND,
     }
 )
 
