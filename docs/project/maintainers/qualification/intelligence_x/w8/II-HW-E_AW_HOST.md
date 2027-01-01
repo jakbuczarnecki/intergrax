@@ -3,7 +3,7 @@
 Specification: `docs/project/maintainers/delivery-specifications/INTERGRAX_INTELLIGENCE_DELIVERY_SPECIFICATION.md`
 (IIS-W8-06, IIS-W8-03, IIS-W2-01, IIS-W2-04; sections 1.8a, 1.8b)
 
-Phase A candidate. Code and tests are written; no test was run. Nothing here is a PASS claim.
+Phase A candidate. Code and tests are written. Tests have since been run locally as diagnostics on the integration branch, which is not acceptance. Nothing here is a PASS claim.
 
 ## 1. Host
 
@@ -73,7 +73,7 @@ execution; worker dispatch creates new roots, and `HostTaskExecution` already ho
 `recovery_admission` for checkpoint resume. Autonomous Work receives Execution's refusals through
 `ExecutionRecoverySelection`.
 
-## Tests written, not run
+## Tests
 
 `tests/unit/autonomous_work/test_iis_hw_e_aw_host.py`,
 `tests/unit/applications/test_iis_hw_e_aw_host_composition.py`.

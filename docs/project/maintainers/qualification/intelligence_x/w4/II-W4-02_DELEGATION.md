@@ -1,6 +1,6 @@
 # II-W4-02 Delegation and responsibility hierarchy
 
-Status: candidate prepared in phase A. Base: `ii-bundle-06` plus merge of `14674816bf` (`a42f31ef6c`). Tests are written and not run.
+Status: candidate prepared in phase A. Base: `ii-bundle-06` plus merge of `14674816bf` (`a42f31ef6c`). Tests have since been run locally as diagnostics on the integration branch, which is not acceptance.
 
 ## Mapping (one request model, one admission)
 
