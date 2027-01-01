@@ -4,6 +4,12 @@ import json
 
 import pytest
 from intergrax.contracts.reasoning_failure import ReasoningFailureKind
+from intergrax.llm_adapters.contracts.provider_error import (
+    LLMProviderPermissionError,
+    LLMProviderQuotaExhaustedError,
+    LLMProviderTimeoutError,
+    LLMProviderUnknownError,
+)
 from intergrax.runtime.nexus.planning.nexus_plan_bridge import (
     build_nexus_plan_unified,
     build_planner_build_debug,
@@ -115,3 +121,69 @@ def test_planner_declares_assumptions_only_about_its_own_steps() -> None:
 
     assert debug.used_fallback is False
     assert list(json.loads(plan.plan_metadata["design_assumptions.v1"])) == ["paged"]
+
+
+class _FaultyLLM(FakeLLMAdapter):
+    """Raises ``fault`` for the first ``failures`` calls, then answers."""
+
+    def __init__(self, fault: Exception, *, failures: int, answer: str = "not json") -> None:
+        super().__init__(fixed_text=answer)
+        self._fault = fault
+        self._failures = failures
+        self.calls = 0
+
+    def generate_messages(self, messages, *, temperature=None, max_tokens=None, run_id=None):
+        self.calls += 1
+        if self.calls <= self._failures:
+            raise self._fault
+        return super().generate_messages(messages, temperature=temperature, max_tokens=max_tokens, run_id=run_id)
+
+
+def _build_with(llm: FakeLLMAdapter, *, retries: int):
+    registry = AgentRegistry()
+    registry.register(EchoAgent())
+    task = Task(tenant_id="t", user_id="u", message="hi", context=TaskContext())
+    return build_nexus_plan_unified(
+        task, registry, llm, fallback=TaskPlanner(), prompt_text="plan", planner_parse_retries=retries
+    )
+
+
+def test_transient_provider_fault_is_retried_within_the_attempt_count() -> None:
+    answer = json.dumps({"steps": [{"description": "step"}]})
+    llm = _FaultyLLM(LLMProviderTimeoutError(provider="p", model="m", retriable=True), failures=1, answer=answer)
+
+    _plan, debug = _build_with(llm, retries=1)
+
+    assert llm.calls == 2
+    assert debug.used_fallback is False
+
+
+def test_persistent_transient_provider_fault_uses_the_typed_fallback() -> None:
+    llm = _FaultyLLM(LLMProviderTimeoutError(provider="p", model="m", retriable=True), failures=9)
+
+    plan, debug = _build_with(llm, retries=1)
+
+    assert llm.calls == 2
+    assert plan.steps
+    assert debug.used_fallback is True
+    assert debug.failure_kind is ReasoningFailureKind.PLANNER_PROVIDER_UNAVAILABLE
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        LLMProviderPermissionError(provider="p", model="m"),
+        LLMProviderTimeoutError(provider="p", model="m", retriable=False),
+        LLMProviderQuotaExhaustedError(provider="p", model="m", retriable=True),
+        LLMProviderUnknownError(provider="p", model="m", retriable=True),
+        RuntimeError("budget"),
+    ],
+)
+def test_other_faults_still_propagate(fault: Exception) -> None:
+    llm = _FaultyLLM(fault, failures=9)
+
+    with pytest.raises(type(fault)) as raised:
+        _build_with(llm, retries=2)
+
+    assert raised.value is fault
+    assert llm.calls == 1

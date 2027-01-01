@@ -19,6 +19,7 @@ _PLANNER_FAILURE_KINDS: dict[str, tuple[ReasoningFailureKind, ...]] = {
         ReasoningFailureKind.PLANNER_POLICY_BLOCKED,
         ReasoningFailureKind.PLANNER_STALE_REVISION,
         ReasoningFailureKind.PLANNER_NON_PROGRESS,
+        ReasoningFailureKind.PLANNER_PROVIDER_UNAVAILABLE,
     ),
     NexusPlannerKind.ENGINE.value: (
         ReasoningFailureKind.PLANNER_PARSE_FAILED,
@@ -27,6 +28,7 @@ _PLANNER_FAILURE_KINDS: dict[str, tuple[ReasoningFailureKind, ...]] = {
         ReasoningFailureKind.PLANNER_POLICY_BLOCKED,
         ReasoningFailureKind.PLANNER_STALE_REVISION,
         ReasoningFailureKind.PLANNER_NON_PROGRESS,
+        ReasoningFailureKind.PLANNER_PROVIDER_UNAVAILABLE,
     ),
 }
 

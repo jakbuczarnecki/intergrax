@@ -403,6 +403,7 @@ Classify failures **before** orchestration retry logic conflates them:
 | `COG-PLAN-VALID` | `planner_validation_failed` | `nexus_plan_bridge` agent roster validation |
 | `COG-POLICY-BLOCK` | `planner_policy_blocked` | `planning_runner` policy interrupt |
 | `COG-UNSUPPORTED` | `classifier_unsupported` | `RulesTaskClassifier` / rules path |
+| (provider fault) | `planner_provider_unavailable` | `nexus_plan_bridge.build_nexus_plan_unified` |
 | (classifier fallback) | `classifier_fallback` | `LlmTaskClassifier` parse fallback |
 | (generic planner fallback) | `planner_fallback` | engine planner → `TaskPlanner` |
 

@@ -14,6 +14,7 @@ from intergrax.contracts.accepted_goal import AcceptedGoal
 from intergrax.contracts.reasoning_failure import ReasoningFailureKind
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
+from intergrax.llm_adapters.contracts.provider_error import LLMProviderError, LLMProviderErrorCategory
 from intergrax.runtime.nexus.planning.plan_revision import DESIGN_ASSUMPTIONS_PLAN_METADATA_KEY
 from intergrax.runtime.nexus.planning.task_planner import (
     NexusPlan,
@@ -143,6 +144,10 @@ def _attempt_llm_plan_parse(
         return None
 
 
+# Typed categories that stay errors even when a status code made the adapter call them retriable.
+_NEVER_TRANSIENT = frozenset({LLMProviderErrorCategory.QUOTA_EXHAUSTED, LLMProviderErrorCategory.UNKNOWN})
+
+
 def build_nexus_plan_unified(
     task: Task,
     registry: AgentRegistryRead,
@@ -166,11 +171,20 @@ def build_nexus_plan_unified(
     from intergrax.runtime.nexus.context.routing_snapshot_sync import sync_routing_for_task_llm_call
 
     sync_routing_for_task_llm_call(task)
+    provider_fault = False
     for _ in range(max_attempts):
-        response = llm_adapter.generate_messages(
-            [ChatMessage(role="user", content=prompt_text)],
-            run_id=task.task_id,
-        )
+        try:
+            response = llm_adapter.generate_messages(
+                [ChatMessage(role="user", content=prompt_text)],
+                run_id=task.task_id,
+            )
+        except LLMProviderError as exc:
+            # The adapter boundary classifies transience; anything else propagates.
+            if not exc.retriable or exc.category in _NEVER_TRANSIENT:
+                raise
+            provider_fault = True
+            continue
+        provider_fault = False
         raw = response.content.strip()
         parsed = _attempt_llm_plan_parse(raw)
         if parsed is not None:
@@ -181,7 +195,11 @@ def build_nexus_plan_unified(
         debug = PlannerBuildDebug(
             planner_source=planner_source,
             used_fallback=True,
-            failure_kind=ReasoningFailureKind.PLANNER_PARSE_FAILED,
+            failure_kind=(
+                ReasoningFailureKind.PLANNER_PROVIDER_UNAVAILABLE
+                if provider_fault
+                else ReasoningFailureKind.PLANNER_PARSE_FAILED
+            ),
             raw_preview=raw,
         )
         return plan, debug

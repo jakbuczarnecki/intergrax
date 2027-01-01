@@ -18,3 +18,4 @@ class ReasoningFailureKind(str, Enum):  # noqa: UP042 - str() of a member stays 
     CLASSIFIER_UNSUPPORTED = "classifier_unsupported"
     PLANNER_STALE_REVISION = "planner_stale_revision"
     PLANNER_NON_PROGRESS = "planner_non_progress"
+    PLANNER_PROVIDER_UNAVAILABLE = "planner_provider_unavailable"

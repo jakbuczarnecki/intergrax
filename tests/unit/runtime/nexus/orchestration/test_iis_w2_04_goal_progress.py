@@ -17,6 +17,7 @@ from intergrax.contracts.accepted_goal import (
     mint_accepted_goal_id,
 )
 from intergrax.contracts.actor_identity import ActorKind
+from intergrax.contracts.agent_execution_result import AgentExecutionStatus
 from intergrax.contracts.decision_identity import (
     DecisionExecutionLineage,
     DecisionIdentity,
@@ -403,12 +404,41 @@ async def test_graph_run_without_a_goal_keeps_step_based_completion() -> None:
     assert outcome.goal_completion is None
 
 
-def _finish(tmp_path, *, state: TaskState, verified: tuple[GoalCriterionId, ...]):
+@pytest.mark.asyncio
+async def test_graph_run_with_partial_agent_work_is_not_completed(monkeypatch: pytest.MonkeyPatch) -> None:
+    run_graph = GraphExecutor.execute
+
+    async def _report_partial(self, *args, **kwargs):
+        executions, *rest = await run_graph(self, *args, **kwargs)
+        return [item.model_copy(update={"status": AgentExecutionStatus.PARTIAL}) for item in executions], *rest
+
+    monkeypatch.setattr(GraphExecutor, "execute", _report_partial)
+
+    task, _outcome = await _run_graph(None)
+
+    assert task.state is TaskState.PARTIALLY_COMPLETED
+
+
+@pytest.mark.parametrize(
+    ("state", "expected"),
+    [(TaskState.PARTIALLY_COMPLETED, "failed"), (TaskState.NEEDS_MORE_INFORMATION, "paused")],
+)
+def test_run_summary_without_a_goal_agrees_with_the_task_state(tmp_path, state, expected) -> None:
+    result = _finish(tmp_path, state=state, verified=None)
+
+    assert result.metadata[TaskResultMetadataKey.APPLICATION_RUN_SUMMARY]["terminal_status"] == expected
+
+
+def _finish(tmp_path, *, state: TaskState, verified: tuple[GoalCriterionId, ...] | None):
     goal, execution = _goal(), _execution()
     task = build_task_for_tests(seed="w2-04", tenant_id=_TENANT, user_id="user-1", message="finish").model_copy(
         update={"state": state}
     )
-    projection = _project(goal, execution, [_record(goal.revision_ref, key, execution) for key in verified])
+    projection = (
+        None
+        if verified is None
+        else _project(goal, execution, [_record(goal.revision_ref, key, execution) for key in verified])
+    )
     return build_nexus_task_result(
         task,
         TaskTraceEmitter(run_id=execution.run_id, attempt_id=execution.attempt_id),

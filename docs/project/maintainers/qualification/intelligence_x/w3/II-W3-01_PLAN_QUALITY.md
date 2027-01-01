@@ -46,6 +46,10 @@ The registry prompt `nexus_task_planner` (version 1) is unchanged: it carries th
 
 `proposed_step_count` and `planning_latency_ms` are also in the `nexus_planning` decision record.
 
+Provider faults (IMPLEMENTED, not verified): a typed `LLMProviderError` the adapter marks `retriable`
+(quota and unknown excluded) consumes a `planner_parse_retries` attempt; on the last one the fallback plan
+carries `failure_kind=planner_provider_unavailable`. Other errors propagate. Not run on a live model.
+
 ## 4. Missing today
 
 | Missing | Would come from |
