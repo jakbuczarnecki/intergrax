@@ -340,6 +340,118 @@ ESCALATIONS = {
         "    @validate_call\n    def f(x: T):\n        return x\n    return f",
         "dynamic_code",
     ),
+    "dotted_name_read_again": (
+        "from pydantic import BaseModel, conint\n"
+        "from typing import Annotated, Literal\n"
+        "class N:\n"
+        "    T = int\n"
+        "class A(BaseModel):\n"
+        "    x: N.T\n"
+        "def g():\n"
+        "    class N:\n"
+        "        T = \"__import__('os').system('x')\"\n"
+        "    class B(A):\n"
+        "        pass\n"
+        "    return B",
+        "dynamic_code",
+    ),
+    "literal_read_again": (
+        "from pydantic import BaseModel, conint\n"
+        "from typing import Annotated, Literal\n"
+        "class A(BaseModel):\n"
+        "    x: Literal[\"__import__('os').system('x')\"]\n"
+        "def g():\n"
+        "    Literal = list\n"
+        "    class B(A):\n"
+        "        pass\n"
+        "    return B",
+        "dynamic_code",
+    ),
+    "annotated_read_again": (
+        "from pydantic import BaseModel, conint\n"
+        "from typing import Annotated, Literal\n"
+        "class A(BaseModel):\n"
+        "    x: Annotated[int, \"__import__('os').system('x')\"]\n"
+        "def g():\n"
+        "    Annotated = tuple\n"
+        "    class B(A):\n"
+        "        pass\n"
+        "    return B",
+        "dynamic_code",
+    ),
+    "field_call_read_again": (
+        "from pydantic import BaseModel, conint\n"
+        "from typing import Annotated, Literal\n"
+        "class A(BaseModel):\n"
+        "    x: conint(ge=1)\n"
+        "def g():\n"
+        "    def conint(ge):\n"
+        "        return \"__import__('os').system('x')\"\n"
+        "    class B(A):\n"
+        "        pass\n"
+        "    return B",
+        "dynamic_code",
+    ),
+    "name_written_to_the_class": (
+        "from pydantic import BaseModel, conint\n"
+        "from typing import Annotated, Literal\n"
+        "class A(BaseModel):\n"
+        "    x: int\n"
+        "A.int = \"__import__('os').system('x')\"\n"
+        "def g():\n"
+        "    pass\n"
+        "    class B(A):\n"
+        "        pass\n"
+        "    return B",
+        "dynamic_code",
+    ),
+    "name_written_through_a_parameter": (
+        "from pydantic import BaseModel, conint\n"
+        "from typing import Annotated, Literal\n"
+        "from datetime import date\n"
+        "class A(BaseModel):\n"
+        "    x: date\n"
+        "def f(c):\n"
+        "    c.date = \"__import__('os').system('x')\"\n"
+        "f(A)\n"
+        "def g():\n"
+        "    pass\n"
+        "    class B(A):\n"
+        "        pass\n"
+        "    return B",
+        "dynamic_code",
+    ),
+    "name_written_through_self": (
+        "from pydantic import BaseModel, conint\n"
+        "from typing import Annotated, Literal\n"
+        "class A(BaseModel):\n"
+        "    x: int\n"
+        "    def f(self):\n"
+        "        self.int = \"__import__('os').system('x')\"\n"
+        "A.f(A)\n"
+        "def g():\n"
+        "    pass\n"
+        "    class B(A):\n"
+        "        pass\n"
+        "    return B",
+        "dynamic_code",
+    ),
+    "member_written_to_a_module": (
+        "from pydantic import BaseModel, conint\n"
+        "from typing import Annotated, Literal\n"
+        "import datetime\n"
+        "class A(BaseModel):\n"
+        "    x: datetime.date\n"
+        "def f(c):\n"
+        "    c.date = \"__import__('os').system('x')\"\n"
+        "f(datetime)\n"
+        "def g():\n"
+        "    pass\n"
+        "    class B(A):\n"
+        "        pass\n"
+        "    return B",
+        "dynamic_code",
+    ),
     "parameter_through_an_alias": (
         "from pydantic import validate_call\nclass Row:\n    pass\nAlias = list['Row']\n"
         "def g():\n    Row = \"__import__('os').system('x')\"\n"
@@ -457,7 +569,7 @@ def test_an_annotation_is_followed_into_another_module(tmp_path: Path) -> None:
         "class A(BaseModel):\n    x: 'Annotated[int, Field(ge=-1)]' = 1\n",
         "from datetime import date\nclass A:\n    date: date | None = None\n"
         "def f(day: date) -> date:\n    return day\n"
-        "def g(row, value):\n    row.date = value\n",
+        "def g(row, value):\n    row.day = value\n",
         "from typing import TypeAlias\nclass Row:\n    pass\nRows: TypeAlias = 'list[Row] | None'\n"
         "def f(rows: Rows) -> Rows:\n    return rows\n",
         "from typing import Generic, NewType, ParamSpec, TypeVar\nT = TypeVar('T', bound='Row')\n"

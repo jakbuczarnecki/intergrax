@@ -8,9 +8,11 @@ in any other way or nowhere counts as a fault, and so does a call. The choices o
 type in ``Annotated`` are values.
 
 Pydantic reads a text in the annotation of a class, or of a parameter or a result of its functions, again when it
-completes, subclasses or nests the class, and then the names of the calling function come first. So for every name in
-such a text every binding in the package is followed, also one local to a function. Therefore the name of a type may
-not serve as a variable elsewhere in the package unless its value is a type too. Under ``from __future__ import
+completes, subclasses or nests the class, and then the names of the calling function and the attributes of the class
+come first. So for every name in such a text, with all its members, every binding in the package is followed, also one
+local to a function; ``Literal``, ``Annotated`` and a called function have to mean the same everywhere; and nothing may
+be written to an attribute of that name. Therefore the name of a type may not serve as a variable or as a written
+attribute elsewhere in the package unless the value of the variable is a type too. Under ``from __future__ import
 annotations`` every annotation is a text.
 """
 
@@ -40,6 +42,8 @@ _NO_TEXT_CALLS = frozenset(
 )  # fmt: skip
 #: ``TypedDict("T", {"a": int})`` and ``NamedTuple("N", [("a", int)])``: the types of the fields are in the second part.
 _FIELD_CALLS = frozenset(f"{module}{name}" for module in _TYPING for name in ("TypedDict", "NamedTuple"))
+#: What a name in front of brackets can mean; it has to mean that wherever the package binds the name.
+_MEANINGS = (_LITERAL, _ANNOTATED, _NEW_TYPES, _COLLECTIONS, _NO_TEXT_CALLS, _FIELD_CALLS)
 _ENUMS = frozenset({"enum.Enum", "enum.IntEnum", "enum.StrEnum", "enum.Flag", "enum.IntFlag"})
 #: They return the class or the function they were given, or a class made from it.
 _TYPE_DECORATORS = (*_TYPING, "pydantic.", "dataclasses.", "enum.", "abc.", "intergrax.")
@@ -406,37 +410,52 @@ class PackageTypes:
         pending.extend(
             _Part(node.lineno, node, scope) for node, scope in module.subscripts if self._reads_text(node, scope)
         )
-        seen: set[tuple[int, bool, bool]] = set()
+        seen: set[tuple[int, int, bool, bool]] = set()
         found: dict[tuple[int, str], None] = {}
-        followed: set[str] = set()
+        followed: set[tuple[str, frozenset[str]]] = set()
         while pending:
             part = pending.pop()
-            key = (id(part.expression), part.in_text, part.late)
+            key = (id(part.expression), id(part.scope), part.in_text, part.late)
             if key in seen:
                 continue
             # A text makes new nodes; the list keeps them, so that no later node gets the same identity.
             seen.add(key)
             self._kept.append(part)
-            for step in self._steps(part):
+            for step in (*self._steps(part), *self._other_meanings(part, followed)):
                 if isinstance(step, str):
                     other = f"; {part.elsewhere} is not only a type in this package" if part.elsewhere else ""
                     found[(part.line, step + other)] = None
                 else:
                     step.elsewhere = step.elsewhere or part.elsewhere
                     pending.append(step)
-            if part.in_text or part.late:
-                name = dotted(part.expression).partition(".")[0]
-                if name and name not in followed:
-                    followed.add(name)
-                    pending.extend(self._anywhere(name, part.line))
         self._kept.clear()
         return iter(found)
 
-    def _anywhere(self, name: str, line: int) -> Iterator[_Part]:
-        """The name as every place of the package that binds it understands it."""
-        for module in self._modules.values():
-            for binding in module.bound.get(name, ()):
-                yield _Part(line, ast.Name(name, ast.Load()), binding.scope, elsewhere=name)
+    def _other_meanings(self, part: _Part, followed: set[tuple[str, frozenset[str]]]) -> Iterator[_Part | str]:
+        """What a later reader can find under the name: each binding in the package, and what is written to a class."""
+        node = part.expression
+        front = node.func if isinstance(node, ast.Call) else node.value if isinstance(node, ast.Subscript) else None
+        meaning: frozenset[str] = frozenset()
+        if front is not None:
+            meaning = next((names for names in _MEANINGS if self._is(front, part.scope, names)), meaning)
+            if not meaning:
+                return
+            node = front
+        name = dotted(node)
+        if not name:
+            return
+        late = part.in_text or part.late
+        root, *members = name.split(".")
+        if not self._written.isdisjoint((root, *members) if late else members):
+            yield f"an annotation uses a name that is also written as an attribute; {name}"
+        if not late or (name, meaning) in followed:
+            return
+        followed.add((name, meaning))
+        for binding in (binding for module in self._modules.values() for binding in module.bound.get(root, ())):
+            if not meaning:
+                yield _Part(part.line, node, binding.scope, elsewhere=name)
+            elif not self._is(node, binding.scope, meaning):
+                yield f"an annotation uses a name that means something else elsewhere in this package; {name}"
 
     def _steps(self, part: _Part) -> Iterator[_Part | str]:
         """The types one is made of, or the fault found in it."""
