@@ -53,7 +53,9 @@ Correction to the audit A text: `G2` already kept delayed tasks in their own ind
 ### A-6.5 Tenant id at enqueue (`MESSAGING`)
 
 - **Old:** an empty or padded tenant id was accepted.
-- **New:** the document-store queue refuses it. Kafka and RabbitMQ enqueue refuse it too.
+- **New:** the document-store queue refuses it. Kafka and RabbitMQ enqueue refuse it too, with a `ValueError` raised at `enqueue`, before any status write or publish.
+- **New:** `TenantCoverage` is stricter. A blank or padded `host_tenant_id` or entry of `tenant_ids` is refused with `ValueError` at construction, and `tenant_ids` must contain the host tenant.
+- **Messages already published:** the Kafka worker commits a message with a padded or blank tenant as unusable; its status stays `PENDING` (finding W-6). Nothing runs it later.
 - **Action before the upgrade:** strip tenant ids in callers. Drain, or enqueue again under the stripped id, every pending task with a padded id.
 - **Rollback:** none needed.
 
@@ -69,7 +71,8 @@ Correction to the audit A text: `G2` already kept delayed tasks in their own ind
 
 - **Old:** when the configured schema did not exist, the tables were created in `public`.
 - **New:** the schema is created and used. Rows left in `public` are not read. This concerns task checkpoints, terminal records, scheduled resumes, the scheduler ledger and decision checkpoints.
-- **New:** opening the task checkpoint store refuses to start while rows remain in `public` in any of `task_checkpoints`, `task_execution_terminal`, `scheduled_resumes` or `scheduler_ledger`, unless this is explicitly acknowledged. Decision checkpoints are not part of that check.
+- **New:** opening the task checkpoint store refuses to start while rows remain in `public` in any of `task_checkpoints`, `task_execution_terminal`, `scheduled_resumes` or `scheduler_ledger`, unless this is explicitly acknowledged with `acknowledge_unread_public_rows=True` in the composition code; there is no environment setting. Decision checkpoints are not part of that check.
+- **New:** an existing `public` table that the role cannot read does not stop the start; one warning names each such table. This was not run against a live PostgreSQL.
 - **Action before the upgrade:** stop all workers and look for these tables in `public`. Create the schema and move each table with `ALTER TABLE public.<table> SET SCHEMA <schema>`. If several tenants shared `public`, copy rows by tenant instead. Move the terminal records too, otherwise finished tasks can run again.
 - **Rollback:** reverting the code is not enough. If the tables were moved into the schema, `G2` finds them there and no step is needed. If they were not moved, stop all workers, merge the new rows into the `public` tables, rename or drop the tables in the schema, and only then start `G2`.
 
@@ -94,6 +97,7 @@ Correction to the audit A text: only the PostgreSQL document store keeps idle co
 - **Old:** one scheduler served the rows of all tenants.
 - **New:** a scheduler bound to a host tenant serves that tenant only, and refuses a resume request or recurrence rule of another one. A bound host needs a store whose `list_paused` and `claim_due` accept `tenant_id`; `cancel` accepts an optional `tenant_id`.
 - **New:** a bound scheduler logs once at start the count of due rows that belong to other tenants, looking at the first 1000 due rows; a host that only calls `tick` gets no such report.
+- **New:** when that report is cut off at 1000 due rows and none of them is foreign, a warning says that the check was incomplete.
 - **Action before the upgrade:** run one bound host for each tenant found in the schedule store. Update third-party stores used by a bound host; an unbound host does not need the filter.
 - **Rollback:** revert the code. Rows left `PENDING` become visible again and overdue ones fire at once.
 
@@ -165,7 +169,7 @@ Correction to the audit A text: only the PostgreSQL document store keeps idle co
 - **Action before the upgrade:** list the tenants with open rows and run a host for each of them.
 - **Rollback:** `G2` processes the rows of all tenants again.
 
-A job that a worker refuses because its tenant is not covered stays `PENDING`. The LKW README states `FAILED` in one place (audit B F3); the README is not changed by this package.
+A job that a worker refuses because its tenant is not covered stays `PENDING`. The LKW README stated `FAILED` in one place (audit B F3); the README now carries the corrected sentence.
 
 ## 4. Identity, tools, governance, hosts
 
@@ -214,7 +218,7 @@ Correction to the audit C text: `G2` already denied a request with no matching q
 
 - **Old:** some failures before submit were stored as completed, and some codes and certainty values differed.
 - **New:** an error proven to occur before submit releases the key, so the same key can run again. A deliberate refusal keeps its claim. A failure with a possible effect is stored as uncertain and refused.
-- **New:** a call cancelled or past its deadline before submit releases its key too.
+- **New:** a call cancelled or past its deadline before submit releases its key too, so a retry with the same key runs instead of replaying `task_cancelled`. This replaces the sentence of audit C M6 that cancel and deadline before submit still complete the key.
 - **Action before the upgrade:** check consumers that match outcome code or certainty. Resolve uncertain entries through recovery, not by retry.
 - **Rollback:** drain running tool calls and resolve uncertain entries first, then group rollback.
 
@@ -237,6 +241,7 @@ Correction to the audit C text: `G2` already denied a request with no matching q
 
 - **Old:** the in-memory audit sink grew without limit.
 - **New:** it keeps the newest 10,000 events, warns once and counts the dropped ones. Shipped hosts use this sink, so their trail is also lost at a restart.
+- **New:** the event source protocol carries `GOVERNANCE_AUDIT_EVENT_SOURCE_VERSION = "1.0.0"`; a sink needs `events` and `dropped_event_count`.
 - **New:** the governance audit read raises `GovernanceAuditReadIntegrityError` for every read once the sink has dropped an event, and the declarative tool wiring accepts an optional audit sink.
 - **Action before the upgrade:** a host that needs a complete trail must wire a durable sink; no shipped host does. Watch for the warning and export before the limit.
 - **Rollback:** group rollback; memory growth returns.
@@ -284,7 +289,6 @@ Correction to the audit C text: the three checkpoint errors are not `ValueError`
 
 ## 5. Open points
 
-- The LLM hook subject of audit C F3 is not assigned to `ECS-S5-42-FIXW` or `ECS-S5-42-FIXX`.
-- The explicit acknowledgement of A-6.7 has no name in this text; take it from the merged `ECS-S5-42-FIXW` change.
+- The repairs of findings W-1 to W-5 and X-1 were tested with fakes only: no live PostgreSQL permission setup and no real broker.
 - Audit A lists limits that stay after the upgrade: one RabbitMQ redelivery count for identical messages, delayed rows in a mixed fleet, and a DynamoDB rollback that exposes expired items. They are stated in A-6.2, A-6.4 and A-6.9.
 - The watcher resubmission path of B-M2 has not been tested.

@@ -200,14 +200,20 @@ def test_every_exact_blocker_has_all_four_parts_and_an_external_owner() -> None:
     ]
 
 
-def test_f1_and_the_default_allow_row_name_the_same_operator_decision() -> None:
+def test_f1_and_the_default_allow_row_are_fixed_by_the_same_delivered_decision() -> None:
     rows = {r["id"]: r for r in _register()["rows"]}
     f1, default_allow = rows["TLXV3-F1"], rows["MRP-DEFAULT-ALLOW"]
-    assert f1["status"] == default_allow["status"] == "EXACT_BLOCKED"
-    assert f1["decision"] == default_allow["decision"] == ["D-4"]
+    assert f1["status"] == default_allow["status"] == "FIXED"
+    assert f1["commit"] == default_allow["commit"] == "c0c9d75143d93384a1e0c70fa32ef739e0b43a39"
     assert f1["severity"] == "LOW"
-    assert "MRP-DEFAULT-ALLOW" in f1["missing"]
     assert f1["note"] == default_allow["note"]
+
+
+def test_an_answered_campaign_b_blocker_becomes_open_work_without_blocker_fields() -> None:
+    row = {r["id"]: r for r in _register()["rows"]}["B:EQOA-A5-015"]
+    assert (row["status"], row["work"]) == ("OPEN_EC", "waits")
+    assert "OPD-131" in row["settle"]
+    assert not {"missing", "owner", "unblock", "revision"} & set(row)
 
 
 def test_no_open_row_waits_on_a_roadmap_item_that_is_done(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

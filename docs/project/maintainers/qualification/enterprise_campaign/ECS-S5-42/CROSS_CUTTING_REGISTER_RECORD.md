@@ -938,3 +938,18 @@ the three audit reports (finding tables and observations), `MIGRATION_AND_ROLLBA
 `CAMPAIGN_C_DOSSIER.md`, `BINDING_INPUT.json` (surface blockers), `OPERATOR_DECISIONS_2026-12-26.md` (the cited rows).
 Not read in full: the physical run reports of 2027-01-01 (cited through the review), the ten reopen drafts,
 `PUBLICATION_CLASSIFICATION.md`, `ECS-S7-04/EVIDENCE.md` beyond its blocker statement.
+
+## ECS-S5-42-REG9 (2027-01-01)
+
+Input revision `6580e658a9d35bc36ed73186837ac48d21b9bb2d`. Producer refresh; no acceptance and no Operator decision is made here.
+
+- Quoted places that moved were re-read; rows A3-004, A6-004 and the surface rows were rewritten where the content changed.
+- Recorded answers applied: OPD-16a, OPD-101, OPD-131, OPD-132, OPD-135, OPD-136, OPD-143 to OPD-147, OPD-02 with OPD-116. A permission to run is not a result: those rows are `OPEN_EC` with the item that must run.
+- `MRP-DEFAULT-ALLOW` and `TLXV3-F1` are `FIXED` (PR 2018, `c0c9d75143`); `tests/unit/agents/persistence/test_catalog_declarative_invoker.py` passed, 14 of 14. The invoker change has no recorded independent read.
+- New rows: `FIXW-W1` to `FIXW-W5` and `FIXX-X1` (`FIXED`, `e58732e398`), `FIXW-W6`, `FIXX-X2`, `FIXX-X3`, `FIXZ-LIMIT-LIVE`, `A3-030`, `C-SURFACES-NO-VERDICT`.
+- `ECS-S5-28/INDEPENDENT_VERDICT_M3.md`: A3-004 and A3-030 are both MET WITH LIMITS. Their rows stay `EXACT_BLOCKED` until ARCH-FREEZE or the Operator records the disposition.
+- `ECS-S7-04/INDEPENDENT_CHECK_AFCLOSE.md`: OPD-14 is met, scoped; it clears the pin part of A6-004 only.
+- Builder: a Campaign B override may move an `EXACT_BLOCKED` row to `OPEN_EC` when an Operator answer removed the external blocker.
+- `OPERATOR_QUESTIONS.md` has three lists: 11 questions before the qualification, 13 for publication or closure, and the items that are not questions.
+- The stale sentences named in the REG8 section were corrected in `PUBLICATION/MIGRATION_AND_ROLLBACK.md`.
+- `DSQ-SORT-TIES` and `DSQ-CASSANDRA-PREFIX` stay `OPEN_EC`: branch `ecs-s5-42-fixy` had no committed `FIXY_RECORD.md` at this refresh.
