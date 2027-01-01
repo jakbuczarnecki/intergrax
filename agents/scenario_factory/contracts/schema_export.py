@@ -31,6 +31,7 @@ from ..autonomy.contracts import (
     SfxGrantRecord,
 )
 from ..candidates.contracts import CandidateComparison, CandidateComparisonReport, MetricDeclaration
+from ..catalog.family_records import FamilyAssetEntry
 from ..catalog.operations import (
     CatalogListPackageRequest,
     CatalogListRequest,
@@ -84,6 +85,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     DossierExportRequest,
     DataQualityProfile,
     DossierRequest,
+    FamilyAssetEntry,
     FamilyDomainModel,
     GrantQuery,
     GrantRequest,
