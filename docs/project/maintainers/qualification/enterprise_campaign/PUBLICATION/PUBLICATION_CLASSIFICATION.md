@@ -570,9 +570,9 @@ The invariants and statements they asked for are in the reopen drafts. Where a g
 
 ## Guard result
 
-Recorded at the previous inventory revision `c410fc49e2` and not repeated here; the held path list is the same 181 paths, and the result must be taken again at the final candidate.
+Taken at the inventory revision `d008cb682d`; it must be taken again at the final candidate.
 
-`uv run --no-sync python scripts/governance/verify_held_path_freeze.py --repo-root . --head c410fc49e24dc8bb1d31e8384d80171322b1c426` (phase `FREEZE_HOLD`): exit=1, 181 `DENIED` lines. First lines:
+`uv run --no-sync python scripts/governance/verify_held_path_freeze.py --repo-root . --head d008cb682d2f687dfb735671490953e5cacef6b5` (phase `FREEZE_HOLD`): exit=1, 181 `DENIED` lines. First lines:
 
 ```
 DENIED: applications/attestation_demo/docker/Dockerfile
