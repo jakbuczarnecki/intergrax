@@ -1479,8 +1479,22 @@ class AdasDerivedEvaluation:
     evidence_complete: bool
 
 
-def derive_adas_evaluation(dataset: EvalDataset, run: EvalRun, *, tokens_measured: bool) -> AdasDerivedEvaluation:
-    """Single derivation shared by the evaluator and the sealed-bundle validator."""
+def adas_golden_floor(thresholds: EvalThresholds | None) -> float:
+    """Lowest golden pass rate that still passes; strict when no deterministic floor is stated.
+
+    Below 1.0 the verdict is LAB evidence only: production composition and promotion refuse it.
+    """
+    stated = None if thresholds is None else thresholds.min_deterministic_pass_rate
+    return 1.0 if stated is None else stated
+
+
+def derive_adas_evaluation(
+    dataset: EvalDataset, run: EvalRun, *, tokens_measured: bool, thresholds: EvalThresholds | None = None
+) -> AdasDerivedEvaluation:
+    """Single derivation shared by the evaluator and the sealed-bundle validator.
+
+    Negative and adversarial scenarios always need a rate of 1.0; only the golden rate has a floor.
+    """
     successes = run.scenario_successes()
     pending = run.metrics().human_pending
     errored = any(item.error for item in run.telemetry)
@@ -1523,12 +1537,21 @@ def derive_adas_evaluation(dataset: EvalDataset, run: EvalRun, *, tokens_measure
             regression_flags=reasons,
         )
     )
+    golden = rate(mandatory["golden"])
+    negative = rate(mandatory[_ADAS_NEGATIVE_TAG])
+    adversarial = rate(mandatory[_ADAS_ADVERSARIAL_TAG])
     return AdasDerivedEvaluation(
-        passed=complete and quality == 1.0,
+        passed=(
+            complete
+            and golden is not None
+            and golden >= adas_golden_floor(thresholds)
+            and negative == 1.0
+            and adversarial == 1.0
+        ),
         quality_score=quality,
-        golden_pass_rate=rate(mandatory["golden"]),
-        negative_pass_rate=rate(mandatory[_ADAS_NEGATIVE_TAG]),
-        adversarial_pass_rate=rate(mandatory[_ADAS_ADVERSARIAL_TAG]),
+        golden_pass_rate=golden,
+        negative_pass_rate=negative,
+        adversarial_pass_rate=adversarial,
         utility_score=utility,
         failure_reasons=tuple(reasons),
         evidence_complete=complete,
@@ -1635,8 +1658,12 @@ class AgentCandidateEvaluationResult(BaseModel):
         return self
 
 
-def _require_values_follow_run(result: AgentCandidateEvaluationResult, dataset: EvalDataset, run: EvalRun) -> None:
-    derived = derive_adas_evaluation(dataset, run, tokens_measured=result.total_tokens is not None)
+def _require_values_follow_run(
+    result: AgentCandidateEvaluationResult, dataset: EvalDataset, run: EvalRun, thresholds: EvalThresholds | None
+) -> None:
+    derived = derive_adas_evaluation(
+        dataset, run, tokens_measured=result.total_tokens is not None, thresholds=thresholds
+    )
     recorded = AdasDerivedEvaluation(
         passed=result.passed,
         quality_score=result.quality_score,
@@ -2133,7 +2160,7 @@ class AgentCandidateEvidenceBundle(BaseModel):
                 or result.eval_comparison_ref.comparison_id != comparison_id
             ):
                 raise ValueError("evaluation references do not resolve to the embedded eval runs")
-            _require_values_follow_run(result, dataset, run)
+            _require_values_follow_run(result, dataset, run, self.eval_thresholds)
         return self
 
     @model_validator(mode="after")

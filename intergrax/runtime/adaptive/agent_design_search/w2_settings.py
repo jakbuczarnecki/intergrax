@@ -16,6 +16,7 @@ from intergrax.runtime.adaptive.agent_design_search.adaptive_stopping import Ada
 from intergrax.runtime.adaptive.agent_design_search.archive import AgentDesignArchive
 from intergrax.runtime.adaptive.agent_design_search.candidate_evaluator import AgentCandidateEvaluator
 from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import AdasProductionExecution
+from intergrax.runtime.adaptive.agent_design_search.contracts import adas_golden_floor
 from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import AdasExperimentBridge
 from intergrax.runtime.adaptive.agent_design_search.hooks import AgentDesignHookDispatcher
 from intergrax.runtime.adaptive.agent_design_search.owner_accounting_adapter import OwnerAggregateAccountingAdapter
@@ -122,6 +123,9 @@ class W2SearchSettings:
     ) -> None:
         if not self.production_mode:
             return
+        for candidate in (evaluator, self.validation_evaluator):
+            if candidate is not None and adas_golden_floor(candidate.thresholds) < 1.0:
+                raise W2SearchCompositionError("production mode needs a golden pass rate floor of 1.0")
         self._require_held_out_inputs(evaluator, task_input)
         if experiment_bridge is not None or production_execution is None:
             raise W2SearchCompositionError("production mode dispatches on the Execution-owned port only")

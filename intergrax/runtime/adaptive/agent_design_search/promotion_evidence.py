@@ -15,6 +15,7 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AgentCandidateEvidenceBundle,
     SearchSelectionOutcome,
     W1TerminalEvidenceOutcome,
+    adas_golden_floor,
     adas_json_to_plain,
     adas_static_gate_verdict,
     evidence_bundle_id_for_candidate,
@@ -89,6 +90,9 @@ def _bundle_gaps(bundle: AgentCandidateEvidenceBundle) -> list[str]:
     ):
         if value is None:
             gaps.append(name)
+    # A verdict reached under a lower golden floor is LAB evidence and is never promoted.
+    if adas_golden_floor(bundle.eval_thresholds) < 1.0:
+        gaps.append("golden_floor")
     evaluation = bundle.evaluation_result
     if evaluation is None or not evaluation.passed:
         gaps.append("evaluation_passed")

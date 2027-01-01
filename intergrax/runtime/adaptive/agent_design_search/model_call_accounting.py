@@ -2,10 +2,13 @@
 
 """Accounting of assessor, comparator and strategy model calls, shared by the W1 and W2 searches.
 
-``record_drained_calls`` records what a component reports after its calls. ``ModelCallGate``
-adds the hard limit: a model-backed assessor or comparator call is reserved in the accounting
-authority before it is dispatched and settled there as soon as it ends. The authority decides what
-fits and states how far that decision holds; the gate keeps no allowance of its own.
+``record_drained_calls`` records what a component reports after its calls (W1 strategy and
+assessor, recorded also when the strategy raises). ``ModelCallGate`` adds the hard limit: a
+model-backed assessor, comparator or W2 strategy call is reserved in the accounting authority
+before it is dispatched and settled there as soon as it ends, also when it raises. For a strategy
+one call is one ``propose``; a strategy is model-backed when it reports or bounds model usage, and
+then it must do both. The authority decides what fits and states how far that decision holds; the
+gate keeps no allowance of its own.
 """
 
 from __future__ import annotations
