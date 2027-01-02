@@ -28,8 +28,8 @@ DATA_STORES: tuple[DataStore, ...] = (
         "sfx.source_content",
         "SFX intake, on the platform Collaborative Work content store",
         "ERASE",
-        "released source bytes, erased by digest and read back",
-        ("intake/service.py",),
+        "released source bytes, one object per processing, erased by digest and read back",
+        ("intake/holding_content.py", "intake/service.py"),
     ),
     DataStore(
         "sfx.artifact_records",
