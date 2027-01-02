@@ -7,11 +7,13 @@ Nothing here is measured: the adapter is a local fake and the evidence is labell
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 import shutil
-import time
+import threading
 from collections.abc import Iterator, Sequence
+from contextvars import ContextVar
 from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
@@ -29,6 +31,7 @@ from intergrax.memory.contracts.experience_consent import (
 )
 from intergrax.memory.contracts.trusted_experience import ExperienceScope
 from intergrax.memory.stores.sqlite_experience_consent_registry import SQLiteExperienceConsentRegistry
+from intergrax.runtime.adaptive.agent_design_search import canonical_execution_adapter
 from intergrax.runtime.adaptive.agent_design_search.stage_lifecycle import AdasStage
 from intergrax.runtime.adaptive.agent_design_search.stage_records import SQLiteAdasStageRecordStore
 from intergrax.runtime.adaptive.contracts import ProfileArtifactType, ProfileVersionDraft, ProfileVersionStatus
@@ -78,13 +81,45 @@ pytestmark = pytest.mark.integration
 _MODEL = ModelSettings(model_id="gpt-4.1-mini", revision="r1", temperature=0.0, max_output_tokens=64)
 _CODE_SHA = "0" * 40
 _REQUEST = re.compile(r"amount=(\d+), damaged=(yes|no)")
+_CALL_SECONDS = 0.001
+_SLOW_ANSWER_SECONDS = 0.3
+
+
+class _VirtualClock:
+    """The clock of the measured search latency: only a fake model moves it.
+
+    Trials run concurrently, each in its own asyncio task, so every task reads its own time. The
+    model call runs in a thread with a copy of that task's context and moves the same time.
+    """
+
+    def __init__(self) -> None:
+        self._measured: ContextVar[tuple[object, list[float]] | None] = ContextVar("measured", default=None)
+        self._lock = threading.Lock()
+
+    def perf_counter(self) -> float:
+        task = asyncio.current_task()
+        measured = self._measured.get()
+        if measured is None or measured[0] is not task:
+            measured = (task, [0.0])
+            self._measured.set(measured)
+        return measured[1][0]
+
+    def advance(self, seconds: float) -> None:
+        measured = self._measured.get()
+        if measured is not None:  # a call outside a measured search execution has no latency
+            with self._lock:
+                measured[1][0] += seconds
+
+
+_CLOCK = _VirtualClock()
 
 
 class _RefundAdapter(BaseLLMAdapter):
     """Answers the refund task by policy; analyst and reviewer return notes.
 
-    The first execution of a case (the baseline) is answered slowly: the fake's latencies are tiny,
-    so their noise alone could exceed the 20% the LAB host tolerates and decide the selection.
+    Every call takes a small step of virtual time. The first execution of a case (the baseline) is
+    answered slowly on the same clock, so the latencies the LAB host compares do not depend on the
+    machine.
     """
 
     def __init__(self, *, input_tokens: int = 20, lose_calls: int = 0, on_call=None) -> None:
@@ -110,6 +145,7 @@ class _RefundAdapter(BaseLLMAdapter):
         run_id: str | None = None,
     ) -> LLMAdapterResponse:
         self.calls += 1
+        _CLOCK.advance(_CALL_SECONDS)
         if self._on_call is not None:
             self._on_call(self.calls)
         if self.calls <= self._lose_calls:
@@ -124,7 +160,7 @@ class _RefundAdapter(BaseLLMAdapter):
             amount, damaged = int(found[1]), found[2] == "yes"
             if found[0] not in self._answered:
                 self._answered.add(found[0])
-                time.sleep(0.3)
+                _CLOCK.advance(_SLOW_ANSWER_SECONDS)
             content = "escalate" if amount > 200 else "refund" if damaged else "reject"
         self.usage.end_call(call, input_tokens=self._input_tokens, output_tokens=5, success=True)
         return build_adapter_response(content=content, model=self.model, provider=self.provider)
@@ -133,6 +169,7 @@ class _RefundAdapter(BaseLLMAdapter):
 def _lab(patch: pytest.MonkeyPatch) -> None:
     patch.setenv(LAB_ENVIRONMENT_MARKER, LAB_ENVIRONMENT_VALUE)
     patch.setenv(LAB_ISOLATION_MARKER, LAB_ISOLATION_VALUE)
+    patch.setattr(canonical_execution_adapter, "time", _CLOCK)
 
 
 @pytest.fixture(autouse=True)
@@ -447,6 +484,7 @@ def test_spending_is_unknown_when_a_unit_was_interrupted(finished, tmp_path: Pat
 
 def test_a_local_scenario_run_warms_up_and_labels_its_spend_notional(fake_ollama, tmp_path: Path) -> None:
     def answer(messages: list[dict[str, str]]) -> str:
+        _CLOCK.advance(_CALL_SECONDS)
         if "final answer" not in messages[0]["content"]:
             return "notes"
         found = _REQUEST.search("\n".join(message["content"] for message in messages))
@@ -454,7 +492,7 @@ def test_a_local_scenario_run_warms_up_and_labels_its_spend_notional(fake_ollama
         amount, damaged = int(found[1]), found[2] == "yes"
         if found[0] not in seen:
             seen.add(found[0])
-            time.sleep(0.3)
+            _CLOCK.advance(_SLOW_ANSWER_SECONDS)
         return "escalate" if amount > 200 else "refund" if damaged else "reject"
 
     seen: set[str] = set()
