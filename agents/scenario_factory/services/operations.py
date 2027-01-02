@@ -32,6 +32,7 @@ from ..contracts import (
     ScenarioTestPlan,
     SfxSessionState,
 )
+from ..deployment.errors import DeploymentRefused
 from ..discovery.errors import DiscoveryError
 from ..dossier.errors import DossierError
 from ..engineering import EngineeringHandoffError
@@ -42,6 +43,7 @@ from ..execution import ApprovedPackageRun, DeliveredPackage, ExecutionRefused, 
 from ..intake import IntakeRefused
 from ..jobs import SfxJobConfigurationError
 from ..links.errors import LinkRefused
+from ..measurement.errors import MeasurementRefused
 from ..mission.step_job import MISSION_STEP_PREFIX, MissionStepView
 from ..model_configuration.errors import ModelConfigurationError
 from ..persistence import (
@@ -97,6 +99,7 @@ _OWNER_REFUSALS = (
     BlueprintError,
     CandidateError,
     CatalogError,
+    DeploymentRefused,
     DiscoveryError,
     DossierError,
     EngineeringHandoffError,
@@ -104,6 +107,7 @@ _OWNER_REFUSALS = (
     ExecutionRefused,
     IntakeRefused,
     LinkRefused,
+    MeasurementRefused,
     ModelConfigurationError,
     ReportingError,
     ResolutionError,

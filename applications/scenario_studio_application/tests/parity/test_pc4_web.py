@@ -49,6 +49,8 @@ NOT_SENT: dict[str, str] = {
             "read_proposal",
             "approve_proposal",
             "export_proposal",
+            "schedule_diagnosis",
+            "stop_diagnosis",
             "propose_measurement_plan",
             "change_measurement_plan",
             "read_measurement_plans",

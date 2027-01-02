@@ -1,14 +1,16 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PC-4 worlds of the portfolio, proposal and measurement doors (SFP-S13-01)."""
+"""PC-4 worlds of the portfolio, proposal, measurement and scheduling doors (SFP-S13-01)."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+from uuid import UUID
 
 import pytest
+from agents.scenario_factory.deployment import IncidentService, incident
 from agents.scenario_factory.persistence import SfxArtifactStore, sfx_artifact_id
 from agents.scenario_factory.persistence.scope import PROPOSAL_PACKAGE_KIND
 from agents.scenario_factory.proposal import ProposalApprovalService, ProposalPackage
@@ -16,6 +18,8 @@ from agents.scenario_factory.services import SfxRequestContext
 from agents.scenario_factory.services.decisions import PlatformApprovalDecisions
 from agents.scenario_factory.services.discovery_records import StoredDiscoveryRecords
 from agents.scenario_factory.tests.blueprint.support import NOW, Harness
+from agents.scenario_factory.tests.deployment.support import DEPLOYMENT, PERSON
+from agents.scenario_factory.tests.deployment.support import World as DeploymentWorld
 from agents.scenario_factory.tests.discovery.finding_support import RUN_ID, build_world
 from agents.scenario_factory.tests.measurement.support import terms
 from agents.scenario_factory.tests.measurement.test_sfx_measurement_plan import AUTHOR as PLAN_AUTHOR
@@ -24,9 +28,12 @@ from agents.scenario_factory.tests.measurement.test_sfx_measurement_plan import 
 from agents.scenario_factory.tests.measurement.test_sfx_measurement_plan import WORK_ITEM as PLAN_WORK_ITEM
 from agents.scenario_factory.tests.measurement.test_sfx_measurement_plan import World as PlanWorld
 from agents.scenario_factory.tests.parity.samples import encode, sample
-from agents.scenario_factory.tests.persistence.support import SCENARIO, SCOPE, WORK_ITEM, at
+from agents.scenario_factory.tests.persistence.support import SCENARIO, SCOPE, WORK_ITEM, Platform, at, open_scenario
+from agents.scenario_factory.tests.persistence.support import SCENARIO as DEPLOYED_SCENARIO
+from agents.scenario_factory.tests.persistence.support import SCOPE as DEPLOYED_SCOPE
 from agents.scenario_factory.tests.portfolio.test_portfolio import rights, run_and_admit
 from agents.scenario_factory.tests.proposal.support import build_proposal
+from agents.scenario_factory.tests.scheduling.support import CoveringApprovals, approval_of, limits, qualify
 from intergrax.collaborative_work.content_storage import ObjectStorageArtifactContentStore
 
 from scenario_studio_application.tests.parity import worlds
@@ -177,7 +184,51 @@ def _proposal(operation_id: str) -> worlds.Build:
     return build
 
 
+def _scheduling(operation_id: str) -> worlds.Build:
+    def build(root: Path, _door: str) -> worlds.World:
+        patch = worlds._freeze()  # pyright: ignore[reportPrivateUsage]
+        patch.setattr(incident, "uuid4", lambda: UUID(int=1))
+        defaults = IncidentService.__init__.__kwdefaults__
+        assert defaults is not None
+        patch.setitem(defaults, "monotonic", lambda: 0.0)
+        platform = Platform("sqlite", root)
+        backend = platform.open()
+        open_scenario(backend.records)
+        deployed = DeploymentWorld(root, backend)
+        deployed.service.deploy(DEPLOYED_SCOPE, deployed.order(), deployed_by=PERSON)
+        command: dict[str, Any] = {
+            "workspace_id": DEPLOYED_SCOPE.workspace_id,
+            "scenario_id": DEPLOYED_SCENARIO,
+            "deployment_id": DEPLOYMENT,
+        }
+        if operation_id == "sfx.schedule_diagnosis":
+            blueprint, qualification = qualify(deployed, deployed.new)
+            command |= {
+                "qualification_ref": qualification.artifact_ref().model_dump(mode="json"),
+                "blueprint_ref": blueprint.artifact_ref().model_dump(mode="json"),
+                "approval": approval_of(qualification).model_dump(mode="json"),
+                "limits": limits().model_dump(mode="json"),
+            }
+        ports = {
+            "records": backend.records,
+            "approvals": CoveringApprovals(),
+            "suspensions": deployed.board,
+            "clock": deployed.clock,
+        }
+        return _assemble(
+            DEPLOYED_SCOPE,
+            ports,
+            backend.records,
+            worlds._given(command),
+            PERSON.principal_id,
+            patch,  # pyright: ignore[reportPrivateUsage]
+        )
+
+    return build
+
+
 DOOR_WORLDS: dict[str, worlds.Build] = {
+    **{f"sfx.{name}": _scheduling(f"sfx.{name}") for name in ("schedule_diagnosis", "stop_diagnosis")},
     **{
         f"sfx.{name}": _portfolio(f"sfx.{name}")
         for name in ("list_opportunities", "decide_opportunity", "open_opportunity_scenario")

@@ -35,6 +35,7 @@ from ..contracts import (
     SfxSessionState,
 )
 from ..contracts.base import ArrayOf
+from ..deployment.incident_contracts import IncidentRecord
 from ..dossier.models import DossierAssembly
 from ..evaluation.contracts import ScenarioEvaluationVerdict
 from ..execution.models import SandboxRunResult
@@ -47,6 +48,7 @@ from ..persistence.contracts import CandidateIteration, MissionRecord
 from ..portfolio import OpportunityBuildEntry, OpportunityDecision
 from ..proposal.contracts import ProposalApprovalRef, ProposalPackage
 from ..safety.recorded import SafetyReportRecord
+from ..scheduling.contracts import DiagnosisSchedule
 from ..value.contracts import CommercialHandoff
 from .approval_reads import ApprovalPackageView, PendingApprovalListView, RejectionListView, RejectionSummary
 from .delivery import DeliveryView
@@ -196,4 +198,6 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.change_measurement_plan": (MeasurementPlan,),
     "sfx.read_measurement_plans": (MeasurementPlanPageView,),
     "sfx.approve_measurement_plan": (ScenarioApprovalRef,),
+    "sfx.schedule_diagnosis": (DiagnosisSchedule,),
+    "sfx.stop_diagnosis": (IncidentRecord,),
 }

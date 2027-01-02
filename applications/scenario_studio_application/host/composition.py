@@ -29,6 +29,7 @@ from agents.scenario_factory.contracts import (
     ScenarioBlueprint,
     SefJobRef,
 )
+from agents.scenario_factory.deployment.suspension import SuspensionBoard
 from agents.scenario_factory.engineering import DeterministicScaffoldAdapter, require_outside_checkout
 from agents.scenario_factory.engineering.agentic import AgenticEngineeringAdapter
 from agents.scenario_factory.engineering.agentic.ledger import DocumentStoreSubmissionLedger
@@ -89,6 +90,9 @@ from intergrax.collaborative_work.repository import (
 )
 from intergrax.contracts.execution_evidence.persistence_port import EvidencePersistencePort
 from intergrax.integrations.contracts.document_store import ConditionalDocumentStore
+from intergrax.integrations.contracts.document_store_process_durability import (
+    document_store_survives_process_restart,
+)
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.platform.enterprise_audit.repo_identity import read_repo_identity
 from intergrax.queueing.providers.document_store.document_store_task_queue import DocumentStoreTaskQueue
@@ -235,6 +239,10 @@ def compose_ports(
         decisions=resources.decisions,
     )
     approval_source = RecordedBlueprintApprovals(records, approvals)
+    # A stop holds for the scenario worker that reads the same document store.
+    suspensions = None
+    if resources.jobs is not None and document_store_survives_process_restart(resources.jobs.documents):
+        suspensions = SuspensionBoard(resources.jobs.documents)
     recorded_safety = RecordedSafetyGates(records)
     jobs = None
     agentic = None
@@ -331,6 +339,7 @@ def compose_ports(
         else ScenarioSessionStore(resources.session_manager, records),
         approvals=approvals,
         proposal_approvals=proposal_approvals,
+        suspensions=suspensions,
         jobs=jobs,
         mission_steps=mission_steps,
         recorded_safety=recorded_safety,

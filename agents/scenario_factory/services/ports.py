@@ -22,6 +22,7 @@ from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 
 from ..blueprint import SandboxBudgets, ScenarioApprovalService
 from ..contracts import PrincipalRef
+from ..deployment.suspension import SuspensionBoard
 from ..engineering.agentic import AgenticEngineeringAdapter
 from ..engineering.delegated import DelegatedEngineeringAdapter
 from ..evaluation import ScenarioEvaluationService
@@ -52,6 +53,8 @@ class SfxPorts:
     approvals: ScenarioApprovalService | None = None
     #: The decision on one proposal export (SFP-S8-08).
     proposal_approvals: ProposalApprovalService | None = None
+    #: Unbound where the host has no document store that survives a restart: a stop must not be forgotten.
+    suspensions: SuspensionBoard | None = None
     jobs: EngineeringJobService | None = None
     #: One mission step of one caller as a queued job.
     mission_steps: MissionStepService | None = None
