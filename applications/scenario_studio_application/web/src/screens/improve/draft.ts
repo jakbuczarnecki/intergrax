@@ -1,6 +1,8 @@
 import { type Carried, type Names } from "../shared/CarriedOver";
 import { type InterviewState } from "../shared/statements";
-import { TARGET } from "../shared/summaryParts";
+import { improveScreenTexts } from "../../language/catalog/screens/improve";
+import type { Language } from "../../language/language";
+import { partsIn } from "../shared/summaryParts";
 import type { Spec } from "./reads";
 
 interface Input {
@@ -19,27 +21,34 @@ export interface Draft extends Input {
   interview: InterviewState | null;
   /** The fields as they were when the person started. */
   from: { input: Input; names: Names };
+  /** The language the names of `from` are worded in. */
+  language: Language;
   /** Set when the person took the input over to a newer version. */
   carried?: Carried[];
 }
 
-export function draftOf(spec: Spec, interview: InterviewState | null): Draft {
+export function draftOf(spec: Spec, interview: InterviewState | null, language: Language): Draft {
+  const { TARGET } = partsIn(language);
+  const t = improveScreenTexts[language];
   const input = inputOf(spec);
   const names = {
-    rules: Object.fromEntries(spec.business_rules.map((rule) => [rule.rule_id, `Rule ${rule.rule_id}`])),
+    rules: Object.fromEntries(spec.business_rules.map((rule) => [rule.rule_id, t.rule(rule.rule_id)])),
     decisions: Object.fromEntries(spec.decision_points.map((item) => [item.decision_id, item.description])),
     latency: TARGET.latency_p95_target_ms,
     volume: TARGET.volume_per_day,
   };
-  return { version: spec.version, base: spec.canonical_digest, interview, from: { input, names }, ...input };
+  return { version: spec.version, base: spec.canonical_digest, interview, language, from: { input, names }, ...input };
 }
 
 /** One field in words. */
-export function told(part: string, value: unknown): string {
-  if (typeof value === "boolean") {
-    return value ? "a person must approve" : "no approval needed";
-  }
-  return String(value).trim() || (part === "rules" ? "nothing" : "no target");
+export function toldIn(language: Language) {
+  const t = improveScreenTexts[language];
+  return (part: string, value: unknown): string => {
+    if (typeof value === "boolean") {
+      return value ? t.personApproves : t.noApprovalNeeded;
+    }
+    return String(value).trim() || (part === "rules" ? t.nothing : t.noTarget);
+  };
 }
 
 export const inputIn = ({ rules, decisions, latency, volume }: Input): Input => ({ rules, decisions, latency, volume });
@@ -55,7 +64,7 @@ export function inputOf(spec: Spec): Input {
 
 /** The fields the person changed, and every earlier manual edit, which the server would otherwise drop. */
 export function editsOf(spec: Spec, draft: Draft): Record<string, unknown> {
-  const before = draftOf(spec, draft.interview);
+  const before = inputOf(spec);
   const edits: Record<string, unknown> = {};
   for (const [field, provenance] of Object.entries(spec.field_provenance)) {
     if (provenance === "MANUAL_EDIT") {

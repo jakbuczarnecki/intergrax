@@ -3,7 +3,9 @@
 import { Digest } from "../../components/Digest";
 import { EmptyState } from "../../components/states";
 import { Table } from "../../components/Table";
-import { kindWords, when, who, words } from "../shared/words";
+import { label, useWords } from "../shared/words";
+import { useTexts } from "../../language/context";
+import { improveScreenTexts } from "../../language/catalog/screens/improve";
 import { useLoad, useScope } from "../shared/hooks";
 import { Code, Load, ScreenFrame } from "../shared/parts";
 import { OpenRecord } from "../shared/record";
@@ -14,65 +16,67 @@ import { Compare } from "./Compare";
 export function Improve({ scenarioId }: { scenarioId: string }) {
   const scope = useScope(scenarioId);
   const data = useLoad(`improve ${scope.workspace} ${scenarioId}`, () => readImprove(scope));
+  const t = useTexts(improveScreenTexts);
+  const { kindWords, when, who, words } = useWords();
   return (
-    <ScreenFrame title="Improve and versions" scenarioId={scenarioId}>
-      <Load state={data} label="versions">
+    <ScreenFrame title={t.title} scenarioId={scenarioId}>
+      <Load state={data} label={t.versionsLoading}>
         {({ spec, interview, sources, versions, approvals }) => (
           <>
             {spec && sources ? (
               <Editor scope={scope} spec={spec} interview={interview} sources={sources} onSaved={data.reload} />
             ) : (
-              <EmptyState title="No summary yet">
-                <p>There is nothing to improve before the summary is written.</p>
+              <EmptyState title={t.noSummary}>
+                <p>{t.nothingToImprove}</p>
               </EmptyState>
             )}
-            <h2>Versions</h2>
+            <h2>{t.versions}</h2>
             <Table
-              caption="Summary and design versions"
+              caption={t.versionsCaption}
               rows={versions}
               rowKey={(row) => `${row.artifact_ref.artifact_id}:${row.artifact_ref.version}`}
-              emptyText="No version yet."
+              emptyText={t.noVersion}
               columns={[
-                { header: "Document", cell: (row) => row.document },
-                { header: "Version", cell: (row) => row.artifact_ref.version },
-                { header: "Digest", cell: (row) => <Digest value={row.artifact_ref.canonical_digest} /> },
-                { header: "Author", cell: (row) => who(row.created_by) },
-                { header: "Time", cell: (row) => when(row.created_at) },
+                { header: t.column.document, cell: (row) => label(kindWords(row.kind)) },
+                { header: t.column.version, cell: (row) => row.artifact_ref.version },
+                { header: t.column.digest, cell: (row) => <Digest value={row.artifact_ref.canonical_digest} /> },
+                { header: t.column.author, cell: (row) => who(row.created_by) },
+                { header: t.column.time, cell: (row) => when(row.created_at) },
                 {
-                  header: "Approval",
+                  header: t.column.approval,
                   cell: (row) => {
                     const found = approvals.filter(
                       (item) => item.artifact_ref.canonical_digest === row.artifact_ref.canonical_digest,
                     );
                     return found.length === 0
-                      ? "No approval recorded"
+                      ? t.noApproval
                       : found.map((item) => (
                           <p key={item.binding_id}>
-                            <Code value={item.verdict} />, {words(item.status).toLowerCase()}
+                            <Code value={item.verdict} text={words(item.verdict)} />, {words(item.status).toLowerCase()}
                           </p>
                         ));
                   },
                 },
                 {
-                  header: "Content",
+                  header: t.column.content,
                   cell: (row) => (
                     <OpenRecord
                       scenarioId={scenarioId}
                       target={row.artifact_ref}
-                      name={`Open ${row.document.toLowerCase()} version ${row.artifact_ref.version}`}
+                      name={t.document[row.kind].open(row.artifact_ref.version)}
                     />
                   ),
                 },
               ]}
             />
-            <h2>Compare versions</h2>
+            <h2>{t.compareVersions}</h2>
             {DOCUMENTS.map((kind) => {
               const rows = versions.filter((item) => item.kind === kind);
               return (
                 <Compare
                   key={kind}
                   scope={scope}
-                  name={kindWords(kind)}
+                  kind={kind}
                   artifactId={rows[0]?.artifact_ref.artifact_id}
                   versions={rows.map((item) => item.artifact_ref.version)}
                 />

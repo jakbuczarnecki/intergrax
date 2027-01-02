@@ -87,7 +87,6 @@ const NOT_YET_TRANSLATED = [
   "screens/describe",
   "screens/discover",
   "screens/dossier",
-  "screens/improve",
   "screens/models",
   "screens/present",
   "screens/resume",

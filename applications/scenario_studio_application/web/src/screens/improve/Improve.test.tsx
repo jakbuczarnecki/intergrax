@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { LanguageProvider } from "../../language/context";
 import type { Schemas } from "../shared/api";
 import {
   click,
@@ -343,5 +344,57 @@ describe("Improve and versions", () => {
     click("Save as a new version");
 
     expect(await screen.findByText("You may not do this here.")).toBeTruthy();
+  });
+});
+
+describe("Improve and versions in Polish", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const openPolish = (overrides: Handlers = {}) => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["pl-PL"]);
+    let current = specification();
+    return renderSignedIn(
+      <LanguageProvider>
+        <Improve scenarioId="REF-1" />
+      </LanguageProvider>,
+      {
+        ...handlers(() => current),
+        store_specification: () => {
+          current = specification({
+            version: 2,
+            canonical_digest: digest("b"),
+            business_rules: [{ rule_id: "R1", statement: "Over 3000 goes to a person", deterministic: true }],
+          });
+          return current;
+        },
+        ...overrides,
+      },
+    );
+  };
+
+  it("changes a rule and sends the same edits as in English", async () => {
+    const calls = openPolish();
+    await screen.findByLabelText("Reguła R1");
+    type("Reguła R1", "Over 3000 goes to a person");
+    click("Zapisz jako nową wersję");
+
+    expect(await screen.findByText("Zapisano jako podsumowanie w wersji 2.")).toBeTruthy();
+    expect(screen.getByText("R1: „Over 5000 goes to a person” zmieniono na „Over 3000 goes to a person”")).toBeTruthy();
+    expect(calls.find((call) => call.operation === "store_specification")?.body["edits"]).toEqual({
+      objective: "Route invoices",
+      business_rules: [{ rule_id: "R1", statement: "Over 3000 goes to a person", deterministic: true }],
+    });
+  });
+
+  it("says in Polish that a save is refused", async () => {
+    openPolish({ store_specification: notPermitted });
+    await screen.findByLabelText("Reguła R1");
+    type("Reguła R1", "Over 3000 goes to a person");
+    click("Zapisz jako nową wersję");
+
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts[0]?.textContent).toContain("You may not do this here.");
+    expect(alerts[0]?.textContent).toContain("Szczegóły techniczne");
+    expect(screen.queryByText(/Zapisano jako/)).toBeNull();
   });
 });
