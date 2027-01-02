@@ -6,20 +6,28 @@ from __future__ import annotations
 
 import base64
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from agents.scenario_factory import contracts as c
 from agents.scenario_factory.contracts.base import ArtifactVersionRef
 from agents.scenario_factory.customer_model import CustomerModelService
+from agents.scenario_factory.intake import (
+    CustomerDataPlane,
+    CustomerDataProcessingRecord,
+    IntakeScope,
+    ProcessingRef,
+    SourceIntakeService,
+)
 from agents.scenario_factory.persistence import SfxScope, sfx_artifact_id
 from agents.scenario_factory.persistence.scope import CATALOG_WORK_ITEM
 from agents.scenario_factory.regeneration.records import FrozenCriterion, Measurement
 from agents.scenario_factory.regeneration.service import FreezeRequest, RegenerationComparisons
 from agents.scenario_factory.register import IntegrationReuse, IntegrationUse, ReuseOrder
+from agents.scenario_factory.services.product import PROBLEM_KIND
 from agents.scenario_factory.tests.blueprint.support import evidence, principal
 from agents.scenario_factory.tests.customer_model import support as model_support
-from agents.scenario_factory.tests.intake.support import MarkerScannerDouble
+from agents.scenario_factory.tests.intake.support import MarkerScannerDouble, upload
 from agents.scenario_factory.tests.links import support as link_support
 from agents.scenario_factory.tests.register import support as register_support
 from agents.scenario_factory.tests.resolution.support import AUTHOR
@@ -391,3 +399,58 @@ def seed_takeover_read(studio: studio_support.Studio) -> dict[str, Any]:
     command = seed_takeover(studio)
     studio.ok("sfx.takeover_take", **command)
     return {"scenario_id": studio_support.SCENARIO}
+
+
+def seed_holding(studio: studio_support.Studio) -> dict[str, Any]:
+    """A registered processing with released synthetic data; registering and intake have no door."""
+    studio.walk_to("DRAFT")
+    records, content = studio.ports.records, studio.ports.content_store
+    assert records is not None and content is not None and studio.ports.content_eraser is not None
+    scope, scenario_id = studio_support.SCOPE, studio_support.SCENARIO
+    problem = records.current(scope, sfx_artifact_id(scenario_id, PROBLEM_KIND), c.BusinessProblemStatement)
+    assert problem is not None
+    ref = ProcessingRef(scope, problem.work_item_id, scenario_id, "processing-1")
+    person = c.PrincipalRef(principal_id=studio_support.OPERATOR, actor_kind="HUMAN")
+    plane = CustomerDataPlane(
+        records=records,
+        intake=SourceIntakeService(content_store=content, scanner=MarkerScannerDouble()),
+        eraser=studio.ports.content_eraser,
+        clock=studio.ports.clock,
+    )
+    plane.register(ref, _processing_record(ref, person, studio.ports.clock()))
+    plane.intake(
+        ref,
+        environment_class="CUSTOMER_SANDBOX",
+        requested=IntakeScope(scope.tenant_id, scope.workspace_id, "mission-1"),
+        uploads=[upload(b"customer,amount\nsynthetic,10\n")],
+        principal=person,
+    )
+    return {"scenario_id": scenario_id, "processing_id": "processing-1"}
+
+
+def seed_deleted(studio: studio_support.Studio) -> dict[str, Any]:
+    command = seed_holding(studio)
+    studio.ok("sfx.data_processing_delete", **command)
+    return command
+
+
+def _processing_record(ref: ProcessingRef, person: c.PrincipalRef, at: datetime) -> CustomerDataProcessingRecord:
+    return CustomerDataProcessingRecord.sealed(
+        tenant_id=ref.scope.tenant_id,
+        workspace_id=ref.scope.workspace_id,
+        work_item_id=ref.work_item_id,
+        scenario_id=ref.scenario_id,
+        artifact_id=ref.artifact_id(),
+        version=1,
+        created_at=at,
+        created_by=person,
+        processing_id=ref.processing_id,
+        mission_id="mission-1",
+        data_origin="SYNTHETIC",
+        legal_basis="synthetic test data",
+        purpose="invoice reconciliation",
+        environment_classes=("CUSTOMER_SANDBOX",),
+        source_origins=("REF-1 synthetic generator",),
+        retention_until=at + timedelta(days=30),
+        sub_processors=(),
+    )

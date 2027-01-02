@@ -32,6 +32,7 @@ from ..evaluation import ScenarioEvaluationService
 from ..execution import DeliveredPackage, SandboxRuntime, SandboxScenarioRunner
 from ..handover.publish import ResultPublisher
 from ..intake import MalwareScanner
+from ..intake.erasure import ContentEraser
 from ..jobs import EngineeringJobService, SandboxRunClaims
 from ..mission.step_job import MissionStepService
 from ..model_configuration.platform import AdapterFactory, platform_adapter
@@ -114,6 +115,8 @@ class SfxPorts:
     use_approvals: IntegrationUseApprovalService | None = None
     #: The scenarios that exist, as the repository of this host lists them.
     scenario_list: ScenarioList | None = None
+    #: Erases released source content when a person asks for the data of a processing to be deleted.
+    content_eraser: ContentEraser | None = None
 
 
 def bound[PortT](port: PortT | None, name: str) -> PortT:

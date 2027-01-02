@@ -47,6 +47,7 @@ from ..execution import ApprovedPackageRun, DeliveredPackage, ExecutionRefused, 
 from ..handover.errors import HandoverRefused
 from ..handover.operations import HANDOVER_OPERATIONS
 from ..intake import IntakeRefused
+from ..intake.dataplane_operations import DATA_PLANE_OPERATIONS
 from ..jobs import SfxJobConfigurationError
 from ..links.errors import LinkRefused
 from ..links.operations import LINK_OPERATIONS
@@ -581,6 +582,7 @@ _OPERATIONS: tuple[Operation, ...] = (
     *REGENERATION_OPERATIONS,
     *TAKEOVER_OPERATIONS,
     *FAMILY_OPERATIONS,
+    *DATA_PLANE_OPERATIONS,
 )
 
 #: Input model of every operation added here, for door schemas.

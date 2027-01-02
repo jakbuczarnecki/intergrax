@@ -46,6 +46,7 @@ from ..execution.models import SandboxRunResult
 from ..handover.contracts import ScenarioResult
 from ..handover.operations import ReceiptPageView, WithdrawalView
 from ..intake.manifest import SourceIntakeManifest
+from ..intake.processing_contracts import DataDeletionProof, DataHoldingRecord
 from ..links.contracts import ScenarioLinkDeclaration
 from ..links.operations import LinkDeclarationView, LinkProposalsView
 from ..measurement.contracts import MeasurementPlan
@@ -191,6 +192,9 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.family_instantiate": (FamilyInstantiation,),
     "sfx.family_reuse_measure": (FamilyReuseRecord,),
     "sfx.family_reuse_read": (FamilyReuseRecord,),
+    "sfx.data_holding_read": (DataHoldingRecord,),
+    "sfx.data_processing_delete": (DataDeletionProof,),
+    "sfx.data_deletion_verify": (DataDeletionProof,),
     "sfx.links_propose": (LinkProposalsView,),
     "sfx.links_read": (LinkDeclarationView,),
     "sfx.links_confirm": (ScenarioLinkDeclaration,),

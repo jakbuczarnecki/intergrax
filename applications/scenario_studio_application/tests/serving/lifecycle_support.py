@@ -22,6 +22,7 @@ from agents.scenario_factory.catalog.reuse import PROBLEM_KIND
 from agents.scenario_factory.discovery.interview import Assumption, submit_answer
 from agents.scenario_factory.dossier.assembler import DossierRequest
 from agents.scenario_factory.engineering import DeterministicScaffoldAdapter
+from agents.scenario_factory.intake.erasure import ObjectStorageContentEraser
 from agents.scenario_factory.jobs import EngineeringJobService
 from agents.scenario_factory.persistence import (
     LifecycleStore,
@@ -237,6 +238,7 @@ class Studio:
         self.human_records = InMemoryHumanDecisionPersistence()
         self._content = DictObjectStorage()
         resources = StudioResources(
+            content_eraser=ObjectStorageContentEraser(self._content),
             tenant_connections=DocumentStoreTenantConnectionRepository(InMemoryDocumentStore()),
             decisions=PlatformApprovalDecisions(
                 human_records=self.human_records,

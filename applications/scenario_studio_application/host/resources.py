@@ -20,6 +20,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from agents.scenario_factory.contracts import ScenarioTestPlan, TestCase
+from agents.scenario_factory.intake.erasure import ObjectStorageContentEraser
 from agents.scenario_factory.services.decisions import PlatformApprovalDecisions, approval_payload_codecs
 from agents.scenario_factory.takeover.scenario_list import LIST_FILE, ScenarioList, load_list
 from agents.scenario_factory.testplan import CaseInput, TenantRuntimeRequests
@@ -173,6 +174,7 @@ def build_host_resources(
         capability_catalog=FederatedCapabilityCatalog((ToolBundleCatalogSource(), SkillBundleCatalogSource())),
         decisions=_approval_decisions(data),
         scenario_list=_scenario_list(),
+        content_eraser=None if content is None else ObjectStorageContentEraser(content),
     )
     return HostResources(resources, tuple(unbound), repositories.close)
 

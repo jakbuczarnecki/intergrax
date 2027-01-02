@@ -282,3 +282,25 @@ def test_a_description_is_taken_over_only_after_a_clean_scan_and_without_code(tm
     assert studio.ok("sfx.takeover_take", **command) == taken
     foreign = _send(studio, "sfx.takeover_read", query, _caller("other", tenant_id="tenant-b"))
     assert "by hand" not in str(foreign) and "sfx.error" in foreign
+
+
+def test_only_a_person_of_the_tenant_erases_a_processing_and_the_proof_then_verifies(tmp_path: Path) -> None:
+    studio = studio_support.Studio(tmp_path)
+    command = register_worlds.seed_holding(studio)
+    person, machine = _caller(studio_support.OPERATOR), _caller(studio_support.OPERATOR, auth_mode="api_key")
+    stranger = _caller(studio_support.OPERATOR, tenant_id="tenant-b")
+    before = studio.stored()
+
+    held = _send(studio, "sfx.data_holding_read", command, person)["record"]
+    assert len(held["content_digests"]) == 1 and "synthetic,10" not in str(held)
+    unproven = _send(studio, "sfx.data_deletion_verify", command, person)
+    assert _code(unproven).startswith("sfx.intake")
+    for door in DOORS:
+        assert "sfx.error" in _send(studio, "sfx.data_processing_delete", command, machine, door)
+        for operation_id in ("sfx.data_holding_read", "sfx.data_processing_delete", "sfx.data_deletion_verify"):
+            assert _code(_send(studio, operation_id, command, stranger, door)) != ""
+    assert studio.stored() == before
+
+    proof = _send(studio, "sfx.data_processing_delete", command, person)["record"]
+    assert proof["outcome"] == "OWNED_STORES_ERASED"
+    assert _send(studio, "sfx.data_deletion_verify", command, person)["record"] == proof

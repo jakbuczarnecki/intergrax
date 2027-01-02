@@ -68,6 +68,10 @@ NOT_SENT: dict[str, str] = {
         for name in ("family_instantiate", "family_reuse_measure", "family_reuse_read")
     },
     **{
+        f"sfx.{name}": "data plane holdings: no Studio screen yet; API, MCP and CLI carry it"
+        for name in ("data_holding_read", "data_processing_delete", "data_deletion_verify")
+    },
+    **{
         f"sfx.{name}": "scenario links and the kill switch: no Studio screen yet; API, MCP and CLI carry it"
         for name in ("links_propose", "links_read", "links_confirm", "deployment_suspend")
     },
