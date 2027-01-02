@@ -72,6 +72,11 @@ CONNECTION_QUALIFICATION_KIND = "connection-qualification"
 OPPORTUNITY_SIGHTING_KIND = "opportunity-sighting"
 OPPORTUNITY_DECISION_KIND = "opportunity-decision"
 DIAGNOSIS_SCHEDULE_KIND = "diagnosis-schedule"
+#: Opening and closing a customer (SFP-S13-08); written only by their services.
+CUSTOMER_PROFILE_KIND = "customer-profile"
+CUSTOMER_CLOSURE_REQUEST_KIND = "customer-closure-request"
+CUSTOMER_CLOSURE_PROGRESS_KIND = "customer-closure-progress"
+CUSTOMER_CLOSURE_PROOF_KIND = "customer-closure-proof"
 RESERVED_KINDS = frozenset(
     {
         CONNECTION_QUALIFICATION_KIND,
@@ -123,6 +128,10 @@ RESERVED_KINDS = frozenset(
         DIAGNOSIS_SCHEDULE_KIND,
         BACK_TEST_RUN_KIND,
         PROPOSAL_PACKAGE_KIND,
+        CUSTOMER_PROFILE_KIND,
+        CUSTOMER_CLOSURE_REQUEST_KIND,
+        CUSTOMER_CLOSURE_PROGRESS_KIND,
+        CUSTOMER_CLOSURE_PROOF_KIND,
     }
 )
 
