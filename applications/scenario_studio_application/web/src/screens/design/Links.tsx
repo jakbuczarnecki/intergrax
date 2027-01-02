@@ -154,6 +154,12 @@ function Declaration({
           ) : (
             <p>{t.noOwnOutputs}</p>
           )}
+          <Suggestions
+            scenarioId={scenarioId}
+            summary={summary}
+            chosen={chosen}
+            take={(id, value) => setChosen({ ...chosen, [id]: value })}
+          />
           {view.other_scenarios.map((other) =>
             other.offers.length ? (
               other.offers.map((port) => {
@@ -188,5 +194,58 @@ function Declaration({
       )}
       <ActionFeedback action={action} />
     </section>
+  );
+}
+
+/** What the service finds that the scenario could use; taking one only fills the choice a person still declares. */
+function Suggestions({
+  scenarioId,
+  summary,
+  chosen,
+  take,
+}: {
+  scenarioId: string;
+  summary: Specification;
+  chosen: Record<string, string>;
+  take: (id: string, value: string) => void;
+}) {
+  const t = useTexts(linkTexts);
+  const { words } = useWords();
+  const { client, workspace } = useScope(scenarioId);
+  const found = useLoad(`links-proposed ${workspace} ${scenarioId} ${summary.canonical_digest}`, () =>
+    client.call("links_propose", { workspace_id: workspace, scenario_id: scenarioId }, { workspace }),
+  );
+  return (
+    <>
+      <h4>{t.suggestions}</h4>
+      <Load state={found} label={t.theSuggestions}>
+        {({ record }) =>
+          record.proposals.length ? (
+            <ul>
+              {record.proposals.map((link) => {
+                const id = key(link.source_scenario_id, link.output_id);
+                const value = link.input_id ?? "used";
+                const input = summary.inputs.find((item) => item.input_id === link.input_id);
+                return (
+                  <li key={`${id}/${value}`}>
+                    {t.suggestion(link.source_scenario_id, link.output_id, words(link.kind), link.meaning)}{" "}
+                    {input ? t.feeds(input.description) : null}{" "}
+                    {chosen[id] === value ? (
+                      <span className="muted">{t.taken}</span>
+                    ) : (
+                      <Button onClick={() => take(id, value)}>
+                        {t.take(link.output_id, link.source_scenario_id)}
+                      </Button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p>{t.noSuggestions}</p>
+          )
+        }
+      </Load>
+    </>
   );
 }

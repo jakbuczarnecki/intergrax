@@ -24,6 +24,13 @@ export const linkTexts = defineCatalog(
     none: (version: number) => `State that there are no links for summary version ${version}`,
     done: (version: number) => `The links of summary version ${version} were declared.`,
     publishNeedsLinks: "Declare the links with the other scenarios first.",
+    suggestions: "Suggested links",
+    theSuggestions: "the suggested links",
+    noSuggestions: "No link is suggested.",
+    suggestion: (scenario: string, output: string, kind: string, meaning: string) =>
+      `${output} of ${scenario} (${kind}): ${meaning}`,
+    take: (output: string, scenario: string) => `Take the suggestion: ${output} of ${scenario}`,
+    taken: "Chosen below. It counts only after you declare the links.",
   },
   {
     title: "Powiązania z innymi scenariuszami",
@@ -48,5 +55,12 @@ export const linkTexts = defineCatalog(
     none: (version: number) => `Stwierdź, że dla wersji ${version} podsumowania nie ma powiązań`,
     done: (version: number) => `Powiązania wersji ${version} podsumowania zostały zadeklarowane.`,
     publishNeedsLinks: "Najpierw zadeklaruj powiązania z innymi scenariuszami.",
+    suggestions: "Proponowane powiązania",
+    theSuggestions: "proponowanych powiązań",
+    noSuggestions: "Nie ma żadnej propozycji powiązania.",
+    suggestion: (scenario: string, output: string, kind: string, meaning: string) =>
+      `${output} ze scenariusza ${scenario} (${kind}): ${meaning}`,
+    take: (output: string, scenario: string) => `Przyjmij propozycję: ${output} ze scenariusza ${scenario}`,
+    taken: "Wybrane niżej. Liczy się dopiero po zadeklarowaniu powiązań.",
   },
 );

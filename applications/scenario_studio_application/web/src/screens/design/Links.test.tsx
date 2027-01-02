@@ -49,8 +49,10 @@ const show = (handlers: Handlers) =>
     <LanguageProvider>
       <Panel />
     </LanguageProvider>,
-    handlers,
+    { links_propose: () => proposed(), ...handlers },
   );
+
+const proposed = (proposals: unknown[] = []) => ({ scenario_id: "a", specification_ref: reference, proposals });
 
 describe("Links", () => {
   it("asks for nothing of a customer with no other scenario", async () => {
@@ -110,6 +112,26 @@ describe("Links", () => {
       { source_scenario_id: "b", output_id: "booked", kind: "RESULT", meaning: "booked of b", input_id: "invoice" },
       { source_scenario_id: "b", output_id: "paid", kind: "EVENT", meaning: "paid of b", input_id: null },
     ]);
+  });
+
+  it("shows a suggestion and takes it into the choice, which a person still declares", async () => {
+    const sent: Record<string, unknown>[] = [];
+    const link = { source_scenario_id: "b", output_id: "booked", kind: "RESULT", meaning: "booked of b" };
+    show({
+      links_read: () => view(),
+      links_propose: () => proposed([{ ...link, input_id: "invoice" }]),
+      links_confirm: (body) => {
+        sent.push(body as Record<string, unknown>);
+        return {};
+      },
+    });
+    await screen.findByText(/booked of b \(Result\): booked of b/);
+    click("Take the suggestion: booked of b");
+    expect((screen.getByLabelText("Use of booked of b") as HTMLSelectElement).value).toBe("invoice");
+    expect(sent).toEqual([]);
+    click(/^Declare these links for summary version 2/);
+    await screen.findByText("The links of summary version 2 were declared.");
+    expect(sent[0]?.["uses"]).toEqual([{ ...link, input_id: "invoice" }]);
   });
 
   it("lets a person name the scenarios a refused change breaks", async () => {

@@ -4,8 +4,8 @@ import { Banner } from "../../components/Banner";
 import { opportunityTexts } from "../../language/catalog/screens/opportunities";
 import { useLanguage, useTexts } from "../../language/context";
 import { formatMoment } from "../../language/format";
+import { OpenScenarioForm } from "../shared/OpenScenarioForm";
 import { Decide } from "./Decide";
-import { OpenScenario } from "./OpenScenario";
 import { amountsText, StateChip } from "./parts";
 import type { Entry, Opportunities } from "./useOpportunities";
 
@@ -56,7 +56,10 @@ export function Detail({ entry, model }: { entry: Entry; model: Opportunities })
         <p className="muted">{t.scenario.none}</p>
       )}
       {entry.state === "ACCEPTED" ? (
-        <OpenScenario entry={entry} model={model} />
+        <OpenScenarioForm
+          opportunityId={entry.opportunity_id}
+          open={(order, opened) => model.open(order, t.scenario.done, opened)}
+        />
       ) : (
         <p className="muted">{t.scenario.waiting}</p>
       )}

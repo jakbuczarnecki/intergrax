@@ -614,6 +614,15 @@
     }
   },
   {
+    "operation": "links_propose",
+    "method": "POST",
+    "path": "/v1/sfx/links_propose?workspace=workspace-a",
+    "body": {
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "links_read",
     "method": "POST",
     "path": "/v1/sfx/links_read?workspace=workspace-a",

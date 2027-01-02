@@ -3,12 +3,12 @@ import { useSession } from "../../auth/session";
 import type { Schemas } from "../shared/api";
 import { useAction, useLoad } from "../shared/hooks";
 import { readPortfolio, type Portfolio } from "../shared/portfolio";
+import type { Opening } from "../shared/OpenScenarioForm";
 
 export type { Portfolio };
 
 export type Entry = Schemas["PortfolioEntry"];
 export type Choice = Schemas["DecideOpportunityCommand"]["choice"];
-export type Opening = Omit<Schemas["OpenOpportunityScenarioCommand"], "workspace_id">;
 
 /** The largest loss first, only where every listed amount is in one currency; otherwise the order of the service. */
 export function byValue(entries: readonly Entry[]): { rows: Entry[]; ordered: boolean } {

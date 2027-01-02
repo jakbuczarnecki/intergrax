@@ -248,7 +248,13 @@ describe.each([
       other_scenarios: [{ scenario_id: "other-1", offers: [] }],
       next_after_scenario_id: null,
     });
-    visit("/scenarios/inv/design", scenarioHost(undefined, { links_read: links, links_confirm: () => ({}) }));
+    const links_propose = () => ({
+      scenario_id: "inv",
+      specification_ref: ref("specification", 1, "b"),
+      proposals: [],
+    });
+    visit("/scenarios/inv/design", scenarioHost(undefined, { links_read: links, links_propose, links_confirm: () => ({}) }));
+    await sent("links_propose");
     await press(/^(?:State that there are no links|Stwierdź, że .* nie ma powiązań)/);
     await sent("links_confirm");
   });
