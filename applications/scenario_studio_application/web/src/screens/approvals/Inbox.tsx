@@ -6,7 +6,9 @@ import { Digest } from "../../components/Digest";
 import { ActionFeedback, NeedsWorkspace, Load } from "../shared/parts";
 import { useAction, useLatest, type Loaded } from "../shared/hooks";
 import { listScenarios, type Door } from "../shared/reads";
-import { levelWords, when, who } from "../shared/words";
+import { useWords } from "../shared/words";
+import { approvalScreenTexts } from "../../language/catalog/screens/approvals";
+import { useTexts } from "../../language/context";
 import { Decide } from "./Decide";
 import { PackageView } from "./Package";
 import { approvalPath } from "./paths";
@@ -32,17 +34,19 @@ function useTitles(door: Door): { titles: Loaded<Map<string, string | null>>; ti
     return titles;
   }, [door]);
   const titles = useLatest(door.workspace ? load : undefined);
+  const t = useTexts(approvalScreenTexts);
   const { data } = titles;
   return {
     titles,
-    titleOf: (scenarioId) => (data?.has(scenarioId) ? (data.get(scenarioId) ?? "No title yet") : scenarioId),
+    titleOf: (scenarioId) => (data?.has(scenarioId) ? (data.get(scenarioId) ?? t.noTitle) : scenarioId),
   };
 }
 
 /** Says when the titles on the page are old or could not be read; the IDs stand in for them. */
 function TitlesNotice({ titles }: { titles: Loaded<Map<string, string | null>> }) {
+  const t = useTexts(approvalScreenTexts);
   return titles.stale ? (
-    <Load state={titles} label="the scenario titles">
+    <Load state={titles} label={t.theTitles}>
       {() => null}
     </Load>
   ) : null;
@@ -51,13 +55,14 @@ function TitlesNotice({ titles }: { titles: Loaded<Map<string, string | null>> }
 export function Inbox() {
   const door = useDoor();
   const { titles, titleOf } = useTitles(door);
+  const t = useTexts(approvalScreenTexts);
   if (!door.workspace) {
     return <NeedsWorkspace />;
   }
   return (
-    <section aria-label="Approval inbox">
-      <h1>Approval inbox</h1>
-      <p>Sandbox only. Each version is decided on its own, by a person who wrote no part of it.</p>
+    <section aria-label={t.inbox}>
+      <h1>{t.inbox}</h1>
+      <p>{t.inboxIntro}</p>
       <TitlesNotice titles={titles} />
       <Waiting door={door} titleOf={titleOf} />
       <Decided door={door} titleOf={titleOf} />
@@ -68,27 +73,27 @@ export function Inbox() {
 function Waiting({ door, titleOf }: { door: Door; titleOf: TitleOf }) {
   const load = useCallback(() => listPending(door), [door]);
   const pending = useLatest(load);
+  const t = useTexts(approvalScreenTexts);
+  const { levelWords, when, who } = useWords();
   return (
-    <section aria-label="Waiting for a decision" className="statement-group">
-      <h2>Waiting for a decision</h2>
-      <Load retry={false} state={pending} label="the waiting versions">
+    <section aria-label={t.waiting} className="statement-group">
+      <h2>{t.waiting}</h2>
+      <Load retry={false} state={pending} label={t.theWaiting}>
         {(items) =>
           items.length === 0 ? (
-            <p>No design version waits for a decision.</p>
+            <p>{t.noneWaiting}</p>
           ) : (
             <ul>
               {items.map((item) => (
                 <li key={item.artifact_ref.canonical_digest}>
                   <Link to={approvalPath(item.scenario_id, item.artifact_ref.version)}>
-                    {titleOf(item.scenario_id)}, design version {item.artifact_ref.version}
+                    {t.item(titleOf(item.scenario_id), item.artifact_ref.version)}
                   </Link>{" "}
                   <span className="muted">
-                    ID <code>{item.scenario_id}</code>, technical name <code>{item.scenario_slug}</code>
+                    {t.id} <code>{item.scenario_id}</code>, {t.technicalName} <code>{item.scenario_slug}</code>
                   </span>{" "}
                   <Digest value={item.artifact_ref.canonical_digest} />
-                  <p>
-                    Requested: {levelWords(item.authority_level)}. Written by {who(item.author)}, {when(item.created_at)}.
-                  </p>
+                  <p>{t.requested(levelWords(item.authority_level), who(item.author), when(item.created_at))}</p>
                 </li>
               ))}
             </ul>
@@ -105,43 +110,45 @@ function Decided({ door, titleOf }: { door: Door; titleOf: TitleOf }) {
     [door],
   );
   const decided = useLatest(load);
+  const t = useTexts(approvalScreenTexts);
+  const { when } = useWords();
   return (
-    <section aria-label="Decided" className="statement-group">
-      <h2>Decided</h2>
-      <Load retry={false} state={decided} label="the decisions">
+    <section aria-label={t.decided} className="statement-group">
+      <h2>{t.decided}</h2>
+      <Load retry={false} state={decided} label={t.theDecisions}>
         {({ approvals, rejections }) =>
           approvals.length + rejections.length === 0 ? (
-            <p>No design version has been decided.</p>
+            <p>{t.noneDecided}</p>
           ) : (
             <ul>
               {approvals.map((item) => (
                 <li key={item.binding_id}>
                   <Link to={approvalPath(item.scenario_id, item.artifact_ref.version)}>
-                    {titleOf(item.scenario_id)}, design version {item.artifact_ref.version}
+                    {t.item(titleOf(item.scenario_id), item.artifact_ref.version)}
                   </Link>{" "}
                   <span className="muted">
-                    (ID <code>{item.scenario_id}</code>)
+                    ({t.id} <code>{item.scenario_id}</code>)
                   </span>
                   :{" "}
                   {item.verdict === "UNVERIFIED"
-                    ? `approval not confirmed: a record names ${item.approver.principal_id}`
-                    : `approved by ${item.approver.principal_id}`}
+                    ? t.notConfirmed(item.approver.principal_id)
+                    : t.approvedBy(item.approver.principal_id)}
                   , {when(item.decided_at)}
-                  {item.status === "SUPERSEDED" ? " - superseded by a newer version" : ""}
-                  <p className="user-text">Reason: {item.reason ?? "none recorded"}</p>
+                  {item.status === "SUPERSEDED" ? t.superseded : ""}
+                  <p className="user-text">{t.reasonOf(item.reason ?? t.noneRecorded)}</p>
                 </li>
               ))}
               {rejections.map((item) => (
                 <li key={item.rejection_id}>
                   <Link to={approvalPath(item.scenario_id, item.artifact_ref.version)}>
-                    {titleOf(item.scenario_id)}, design version {item.artifact_ref.version}
+                    {t.item(titleOf(item.scenario_id), item.artifact_ref.version)}
                   </Link>{" "}
                   <span className="muted">
-                    (ID <code>{item.scenario_id}</code>)
+                    ({t.id} <code>{item.scenario_id}</code>)
                   </span>
-                  : rejected by {item.rejected_by.principal_id}, {when(item.decided_at)}
-                  {item.status === "SUPERSEDED" ? " - superseded by a newer version" : ""}
-                  <p className="user-text">Reason: {item.reason}</p>
+                  : {t.rejectedBy(item.rejected_by.principal_id, when(item.decided_at))}
+                  {item.status === "SUPERSEDED" ? t.superseded : ""}
+                  <p className="user-text">{t.reasonOf(item.reason)}</p>
                 </li>
               ))}
             </ul>
@@ -166,19 +173,18 @@ function Detail({ door, scenarioId, version }: { door: Door; scenarioId: string;
   const loaded = useLatest(load);
   const { titles, titleOf } = useTitles(door);
   const action = useAction();
+  const t = useTexts(approvalScreenTexts);
   return (
-    <section aria-label="Approval request">
-      <h1>
-        Approval of {titleOf(scenarioId)}, design version {version}
-      </h1>
+    <section aria-label={t.requestRegion}>
+      <h1>{t.approvalOf(titleOf(scenarioId), version)}</h1>
       <p className="muted">
-        Scenario ID <code>{scenarioId}</code>
+        {t.scenarioId} <code>{scenarioId}</code>
       </p>
       <p>
-        <Link to="/approvals">Back to the approval inbox</Link>
+        <Link to="/approvals">{t.back}</Link>
       </p>
       <TitlesNotice titles={titles} />
-      <Load retry={false} state={loaded} label="the approval package">
+      <Load retry={false} state={loaded} label={t.thePackage}>
         {(reviewed: Reviewed) => (
           <>
             <PackageView reviewed={reviewed} />

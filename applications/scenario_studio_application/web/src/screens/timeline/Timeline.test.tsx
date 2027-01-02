@@ -1,7 +1,8 @@
 import { shownCodes } from "../shared/testing/codes";
 import { screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { digest, installDom, lifecycle, renderSignedIn, store } from "../testHarness";
+import { describe, expect, it, afterEach, beforeEach, vi } from "vitest";
+import { LanguageProvider } from "../../language/context";
+import { digest, installDom, lifecycle, refuse, renderSignedIn, store } from "../testHarness";
 import { Timeline } from "./Timeline";
 
 installDom();
@@ -73,5 +74,45 @@ describe("Timeline", () => {
     renderSignedIn(<Timeline scenarioId="REF-1" />, { list_artifacts: () => ({ artifacts: [] }) });
 
     expect(await screen.findByRole("heading", { name: "No history yet" })).toBeTruthy();
+  });
+});
+
+describe("Timeline in Polish", () => {
+  beforeEach(() => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["pl-PL"]);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const polish = (handlers: Parameters<typeof renderSignedIn>[1]) =>
+    renderSignedIn(
+      <LanguageProvider>
+        <Timeline scenarioId="REF-1" />
+      </LanguageProvider>,
+      handlers,
+    );
+
+  it("shows each transition and the approvals", async () => {
+    polish({
+      ...store({ "sfx:REF-1:problem-statement": problem }),
+      lifecycle_read: () => ({ events: [lifecycle], specification_validations: [] }),
+      list_approvals: () => ({ approvals: [], next_after_binding_id: null }),
+    });
+
+    expect(await screen.findByRole("heading", { name: "Oś czasu" })).toBeTruthy();
+    expect(await screen.findByText("Wykonano przez: niezapisane")).toBeTruthy();
+    expect(screen.getByText("Nie ma zapisanego zatwierdzenia.")).toBeTruthy();
+    expect(screen.getByText("Nie ma zapisanego sprawdzenia.")).toBeTruthy();
+    expect(shownCodes()).toEqual([]);
+  });
+
+  it("shows why the history could not be read", async () => {
+    polish({
+      ...store({ "sfx:REF-1:problem-statement": problem }),
+      lifecycle_read: () => refuse("sfx.policy.not_permitted", "You may not read this.", 403),
+    });
+
+    expect(await screen.findByText("You may not read this.")).toBeTruthy();
   });
 });

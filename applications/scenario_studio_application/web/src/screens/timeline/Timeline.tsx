@@ -3,7 +3,9 @@ import { Digest } from "../../components/Digest";
 import { EmptyState } from "../../components/states";
 import { Table } from "../../components/Table";
 import { listApprovals } from "../shared/approvals";
-import { kindWords, label, stateWords, when, who, words } from "../shared/words";
+import { useWords } from "../shared/words";
+import { timelineTexts } from "../../language/catalog/screens/resumeTimeline";
+import { useTexts } from "../../language/context";
 import { ServerCode } from "../shared/ServerCode";
 import { listArtifacts, ofKind, type Scope } from "../shared/api";
 import { useLoad, useScope } from "../shared/hooks";
@@ -29,12 +31,14 @@ async function readTimeline(scope: Scope) {
 export function Timeline({ scenarioId }: { scenarioId: string }) {
   const scope = useScope(scenarioId);
   const timeline = useLoad(`timeline ${scope.workspace} ${scenarioId}`, () => readTimeline(scope));
+  const t = useTexts(timelineTexts);
+  const { stateWords, when, who, words } = useWords();
   return (
-    <ScreenFrame title="Timeline" scenarioId={scenarioId}>
-      <Load state={timeline} label="the timeline">
+    <ScreenFrame title={t.title} scenarioId={scenarioId}>
+      <Load state={timeline} label={t.theTimeline}>
         {({ events, validations, approvals }) =>
           events.length === 0 ? (
-            <EmptyState title="No history yet" />
+            <EmptyState title={t.noHistory} />
           ) : (
             <>
               <ol>
@@ -42,64 +46,67 @@ export function Timeline({ scenarioId }: { scenarioId: string }) {
                   <li key={event.sequence}>
                     <p>
                       <strong>
-                        {event.from && event.from !== event.to ? `${stateWords(event.from)} to ${stateWords(event.to)}` : stateWords(event.to)}
+                        {event.from && event.from !== event.to
+                          ? t.transition(stateWords(event.from), stateWords(event.to))
+                          : stateWords(event.to)}
                       </strong>{" "}
                       ({words(event.event_kind).toLowerCase()}, {words(event.intervention_class).toLowerCase()})
                     </p>
                     <p>
-                      {when(event.created_at)}, by {who(event.actor)}
+                      {when(event.created_at)}
+                      {t.by(who(event.actor))}
                       {event.reason ? (
                         <>
                           : <ServerCode value={event.reason} />
                         </>
                       ) : null}
                     </p>
-                    <p className="muted">Done through: {event.door ? words(event.door) : "not recorded"}</p>
+                    <p className="muted">{t.doneThrough(event.door ? words(event.door) : t.notRecorded)}</p>
                     {event.subject_artifact_ref ? (
                       <OpenRecord
                         scenarioId={scenarioId}
                         target={event.subject_artifact_ref}
-                        name={`Open the version of step ${event.sequence}`}
+                        name={t.openVersion(event.sequence)}
                       />
                     ) : null}{" "}
-                    <EvidenceLinks scenarioId={scenarioId} of={`step ${event.sequence}`} refs={event.evidence_refs} />
+                    <EvidenceLinks scenarioId={scenarioId} of={t.stepName(event.sequence)} refs={event.evidence_refs} />
                     <Tech>
                       <p>
                         {event.to}
-                        {event.decision_binding_ref ? `, decision ${event.decision_binding_ref}` : ""}
+                        {event.decision_binding_ref ? t.decision(event.decision_binding_ref) : ""}
                       </p>
                     </Tech>
                   </li>
                 ))}
               </ol>
               <Table
-                caption="Approvals"
+                caption={t.approvals}
                 rows={approvals}
                 rowKey={(row) => row.binding_id}
-                emptyText="No approval is recorded."
+                emptyText={t.noApproval}
                 columns={[
-                  { header: "What", cell: (row) => <Code value={row.approval_kind} /> },
-                  { header: "Version", cell: (row) => <>{row.artifact_ref.version} <Digest value={row.artifact_ref.canonical_digest} /></> },
-                  { header: "Person", cell: (row) => row.approver.principal_id },
-                  { header: "Decided", cell: (row) => when(row.decided_at) },
-                  { header: "Reason", cell: (row) => row.reason ?? "not recorded" },
-                  { header: "Record", cell: (row) => `${words(row.verdict)}; ${words(row.status)}` },
+                  { header: t.what, cell: (row) => <Code value={row.approval_kind} text={words(row.approval_kind)} /> },
+                  { header: t.version, cell: (row) => <>{row.artifact_ref.version} <Digest value={row.artifact_ref.canonical_digest} /></> },
+                  { header: t.person, cell: (row) => row.approver.principal_id },
+                  { header: t.decided, cell: (row) => when(row.decided_at) },
+                  { header: t.reason, cell: (row) => row.reason ?? t.notRecorded },
+                  { header: t.record, cell: (row) => `${words(row.verdict)}; ${words(row.status)}` },
                 ]}
               />
               <Table
-                caption="Summary checks, oldest first"
+                caption={t.checks}
                 rows={validations}
                 rowKey={(row) => `${row.specification_version}:${row.version}`}
-                emptyText="No check is recorded."
+                emptyText={t.noCheck}
                 columns={[
-                  { header: `${label(kindWords("specification"))} version`, cell: (row) => row.specification_version },
-                  { header: "Result", cell: (row) => (row.result === "VALID" ? "Valid" : "Invalid") },
-                  { header: "Findings", cell: (row) =>
+                  { header: t.summaryVersion, cell: (row) => row.specification_version },
+                  { header: t.result, cell: (row) => (row.result === "VALID" ? t.valid : t.invalid) },
+                  { header: t.findings, cell: (row) =>
                     row.findings.map((f) => (
                       <div key={`${f.code} ${f.pointer}`}>
                         <ServerCode value={f.code} />
                         <Tech>
-                          <code>{f.code}</code> at <code>{f.pointer}</code>
+                          <code>{f.code}</code> {t.at} <code>{f.pointer}</code>
                         </Tech>
                       </div>
                     )),

@@ -81,17 +81,11 @@ describe("the language of the interface", () => {
 
 /** The screens whose texts are not in the catalog yet. A translated screen is removed; nothing is ever added. */
 const NOT_YET_TRANSLATED = [
-  "screens/approvals",
-  "screens/build-job",
   "screens/cockpit",
   "screens/design",
   "screens/dossier",
   "screens/improve",
   "screens/present",
-  "screens/resume",
-  "screens/run",
-  "screens/test",
-  "screens/timeline",
 ];
 const SOURCES = join(__dirname, "..");
 /** Not shown to a person: the catalog itself, what tests are made of and the generated contract. */

@@ -1,5 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, afterEach, beforeEach, vi } from "vitest";
+import { LanguageProvider } from "../../language/context";
 import type { Schemas } from "../shared/api";
 import { artifact, artifacts, button, click, digest, installDom, notPermitted, refuse, renderSignedIn } from "../testHarness";
 import { approvedDesign, caller } from "../buildPath.fixtures";
@@ -137,5 +138,52 @@ describe("Submitting an approved design", () => {
     await waitFor(() => expect(calls.some((call) => call.operation === "submit_agentic_handoff")).toBe(true));
     const body = calls.find((call) => call.operation === "submit_agentic_handoff")?.body;
     expect(body?.["request"]).toMatchObject({ mode: "AGENTIC_ENGINEERING", created_by: caller });
+  });
+});
+
+describe("Build in Polish", () => {
+  beforeEach(() => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["pl-PL"]);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const polish = (handlers: Parameters<typeof renderSignedIn>[1]) =>
+    renderSignedIn(
+      <LanguageProvider>
+        <Build scenarioId="REF-1" />
+      </LanguageProvider>,
+      handlers,
+    );
+
+  it("shows the recorded job, runs it and says its state", async () => {
+    let state = "QUEUED";
+    polish({
+      list_artifacts: listed,
+      show_job: () => ({ ...job, failure: null, job_state: state }),
+      run_job: () => {
+        state = "SUCCEEDED";
+        return { ...job, failure: null, job_state: state };
+      },
+    });
+    await screen.findByText("Zapisano 2 sty 2026, 03:04 UTC. Próba 1 z 3.");
+
+    click("Uruchom to zadanie");
+
+    expect(await screen.findByText("To zadanie jest zakończone.")).toBeTruthy();
+  });
+
+  it("shows a refused action next to it", async () => {
+    polish({
+      list_artifacts: listed,
+      show_job: () => ({ ...job, job_state: "QUEUED", failure: null }),
+      run_job: notPermitted,
+    });
+    await screen.findByText("Zapisano 2 sty 2026, 03:04 UTC. Próba 1 z 3.");
+
+    click("Uruchom to zadanie");
+
+    expect(await screen.findByText("You may not do this here.")).toBeTruthy();
   });
 });

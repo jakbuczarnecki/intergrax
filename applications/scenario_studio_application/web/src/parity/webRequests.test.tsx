@@ -81,6 +81,10 @@ const sent = (operation: string) =>
 const onPage = () => `\nPage: ${document.body.textContent?.slice(0, 1500)}`;
 
 /** A button by its text; the level mark beside some buttons is part of the accessible name. */
+/** The label of a field of a case: the name of the case and the name of the field, each in the chosen language. */
+const caseField = (title: string, field: string) =>
+  new RegExp(`^${named(title).source.slice(1, -1)}: ${named(field).source.slice(1, -1)}$`);
+
 async function press(text: string | RegExp) {
   const name = typeof text === "string" ? named(text, "( ?L\\d)?") : text;
   const button = await screen.findByRole("button", { name }, { timeout: 5000 }).catch((error) => {
@@ -240,9 +244,9 @@ describe.each([
       ["Main case", "POSITIVE"],
       ["Refused case", "NEGATIVE"],
     ] as const) {
-      await fill(`${title}: kind of case`, kind);
-      await fill(`${title}: what happens`, "An invoice");
-      await fill(`${title}: what must come out`, "Routed");
+      await fill(caseField(title, "kind of case"), kind);
+      await fill(caseField(title, "what happens"), "An invoice");
+      await fill(caseField(title, "what must come out"), "Routed");
     }
     await press("Make the test plan");
     await sent("plan_tests");
@@ -284,9 +288,9 @@ describe.each([
       ["Main case", "POSITIVE"],
       ["Refused case", "NEGATIVE"],
     ] as const) {
-      await fill(`${title}: kind of case`, kind);
-      await fill(`${title}: what happens`, "An invoice");
-      await fill(`${title}: what must come out`, "Routed");
+      await fill(caseField(title, "kind of case"), kind);
+      await fill(caseField(title, "what happens"), "An invoice");
+      await fill(caseField(title, "what must come out"), "Routed");
     }
     await fill("How the work is led", "MANUAL");
     await press("Lock the mission");

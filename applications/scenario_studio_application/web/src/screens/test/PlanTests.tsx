@@ -9,6 +9,8 @@ import type { Schemas, Scope } from "../shared/api";
 import { useLoad } from "../shared/hooks";
 import { Load } from "../shared/parts";
 import { Form } from "./LockForm";
+import { testMissionTexts } from "../../language/catalog/screens/testMission";
+import { useTexts } from "../../language/context";
 
 /** The mission a person leads towards the goal of this design. */
 export const humanLed = (item: Schemas["MissionSummary"]) =>
@@ -16,18 +18,19 @@ export const humanLed = (item: Schemas["MissionSummary"]) =>
 
 /** Offered until the newest design has its test plan and its goal a mission; afterwards only the file remains. */
 export function PlanTests({ scope, onPlanned }: { scope: Scope; onPlanned: () => void }) {
-  const design = useLoad(`plan design ${scope.workspace} ${scope.scenarioId}`, async () => {
+  const t = useTexts(testMissionTexts);
+  const design = useLoad(`plan-design ${scope.workspace} ${scope.scenarioId}`, async () => {
     const found = await readApprovedDesign(scope);
     return found && { ...found, missions: await listMissions(scope) };
   });
   return (
-    <Load state={design} label="the design">
+    <Load state={design} label={t.theDesign}>
       {(found) => {
         if (!found || !found.approval) {
           return (
             <p>
-              The test plan is made after the design is approved.{" "}
-              <Link to={stepPath(scope.scenarioId, "approve")}>Go to Approve</Link>
+              {t.planAfterApproval}{" "}
+              <Link to={stepPath(scope.scenarioId, "approve")}>{t.goToApprove}</Link>
             </p>
           );
         }
