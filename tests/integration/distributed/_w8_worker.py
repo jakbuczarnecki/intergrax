@@ -20,11 +20,11 @@ from intergrax.contracts.execution_capacity_admission import (
     ExecutionCapacityPolicy,
 )
 from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id, mint_run_id
-from intergrax.contracts.lease_claim import StaleClaimError
+from intergrax.contracts.lease_claim import LeaseOwnership, StaleClaimError
 from intergrax.integrations.providers.document_store.postgresql.bundle import (
     create_postgresql_document_store,
 )
-from intergrax.queueing.contracts.task_queue import TaskHandle
+from intergrax.queueing.contracts.task_queue import TaskHandle, TaskRequest
 from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue, colocated_worker
 from intergrax.queueing.providers.document_store.document_store_task_queue import (
     DOCUMENT_STORE_TASK_QUEUE_PROVIDER,
@@ -76,6 +76,7 @@ class WorkerConfig(BaseModel):
     lease_seconds: int = 0
     max_retries: int = 0
     hang_at: str = ""
+    stall_after_claim_seconds: float = 0.0
     """``before_effect`` or ``after_effect``: the handler never returns; the parent kills the process."""
     run_id: str = ""
     attempt_id: str = ""
@@ -199,9 +200,29 @@ def _registry(config: WorkerConfig, journal: Journal) -> TaskExecutionRegistry:
     return registry
 
 
-def _queue(config: WorkerConfig) -> DocumentStoreTaskQueue:
+class _StallingQueue(DocumentStoreTaskQueue):
+    """Delays the first claimed row before its lease heartbeat starts, as a slow store would."""
+
+    stall_seconds = 0.0
+    journal: Journal | None = None
+
+    def assert_authoritative_claimed_request(
+        self,
+        handle: TaskHandle,
+        request: TaskRequest,
+        *,
+        presented_claim: LeaseOwnership | None = None,
+    ) -> None:
+        if self.journal is not None:
+            journal, self.journal = self.journal, None
+            time.sleep(self.stall_seconds)
+            journal.add("stalled", label=handle.task_id)
+        super().assert_authoritative_claimed_request(handle, request, presented_claim=presented_claim)
+
+
+def _queue(config: WorkerConfig) -> _StallingQueue:
     store = create_postgresql_document_store(tenant_schema=config.schema_name, dsn=require_worker_dsn())
-    return DocumentStoreTaskQueue(store, idempotency_store=SQLiteIdempotencyStore(config.ledger))
+    return _StallingQueue(store, idempotency_store=SQLiteIdempotencyStore(config.ledger))
 
 
 def worker(config: WorkerConfig, journal: Journal) -> None:
@@ -209,6 +230,8 @@ def worker(config: WorkerConfig, journal: Journal) -> None:
     if config.lease_seconds:
         colocated_worker._CLAIM_LEASE_SECONDS = config.lease_seconds
     queue = _queue(config)
+    if config.stall_after_claim_seconds:
+        queue.stall_seconds, queue.journal = config.stall_after_claim_seconds, journal
     dependencies = wire_background_execution_admission_dependencies(document_store=queue.document_store)
     retry = RetryPolicy(
         max_retries=config.max_retries,

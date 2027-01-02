@@ -2,8 +2,8 @@
 
 """IIS-W8-03: a worker process is killed hard; successors over the same durable state (one host).
 
-Leases are real and short. The worker's row lease is a fixed 300 s constant, so the child process
-shortens it; no clock is faked.
+Leases are real. The worker's row lease is a fixed 300 s constant, so only the process that is to lose
+its lease shortens it; the workers that carry on keep the product value. No clock is faked.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from tests.unit.runtime.long_running import test_iis_w8_03_process_loss as proce
 pytestmark = [pytest.mark.integration, pytest.mark.network]
 
 _TENANT = "t-loss"
-_LEASE_SECONDS = 4
+_LEASE_SECONDS = 10
 
 
 def _wait_until_lease_ended(topology: Topology, handle: TaskHandle) -> None:
@@ -56,8 +56,8 @@ def test_a_killed_worker_loses_no_task_and_repeats_no_effect(
     effects: int,
 ) -> None:
     lost = topology.enqueue(_TENANT, task_name, "lost")
-    config = topology.config(lease_seconds=_LEASE_SECONDS, max_retries=2)
-    victim = topology.spawn("worker", config.model_copy(update={"hang_at": hang_at}))
+    config = topology.config(max_retries=2)
+    victim = topology.spawn("worker", config.model_copy(update={"hang_at": hang_at, "lease_seconds": _LEASE_SECONDS}))
     topology.wait_events("hanging", 1)
     victim_pid = topology.pid_of_event("hanging")
     # A second worker starts while the victim's lease is live: its start-up sweep leaves the row alone.
@@ -94,6 +94,33 @@ def test_a_killed_worker_loses_no_task_and_repeats_no_effect(
     assert result is not None and result.attempts == 2
     if expected is TaskStatus.FAILED:
         assert "uncertain" in (result.error_message or "").lower()
+
+
+def test_a_live_worker_that_outlives_its_lease_before_the_handler_strands_the_task(topology: Topology) -> None:
+    """Known limit: the heartbeat starts with the handler, and a stale claim is dropped until a restart."""
+    config = topology.config(max_retries=2)
+    topology.spawn(
+        "worker",
+        config.model_copy(
+            update={"lease_seconds": _LEASE_SECONDS, "stall_after_claim_seconds": float(_LEASE_SECONDS + 2)}
+        ),
+    )
+    topology.wait_events("ready", 1)
+    stranded = topology.enqueue(_TENANT, PURE_TASK, "stranded")
+    topology.wait_events("stalled", 1)
+
+    # The same worker is alive and serves later work, but never returns to the row it dropped.
+    later = topology.enqueue(_TENANT, PURE_TASK, "later")
+    topology.wait_terminal([later])
+    assert topology.status(later) is TaskStatus.SUCCEEDED
+    assert topology.status(stranded) is TaskStatus.RUNNING
+    assert topology.queue.seconds_until_wake_claimable(stranded) is None
+    assert "stranded" not in {event.label for event in topology.journal.events("start")}
+
+    topology.spawn("worker", config)
+    topology.wait_terminal([stranded])
+    assert topology.status(stranded) is TaskStatus.SUCCEEDED
+    assert Counter(event.label for event in topology.journal.events("start"))["stranded"] == 1
 
 
 @pytest.mark.asyncio
