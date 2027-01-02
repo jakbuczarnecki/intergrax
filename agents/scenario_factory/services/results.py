@@ -12,6 +12,8 @@ from typing import Final
 
 from pydantic import BaseModel
 
+from ..audit_export.operations import AuditExportPackageView
+from ..audit_export.records import AuditExportApprovalRef, CustomerAuditManifest
 from ..autonomy.contracts import GrantStatus, SfxGrantRecord
 from ..candidates.contracts import CandidateComparisonReport, MetricDeclaration
 from ..catalog.instantiation_records import FamilyInstantiation, FamilyReuseRecord
@@ -36,6 +38,12 @@ from ..contracts import (
     SfxSessionState,
 )
 from ..contracts.base import ArrayOf
+from ..customer.contracts import (
+    CustomerClosureApprovalRef,
+    CustomerClosureRequest,
+    CustomerProfile,
+)
+from ..customer.operations import CustomerClosingView
 from ..customer_map.contracts import DiagnosisDelta, RediagnosisRequest
 from ..customer_model.contracts import CustomerDomainModel
 from ..customer_model.operations import CustomerModelView
@@ -198,6 +206,14 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.links_propose": (LinkProposalsView,),
     "sfx.links_read": (LinkDeclarationView,),
     "sfx.links_confirm": (ScenarioLinkDeclaration,),
+    # Opening and closing a customer, and the audit export of one tenant.
+    "sfx.customer_open": (CustomerProfile,),
+    "sfx.customer_request_closure": (CustomerClosureRequest,),
+    "sfx.customer_approve_closure": (CustomerClosureApprovalRef,),
+    "sfx.customer_close": (CustomerClosingView,),
+    "sfx.audit_export_prepare": (CustomerAuditManifest,),
+    "sfx.audit_export_approve": (AuditExportApprovalRef,),
+    "sfx.audit_export_package": (AuditExportPackageView,),
     "sfx.register_read": (RegisterPageView,),
     "sfx.register_declare_owner": (ScenarioOwnerDeclaration,),
     "sfx.register_declare_use": (IntegrationUse,),

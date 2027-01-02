@@ -34,7 +34,7 @@ from .approval import AuditExportApprovalService
 from .collect import Stored, in_period, read_all, stamp
 from .decisions import approval_rows, rejection_rows
 from .errors import AuditExportRefused
-from .records import AuditExportApprovalRef, CustomerAuditManifest, ExportedFile
+from .records import AuditExportApprovalRef, AuditFileDigest, CustomerAuditManifest
 from .writes import executed_writes
 
 AUDIT_SCENARIO = "audit-export"
@@ -121,7 +121,7 @@ class AuditExportService:
         covered = tuple(sorted({scope.workspace_id, *workspace_ids}))
         content = self._build(scope.tenant_id, covered, period)
         listed = tuple(
-            ExportedFile(path=path, sha256=compute_sha256_content_digest(body))
+            AuditFileDigest(path=path, sha256=compute_sha256_content_digest(body))
             for path, body in sorted(content.files.items())
         )
         identity = canonical_json_bytes(

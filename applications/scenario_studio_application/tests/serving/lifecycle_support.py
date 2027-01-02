@@ -19,6 +19,7 @@ from typing import Any, cast
 
 from agents.scenario_factory import contracts as c
 from agents.scenario_factory.catalog.reuse import PROBLEM_KIND
+from agents.scenario_factory.customer import CustomerAccess
 from agents.scenario_factory.discovery.interview import Assumption, submit_answer
 from agents.scenario_factory.dossier.assembler import DossierRequest
 from agents.scenario_factory.engineering import DeterministicScaffoldAdapter
@@ -82,6 +83,7 @@ from intergrax.runtime.execution.in_memory_decision_finalization_persistence imp
 )
 from intergrax.runtime.human.persistence_contract import InMemoryHumanDecisionPersistence
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
+from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
 from intergrax.runtime.vendor_knowledge.tenant_connection_document_store import (
     DocumentStoreTenantConnectionRepository,
 )
@@ -225,6 +227,7 @@ class Studio:
                 status=CollaborativeOperationPolicyProfileStatus.ACTIVE,
             )
         )
+        policies = InMemoryCollaborativePolicyRepository()
         gate = CollaborativeWorkEnforcementGate(
             profile_repository=profiles,
             authority_resolver=CollaborativeWorkAuthorityResolver(
@@ -232,13 +235,19 @@ class Studio:
                 delegation_repository=InMemoryAuthorityDelegationRepository(),
                 principal_authority_repository=authority,
             ),
-            policy_evaluator=CollaborativePolicyEvaluator(InMemoryCollaborativePolicyRepository()),
+            policy_evaluator=CollaborativePolicyEvaluator(policies),
             runtime_policy_evaluator=_UnusedRuntimeEvaluator(),
         )
         self.human_records = InMemoryHumanDecisionPersistence()
         self._content = DictObjectStorage()
         resources = StudioResources(
             content_eraser=ObjectStorageContentEraser(self._content),
+            customer_access=CustomerAccess(
+                memberships=memberships, authority=authority, profiles=profiles, policies=policies
+            ),
+            write_ledger=InMemoryIdempotencyStore(),
+            runtime_root=self.generated / "runtime",
+            export_root=self.generated / "exports",
             tenant_connections=DocumentStoreTenantConnectionRepository(InMemoryDocumentStore()),
             decisions=PlatformApprovalDecisions(
                 human_records=self.human_records,
@@ -286,7 +295,10 @@ class Studio:
             workspace_root=self._generated.name,
             job_worker_principal_id="worker-1",
             sandbox_budgets=execution.BUDGETS.model_dump_json(),
+            host_tenant_id=TENANT,
         )
+        #: What opening a customer in another workspace writes to.
+        self.memberships = memberships
         assert composed.records is not None and composed.approvals is not None
         self.sef = SefDeliveryDouble(
             DeterministicScaffoldAdapter(RecordedBlueprintApprovals(composed.records, composed.approvals))

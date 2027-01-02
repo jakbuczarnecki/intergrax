@@ -187,6 +187,7 @@ def create_scenario_studio_application(
         measurement_repo_root=settings.measurement_repo_root,
         malware_scanner=malware_scanner,
         discovery_model=discovery_model,
+        host_tenant_id=tenant_id,
     )
     layer = build_service_layer(ports)
     register_sfx_routes(app, layer, harness_auth, host_tenant_id=tenant_id)

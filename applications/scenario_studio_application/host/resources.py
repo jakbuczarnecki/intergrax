@@ -20,6 +20,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from agents.scenario_factory.contracts import ScenarioTestPlan, TestCase
+from agents.scenario_factory.customer import CustomerAccess
 from agents.scenario_factory.intake.erasure import ObjectStorageContentEraser
 from agents.scenario_factory.services.decisions import PlatformApprovalDecisions, approval_payload_codecs
 from agents.scenario_factory.takeover.scenario_list import LIST_FILE, ScenarioList, load_list
@@ -69,6 +70,7 @@ from intergrax.runtime.nexus.session.session_manager import SessionManager
 from intergrax.runtime.nexus.session.sqlite_session_storage import SQLiteSessionStorage
 from intergrax.runtime.policy.runtime_policy_bundle_evaluator import RuntimePolicyBundleEvaluator
 from intergrax.runtime.replay.metrics import ExecutionMetricsEngine
+from intergrax.runtime.tools.sqlite_idempotency_store import SQLiteIdempotencyStore
 from intergrax.skills.registry.bootstrap import register_default_skills
 from intergrax.tools.registry.bootstrap import register_default_tools
 
@@ -82,11 +84,15 @@ from scenario_studio_application.host.composition import (
 from scenario_studio_application.host.platform_sandbox import profile_sandbox_host, select_sandbox_runtime
 from scenario_studio_application.host.sandbox import SandboxEvidence
 from scenario_studio_application.host.settings import ScenarioStudioApplicationSettings
+from scenario_studio_application.operation.worker import RUNTIME_DIR
 
 COLLABORATIVE_WORK_DB = "collaborative_work.sqlite"
 HUMAN_DECISIONS_DB = "human_decisions.sqlite"
 #: Root of the filesystem object storage, below the data directory.
 OBJECT_STORAGE_DIR = "objects"
+WRITE_LEDGER_DB = "write_ledger.sqlite"
+#: Where a closing delivers the export of a customer, below the data directory.
+CUSTOMER_EXPORT_DIR = "customer_exports"
 #: PostgreSQL schema of the job records, unless ``INTERGRAX_POSTGRESQL_SCHEMA`` names another.
 POSTGRESQL_SCHEMA = "scenario_studio"
 
@@ -175,6 +181,16 @@ def build_host_resources(
         decisions=_approval_decisions(data),
         scenario_list=_scenario_list(),
         content_eraser=None if content is None else ObjectStorageContentEraser(content),
+        customer_access=CustomerAccess(
+            memberships=repositories.core.membership,
+            authority=repositories.core.principal_authority,
+            profiles=repositories.core.operation_profile,
+            policies=repositories.core.policy,
+        ),
+        # Durable: a write with an unknown outcome must still be known after a restart.
+        write_ledger=SQLiteIdempotencyStore(str(data / WRITE_LEDGER_DB)),
+        runtime_root=data / RUNTIME_DIR,
+        export_root=data / CUSTOMER_EXPORT_DIR,
     )
     return HostResources(resources, tuple(unbound), repositories.close)
 

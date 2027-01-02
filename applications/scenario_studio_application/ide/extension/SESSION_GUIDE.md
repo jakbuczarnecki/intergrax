@@ -33,7 +33,9 @@ file. The Studio owns the records, the authorization and the effects; this exten
    `sfx_autonomy_record`, `sfx_autonomy_revoke`, `sfx_mission_pause`, `sfx_mission_resume`,
    `sfx_mission_revoke_grant`, `sfx_mission_stop`, `sfx_decide_opportunity`,
    `sfx_approve_proposal`, `sfx_approve_measurement_plan`,
-   `sfx_schedule_diagnosis`, `sfx_stop_diagnosis` or `sfx_declare_indicator_plan` yourself;
+   `sfx_schedule_diagnosis`, `sfx_stop_diagnosis`, `sfx_declare_indicator_plan`, `sfx_customer_open`,
+   `sfx_customer_request_closure`, `sfx_customer_approve_closure`, `sfx_customer_close`,
+   or `sfx_audit_export_approve` yourself;
    the user does it in the Studio.
 4. Only the architect persona writes files, and only drafts under `.tmp/sfx/<slug>/`. Every other persona
    returns its result as text.

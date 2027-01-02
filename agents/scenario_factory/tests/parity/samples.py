@@ -18,6 +18,7 @@ from intergrax.contracts.decision_record import DecisionProposalRef
 from pydantic import BaseModel, TypeAdapter
 
 from agents.scenario_factory import contracts as c
+from agents.scenario_factory.audit_export.records import AuditExportApprovalRef, CustomerAuditManifest
 from agents.scenario_factory.autonomy import AutonomyEnvelope, GrantQuery, GrantRequest, GrantRevocation
 from agents.scenario_factory.catalog.operations import (
     CatalogListPackageRequest,
@@ -27,6 +28,7 @@ from agents.scenario_factory.catalog.operations import (
     ScenarioCloneRequest,
 )
 from agents.scenario_factory.contracts import Door
+from agents.scenario_factory.customer.contracts import CustomerClosureApprovalRef
 from agents.scenario_factory.dossier.models import DossierRequest
 from agents.scenario_factory.dossier.operations import DossierExportRequest
 from agents.scenario_factory.engineering.delegated.adapter import DelegatedUse
@@ -275,6 +277,44 @@ _PLAN_TERMS: dict[str, Any] = {
 }
 
 
+def _human_ref(contract: type[c.SfxRecord], kind: str) -> dict[str, Any]:
+    source = _approval()
+    kept = ("binding_id", "work_artifact_version_ref", "decision_proposal_ref", "approver", "created_at")
+    return _sealed(
+        contract,
+        tenant_id=TENANT,
+        workspace_id=WORKSPACE,
+        work_item_id="work-1",
+        approval_kind=kind,
+        approved_artifact_digest=_DIGEST,
+        **{name: source[name] for name in kept},
+    )
+
+
+def _audit_manifest() -> dict[str, Any]:
+    return _sealed(
+        CustomerAuditManifest,
+        **_tenant_scoped(work_item_id="sfx-audit-export", scenario_id="audit-export", artifact_id="audit-1"),
+        version=1,
+        created_at=NOW,
+        created_by=AUTHOR,
+        period=_AUDIT_PERIOD,
+        workspace_ids=[WORKSPACE],
+        files=[],
+        **dict.fromkeys(("record_count", "decision_count", "write_count", "unknown_outcome_count", "finding_count"), 0),
+        absence_count=0,
+        masked_count=0,
+    )
+
+
+_AUDIT_PERIOD: dict[str, str] = {"start": "2026-01-01T00:00:00.000000Z", "end": "2026-02-01T00:00:00.000000Z"}
+_CUSTOMER_ORDER: dict[str, Any] = {
+    "workspace_ids": [WORKSPACE],
+    "members": [{"principal_id": name, "role": "admin", "approves": True} for name in ("user-1", "user-2")],
+    "limits": {"retention_days": 30, "max_processings": 1},
+}
+
+
 def _proposal_export(_: Door) -> dict[str, Any]:
     source = _approval()
     kept = ("binding_id", "work_artifact_version_ref", "decision_proposal_ref", "approver", "created_at")
@@ -347,6 +387,29 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
     "sfx.data_holding_read": lambda _: _scenario(processing_id="processing-1"),
     "sfx.data_processing_delete": lambda _: _scenario(processing_id="processing-1"),
     "sfx.data_deletion_verify": lambda _: _scenario(processing_id="processing-1"),
+    "sfx.customer_open": lambda _: {"workspace_id": WORKSPACE, "order": _CUSTOMER_ORDER},
+    "sfx.customer_request_closure": lambda _: {"workspace_id": WORKSPACE, "reason_code": "contract-ended"},
+    "sfx.customer_approve_closure": lambda _: {
+        "workspace_id": WORKSPACE,
+        "reviewed_digest": _DIGEST,
+        "reason": "the contract ended",
+    },
+    "sfx.customer_close": lambda _: {
+        "workspace_id": WORKSPACE,
+        "approval": _human_ref(CustomerClosureApprovalRef, "CUSTOMER_CLOSURE"),
+    },
+    "sfx.audit_export_prepare": lambda _: {"workspace_id": WORKSPACE, "period": _AUDIT_PERIOD},
+    "sfx.audit_export_approve": lambda _: {
+        "workspace_id": WORKSPACE,
+        "manifest": _audit_manifest(),
+        "reviewed_digest": _DIGEST,
+        "reason": "reviewed",
+    },
+    "sfx.audit_export_package": lambda _: {
+        "workspace_id": WORKSPACE,
+        "manifest": _audit_manifest(),
+        "approval": _human_ref(AuditExportApprovalRef, "AUDIT_EXPORT"),
+    },
     "sfx.links_propose": lambda _: _scenario(),
     "sfx.links_read": lambda _: _scenario(),
     "sfx.links_confirm": lambda _: _scenario(
