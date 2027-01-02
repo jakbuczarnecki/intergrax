@@ -238,6 +238,21 @@ describe.each([
     await sent("store_blueprint");
   });
 
+  it("declares the links of a design's summary", async () => {
+    const links = () => ({
+      schema_version: "sfx.link_declaration_view.v1",
+      scenario_id: "inv",
+      declaration: null,
+      specification_ref: ref("specification", 1, "b"),
+      declared_for_current: false,
+      other_scenarios: [{ scenario_id: "other-1", offers: [] }],
+      next_after_scenario_id: null,
+    });
+    visit("/scenarios/inv/design", scenarioHost(undefined, { links_read: links, links_confirm: () => ({}) }));
+    await press(/^(?:State that there are no links|Stwierdź, że .* nie ma powiązań)/);
+    await sent("links_confirm");
+  });
+
   it("plans the tests and submits an approved design", async () => {
     visit("/scenarios/REF-1/test", approvedDesign(false, { plan_tests: () => ({}) }));
     for (const [title, kind] of [
@@ -759,6 +774,45 @@ describe.each([
     await sent("read_comparison");
   });
 
+  it("reads the customer map and repeats a diagnosis", async () => {
+    const effectRef = ref("value-report", 1, "c");
+    visit("/map", {
+      read_customer_map: () => ({
+        schema_version: "sfx.customer_map_page.v1",
+        map_digest: digest("d"),
+        complete: true,
+        scenarios: [
+          {
+            scenario_id: "REF-1",
+            package_version: "0.1.0",
+            lifecycle_state: "SPECIFIED",
+            listing_state: null,
+            retired: false,
+            customer_owner: null,
+            needs: null,
+            produces: null,
+            deployments: [{ deployment_id: "dep-1", environment_class: "LAB" }],
+            integrations: [],
+          },
+        ],
+        links: [],
+        results: [{ scenario_id: "REF-1", kind: "VALUE_MEASURED", artifact_ref: effectRef, outcome: null }],
+        uncovered_needs: [],
+        terms: [],
+        gaps: [],
+        next_after_scenario_id: null,
+      }),
+      read_rediagnosis: () => ({ history: [], comparison: null, next_after_version: null }),
+      request_rediagnosis: () => ({}),
+      compare_rediagnosis: () => ({}),
+    });
+    await press(named("Repeat the diagnosis"));
+    await press("Ask for the diagnosis");
+    await sent("request_rediagnosis");
+    await press("Compare with the earlier result");
+    await sent("compare_rediagnosis");
+  });
+
   it("reads the opportunities, decides on one and opens its scenario", async () => {
     const opportunity = (state: "NEW" | "ACCEPTED") => ({
       opportunity_id: "opportunity-1",
@@ -904,6 +958,47 @@ describe.each([
     await press("Approve version 1");
     await press("Yes, approve it");
     await sent("approve_measurement_plan");
+  });
+
+  it("chooses the next scenario and opens it", async () => {
+    const page = (state: "NEW" | "ACCEPTED") => ({
+      schema_version: "sfx.next_step_page.v1",
+      proposal_digest: digest("e"),
+      ordering_rule: "Most runs first.",
+      statement: "This is not a value claim.",
+      candidates: [
+        {
+          rank: 1,
+          opportunity_id: "opportunity-1",
+          state,
+          findings: [
+            { scenario_id: "inv", run_id: "run-1", finding_id: "finding-1", line_id: "line-1", finding_digest: digest("a") },
+          ],
+          proof_level: "TECHNICAL",
+          evidence_refs: ["evidence-1"],
+          amounts: [{ currency: "EUR", amount: "15" }],
+          runs_seen: 1,
+          first_seen: "2026-01-02T03:00:00.000000Z",
+          candidate_links: [],
+          unknowns: ["The value is not measured."],
+        },
+      ],
+      next_after_rank: null,
+    });
+    visit("/next-steps", { list_next_steps: () => page("NEW"), choose_next_step: () => ({}) });
+    await fill("Reason for the choice", "Checked with the owner");
+    await press("Choose opportunity-1");
+    await sent("choose_next_step");
+
+    visit("/next-steps", {
+      list_next_steps: () => page("ACCEPTED"),
+      open_opportunity_scenario: () => ({ scenario_id: "inv-2" }),
+    });
+    await fill("Language of the scenario", "en");
+    await fill("Business domain", "accounts payable");
+    await fill("Business objective", "Stop double payments");
+    await press("Open the scenario");
+    await sent("open_opportunity_scenario");
   });
 
   it("cover every operation the sources of the web name", () => {

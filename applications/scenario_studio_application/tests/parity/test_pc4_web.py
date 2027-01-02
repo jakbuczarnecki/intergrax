@@ -57,7 +57,7 @@ NOT_SENT: dict[str, str] = {
     },
     **{
         f"sfx.{name}": "scenario links and the kill switch: no Studio screen yet; API, MCP and CLI carry it"
-        for name in ("links_propose", "links_read", "links_confirm", "deployment_suspend")
+        for name in ("links_propose", "deployment_suspend")
     },
     **{
         f"sfx.{name}": "results between scenarios: no Studio screen yet; API, MCP and CLI carry it"
@@ -84,12 +84,6 @@ NOT_SENT: dict[str, str] = {
     "sfx.catalog_list_package": _NO_SCREEN,
     "sfx.catalog_set_state": _NO_SCREEN,
     "sfx.scenario_clone": _NO_SCREEN,
-    "sfx.read_customer_map": _NO_SCREEN,
-    "sfx.request_rediagnosis": _NO_SCREEN,
-    "sfx.compare_rediagnosis": _NO_SCREEN,
-    "sfx.read_rediagnosis": _NO_SCREEN,
-    "sfx.list_next_steps": _NO_SCREEN,
-    "sfx.choose_next_step": _NO_SCREEN,
 }
 
 #: Replays the service refuses in these worlds, on both doors alike; the set must not grow silently.

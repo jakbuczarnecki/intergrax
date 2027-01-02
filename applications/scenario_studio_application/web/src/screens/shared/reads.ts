@@ -90,7 +90,7 @@ export async function latestRef(door: Door, scenarioId: string, artifactId: stri
   return last;
 }
 
-const MOVED_ON = new Set(["client.stale_version", "sfx.persistence.conflict", "sfx.discovery.stale_question"]);
+const MOVED_ON = new Set(["client.stale_version", "sfx.persistence.conflict", "sfx.discovery.stale_question", "sfx.map.proposal_changed", "sfx.links.stale_specification"]);
 
 /** Runs one write; refused because the stored version moved on, the screen reads it again, so a retry can succeed. */
 export async function orReload<T>(reload: () => void, work: () => Promise<T>): Promise<T> {

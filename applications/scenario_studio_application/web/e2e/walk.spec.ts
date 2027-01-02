@@ -64,6 +64,10 @@ test("a new scenario goes from the description to the certification and the doss
     await press(page, "Add an agent");
     await page.getByLabel("Agent 1: ID").fill("matcher");
     await page.getByLabel("Agent 1: what it does").fill("matches");
+    // The customer has other scenarios, so a person declares the links of the summary version shown first.
+    await expect(page.getByRole("region", { name: "Links with other scenarios" })).toBeVisible();
+    await press(page, "State that there are no links for summary version");
+    await said(page, /The links of summary version \d+ were declared/);
     await press(page, "Publish the design version");
     await said(page, /Design version 1 is published/);
   });

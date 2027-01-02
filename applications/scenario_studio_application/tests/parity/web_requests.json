@@ -206,6 +206,17 @@
     }
   },
   {
+    "operation": "choose_next_step",
+    "method": "POST",
+    "path": "/v1/sfx/choose_next_step?workspace=workspace-a",
+    "body": {
+      "opportunity_id": "opportunity-1",
+      "proposal_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "reason": "Checked with the owner",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "compare_candidates",
     "method": "POST",
     "path": "/v1/sfx/compare_candidates?workspace=workspace-a",
@@ -215,6 +226,21 @@
       "mission_id": "mission-1",
       "scenario_id": "REF-1",
       "work_item_id": "work-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "compare_rediagnosis",
+    "method": "POST",
+    "path": "/v1/sfx/compare_rediagnosis?workspace=workspace-a",
+    "body": {
+      "diagnosis_scenario_id": "REF-1",
+      "effect_ref": {
+        "artifact_id": "sfx:inv:value-report",
+        "canonical_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "schema_id": "sfx.value_report.v1",
+        "version": 1
+      },
       "workspace_id": "workspace-a"
     }
   },
@@ -563,6 +589,42 @@
     }
   },
   {
+    "operation": "links_confirm",
+    "method": "POST",
+    "path": "/v1/sfx/links_confirm?workspace=workspace-a",
+    "body": {
+      "accepted_dependents": [],
+      "offers": [
+        {
+          "kind": "RESULT",
+          "meaning": "Booked invoice",
+          "output_id": "OUT-001"
+        }
+      ],
+      "scenario_id": "inv",
+      "specification_ref": {
+        "artifact_id": "sfx:inv:specification",
+        "canonical_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "schema_id": "sfx.specification.v1",
+        "version": 1
+      },
+      "states_no_links": true,
+      "uses": [],
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "links_read",
+    "method": "POST",
+    "path": "/v1/sfx/links_read?workspace=workspace-a",
+    "body": {
+      "after_scenario_id": null,
+      "limit": 50,
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "list_approvals",
     "method": "POST",
     "path": "/v1/sfx/list_approvals?workspace=workspace-a",
@@ -639,6 +701,16 @@
       "after_id": null,
       "limit": 50,
       "scenario_id": "REF-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "list_next_steps",
+    "method": "POST",
+    "path": "/v1/sfx/list_next_steps?workspace=workspace-a",
+    "body": {
+      "after_rank": null,
+      "limit": 50,
       "workspace_id": "workspace-a"
     }
   },
@@ -1124,6 +1196,16 @@
     }
   },
   {
+    "operation": "read_customer_map",
+    "method": "POST",
+    "path": "/v1/sfx/read_customer_map?workspace=workspace-a",
+    "body": {
+      "after_scenario_id": null,
+      "limit": 50,
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "read_evidence",
     "method": "POST",
     "path": "/v1/sfx/read_evidence?workspace=workspace-a",
@@ -1197,6 +1279,23 @@
     "path": "/v1/sfx/read_proposal?workspace=workspace-a",
     "body": {
       "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "read_rediagnosis",
+    "method": "POST",
+    "path": "/v1/sfx/read_rediagnosis?workspace=workspace-a",
+    "body": {
+      "after_version": null,
+      "diagnosis_scenario_id": "REF-1",
+      "effect_ref": {
+        "artifact_id": "sfx:inv:value-report",
+        "canonical_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "schema_id": "sfx.value_report.v1",
+        "version": 1
+      },
+      "limit": 50,
       "workspace_id": "workspace-a"
     }
   },
@@ -1299,6 +1398,23 @@
       "reason": "Checked",
       "reviewed_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
       "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "request_rediagnosis",
+    "method": "POST",
+    "path": "/v1/sfx/request_rediagnosis?workspace=workspace-a",
+    "body": {
+      "deployment_id": "dep-1",
+      "diagnosis_scenario_id": "REF-1",
+      "effect_ref": {
+        "artifact_id": "sfx:inv:value-report",
+        "canonical_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "schema_id": "sfx.value_report.v1",
+        "version": 1
+      },
+      "effect_scenario_id": "REF-1",
       "workspace_id": "workspace-a"
     }
   },
