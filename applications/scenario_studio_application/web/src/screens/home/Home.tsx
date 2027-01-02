@@ -68,9 +68,14 @@ export function Home() {
                   {
                     header: t.action,
                     cell: (row) => (
+                      <>
                       <Link to={`/scenarios/${encodeURIComponent(row.scenario_id)}`}>
                         {t.resume} <span className="visually-hidden">{row.title ?? row.scenario_id}</span>
+                      </Link>{" "}
+                      <Link to={`/scenarios/${encodeURIComponent(row.scenario_id)}/path`}>
+                        {t.path} <span className="visually-hidden">{row.title ?? row.scenario_id}</span>
                       </Link>
+                      </>
                     ),
                   },
                 ]}
