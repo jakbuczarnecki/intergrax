@@ -383,7 +383,7 @@ def test_real_ledger_with_a_stale_rp7_head_is_red() -> None:
 
     repo_root = Path(__file__).resolve().parents[3]
     older = "01ba0eda4c89f77166d63f49c862324d357a9fbc"
-    victim = "intergrax/runtime/adaptive/agent_design_search/promotion_bridge.py"  # covered only by its RP7 row
+    victim = "intergrax/runtime/adaptive/agent_design_search/promotion_bridge.py"  # RP7 row; later rows dropped below
     rows = tuple(
         ProdDeltaDisposition(
             path=r.path,
@@ -395,6 +395,7 @@ def test_real_ledger_with_a_stale_rp7_head_is_red() -> None:
         else r
         for r in REPLAY_X_L2_SCOPED_PROD_DELTA
     )
+    rows = _without_p27_rows_for(rows, {victim})
     latest = fresh.latest_change_commits(repo_root)
     found = fresh.row_head_freshness_violations(repo_root, rows, latest)
     assert tuple(v for v in found if v not in KNOWN_PENDING_RP4_VIOLATIONS) == (f"stale_row_head:{victim}",)
