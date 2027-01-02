@@ -39,6 +39,7 @@ from ..contracts.base import ArrayOf
 from ..customer_map.contracts import DiagnosisDelta, RediagnosisRequest
 from ..customer_model.contracts import CustomerDomainModel
 from ..customer_model.operations import CustomerModelView
+from ..deployment.contracts import DeploymentRecord
 from ..deployment.incident_contracts import IncidentRecord
 from ..dossier.models import DossierAssembly
 from ..evaluation.contracts import ScenarioEvaluationVerdict
@@ -95,6 +96,8 @@ from .reads import (
     ScenarioListView,
     VersionListView,
 )
+from .run_doors import DeploymentView, RunListView
+from .scheduling_doors import ScheduleApprovalView
 from .steps import StepListView
 
 
@@ -179,6 +182,7 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     # The scenario register and integration reuse.
     "sfx.deployment_suspend": (IncidentRecord,),
     "sfx.incident_assess": (IncidentRecord,),
+    "sfx.deploy": (DeploymentRecord,),
     "sfx.deployment_resume": (IncidentRecord,),
     "sfx.handover_publish": (ScenarioResult,),
     "sfx.handover_withdraw": (WithdrawalView,),
@@ -251,4 +255,7 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.declare_indicator_plan": (ProductionIndicatorPlan,),
     "sfx.schedule_diagnosis": (DiagnosisSchedule,),
     "sfx.stop_diagnosis": (IncidentRecord,),
+    "sfx.read_schedule_approval": (ScheduleApprovalView,),
+    "sfx.list_runs": (RunListView,),
+    "sfx.read_deployment": (DeploymentView,),
 }

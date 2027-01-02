@@ -19,6 +19,7 @@ from . import commands as c
 from .errors import SfxError
 from .layer import SfxResult
 from .policy import SfxRequestContext
+from .portfolio_described import OpportunityDescription, describe
 from .ports import SfxPorts, bound
 from .reads import DEFAULT_PAGE, PageLimit
 from .support import Operation, command_operation, human_approver, record_result, scope_of, view_result
@@ -52,6 +53,8 @@ class OpportunityPageView(SfxContractModel):
     hypotheses_not_listed: NonNegativeInt
     statement: str
     next_after_id: Identifier | None
+    #: One per entry of this page, in the same order.
+    described: ArrayOf[OpportunityDescription]
 
 
 class _NoRunData:
@@ -63,17 +66,21 @@ class _NoRunData:
         raise SfxError("sfx.port.unbound", "no implementation of run data is composed into this host")
 
 
+def _findings(ports: SfxPorts) -> DiagnosticFindingService:
+    return DiagnosticFindingService(records=bound(ports.records, "records"), inputs=_NoRunData())
+
+
 def _portfolio(ports: SfxPorts) -> PortfolioService:
-    records = bound(ports.records, "records")
     return PortfolioService(
-        records=records,
-        findings=DiagnosticFindingService(records=records, inputs=_NoRunData()),
+        records=bound(ports.records, "records"),
+        findings=_findings(ports),
         approvals=bound(ports.approvals, "approvals"),
     )
 
 
 def _list(ports: SfxPorts, command: ListOpportunitiesCommand, context: SfxRequestContext) -> SfxResult:
-    portfolio = _portfolio(ports).rebuild(scope_of(context, command.workspace_id))
+    scope = scope_of(context, command.workspace_id)
+    portfolio = _portfolio(ports).rebuild(scope)
     ids = [item.opportunity_id for item in portfolio.entries]
     start = 0
     if command.after_id is not None:
@@ -86,6 +93,9 @@ def _list(ports: SfxPorts, command: ListOpportunitiesCommand, context: SfxReques
         hypotheses_not_listed=portfolio.hypotheses_not_listed,
         statement=portfolio.statement,
         next_after_id=ids[end - 1] if len(ids) > end else None,
+        described=describe(
+            bound(ports.records, "records"), _findings(ports), scope, tuple(portfolio.entries[start:end])
+        ),
     )
     return view_result("sfx.list_opportunities", view.schema_version, view)
 

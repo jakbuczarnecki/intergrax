@@ -18,7 +18,13 @@ from ..persistence import SfxArtifactStore, SfxScope, sfx_artifact_id
 from ..register.contracts import CustomerScenarioRegister
 from ..register.membership import live_scenarios
 from .check import check_links
-from .contracts import OfferedPort, ScenarioLink, ScenarioLinkDeclaration
+from .contracts import (
+    OfferedPort,
+    PortKind,
+    ScenarioLink,
+    ScenarioLinkDeclaration,
+    UsedOutput,
+)
 from .dependents import declarations
 from .errors import LinkRefused
 from .graph import with_dependents
@@ -67,6 +73,30 @@ def broken_by(
         )
     ]
     return tuple(item for item in with_dependents(edges_of(every), direct) if item != scenario_id)
+
+
+def used_outputs(records: SfxArtifactStore, scope: SfxScope, scenario_id: str) -> tuple[UsedOutput, ...]:
+    """Each output others use, as they confirmed it, with everyone a change of it would affect.
+
+    Offers that no longer hold an entry's output, kind and meaning affect its scenarios; the union
+    over such entries is what ``confirm_links`` would ask the person to accept.
+    """
+    every = declarations(records, scope)
+    users: dict[tuple[str, PortKind, str], set[str]] = {}
+    for user, declaration in every.items():
+        for link in declaration.uses:
+            if user != scenario_id and link.source_scenario_id == scenario_id:
+                users.setdefault((link.output_id, link.kind, link.meaning), set()).add(user)
+    edges = edges_of(every)
+    return tuple(
+        UsedOutput(
+            output_id=output_id,
+            kind=kind,
+            meaning=meaning,
+            affected=tuple(item for item in with_dependents(edges, direct) if item != scenario_id),
+        )
+        for (output_id, kind, meaning), direct in sorted(users.items())
+    )
 
 
 def confirm_links(

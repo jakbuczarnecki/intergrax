@@ -25,6 +25,7 @@ from ..blueprint import SandboxBudgets, ScenarioApprovalService
 from ..contracts import PrincipalRef
 from ..customer_map.rediagnosis import EventStarter
 from ..deployment.incident import IncidentService
+from ..deployment.service import DeploymentService
 from ..deployment.suspension import SuspensionBoard
 from ..engineering.agentic import AgenticEngineeringAdapter
 from ..engineering.delegated import DelegatedEngineeringAdapter
@@ -112,6 +113,8 @@ class SfxPorts:
     connections: TenantConnectionRepository | None = None
     incidents: IncidentService | None = None
     result_publisher: ResultPublisher | None = None
+    #: Deploys an admitted package; ``None``: this host runs no deployed scenarios.
+    deployments: DeploymentService | None = None
     use_approvals: IntegrationUseApprovalService | None = None
     #: The scenarios that exist, as the repository of this host lists them.
     scenario_list: ScenarioList | None = None

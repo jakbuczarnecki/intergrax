@@ -8,12 +8,15 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from agents.scenario_factory.discovery.root_cause import FindingRef
 from agents.scenario_factory.services.operations import build_service_layer
 from agents.scenario_factory.services.ports import SfxPorts
-from agents.scenario_factory.tests.discovery.finding_support import RUN_ID, World, build_world
+from agents.scenario_factory.tests.discovery.finding_support import AUTHOR, RUN_ID, World, build_world
 from agents.scenario_factory.tests.parity.samples import encode, sample
-from agents.scenario_factory.tests.persistence.support import SCOPE, at
+from agents.scenario_factory.tests.persistence.support import SCENARIO, SCOPE, WORK_ITEM, at
 from agents.scenario_factory.tests.portfolio.test_portfolio import rights, run_and_admit
+from agents.scenario_factory.tests.value.test_opportunity import criteria, nothing, option
+from agents.scenario_factory.value.opportunity import OpportunityService
 from intergrax.collaborative_work.in_memory_repository import InMemoryWorkspaceMembershipRepository
 from intergrax.collaborative_work.repository import CreateWorkspaceMembershipCommand
 from intergrax.contracts.collaborative_work import MembershipStatus, WorkspaceMembershipRole
@@ -90,6 +93,38 @@ def test_both_doors_list_the_same_page(world: World) -> None:
 
     assert studio == mcp
     assert len(studio["entries"]) == 1 and studio["next_after_id"] is None
+
+
+def _assess(world: World, risk: int | None) -> None:
+    stored = world.service.findings(SCOPE, scenario_id=SCENARIO, run_id=RUN_ID)[0]
+    service = OpportunityService(records=world.backend.records)
+    declared = service.declare_criteria(
+        SCOPE, scenario_id=SCENARIO, work_item_id=WORK_ITEM, criteria=criteria(), created_by=AUTHOR, created_at=at(11)
+    )
+    seen = FindingRef(finding_id=stored.finding_id, finding_digest=stored.canonical_digest)
+    change = option("fix", value=80, cost=10, effort=10, risk=risk).model_copy(update={"finding_refs": (seen,)})
+    service.assess(
+        SCOPE,
+        scenario_id=SCENARIO,
+        work_item_id=WORK_ITEM,
+        criteria_ref=declared.artifact_ref(),
+        options=(change, nothing()),
+        created_by=AUTHOR,
+        created_at=at(12),
+    )
+
+
+def test_an_opportunity_is_read_with_its_title_and_only_the_recorded_cost_and_risk(world: World) -> None:
+    [before] = _listed(world, "STUDIO")["described"]
+    [stored] = world.service.findings(SCOPE, scenario_id=SCENARIO, run_id=RUN_ID)
+    _assess(world, risk=None)
+    page = _listed(world, "STUDIO")
+    [after] = page["described"]
+
+    assert before["title"] == stored.statement and before["options"] == []
+    assert after["opportunity_id"] == page["entries"][0]["opportunity_id"]
+    [assessed] = after["options"]
+    assert (assessed["option_id"], assessed["cost"]["low"], assessed["risk"]) == ("fix", 10, None)
 
 
 def test_a_page_ends_with_the_cursor_of_the_next_one(world: World) -> None:

@@ -67,6 +67,10 @@ def _ref(schema_id: str, artifact_id: str) -> dict[str, Any]:
     return {"schema_id": schema_id, "artifact_id": artifact_id, "version": 1, "canonical_digest": _DIGEST}
 
 
+def _deployed(version: str) -> dict[str, str]:
+    return {"package_id": "echo-scenario", "package_version": version, "package_checksum": "sha256:" + "0" * 64}
+
+
 def _scenario(**extra: Any) -> dict[str, Any]:
     return {"workspace_id": WORKSPACE, "scenario_id": "ref1", **extra}
 
@@ -355,6 +359,14 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
         uses=[],
         states_no_links=True,
     ),
+    "sfx.deploy": lambda _: _scenario(
+        deployment_id="dep-1",
+        environment_class="LAB",
+        package=_deployed("1.1.0"),
+        decision_id="decision-new",
+        rollback={"package": _deployed("1.0.0"), "decision_id": "decision-old"},
+        start={"schedule": None, "event_types": [], "person": True},
+    ),
     "sfx.deployment_suspend": lambda _: _scenario(deployment_id="dep-1", cause_code="wrong-results"),
     "sfx.incident_assess": lambda _: _scenario(incident_id="inc-1", evidence=[]),
     "sfx.deployment_resume": lambda _: _scenario(deployment_id="deployment-1", reason_code="cause-removed"),
@@ -580,6 +592,9 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
         limits=_DIAGNOSIS_LIMITS,
     ),
     "sfx.stop_diagnosis": lambda _: _scenario(deployment_id="deployment-1"),
+    "sfx.read_schedule_approval": lambda _: _scenario(deployment_id="deployment-1"),
+    "sfx.list_runs": lambda _: _scenario(deployment_id="deployment-1"),
+    "sfx.read_deployment": lambda _: _scenario(deployment_id="deployment-1"),
     "sfx.declare_indicator_plan": lambda _: _scenario(
         work_item_id="work-1",
         deployment_id="deployment-1",

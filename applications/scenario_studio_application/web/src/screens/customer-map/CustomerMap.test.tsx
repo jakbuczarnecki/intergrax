@@ -61,6 +61,7 @@ const page = (more: Partial<Schemas["CustomerMapPageView"]> = {}): Schemas["Cust
       findings: [
         { scenario_id: "inv", run_id: "run-1", finding_id: "f-1", line_id: "l-1", finding_digest: digest("a") },
       ],
+      amounts: [{ currency: "EUR", amount: "15" }],
     },
   ],
   terms: [{ term_id: "invoice", scenario_ids: ["inv"], open_conflict: true }],

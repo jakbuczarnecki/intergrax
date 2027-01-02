@@ -23,6 +23,7 @@ from ..execution.write_stop import WriteEnd
 from ..persistence.scope import SfxScope
 from .errors import DeploymentRefused
 from .journal import WorkJournal
+from .ledger import StartLedger
 from .partitions import readable, suspension_partition
 
 #: Declared: a suspension is in force within this many seconds of the request.
@@ -49,6 +50,8 @@ class SuspensionBoard:
             )
         self._store = store
         self.journal = WorkJournal(store)
+        #: The same store: a read of the runs names the starts that were refused before they were queued.
+        self.ledger = StartLedger(store)
 
     def register(self, scope: SfxScope, scenario_id: str, deployment_id: str) -> None:
         """Make the state of a deployment known as active; it never lifts a suspension."""

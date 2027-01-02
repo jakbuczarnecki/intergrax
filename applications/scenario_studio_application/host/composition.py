@@ -30,7 +30,7 @@ from agents.scenario_factory.contracts import (
     SefJobRef,
 )
 from agents.scenario_factory.customer_map.rediagnosis import EventStarter
-from agents.scenario_factory.deployment import IncidentService, SuspensionBoard
+from agents.scenario_factory.deployment import DeploymentService, IncidentService, SuspensionBoard
 from agents.scenario_factory.engineering import DeterministicScaffoldAdapter, require_outside_checkout
 from agents.scenario_factory.engineering.agentic import AgenticEngineeringAdapter
 from agents.scenario_factory.engineering.agentic.ledger import DocumentStoreSubmissionLedger
@@ -399,6 +399,11 @@ def with_rediagnosis_starter(ports: SfxPorts, starter: EventStarter | None) -> S
     packages, and without it a repeated diagnosis stays refused as unbound.
     """
     return ports if starter is None else replace(ports, rediagnosis_starter=starter)
+
+
+def with_deployments(ports: SfxPorts, deployments: DeploymentService | None) -> SfxPorts:
+    """Bind deploying: it exists only where the scenario worker composes a hosting."""
+    return ports if deployments is None else replace(ports, deployments=deployments)
 
 
 class _NoCandidateBuildRecords:

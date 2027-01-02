@@ -1,5 +1,27 @@
 {
   "$defs": {
+    "Amount": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Amount",
+          "type": "string"
+        },
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        }
+      },
+      "required": [
+        "currency",
+        "amount"
+      ],
+      "title": "Amount",
+      "type": "object"
+    },
     "ArtifactVersionRef": {
       "additionalProperties": false,
       "description": "Immutable reference to one SFX artifact version (CW WorkArtifactVersion).",
@@ -571,6 +593,13 @@
       "additionalProperties": false,
       "description": "A loss the diagnosis found that no scenario was opened for.",
       "properties": {
+        "amounts": {
+          "items": {
+            "$ref": "#/$defs/Amount"
+          },
+          "title": "Amounts",
+          "type": "array"
+        },
         "findings": {
           "items": {
             "$ref": "#/$defs/PortfolioFinding"
@@ -612,7 +641,8 @@
         "opportunity_id",
         "state",
         "found_by",
-        "findings"
+        "findings",
+        "amounts"
       ],
       "title": "UncoveredNeed",
       "type": "object"

@@ -40,9 +40,19 @@ _REQUESTS: list[dict[str, Any]] = json.loads(
 _NO_SCREEN = "no screen of the web offers it"
 #: Operations of the service the web never sends, each with its reason.
 NOT_SENT: dict[str, str] = {
-    "sfx.schedule_diagnosis": "no read returns the approval view it needs; API, MCP and CLI carry it",
-    "sfx.customer_model_decide": "the read gives no digest per meaning; API, MCP and CLI carry it",
-    **{f"sfx.{name}": _NO_SCREEN for name in ("incident_assess", "deployment_resume")},
+    **{
+        f"sfx.{name}": _NO_SCREEN
+        for name in (
+            "incident_assess",
+            "deployment_resume",
+            "list_runs",
+            "read_deployment",
+            "schedule_diagnosis",
+            "read_schedule_approval",
+            "deploy",
+            "customer_model_decide",
+        )
+    },
     **{
         f"sfx.{name}": "regeneration comparison: no Studio screen yet; API, MCP and CLI carry it"
         for name in ("regeneration_freeze", "regeneration_read", "regeneration_judge")

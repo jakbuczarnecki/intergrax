@@ -23,8 +23,8 @@ from ..services.policy import SfxRequestContext
 from ..services.ports import SfxPorts, bound
 from ..services.reads import DEFAULT_PAGE, PageLimit, page_of
 from ..services.support import command_operation, human_approver, record_result, scope_of, view_result
-from .contracts import OfferedPort, ScenarioLink, ScenarioLinkDeclaration
-from .service import confirm_links, propose_links
+from .contracts import OfferedPort, ScenarioLink, ScenarioLinkDeclaration, UsedOutput
+from .service import confirm_links, propose_links, used_outputs
 from .sources import current_declaration, offered_by
 
 
@@ -71,6 +71,8 @@ class LinkDeclarationView(SfxContractModel):
     declared_for_current: bool
     other_scenarios: ArrayOf[OtherScenario]
     next_after_scenario_id: Identifier | None
+    #: What a change of this scenario's outputs would affect; not paged.
+    used_outputs: ArrayOf[UsedOutput]
 
 
 def _propose(ports: SfxPorts, command: LinkScenarioQuery, context: SfxRequestContext) -> SfxResult:
@@ -110,6 +112,7 @@ def _read(ports: SfxPorts, command: ReadLinksQuery, context: SfxRequestContext) 
         declared_for_current=declaration is not None and declaration.specification_ref == reference,
         other_scenarios=tuple(_other(records, scope, item) for item in page),
         next_after_scenario_id=last,
+        used_outputs=used_outputs(records, scope, command.scenario_id),
     )
     return view_result("sfx.links_read", "sfx.link_declaration_view.v1", view)
 
