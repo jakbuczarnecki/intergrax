@@ -50,10 +50,12 @@ from .customer_map_doors import CUSTOMER_MAP_OPERATIONS
 from .layer import OperationHandler, SfxResult
 from .lifecycle_read import LIFECYCLE_READ, LifecycleQuery, read_lifecycle
 from .measurement_doors import MEASUREMENT_OPERATIONS
+from .monitoring_doors import MONITORING_OPERATIONS
 from .policy import SfxRequestContext
 from .portfolio_doors import PORTFOLIO_OPERATIONS
 from .ports import SfxPorts, bound
 from .proposal_doors import PROPOSAL_OPERATIONS
+from .scheduling_doors import SCHEDULING_OPERATIONS
 from .support import Operation, actor_of, human_approver, scope_of, stored_record, workspace_of
 
 Handlers = Callable[[SfxPorts, SfxRequestContext], Mapping[str, OperationHandler]]
@@ -181,4 +183,6 @@ PACKAGE_OPERATIONS: tuple[Operation, ...] = (
     *PROPOSAL_OPERATIONS,
     *MEASUREMENT_OPERATIONS,
     *CUSTOMER_MAP_OPERATIONS,
+    *SCHEDULING_OPERATIONS,
+    *MONITORING_OPERATIONS,
 )

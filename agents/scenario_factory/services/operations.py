@@ -49,8 +49,10 @@ from ..intake import IntakeRefused
 from ..jobs import SfxJobConfigurationError
 from ..links.errors import LinkRefused
 from ..links.operations import LINK_OPERATIONS
+from ..measurement.errors import MeasurementRefused
 from ..mission.step_job import MISSION_STEP_PREFIX, MissionStepView
 from ..model_configuration.errors import ModelConfigurationError
+from ..monitoring.errors import MonitoringRefused
 from ..persistence import (
     MissionStore,
     SfxArtifactStore,
@@ -116,6 +118,8 @@ _OWNER_REFUSALS = (
     ExecutionRefused,
     IntakeRefused,
     LinkRefused,
+    MeasurementRefused,
+    MonitoringRefused,
     ModelConfigurationError,
     RegisterRefused,
     ReportingError,

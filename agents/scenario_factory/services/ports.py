@@ -58,6 +58,8 @@ class SfxPorts:
     approvals: ScenarioApprovalService | None = None
     #: The decision on one proposal export (SFP-S8-08).
     proposal_approvals: ProposalApprovalService | None = None
+    #: Unbound where the host has no document store that survives a restart: a stop must not be forgotten.
+    suspensions: SuspensionBoard | None = None
     jobs: EngineeringJobService | None = None
     #: One mission step of one caller as a queued job.
     mission_steps: MissionStepService | None = None
@@ -101,8 +103,6 @@ class SfxPorts:
     sandbox_authority_level: Literal["L1", "L2"] = "L2"
     #: The read side of the platform decision records, for gated lifecycle moves.
     decision_approvals: DecisionApprovalReader | None = None
-    #: The suspension state and run journal of deployed scenarios.
-    suspensions: SuspensionBoard | None = None
     #: Starts the repeated diagnosis; ``None``: it cannot be requested or compared in this host.
     rediagnosis_starter: EventStarter | None = None
     clock: Callable[[], datetime] = field(default=_now)

@@ -261,6 +261,10 @@ def compose_ports(
         decisions=resources.decisions,
     )
     approval_source = RecordedBlueprintApprovals(records, approvals)
+    # A stop holds for the scenario worker that reads the same document store.
+    suspensions = None
+    if resources.jobs is not None and document_store_survives_process_restart(resources.jobs.documents):
+        suspensions = SuspensionBoard(resources.jobs.documents)
     recorded_safety = RecordedSafetyGates(records)
     jobs = None
     agentic = None
@@ -348,13 +352,8 @@ def compose_ports(
         )
 
     connections = resources.tenant_connections
-    suspensions = None
-    if resources.jobs is not None:
-        if connections is None:
-            connections = DocumentStoreTenantConnectionRepository(resources.jobs.documents)
-        # A store that forgets cannot say whether a deployment is suspended.
-        if document_store_survives_process_restart(resources.jobs.documents):
-            suspensions = SuspensionBoard(resources.jobs.documents)
+    if connections is None and resources.jobs is not None:
+        connections = DocumentStoreTenantConnectionRepository(resources.jobs.documents)
 
     return replace(
         base,

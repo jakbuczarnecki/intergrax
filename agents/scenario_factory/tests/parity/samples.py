@@ -244,6 +244,26 @@ _DOSSIER: Final = _ref("sfx.scenario_dossier.v1", "sfx:ref1:dossier")
 _RUN: Final = {"run_id": "run-1", "mission_id": "mission-1", "candidate_id": "candidate-1"}
 
 
+_DIAGNOSIS_LIMITS: dict[str, Any] = {
+    "max_starts": 10,
+    "window_seconds": 3_600,
+    "cost_per_start_minor_units": 1,
+    "cost_budget_minor_units": 100,
+    "currency": "EUR",
+}
+
+
+def _reference(contract: type[c.SfxRecord]) -> dict[str, Any]:
+    fields = record_data(contract)
+    return {name: fields[name] for name in ("artifact_id", "version", "canonical_digest")} | {
+        "schema_id": fields["schema_version"]
+    }
+
+
+_INDICATORS: list[dict[str, Any]] = [
+    {"indicator_id": name, "kind": kind, "bound": "AT_MOST", "limit": 10, "unit": "count", "max_age_seconds": 60}
+    for name, kind in (("error-rate", "TECHNICAL"), ("open-cases", "BUSINESS"))
+]
 _PLAN_TERMS: dict[str, Any] = {
     "metric": "manual share",
     "unit": "percent",
@@ -524,6 +544,21 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
     "sfx.change_measurement_plan": lambda _: _scenario(terms=_PLAN_TERMS, reason="re-read"),
     "sfx.read_measurement_plans": lambda _: _scenario(),
     "sfx.approve_measurement_plan": lambda _: _scenario(reviewed_digest=_DIGEST, reason="reviewed"),
+    "sfx.schedule_diagnosis": lambda _: _scenario(
+        deployment_id="deployment-1",
+        qualification_ref=_reference(c.ScenarioQualificationRecord),
+        blueprint_ref=_reference(c.ScenarioBlueprint),
+        approval=_approval(),
+        limits=_DIAGNOSIS_LIMITS,
+    ),
+    "sfx.stop_diagnosis": lambda _: _scenario(deployment_id="deployment-1"),
+    "sfx.declare_indicator_plan": lambda _: _scenario(
+        work_item_id="work-1",
+        deployment_id="deployment-1",
+        indicators=_INDICATORS,
+        detect_within_seconds=300,
+        sampling={"size": 5, "seed": "seed-1", "min_pass": 8_000},
+    ),
 }
 
 
