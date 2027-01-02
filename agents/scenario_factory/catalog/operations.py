@@ -19,7 +19,7 @@ from pydantic import ValidationError
 
 from ..canonical import CanonicalizationError, canonical_digest, parse_json_strict
 from ..contracts import ArtifactVersionRef, Door, Identifier, PrincipalRef, SemVer, SfxRecord
-from ..contracts.base import bounded
+from ..contracts.base import ArrayOf, bounded, sorted_set
 from ..contracts.records import CatalogTags
 from ..persistence import SfxPersistenceError, SfxScope
 from ..services import MAX_INPUT_BYTES, OperationHandler, SfxError, SfxOperation, SfxPolicyError, SfxResult
@@ -80,6 +80,8 @@ class CatalogSetStateRequest(SfxRecord):
     state: Literal["deprecated", "retired"]
     reason: Annotated[str, bounded(1000)]
     replacement_package_id: Identifier | None
+    #: Retiring a package that others use: exactly the scenarios the refusal named.
+    accepted_dependents: Annotated[ArrayOf[Identifier], sorted_set()] | None = None
 
 
 class ScenarioCloneRequest(SfxRecord):
@@ -186,6 +188,7 @@ def catalog_handlers(
             state=request.state,
             reason=request.reason,
             replacement_package_id=request.replacement_package_id,
+            accepted_dependents=tuple(request.accepted_dependents or ()),
             actor=actor(),
             at=clock(),
         )

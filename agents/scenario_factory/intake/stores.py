@@ -57,6 +57,7 @@ DATA_STORES: tuple[DataStore, ...] = (
             "execution/recorded.py",
             "execution/write_path.py",
             "intake/dataplane.py",
+            "handover/operations.py",
             "handover/publish.py",
             "handover/receive.py",
             "handover/store.py",
