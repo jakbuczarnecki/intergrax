@@ -68,6 +68,7 @@ from ..mission.step_job import MissionStepView
 from ..model_configuration.contracts import ModelConfigurationRecord
 from ..monitoring.contracts import ProductionAlert, ProductionEvaluationRecord, ProductionIndicatorPlan
 from ..persistence.contracts import CandidateIteration, MissionRecord
+from ..portfolio.contracts import OpportunityDecision, OpportunityPortfolio, OpportunitySighting
 from ..proposal.contracts import ProposalApprovalRef, ProposalPackage
 from ..regeneration.records import RegenerationComparisonRecord
 from ..register.contracts import (
@@ -80,6 +81,7 @@ from ..resolution.inventory import SystemInventory
 from ..resolution.strategy import SolutionStrategyComparison, StrategyCriteria
 from ..resolution.strategy_decision import StrategyDecision
 from ..safety.recorded import SafetyReportRecord
+from ..scheduling.contracts import DiagnosisSchedule
 from ..services.lifecycle_read import LifecycleQuery, LifecycleStreamView
 from ..specification.domain_model import FamilyDomainModel
 from ..specification.semantic_mapping import SemanticMapping
@@ -117,6 +119,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     DataDeletionProof,
     DataHoldingRecord,
     DeploymentRecord,
+    DiagnosisSchedule,
     IncidentRecord,
     DiagnosticFinding,
     DiagnosticFindingsReport,
@@ -141,6 +144,9 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     MissionStatusView,
     MissionStepView,
     OpportunityAssessment,
+    OpportunityDecision,
+    OpportunityPortfolio,
+    OpportunitySighting,
     OpportunityCriteria,
     RootCauseRecord,
     RegenerationComparisonRecord,

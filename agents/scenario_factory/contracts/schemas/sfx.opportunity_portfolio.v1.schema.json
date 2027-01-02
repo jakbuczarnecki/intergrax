@@ -1,0 +1,383 @@
+{
+  "$defs": {
+    "Amount": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Amount",
+          "type": "string"
+        },
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        }
+      },
+      "required": [
+        "currency",
+        "amount"
+      ],
+      "title": "Amount",
+      "type": "object"
+    },
+    "ArtifactVersionRef": {
+      "additionalProperties": false,
+      "description": "Immutable reference to one SFX artifact version (CW WorkArtifactVersion).",
+      "properties": {
+        "artifact_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Artifact Id",
+          "type": "string"
+        },
+        "canonical_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Canonical Digest",
+          "type": "string"
+        },
+        "schema_id": {
+          "pattern": "^sfx\\.[a-z_]+\\.v[0-9]+$",
+          "title": "Schema Id",
+          "type": "string"
+        },
+        "version": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_id",
+        "artifact_id",
+        "version",
+        "canonical_digest"
+      ],
+      "title": "ArtifactVersionRef",
+      "type": "object"
+    },
+    "AssessedAs": {
+      "additionalProperties": false,
+      "properties": {
+        "assessment_ref": {
+          "$ref": "#/$defs/ArtifactVersionRef"
+        },
+        "option_ids": {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Option Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "assessment_ref",
+        "option_ids"
+      ],
+      "title": "AssessedAs",
+      "type": "object"
+    },
+    "HistoryEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "amounts": {
+          "items": {
+            "$ref": "#/$defs/Amount"
+          },
+          "title": "Amounts",
+          "type": "array"
+        },
+        "at": {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+          "title": "At",
+          "type": "string"
+        },
+        "by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PrincipalRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "choice": {
+          "anyOf": [
+            {
+              "enum": [
+                "ACCEPTED",
+                "DECLINED"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Choice"
+        },
+        "kind": {
+          "enum": [
+            "FOUND",
+            "AMOUNT_CHANGED",
+            "DECIDED"
+          ],
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "at",
+        "kind",
+        "amounts",
+        "choice",
+        "by"
+      ],
+      "title": "HistoryEvent",
+      "type": "object"
+    },
+    "PortfolioEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "amounts": {
+          "items": {
+            "$ref": "#/$defs/Amount"
+          },
+          "title": "Amounts",
+          "type": "array"
+        },
+        "assessments": {
+          "items": {
+            "$ref": "#/$defs/AssessedAs"
+          },
+          "title": "Assessments",
+          "type": "array"
+        },
+        "changed_since_decision": {
+          "title": "Changed Since Decision",
+          "type": "boolean"
+        },
+        "decision_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArtifactVersionRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "findings": {
+          "items": {
+            "$ref": "#/$defs/PortfolioFinding"
+          },
+          "minItems": 1,
+          "title": "Findings",
+          "type": "array"
+        },
+        "first_seen": {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+          "title": "First Seen",
+          "type": "string"
+        },
+        "history": {
+          "items": {
+            "$ref": "#/$defs/HistoryEvent"
+          },
+          "minItems": 1,
+          "title": "History",
+          "type": "array"
+        },
+        "last_seen": {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+          "title": "Last Seen",
+          "type": "string"
+        },
+        "loss_keys": {
+          "items": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Loss Keys",
+          "type": "array"
+        },
+        "opportunity_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Opportunity Id",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "NEW",
+            "ASSESSED",
+            "ACCEPTED",
+            "DECLINED"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "opportunity_id",
+        "state",
+        "findings",
+        "amounts",
+        "first_seen",
+        "last_seen",
+        "assessments",
+        "decision_ref",
+        "changed_since_decision",
+        "loss_keys",
+        "history"
+      ],
+      "title": "PortfolioEntry",
+      "type": "object"
+    },
+    "PortfolioFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "finding_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Finding Digest",
+          "type": "string"
+        },
+        "finding_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Finding Id",
+          "type": "string"
+        },
+        "line_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Line Id",
+          "type": "string"
+        },
+        "run_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "scenario_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Scenario Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scenario_id",
+        "run_id",
+        "finding_id",
+        "finding_digest",
+        "line_id"
+      ],
+      "title": "PortfolioFinding",
+      "type": "object"
+    },
+    "PrincipalRef": {
+      "additionalProperties": false,
+      "description": "Harness principal reference.",
+      "properties": {
+        "actor_kind": {
+          "enum": [
+            "HUMAN",
+            "AGENT",
+            "SYSTEM"
+          ],
+          "title": "Actor Kind",
+          "type": "string"
+        },
+        "principal_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Principal Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "principal_id",
+        "actor_kind"
+      ],
+      "title": "PrincipalRef",
+      "type": "object"
+    }
+  },
+  "$id": "sfx.opportunity_portfolio.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "SFX-CON-P-24. Derived from stored records only; the same records give the same content.",
+  "properties": {
+    "canonical_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Canonical Digest",
+      "type": "string"
+    },
+    "entries": {
+      "items": {
+        "$ref": "#/$defs/PortfolioEntry"
+      },
+      "title": "Entries",
+      "type": "array"
+    },
+    "hypotheses_not_listed": {
+      "maximum": 9007199254740991,
+      "minimum": 0,
+      "title": "Hypotheses Not Listed",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": "sfx.opportunity_portfolio.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "statement": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Statement",
+      "type": "string"
+    },
+    "tenant_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "workspace_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Workspace Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "canonical_digest",
+    "schema_version",
+    "tenant_id",
+    "workspace_id",
+    "entries",
+    "hypotheses_not_listed",
+    "statement"
+  ],
+  "title": "OpportunityPortfolio",
+  "type": "object"
+}

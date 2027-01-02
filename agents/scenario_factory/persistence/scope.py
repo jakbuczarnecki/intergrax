@@ -69,6 +69,9 @@ BACK_TEST_RUN_KIND = "back-test"
 PROPOSAL_PACKAGE_KIND = "proposal-package"
 #: A passed qualification of a connection (SFP-S9-03); written only by its service, which runs it.
 CONNECTION_QUALIFICATION_KIND = "connection-qualification"
+OPPORTUNITY_SIGHTING_KIND = "opportunity-sighting"
+OPPORTUNITY_DECISION_KIND = "opportunity-decision"
+DIAGNOSIS_SCHEDULE_KIND = "diagnosis-schedule"
 RESERVED_KINDS = frozenset(
     {
         CONNECTION_QUALIFICATION_KIND,
@@ -115,6 +118,9 @@ RESERVED_KINDS = frozenset(
         PRODUCTION_EVALUATION_KIND,
         PRODUCTION_ALERT_KIND,
         MEASUREMENT_PLAN_KIND,
+        OPPORTUNITY_SIGHTING_KIND,
+        OPPORTUNITY_DECISION_KIND,
+        DIAGNOSIS_SCHEDULE_KIND,
         BACK_TEST_RUN_KIND,
         PROPOSAL_PACKAGE_KIND,
     }

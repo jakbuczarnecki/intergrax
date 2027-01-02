@@ -21,7 +21,15 @@ from .incident_contracts import IncidentEvidence, IncidentRecord
 from .journal import RunRef, RunState
 from .ledger import StartLedger
 from .service import DeploymentOrder, DeploymentService
-from .starter import DeploymentStarter, ReconcileResult, StartOutcome, TickResult, event_key, person_key
+from .starter import (
+    DeploymentStarter,
+    ReconcileResult,
+    StartGuard,
+    StartOutcome,
+    TickResult,
+    event_key,
+    person_key,
+)
 from .suspension import SUSPENSION_LIMIT_SECONDS, SuspensionBoard
 from .worker import RunResult, ScenarioRunner, StartJob, StartJobHandler, build_start_worker
 
@@ -56,6 +64,7 @@ __all__ = [
     "ScenarioComposer",
     "ScenarioRuntimeBuilder",
     "ScheduleSpec",
+    "StartGuard",
     "StartLedger",
     "StartOutcome",
     "StartPlan",

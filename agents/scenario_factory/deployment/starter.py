@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 
 from intergrax.queueing.contracts.task_queue import TaskQueue, TaskRequest
 from pydantic import TypeAdapter, ValidationError
@@ -89,6 +89,14 @@ def _identifier(name: str, value: str) -> str:
         ) from exc
 
 
+class StartGuard(Protocol):
+    """A further check before a start is claimed; it refuses with ``DeploymentRefused``."""
+
+    def admit(self, scope: SfxScope, record: DeploymentRecord, key: str, at: datetime, *, repeat: bool) -> None:
+        """``repeat`` says this key was claimed by an earlier delivery."""
+        ...
+
+
 class DeploymentStarter:
     def __init__(
         self,
@@ -101,6 +109,7 @@ class DeploymentStarter:
         clock: Callable[[], datetime],
         grace: timedelta = timedelta(minutes=1),
         tick_limit: int = 500,
+        guard: StartGuard | None = None,
     ) -> None:
         self._records = records
         self._gate = gate
@@ -110,6 +119,7 @@ class DeploymentStarter:
         self._clock = clock
         self._grace = grace
         self._tick_limit = tick_limit
+        self._guard = guard
 
     # Ways to start.
 
@@ -260,6 +270,9 @@ class DeploymentStarter:
                 package=record.package,
                 at=at,
             )
+            if self._guard is not None:
+                repeat = self._ledger.fact(partition, key) is not None
+                self._guard.admit(scope, record, key, at, repeat=repeat)
         except DeploymentRefused as exc:
             self._ledger.anomaly(partition, "REFUSED_START", key, at, exc.code)
             raise

@@ -51,6 +51,8 @@ packages = [
   "scenario_factory.regeneration",
   "scenario_factory.model_configuration",
   "scenario_factory.deployment",
+  "scenario_factory.portfolio",
+    "scenario_factory.scheduling",
   "scenario_factory.register",
   "scenario_factory.monitoring",
   "scenario_factory.metering",
