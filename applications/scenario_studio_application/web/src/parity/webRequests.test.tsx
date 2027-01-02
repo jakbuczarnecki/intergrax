@@ -173,7 +173,7 @@ describe.each([
         discovery_turn: turn,
       }),
     );
-    await press(/This is right/);
+    await press(/^(This is right|To się zgadza)/);
     await sent("confirm_assumption");
     await fill("Or write what is right", "VAT is 8 percent");
     await press("Save the correction");
