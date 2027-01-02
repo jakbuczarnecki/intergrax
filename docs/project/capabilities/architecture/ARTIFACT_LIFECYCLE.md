@@ -1,4 +1,4 @@
-# Artifact Lifecycle — architecture (multi-layer feature)
+# Artifact Lifecycle - architecture (multi-layer feature)
 
 **Status:** implemented at the B-D8 implementation SHA (`T-IGX-036-Q`), draft PR, **not merged** before MCP-SERVER-X P8 (OD-PDC-SEQ-01); no certification claimed  
 **Pair:** [plan/ARTIFACT_LIFECYCLE.md](../plan/ARTIFACT_LIFECYCLE.md)  

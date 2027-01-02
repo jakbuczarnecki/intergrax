@@ -1,7 +1,7 @@
-# DG-001 — Multi-agent diagnostic lineage attempt discovery architecture (R1)
+# DG-001 - Multi-agent diagnostic lineage attempt discovery architecture (R1)
 
 > **Task:** `DG-001-MULTI-AGENT-DIAGNOSTIC-LINEAGE-ATTEMPT-DISCOVERY-ARCHITECTURE-R1-LEGACY-COVERAGE-CORRECTION`  
-> **Mode:** docs-only architecture — **no production implementation**  
+> **Mode:** docs-only architecture - **no production implementation**  
 > **Branch:** `development`  
 > **START_HEAD:** `bf944912d97bdc47cc6601d20a8fe95883224843`  
 > **Ancestry verified:** `4a91ecc85c39f36326cddb3acb2e425c581acb50` · `8ac2b40d86a46b0568c3814bc3f8323d8ee7f375` · `156f1defb42235fb5c3d720a41f1fcb873ad542e` · `c8225da1aa40dd82195070f9ab193d66631bba1a`  
@@ -31,7 +31,7 @@ This document defines the canonical discovery contract and selects the architect
 
 ---
 
-## 2. Write-path trace — counterexample proof
+## 2. Write-path trace - counterexample proof
 
 ### 2.1 Production call chain (root execution)
 
@@ -57,7 +57,7 @@ open_attempt
 
 `activate_root_execution_lineage` is invoked in `ExecutionRuntime.execute` **before** `ExecutionBoundary` construction. `admit_root` runs inside `ExecutionBoundary._run_admission_and_delegate` **before** `delegate.execute`.
 
-Test proof: `tests/unit/runtime/execution/lineage/test_execution_lineage_admission_order.py::test_root_admission_before_delegate` — delegate is never reached when `admit_root` raises.
+Test proof: `tests/unit/runtime/execution/lineage/test_execution_lineage_admission_order.py::test_root_admission_before_delegate` - delegate is never reached when `admit_root` raises.
 
 ### 2.2 Durable lineage before diagnostic facts
 
@@ -81,7 +81,7 @@ Test proof: `tests/unit/runtime/execution/lineage/test_execution_lineage_admissi
 
 Neither step requires or publishes RuntimeEvent or CausalEvidence.
 
-### 2.3 Legal crash window A — before root admission
+### 2.3 Legal crash window A - before root admission
 
 ```text
 open_attempt        → durable attempt meta exists
@@ -93,15 +93,15 @@ PROCESS CRASH       → before ExecutionBoundary admit_root completes
 
 | Store | AttemptId present? |
 | ----- | ------------------ |
-| ExecutionLineagePersistence | **YES** — attempt meta + OPEN segment |
-| RuntimeEventPersistence | **NO** — delegate never ran |
-| CausalEvidencePersistence | **NO** — no transport evidence yet |
+| ExecutionLineagePersistence | **YES** - attempt meta + OPEN segment |
+| RuntimeEventPersistence | **NO** - delegate never ran |
+| CausalEvidencePersistence | **NO** - no transport evidence yet |
 
 **Rejection of “repo already guarantees discovery fact before lineage admission”:**
 
 No public contract, production call site, or test requires RuntimeEvent or CausalEvidence before `open_attempt`. The opposite ordering is explicit: lineage activation precedes boundary admission, which precedes delegate execution and observability publication.
 
-### 2.4 Legal crash window B — retry attempt before DIAG-2 facts
+### 2.4 Legal crash window B - retry attempt before DIAG-2 facts
 
 ```text
 A1 discovered normally (RuntimeEvent and/or CausalEvidence)
@@ -112,7 +112,7 @@ PROCESS CRASH before first A2 RuntimeEvent or CausalEvidence
 
 A2 is durable in lineage but invisible to current DIAG-2 attempt union.
 
-### 2.5 Legal crash window C — segment without root admission
+### 2.5 Legal crash window C - segment without root admission
 
 ```text
 open_attempt → open_segment → crash before admit_root
@@ -169,7 +169,7 @@ The historical PASS in READ_INTEGRATION_R1 attempt-discovery section is **invali
 run_id, active_attempt_id, previous_attempt_id, generation, transition_reason
 ```
 
-One record per `(tenant_id, run_id)` — CAS-updated on each retry.
+One record per `(tenant_id, run_id)` - CAS-updated on each retry.
 
 ### 4.2 Audit questions
 
@@ -195,13 +195,13 @@ AttemptLifecycle remains **retry transition authority only**. It must not become
 
 | Option | Correctness | Crash safety | Ordering | Atomicity | Scalability | Tenant isolation | Coupling | Back-compat | Authority duplication risk |
 | ------ | ----------- | ------------ | -------- | --------- | ----------- | ---------------- | -------- | ----------- | -------------------------- |
-| **A** RuntimeEvent + CausalEvidence only | **FAIL** — misses lineage-only attempts | N/A | Event/causal only | N/A | Bounded per store | YES | Low | YES | None |
-| **B** AttemptLifecycle as discovery | **FAIL** — no full history, not mandatory | Partial | generation ≠ presentation order | Single CAS row | O(1) read | YES | High — conflates retry with discovery | Breaks separation | **HIGH** |
-| **C** Lineage-owned run discovery index | **PASS** — index-before-attempt invariant | Stale index superset legal | `discovery_position` monotonic | Partition-local atomic rows; cross-partition eventual | Bounded paginated list | YES | Low — same persistence capability | Historical runs unaffected | **LOW** — projection only |
-| **D** Mandatory pre-admission RuntimeEvent | Theoretically complete | Depends on observability store | Event position | Couples admission to observability | Bounded | YES | **HIGH** — observability becomes admission gate | Breaking | Medium |
-| **E** Mandatory causal evidence before admission | **FAIL** — not universal for all root paths | N/A | N/A | N/A | N/A | YES | **HIGH** | Breaking | Medium |
-| **F** Checkpoint-based discovery | **FAIL** — checkpoint may not exist | N/A | N/A | N/A | N/A | YES | Couples DIAG-2 to resume | No | **HIGH** |
-| **G** DocumentStore cross-partition scan | **FAIL** — unbounded, heuristic partition discovery | N/A | Undefined | N/A | **UNBOUNDED** | Risky | Store-specific | No | Medium |
+| **A** RuntimeEvent + CausalEvidence only | **FAIL** - misses lineage-only attempts | N/A | Event/causal only | N/A | Bounded per store | YES | Low | YES | None |
+| **B** AttemptLifecycle as discovery | **FAIL** - no full history, not mandatory | Partial | generation ≠ presentation order | Single CAS row | O(1) read | YES | High - conflates retry with discovery | Breaks separation | **HIGH** |
+| **C** Lineage-owned run discovery index | **PASS** - index-before-attempt invariant | Stale index superset legal | `discovery_position` monotonic | Partition-local atomic rows; cross-partition eventual | Bounded paginated list | YES | Low - same persistence capability | Historical runs unaffected | **LOW** - projection only |
+| **D** Mandatory pre-admission RuntimeEvent | Theoretically complete | Depends on observability store | Event position | Couples admission to observability | Bounded | YES | **HIGH** - observability becomes admission gate | Breaking | Medium |
+| **E** Mandatory causal evidence before admission | **FAIL** - not universal for all root paths | N/A | N/A | N/A | N/A | YES | **HIGH** | Breaking | Medium |
+| **F** Checkpoint-based discovery | **FAIL** - checkpoint may not exist | N/A | N/A | N/A | N/A | YES | Couples DIAG-2 to resume | No | **HIGH** |
+| **G** DocumentStore cross-partition scan | **FAIL** - unbounded, heuristic partition discovery | N/A | Undefined | N/A | **UNBOUNDED** | Risky | Store-specific | No | Medium |
 
 ### 5.1 Rejected heuristics (absolute)
 
@@ -217,7 +217,7 @@ event-time inference
 
 ---
 
-## 6. Selected architecture — OPTION_C
+## 6. Selected architecture - OPTION_C
 
 ### 6.1 Rationale (reuse-first)
 
@@ -229,7 +229,7 @@ all AttemptIds · bounded · durable · ordered · tenant-scoped · crash-safe
 
 RuntimeEvent and CausalEvidence cover attempts that reached observability publication. AttemptLifecycle covers transition state, not discovery enumeration. Checkpoints are resume projections, not forensic discovery.
 
-**OPTION_C** extends the existing `ExecutionLineagePersistence` capability with a **discovery projection** — not a second store, not lifecycle authority, not identity authority.
+**OPTION_C** extends the existing `ExecutionLineagePersistence` capability with a **discovery projection** - not a second store, not lifecycle authority, not identity authority.
 
 ```text
 SELECTED_OPTION: OPTION_C
@@ -260,7 +260,7 @@ RUN_SCOPE: ExecutionLineageRunScope
 
 ### 7.2 Run discovery partition
 
-Canonical logical partition within the same `ExecutionLineagePersistence` capability — **not** a second store:
+Canonical logical partition within the same `ExecutionLineagePersistence` capability - **not** a second store:
 
 ```text
 execution-lineage discovery run partition
@@ -307,9 +307,9 @@ It does **not** automatically prove:
 full run history from first attempt
 ```
 
-A run discovery state created lazily for A2 in a mixed legacy run proves indexed coverage **from A2 onward only** — not from A1 or any hidden lineage-only predecessor.
+A run discovery state created lazily for A2 in a mixed legacy run proves indexed coverage **from A2 onward only** - not from A1 or any hidden lineage-only predecessor.
 
-`coverage_origin == FROM_RUN_START` with `coverage_contract_version == 1` is the **only** durable architecture marker that may support `attempt_discovery_completeness = COMPLETE`. It must be durable **before** the first post-v1 attempt state for that run (§20.4). See §20 for run-start seam audit — this marker is **not currently provable** from existing production write paths without a new universal run-start boundary.
+`coverage_origin == FROM_RUN_START` with `coverage_contract_version == 1` is the **only** durable architecture marker that may support `attempt_discovery_completeness = COMPLETE`. It must be durable **before** the first post-v1 attempt state for that run (§20.4). See §20 for run-start seam audit - this marker is **not currently provable** from existing production write paths without a new universal run-start boundary.
 
 Logical meta row key (architecture contract): deterministic run-scoped key equivalent to `meta:discovery_run_state` within the run discovery partition.
 
@@ -332,7 +332,7 @@ Properties:
 
 - Immutable fact row, append-only within the run discovery projection.
 - Logical row key: `attempt:<AttemptId>` (or equivalent deterministic key). **Not** timestamp-based.
-- `discovery_position` is **presentation/discovery order** — not AttemptLifecycle `generation`, not retry number, not execution identity, not event position, not timestamp.
+- `discovery_position` is **presentation/discovery order** - not AttemptLifecycle `generation`, not retry number, not execution identity, not event position, not timestamp.
 - No reusable canonical attempt-order fact exists outside this projection for lineage-only attempts.
 
 ```text
@@ -360,7 +360,7 @@ That would be false corruption for data created before discovery-v1 deployment.
 
 **Correct rule:** absence of a discovery row alone does **not** distinguish legacy from corruption. The distinction must come from an explicit durable attempt contract marker (§11).
 
-### 10.1 Legacy lineage-only counterexample — undiscoverable without migration
+### 10.1 Legacy lineage-only counterexample - undiscoverable without migration
 
 Pre-discovery-v1 rollout, the run discovery projection did not exist. A legal execution path may therefore leave:
 
@@ -374,8 +374,8 @@ PROCESS CRASH             # before root admission / delegate / observability pub
 
 | Store | A1 present? |
 | ----- | ----------- |
-| ExecutionLineagePersistence (per-attempt partition) | **YES** — attempt meta + OPEN segment |
-| ExecutionLineagePersistence (run discovery partition) | **NO** — projection did not exist at write time |
+| ExecutionLineagePersistence (per-attempt partition) | **YES** - attempt meta + OPEN segment |
+| ExecutionLineagePersistence (run discovery partition) | **NO** - projection did not exist at write time |
 | RuntimeEventPersistence | **NO** |
 | CausalEvidencePersistence | **NO** |
 
@@ -417,8 +417,8 @@ Semantics:
 
 | Value | Meaning |
 | ----- | ------- |
-| `None` | **LEGACY_ATTEMPT** — created before discovery-v1 index-first contract |
-| `1` | **DISCOVERY_V1_REQUIRED_ATTEMPT** — created under discovery-v1 index-first contract |
+| `None` | **LEGACY_ATTEMPT** - created before discovery-v1 index-first contract |
+| `1` | **DISCOVERY_V1_REQUIRED_ATTEMPT** - created under discovery-v1 index-first contract |
 
 Properties required of this marker:
 
@@ -447,7 +447,7 @@ DISCOVERY_CONTRACT_VERSION: None = legacy; 1 = discovery-v1 index-first required
 
 Current lineage durable rows use attempt-state schema version **1** (`intergrax/runtime/execution/lineage/codecs.py`, `_SCHEMA_VERSION = 1`).
 
-Backward-compatible migration — version **only** the attempt-state codec contract:
+Backward-compatible migration - version **only** the attempt-state codec contract:
 
 ```text
 attempt-state schema v1 (existing durable rows)
@@ -519,7 +519,7 @@ discovery entry already durable
 
 Never the reverse. If discovery registration fails → **`open_attempt` MUST NOT execute** (fail closed).
 
-**Single canonical write seam** — no secondary discovery registration in `ExecutionAttemptRetryService`:
+**Single canonical write seam** - no secondary discovery registration in `ExecutionAttemptRetryService`:
 
 ```text
 activate_root_execution_lineage
@@ -599,7 +599,7 @@ discovery row exists · attempt state absent
 
 **Legal.** Discovery index is the **candidate attempt set** (superset). Stale discovery entry does not assert forensic attempt existence.
 
-**Projection behavior:** if **only** a discovery row exists — no attempt state, no RuntimeEvent, no CausalEvidence — **do not create `ReconstructedAttempt`**. The entry is a candidate, not existence truth. It may be omitted from final projection or surfaced only in internal discovery diagnostics — never as a real execution attempt.
+**Projection behavior:** if **only** a discovery row exists - no attempt state, no RuntimeEvent, no CausalEvidence - **do not create `ReconstructedAttempt`**. The entry is a candidate, not existence truth. It may be omitted from final projection or surfaced only in internal discovery diagnostics - never as a real execution attempt.
 
 If discovery entry exists **and** RuntimeEvent and/or CausalEvidence exists but attempt state is absent → reconstruct attempt from canonical runtime/causal sources; lineage enrichment → **ABSENT**. Not a hard fail.
 
@@ -608,7 +608,7 @@ STALE_DISCOVERY_ENTRY: legal candidate-only
 STALE_DISCOVERY_ONLY_VISIBLE_AS_REAL_ATTEMPT: NO
 ```
 
-### 14.2 Attempt state without discovery entry — legacy vs post-v1
+### 14.2 Attempt state without discovery entry - legacy vs post-v1
 
 ```text
 attempt state exists · discovery entry absent
@@ -616,8 +616,8 @@ attempt state exists · discovery entry absent
 
 | `discovery_contract_version` | Verdict |
 | ---------------------------- | ------- |
-| `None` (legacy) | **LEGAL LEGACY** — reconstruct lineage from existing per-attempt durable facts |
-| `1` (post-v1) | **INTEGRITY ERROR** — true index-first violation |
+| `None` (legacy) | **LEGAL LEGACY** - reconstruct lineage from existing per-attempt durable facts |
+| `1` (post-v1) | **INTEGRITY ERROR** - true index-first violation |
 
 **Forbidden:** treating all attempt-without-discovery cases as corruption (§10).
 
@@ -731,9 +731,9 @@ if generation changed:
 
 Requirements:
 
-- Retries bounded — no infinite loop.
+- Retries bounded - no infinite loop.
 - Do **not** merge discovery rows from different `ExecutionLineageDiscoveryRunState.generation` values and declare the set COMPLETE.
-- If generation changes through all bounded retries → explicit read result (not integrity error — concurrent append is not corruption):
+- If generation changes through all bounded retries → explicit read result (not integrity error - concurrent append is not corruption):
 
 ```text
 DISCOVERY_READ_TRUNCATED   # preferred
@@ -776,7 +776,7 @@ checkpoint-derived attempt lists
 timestamp / lexical inference
 ```
 
-**Exclude** from union: discovery-only stale candidates (discovery row without attempt state, RuntimeEvent, or CausalEvidence) — §14.1.
+**Exclude** from union: discovery-only stale candidates (discovery row without attempt state, RuntimeEvent, or CausalEvidence) - §14.1.
 
 Duplicate `attempt_id` across sources → single `ReconstructedAttempt`.
 
@@ -800,7 +800,7 @@ LEGACY_LINEAGE_IS_INDEPENDENT_ENUMERATION_SOURCE: NO
 LEGACY_DISCOVERED_ATTEMPT_LINEAGE_ENRICHMENT: YES
 ```
 
-### 18.3 Hard invariant — legacy lineage-only undiscoverable
+### 18.3 Hard invariant - legacy lineage-only undiscoverable
 
 ```text
 legacy lineage-only attempt
@@ -815,7 +815,7 @@ Architecture must **not** invent `AttemptId`, scan all attempt partitions, use c
 NO_FALSE_COMPLETE: COMPLETE attempt discovery forbidden unless durable run-level facts prove discovery coverage from run start (§19)
 ```
 
-### 18.4 Presentation order — explicitly non-chronological (OPTION 1)
+### 18.4 Presentation order - explicitly non-chronological (OPTION 1)
 
 No canonical comparable order exists between legacy attempts and discovery-v1 indexed attempts. **Do not** present `ExecutionReconstruction.attempts` tuple order as execution chronology.
 
@@ -827,7 +827,7 @@ Sort keys are **stable display order** only:
 | Legacy / runtime (`discovery_contract_version is None`, RuntimeEvent present) | `(1, first ExecutionEventPosition)` | `str(attempt_id)` |
 | Legacy / causal only | `(2, recorded_at, evidence_id)` | per `causal_evidence_query_order_key` |
 
-**Mixed rollout consequence:** indexed A2 may sort **before** legacy A1 in display order. This is legal and expected — not lifecycle truth.
+**Mixed rollout consequence:** indexed A2 may sort **before** legacy A1 in display order. This is legal and expected - not lifecycle truth.
 
 DIAG-3 / DIAG-4 must **not** use tuple order as lifecycle or retry authority.
 
@@ -862,16 +862,16 @@ A3: discovery_position=2, discovery_contract_version=1
 | Concern | Behavior |
 | ------- | -------- |
 | Candidate union | A1 from RuntimeEvent (+ legacy lineage enrichment); A2/A3 from discovery index + lineage; no stale-only rows; hidden lineage-only A0 **not discoverable** |
-| Run coverage | `attempt_discovery_completeness = LEGACY_UNKNOWN` unless durable `FROM_RUN_START` proof exists (§19) — even when A1 is visible |
+| Run coverage | `attempt_discovery_completeness = LEGACY_UNKNOWN` unless durable `FROM_RUN_START` proof exists (§19) - even when A1 is visible |
 | Lineage validation | A1: legacy without index → legal; A2/A3: post-v1 requires matching discovery row |
-| Presentation order | A2 (class 0, pos 1), A3 (class 0, pos 2), A1 (class 1, event position) — **A2 may appear before A1** |
+| Presentation order | A2 (class 0, pos 1), A3 (class 0, pos 2), A1 (class 1, event position) - **A2 may appear before A1** |
 
 ```text
 MIXED_RUN_SUPPORTED: YES
 MIXED_RUN_ATTEMPT_DISCOVERY_COMPLETENESS: LEGACY_UNKNOWN   # unless FROM_RUN_START proof
 ```
 
-### 18.6 Historical backward compatibility — final
+### 18.6 Historical backward compatibility - final
 
 ```text
 legacy attempt without discovery row = legal
@@ -885,7 +885,7 @@ Not:
 absence of discovery row alone → legacy vs corruption inference
 ```
 
-Pre-index runs with no lineage at all: reconstructed from RuntimeEvent ∪ CausalEvidence only — unchanged.
+Pre-index runs with no lineage at all: reconstructed from RuntimeEvent ∪ CausalEvidence only - unchanged.
 
 ```text
 HISTORICAL_BACKWARD_COMPATIBILITY: explicit discovery_contract_version marker; no migration heuristic
@@ -897,7 +897,7 @@ HISTORICAL_BACKWARD_COMPATIBILITY: explicit discovery_contract_version marker; n
 
 ### 19.1 Typed derived read concept
 
-Three **independent** diagnostic dimensions — do not merge:
+Three **independent** diagnostic dimensions - do not merge:
 
 ```text
 RuntimeHistoryCompleteness          # runtime event store pagination
@@ -917,14 +917,14 @@ ExecutionAttemptDiscoveryCompleteness
 ```text
 ExecutionAttemptDiscoveryReadStatus
     AVAILABLE
-    UNAVAILABLE       # operational backend failure — not LEGACY_UNKNOWN, not TRUNCATED
+    UNAVAILABLE       # operational backend failure - not LEGACY_UNKNOWN, not TRUNCATED
 ```
 
 Coverage status is **derived diagnostic read metadata**. It is **not** attempt lifecycle, run lifecycle, execution status, or retry authority.
 
 ### 19.2 Semantics
 
-**`COMPLETE`** — **very hard condition.** Legal only when:
+**`COMPLETE`** - **very hard condition.** Legal only when:
 
 ```text
 system possesses durable proof that run-scoped discovery contract
@@ -974,12 +974,12 @@ attempt_discovery_completeness = COMPLETE
 | Scenario | `attempt_discovery_completeness` |
 | -------- | ------------------------------ |
 | Pure legacy run (no run discovery state; RuntimeEvent/Causal attempts exist) | `LEGACY_UNKNOWN` |
-| Mixed run (A1 legacy + A2/A3 indexed; no `FROM_RUN_START` proof) | `LEGACY_UNKNOWN` — even if A1 visible via RuntimeEvent; hidden A0 possible |
+| Mixed run (A1 legacy + A2/A3 indexed; no `FROM_RUN_START` proof) | `LEGACY_UNKNOWN` - even if A1 visible via RuntimeEvent; hidden A0 possible |
 | Discovery-v1 run with proven `FROM_RUN_START` + stable indexed snapshot | `COMPLETE` |
 | Discovery read bounded / generation churn exhausted | `TRUNCATED` |
 | Discovery backend operationally unavailable | `UNAVAILABLE` (separate status) |
 
-**Per-attempt** `ExecutionLineageCompleteness` remains independent. Example: run `LEGACY_UNKNOWN` while A1 and A2 each have lineage `COMPLETE` — both statements are simultaneously valid.
+**Per-attempt** `ExecutionLineageCompleteness` remains independent. Example: run `LEGACY_UNKNOWN` while A1 and A2 each have lineage `COMPLETE` - both statements are simultaneously valid.
 
 ### 19.5 Stale discovery entry and completeness
 
@@ -1015,11 +1015,11 @@ Operator must know whether the visible candidate set is provably complete.
 | `ExecutionRuntime.execute` | `intergrax/runtime/execution/runtime.py` | `resolve_root_execution_context` → `mint_root_execution_identity(run_id=options.run_id)` |
 | `UnifiedTaskRunner.run_task` | `intergrax/runtime/task/unified_task_runner.py` | optional explicit `run_id`; `run_runtime_request` passes `request.run_id` |
 | Queue / worker root execution | `QueuedHostTaskExecutionAdapter`, `HostTaskExecutionRunAdapter` | adapter-dependent; may supply explicit RunId |
-| Background root execution | `mint_background_transport_identity` | always mints new `run_id` — but no durable run-start fact written |
+| Background root execution | `mint_background_transport_identity` | always mints new `run_id` - but no durable run-start fact written |
 | Retry path | `ExecutionAttemptRetryService` | reuses existing `run_id`, mints new `attempt_id` |
 | Resume path | `resolve_root_task_identity(resume_checkpoint=...)` | restores checkpoint `run_id` |
 
-### 20.2 Verdict — no universal run-start seam today
+### 20.2 Verdict - no universal run-start seam today
 
 **Question:** Does one public typed fact reliably mean “this RunId is being created for the first time”?
 
@@ -1027,7 +1027,7 @@ Operator must know whether the visible candidate set is provably complete.
 
 Evidence:
 
-- `run_id is None` is **not** sufficient — callers may pass a freshly minted explicit `RunId` before any execution (`UnifiedTaskRunner.run_runtime_request`, tests, queue adapters).
+- `run_id is None` is **not** sufficient - callers may pass a freshly minted explicit `RunId` before any execution (`UnifiedTaskRunner.run_runtime_request`, tests, queue adapters).
 - `mint_root_execution_identity` mints when omitted but accepts pre-supplied IDs.
 - No durable `RunCreated` / `FROM_RUN_START` fact is written at identity resolution time.
 - Resume and retry paths intentionally reuse existing `run_id`.
@@ -1067,7 +1067,7 @@ This task does **not** implement that write seam.
 
 ---
 
-## 21. Existing consumer audit — tuple order authority
+## 21. Existing consumer audit - tuple order authority
 
 | Consumer | Uses `reconstruction.attempts` tuple order as lifecycle chronology? | Evidence |
 | -------- | ------------------------------------------------------------------- | -------- |
@@ -1098,7 +1098,7 @@ Checkpoints may not exist; they remain resume projections only.
 
 **OPTION_D (mandatory pre-admission RuntimeEvent):** Would make observability persistence availability a structural execution admission dependency. Violates separation of concerns; observability is not universal admission authority.
 
-**OPTION_E (mandatory causal evidence):** Transport evidence is not emitted on every legal root execution path. Extending `CausalRelationKind` as a workaround requires separate justification — rejected here.
+**OPTION_E (mandatory causal evidence):** Transport evidence is not emitted on every legal root execution path. Extending `CausalRelationKind` as a workaround requires separate justification - rejected here.
 
 ---
 
@@ -1135,7 +1135,7 @@ PER_ATTEMPT_STABLE_SNAPSHOT:
   never compose state from two attempt generations
 ```
 
-Run discovery stable snapshot (§17) uses **separate** `ExecutionLineageDiscoveryRunState.generation` — not interchangeable.
+Run discovery stable snapshot (§17) uses **separate** `ExecutionLineageDiscoveryRunState.generation` - not interchangeable.
 
 ### 24.3 State / seal consistency
 
@@ -1157,7 +1157,7 @@ STATE_SEAL_CONSISTENCY:
 
 Mismatch after stable snapshot → **INTEGRITY ERROR** (not PARTIAL, not OPEN).
 
-Current `_derive_completeness` does not enforce seal/state field equality — correction required.
+Current `_derive_completeness` does not enforce seal/state field equality - correction required.
 
 ### 24.4 Provider error translation
 
@@ -1202,7 +1202,7 @@ NEW EXECUTION TREE: NO
 NEW LINEAGE STORE: NO
 ```
 
-Discovery index is part of existing `ExecutionLineagePersistence` / `ExecutionLineageReader` — discovery projection only.
+Discovery index is part of existing `ExecutionLineagePersistence` / `ExecutionLineageReader` - discovery projection only.
 
 ```text
 DISCOVERY_IS_ATTEMPT_LIFECYCLE_AUTHORITY: NO
@@ -1217,15 +1217,15 @@ ATTEMPT_LIFECYCLE_AUTHORITY_CHANGED: NO
 | -- | -------- |
 | D1 | New run first attempt discovery registration + index-first open |
 | D2 | Repeated registration idempotent (same position, no counter bump) |
-| D3 | Concurrent same AttemptId — single row/position |
-| D4 | Concurrent different AttemptIds — unique positions, no lost update |
-| D5 | Discovery persisted + crash before open_attempt — stale candidate legal |
-| D6 | Post-v1 attempt state without discovery row — integrity error |
-| D7 | Legacy v1 attempt state without discovery row — legal |
-| D8 | Mixed legacy A1 + indexed A2/A3 — union, validation, display order |
-| D9 | Same-attempt resume — no new discovery row |
+| D3 | Concurrent same AttemptId - single row/position |
+| D4 | Concurrent different AttemptIds - unique positions, no lost update |
+| D5 | Discovery persisted + crash before open_attempt - stale candidate legal |
+| D6 | Post-v1 attempt state without discovery row - integrity error |
+| D7 | Legacy v1 attempt state without discovery row - legal |
+| D8 | Mixed legacy A1 + indexed A2/A3 - union, validation, display order |
+| D9 | Same-attempt resume - no new discovery row |
 | D10 | Paginated run discovery read |
-| D11 | Run discovery generation changes during pagination — bounded retry |
+| D11 | Run discovery generation changes during pagination - bounded retry |
 | D12 | Persistent discovery writer churn → DISCOVERY_READ_TRUNCATED |
 | D13 | Stale discovery-only candidate not surfaced as forensic attempt |
 

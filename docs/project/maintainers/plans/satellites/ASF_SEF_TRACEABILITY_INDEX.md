@@ -1,6 +1,6 @@
-﻿# ASF/SEF — Traceability index (published)
+﻿# ASF/SEF - Traceability index (published)
 
-**Purpose:** Single navigation hub to Master Plan deliverables — **no competing SSOT**.
+**Purpose:** Single navigation hub to Master Plan deliverables - **no competing SSOT**.
 
 | Register | Count | Master Plan section |
 |----------|-------|---------------------|

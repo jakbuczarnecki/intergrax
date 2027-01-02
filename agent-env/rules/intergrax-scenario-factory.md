@@ -19,6 +19,7 @@ Explicit-only toolkit rule: load it only when an Operator-assigned task names th
 7. **No product edits, no runtime.** Never edit `intergrax/`, `agents/`, `applications/`, `scripts/`, `tests/`, `docs/`, `governance/`, `agent-env/`, `.claude/` or `.cursor/`. Never run `uv`, `python`, `pytest`, the scaffold, a scenario, an executing MCP tool, or a call to an external system.
 8. **Cite owners.** Every platform capability named in a draft or a reply cites its owner path from the capability inventory `docs/project/maintainers/qualification/scenario_factory_x/SFX_CAPABILITY_INVENTORY.json` (fallback: the seed the task cites, labelled "seed, not re-pinned"). No owner path, no capability. The owner path is extracted from the row's `code_path` by the rule in `sfx-resolve` (step 3).
 9. **STOP before the service-backed steps.** Approve, Build, Run, Catalog and Timeline have no v0 path. Say that they need the full service, CLI and MCP (not available to this toolkit), name the planned operation, and stop. Never emulate them.
+10. **Factory only.** Every new business scenario is generated, registered, tested and developed by Scenario Factory. No hand-written implementation and no hand-made template goes around it. Platform examples and test fixtures are not business scenarios.
 
 ## Draft conventions (v0, no tooling yet)
 

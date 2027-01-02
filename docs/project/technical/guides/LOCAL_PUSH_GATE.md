@@ -1,6 +1,6 @@
 # Local pre-push gate (`fast`)
 
-**Pre-push (default `profile = fast`):** second-scale static gates — **no** full `ci_smoke` pytest (~1900 tests). **GitHub Actions** runs the full **Regression gate** `ci-smoke` job on PR / push to `main` / `development` (server-side guarantee).
+**Pre-push (default `profile = fast`):** second-scale static gates - **no** full `ci_smoke` pytest (~1900 tests). **GitHub Actions** runs the full **Regression gate** `ci-smoke` job on PR / push to `main` / `development` (server-side guarantee).
 
 Not a full [FRZ-*](../../maintainers/qualification/PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md) freeze certification. Mechanical gates align with [QUAL-X](../../maintainers/qualification/QUAL_X_ENTERPRISE_QUALIFICATION_BASELINE_AND_GATE_INVENTORY.md).
 
@@ -42,7 +42,7 @@ Hook entrypoint:
 uv run python -u scripts/ci/run_push_gate.py
 ```
 
-**Full CI smoke** (minutes — before merge or manually):
+**Full CI smoke** (minutes - before merge or manually):
 
 ```bash
 uv run python scripts/ci/run_regression_gate_ci.py --profile smoke --skip-uv-sync
@@ -61,10 +61,10 @@ skip_env = "INTERGRAX_SKIP_PUSH_GATE"
 skip_uv_sync_on_push = true
 ```
 
-- **smoke** — default; blocks push on failure.
-- **skip_uv_sync_on_push** — pre-push smoke skips `uv sync` (faster; avoids venv churn). After `uv.lock` changes run `uv sync --extra dev-ci --frozen` once.
-- **full** / **all** — long-running; for maintainers only.
-- **off** — hook installed but gate disabled locally.
+- **smoke** - default; blocks push on failure.
+- **skip_uv_sync_on_push** - pre-push smoke skips `uv sync` (faster; avoids venv churn). After `uv.lock` changes run `uv sync --extra dev-ci --frozen` once.
+- **full** / **all** - long-running; for maintainers only.
+- **off** - hook installed but gate disabled locally.
 
 Pre-push entrypoint: `scripts/ci/run_push_gate.py` (not the raw regression runner).
 

@@ -1,0 +1,15 @@
+{
+  "schema_version": "ahe_w7_campaign.v1",
+  "protocol_document": ".tmp/session/w7/freeze/AHS_W7_01_MEASUREMENT_PROTOCOL.md",
+  "document_digest": "sha256:59a28eb84e31d5b76c6cb43b25e3c7b03e55945d63e1293f5eca475071d13706",
+  "price_table": "scripts/qualification/ahe_w7/lab_reference_price_table.json",
+  "price_ref": "AHE-W7-LAB-NOTIONAL-2027-01-01-llama3.1-8b (notional LAB reference rates, not a vendor price)",
+  "price_table_digest": "436c29892ddd9df1f24907ce662621cdd03afda7a639b93af161e3eac2c42372",
+  "provider": "ollama",
+  "order_seed": 7001,
+  "bootstrap_seed": 20260701,
+  "evaluator": "local_199d7d5a-7ab9-4d87-94ac-d3fc83af89c9",
+  "custodian": "local_b3bf6194-2ff4-4e09-a16b-b836c404a4f3",
+  "holdout_content_digest": "sha256:c97c055176c8579b49030ce6a8b8b3a5048003bd8dbc4e5222999ac3b7f09b7b",
+  "execution_token_ceiling": 23000
+}

@@ -140,6 +140,33 @@ _KNOWN_GROUPS = frozenset(
         # AFS-W7-07 re-pin: FRZ-DEBT-03 alias and facade removals
         "G-8d5b8a6c8",
         "G-9d0e184a1",
+        # AHS-W7-02 publication re-pin of the Adaptive Harness line
+        "G-0a33b6996",
+        "G-1774956a0",
+        "G-2acd23273",
+        "G-33922daf0",
+        "G-3545ede4c",
+        "G-3bd9b6b07",
+        "G-43019a48d",
+        "G-4387dfed5",
+        "G-4c01e7926",
+        "G-75230f59b",
+        "G-75a425e7e",
+        "G-8fb79b51f",
+        "G-952d873f6",
+        "G-981d63379",
+        "G-9a18c912b",
+        "G-a645910da",
+        "G-bfea637d7",
+        "G-c6aca37bb",
+        "G-c89d65655",
+        "G-cf201a7bf",
+        "G-d6bba1b64",
+        "G-e070c6017",
+        "G-e58a6b920",
+        "G-e6bc0a5d5",
+        "G-f36397121",
+        "G-fff0af6f3",
     }
 )
 
@@ -247,7 +274,7 @@ def test_the_legacy_projected_pin_matches_the_reconciliation_closure() -> None:
 def test_the_accepted_shim_delta_is_the_previous_paths_plus_the_four_heuristic_hits() -> None:
     fx = _fx()
     hits = tuple(h["path"] for h in fx["shim_heuristic_hits"])
-    assert len(hits) == len(set(hits)) == 38
+    assert len(hits) == len(set(hits)) == 41
     previous = tuple(fx["previous"]["shim_delta_added_paths"])
     assert len(previous) == 25
     assert not set(hits) & set(previous)
@@ -302,7 +329,7 @@ def test_nothing_is_unclassified_and_no_persisted_write_lacks_a_version() -> Non
         == PERSISTED_WITHOUT_VERSION_FINDING_COUNT
     )
     assert kinds.count("compat.shim") == guards["compat_shim_candidates"]
-    assert guards["compat_shim_candidates"] == _fx()["previous"]["compat_shim_candidates"] + 36
+    assert guards["compat_shim_candidates"] == _fx()["previous"]["compat_shim_candidates"] + 39
     # An added defect row is allowed only when the reconciliation table assesses that exact class as not a schema.
     reconciled = {
         f"defect.persisted.{row.module_path.replace('/', '.')}::{row.class_name}"

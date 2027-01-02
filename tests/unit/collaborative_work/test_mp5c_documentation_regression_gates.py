@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-5C — architecture gates for ContextView visibility policy."""
+"""MP-5C - architecture gates for ContextView visibility policy."""
 
 from __future__ import annotations
 
@@ -12,12 +12,8 @@ import pytest
 pytestmark = pytest.mark.unit
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-_POLICY_CONTRACT = (
-    _REPO_ROOT / "intergrax" / "contracts" / "context_view_visibility_policy.py"
-)
-_DEFAULT_POLICY = (
-    _REPO_ROOT / "intergrax" / "collaborative_work" / "context_view_visibility.py"
-)
+_POLICY_CONTRACT = _REPO_ROOT / "intergrax" / "contracts" / "context_view_visibility_policy.py"
+_DEFAULT_POLICY = _REPO_ROOT / "intergrax" / "collaborative_work" / "context_view_visibility.py"
 
 _FORBIDDEN_IMPORT_PREFIXES = (
     "intergrax.runtime.nexus",
@@ -56,9 +52,7 @@ def _collect_forbidden_names(path: Path) -> list[str]:
 def _assert_no_forbidden_imports(path: Path) -> None:
     violations: list[str] = []
     for lineno, module in _collect_imports(path):
-        if any(
-            module == prefix or module.startswith(f"{prefix}.") for prefix in _FORBIDDEN_IMPORT_PREFIXES
-        ):
+        if any(module == prefix or module.startswith(f"{prefix}.") for prefix in _FORBIDDEN_IMPORT_PREFIXES):
             violations.append(f"{path.name}:{lineno} imports {module}")
     assert not violations, "\n".join(violations)
 
@@ -140,5 +134,5 @@ def test_mp5c_closed_docs_markers() -> None:
     )
     for path in docs:
         text = path.read_text(encoding="utf-8-sig")
-        assert "MP-5C — APPROVED / CLOSED" in text, path.name
+        assert "MP-5C - APPROVED / CLOSED" in text, path.name
         assert "context_view_visibility_policy.py" in text, path.name

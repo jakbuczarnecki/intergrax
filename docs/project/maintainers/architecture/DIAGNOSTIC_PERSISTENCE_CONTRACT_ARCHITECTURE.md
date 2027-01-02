@@ -20,19 +20,19 @@ Diagnostic domain / lifecycle (runtime)
         |
         v
 intergrax/contracts/diagnostics/
-  problem_persistence.py   — ProblemPersistence port (Protocol)
-  problem_record.py        — PersistedProblem structural contract
-  problem_identity.py      — ProblemId, ProblemStatus, aggregate health
-  subject_ref.py           — subject index port for lookups
-  reconciliation_key.py    — reconciliation index port
-  diagnostic_read_model.py — list/read projections
-  diagnostic_repository.py — repository alias
+  problem_persistence.py   - ProblemPersistence port (Protocol)
+  problem_record.py        - PersistedProblem structural contract
+  problem_identity.py      - ProblemId, ProblemStatus, aggregate health
+  subject_ref.py           - subject index port for lookups
+  reconciliation_key.py    - reconciliation index port
+  diagnostic_read_model.py - list/read projections
+  diagnostic_repository.py - repository alias
         |
         v
 intergrax/runtime/diagnostics/
   in_memory_problem_persistence.py
   document_store_problem_persistence.py
-  problem_persistence.py   — compatibility re-export only (no port definition)
+  problem_persistence.py   - compatibility re-export only (no port definition)
         |
         v
 Configured provider (SQLite document store, in-memory lab, future vendors)
@@ -51,14 +51,14 @@ Configured provider (SQLite document store, in-memory lab, future vendors)
 
 | Adapter | Role |
 |---------|------|
-| `InMemoryProblemPersistence` | Tests, conformance, local lab — not production default |
+| `InMemoryProblemPersistence` | Tests, conformance, local lab - not production default |
 | `DocumentStoreProblemPersistence` | Production path over `ConditionalDocumentStore` |
 | Future external provider | New runtime module implementing `ProblemPersistence` without changing contracts |
 
 To add a backend:
 
 1. Implement all `ProblemPersistence` methods with CAS / idempotency semantics matching `persistence_conformance.assert_problem_persistence_conformance`.
-2. Wire the adapter at the composition root — **do not** construct stores inside lifecycle or orchestrator code.
+2. Wire the adapter at the composition root - **do not** construct stores inside lifecycle or orchestrator code.
 3. Keep vendor SDK imports out of `intergrax/contracts/diagnostics/`.
 
 ## Compatibility
@@ -70,6 +70,6 @@ To add a backend:
 
 ## Verification
 
-- `tests/unit/runtime/diagnostics/test_diagnostic_persistence_contract_boundary.py` — contracts ↔ runtime boundary
-- Existing diagnostic persistence / lifecycle test suites — regression
-- `tests/unit/runtime/architecture/test_hardening_3_layer_boundary_gate.py` — global contracts layer gate
+- `tests/unit/runtime/diagnostics/test_diagnostic_persistence_contract_boundary.py` - contracts ↔ runtime boundary
+- Existing diagnostic persistence / lifecycle test suites - regression
+- `tests/unit/runtime/architecture/test_hardening_3_layer_boundary_gate.py` - global contracts layer gate

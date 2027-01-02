@@ -19,7 +19,7 @@ Should failure/incident **prediction** be:
 
 ## Decision
 
-**B — Predictive Layer = Consumer of Diagnostic Evidence**
+**B - Predictive Layer = Consumer of Diagnostic Evidence**
 
 ```text
 Diagnostic Engine  →  (read evidence / read model)  →  Prediction Engine  →  PredictiveRiskSignal
@@ -85,7 +85,7 @@ All implement `PredictiveAnalyzer`; registry ordering and failure containment un
 - `PredictiveInvestigationService` attaches readonly signals to `DiagnosticInvestigationView`.
 - Plugin failure → `PLUGIN_UNAVAILABLE`, degraded run, engine continues.
 - No Predictive Problem Store; Problems remain `ProblemLifecycleEngine` only.
-- ML/LLM may explain or score risk **only** inside versioned analyzers — never as diagnostic authority.
+- ML/LLM may explain or score risk **only** inside versioned analyzers - never as diagnostic authority.
 
 ---
 

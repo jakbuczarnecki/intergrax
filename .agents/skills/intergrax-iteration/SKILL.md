@@ -1,6 +1,6 @@
 ---
 name: intergrax-iteration
-description: Explicit operator mode — Intergrax Harness AI iteration workflow, F3 one-domain-one-chat session protocol, and domain read scope. Activate only when requested.
+description: Explicit operator mode - Intergrax Harness AI iteration workflow, F3 one-domain-one-chat session protocol, and domain read scope. Activate only when requested.
 ---
 
 # intergrax-iteration (Antigravity skill adapter)

@@ -1,4 +1,4 @@
-# ADR-MCP-05 — Compatibility facades and `mcp-server-definition.v1`
+# ADR-MCP-05 - Compatibility facades and `mcp-server-definition.v1`
 
 | Field | Value |
 | --- | --- |
@@ -21,7 +21,7 @@ Eight applications and `build_nexus_mcp_server` encode today’s behavior. COMPA
 
 | Option | Outcome |
 | --- | --- |
-| A. Big-bang delete legacy builders in P2 | **Rejected** — breaks eight apps |
+| A. Big-bang delete legacy builders in P2 | **Rejected** - breaks eight apps |
 | B. Facade + v1 contract + inventory | **Recommended** |
 
 ## Consequences

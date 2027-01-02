@@ -6,23 +6,30 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from pydantic import ValidationError
 
 from intergrax.runtime.adaptive.agent_design_search.archive import (
+    REMOVED_CANDIDATE_MESSAGE,
+    AdasArchiveRemovalReport,
+    AdasRetentionPolicy,
     AgentCandidateDeploymentState,
     AgentDesignArchiveError,
     AgentDesignArchiveScopeError,
     freeze_candidate_record,
     freeze_evidence_bundle,
+    plan_archive_removal,
     replayed_deployment_state,
     require_archive_read_scope,
+    require_secret_free,
     validate_evidence_bundle_against_archive,
     validate_new_selection,
     validate_parent_link,
     validate_transition,
+    with_removal_history,
 )
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     ADAS_CONTRACT_SCHEMA_VERSION,
@@ -31,6 +38,11 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AgentCandidateStatus,
     compute_evidence_bundle_digest,
     verify_evidence_bundle_digest,
+)
+from intergrax.runtime.adaptive.agent_design_search.data_authorization import (
+    AdasDataAction,
+    AdasDataAuthorization,
+    require_data_authorization,
 )
 
 _SCHEMA = """
@@ -57,6 +69,28 @@ CREATE TABLE IF NOT EXISTS adas_evidence_bundles (
     workspace_id TEXT NOT NULL,
     payload_json TEXT NOT NULL,
     created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS adas_legal_holds (
+    tenant_id TEXT NOT NULL,
+    workspace_id TEXT NOT NULL,
+    candidate_id TEXT NOT NULL,
+    PRIMARY KEY (tenant_id, workspace_id, candidate_id)
+);
+
+CREATE TABLE IF NOT EXISTS adas_removed_candidates (
+    tenant_id TEXT NOT NULL,
+    workspace_id TEXT NOT NULL,
+    candidate_id TEXT NOT NULL,
+    PRIMARY KEY (tenant_id, workspace_id, candidate_id)
+);
+
+CREATE TABLE IF NOT EXISTS adas_removed_candidate_runs (
+    tenant_id TEXT NOT NULL,
+    workspace_id TEXT NOT NULL,
+    candidate_id TEXT NOT NULL,
+    search_run_id TEXT NOT NULL,
+    PRIMARY KEY (tenant_id, workspace_id, candidate_id, search_run_id)
 );
 
 CREATE TABLE IF NOT EXISTS adas_deployment_states (
@@ -113,6 +147,14 @@ def _decode_state(payload: str) -> AgentCandidateDeploymentState:
     return AgentCandidateDeploymentState.model_validate_json(payload)
 
 
+def _removal_entry(candidate_id: str, payload: str) -> dict[str, Any]:
+    """A deployment entry for removal planning; an unreadable one keeps only its candidate."""
+    try:
+        return _decode_state(payload).model_dump(mode="json")
+    except (AgentDesignArchiveError, ValueError):
+        return {"candidate_id": candidate_id}
+
+
 def _rollback_if_active(conn: sqlite3.Connection) -> None:
     if conn.in_transaction:
         conn.execute("ROLLBACK")
@@ -127,6 +169,10 @@ def _assert_record_write_scope(record: AgentCandidateRecord, *, tenant_id: str, 
 
 class SQLiteAgentDesignArchive:
     """Durable append-only archive using stdlib sqlite3."""
+
+    @property
+    def is_durable(self) -> bool:
+        return str(self._db_path) != ":memory:"
 
     def __init__(self, db_path: Path) -> None:
         self._db_path = Path(db_path)
@@ -232,6 +278,177 @@ class SQLiteAgentDesignArchive:
             return None
         return _record_from_json(row["payload_json"])
 
+    def place_legal_hold(
+        self, candidate_id: str, *, authorization: AdasDataAuthorization, tenant_id: str, workspace_id: str
+    ) -> bool:
+        require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        require_data_authorization(
+            authorization,
+            AdasDataAction.PLACE_LEGAL_HOLD,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            candidate_id=candidate_id,
+        )
+        conn = self._connect()
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            known = self._fetch_prior_snapshot(
+                conn, candidate_id=candidate_id, tenant_id=tenant_id, workspace_id=workspace_id
+            )
+            if known is None:
+                return False
+            conn.execute(
+                "INSERT OR IGNORE INTO adas_legal_holds VALUES (?, ?, ?)", (tenant_id, workspace_id, candidate_id)
+            )
+            conn.execute("COMMIT")
+            return True
+        finally:
+            _rollback_if_active(conn)
+
+    def release_legal_hold(
+        self, candidate_id: str, *, authorization: AdasDataAuthorization, tenant_id: str, workspace_id: str
+    ) -> bool:
+        require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        require_data_authorization(
+            authorization,
+            AdasDataAction.RELEASE_LEGAL_HOLD,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            candidate_id=candidate_id,
+        )
+        released = self._connect().execute(
+            "DELETE FROM adas_legal_holds WHERE tenant_id = ? AND workspace_id = ? AND candidate_id = ?",
+            (tenant_id, workspace_id, candidate_id),
+        )
+        return released.rowcount > 0
+
+    def compact(
+        self,
+        *,
+        authorization: AdasDataAuthorization,
+        tenant_id: str,
+        workspace_id: str,
+        policy: AdasRetentionPolicy,
+        now: datetime,
+        protected_search_run_ids: frozenset[str] = frozenset(),
+        unfinished_promotion_candidate_ids: frozenset[str] = frozenset(),
+    ) -> AdasArchiveRemovalReport:
+        require_data_authorization(
+            authorization,
+            AdasDataAction.COMPACT,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+        )
+        return self._remove(
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            policy=policy,
+            now=now,
+            protected=protected_search_run_ids,
+            unfinished=unfinished_promotion_candidate_ids,
+        )
+
+    def purge_scope(
+        self,
+        *,
+        authorization: AdasDataAuthorization,
+        tenant_id: str,
+        workspace_id: str,
+        protected_search_run_ids: frozenset[str] = frozenset(),
+        unfinished_promotion_candidate_ids: frozenset[str] = frozenset(),
+    ) -> AdasArchiveRemovalReport:
+        require_data_authorization(
+            authorization,
+            AdasDataAction.PURGE,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+        )
+        return self._remove(
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            policy=None,
+            now=None,
+            protected=protected_search_run_ids,
+            unfinished=unfinished_promotion_candidate_ids,
+        )
+
+    def _remove(
+        self,
+        *,
+        tenant_id: str,
+        workspace_id: str,
+        policy: AdasRetentionPolicy | None,
+        now: datetime | None,
+        protected: frozenset[str],
+        unfinished: frozenset[str],
+    ) -> AdasArchiveRemovalReport:
+        require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        scope = (tenant_id, workspace_id)
+        where = " WHERE tenant_id = ? AND workspace_id = ?"
+        conn = self._connect()
+        conn.execute("PRAGMA secure_delete = ON")
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            bundles = [
+                (row["bundle_id"], json.loads(row["payload_json"]))
+                for row in conn.execute("SELECT bundle_id, payload_json FROM adas_evidence_bundles" + where, scope)
+            ]
+            report = plan_archive_removal(
+                records=[
+                    json.loads(row["payload_json"])
+                    for row in conn.execute("SELECT payload_json FROM adas_candidate_snapshots" + where, scope)
+                ],
+                bundles=[payload for _, payload in bundles],
+                deployments=[
+                    _removal_entry(row["candidate_id"], row["payload_json"])
+                    for row in conn.execute(
+                        "SELECT candidate_id, payload_json FROM adas_deployment_states" + where + " ORDER BY entry",
+                        scope,
+                    )
+                ],
+                held=[
+                    row["candidate_id"]
+                    for row in conn.execute("SELECT candidate_id FROM adas_legal_holds" + where, scope)
+                ],
+                policy=policy,
+                now=now,
+                protected_search_run_ids=protected,
+                unfinished_promotion_candidate_ids=unfinished,
+            )
+            removed = set(report.removed_ids)
+            conn.executemany(
+                "INSERT OR IGNORE INTO adas_removed_candidate_runs VALUES (?, ?, ?, ?)",
+                [(*scope, item, run) for item, run in report.removed_candidate_runs],
+            )
+            for candidate_id in report.removed_ids:
+                key = (*scope, candidate_id)
+                conn.execute("DELETE FROM adas_candidate_snapshots" + where + " AND candidate_id = ?", key)
+                conn.execute("DELETE FROM adas_deployment_states" + where + " AND candidate_id = ?", key)
+                conn.execute("INSERT OR IGNORE INTO adas_removed_candidates VALUES (?, ?, ?)", key)
+            for bundle_id, payload in bundles:
+                if payload["candidate_id"] in removed:
+                    conn.execute(
+                        "DELETE FROM adas_evidence_bundles" + where + " AND bundle_id = ?", (*scope, bundle_id)
+                    )
+            report = with_removal_history(
+                report,
+                removed_ids=[
+                    row["candidate_id"]
+                    for row in conn.execute("SELECT candidate_id FROM adas_removed_candidates" + where, scope)
+                ],
+                removed_runs=[
+                    (row["candidate_id"], row["search_run_id"])
+                    for row in conn.execute(
+                        "SELECT candidate_id, search_run_id FROM adas_removed_candidate_runs" + where, scope
+                    )
+                ],
+                protected_search_run_ids=protected,
+            )
+            conn.execute("COMMIT")
+        finally:
+            _rollback_if_active(conn)
+        return report
+
     def append_candidate_snapshot(
         self,
         record: AgentCandidateRecord,
@@ -241,6 +458,7 @@ class SQLiteAgentDesignArchive:
     ) -> AgentCandidateRecord:
         require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
         _assert_record_write_scope(record, tenant_id=tenant_id, workspace_id=workspace_id)
+        require_secret_free(record, "candidate snapshot")
         frozen = freeze_candidate_record(record)
         _require_contract_version(frozen.envelope.schema_version, "candidate record")
         conn = self._connect()
@@ -260,6 +478,11 @@ class SQLiteAgentDesignArchive:
                 scope_row["tenant_id"] != tenant_id or scope_row["workspace_id"] != workspace_id
             ):
                 raise AgentDesignArchiveScopeError("candidate identity scope mismatch")
+            if conn.execute(
+                "SELECT 1 FROM adas_removed_candidates WHERE tenant_id = ? AND workspace_id = ? AND candidate_id = ?",
+                (tenant_id, workspace_id, frozen.candidate_id),
+            ).fetchone():
+                raise AgentDesignArchiveError(REMOVED_CANDIDATE_MESSAGE)
 
             existing_row = conn.execute(
                 "SELECT payload_json FROM adas_candidate_snapshots WHERE snapshot_id = ?",
@@ -351,11 +574,13 @@ class SQLiteAgentDesignArchive:
         return frozen
 
     def append_deployment_state(self, state: AgentCandidateDeploymentState) -> AgentCandidateDeploymentState:
+        require_secret_free(state, "deployment state")
         scope = {"tenant_id": state.tenant_id, "workspace_id": state.workspace_id}
-        latest = self.get_latest_candidate_snapshot(state.candidate_id, **scope)
         conn = self._connect()
         try:
             conn.execute("BEGIN IMMEDIATE")
+            # Read inside the write transaction: a concurrent purge cannot leave an orphan state.
+            latest = self.get_latest_candidate_snapshot(state.candidate_id, **scope)
             history = self.get_deployment_history(state.candidate_id, **scope)
             replayed = replayed_deployment_state(history, state, latest)
             if replayed is None:
@@ -508,6 +733,7 @@ class SQLiteAgentDesignArchive:
             raise AgentDesignArchiveScopeError("bundle scope mismatch")
         if not bundle.sealed:
             raise AgentDesignArchiveError("bundle must be sealed before append")
+        require_secret_free(bundle, "evidence bundle")
         conn = self._connect()
         conn.execute("BEGIN IMMEDIATE")
         committed = False

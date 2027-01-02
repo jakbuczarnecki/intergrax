@@ -1,4 +1,4 @@
-# Self-Healing R6.4 — Autonomy Qualification and Safety Validation
+# Self-Healing R6.4 - Autonomy Qualification and Safety Validation
 
 ## Purpose
 
@@ -96,4 +96,4 @@ Hosts persist via `AutonomyQualificationRepository` adapters.
 
 ## Extension
 
-Additional checks (e.g. `PolicyConfigurationSafetyCheck`, `LegacyCompatibilityCheck`) implement `AutonomySafetyCheck` and are injected into `AutonomyQualificationService` — no second governance framework.
+Additional checks (e.g. `PolicyConfigurationSafetyCheck`, `LegacyCompatibilityCheck`) implement `AutonomySafetyCheck` and are injected into `AutonomyQualificationService` - no second governance framework.

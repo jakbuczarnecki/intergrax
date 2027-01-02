@@ -21,6 +21,10 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AgentCandidateEvaluationResult,
     SearchSelectionOutcome,
 )
+from intergrax.runtime.adaptive.agent_design_search.experiment_allocation import (
+    AdasExperimentProposal,
+    allocate_experiments,
+)
 from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
     AdasBudgetRefusal,
     AdasBudgetVerdict,
@@ -223,3 +227,30 @@ def test_recommendation_abstains(trials: list[AdasTaskTrial], changes: dict[str,
     recommendation = _recommend(trials, **changes)
     assert recommendation.abstain_reason == reason
     assert recommendation.model_ref is None
+
+
+def test_reached_objective_stops_exploration_but_not_the_composite_reevaluation() -> None:
+    reached = [_observation(selection_outcome=SearchSelectionOutcome.SELECT_CANDIDATE, utility_delta=0.2)]
+    proposal = (AdasExperimentProposal(candidate_id="composite", expected_tokens=100.0, expected_monetary=0.5),)
+
+    explored = allocate_experiments(proposal, budget=ROOM, history=reached, assumptions=ASSUMPTIONS, max_trials=1)
+    assert (explored.stop_reason, explored.dispatch) == (AdasStopReason.OBJECTIVE_REACHED, ())
+
+    verified = allocate_experiments(
+        proposal, budget=ROOM, history=reached, assumptions=ASSUMPTIONS, max_trials=1, stop_on_objective=False
+    )
+    assert (verified.stop_reason, verified.dispatch) == (None, ("composite",))
+
+    # Every other stop still binds the re-evaluation.
+    exhausted = AdasBudgetVerdict(AdasBudgetRefusal.TOKENS_EXHAUSTED)
+    unsafe = [*reached, _observation(safety_violation=True)]
+    invalid = [*reached, _observation(gate_passed=False), _observation(gate_passed=False)]
+    for budget, history, reason in (
+        (exhausted, reached, AdasStopReason.BUDGET_EXHAUSTED),
+        (ROOM, unsafe, AdasStopReason.SAFETY_FAILURE),
+        (ROOM, invalid, AdasStopReason.INVALID_CANDIDATES),
+    ):
+        refused = allocate_experiments(
+            proposal, budget=budget, history=history, assumptions=ASSUMPTIONS, max_trials=1, stop_on_objective=False
+        )
+        assert (refused.stop_reason, refused.dispatch) == (reason, ())

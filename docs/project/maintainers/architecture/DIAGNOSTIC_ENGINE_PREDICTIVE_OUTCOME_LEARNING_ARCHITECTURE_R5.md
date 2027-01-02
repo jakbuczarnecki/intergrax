@@ -1,4 +1,4 @@
-# Central Diagnostic Engine — Predictive Outcome Learning (R5)
+# Central Diagnostic Engine - Predictive Outcome Learning (R5)
 
 **Task:** `DIAGNOSTIC-ENGINE-PREDICTIVE-INTELLIGENCE-OUTCOME-LEARNING-R5`
 
@@ -125,4 +125,4 @@ Evaluations require matching `tenant_id` on prediction and context. Persistence 
 
 ## 10. Read model
 
-`DiagnosticInvestigationView.prediction_outcome_history` exposes readonly outcome rows linked to signals and evidence refs — not incident authority.
+`DiagnosticInvestigationView.prediction_outcome_history` exposes readonly outcome rows linked to signals and evidence refs - not incident authority.

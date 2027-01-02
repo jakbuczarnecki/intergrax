@@ -38,7 +38,7 @@ CLAUDE.md                  Claude-only rules + generated import block
 | `igx-cursor-direct-execution` | cursor-always |
 | `igx-cursor-progress-reporting` | cursor-always |
 | `intergrax-iteration`, `intergrax-ci-hotfix` | explicit |
-| `intergrax-independent-audit`, `intergrax-env-vendor-qualification`, `intergrax-scenario-factory` | auto |
+| `intergrax-independent-audit`, `intergrax-env-vendor-qualification`, `intergrax-scenario-factory`, `intergrax-ui-components` | auto |
 | `loading: retired` (tombstone, no adapters) | `intergrax-token-budget`, `intergrax-test-process-budget`, `intergrax-session-artifacts`, `intergrax-git-branch-safety`, `intergrax-no-ai-attribution`, `intergrax-hep-step`, `intergrax-micro-implement`, `igx-enterprise-delivery`, `intergrax-agent-roles` (EXEC-CONTRACT-SIMPLIFY) |
 
 **Old rule -> new section (W1-P01):** token-budget -> core "Token use"; test-process-budget -> core "Test budget"; session-artifacts -> core "Session artifacts"; git-branch-safety -> core "Branch safety"; no-ai-attribution -> core "Attribution"; env-vendor-qualification -> on-demand skill, core "Environment (C10/C15)" keeps a 2-line note. Worktree rules from `CLAUDE.md` -> skill `igx-worktree`.

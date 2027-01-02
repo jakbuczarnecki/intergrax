@@ -56,9 +56,13 @@ def _owner_scope(scope: AdasExperimentScope) -> AccountingScope:
 class OwnerAggregateAccountingAdapter:
     """``AdasReservingAccountingPort`` backed by the owner's aggregate accounting."""
 
+    @property
+    def is_durable(self) -> bool:
+        return isinstance(self._owner, ExecutionAggregateAccounting) and self._owner.is_durable
+
     def __init__(self, owner: AggregateAccountingPort) -> None:
         self._owner = owner
-        # Only what this adapter bound itself; an owner reopened after a restart reads as unknown.
+        # Used only for an owner without a record view: what this adapter bound itself.
         self._bound: dict[AdasExperimentScope, AdasExperimentLimits] = {}
 
     def open_scope(self, scope: AdasExperimentScope, limits: AdasExperimentLimits) -> None:
@@ -201,6 +205,26 @@ class OwnerAggregateAccountingAdapter:
         """Aggregate versus totals re-derived from canonical execution records."""
         return self._owner.verify(_owner_scope(scope))
 
+    def reserve_model_call(
+        self,
+        scope: AdasExperimentScope,
+        call_id: str,
+        kind: ConsumptionKind,
+        *,
+        tokens: float,
+        monetary: float,
+        now: datetime,
+    ) -> None:
+        """Reserve one model call in the owner; ``record_model_call`` with the same id settles it."""
+        try:
+            self._owner.reserve_model_call(
+                _owner_scope(scope), call_id, kind, tokens=tokens, monetary=monetary, now=now
+            )
+        except AggregateAccountingRefused as exc:
+            raise AdasAccountingRefused(_REFUSALS[exc.refusal]) from exc
+        except AggregateAccountingError as exc:
+            raise AdasAccountingError(str(exc)) from exc
+
     def record_model_call(
         self,
         scope: AdasExperimentScope,
@@ -224,29 +248,63 @@ class OwnerAggregateAccountingAdapter:
         return AdasAggregateUsage(usage.executions, usage.tokens, usage.monetary)
 
     def read_records(self, scope: AdasExperimentScope) -> tuple[AdasReservationRecord, ...] | None:
-        """The owner's canonical consumption records of the scope; ``None`` without a record view.
+        """The owner's consumption of the scope; ``None`` without a record view.
 
-        The owner records an arm when it is reconciled, so an arm still in flight is not visible
-        here: it is part of ``read_usage`` only, and the report then shows the two as inconsistent
-        instead of hiding the reservation. An unmeasured monetary amount stays ``None``.
+        Every arm reservation is listed, so an arm in flight counts as reserved and an arm left
+        unknown reads with unknown amounts. Model calls (proposal, diagnosis, assessment) follow
+        as non-arm entries, open reservations included: they consume the envelope but are not
+        executions.
         """
         if not isinstance(self._owner, ExecutionAggregateAccounting):
             return None
         owner_scope = _owner_scope(scope)
         if self._owner.read_usage(owner_scope).executions is None:
             return None
-        return tuple(
+        records = self._owner.records(owner_scope)
+        arms = {item.record_id: item for item in records if item.kind is ConsumptionKind.ARM_EXECUTION}
+        entries: list[AdasReservationRecord] = []
+        for view in self._owner.reservations(owner_scope):
+            record = arms.get(view.reservation_id)
+            entries.append(
+                AdasReservationRecord(
+                    execution_id=view.reservation_id,
+                    reserved_tokens=view.tokens,
+                    reserved_monetary=view.monetary,
+                    settled=view.reconciled or view.unknown,
+                    actual_tokens=None if record is None else record.tokens,
+                    actual_monetary=None if record is None else record.monetary,
+                    candidate=view.candidate,
+                )
+            )
+        entries.extend(
             AdasReservationRecord(
                 execution_id=record.record_id,
-                reserved_tokens=record.tokens,
-                reserved_monetary=record.monetary,
+                reserved_tokens=0.0,
+                reserved_monetary=0.0,
                 settled=True,
                 actual_tokens=record.tokens,
                 actual_monetary=record.monetary,
+                arm=False,
             )
-            for record in self._owner.records(owner_scope)
-            if record.kind is ConsumptionKind.ARM_EXECUTION
+            for record in records
+            if record.kind is not ConsumptionKind.ARM_EXECUTION
         )
+        entries.extend(
+            AdasReservationRecord(
+                execution_id=call.call_id,
+                reserved_tokens=call.tokens,
+                reserved_monetary=call.monetary,
+                settled=call.unknown,
+                actual_tokens=None,
+                actual_monetary=None,
+                arm=False,
+            )
+            for call in self._owner.model_reservations(owner_scope)
+        )
+        return tuple(entries)
 
     def read_limits(self, scope: AdasExperimentScope) -> AdasExperimentLimits | None:
+        """The limits the owner holds for the scope, so they survive a restart."""
+        if isinstance(self._owner, ExecutionAggregateAccounting):
+            return self._owner.limits(_owner_scope(scope))
         return self._bound.get(scope)

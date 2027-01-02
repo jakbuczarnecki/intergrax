@@ -6,7 +6,7 @@ This file is the **Antigravity-native** counterpart to `CLAUDE.md` (loaded autom
 - **Tool isolation:** `.agents/` and `GEMINI.md` are the Antigravity adapter layer. Never modify `CLAUDE.md`, `.claude/`, `.cursor/`, or hash-pinned governance surfaces unless explicitly instructed with a ticket.
 - **Plans directory:** save plans under `agent-env/plans/` (shared with Claude Code and Cursor); plans are derivatives, never execution scope.
 
-## Core Invariants (L0 — mirrors `agent-env/rules/intergrax-core.md` & `intergrax-english-only-commits.md`)
+## Core Invariants (L0 - mirrors `agent-env/rules/intergrax-core.md` & `intergrax-english-only-commits.md`)
 
 ### Branch safety
 - Default branch is `development`; stay on the operator-named branch.
@@ -69,7 +69,7 @@ Default top-level session role: **`orchestrator`** (`may_commit: false`). Route 
 | Architecture / plan / ticket scope | `architect-planner` | main conversation (plan mode) | `inherit` | `false` | 1 |
 | Scoped product implementation | `implementer` | `igx-implementer` | `share` / `branch` | `true` (own branch; `Ref:` only on elevated packages) | registry `max_parallel` (serial `uv`/`pytest`) |
 | Code review handoff | `reviewer` | `igx-reviewer` (no shell) | `inherit` | `false` | 1 |
-| G6 / IIAC independent audit | `independent-quality-auditor` | **Separate new conversation only** | — | `false` | 1 |
+| G6 / IIAC independent audit | `independent-quality-auditor` | **Separate new conversation only** | - | `false` | 1 |
 
 **Hard independence boundary:** No implementer, tester, reviewer, or subagent may declare G6 PASS, IIAC PASS, certification, or FRZ closure.
 
@@ -77,5 +77,5 @@ Default top-level session role: **`orchestrator`** (`may_commit: false`). Route 
 
 - **Canonical skills (auto-discovered via `.agents/skills.json` -> `agent-env/skills/`):** all `sfx-*` and `igx-worktree`.
 - **Antigravity-adapted skills (`.agents/skills/`):** `/igx-autonomy`, `/igx-run-plan`, `/intergrax-iteration`, `/intergrax-ci-hotfix`, `/intergrax-independent-audit`.
-- **Modular rules (`.agents/rules/`):** auto-triggered (`intergrax-independent-audit`, `intergrax-env-vendor-qualification`, `intergrax-scenario-factory`) and manual `@`-rules (`intergrax-iteration`, `intergrax-ci-hotfix`).
+- **Modular rules (`.agents/rules/`):** auto-triggered (`intergrax-independent-audit`, `intergrax-env-vendor-qualification`, `intergrax-scenario-factory`, `intergrax-ui-components`) and manual `@`-rules (`intergrax-iteration`, `intergrax-ci-hotfix`).
 - **Lifecycle safety hooks (`.agents/hooks.json`):** `.env` read deny, large un-ranged file read & shell dump guard, destructive git / bypass deny, branch-switch & push/PR ask gate, typed subagent guard, and plan-driven `Stop` guard. Disable temporarily with `IGX_HOOKS=off`.

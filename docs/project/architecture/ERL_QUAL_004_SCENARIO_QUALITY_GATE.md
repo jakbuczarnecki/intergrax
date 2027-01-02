@@ -1,16 +1,16 @@
-# ERL-QUAL-004 — Enterprise Payment Uncertainty Recovery — Scenario Quality Gate
+# ERL-QUAL-004 - Enterprise Payment Uncertainty Recovery - Scenario Quality Gate
 
 **Qualification ID:** ERL-QUAL-004  
 **Slug:** `enterprise_payment_uncertainty_recovery`  
 **Audit scope:** `platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/` and Platform Proof lifecycle conventions (`PLATFORM_PROOF_AUTHORING_GUIDE.md`, `scripts/proof/scenario_lifecycle.py`, `scripts/proof/create_scenario_proof.py`)  
 **Repository revision audited:** working tree on `development` (scenario introduced in commit `31e13ee82`)  
-**Auditor role:** Scenario qualification engineer (definition validation only — no implementation init, no runtime changes)
+**Auditor role:** Scenario qualification engineer (definition validation only - no implementation init, no runtime changes)
 
 ---
 
 ## Executive Summary
 
-**Decision: PASS** — the scenario definition meets Platform Proof design-stage expectations and enterprise narrative quality for **ERL-QUAL-004**.
+**Decision: PASS** - the scenario definition meets Platform Proof design-stage expectations and enterprise narrative quality for **ERL-QUAL-004**.
 
 **Final quality gate (scenario definition):** **READY_FOR_IMPLEMENTATION**
 
@@ -39,7 +39,7 @@ The definition is ready to be recorded as **ACCEPTED FOR IMPLEMENTATION** after 
 
 | Check | Status |
 | --- | --- |
-| Official design scaffold | **Likely yes** — package matches `scripts/proof/create_scenario_proof.py` template sections and enriched content; added via `docs(scenarios): add ERL payment uncertainty scenario definition` (`31e13ee82`) |
+| Official design scaffold | **Likely yes** - package matches `scripts/proof/create_scenario_proof.py` template sections and enriched content; added via `docs(scenarios): add ERL payment uncertainty scenario definition` (`31e13ee82`) |
 | Folder location | `platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/` |
 | Required design artifacts | `README.md`, `SCENARIO_SPEC.md` present |
 | Implementation artifacts absent | No `application/`, `proof/`, `run_proof.py`, `proof.json` (correct for `lifecycle: DESIGN`) |
@@ -54,7 +54,7 @@ The definition is ready to be recorded as **ACCEPTED FOR IMPLEMENTATION** after 
 ### Gaps (non-blocking for definition acceptance)
 
 - **Lifecycle recording:** `lifecycle: DESIGN` and status prose **NOT YET ACCEPTED** remain; on human acceptance, frontmatter should move to `lifecycle: ACCEPTED_FOR_IMPLEMENTATION` per authoring guide.
-- **Design gate flags:** `observability_contract` and `application_vs_proof_ownership` are `NOT_COMPLETED` in frontmatter although § A and § B contain completed declarations — flags should flip to `COMPLETED` when the architect records acceptance (required before `init_scenario_implementation.py`).
+- **Design gate flags:** `observability_contract` and `application_vs_proof_ownership` are `NOT_COMPLETED` in frontmatter although § A and § B contain completed declarations - flags should flip to `COMPLETED` when the architect records acceptance (required before `init_scenario_implementation.py`).
 
 ---
 
@@ -62,11 +62,11 @@ The definition is ready to be recorded as **ACCEPTED FOR IMPLEMENTATION** after 
 
 ### Confirmed
 
-- **Real enterprise problem:** High-value checkout with **genuine payment outcome uncertainty** (success, failure, or in-flight) after external capture — not reducible to “HTTP timeout.”
+- **Real enterprise problem:** High-value checkout with **genuine payment outcome uncertainty** (success, failure, or in-flight) after external capture - not reducible to “HTTP timeout.”
 - **Business impact:** Duplicate capture, fulfillment without payment, inventory/order drift, manual reconciliation, trust loss.
 - **Operational risk:** Material continuation (retry, ship, cancel) under ambiguous truth.
 - **Why retries are insufficient:** Explicit skeptic challenge (idempotency keys ≠ reconciliation + governance); naive maps of silence to failure or success are called out.
-- **Core message:** *Unknown external outcomes are normal enterprise situations that require controlled handling* — stated in claim, qualification criteria, and README framing (“Uncertainty is not failure”).
+- **Core message:** *Unknown external outcomes are normal enterprise situations that require controlled handling* - stated in claim, qualification criteria, and README framing (“Uncertainty is not failure”).
 
 ### Reject criteria avoided
 
@@ -79,19 +79,19 @@ The definition is ready to be recorded as **ACCEPTED FOR IMPLEMENTATION** after 
 
 ## 3. Enterprise Capability Mapping
 
-Capabilities claimed in § B step table and variants were checked against Intergrax architecture and contracts (design-time references — not a full INTERGRAX FIT audit).
+Capabilities claimed in § B step table and variants were checked against Intergrax architecture and contracts (design-time references - not a full INTERGRAX FIT audit).
 
 | Capability | Exists (architecture / contracts) | Scenario usage accurate | Presented as available today? |
 | --- | --- | --- | --- |
-| **External Effect Contracts** | Yes — [`ENTERPRISE_RELIABILITY_LAYER.md`](ENTERPRISE_RELIABILITY_LAYER.md), ERL plugin SPI | Payment capture via declared effect contract | No overclaim — design stage; § C not performed |
-| **UNKNOWN state** | Yes — [`UNCERTAINTY_MANAGEMENT.md`](UNCERTAINTY_MANAGEMENT.md), ERL hub | Ambiguous payment outcome → managed UNKNOWN | Doc notes partial runtime expression; scenario limitations align |
-| **Reconciliation** | Yes — [`RECONCILIATION.md`](RECONCILIATION.md), `intergrax/contracts/enterprise_reliability/`, runtime reconciliation modules | Provider system-of-record lookup | Accurate |
-| **Evidence** | Yes — ERL “Audit Evidence,” `ExternalEffectEvidence`, observability spine | Reconciliation/classification facts durable | Accurate |
-| **Resolution** | Yes — `ResolutionDecision` in reconciliation architecture | Map truth to continue / compensate / escalate | Accurate |
-| **Compensation** | Yes — [`RECOVERY_AND_COMPENSATION.md`](RECOVERY_AND_COMPENSATION.md) | Variant B controlled recovery | Accurate |
-| **Governance** | Yes — ERL Governance Evaluation boundary | Risky continuation gated; Variant C escalation | Accurate |
-| **Recovery Lifecycle** | Yes — Reliability case lifecycle coordination in ERL | UNKNOWN_DETECTED → … → CLOSED narrative | Accurate; not conflated with Nexus workflow engine |
-| **Lifecycle Handoff** | Yes — `RecoveryLifecycleHandoffRequest` / `ExecutionLifecyclePort` in recovery docs | Resume or stop under Unified Execution Runtime | Accurate reference to [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) |
+| **External Effect Contracts** | Yes - [`ENTERPRISE_RELIABILITY_LAYER.md`](ENTERPRISE_RELIABILITY_LAYER.md), ERL plugin SPI | Payment capture via declared effect contract | No overclaim - design stage; § C not performed |
+| **UNKNOWN state** | Yes - [`UNCERTAINTY_MANAGEMENT.md`](UNCERTAINTY_MANAGEMENT.md), ERL hub | Ambiguous payment outcome → managed UNKNOWN | Doc notes partial runtime expression; scenario limitations align |
+| **Reconciliation** | Yes - [`RECONCILIATION.md`](RECONCILIATION.md), `intergrax/contracts/enterprise_reliability/`, runtime reconciliation modules | Provider system-of-record lookup | Accurate |
+| **Evidence** | Yes - ERL “Audit Evidence,” `ExternalEffectEvidence`, observability spine | Reconciliation/classification facts durable | Accurate |
+| **Resolution** | Yes - `ResolutionDecision` in reconciliation architecture | Map truth to continue / compensate / escalate | Accurate |
+| **Compensation** | Yes - [`RECOVERY_AND_COMPENSATION.md`](RECOVERY_AND_COMPENSATION.md) | Variant B controlled recovery | Accurate |
+| **Governance** | Yes - ERL Governance Evaluation boundary | Risky continuation gated; Variant C escalation | Accurate |
+| **Recovery Lifecycle** | Yes - Reliability case lifecycle coordination in ERL | UNKNOWN_DETECTED → … → CLOSED narrative | Accurate; not conflated with Nexus workflow engine |
+| **Lifecycle Handoff** | Yes - `RecoveryLifecycleHandoffRequest` / `ExecutionLifecyclePort` in recovery docs | Resume or stop under Unified Execution Runtime | Accurate reference to [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) |
 
 No capability was found to be **invented** or described as fully shipped where architecture explicitly marks target-only semantics; UNKNOWN partial-runtime note is respected.
 
@@ -113,10 +113,10 @@ Customer Order → Payment Request (External Effect) → External Result Unknown
 
 | Check | Result |
 | --- | --- |
-| Understandable end-to-end story | **Yes** — business meaning column in spec table |
-| Ownership boundaries | **Yes** — APPLICATION vs PROOF table; runtime executes, ERL/governance gates continuation |
-| Execution vs decision logic | **Yes** — skeptic challenge and qualification criteria #5–6 |
-| No hidden orchestration | **Yes** — provider behind contracts/reconciliation plugins |
+| Understandable end-to-end story | **Yes** - business meaning column in spec table |
+| Ownership boundaries | **Yes** - APPLICATION vs PROOF table; runtime executes, ERL/governance gates continuation |
+| Execution vs decision logic | **Yes** - skeptic challenge and qualification criteria #5–6 |
+| No hidden orchestration | **Yes** - provider behind contracts/reconciliation plugins |
 
 **Result: PASS**
 
@@ -146,7 +146,7 @@ PASS/FAIL tables in README and § B align with variant invariants (no duplicate 
 | Execution isolation | Unified Execution Runtime handoff; ERL does not replace execution engine |
 | Governance boundaries | Governance evaluates; does not self-approve or execute payments |
 
-**Rejected anti-patterns:** not assumed — no direct PSP SDK calls in scenario prose, no bespoke workflow engine, no proof-owned payment truth on canonical path.
+**Rejected anti-patterns:** not assumed - no direct PSP SDK calls in scenario prose, no bespoke workflow engine, no proof-owned payment truth on canonical path.
 
 **Result: PASS**
 
@@ -156,8 +156,8 @@ PASS/FAIL tables in README and § B align with variant invariants (no duplicate 
 
 | Asset | Status in definition |
 | --- | --- |
-| Hero business illustration (light/dark SVG) | **Specified** — architect-owned, deferred; placeholder comment per design system |
-| Technical flow diagrams | **Specified** — post–quality gate Mermaid (primary flow, UNKNOWN state machine, variants A/B/C) |
+| Hero business illustration (light/dark SVG) | **Specified** - architect-owned, deferred; placeholder comment per design system |
+| Technical flow diagrams | **Specified** - post–quality gate Mermaid (primary flow, UNKNOWN state machine, variants A/B/C) |
 | Cursor-created hero graphics | **Correctly absent** in design stage |
 
 **Result: PASS** (requirements documented; assets not required before definition gate)
@@ -176,10 +176,10 @@ PASS/FAIL tables in README and § B align with variant invariants (no duplicate 
 
 ### Identified gaps
 
-1. **Frontmatter vs content:** Observability and APPLICATION vs PROOF sections are written; YAML gates still `NOT_COMPLETED` — update on acceptance (machine-readable precondition for init).
-2. **§ C INTERGRAX FIT / § D GAP DECISION:** Correctly marked not performed — **required** during implementation preparation before `init_scenario_implementation.py` (`intergrax_fit: COMPLETED`, `gap_decision: RESOLVED`).
+1. **Frontmatter vs content:** Observability and APPLICATION vs PROOF sections are written; YAML gates still `NOT_COMPLETED` - update on acceptance (machine-readable precondition for init).
+2. **§ C INTERGRAX FIT / § D GAP DECISION:** Correctly marked not performed - **required** during implementation preparation before `init_scenario_implementation.py` (`intergrax_fit: COMPLETED`, `gap_decision: RESOLVED`).
 3. **Stale repo audit doc:** [`E2E_SCENARIO_FRAMEWORK_AUDIT.md`](E2E_SCENARIO_FRAMEWORK_AUDIT.md) still states ERL-QUAL-004 is absent; recommend maintainer refresh (out of scope for this scenario package).
-4. **Adjacent slug:** `payment_exception_recovery` remains a separate design-only template — architect should confirm no duplicate qualification intent (organizational, not a definition defect).
+4. **Adjacent slug:** `payment_exception_recovery` remains a separate design-only template - architect should confirm no duplicate qualification intent (organizational, not a definition defect).
 
 ### Required corrections before implementation init (not before definition acceptance)
 
@@ -198,7 +198,7 @@ PASS/FAIL tables in README and § B align with variant invariants (no duplicate 
 | Gate | Outcome |
 | --- | --- |
 | **Scenario definition quality (ERL-QUAL-004)** | **READY_FOR_IMPLEMENTATION** |
-| **Implementation initialization (`init_scenario_implementation.py`)** | **Not authorized at this audit** — blocked until acceptance frontmatter + INTERGRAX FIT + GAP DECISION gates satisfy `validate_implementation_init_preconditions` in `scripts/proof/scenario_lifecycle.py` |
+| **Implementation initialization (`init_scenario_implementation.py`)** | **Not authorized at this audit** - blocked until acceptance frontmatter + INTERGRAX FIT + GAP DECISION gates satisfy `validate_implementation_init_preconditions` in `scripts/proof/scenario_lifecycle.py` |
 
 ---
 

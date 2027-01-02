@@ -1,4 +1,4 @@
-# Execution Qualification Acceleration — Architecture (R1 Target)
+# Execution Qualification Acceleration - Architecture (R1 Target)
 
 **Status:** `R3 QUALIFIED` (performance evidence + `max_parallel=2` retained; measured wall/overlap via `run_measured` / `QualificationPerformanceSnapshot`)
 
@@ -38,7 +38,7 @@ Qualification Coordinator
 | Reusable components | Single launcher wrapping `uv run pytest` (generalize `_run_pytest` pattern) |
 | Abstraction | Suite manifest independent of NPSC naming |
 | Pluginable strategy | Manifest-driven suite list + execution policy (serial group vs parallel group) |
-| Hard contracts | Typed `SuiteResult` / `QualificationRunReport` — no `dict[str, Any]` interfaces |
+| Hard contracts | Typed `SuiteResult` / `QualificationRunReport` - no `dict[str, Any]` interfaces |
 | Bounded concurrency | Explicit `max_parallel` |
 | Deterministic aggregation | Sort by manifest `suite_id` / declaration index |
 | Isolation by construction | Per-child env + basetemp; deny list for fixed repo paths unless suite declares exclusive lock |
@@ -49,7 +49,7 @@ Qualification Coordinator
 
 ---
 
-## Suite manifest (`IMPLEMENTED` — typed Python, R1)
+## Suite manifest (`IMPLEMENTED` - typed Python, R1)
 
 ```text
 suite_id: stable string
@@ -65,7 +65,7 @@ P0 inventory seeds mandatory labels from R3 Final `_MANDATORY_SUITES`.
 
 ## Isolation policy
 
-P0 distinguishes **ISOLATION SAFETY** (parallel isolated children) from **COMPOSITION / PARITY** (parent gates that subprocess-invoke the same leaf file). A leaf may be `PARALLEL_SAFE` while still `SERIAL_ONLY` under a composed parent — schedule mutex is a parity rule, not proof of shared temp.
+P0 distinguishes **ISOLATION SAFETY** (parallel isolated children) from **COMPOSITION / PARITY** (parent gates that subprocess-invoke the same leaf file). A leaf may be `PARALLEL_SAFE` while still `SERIAL_ONLY` under a composed parent - schedule mutex is a parity rule, not proof of shared temp.
 
 | Layer | Mechanism |
 | --- | --- |
@@ -82,7 +82,7 @@ P0 distinguishes **ISOLATION SAFETY** (parallel isolated children) from **COMPOS
 | **PARALLEL_SAFE** (isolated child) | All mandatory labels except R3 implementation gate |
 | **REQUIRES_EXCLUSIVE_RESOURCE** | R3 implementation gate (`cross.db` path) |
 | **SERIAL_ONLY** (composition) | NPSC-5E Final, R3 Final full file, R2 Final full file when used as parent gates; leaf labels when parent already invoked same target |
-| **UNRESOLVED_ARCHITECTURAL_DECISION** | Platform `run_suite` plane (manifest owner — AD-R1-1) |
+| **UNRESOLVED_ARCHITECTURAL_DECISION** | Platform `run_suite` plane (manifest owner - AD-R1-1) |
 
 ---
 
@@ -100,7 +100,7 @@ Per suite (align with platform `ProofRunResult` fields where sensible):
 | `status` | PASS \| FAIL \| SKIP |
 | `pre_existing_failure` | optional structured classification |
 
-**R1:** `ExecutionQualificationSuiteResult` / `ExecutionQualificationRunResult` in `testing_support.execution_qualification.contracts` (platform `SuiteReceipt` unchanged — AD-R1-3).
+**R1:** `ExecutionQualificationSuiteResult` / `ExecutionQualificationRunResult` in `testing_support.execution_qualification.contracts` (platform `SuiteReceipt` unchanged - AD-R1-3).
 
 ---
 
@@ -149,7 +149,7 @@ test_mandatory_frozen_suites_pass_via_parallel_qualification
 
 - **Canonical scope:** `_MANDATORY_SUITES` in `test_npsc5e_r3_final_child_fanout_partial_recovery_qualification.py` only.
 - **Exclusive resource:** `npsc5e-r3-cross-db` on label `R3 implementation gate` (manifest construction; coordinator stays generic).
-- **R3:** `QualificationCoordinator.run_measured`, `QualificationPerformanceSnapshot`, `observed_overlap_ratio`; live evidence opt-in (`INTERGRAX_R3_LIVE_PERF=1`). Full-matrix wall at `max_parallel=2`: **892.31 s** (session R3); `max_parallel=3` candidate **868.02 s** (**2.7%** — below change threshold). **Qualified `max_parallel` remains 2.**
+- **R3:** `QualificationCoordinator.run_measured`, `QualificationPerformanceSnapshot`, `observed_overlap_ratio`; live evidence opt-in (`INTERGRAX_R3_LIVE_PERF=1`). Full-matrix wall at `max_parallel=2`: **892.31 s** (session R3); `max_parallel=3` candidate **868.02 s** (**2.7%** - below change threshold). **Qualified `max_parallel` remains 2.**
 
 ---
 

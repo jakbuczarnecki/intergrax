@@ -1,4 +1,4 @@
-# Stage 16 — Agent Platform Architecture Audit and Conformance Closure
+# Stage 16 - Agent Platform Architecture Audit and Conformance Closure
 
 **Audit ID:** STAGE-16-AGENT-ARCHITECTURE-AUDIT  
 **Date:** 2026-09-05  
@@ -33,7 +33,7 @@ canonical Execution (HostTaskExecutionPort)
 
 Agent Manager: discovery/read + AgentPlatformAdminService (mutations)
 Capability Map: derived discovery projection only
-Nexus: internal orchestration — NOT Tier-3 public execution API
+Nexus: internal orchestration - NOT Tier-3 public execution API
 ```
 
 ---
@@ -77,8 +77,8 @@ Nexus: internal orchestration — NOT Tier-3 public execution API
 ## Residual debt (conscious)
 
 1. **Legacy Nexus namespace contracts** (`RuntimeContext`, `RuntimeRequest`) remain in `intergrax.runtime.nexus.*` for agent authoring; neutral public re-export not attempted (requires Execution refactor).
-2. **Historical agent package tests** (`signoff_probe`, `dispute_scenario`, etc.) still construct `NexusLoop` — migrate opportunistically when touching those agents.
-3. **Historical experiment notebooks** under `agents/*/notebooks/` — not linked as canonical quickstarts; scaffold-generated notebooks now use `agent.run()`.
+2. **Historical agent package tests** (`signoff_probe`, `dispute_scenario`, etc.) still construct `NexusLoop` - migrate opportunistically when touching those agents.
+3. **Historical experiment notebooks** under `agents/*/notebooks/` - not linked as canonical quickstarts; scaffold-generated notebooks now use `agent.run()`.
 4. **AGENT_CREATION_GUIDE appendices** retain internal Nexus orchestration reference material (P2 cleanup in Stage 17).
 
 ---
@@ -89,23 +89,23 @@ Nexus: internal orchestration — NOT Tier-3 public execution API
 
 | Classification | Representative locations | Verdict |
 | --- | --- | --- |
-| INTERNAL_PROJECTION_BUILDER | `intergrax/applications/_shared/registry_projection.py`, `wiring.py` | Allowed — materialization |
-| UNIT_TEST / TEST_SUPPORT | `testing_support/agent_registry_bootstrap.py`, runtime unit tests | Allowed — isolated bootstrap |
+| INTERNAL_PROJECTION_BUILDER | `intergrax/applications/_shared/registry_projection.py`, `wiring.py` | Allowed - materialization |
+| UNIT_TEST / TEST_SUPPORT | `testing_support/agent_registry_bootstrap.py`, runtime unit tests | Allowed - isolated bootstrap |
 | SCENARIO (gated) | `platform_proofs/scenarios/...` | Legacy fallback when not platform-attached (P2) |
-| DOCUMENTATION (fixed) | `AGENT_CREATION_GUIDE`, agent READMEs | Was P1 — corrected |
-| SCAFFOLD (fixed) | `new_agent.py` | Was P1 — corrected |
+| DOCUMENTATION (fixed) | `AGENT_CREATION_GUIDE`, agent READMEs | Was P1 - corrected |
+| SCAFFOLD (fixed) | `new_agent.py` | Was P1 - corrected |
 | PRODUCTION | Tier-3 `applications/*/host`, `applications/*/serving` | No direct `AgentRegistry()` / `register()` in production host paths |
 
 ### Nexus public surface
 
 | Category | Count (bounded) | Status |
 | --- | --- | --- |
-| A — Forbidden Tier-3 public entry | 0 in production host/serving after prior Stage 15 gates | Clear |
-| B — Legacy namespace contract | `RuntimeContext`, `RuntimeRequest` in agent scaffold + authoring | Documented residual (S16-010) |
+| A - Forbidden Tier-3 public entry | 0 in production host/serving after prior Stage 15 gates | Clear |
+| B - Legacy namespace contract | `RuntimeContext`, `RuntimeRequest` in agent scaffold + authoring | Documented residual (S16-010) |
 
 ### Control plane
 
-- `AgentManager` → read projection + `AgentPlatformAdminService` for mutations — **confirmed** (existing gate passes).
+- `AgentManager` → read projection + `AgentPlatformAdminService` for mutations - **confirmed** (existing gate passes).
 - No second `InstallationService` / `ActivationService` duplicate authority in application production composition paths.
 
 ### Identity chain / desired-vs-serving

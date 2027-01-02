@@ -1,8 +1,8 @@
-# NPSC-5B/R1 — Cross-System Fan-Out Ownership Reconciliation
+# NPSC-5B/R1 - Cross-System Fan-Out Ownership Reconciliation
 
 **Status:** `FROZEN` (R1 architecture decision) · **R2:** `CORRECTION REQUIRED` · **R3:** `BLOCKED ON SHARED CONTRACT`
 
-**Series:** NPSC-5B — Bounded Multi-Agent Fan-Out / Fan-In
+**Series:** NPSC-5B - Bounded Multi-Agent Fan-Out / Fan-In
 
 **Branch:** `development`
 
@@ -67,21 +67,21 @@ No single component may own more than one of these four boundaries: Decision, Ex
 
 ## 5. R1 answers (Q1–Q7)
 
-### Q1 — Does `AsyncioSemaphoreBoundedFanOutExecutor` duplicate Execution/Nexus ownership?
+### Q1 - Does `AsyncioSemaphoreBoundedFanOutExecutor` duplicate Execution/Nexus ownership?
 
 **YES.** It implements bounded parallel scheduling and completion gathering via local `asyncio.Semaphore` and `asyncio.gather` at the Agent Distribution layer. Canonical bounded fan-out scheduling belongs to Nexus (`GraphExecutor` caps) or, for topology-free independent `ExecutionRequest` work, to the Execution concurrency primitive. Agent Distribution must not be a second scheduler.
 
-### Q2 — Is `BoundedFanOutExecutor` a valid Agent Distribution variation point?
+### Q2 - Is `BoundedFanOutExecutor` a valid Agent Distribution variation point?
 
-**NO — retire in R2.** Scheduling variation belongs at Execution (`concurrent_execution_work` extensions) or Nexus (orchestration policies), not Agent Distribution. A `FanOutExecutor` protocol at this layer blurs ownership and invites duplicate schedulers.
+**NO - retire in R2.** Scheduling variation belongs at Execution (`concurrent_execution_work` extensions) or Nexus (orchestration policies), not Agent Distribution. A `FanOutExecutor` protocol at this layer blurs ownership and invites duplicate schedulers.
 
-### Q3 — What should `BoundedMultiAgentFanOutService` become?
+### Q3 - What should `BoundedMultiAgentFanOutService` become?
 
-**C — pass work to the canonical orchestration port** (via Execution-owned `ExecutionWorkPort` with `ExecutionCapability.ORCHESTRATION`).
+**C - pass work to the canonical orchestration port** (via Execution-owned `ExecutionWorkPort` with `ExecutionCapability.ORCHESTRATION`).
 
 `FanOutRequest` / `FanOutItem` contracts remain as semantic multi-specialist intent (see Q4). The service must not retain a local scheduler. R2 rewires it to translate validated fan-out intent into orchestration submission through the Execution seam; per-item specialist resolution continues through Agent Distribution inside the orchestrated child path.
 
-### Q4 — Which fan-out contracts are valuable domain contracts?
+### Q4 - Which fan-out contracts are valuable domain contracts?
 
 | Contract | R2 status | Rationale |
 | -------- | --------- | --------- |
@@ -92,7 +92,7 @@ No single component may own more than one of these four boundaries: Decision, Ex
 
 These are domain contracts independent of which layer performs scheduling.
 
-### Q5 — Does Nexus have a sufficient public typed seam?
+### Q5 - Does Nexus have a sufficient public typed seam?
 
 **YES** (via Execution layer; Nexus itself remains private).
 
@@ -111,7 +111,7 @@ Proof gates: DS-NEXUS-01 (`test_decision_execution_work.py`), DS-NEXUS-02 (`test
 
 No new Nexus import surface is required in NPSC R2. Composition root wires `ExecutionWorkPort` with ORCHESTRATION backend configured.
 
-### Q6 — Is `ExecutionWorkPort` sufficient for Agent Distribution to request ORCHESTRATION child work without knowing Nexus?
+### Q6 - Is `ExecutionWorkPort` sufficient for Agent Distribution to request ORCHESTRATION child work without knowing Nexus?
 
 **YES.**
 
@@ -124,7 +124,7 @@ Exact path:
 
 For **single** specialist delegation (NPSC-5A), the existing `ChildExecutionPort` path through `DelegatedSubtaskService` remains correct and does not require `ExecutionWorkPort`.
 
-### Q7 — Does Decision System need changes for NPSC-5B?
+### Q7 - Does Decision System need changes for NPSC-5B?
 
 **NO.**
 
@@ -218,11 +218,11 @@ Execution Strategy Resolution (StrategyExecutionRouter)
 | Question | Answer |
 | -------- | ------ |
 | Decision changes required | **NO** |
-| Execution changes required | **YES** — minimal shared orchestration topology submission + typed slot outcome contracts (R3) |
-| Nexus public seam sufficient | **NO** — `ExecutionWorkPort` + ORCHESTRATION routes strategy, but no typed dynamic topology submission to canonical `NexusLoop` host |
-| Missing contract | **YES** — see [`NPSC_5B_R3_NEXUS_FANOUT_CONTRACT_REQUIREMENT.md`](NPSC_5B_R3_NEXUS_FANOUT_CONTRACT_REQUIREMENT.md) |
-| R2 production status | **RETIRED** — invalid mini-runtime removed in R4 |
-| R4 production status | **PASS** — `fan_out_orchestration_adapter.py` consumes canonical topology submission |
+| Execution changes required | **YES** - minimal shared orchestration topology submission + typed slot outcome contracts (R3) |
+| Nexus public seam sufficient | **NO** - `ExecutionWorkPort` + ORCHESTRATION routes strategy, but no typed dynamic topology submission to canonical `NexusLoop` host |
+| Missing contract | **YES** - see [`NPSC_5B_R3_NEXUS_FANOUT_CONTRACT_REQUIREMENT.md`](NPSC_5B_R3_NEXUS_FANOUT_CONTRACT_REQUIREMENT.md) |
+| R2 production status | **RETIRED** - invalid mini-runtime removed in R4 |
+| R4 production status | **PASS** - `fan_out_orchestration_adapter.py` consumes canonical topology submission |
 
 ---
 
@@ -232,9 +232,9 @@ Execution Strategy Resolution (StrategyExecutionRouter)
 
 Completed in R2:
 
-1. **Freeze contracts** — `FanOutRequest`, `FanOutItem`, `FanOutResult`, `FanOutItemOutcome` retained as Agent Distribution semantic contracts.
-2. **Remove duplicate scheduler** — deleted `AsyncioSemaphoreBoundedFanOutExecutor` and `BoundedFanOutExecutor`.
-3. **Rewire `BoundedMultiAgentFanOutService`** — validation + `FanOutOrchestrationPort` adapter shell.
+1. **Freeze contracts** - `FanOutRequest`, `FanOutItem`, `FanOutResult`, `FanOutItemOutcome` retained as Agent Distribution semantic contracts.
+2. **Remove duplicate scheduler** - deleted `AsyncioSemaphoreBoundedFanOutExecutor` and `BoundedFanOutExecutor`.
+3. **Rewire `BoundedMultiAgentFanOutService`** - validation + `FanOutOrchestrationPort` adapter shell.
 
 **Retired (R4):** invalid `multi_agent_fanout_orchestration.py` removed.
 
@@ -291,7 +291,7 @@ Allowed variation points (pluginability at correct layer):
 
 ## 14. Architecture conflicts
 
-**R3 BLOCKED** — R1 scheduler conflict was retired, but R2 introduced an orchestration mini-runtime bypass. Minimal shared Execution/Nexus contracts are required before NPSC-5B can reach production qualification. Decision System impact: **NONE**.
+**R3 BLOCKED** - R1 scheduler conflict was retired, but R2 introduced an orchestration mini-runtime bypass. Minimal shared Execution/Nexus contracts are required before NPSC-5B can reach production qualification. Decision System impact: **NONE**.
 
 ---
 

@@ -1,11 +1,11 @@
-# TOOL-MARKETPLACE-RB0 — Post-Core Enterprise Requalification Audit
+# TOOL-MARKETPLACE-RB0 - Post-Core Enterprise Requalification Audit
 
 **Audit ID:** TOOL-MARKETPLACE-RB0  
 **Date:** 2026-09-16  
 **Branch:** `development`  
 **HEAD:** `b4ce5f08d7002e33cd7a1032bbea7840a3658b32`  
 **origin/development:** `b4ce5f08d7002e33cd7a1032bbea7840a3658b32`  
-**Worktree:** unrelated local modifications outside audit scope (memory, nexus budget tests, platform_proofs) — not touched.
+**Worktree:** unrelated local modifications outside audit scope (memory, nexus budget tests, platform_proofs) - not touched.
 
 **Scope:** Requalify Capability Catalog / Marketplace / Metering V1 against frozen Execution Engine and enterprise core boundaries. No V2 implementation.
 
@@ -32,7 +32,7 @@ Code boundaries for Catalog/Marketplace/Metering remain sound vs enterprise core
 | 3 | VALID | Typed query; evidence ≠ authority |
 | 4 | VALID | `CapabilityRanker` protocol + composition |
 | 5 | VALID | `CapabilityGovernanceEvaluator` pipeline |
-| 6 | VALID | Catalog boundary only — skill lifecycle domain-owned |
+| 6 | VALID | Catalog boundary only - skill lifecycle domain-owned |
 | 7 | VALID | Visibility ≠ install/activate |
 | 8 | VALID | Work-stage discovery; no AW/EE semantics in catalog core |
 | 9 | VALID | AW consumes governed discovery; catalog core does not import AW |
@@ -60,4 +60,4 @@ No P0 code architecture blockers found in audited production trees.
 
 ## Recommended next task
 
-**TOOL-MARKETPLACE-RB1** — close TM-RB0-002/003 (marketplace plugin ports) without changing discovery/governance semantics.
+**TOOL-MARKETPLACE-RB1** - close TM-RB0-002/003 (marketplace plugin ports) without changing discovery/governance semantics.

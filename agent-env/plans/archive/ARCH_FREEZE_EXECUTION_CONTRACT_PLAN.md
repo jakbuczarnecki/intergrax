@@ -80,7 +80,7 @@ records, not rules, and stay unchanged. Normative documents with procedural rule
 | N11 | `ARCH_FREEZE_OPERATOR_PACKET.md` | open authorization items | none | decision register (E list) |
 | N12 | ACCOUNTING §5 "two implementers at most while budget WARNING"; "serial on `*_wiring.py`" lanes | concurrency (procedure) | real content dependencies are already RW_PLAN §9 edges | authorization record: one implementer, one active pytest for this mandate (rev. 3) |
 | N13 | `coordination/arch-freeze/0001..0007` | SDD SPEC/REPORT as delivery route for 076-A (executor-specific) | 076-A scope and acceptance stay in `PLAN_T-IGX-076-A` | none (SDD off path, E-6); artifacts kept as history |
-| N14 | `igx-enterprise-delivery.md:14-15`, `role_registry.yaml` integrator `runtime: cursor`, Cursor push hooks | runtime-specific rights (environment, not roadmap) | — | unchanged: Cursor route stays an adapter of the one authorization contract (rev. 3, F04; E-12 withdrawn) |
+| N14 | `igx-enterprise-delivery.md:14-15`, `role_registry.yaml` integrator `runtime: cursor`, Cursor push hooks | runtime-specific rights (environment, not roadmap) | - | unchanged: Cursor route stays an adapter of the one authorization contract (rev. 3, F04; E-12 withdrawn) |
 
 Kept as product/domain (no change): RW_PLAN §9 edges ("merges before" = lands on `development` before; holds for any
 executor); MEP §C-H, J (nodes, ladder), N (closure matrix N1-N13), V5.1-V5.4 (pins, red-first evidence, prefix recovery,
@@ -168,8 +168,8 @@ process-attested (session id in the review record), not cryptographic.
 | E-9 | revised | "Budget: correction cap USD 65; ARCH-FREEZE execution cap per wave as I write it in the record; work stops at 100 % of a cap and at the stop conditions in plan section J." | APPROVE (amounts yours) |
 | E-10 | revised | "FINAL DELIVERY BASELINE and R1-R21 are supporting evidence. The only queue is `WP12_DAG.md` / `rw_plan.v1.json` with RW_PLAN §9 edges and ACCOUNTING §1-4 items." | APPROVE |
 | E-11 | accepted | "Roadmaps carry product scope, requirements, dependencies, acceptance and quality only; procedure lives in its canonical environment source, authority in authorization records. Other roadmaps are corrected at their next revision, not now." | APPROVE |
-| E-12 | rejected | withdrawn: Cursor route not retired | — |
-| E-13 | rejected | withdrawn: no concurrency change | — |
+| E-12 | rejected | withdrawn: Cursor route not retired | - |
+| E-13 | rejected | withdrawn: no concurrency change | - |
 | E-14 | new (F01) | "G2, R (on RB-2 / OD-AF-12 PASS), FCS, M3 (OD-AF-14), FRZ-FRZ and CLOSED are settled by a fresh session independent of the evidence (not author, implementer, reviewer, merger or orchestrator of it) when the canonical predicate in `ARCH_FREEZE_SHA_LADDER.md` / MEP §J passes at the named SHA; the settlement records the SHA and predicate outputs. A failing predicate, a waiver need or a non-reproducible RED comes to me. ENTRY and DS-ADM stay mine." | APPROVE |
 | E-15 | new (F02) | "A failing required check may pass the guard only when its check name and failing node IDs equal an entry in the merge policy at `origin/development`, each entry derived from a `known_red_register.v1.json` row and bound to an ending rung (FIX/UNKNOWN: R; ENV/OUT: M3 rule). Initial entries: those listed in the record, derived by AT-C1. No other exemption exists." | APPROVE |
 

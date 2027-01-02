@@ -1,6 +1,6 @@
-# OBS-DIAG-X6-R1 — Final Gate Blocker Repair
+# OBS-DIAG-X6-R1 - Final Gate Blocker Repair
 
-**Verdict:** `PASS — FINAL GATE BLOCKERS REPAIRED`
+**Verdict:** `PASS - FINAL GATE BLOCKERS REPAIRED`
 
 Successor repair for `OBS-DIAG-X6 @ 6c31c4840ba45c2ed449ba169a581086f9976bae` (`FAIL`). Does not re-run full X6 or declare enterprise closure.
 
@@ -40,4 +40,4 @@ X6_R1_REPAIR_SHA=fb03ae9b4df475e398c40e5aa1398464928913e3
 
 ## Ready for full X6 re-run
 
-`YES` — blockers addressed; independent re-qualification required.
+`YES` - blockers addressed; independent re-qualification required.

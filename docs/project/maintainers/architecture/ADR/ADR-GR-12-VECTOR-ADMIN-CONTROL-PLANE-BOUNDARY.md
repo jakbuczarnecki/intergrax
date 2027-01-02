@@ -2,9 +2,9 @@
 
 | Field | Value |
 | ----- | ----- |
-| **Status** | Accepted — reconciled (GR-12-A4-R2-R0) |
+| **Status** | Accepted - reconciled (GR-12-A4-R2-R0) |
 | **Date** | 2026-09-22 |
-| **Task** | `GR-12-A4-R2 / GR-12-A4-R2-R0 — Vector administration governance & revision semantics` |
+| **Task** | `GR-12-A4-R2 / GR-12-A4-R2-R0 - Vector administration governance & revision semantics` |
 
 ---
 
@@ -22,7 +22,7 @@ Control-plane qualification distinguishes **declarative bootstrap provisioning**
 | ---- | ----- |
 | Module | `intergrax.integrations.contracts.vector_index_administration` |
 | Contract | `VectorIndexAdministration` (runtime-checkable `Protocol`) |
-| Identity | `VectorIndexIdentity(logical_name, tenant_id)` — **no intrinsic non-empty validation** on the dataclass; non-empty enforcement is on `VectorIndexSpec.__post_init__` and on the **live operator path** before CLA-04 mapping |
+| Identity | `VectorIndexIdentity(logical_name, tenant_id)` - **no intrinsic non-empty validation** on the dataclass; non-empty enforcement is on `VectorIndexSpec.__post_init__` and on the **live operator path** before CLA-04 mapping |
 | Spec / description | `VectorIndexSpec`, `VectorIndexDescription`, `VectorIndexPrepareResult` |
 
 ### Public operations (code-evidenced)
@@ -54,10 +54,10 @@ Control-plane qualification distinguishes **declarative bootstrap provisioning**
 
 | Caller | Layer | Operations | Classification |
 | ------ | ----- | ------------ | -------------- |
-| `PlatformSearchIndexBootstrapAdapter` | `platform_proofs` bootstrap | `probe`, `prepare_index`, `describe_index`, `close` | A — startup/bootstrap |
-| `QdrantVectorStorageAdapter` | `platform_proofs` data-pack load | `prepare_index`, `describe_index` (via flow), `close` | A/B — bootstrap + runtime data-plane preparation |
-| `QdrantVectorIndexIdentityResolver` | `platform_proofs` runtime identity | `describe_index`, `close` | B — runtime read |
-| `qdrant_runtime` (qualification) | proof harness | `describe_index`, admin wiring | E — test/proof |
+| `PlatformSearchIndexBootstrapAdapter` | `platform_proofs` bootstrap | `probe`, `prepare_index`, `describe_index`, `close` | A - startup/bootstrap |
+| `QdrantVectorStorageAdapter` | `platform_proofs` data-pack load | `prepare_index`, `describe_index` (via flow), `close` | A/B - bootstrap + runtime data-plane preparation |
+| `QdrantVectorIndexIdentityResolver` | `platform_proofs` runtime identity | `describe_index`, `close` | B - runtime read |
+| `qdrant_runtime` (qualification) | proof harness | `describe_index`, admin wiring | E - test/proof |
 
 No `intergrax.applications` or operator HTTP/CLI/admin service invokes `VectorIndexAdministration` today.
 
@@ -73,24 +73,24 @@ No `intergrax.applications` or operator HTTP/CLI/admin service invokes `VectorIn
 | --------- | ----- | ------------------------- | ------------------- |
 | `probe` | READ_ONLY | No | No |
 | `describe_index` | READ_ONLY | No | No |
-| `prepare_index` | CONDITIONAL_MUTATION | May create authoritative configuration (`CREATED`) or no-op (`ALREADY_COMPATIBLE`) | Yes — live operator path (governed **before** port invocation) |
+| `prepare_index` | CONDITIONAL_MUTATION | May create authoritative configuration (`CREATED`) or no-op (`ALREADY_COMPATIBLE`) | Yes - live operator path (governed **before** port invocation) |
 | `close` | LIFECYCLE_ONLY | No | No |
 
 ---
 
-## Decision 1 — `prepare_index` governance
+## Decision 1 - `prepare_index` governance
 
-**Option B — conditional mutation on the port; CLA-04 on every live operator `prepare_index` invocation.**
+**Option B - conditional mutation on the port; CLA-04 on every live operator `prepare_index` invocation.**
 
 - `prepare_index` is **not** always a resulting state mutation (`ALREADY_COMPATIBLE` is a no-op), but the **live operator action may mutate** and must be governed **before** calling the port.
 - Bootstrap/proof callers may continue to use the port **without** CLA-04 (same class as declarative bootstrap registry population).
-- **Rejected timing:** authorize only after `prepare_index` or only when outcome is `CREATED` — mutation may already have occurred.
+- **Rejected timing:** authorize only after `prepare_index` or only when outcome is `CREATED` - mutation may already have occurred.
 
-Rejected: Option A (always CP mutation — ignores no-op path); Option C as sole label (port remains the domain mutation owner, but operator orchestration is missing).
+Rejected: Option A (always CP mutation - ignores no-op path); Option C as sole label (port remains the domain mutation owner, but operator orchestration is missing).
 
 ---
 
-## Decision 2 — operator boundary
+## Decision 2 - operator boundary
 
 **LIVE OPERATOR SURFACE: NO**
 
@@ -121,8 +121,8 @@ operator request (RequestIdentity)
 
 | Alternative | Reason |
 | ----------- | ------ |
-| **B — `GovernedVectorIndexAdministration` wrapper as public authority** | Couples governance to integrations layer; duplicates operator context ownership |
-| **C — provider-layer CLA-04 in Qdrant adapter** | Violates layer direction; provider credentials ≠ business permission |
+| **B - `GovernedVectorIndexAdministration` wrapper as public authority** | Couples governance to integrations layer; duplicates operator context ownership |
+| **C - provider-layer CLA-04 in Qdrant adapter** | Violates layer direction; provider credentials ≠ business permission |
 | Second vector admin port / provider-specific governance contract | Forbidden by GR-12 boundary rules |
 
 ---
@@ -143,7 +143,7 @@ Provider physical names (e.g. Qdrant `logical__tenant__tenant_id`) are **diagnos
 
 1. `VectorIndexIdentity` is a frozen dataclass and **does not** validate non-empty `logical_name` / `tenant_id`.
 2. `VectorIndexSpec.__post_init__` validates non-empty identity when constructing a spec (bootstrap/spec paths).
-3. **Live operator path (R2-R1):** validate `logical_name` and `tenant_id` non-empty **before** CLA-04 resource identity construction — fail closed before policy evaluation.
+3. **Live operator path (R2-R1):** validate `logical_name` and `tenant_id` non-empty **before** CLA-04 resource identity construction - fail closed before policy evaluation.
 4. **Forbidden:** synthetic tenant placeholders (`platform`, `default`, `profile_id` as tenant) without real upstream identity.
 
 Indexes remain **tenant-scoped** at the logical identity layer.
@@ -178,7 +178,7 @@ Do **not** use Qdrant enums, collection payloads, or provider config objects in 
 
 - Deterministic canonical serialization + cryptographic digest (algorithm chosen in R2-R1; not provider-specific).
 - Equal logical configuration → equal digest across providers.
-- **`VectorIndexPrepareOutcome.ALREADY_COMPATIBLE` ≠ guaranteed exact configuration equality** with the requested spec. Port helper `validate_spec_against_description` checks existence, dense dimension, and required capabilities — **not** dense metric, dense/sparse channel names, or full spec equality. Digest equality is defined only via the canonical projection, not via prepare outcome.
+- **`VectorIndexPrepareOutcome.ALREADY_COMPATIBLE` ≠ guaranteed exact configuration equality** with the requested spec. Port helper `validate_spec_against_description` checks existence, dense dimension, and required capabilities - **not** dense metric, dense/sparse channel names, or full spec equality. Digest equality is defined only via the canonical projection, not via prepare outcome.
 
 ### Absent index state
 
@@ -205,7 +205,7 @@ Providers do not expose CAS on the neutral port (see **No CAS guarantee** above)
 3. CLA-04 **authorize** against fresh `current_revision` / `target_revision` (and evidence fields).
 4. Immediately before `prepare_index`, **re-read** `describe_index` and recompute current digest.
 5. If authorized current digest **A** ≠ re-read digest **B**: **previous authorization is invalid**; `prepare_index` **must not** run under the stale authorization.
-6. **Allowed:** fail closed / abort with typed stale result (**preferred**), or **one bounded** fresh CLA-04 evaluation against the newly observed state — never rebuild the request and continue without `authorize()`.
+6. **Allowed:** fail closed / abort with typed stale result (**preferred**), or **one bounded** fresh CLA-04 evaluation against the newly observed state - never rebuild the request and continue without `authorize()`.
 7. **No unbounded** `while stale: reauthorize` loops.
 
 **Race window:** re-read → `prepare_index` still has a tiny window without provider CAS; ADR does not claim strict serializable CAS.
@@ -227,8 +227,8 @@ Live operator `prepare_index` is a **governed potentially-consequential operatio
 | `describe_index` / `probe` | No CLA-04 |
 | Live `prepare_index` (authorized before call) → `ALREADY_COMPATIBLE` | Governed operator action; no resulting configuration mutation |
 | Live `prepare_index` → `CREATED` | HIGH (new authoritative index configuration) |
-| Stale digest at execution | Abort or fresh CLA-04 — no silent mutation |
-| Future drop/recreate on port | CRITICAL if ever added — out of scope |
+| Stale digest at execution | Abort or fresh CLA-04 - no silent mutation |
+| Future drop/recreate on port | CRITICAL if ever added - out of scope |
 
 ---
 
@@ -274,7 +274,7 @@ Composition root today: `open_qdrant_vector_index_administration` in `intergrax.
 
 ## Next implementation task
 
-**GR-12-A4-R2-R1 — Governed Vector Index Operator Service & CLA-04 Enforcement**
+**GR-12-A4-R2-R1 - Governed Vector Index Operator Service & CLA-04 Enforcement**
 
 Deliver: operator service, CLA-04 request builder, configuration digest contract, composition wiring, qualification tests. Do not modify `VectorIndexAdministration` public surface unless digest types are added as neutral contract types.
 

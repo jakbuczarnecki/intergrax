@@ -1,4 +1,4 @@
-# Enterprise Campaign (EC) Execution Plan — ARCHIVED
+# Enterprise Campaign (EC) Execution Plan - ARCHIVED
 
 > Historical planning and evidence provenance only. Superseded as EC product entry upon acceptance of [Enterprise Campaign product roadmap](../../docs/project/maintainers/qualification/ENTERPRISE_CAMPAIGN_ROADMAP.md). No orchestration rule, execution queue, model/role assignment, old publication restriction or routine authorization procedure in this archived text is binding. Historical decisions and evidence below are retained verbatim; actual authority remains in its source records and the current shared policy hierarchy.
 

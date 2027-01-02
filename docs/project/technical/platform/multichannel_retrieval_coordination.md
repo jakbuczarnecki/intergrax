@@ -34,15 +34,15 @@ Platform module: `intergrax.rag.retrieval.fusion`.
 ```text
 retrievers / channel ops
   → RankedRetrievalChannel (per channel)
-  → RankFusionStrategyPort (selected in composition / bootstrap — not inside consumer defaults)
+  → RankFusionStrategyPort (selected in composition / bootstrap - not inside consumer defaults)
   → FusedRankedCandidate (+ channel evidence)
-  → (optional) PostFusionScoringStrategyPort — e.g. LexicalHybrid legacy alpha blend
+  → (optional) PostFusionScoringStrategyPort - e.g. LexicalHybrid legacy alpha blend
   → consumer / scenario policy
 ```
 
 P1C initial implementation (`3bf79bb…`) is **not** audit-complete; P1C-R1 applies ADR-RAG-002.
 
-Key semantics (summary — full matrices in ADR):
+Key semantics (summary - full matrices in ADR):
 
 - **Rank authority:** list index is authoritative; `candidate.rank` must match index (Model C).
 - **Duplicates in channel / duplicate channel_key / payload mismatch:** contract violations (fail-fast).

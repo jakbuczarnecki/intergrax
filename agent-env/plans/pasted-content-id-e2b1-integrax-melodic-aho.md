@@ -1,4 +1,4 @@
-# ARCH-FREEZE — Master Execution Plan (MEP-AF2) — v2.1 (merged with EQO-A phase 2)
+# ARCH-FREEZE - Master Execution Plan (MEP-AF2) - v2.1 (merged with EQO-A phase 2)
 
 **Version:** v2.1, 2026-11-16. v1 and v2 are kept at `.tmp/session/arch-freeze/MEP-AF2_v1.md` and `MEP-AF2_v2.md`.
 
@@ -56,7 +56,7 @@ Its formal predecessors are CLOSED in the roadmap: EVOL-X, ENT-AUDIT-X, MCP-SERV
 
 The EQO-A Campaign A audit (PR #589, 239 findings) and its phase-2 plan, prepared before PDC-X closed, already plan the remediation route to ENTRY.
 
-This plan joins both into one executable program. It ends at `ARCH-FREEZE CLOSED — INDEPENDENTLY CERTIFIED — EVIDENCE-BACKED — EXACT-SHA`.
+This plan joins both into one executable program. It ends at `ARCH-FREEZE CLOSED - INDEPENDENTLY CERTIFIED - EVIDENCE-BACKED - EXACT-SHA`.
 
 ---
 
@@ -134,11 +134,11 @@ Rules:
 | T-B0-SSOT-REFRESH | COMPLETE | COMPLETED_REQUALIFICATION_REQUIRED | T-AF2-VALIDATOR-AMEND |
 | T-B0-TRACE-VALIDATE | COMPLETE | COMPLETED_REQUALIFICATION_REQUIRED | re-run after T-AF2-VALIDATOR-INDEP-REVIEW |
 | T-B1-INV | COMPLETE | COMPLETED_REQUALIFICATION_REQUIRED | T-AF2-CLOSED-WORLD |
-| T-B1-PROD-REACH-SCAN | SUPERSEDED | SUPERSEDED (kept) | — |
+| T-B1-PROD-REACH-SCAN | SUPERSEDED | SUPERSEDED (kept) | - |
 | T-B1-ENGINE | COMPLETE | COMPLETED_AND_VALID | reused by T-AF2-CLOSED-WORLD |
 | T-B1-MANDATORY-DISPOSITION | COMPLETE | COMPLETED_REQUALIFICATION_REQUIRED | T-AF2-CLOSED-WORLD (21 `unknown:dynamic`) |
 | T-B1-STRICT-QUALIFY | COMPLETE | COMPLETED_REQUALIFICATION_REQUIRED | T-AF2-CLOSED-WORLD; PT-Q13 |
-| T-B1-INDEP-AUDIT-PACKAGE | COMPLETE | COMPLETED_AND_VALID (historical) | — |
+| T-B1-INDEP-AUDIT-PACKAGE | COMPLETE | COMPLETED_AND_VALID (historical) | - |
 | T-B2-BND03-RECONCILE | COMPLETE | COMPLETED_REQUALIFICATION_REQUIRED + **TECHNICAL_BLOCKER** | PT-WA, PT-G01 |
 | T-B2-VBN | COMPLETE | IMPLEMENTED_NOT_CERTIFIED | T-AF2-VBN-DOSSIER |
 | T-B2-DEBT | COMPLETE | COMPLETED_REQUALIFICATION_REQUIRED | EDER: PT-D02 / PT-R01..R03 (DP-46..52) |
@@ -152,26 +152,26 @@ Rules:
 | T-B6-OD-ENT-02 | BLOCKED_EXTERNAL | COMPLETED_AND_VALID (compensating mode) | Live required checks = PT-S01..S06 (DP-64/67, AR-45..52), with no edge into OD-ENT-08 |
 | T-B6-FRZ-AUD | BLOCKED_EXTERNAL | SUPERSEDED_BY_CURRENT_AUTHORITY | FRZ-AUD rows were set PASS through IIAC (checklist @316-325). Stays a pre-lock validator ancestor [PD2-01]. The M3 re-acceptance (AUD-10 only after PT-AUD-ENFA) moves to T-AF2-REQUAL-HIST-PASS. |
 | T-B6-OD-ENT-08 | COMPLETE @ W5-02 | COMPLETED_AND_VALID | Fix the OD register and audit matrix (both still say OPEN) |
-| T-B7-LOCK-FREEZE-SHA | PLANNED | CURRENTLY_OPEN (W7, = M3) | — |
+| T-B7-LOCK-FREEZE-SHA | PLANNED | CURRENTLY_OPEN (W7, = M3) | - |
 | T-B7-L3-FREEZE | PLANNED | CURRENTLY_OPEN (W7) | inside PT-Q13 |
 | T-B7-VBN-HEAD-DOSSIER | PLANNED | CURRENTLY_OPEN (W2/W5) | = T-AF2-VBN-DOSSIER |
 | T-B7-VBN-INDEPENDENT-ACCEPT | BLOCKED_EXTERNAL | CURRENTLY_OPEN (W7, after LOCK) | = PT-VBN, moved from W6 to W7 because the validator requires VBN-ACCEPT ← LOCK |
 | T-B7-ECAP-2C | BLOCKED_EXTERNAL | CURRENTLY_OPEN (W7) | new independent session at M3 |
 | T-B7-PFP-ACTIVATE | PLANNED | CURRENTLY_OPEN (W5) | before LOCK |
-| T-B7-PFP-VERIFY | PLANNED | CURRENTLY_OPEN (W8) | — |
+| T-B7-PFP-VERIFY | PLANNED | CURRENTLY_OPEN (W8) | - |
 | T-B7-TEN-REVAL | PLANNED | PDC_RESIDUAL_REVIEW_REQUIRED (W6/W7) | PT-Q07 at FCS, plus a family replay at M3 in PT-Q13 |
 | T-PATHB-EXCL | PLANNED | OPERATOR_DECISION_REQUIRED → decided by DP-34/35 (record only) | PT-D10 A/B split |
 | T-B7-CMP-REVAL | PLANNED | CURRENTLY_OPEN (W7) | PT-Q12 / PT-Q13 |
-| T-B7-PROMOTE-RPL | PLANNED | CURRENTLY_OPEN (W7, ← VBN-ACCEPT) | — |
+| T-B7-PROMOTE-RPL | PLANNED | CURRENTLY_OPEN (W7, ← VBN-ACCEPT) | - |
 | T-B7-PROMOTE-DEBT | PLANNED | **TECHNICAL_BLOCKER** until PARTIAL = 0 | RW train + EDER |
-| T-B7-PROMOTE-DOC | PLANNED | CURRENTLY_OPEN (W7) | — |
+| T-B7-PROMOTE-DOC | PLANNED | CURRENTLY_OPEN (W7) | - |
 | T-B7-PROMOTE-BND | PLANNED | **TECHNICAL_BLOCKER** | PT-WA, PT-G01 |
-| T-B7-PROMOTE-CTR / OWN / PLG / PRD | PLANNED | CURRENTLY_OPEN (W7) | — |
+| T-B7-PROMOTE-CTR / OWN / PLG / PRD | PLANNED | CURRENTLY_OPEN (W7) | - |
 | T-B7-PROMOTE-TYP | PLANNED | **EVIDENCE_BLOCKER** | T-AF2-TYP-MEASURE, OD-AF-11 |
 | T-B7-PROMOTE-OBS / REG / REL / SEC | PLANNED | PDC_RESIDUAL_REVIEW_REQUIRED | RW train |
-| T-B7-COORD-ARCH-FRZ | PLANNED | CURRENTLY_OPEN (W7 → ENTRY) | — |
-| T-B7-FRZ-FRZ | PLANNED | CURRENTLY_OPEN (W8) | — |
-| T-B8-ROADMAP | PLANNED | CURRENTLY_OPEN (W8) | — |
+| T-B7-COORD-ARCH-FRZ | PLANNED | CURRENTLY_OPEN (W7 → ENTRY) | - |
+| T-B7-FRZ-FRZ | PLANNED | CURRENTLY_OPEN (W8) | - |
+| T-B8-ROADMAP | PLANNED | CURRENTLY_OPEN (W8) | - |
 | T-B8-ECAP-16 | PLANNED | CURRENTLY_OPEN (W8, **after T-B8-ROADMAP**, validator @162-164) | §16 handoff only, written to `docs/project/maintainers/qualification/arch_freeze_program/ARCH_FREEZE_ECAP16_HANDOFF.md` and linked from the roadmap [PD3-05]. The post-freeze baseline promotion is the separate task T-AF2-POST-BASELINE [PD2-04]. |
 
 **Counts (recomputed mechanically in T-AF2-SSOT-RECONCILE-A):**
@@ -228,7 +228,7 @@ Rules:
 - gate or test evidence executed at M3, including a negative test where the criterion is a prohibition;
 - an independent audit row.
 
-The certifier promotes row by row. `N/A — WITH EVIDENCE` needs an evidence file. PARTIAL, SCOPED and COMPENSATING are never final statuses.
+The certifier promotes row by row. `N/A - WITH EVIDENCE` needs an evidence file. PARTIAL, SCOPED and COMPENSATING are never final statuses.
 
 **Per-row planning record** (T-AF2-FRZ-MATRIX adds 17 columns to `ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md`):
 
@@ -262,8 +262,8 @@ T-AF2-FRZ-MATRIX also produces a **ticket-ready plan for each of the 35 BLOCKS/C
 
 | Row | Dimension A (PASS required) | Dimension B / not claimed |
 |---|---|---|
-| PRD-01 | — | stays OPEN under PROD-Q, with a no-production-authorisation note |
-| PRD-02 | — | live provider qualification (PROD-Q) |
+| PRD-01 | - | stays OPEN under PROD-Q, with a no-production-authorisation note |
+| PRD-02 | - | live provider qualification (PROD-Q) |
 | PRD-03 | unsupported configuration fails closed in STRICT; negative test | live operator profile (PROD-Q) |
 | PRD-08 | production-only bypass = 0 (gate) | live environment verification (PROD-Q) |
 | SEC-04 | auth bypass = 0 in code and composition | live identity provider (PROD-Q) |
@@ -293,23 +293,23 @@ The Operator decides DS-EXC on this package. Reachability is re-measured at HEAD
 
 | Disposition | IDs | RW ticket |
 |---|---|---|
-| REMEDIATION — tenant | EX-L-09: G-09 is fixed by PT-WF (DP-23); **G-12 install-over-occupied CAS is fixed here**. EX-D4-04, EX-D5-05 / PDC-D5-R015, EX-D8-03, EX-D8-04 (bound to principal/run), EX-L-02, F-D2-11 (tenant part). MCP R-P8-01: closes after the B-1 check X-A8-022 (WP12-Q16 A) and an independent audit. | T-AF2-RW-TENANT (+ PT-WF) |
-| REMEDIATION — security / supply chain | EX-D1-01 (HIGH), EX-D1-02 (wire both launchers), **PDC-D1-R017** (production consumer of the lifecycle evidence sink), EX-D1-04 (revoked revision with no trusted target stops serving), EX-D6-03, **EX-D6-01** (tamper evidence: build it, or `NOT_CLAIMED` with SEC/AUD wording reviewed in W7), A-01 (trust hook before persist), fail-open set A-12 (F-D3-12, F-D6-09, F-D6-11, F-D5-12, F-D8-14), **F-D6-10 / PDC-D6-R024** (strict validator accepts weak or disabled settings), D6-R007 (F-D6-14, F-D6-03), D6-R010, F-D6-02, F-D6-04 | T-AF2-RW-SUPPLY |
-| REMEDIATION — trust boundary | EX-D2-01, EX-D2-02 (default = most-restrictive class), EX-D2-05, EX-D2-07 (STRICT fail-closed), EX-L-05 and **PDC-D2-R004** (RAG red root cause; PARTIAL row) [PD2-10] | T-AF2-RW-TRUST |
-| REMEDIATION — retention | EX-D8-01: compose retention plus an AUDIT_EVIDENCE producer. If the Operator chooses the alternative, publish an **explicit responsibility statement** (owner, scope, fail-closed gate) so that SEC-09 can be PASS. Withdrawal alone cannot make SEC-09 N/A. | T-AF2-RW-SUPPLY |
-| REMEDIATION — runtime / LLM | EX-L-08, EX-D3-01, EX-D3-03 (typed error contract v1), EX-L-07, D3-R005, D3-R018, D3-R019 | T-AF2-RW-RUNTIME |
-| REMEDIATION — background / recovery | EX-L-06, EX-D7-01 / PDC-D7-R014, EX-D4-01, EX-L-03 (CAS), EX-D1-07 (G-08), D7-R015, G-20 | T-AF2-RW-RECOVERY (+ PT-FC2 queue) |
-| REMEDIATION — gates / contracts / tests | EX-D5-03, EX-L-01/11 + EX-D3-04 (canonical `get_steps(context)`), EX-L-13, D1-R015, D5-R002, D6-R015 | T-AF2-RW-GATES |
-| REMEDIATION — test reds | EX-G-05 (roadmap_replay_x: DP-60) | PT-Q04 / PT-Q05 |
-| REMEDIATION — docs | D1-R009, D7-R022, F-D3-16 | PT-D06 / PT-D07 |
+| REMEDIATION - tenant | EX-L-09: G-09 is fixed by PT-WF (DP-23); **G-12 install-over-occupied CAS is fixed here**. EX-D4-04, EX-D5-05 / PDC-D5-R015, EX-D8-03, EX-D8-04 (bound to principal/run), EX-L-02, F-D2-11 (tenant part). MCP R-P8-01: closes after the B-1 check X-A8-022 (WP12-Q16 A) and an independent audit. | T-AF2-RW-TENANT (+ PT-WF) |
+| REMEDIATION - security / supply chain | EX-D1-01 (HIGH), EX-D1-02 (wire both launchers), **PDC-D1-R017** (production consumer of the lifecycle evidence sink), EX-D1-04 (revoked revision with no trusted target stops serving), EX-D6-03, **EX-D6-01** (tamper evidence: build it, or `NOT_CLAIMED` with SEC/AUD wording reviewed in W7), A-01 (trust hook before persist), fail-open set A-12 (F-D3-12, F-D6-09, F-D6-11, F-D5-12, F-D8-14), **F-D6-10 / PDC-D6-R024** (strict validator accepts weak or disabled settings), D6-R007 (F-D6-14, F-D6-03), D6-R010, F-D6-02, F-D6-04 | T-AF2-RW-SUPPLY |
+| REMEDIATION - trust boundary | EX-D2-01, EX-D2-02 (default = most-restrictive class), EX-D2-05, EX-D2-07 (STRICT fail-closed), EX-L-05 and **PDC-D2-R004** (RAG red root cause; PARTIAL row) [PD2-10] | T-AF2-RW-TRUST |
+| REMEDIATION - retention | EX-D8-01: compose retention plus an AUDIT_EVIDENCE producer. If the Operator chooses the alternative, publish an **explicit responsibility statement** (owner, scope, fail-closed gate) so that SEC-09 can be PASS. Withdrawal alone cannot make SEC-09 N/A. | T-AF2-RW-SUPPLY |
+| REMEDIATION - runtime / LLM | EX-L-08, EX-D3-01, EX-D3-03 (typed error contract v1), EX-L-07, D3-R005, D3-R018, D3-R019 | T-AF2-RW-RUNTIME |
+| REMEDIATION - background / recovery | EX-L-06, EX-D7-01 / PDC-D7-R014, EX-D4-01, EX-L-03 (CAS), EX-D1-07 (G-08), D7-R015, G-20 | T-AF2-RW-RECOVERY (+ PT-FC2 queue) |
+| REMEDIATION - gates / contracts / tests | EX-D5-03, EX-L-01/11 + EX-D3-04 (canonical `get_steps(context)`), EX-L-13, D1-R015, D5-R002, D6-R015 | T-AF2-RW-GATES |
+| REMEDIATION - test reds | EX-G-05 (roadmap_replay_x: DP-60) | PT-Q04 / PT-Q05 |
+| REMEDIATION - docs | D1-R009, D7-R022, F-D3-16 | PT-D06 / PT-D07 |
 | REQUALIFICATION | EX-G-06 (EBH-7: PT-Q11), EX-L-12 (verify T-IGX-041-P), EX-D6-04 (mcp extra), EX-D6-02 (if the production host composes no security controls → T-AF2-RW-SUPPLY), W-01/W-02 exit proof | PT-Q11, PT-Q12 |
 | OPERATOR DECISION (scope / claim; recommended option first) | EX-D2-06 (STRICT forbids unscoped memory), EX-D4-02 (in-process supervision only; OS child watch `NOT_CLAIMED`), EX-D4-05 (flag moves to the application profile), EX-D5-01 (groundedness not claimed; D5-R005 reworded), EX-D7-03 (durable producers set an identity), EX-G-03 / PLG-02 (N/A WITH EVIDENCE), EX-L-04 (accept as dormant) | DS-EXC |
 | ACCEPTABLE_SCOPED_WITH_EVIDENCE | EX-D1-03 (with an operator procedure), EX-D1-05, EX-D1-06, EX-D2-03, EX-D3-02, EX-D5-02, EX-D7-02 (DP-32), EX-D8-02, EX-L-10, EX-L-14 (fails closed; a live Neo4j run is only a PROD-Q note) | T-AF2-RW-GATES (reachability gates) |
 | ACCEPTABLE_OUTSIDE_FROZEN_SCOPE | EX-G-02, EX-G-07, EX-D2-04, EX-D5-04, EX-D4-03 (lab only; needs a PRD-07 separation gate) | T-AF2-MANIFESTS |
-| TRANSFER_TO_LIVE_PROD_Q | EX-G-04, limited to the PDC rows it names (D3-R021, D6-R026, live parts of D3-R017/D6-R010) under PRD-02. SEC-05/06 are **not** transferred; they are handled by the split and OD-AF-18. [PD2-07] | — |
+| TRANSFER_TO_LIVE_PROD_Q | EX-G-04, limited to the PDC rows it names (D3-R021, D6-R026, live parts of D3-R017/D6-R010) under PRD-02. SEC-05/06 are **not** transferred; they are handled by the split and OD-AF-18. [PD2-07] | - |
 | Bounded claim | EX-G-01: D7-R012 → VBN §2.4 fixed substrate (SQLite single writer) with a multi-instance fail-closed guard; D6-R012 → see split SEC-05; D8-R015 → re-measured in W2, then fixed or bounded | T-AF2-VBN-DOSSIER |
-| Other handoffs | R-P7-01..06 → disposition in W2 (DP-45: R-P7-04/06 are limitations); R-P7-02 → T-AF2-RED-CLASSES; F-P8-01, F-MCP-P5/P6-GOV, P8-PROC-01 → process lessons checked in PA-1 (section O); LIM-RESEARCH-STRICT-FACTORY-MEMORY → out of scope with evidence; F-W3-001 → T-AF2-RED-CLASSES; OPEN-BP-01 → PT-S01..S06 | — |
-| PDC handoff §5.9 / §6 | dependency-bot / `uv.lock` batch → T-AF2-DEPS-BATCH (in the RW train); validator run at the closure SHA → T-B8-ROADMAP | — |
+| Other handoffs | R-P7-01..06 → disposition in W2 (DP-45: R-P7-04/06 are limitations); R-P7-02 → T-AF2-RED-CLASSES; F-P8-01, F-MCP-P5/P6-GOV, P8-PROC-01 → process lessons checked in PA-1 (section O); LIM-RESEARCH-STRICT-FACTORY-MEMORY → out of scope with evidence; F-W3-001 → T-AF2-RED-CLASSES; OPEN-BP-01 → PT-S01..S06 | - |
+| PDC handoff §5.9 / §6 | dependency-bot / `uv.lock` batch → T-AF2-DEPS-BATCH (in the RW train); validator run at the closure SHA → T-B8-ROADMAP | - |
 
 **DEBT-04 / DEBT-05:** each of the 13 PARTIAL rows ends fixed, N/A with evidence, or out of scope by OD. T-AF2-DS-EXC-PACKAGE carries them as their own table [PD2-10]:
 
@@ -361,7 +361,7 @@ T-AF2-RW-PLAN gives each of them a negative test.
 | FIND-AF2-18 | MED | ACT-N11 fragility | section K |
 | FIND-AF2-19 | MED → **CLOSED (FALSE)** | PR workflows may run `main`'s copy (`unit-tests.yml`@9-10). **W0 probe PR #609 (run 43858457516) showed that PR runs use the PR branch's workflow definition**; the header comment in `unit-tests.yml` is wrong (a doc fix goes to T-AF2-RED-CLASSES). T-AF2-MAIN-SYNC is not needed. | T-AF2-CI-HEAD-RUN (done) |
 | FIND-AF2-20 | MED | freeze manifests missing | T-AF2-MANIFESTS (DP-40) |
-| FIND-AF2-21 | — | parallel EQO-A track (PA0-01) | resolved by OD-AF-00 (merge) |
+| FIND-AF2-21 | - | parallel EQO-A track (PA0-01) | resolved by OD-AF-00 (merge) |
 | FIND-AF2-22 | HIGH | TYP-02..05 feasibility | T-AF2-TYP-MEASURE, OD-AF-11 |
 | FIND-AF2-23 | HIGH | WP-12 phase check 3 FAIL: 18 CODE_FIX without explicit negative tests | T-AF2-RW-PLAN |
 
@@ -505,23 +505,23 @@ The same delegated chain runs again in W8 as **T-AF2-POST-BASELINE** (OD-AF-16b)
 | `R` | RB-2 phase-2 commit; `git diff G2 R` = docs only |
 | `FCS` | merge commit of the train into `development`; product tree ≡ G2 |
 | `M3` | EBH-7 final pin = **FREEZE_CERTIFICATION_SHA = TEST_EXECUTION_SHA**; product tree ≡ FCS |
-| `AUDIT_EXECUTION` | — |
-| `EVIDENCE_PUBLICATION` | — |
-| `CERTIFICATION_PUBLICATION` | — |
-| `FORMAL_CLOSURE_PUBLICATION` | — |
+| `AUDIT_EXECUTION` | - |
+| `EVIDENCE_PUBLICATION` | - |
+| `CERTIFICATION_PUBLICATION` | - |
+| `FORMAL_CLOSURE_PUBLICATION` | - |
 
 | Wave | Nodes (WP-12 `PT-*` / `DS-*` plus MEP `T-AF2-*` / WBS) | Exit gate |
 |---|---|---|
 | **P0** | PA-0 delta re-audit of v2 (independent session) | no open plan finding ≥ MAJOR |
-| **W0 — decisions and SSOT** | DS-1..DS-6 (DONE); **DS-EXC** (input: T-AF2-DS-EXC-PACKAGE); **DS-Q** (resolved as record-only per M2); PT-FRZ-RR; REV-MASTER (WP-12 delta review RV-01..06); AUTH-PRE. MEP: T-AF2-BASELINE-PIN, T-AF2-OD-RECORD (OD-REM-01..08, C1–C10, DP-01..68, OD-AF-*, verbatim English rendering, into `ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md`; also delivers DP-07), T-AF2-SSOT-RECONCILE-A, T-AF2-VALIDATOR-AMEND, T-AF2-CI-HEAD-RUN (+ FIND-AF2-19 workflow-source probe + EBH-7 identity probe), T-AF2-EXPECTED-RED-PROBE, T-AF2-DS-EXC-PACKAGE, **T-AF2-DAG-REGEN** (applies the section 0 amendments) [PD2-05], **T-AF2-PLAN-PUBLISH** [PD2-06] | Operator packet 1 answered; DS-EXC decided; REV-MASTER passed; DAG-REGEN acyclic with ENTRY reachable; validator exit 0 on the part-A state (matrix and gap register reconciled later, in SSOT-RECONCILE-B) [PD3-01] |
+| **W0 - decisions and SSOT** | DS-1..DS-6 (DONE); **DS-EXC** (input: T-AF2-DS-EXC-PACKAGE); **DS-Q** (resolved as record-only per M2); PT-FRZ-RR; REV-MASTER (WP-12 delta review RV-01..06); AUTH-PRE. MEP: T-AF2-BASELINE-PIN, T-AF2-OD-RECORD (OD-REM-01..08, C1–C10, DP-01..68, OD-AF-*, verbatim English rendering, into `ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md`; also delivers DP-07), T-AF2-SSOT-RECONCILE-A, T-AF2-VALIDATOR-AMEND, T-AF2-CI-HEAD-RUN (+ FIND-AF2-19 workflow-source probe + EBH-7 identity probe), T-AF2-EXPECTED-RED-PROBE, T-AF2-DS-EXC-PACKAGE, **T-AF2-DAG-REGEN** (applies the section 0 amendments) [PD2-05], **T-AF2-PLAN-PUBLISH** [PD2-06] | Operator packet 1 answered; DS-EXC decided; REV-MASTER passed; DAG-REGEN acyclic with ENTRY reachable; validator exit 0 on the part-A state (matrix and gap register reconciled later, in SSOT-RECONCILE-B) [PD3-01] |
 | **W1** | PT-D01 (#605), PT-E00, PT-E01, PT-E02, **T-AF2-MAIN-SYNC (only if FIND-AF2-19 is confirmed; before PT-S01)** [PD2-08], PT-S01 (trial), PT-S02 (Stage 1), PT-S07 (optional), PT-V02, PT-V05 | merged or waiting for an AR |
 | **W2** | PT-D02 (#607), PT-R01..R03, PT-D03..D07 (#606 = PT-D05 before SSOT/FRZ-MATRIX; #608 = PT-D07), PT-D12, PT-G01, PT-G02, PT-E03, PT-E04, PT-V03, PT-V04, PT-V06, PT-B01, PT-B02, PT-S03, PT-AUD-ENF12. MEP: T-AF2-SSOT-RECONCILE-B, T-AF2-FRZ-MATRIX, T-AF2-CLOSED-WORLD, T-AF2-BND-CLOSURE, T-AF2-TYP-MEASURE, T-AF2-RM499-ENTRY, T-AF2-MANIFESTS (draft, DP-40), T-AF2-VBN-DOSSIER (draft), T-AF2-ECAP-REVISION (draft), T-AF2-RED-CLASSES, **T-AF2-RW-PLAN**, T-AF2-VALIDATOR-INDEP-REVIEW | **SCOPE** = DS-1..DS-4 + DS-EXC + S1 + B-1/B-2 alpha + REV-MASTER + T-AF2-RW-PLAN + T-AF2-RW-PLAN-AUDIT (hard edges in the regenerated DAG) |
-| **W3 — RW train** | PT-WA → PT-WB → {PT-FC1..FC4, PT-WD, PT-WE (cond.), PT-WF, PT-D08, PT-E05, PT-T01, T-AF2-RW-TENANT, -SUPPLY, -TRUST, -RUNTIME, -RECOVERY, -GATES, -TYP, T-AF2-DEPS-BATCH} | RW head G2 frozen; train CI green except the exact expected-red set |
-| **W4 — wave audit and RB-2** | **PT-Q02** (independent wave audit at G2, which is also the IIAC delta audit `a73d15ab3..G2`, verdict exactly PASS for RB-2) → **PT-Q03** RB-2 (certifier and activation-delegate sessions; IIAC-GOV-1 manifest; field map in L) → R → **T-AF2-RW-MERGE** (merge commit into `development`; FCS) → PT-S04 (Stage 3, after ≥ 20 green runs) | `verify_iiac_policy_activation.py --require-in-force` exit 0 at FCS; `governance-fast` green |
-| **W5 — pre-pin preparation** | PT-Q04, PT-PB, PT-D09 (roadmap), PT-D10 (checklist; A/B split incl. SEC-05/06), PT-AUD-DOC, PT-D11, PT-S05, PT-S06, PT-AUD-ENFA. MEP: T-B7-PFP-ACTIVATE (rebaselines `INTEGRAX_POST_FREEZE_EVOLUTION_GOVERNANCE.md` and `..._ARCHITECTURE_GUARD_MATRIX.md`; contract versioning, deprecation, migration; requalification triggers; escalation), T-AF2-MANIFESTS (final, drift-gated), T-AF2-ECAP-REVISION (final; FRZ recount), T-AF2-VBN-DOSSIER (final), T-AF2-ENT-BASELINE-PREFREEZE | everything merged and reviewed before the pin |
-| **W6 — requalification** | PT-B1W, PT-B2W, PT-BA, PT-C01, PT-Q05 (RRX counter 0), PT-Q06 (STATE-X, TRACE-X), PT-Q07 (TENANT-X, TEN-REVAL at FCS, MCP delta), PT-Q08 (TOOL-LIFE-X RA-1), PT-Q09 (DIST-SCALE-X scoped envelope), PT-Q10 (optional), PT-Q12 (family suites), PT-D13 → **PT-Q11** EBH-7 final pin plus independent B6 (last event) = **M3** | verdicts published; M3 recorded |
-| **W7 — freeze certification at M3** | **T-B7-LOCK-FREEZE-SHA** (= M3) → **PT-Q13** (T-B7-L3-FREEZE: L1–L3, FULL, FREEZE certifying, clean checkout, FRZ-AUD-10 LIVE check, EDER populated) → **T-B7-ECAP-2C** (new independent session, ≠ the PT-Q02 auditor: C1–C5 full platform at M3, residual-qualification acceptance) → **PT-VBN** → certifier: **T-AF2-REQUAL-HIST-PASS** (EXE, GOV, TRC, STA, REC, CFG, CTL, HRN, CMP, TEN, **EVOL-01..10, FRZ-11, AUD-01..10** with OD-AF-08 normalization) [PD2-01, PD2-14], T-B7-TEN-REVAL, T-B7-CMP-REVAL, T-B7-PROMOTE-* (13) → T-B7-COORD-ARCH-FRZ → **ENTRY** (the Operator's L499 entry check). All commits are docs-only under `qualification/` and ticket-less (post-M3 allowlist) [PD2-02]. | architecture-scoped OPEN = 0, except the W8 set {FRZ-FRZ-01, -02, -09, -10, -13} |
-| **W8 — admission and closure** | T-B7-PFP-VERIFY (CHANGED-SINCE M3); **T-AF2-POST-BASELINE** (FREEZE evidence bundle at M3 + delegated chain from section I; OD-AF-16b; file location per OD-AF-17) [PD2-04]; **T-AF2-W8-INDEP-CONFIRM** (new independent session: row verdicts for the W8 set plus the ECAP §15 12-item confirmation, before admission); T-B7-FRZ-FRZ (§15 admission dossier); **DS-ADM** (OD-ARCH-FREEZE-01 and EDER-D-0170/0172/0173); T-B8-ROADMAP (closure text, ledger, ladder, validator at the closure SHA); T-B8-ECAP-16 (§16 handoff to SFX / SEF-X / SCENARIO-READINESS-X); terminal consistency check (N13) | section N all true; `executable_identity_violations(M3, HEAD)` empty at every W8 commit |
+| **W3 - RW train** | PT-WA → PT-WB → {PT-FC1..FC4, PT-WD, PT-WE (cond.), PT-WF, PT-D08, PT-E05, PT-T01, T-AF2-RW-TENANT, -SUPPLY, -TRUST, -RUNTIME, -RECOVERY, -GATES, -TYP, T-AF2-DEPS-BATCH} | RW head G2 frozen; train CI green except the exact expected-red set |
+| **W4 - wave audit and RB-2** | **PT-Q02** (independent wave audit at G2, which is also the IIAC delta audit `a73d15ab3..G2`, verdict exactly PASS for RB-2) → **PT-Q03** RB-2 (certifier and activation-delegate sessions; IIAC-GOV-1 manifest; field map in L) → R → **T-AF2-RW-MERGE** (merge commit into `development`; FCS) → PT-S04 (Stage 3, after ≥ 20 green runs) | `verify_iiac_policy_activation.py --require-in-force` exit 0 at FCS; `governance-fast` green |
+| **W5 - pre-pin preparation** | PT-Q04, PT-PB, PT-D09 (roadmap), PT-D10 (checklist; A/B split incl. SEC-05/06), PT-AUD-DOC, PT-D11, PT-S05, PT-S06, PT-AUD-ENFA. MEP: T-B7-PFP-ACTIVATE (rebaselines `INTEGRAX_POST_FREEZE_EVOLUTION_GOVERNANCE.md` and `..._ARCHITECTURE_GUARD_MATRIX.md`; contract versioning, deprecation, migration; requalification triggers; escalation), T-AF2-MANIFESTS (final, drift-gated), T-AF2-ECAP-REVISION (final; FRZ recount), T-AF2-VBN-DOSSIER (final), T-AF2-ENT-BASELINE-PREFREEZE | everything merged and reviewed before the pin |
+| **W6 - requalification** | PT-B1W, PT-B2W, PT-BA, PT-C01, PT-Q05 (RRX counter 0), PT-Q06 (STATE-X, TRACE-X), PT-Q07 (TENANT-X, TEN-REVAL at FCS, MCP delta), PT-Q08 (TOOL-LIFE-X RA-1), PT-Q09 (DIST-SCALE-X scoped envelope), PT-Q10 (optional), PT-Q12 (family suites), PT-D13 → **PT-Q11** EBH-7 final pin plus independent B6 (last event) = **M3** | verdicts published; M3 recorded |
+| **W7 - freeze certification at M3** | **T-B7-LOCK-FREEZE-SHA** (= M3) → **PT-Q13** (T-B7-L3-FREEZE: L1–L3, FULL, FREEZE certifying, clean checkout, FRZ-AUD-10 LIVE check, EDER populated) → **T-B7-ECAP-2C** (new independent session, ≠ the PT-Q02 auditor: C1–C5 full platform at M3, residual-qualification acceptance) → **PT-VBN** → certifier: **T-AF2-REQUAL-HIST-PASS** (EXE, GOV, TRC, STA, REC, CFG, CTL, HRN, CMP, TEN, **EVOL-01..10, FRZ-11, AUD-01..10** with OD-AF-08 normalization) [PD2-01, PD2-14], T-B7-TEN-REVAL, T-B7-CMP-REVAL, T-B7-PROMOTE-* (13) → T-B7-COORD-ARCH-FRZ → **ENTRY** (the Operator's L499 entry check). All commits are docs-only under `qualification/` and ticket-less (post-M3 allowlist) [PD2-02]. | architecture-scoped OPEN = 0, except the W8 set {FRZ-FRZ-01, -02, -09, -10, -13} |
+| **W8 - admission and closure** | T-B7-PFP-VERIFY (CHANGED-SINCE M3); **T-AF2-POST-BASELINE** (FREEZE evidence bundle at M3 + delegated chain from section I; OD-AF-16b; file location per OD-AF-17) [PD2-04]; **T-AF2-W8-INDEP-CONFIRM** (new independent session: row verdicts for the W8 set plus the ECAP §15 12-item confirmation, before admission); T-B7-FRZ-FRZ (§15 admission dossier); **DS-ADM** (OD-ARCH-FREEZE-01 and EDER-D-0170/0172/0173); T-B8-ROADMAP (closure text, ledger, ladder, validator at the closure SHA); T-B8-ECAP-16 (§16 handoff to SFX / SEF-X / SCENARIO-READINESS-X); terminal consistency check (N13) | section N all true; `executable_identity_violations(M3, HEAD)` empty at every W8 commit |
 
 **Critical path:** P0 → W0 (DS-EXC, REV-MASTER) → W2 (SCOPE, T-AF2-RW-PLAN) → W3 PT-WA → W3 train → W4 PT-Q02 → PT-Q03 → FCS → W5 PT-D09/D10/AUD-DOC → W6 PT-Q11 (M3) → W7 PT-Q13 → T-B7-ECAP-2C → COORD → ENTRY → W8 → CLOSED.
 
@@ -551,7 +551,7 @@ The same delegated chain runs again in W8 as **T-AF2-POST-BASELINE** (OD-AF-16b)
 | Review of a PR | sub-agent `reviewer` (read-only), or a sub-session for product PRs | Sonnet | shared read-only | read-only |
 | Run / Campaign B (non-certifying) | sub-session | Sonnet | scratch worktree at the pinned SHA | read-only on tracked files |
 | Independent audit / certifier / activation delegate | **new sub-session started only on the Operator's confirmation** (IIAC: no orchestrator context; brief = SHA + scope file + evidence index) | Opus | shared read-only | plan / read-only |
-| Decision intake (DS-*) | this chat, with the Operator | — | — | — |
+| Decision intake (DS-*) | this chat, with the Operator | - | - | - |
 
 **Concurrency:**
 - at most 6 live sub-sessions, and at most 5 implementers in the W3 train;
@@ -670,7 +670,7 @@ The orchestrator re-checks `git diff --name-only` over the held paths before eve
 | OD-AF-16a | Pre-freeze ENT baseline promotion through the delegated path; the Operator publishes the delegation file in `iiac_evidence/ENT-AUDIT-X/operator_decisions/` | A delegate / B operator-origin `promote-baseline` | **A** | W5 |
 | **OD-AF-18** [PD2-07] | Frozen-scope exclusion for FRZ-SEC-05/06: E2B, Modal and Daytona as production sandbox providers are `NOT_CLAIMED` in the contract manifest (N/A WITH EVIDENCE for that part; the architecture admission and isolation gates must PASS) | A exclude (recommended) / B build and qualify them before the freeze | **A** | SCOPE |
 | **AR-AF2-01** [PD2-08] | Authorization for T-AF2-MAIN-SYNC (merge the workflow definitions to `main`), only if FIND-AF2-19 is confirmed | A authorize if confirmed / B do not | **A** | W1 |
-| WP-12 open items | DP-54 (standalone ECAP executable: yes/no); WP12-Q01..Q17, of which v2.1 answers **Q02**, Q11, Q12 and Q16-A; AR/AB authorizations, requested wave by wave | as in `WP-12/OPEN_QUESTIONS.md` | — | per wave |
+| WP-12 open items | DP-54 (standalone ECAP executable: yes/no); WP12-Q01..Q17, of which v2.1 answers **Q02**, Q11, Q12 and Q16-A; AR/AB authorizations, requested wave by wave | as in `WP-12/OPEN_QUESTIONS.md` | - | per wave |
 
 **OD-AF-17** [PD2-02] is asked in the pre-pin packet (W5/W6, before PT-Q11): where the post-freeze ENT baseline JSON lives under the EBH-7 identity allowlist. Options A/B are in section I; A is recommended.
 
@@ -808,27 +808,27 @@ Sources: WP-12 `TICKETS_DRAFT.md` for the PT-* nodes, and this file (sections E,
 
 | TASK_ID | Wave | Depends on | Scope / output | Ticket | Kind |
 |---|---|---|---|---|---|
-| T-AF2-BASELINE-PIN | W0 | OD-AF-01 | `AUDIT_BASELINE_2` + re-verification of section B | — (orchestrator) | RUN |
+| T-AF2-BASELINE-PIN | W0 | OD-AF-01 | `AUDIT_BASELINE_2` + re-verification of section B | - (orchestrator) | RUN |
 | T-AF2-OD-RECORD | W0 | OD-AF-01 | OD register table with OD-REM, C1–C10, DP-01..68, OD-AF-*, OD-PDC (labelled English rendering) | T-IGX-050-A | DOC |
 | T-AF2-SSOT-RECONCILE-A [PD3-01] | W0 | BASELINE-PIN | WBS (54-task requalification, counts), SHA ladder, pre-admission report, audit matrix, OD register pointer, Wave-1 header, PDC handoff note, roadmap gate notes "SATISFIED"; **excludes** the FRZ matrix and gap register | T-IGX-050-A | DOC |
 | T-AF2-VALIDATOR-AMEND | W0 | SSOT-RECONCILE-A | `verify_arch_freeze_plan_traceability.py`: computed counters (matrix cross-check gated by the SSOT-RECONCILE-B header flag [PD4-01]), `PT-`/`T-AF2-` IDs, `EXPECTED_QUAL_RUNS` computed, hard rules kept | T-IGX-050-B | TEST |
 | T-AF2-SSOT-RECONCILE-B [PD3-01] | W2 | PT-D05 (#606 merged), SSOT-RECONCILE-A | FRZ acceptance matrix status reconciliation (checklist 108+8/109) and the gap register (FIND-AF2-*), on top of the #606 hunks | T-IGX-050-A2 | DOC |
-| T-AF2-VALIDATOR-INDEP-REVIEW | W2 | VALIDATOR-AMEND | independent reviewer session over the validator diff | — | AUD |
-| T-AF2-CI-HEAD-RUN | W0 | BASELINE-PIN | dispatch Regression gate + ENT FAST at a pinned ref; verify FIND-AF2-19 | — | RUN |
-| T-AF2-EXPECTED-RED-PROBE | W0 | CI-HEAD-RUN | probe PR (closed) → `expected_red_A01.json` | — | RUN |
+| T-AF2-VALIDATOR-INDEP-REVIEW | W2 | VALIDATOR-AMEND | independent reviewer session over the validator diff | - | AUD |
+| T-AF2-CI-HEAD-RUN | W0 | BASELINE-PIN | dispatch Regression gate + ENT FAST at a pinned ref; verify FIND-AF2-19 | - | RUN |
+| T-AF2-EXPECTED-RED-PROBE | W0 | CI-HEAD-RUN | probe PR (closed) → `expected_red_A01.json` | - | RUN |
 | T-AF2-DS-EXC-PACKAGE | W0 | BASELINE-PIN | `PDC_TO_ARCH_FREEZE_RESIDUAL_QUALIFICATION.md` (section E) | T-IGX-050-C | DOC |
 | T-AF2-FRZ-MATRIX | W2 | DS-4, PT-FRZ-RR | 225 rows × 17 fields; 35 ticket-ready CODE_FIX plans | T-IGX-050-D | DOC |
 | T-AF2-CLOSED-WORLD | W2 | BASELINE-PIN | B1 engine re-run, ownership/shadow/composition scan | T-IGX-050-E | RUN |
-| T-AF2-BND-CLOSURE | W2 | CLOSED-WORLD | transitive import closure for PT-WA | — | RUN |
-| T-AF2-TYP-MEASURE | W2 | CLOSED-WORLD | Any/object/reflection/string-dispatch counts over frozen surfaces | — | RUN |
+| T-AF2-BND-CLOSURE | W2 | CLOSED-WORLD | transitive import closure for PT-WA | - | RUN |
+| T-AF2-TYP-MEASURE | W2 | CLOSED-WORLD | Any/object/reflection/string-dispatch counts over frozen surfaces | - | RUN |
 | T-AF2-RM499-ENTRY | W2 | SSOT-RECONCILE-A | each RM@499 condition → evidence or node; TRACE-X rows @401/@410; post-freeze PLANNED rows note | T-IGX-050-F | DOC |
 | T-AF2-MANIFESTS | W2 draft / W5 final | CLOSED-WORLD, DP-40 | contract, layer, ownership and composition manifests, generated from the **G2 tree**, stored under `docs/project/maintainers/qualification/arch_freeze_program/manifests/` (non-product, post-pin allowlisted; never under `intergrax/`); drift gate in `scripts/maintenance` reads them there; NOT_COMPOSED/NOT_CLAIMED marks; frozen-scope exclusions [PD3-04] | T-IGX-050-G (draft), T-IGX-052-B (final) | DOC + TEST |
 | T-AF2-VBN-DOSSIER | W2 / W5 | CLOSED-WORLD | VBN §2.1–2.6 + SQLite annex (= T-B7-VBN-HEAD-DOSSIER) | T-IGX-050-H, T-IGX-052-C | DOC |
 | T-AF2-ECAP-REVISION | W2 / W5 | MANIFESTS | ECAP §16 revision for new contracts and regression classes; FRZ recount | T-IGX-050-I, T-IGX-052-D | DOC |
 | T-AF2-RED-CLASSES | W2 | CI-HEAD-RUN | known-red register FIX/ENV/OUT + `_CLOSURE` lint tool + F-W3-001. Inputs from the W0 baseline dispatch (run 43858238803): gate-tests (25 modules fail collection, e.g. psycopg not installed), gate-governance-tier (7 × `pre_model governance identity unavailable`), gate-governance-wiring (CI secret env missing), diag-final-external-proof (otel collector), durable-diagnostics-external-proof (MongoDB not a ConditionalDocumentStore); the wrong `unit-tests.yml` header comment | T-IGX-050-J | TEST |
-| T-AF2-RW-PLAN | W2 | FRZ-MATRIX, DS-EXC, BND-CLOSURE | train overlap matrix, order, negative test per CODE_FIX, regression scope | — (orchestrator) | DOC |
-| T-AF2-RW-PLAN-AUDIT (REV-MASTER RM-03) | W2 | T-AF2-RW-PLAN, T-AF2-FRZ-MATRIX | independent session: recompute WP-12 phase check 3 with the strict criterion over the RW-PLAN and FRZ-MATRIX output; red-first rule (each negative test fails at a pre-fix SHA; "a gate already red" does not count); per-ticket regression scope mapped to each of the 18 CODE_FIX findings; owners for the 6 row-level audit-flag conflicts | — | AUD |
-| T-AF2-DAG-REGEN [PD2-05] | W0 | OD-AF-01 | apply the section 0 edge amendments to `WP-12/plan_data.py`, re-run `build_plan.py`, verify acyclicity and ENTRY reachability | — (orchestrator; `.tmp` only) | RUN |
+| T-AF2-RW-PLAN | W2 | FRZ-MATRIX, DS-EXC, BND-CLOSURE | train overlap matrix, order, negative test per CODE_FIX, regression scope | - (orchestrator) | DOC |
+| T-AF2-RW-PLAN-AUDIT (REV-MASTER RM-03) | W2 | T-AF2-RW-PLAN, T-AF2-FRZ-MATRIX | independent session: recompute WP-12 phase check 3 with the strict criterion over the RW-PLAN and FRZ-MATRIX output; red-first rule (each negative test fails at a pre-fix SHA; "a gate already red" does not count); per-ticket regression scope mapped to each of the 18 CODE_FIX findings; owners for the 6 row-level audit-flag conflicts | - | AUD |
+| T-AF2-DAG-REGEN [PD2-05] | W0 | OD-AF-01 | apply the section 0 edge amendments to `WP-12/plan_data.py`, re-run `build_plan.py`, verify acyclicity and ENTRY reachability | - (orchestrator; `.tmp` only) | RUN |
 | T-AF2-PLAN-PUBLISH [PD2-06] | W0 | DAG-REGEN, OD-RECORD | publish (docs-only) the WP-12 `DAG.md`, node table, `TICKETS_DRAFT.md`, AR/AB list and a copy of this plan, plus `SOURCES.sha256` (a digest of every source file, this plan included), under `docs/project/maintainers/qualification/arch_freeze_program/`. The plan cites only the manifest path and the publishing commit SHA, never its own digest [PD3-03] | T-IGX-050-A | DOC |
 | T-AF2-RW-TENANT | W3 | SCOPE, PT-WA; serialized with PT-FC1/PT-WF on `harness_host_runtime.py` | section G row; EX-L-09 (G-12), EX-D4-04, EX-D5-05, EX-D8-03/04, EX-L-02, F-D2-11, R-P8-01 | T-IGX-051-A | PROD |
 | T-AF2-RW-SUPPLY | W3 | SCOPE, PT-WA; serialized with PT-FC2/PT-WB on `applications/_shared/*_wiring.py` | section G row; EX-D1-01/02/04, D1-R017, EX-D6-01/03, A-01, A-12, F-D6-10, D6-R007/R010, F-D6-02/04, EX-D8-01 | T-IGX-051-B | PROD |
@@ -838,12 +838,12 @@ Sources: WP-12 `TICKETS_DRAFT.md` for the PT-* nodes, and this file (sections E,
 | T-AF2-RW-GATES | W3 | SCOPE, PT-WA | `scripts/gates`, scenario contract, event payloads, eval digests, NOT_COMPOSED gates; EX-D5-03, EX-L-01/11/13, EX-D3-04, D1-R015, D5-R002, D6-R015 | T-IGX-051-F | PROD + NONPRODUCT |
 | T-AF2-RW-TYP | W3 | SCOPE, PT-WA, T-AF2-TYP-MEASURE, OD-AF-11 | frozen contract surfaces; DP-36 | T-IGX-051-G | PROD |
 | T-AF2-DEPS-BATCH | W3 | SCOPE | held dependency-bot / `uv.lock` batch; A4-005 dependency-ownership gate | T-IGX-051-H | NONPRODUCT |
-| T-AF2-POST-BASELINE [PD2-04] | W8 | PT-Q13, **T-B7-COORD-ARCH-FRZ (ENTRY)** [PD3-06], OD-AF-16b, OD-AF-17 | FREEZE evidence bundle at M3, delegated ENT chain, baseline SHA in the ladder, file location per OD-AF-17 | — (ticket-less docs under `qualification/`; the JSON only under OD-AF-17 A) | MAT/DOC |
-| T-AF2-RW-MERGE | W4 | PT-Q03 | train → `development` (merge commit) = FCS | — | MERGE |
+| T-AF2-POST-BASELINE [PD2-04] | W8 | PT-Q13, **T-B7-COORD-ARCH-FRZ (ENTRY)** [PD3-06], OD-AF-16b, OD-AF-17 | FREEZE evidence bundle at M3, delegated ENT chain, baseline SHA in the ladder, file location per OD-AF-17 | - (ticket-less docs under `qualification/`; the JSON only under OD-AF-17 A) | MAT/DOC |
+| T-AF2-RW-MERGE | W4 | PT-Q03 | train → `development` (merge commit) = FCS | - | MERGE |
 | T-AF2-ENT-BASELINE-PREFREEZE | W5 | PT-S06, T-AF2-RED-CLASSES | delegated ENT baseline chain (section I) | T-IGX-052-A | MAT/DOC |
-| T-AF2-MAIN-SYNC (conditional) [PD2-08] — **NOT REQUIRED: FIND-AF2-19 false (W0 probe)** | **W1**, before PT-S01 | FIND-AF2-19 confirmed by the W0 probe; AR-AF2-01 | `main` sync of the workflow definitions | T-IGX-050-K | NONPRODUCT |
-| T-AF2-REQUAL-HIST-PASS | W7 | T-B7-ECAP-2C; → COORD | independent row verdicts at M3 for EXE/GOV/TRC/STA/REC/CFG/CTL/HRN/CMP/TEN, **EVOL-01..10, FRZ-11 and AUD-01..10** (OD-AF-08 normalization; AUD-10 only after PT-AUD-ENFA) [PD2-01, PD2-14] | — (ticket-less) | AUD |
-| T-AF2-W8-INDEP-CONFIRM | W8 | T-AF2-POST-BASELINE, T-B7-PFP-VERIFY | row verdicts for FRZ-FRZ-01/02/09/10/13 + §15 12-item confirmation | — | AUD |
+| T-AF2-MAIN-SYNC (conditional) [PD2-08] - **NOT REQUIRED: FIND-AF2-19 false (W0 probe)** | **W1**, before PT-S01 | FIND-AF2-19 confirmed by the W0 probe; AR-AF2-01 | `main` sync of the workflow definitions | T-IGX-050-K | NONPRODUCT |
+| T-AF2-REQUAL-HIST-PASS | W7 | T-B7-ECAP-2C; → COORD | independent row verdicts at M3 for EXE/GOV/TRC/STA/REC/CFG/CTL/HRN/CMP/TEN, **EVOL-01..10, FRZ-11 and AUD-01..10** (OD-AF-08 normalization; AUD-10 only after PT-AUD-ENFA) [PD2-01, PD2-14] | - (ticket-less) | AUD |
+| T-AF2-W8-INDEP-CONFIRM | W8 | T-AF2-POST-BASELINE, T-B7-PFP-VERIFY | row verdicts for FRZ-FRZ-01/02/09/10/13 + §15 12-item confirmation | - | AUD |
 
 **WBS mapping of the WP-12 nodes:**
 

@@ -375,7 +375,7 @@ def test_search_never_admits_more_candidates_than_the_objective_declares(tmp_pat
     assert report is not None
     assert report.envelope.candidates == candidates
     assert report.envelope.candidates is not None
-    assert report.candidates_admitted <= report.envelope.candidates
+    assert report.candidates_admitted is not None and report.candidates_admitted <= report.envelope.candidates
     assert report.exceeded == ()
 
 
@@ -799,7 +799,10 @@ def test_owner_accounting_exposes_its_canonical_records_to_the_report() -> None:
 
     records = adapter.read_records(scope)
 
-    assert records is not None and [item.execution_id for item in records] == ["run:arm-0"]
+    assert records is not None and [(item.execution_id, item.arm) for item in records] == [
+        ("run:arm-0", True),
+        ("prop-1", False),
+    ]
     assert (records[0].actual_tokens, records[0].actual_monetary) == (1500.0, 2.0)
     assert adapter.read_limits(scope) == limits
     envelope = AdasSearchEnvelope(100_000.0, 50.0, limits.deadline_at, 1, 4, None)
@@ -815,8 +818,11 @@ def test_owner_accounting_exposes_its_canonical_records_to_the_report() -> None:
         stops=(),
         search_run_id="run",
     )
-    assert report.totals is not None and report.totals.consumed_tokens == 1500.0
-    assert report.charged_monetary == 2.0
+    # The proposal call consumes the envelope too, without counting as an execution.
+    assert report.totals is not None and report.totals.consumed_tokens == 1520.0
+    assert report.totals.executions == 1
+    assert report.charged_monetary == pytest.approx(2.03)
+    assert report.consistent
     assert report.envelope.candidates is None
 
 

@@ -1,4 +1,4 @@
-# OBS/DIAG — Final Exact-SHA Enterprise Qualification (X6)
+# OBS/DIAG - Final Exact-SHA Enterprise Qualification (X6)
 
 ## QUALIFICATION_SHA
 
@@ -46,7 +46,7 @@ Supersedes invalidated closure at `d452ed0ff65b7e87a45b2dfb04ec7843c3e29afd` (au
 - **Abstract contract weakened:** NO
 - **Anti-drift gate:** `tests/unit/architecture/test_obs_diag_agent_run_contract_drift_gate.py`
 
-## Phase B — full matrix (frozen SHA)
+## Phase B - full matrix (frozen SHA)
 
 Command: single sequential `uv run pytest` invocation (151 tests) covering G1–G8 regression surfaces including Kafka (X5), SQLite (X5), HITL (X4/G6), HARDENING-3/vendor, X2/X3, 4B–4E, conformance, G6 debug API, and X6-FINAL-R1 HITL/nexus repair regressions.
 
@@ -69,10 +69,10 @@ Log: `.tmp/session/x6-final-r1/phase-b-full-matrix-r2.log`
 | G6 HITL P4 | PASS (X4 spine + long-running + G6 API) |
 | G7 providers | PASS (X5/X5A + SQLite) |
 | G8 vendor/layers | PASS (HARDENING-3 + vendor governance) |
-| G9 static | PASS — `pyright` 0 errors + `ruff check` on X6 repair scope at `67e5c1486b1eb126453ccf65ff204edfdb69d53b` |
+| G9 static | PASS - `pyright` 0 errors + `ruff check` on X6 repair scope at `67e5c1486b1eb126453ccf65ff204edfdb69d53b` |
 | G10 regressions | PASS |
 | G11 docs | this artifact |
 
 ## Verdict
 
-**PASS — OBSERVABILITY & DIAGNOSTICS ENTERPRISE QUALIFICATION COMPLETE** (code qualification at `QUALIFICATION_SHA`; independent GitHub audit still required).
+**PASS - OBSERVABILITY & DIAGNOSTICS ENTERPRISE QUALIFICATION COMPLETE** (code qualification at `QUALIFICATION_SHA`; independent GitHub audit still required).

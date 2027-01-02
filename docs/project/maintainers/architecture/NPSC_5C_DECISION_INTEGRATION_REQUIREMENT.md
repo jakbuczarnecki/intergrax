@@ -1,8 +1,8 @@
-# NPSC-5C — Decision Integration Requirement
+# NPSC-5C - Decision Integration Requirement
 
 **Status:** `BLOCKED ON EXTERNAL OWNER`
 
-**Series:** NPSC-5C — Typed Coordination Intent + Deterministic Routing
+**Series:** NPSC-5C - Typed Coordination Intent + Deterministic Routing
 
 **Branch:** `development`
 
@@ -68,7 +68,7 @@ semaphore
 GraphExecutor
 ```
 
-Decision may express *"I need N independent contributions"* — not *"create N Nexus nodes"*, *"use semaphore=3"*, or *"use agent instance X"*.
+Decision may express *"I need N independent contributions"* - not *"create N Nexus nodes"*, *"use semaphore=3"*, or *"use agent instance X"*.
 
 ---
 
@@ -131,7 +131,7 @@ CoordinationIntent → CoordinationIntentExecutor → NPSC-5A / NPSC-5B
 ```text
 Decision System
     ↓ public typed artifact
-NPSC Decision projection adapter (NPSC-5C/R2 — this session)
+NPSC Decision projection adapter (NPSC-5C/R2 - this session)
     ↓
 CoordinationIntent
     ↓

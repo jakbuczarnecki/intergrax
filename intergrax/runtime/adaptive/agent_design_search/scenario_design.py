@@ -11,10 +11,13 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 
 from intergrax.contracts.canonical_payload_hash import stable_payload_hash
+from intergrax.contracts.evaluation_contracts import EvalDataset
 from intergrax.runtime.adaptive.agent_design_search.candidate_selection import select_among_candidates
 from intergrax.runtime.adaptive.agent_design_search.consumer_contracts import (
+    AdasSearchRequest,
     ConsumerContractError,
     ScenarioDesignAdvice,
     ScenarioDesignRequest,
@@ -74,4 +77,43 @@ def advise_scenario_design(
         policy_digest=stable_payload_hash(request.policy.model_dump(mode="json")),
         decision=decision,
         resource_recommendation=recommendation,
+    )
+
+
+def scenario_search_request(
+    dataset: EvalDataset,
+    *,
+    objective_id: str,
+    tenant_id: str,
+    workspace_id: str,
+    task_class: str,
+    target_capability: str,
+    goal_summary: str,
+    success_metric: str,
+    acceptance_criteria_ref: str,
+    baseline_version_id: str,
+    aggregate_token_allowance: float,
+    aggregate_monetary_allowance: float,
+    deadline_at: datetime,
+    created_by: str,
+    created_at: datetime,
+) -> AdasSearchRequest:
+    """Ask for a search over a generated scenario dataset, pinned by id and content digest."""
+    return AdasSearchRequest(
+        objective_id=objective_id,
+        tenant_id=tenant_id,
+        workspace_id=workspace_id,
+        task_class=task_class,
+        target_capability=target_capability,
+        goal_summary=goal_summary,
+        success_metric=success_metric,
+        dataset_id=dataset.dataset_id,
+        dataset_content_digest=dataset.content_digest,
+        acceptance_criteria_ref=acceptance_criteria_ref,
+        baseline_version_id=baseline_version_id,
+        aggregate_token_allowance=aggregate_token_allowance,
+        aggregate_monetary_allowance=aggregate_monetary_allowance,
+        deadline_at=deadline_at,
+        created_by=created_by,
+        created_at=created_at,
     )

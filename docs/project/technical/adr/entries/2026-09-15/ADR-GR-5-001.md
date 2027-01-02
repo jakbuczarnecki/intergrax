@@ -33,8 +33,8 @@ RUNNING → WAITING_FOR_HUMAN / PAUSED → RESUMED
 | `GovernedContinuationApprovalGrant` exact-scope, one-shot, stale mismatch fail-closed | Yes (GR-1 / PG-FIX-C mechanism tests) |
 | Duplicate resolution guarded (`HumanPauseCoordinator.resolve_human_response`) | Yes (`intergrax/runtime/human/pause.py`) |
 | `WAITING_FOR_HUMAN` driven via `TaskLifecycle` + checkpoint/Nexus flow | Yes (`meaningful_side_effect_authorization.py`, Nexus runners) |
-| Dedicated canonical Execution HITL continuation **port** in `intergrax/contracts` | **Yes** (GR-5-R1 — `execution_continuation.py`) |
-| `ExecutionLifecyclePort` (ERL) | Yes — **recovery handoff only** (`apply_recovery_lifecycle_intent`), not HITL suspend/resume |
+| Dedicated canonical Execution HITL continuation **port** in `intergrax/contracts` | **Yes** (GR-5-R1 - `execution_continuation.py`) |
+| `ExecutionLifecyclePort` (ERL) | Yes - **recovery handoff only** (`apply_recovery_lifecycle_intent`), not HITL suspend/resume |
 
 ### 1.2 Corrected Execution Engine topology
 
@@ -44,7 +44,7 @@ EXECUTION ENGINE
 ├── canonical Execution lifecycle (authority target)
 ├── canonical execution identity (TaskId, RunId, AttemptId, ExecutionId)
 ├── ExecutionRuntime / Execution boundary
-├── Nexus (INTERNAL — orchestration, planning, graph, HITL orchestration)
+├── Nexus (INTERNAL - orchestration, planning, graph, HITL orchestration)
 ├── HITL integration (HumanRequest, resolution evidence)
 ├── checkpoint / continuation persistence adapters
 └── execution strategies (INFERENCE, AGENTIC, ORCHESTRATION)
@@ -60,7 +60,7 @@ External and cross-layer consumers lack one **platform-level, hard-typed** contr
 
 Today, **`NexusIntakeRunner`** + **`HumanPauseCoordinator`** + **`TaskState.WAITING_FOR_HUMAN`** implement much of the behavior as orchestration-path machinery, which risks a **de facto second lifecycle authority** unless unified under Execution Engine contracts.
 
-## 3. Central questions — answers
+## 3. Central questions - answers
 
 **Canonical contract:** **`ExecutionContinuationPort`** at `intergrax/contracts`, implemented inside Execution Engine. Not `HumanPauseCoordinator`; not raw Nexus runner APIs.
 
@@ -72,9 +72,9 @@ Today, **`NexusIntakeRunner`** + **`HumanPauseCoordinator`** + **`TaskState.WAIT
 
 | Option | Verdict |
 |--------|---------|
-| **A — `ExecutionContinuationPort`** | **Chosen** |
-| **B — Extend `ExecutionLifecyclePort`** | **Rejected for HITL** (ERL recovery-only) |
-| **C — Task/Nexus already canonical** | **Rejected** (GOV-GAP-003 OPEN) |
+| **A - `ExecutionContinuationPort`** | **Chosen** |
+| **B - Extend `ExecutionLifecyclePort`** | **Rejected for HITL** (ERL recovery-only) |
+| **C - Task/Nexus already canonical** | **Rejected** (GOV-GAP-003 OPEN) |
 
 **Selected design:** **`INTRODUCE_CANONICAL_EXECUTION_CONTINUATION_CONTRACT`**.
 
@@ -131,7 +131,7 @@ EXECUTION ENGINE
 
 ## 9. Contract shape (GR-5-R1)
 
-**Implemented (GR-5-R1):** `intergrax/contracts/execution_continuation.py` — `ExecutionContinuationPort` with `request_pause`, `get_pending`, `apply_resolution`, `resume`; immutable `PendingExecutionContinuation`; CAS `revision`; lifecycle states include `RESUME_AUTHORIZED` between human approval and resume (two-phase model). `continuation_id` aligns with governed `continuation_request_id`. No Nexus/vendor/UI types on public surface.
+**Implemented (GR-5-R1):** `intergrax/contracts/execution_continuation.py` - `ExecutionContinuationPort` with `request_pause`, `get_pending`, `apply_resolution`, `resume`; immutable `PendingExecutionContinuation`; CAS `revision`; lifecycle states include `RESUME_AUTHORIZED` between human approval and resume (two-phase model). `continuation_id` aligns with governed `continuation_request_id`. No Nexus/vendor/UI types on public surface.
 
 
 ## 10–12. Checkpoint, pluginability, future gates
@@ -154,4 +154,4 @@ PG-FIX-C grant **VERIFIED**; lifecycle ownership **OPEN** (GR-5-R2+). GR-5-R1 **
 
 ---
 
-*Architecture decision only — implementation requires independent code audit on GitHub.*
+*Architecture decision only - implementation requires independent code audit on GitHub.*

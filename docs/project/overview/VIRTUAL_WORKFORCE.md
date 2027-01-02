@@ -1,6 +1,6 @@
 # Virtual Workforce
 
-**Status:** Strategic product direction backed by canonical Autonomous Work architecture — **NOT a shipped product claim**  
+**Status:** Strategic product direction backed by canonical Autonomous Work architecture - **NOT a shipped product claim**  
 **Canonical technical domain:** [`AUTONOMOUS_WORK`](../architecture/AUTONOMOUS_WORK.md)  
 **Implementation plan:** [`AUTONOMOUS_WORK`](../maintainers/plans/AUTONOMOUS_WORK.md)
 
@@ -34,7 +34,7 @@ The worker may use many executions and many agents over its lifetime.
 
 ## Long-running responsibility without full history
 
-A Virtual Worker can remain responsible for work over long periods — days, weeks, or months — **without requiring its entire history to be loaded into the model**. It restores its current position, retrieves only the relevant information, performs bounded work, and persists what matters for the future.
+A Virtual Worker can remain responsible for work over long periods - days, weeks, or months - **without requiring its entire history to be loaded into the model**. It restores its current position, retrieves only the relevant information, performs bounded work, and persists what matters for the future.
 
 Like an experienced employee who does not keep the entire company history in working memory: the worker knows **where to find the right information** and **remembers the state of its responsibility**.
 
@@ -219,7 +219,7 @@ Worker role or goal text never grants permissions.
 | A1 | safely generate and use an ephemeral parser/helper |
 | A2 | use a narrowly scoped adaptive integration with restricted network/secrets |
 | A3 | prepare a durable production change through tests/shadow/canary/promotion |
-| A4 | authority change — never self-authorized |
+| A4 | authority change - never self-authorized |
 
 This makes autonomy configurable rather than binary.
 

@@ -1,4 +1,4 @@
-# Execution Engine — Security Adversarial & Abuse Model (EE-B3-C)
+# Execution Engine - Security Adversarial & Abuse Model (EE-B3-C)
 
 **Status:** Certification baseline (deterministic abuse-case verification).  
 **Parent:** `EXECUTION_ENGINE_SECURITY_BOUNDARY_AND_THREAT_MODEL.md` (EE-B3-A).  

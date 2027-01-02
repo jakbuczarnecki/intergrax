@@ -1,4 +1,4 @@
-# Execution Engine — Graceful Shutdown, Drain & Termination Model
+# Execution Engine - Graceful Shutdown, Drain & Termination Model
 
 **Task:** EE-B4-B  
 **Contract:** `intergrax/contracts/execution_reliability/shutdown_contract.py` (EE-B1.1)
@@ -23,7 +23,7 @@ No second lifecycle owner. Host orchestration (`intergrax/hosting/shutdown.py`) 
 
 | Class | After STOP_ACCEPTING |
 | ----- | -------------------- |
-| New root execution | **Rejected** — not queued, not silently started |
+| New root execution | **Rejected** - not queued, not silently started |
 | Child / continuation of already-admitted parent | **Allowed during drain** per EE-B1.2 (no second root capacity slot) |
 
 Capacity port (`LocalExecutionCapacityAdmission`) does not bypass host stop-intake; composition must not schedule new roots once stop boundary is reached.
@@ -46,7 +46,7 @@ Host/worker cancellation propagates `CancelledError`; capacity permits release o
 
 | Plane | Shutdown behavior |
 | ----- | ----------------- |
-| Mandatory evidence / runtime event persistence | Must flush or **fail closed** — no clean success |
+| Mandatory evidence / runtime event persistence | Must flush or **fail closed** - no clean success |
 | OTLP / best-effort export | Failure is secondary; must not block canonical final state persistence |
 
 ## 7. Final state persistence
@@ -55,7 +55,7 @@ Host/worker cancellation propagates `CancelledError`; capacity permits release o
 
 ## 8. Worker termination
 
-After `TERMINATE_WORKERS`, managed workers for the execution scope must be zero. Nexus tool invoker drains dependency attempt boundary and shuts down execution pool on close — no separate Nexus shutdown runtime.
+After `TERMINATE_WORKERS`, managed workers for the execution scope must be zero. Nexus tool invoker drains dependency attempt boundary and shuts down execution pool on close - no separate Nexus shutdown runtime.
 
 ## 9. Resource ownership
 
@@ -98,4 +98,4 @@ Do not modify `causal_evidence.py`, `causal_evidence_export.py`, `export_boundar
 
 ## 14. Certification reference (non-authority)
 
-`testing_support/shutdown/` composes capacity, drain, evidence flush, and termination for deterministic EE-B4-B gates — **not** a production runtime.
+`testing_support/shutdown/` composes capacity, drain, evidence flush, and termination for deterministic EE-B4-B gates - **not** a production runtime.

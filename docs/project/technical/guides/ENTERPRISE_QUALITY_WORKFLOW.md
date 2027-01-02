@@ -23,10 +23,10 @@ uv run python scripts/dev/verify_push_gate_readiness.py
 
 ## Profiles
 
-- **fast** — default pre-push (instant gates + ruff on diff); **CI** owns full pytest smoke.
-- **smoke** — full `ci_smoke` pytest (manual / CI only).
-- **enterprise** — smoke + vendor/docs/production governance scripts (QUAL-X subset).
-- **full** / **all** — full unit gate + governance wiring + closeout (long).
+- **fast** - default pre-push (instant gates + ruff on diff); **CI** owns full pytest smoke.
+- **smoke** - full `ci_smoke` pytest (manual / CI only).
+- **enterprise** - smoke + vendor/docs/production governance scripts (QUAL-X subset).
+- **full** / **all** - full unit gate + governance wiring + closeout (long).
 
 ## Diff-scoped gates (TOOL-ROI-1.5 subset)
 

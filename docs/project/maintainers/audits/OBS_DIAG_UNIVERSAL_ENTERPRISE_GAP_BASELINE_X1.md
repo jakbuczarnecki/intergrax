@@ -1,10 +1,10 @@
-# OBS-DIAG-X1 — Universal Enterprise Gap Baseline
+# OBS-DIAG-X1 - Universal Enterprise Gap Baseline
 
-> **Maintainer audit evidence — not architecture SSOT.**
+> **Maintainer audit evidence - not architecture SSOT.**
 > **CURRENT AUTHORITY:** [`OBSERVABILITY.md`](../../architecture/OBSERVABILITY.md) · [`DIAGNOSTICS.md`](../../architecture/DIAGNOSTICS.md)
 >
 > **Historical freeze:** This X1 artifact records the gap state at the audited SHA below.
-> Do **not** rewrite rows as if later closures never existed. OBS-DIAG-X2 was closed later —
+> Do **not** rewrite rows as if later closures never existed. OBS-DIAG-X2 was closed later -
 > see [`OBS_DIAG_DIAGNOSTIC_COMPOSITION_PLUGINABILITY_X2.md`](OBS_DIAG_DIAGNOSTIC_COMPOSITION_PLUGINABILITY_X2.md).
 > Composition replaceability remains **PARTIAL** in this document’s matrices by design (X1 truth).
 
@@ -97,7 +97,7 @@ Use only: `PROVEN` · `IMPLEMENTED_NOT_FULLY_PROVEN` · `PARTIAL` · `NOT_PROVEN
 | operator dashboards | Projection / read layer | **NO** |
 
 **Duplication audit (production `intergrax/` + `applications/`):**
-`DiagnosticOrchestrator(` / `ProblemLifecycleEngine(` / `attach_terminal_diagnostic_trigger(` resolve to shared composition in `diagnostic_runtime_wiring.py` (canonical). `ExecutionReconstructor(` / `wire_problem_persistence(` appear at composition roots and legitimate helpers — **no duplicate semantic authority** found. `RuntimeEventBus(` instances are runtime-scoped, not a second evidence SSOT.
+`DiagnosticOrchestrator(` / `ProblemLifecycleEngine(` / `attach_terminal_diagnostic_trigger(` resolve to shared composition in `diagnostic_runtime_wiring.py` (canonical). `ExecutionReconstructor(` / `wire_problem_persistence(` appear at composition roots and legitimate helpers - **no duplicate semantic authority** found. `RuntimeEventBus(` instances are runtime-scoped, not a second evidence SSOT.
 
 ---
 
@@ -161,7 +161,7 @@ Historical qualification text saying “1 initialized scenario” is a **snapsho
 | ---- | ------: | ---------------------: | -------------------------: | ------ |
 | HTTP → DIAG (governed contractor) | P3/P4 slice | HTTP host + persistence | LLM may be double | **PROVEN** (host slice) |
 | async worker → DIAG | P3 | in-process worker ingress | no transport mock required | **PROVEN** |
-| Kafka → worker → execution → DIAG | — | would require Kafka + worker process | N/A | **NOT_PROVEN** as single P4 spine |
+| Kafka → worker → execution → DIAG | - | would require Kafka + worker process | N/A | **NOT_PROVEN** as single P4 spine |
 | Kafka transport alone | P4 | Kafka broker | no | **PROVEN** separately |
 | Mongo Problem persistence | P4 | Mongo | no | **PROVEN** (path slice) |
 | OTLP export | P4 | Docker OTLP collector | no | **PARTIAL** (slice; not full vendor matrix) |
@@ -177,7 +177,7 @@ in-process async OBS→DIAG spine P3: PROVEN
 single external Kafka→worker→execution→diagnostics P4 spine: NOT_PROVEN
 ```
 
-### DG-005 — reconciled claim
+### DG-005 - reconciled claim
 
 **PROVEN:** process-isolated writer / reader / diagnostics over shared durable `EvidencePersistencePort` (provider-neutral harness; currently qualified backend = `sqlite-file`); reconstruction/diagnostics do not share writer `RuntimeEventBus` history.
 
@@ -185,7 +185,7 @@ single external Kafka→worker→execution→diagnostics P4 spine: NOT_PROVEN
 
 Proof: `tests/unit/runtime/architecture/test_obs_dg005_distributed_topology_qualification.py` + `testing_support/obs_distributed_topology/`.
 
-### HITL / restart — reconciled claim
+### HITL / restart - reconciled claim
 
 **PROVEN (P3):** durable checkpoint round-trip across store reinstantiation; GR-5 pause/approve/resume spine; runtime rebuild resume → terminal `TASK_COMPLETED` + diagnostics read path clean (`test_obs_universal_spine_hitl_restart_e2e.py`, `hitl_restart_harness.py`).
 
@@ -220,7 +220,7 @@ Do **not** claim `GLOBAL BYPASS = 0` for every runtime entry path.
 | Phoenix | YES | YES | **NOT_PROVEN** live | **NOT_PROVEN** | **OPEN** |
 
 ```text
-OECP — PLANNED / OPEN
+OECP - PLANNED / OPEN
 ```
 
 ---
@@ -238,7 +238,7 @@ OECP — PLANNED / OPEN
 | X8 | Universal operator read backbone | **PARTIAL** | Contract shared; HTTP/dashboard host-specific | **P1** | OBS-DIAG-X8 |
 | X9 | OBS vendor hardening | **OPEN** / **PARTIAL** | Only OTLP slice proven | **P2** | OBS-DIAG-X9 |
 | X10 | Final universal enterprise spine | **OPEN** | Depends on X2–X9 | **P0** | OBS-DIAG-X10 |
-| — | OECP | **PLANNED** | Architecture only | **P3** | OBS-ECP phases |
+| - | OECP | **PLANNED** | Architecture only | **P3** | OBS-ECP phases |
 
 ---
 
@@ -258,7 +258,7 @@ OECP — PLANNED / OPEN
 | Etap | Cel | Status |
 | ---- | --- | ------ |
 | **OBS-DIAG-X1** | Canonical SSOT reconciliation + enterprise gap baseline | **COMPLETE (this artifact)** |
-| OBS-DIAG-X2 | Diagnostic composition pluginability | **CLOSED** — see [`OBS_DIAG_DIAGNOSTIC_COMPOSITION_PLUGINABILITY_X2.md`](OBS_DIAG_DIAGNOSTIC_COMPOSITION_PLUGINABILITY_X2.md) (X1 matrices above remain historical PARTIAL) |
+| OBS-DIAG-X2 | Diagnostic composition pluginability | **CLOSED** - see [`OBS_DIAG_DIAGNOSTIC_COMPOSITION_PLUGINABILITY_X2.md`](OBS_DIAG_DIAGNOSTIC_COMPOSITION_PLUGINABILITY_X2.md) (X1 matrices above remain historical PARTIAL) |
 | OBS-DIAG-X3 | Universal entry-point / zero-bypass qualification | PENDING |
 | OBS-DIAG-X4 | Real Kafka cross-process OBS→DIAG spine E2E | PENDING |
 | OBS-DIAG-X5 | Full HITL restart → diagnostics E2E qualification | PENDING |

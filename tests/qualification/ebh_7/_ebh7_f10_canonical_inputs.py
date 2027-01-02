@@ -1315,7 +1315,8 @@ C4_RULES: Final[tuple[C4Rule, ...]] = (
     C4Rule(
         ".tmp/proof/AHS-XP-02/",
         (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
-        "tracked proof run script and evidence of one proof; not imported by any code",
+        "former location of one proof's run script and evidence (moved under docs/); the rule stays "
+        "because the pinned range still holds the paths; not imported by any code",
     ),
     C4Rule(
         "AGENTS.override.md",

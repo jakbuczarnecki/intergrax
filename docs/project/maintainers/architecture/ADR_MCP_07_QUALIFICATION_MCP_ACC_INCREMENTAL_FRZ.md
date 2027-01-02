@@ -1,4 +1,4 @@
-# ADR-MCP-07 — Stage qualification via MCP-ACC (default: no new FRZ family)
+# ADR-MCP-07 - Stage qualification via MCP-ACC (default: no new FRZ family)
 
 | Field | Value |
 | --- | --- |
@@ -15,9 +15,9 @@ PLATFORM FRZ checklist remains **225** criteria. ENT-AUDIT-X and TOOL-LIFE-X his
 **Default path (OD-MCP-07-A):**
 
 - Stage acceptance = **MCP-ACC-01..20** matrix green on `TEST_EXECUTION_SHA`.
-- FRZ evidence = **incremental notes** on existing IDs (BND, OWN, CTR, EXE, SEC, TEN, CMP, REL, …) — **no new `FRZ-MCP-*` rows** and **no counter migration**.
+- FRZ evidence = **incremental notes** on existing IDs (BND, OWN, CTR, EXE, SEC, TEN, CMP, REL, …) - **no new `FRZ-MCP-*` rows** and **no counter migration**.
 
-**Alternate path (OD-MCP-07-B):** new FRZ family — **out of default campaign**; requires separate validator/ECAP/checklist migration ticket.
+**Alternate path (OD-MCP-07-B):** new FRZ family - **out of default campaign**; requires separate validator/ECAP/checklist migration ticket.
 
 ## Alternatives
 

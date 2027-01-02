@@ -1,4 +1,4 @@
-# Execution Engine — Production Runbooks (EE-B4-C)
+# Execution Engine - Production Runbooks (EE-B4-C)
 
 **Authority:** Certification operator contract. **Not** a second governance plane.  
 **Prerequisite:** EE-B4-A operational assessment + durable runtime evidence where available.
@@ -11,7 +11,7 @@
 
 ### Title
 
-ENGINE_NOT_READY — readiness `not_ready` or health `unhealthy` without classified root cause
+ENGINE_NOT_READY - readiness `not_ready` or health `unhealthy` without classified root cause
 
 ### Trigger
 
@@ -70,7 +70,7 @@ Post-incident package per incident model §13.
 
 ### Title
 
-CAPACITY_SATURATED — root capacity REJECT/DEFER (INC-01)
+CAPACITY_SATURATED - root capacity REJECT/DEFER (INC-01)
 
 ### Trigger
 
@@ -117,7 +117,7 @@ Allow completions; tune deployment capacity limits via supported config; relieve
 
 ### Escalation
 
-SEV-2 if global reject persists beyond operator window with zero terminal progress (possible deadlock — escalate with `run_id` samples).
+SEV-2 if global reject persists beyond operator window with zero terminal progress (possible deadlock - escalate with `run_id` samples).
 
 ### Post-incident evidence
 
@@ -129,7 +129,7 @@ Capacity snapshots, admission outcomes, sample `run_id` terminal states.
 
 ### Title
 
-MANDATORY_EVIDENCE_UNAVAILABLE — fail closed (INC-02)
+MANDATORY_EVIDENCE_UNAVAILABLE - fail closed (INC-02)
 
 ### Trigger
 
@@ -175,7 +175,7 @@ Mandatory write success; readiness `ready`; health not `unhealthy`; sample execu
 
 ### Escalation
 
-SEV-1 immediate — no production traffic until mandatory path restored or explicit DR contract engaged.
+SEV-1 immediate - no production traffic until mandatory path restored or explicit DR contract engaged.
 
 ### Post-incident evidence
 
@@ -187,7 +187,7 @@ Persistence error codes, incident window, store recovery timeline.
 
 ### Title
 
-OBSERVABILITY_EXPORT_DEGRADED — OTLP / best-effort export (INC-03)
+OBSERVABILITY_EXPORT_DEGRADED - OTLP / best-effort export (INC-03)
 
 ### Trigger
 
@@ -199,7 +199,7 @@ SEV-4
 
 ### Scope
 
-Export plane only — execution and canonical store continue.
+Export plane only - execution and canonical store continue.
 
 ### Symptoms
 
@@ -211,7 +211,7 @@ Export policy outcomes; `try_export_observability_envelope` failures; health `de
 
 ### Immediate safe action
 
-1. Acknowledge **DEGRADED** — do not stop Execution Engine solely for OTLP outage.  
+1. Acknowledge **DEGRADED** - do not stop Execution Engine solely for OTLP outage.  
 2. Notify observability owner; rely on durable runtime evidence for facts.
 
 ### Do NOT
@@ -244,7 +244,7 @@ Export error summary, readiness/health assessment during window.
 
 ### Title
 
-WORKER_DRAIN_STUCK — drain timeout during shutdown or boundary close (INC-11 partial)
+WORKER_DRAIN_STUCK - drain timeout during shutdown or boundary close (INC-11 partial)
 
 ### Trigger
 
@@ -269,7 +269,7 @@ Shutdown hung in DRAIN; workers remain active past policy timeout.
 ### Immediate safe action
 
 1. Classify stuck `run_id` / `execution_id` set.  
-2. Apply hosting shutdown policy (bounded cancel) per EE-B4-B — not ad hoc kill.  
+2. Apply hosting shutdown policy (bounded cancel) per EE-B4-B - not ad hoc kill.  
 3. Verify capacity permit release after terminal/cancel.
 
 ### Do NOT
@@ -302,7 +302,7 @@ Drain timeline, stuck execution IDs, cancel outcomes.
 
 ### Title
 
-WORKER_FAILURE — isolated worker / pool degradation (INC-04, INC-05 scoped)
+WORKER_FAILURE - isolated worker / pool degradation (INC-04, INC-05 scoped)
 
 ### Trigger
 
@@ -314,7 +314,7 @@ SEV-3 default; SEV-2 if pool fully unavailable.
 
 ### Scope
 
-Worker pool / orchestration fan-out — not global engine unless capacity impacted.
+Worker pool / orchestration fan-out - not global engine unless capacity impacted.
 
 ### Symptoms
 
@@ -360,7 +360,7 @@ Worker IDs, failure classification, terminal outcomes.
 
 ### Title
 
-RECOVERY_FAILURE — NPSC-5E recovery disposition failed (INC-08)
+RECOVERY_FAILURE - NPSC-5E recovery disposition failed (INC-08)
 
 ### Trigger
 
@@ -386,7 +386,7 @@ Recovery plane disposition; checkpoint read API; governance/admission outcome on
 
 1. Inspect canonical checkpoint (read-only).  
 2. Validate identity, tenant, authority/governance.  
-3. Determine recovery eligibility per NPSC-5E — no manual mutation.
+3. Determine recovery eligibility per NPSC-5E - no manual mutation.
 
 ### Do NOT
 
@@ -418,7 +418,7 @@ Recovery result, checkpoint version, governance outcome.
 
 ### Title
 
-CHECKPOINT_INCOMPATIBLE — version/identity mismatch (INC-09)
+CHECKPOINT_INCOMPATIBLE - version/identity mismatch (INC-09)
 
 ### Trigger
 
@@ -456,7 +456,7 @@ Determine migration vs corruption vs wrong tenant scope.
 
 ### Recovery path
 
-Apply canonical migration tooling only; otherwise escalate for data repair — not manual JSON edit.
+Apply canonical migration tooling only; otherwise escalate for data repair - not manual JSON edit.
 
 ### Verification
 
@@ -476,7 +476,7 @@ Checkpoint identity fields, admission errors.
 
 ### Title
 
-PROVIDER_DEPENDENCY_OUTAGE — tool/provider adapter unavailable (INC-06)
+PROVIDER_DEPENDENCY_OUTAGE - tool/provider adapter unavailable (INC-06)
 
 ### Trigger
 
@@ -534,7 +534,7 @@ Provider scope, profile impact, sample `attempt_id` outcomes.
 
 ### Title
 
-RETRY_EXHAUSTED — recovery plane exhausted retries (INC-07)
+RETRY_EXHAUSTED - recovery plane exhausted retries (INC-07)
 
 ### Trigger
 
@@ -559,7 +559,7 @@ NPSC-5E retry counters; terminal failure classification (retryable vs terminal v
 ### Immediate safe action
 
 1. Classify outcome: retryable failure vs terminal vs unknown side effect.  
-2. If unknown side effect — open RB-11.  
+2. If unknown side effect - open RB-11.  
 3. Do not manually restart retry chain.
 
 ### Do NOT
@@ -592,7 +592,7 @@ Retry counts, terminal reason, external correlation IDs.
 
 ### Title
 
-UNKNOWN_SIDE_EFFECT_STATE — external operation outcome unknown (INC-07 / INC-14)
+UNKNOWN_SIDE_EFFECT_STATE - external operation outcome unknown (INC-07 / INC-14)
 
 ### Trigger
 
@@ -616,7 +616,7 @@ External operation diagnostic integration; terminal classification `unknown_side
 
 ### Immediate safe action
 
-1. **NO BLIND RETRY** — halt automated and manual retries until reconciled.  
+1. **NO BLIND RETRY** - halt automated and manual retries until reconciled.  
 2. Query durable evidence and external system of record per adapter appendix.  
 3. Document ambiguity window.
 
@@ -630,7 +630,7 @@ Reconcile provider state with evidence; classify to retryable or terminal.
 
 ### Recovery path
 
-After reconciliation, use recovery plane or new canonical execution entry — never duplicate mutation blindly.
+After reconciliation, use recovery plane or new canonical execution entry - never duplicate mutation blindly.
 
 ### Verification
 
@@ -650,7 +650,7 @@ Ambiguity window, reconciliation result, `attempt_id`.
 
 ### Title
 
-SECURITY_GOVERNANCE_DENIAL_SPIKE — DENY spike (INC-10)
+SECURITY_GOVERNANCE_DENIAL_SPIKE - DENY spike (INC-10)
 
 ### Trigger
 
@@ -662,7 +662,7 @@ SEV-3 default; SEV-1 if breach confirmed.
 
 ### Scope
 
-May be attack, bad client, wrong policy, or config — not automatically engine unhealthy.
+May be attack, bad client, wrong policy, or config - not automatically engine unhealthy.
 
 ### Symptoms
 
@@ -688,7 +688,7 @@ Compare DENY reason codes; correlate with deploy/config changes.
 
 ### Recovery path
 
-Fix policy/config/client; rate-limit bad actors via edge controls — governance plane remains authoritative.
+Fix policy/config/client; rate-limit bad actors via edge controls - governance plane remains authoritative.
 
 ### Verification
 
@@ -708,7 +708,7 @@ DENY samples (redacted), policy version, time window.
 
 ### Title
 
-SHUTDOWN_INCOMPLETE — EE-B4-B phase failure (INC-11)
+SHUTDOWN_INCOMPLETE - EE-B4-B phase failure (INC-11)
 
 ### Trigger
 
@@ -766,7 +766,7 @@ Phase timeline, flush/persist results.
 
 ### Title
 
-TENANT_SCOPED_DEGRADATION — impact isolated to tenant/profile (INC-13)
+TENANT_SCOPED_DEGRADATION - impact isolated to tenant/profile (INC-13)
 
 ### Trigger
 
@@ -778,7 +778,7 @@ SEV-3
 
 ### Scope
 
-tenant-only / profile-only / dependency-only — prove before global escalation.
+tenant-only / profile-only / dependency-only - prove before global escalation.
 
 ### Symptoms
 
@@ -791,7 +791,7 @@ Per-tenant SLI slices; `tenant_id` on terminal events; capability health for ten
 ### Immediate safe action
 
 1. Prove isolation with tenant-scoped diagnostic query.  
-2. Open RB-06 / RB-09 / RB-12 as appropriate — not RB-01 global halt.  
+2. Open RB-06 / RB-09 / RB-12 as appropriate - not RB-01 global halt.  
 3. Notify tenant owner.
 
 ### Do NOT
@@ -822,4 +822,4 @@ Tenant support owner; global only if mandatory persistence or capacity globally 
 
 ## Adapter and deployment appendices
 
-Vendor-specific remediation (cloud provider consoles, model vendor status pages, credential rotation runbooks) lives in **deployment/adapter documentation** — not in core Execution Engine runbooks above. Core runbooks refer only to **provider adapter unavailable** and canonical platform paths.
+Vendor-specific remediation (cloud provider consoles, model vendor status pages, credential rotation runbooks) lives in **deployment/adapter documentation** - not in core Execution Engine runbooks above. Core runbooks refer only to **provider adapter unavailable** and canonical platform paths.

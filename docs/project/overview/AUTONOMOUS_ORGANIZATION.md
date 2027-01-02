@@ -1,13 +1,13 @@
 # Autonomous Organization
 
-**Status:** Strategic initiative / North Star program — **not** a shipped product, platform domain, or runtime  
+**Status:** Strategic initiative / North Star program - **not** a shipped product, platform domain, or runtime  
 **Program SSOT (maintainers):** [`AUTONOMOUS_ORGANIZATION_INITIATIVE.md`](../maintainers/plans/AUTONOMOUS_ORGANIZATION_INITIATIVE.md)
 
 ## North Star
 
 > **Governed Self-Organizing Virtual Organization**
 
-A governed system receives **mission, goals, constraints, resources, and constitution** — not a predefined org chart — and can discover capabilities, assign responsibilities and authority, compose execution resources, evaluate organizational fitness, and change internal structure over time while preserving commitments, memory, governance, and auditability.
+A governed system receives **mission, goals, constraints, resources, and constitution** - not a predefined org chart - and can discover capabilities, assign responsibilities and authority, compose execution resources, evaluate organizational fitness, and change internal structure over time while preserving commitments, memory, governance, and auditability.
 
 <a href="../assets/public/autonomous-organization/fullsize/autonomous-organization-hero.md">
 <picture>
@@ -26,15 +26,15 @@ A governed system receives **mission, goals, constraints, resources, and constit
 </picture>
 </a>
 
-> **Strategic Initiative / North Star — not an implemented autonomous organization runtime.**
+> **Strategic Initiative / North Star - not an implemented autonomous organization runtime.**
 
 ---
 
 ## Why this matters
 
-Enterprise operations need more than task-level agents. They need systems that can **reorganize** when missions, markets, constraints, or capabilities change — without abandoning governance, evidence, or commitments.
+Enterprise operations need more than task-level agents. They need systems that can **reorganize** when missions, markets, constraints, or capabilities change - without abandoning governance, evidence, or commitments.
 
-Autonomous Organization names a **strategic program** on Intergrax: how the platform could eventually support organizations that **form and transform themselves** under human constitution and existing execution substrate — not a parallel stack or “AI company already running.”
+Autonomous Organization names a **strategic program** on Intergrax: how the platform could eventually support organizations that **form and transform themselves** under human constitution and existing execution substrate - not a parallel stack or “AI company already running.”
 
 **Platform principle (non-negotiable):** the platform operates on **contracts, not implementations**. Mechanisms from this program must be pluggable, governable, replaceable, and reachable through explicit platform contracts.
 
@@ -83,22 +83,22 @@ This initiative is **not** a feature SKU, a new runtime, an “AI CEO plus prede
 |-------|------|
 | **Virtual Worker** | Persistent holder of one business responsibility |
 | **Virtual Workforce** | Fleet of Virtual Workers |
-| **Autonomous Organization** | System that can determine which capabilities, responsibilities, units, workers, teams, and allocations should exist — and how they should change |
+| **Autonomous Organization** | System that can determine which capabilities, responsibilities, units, workers, teams, and allocations should exist - and how they should change |
 
 Autonomous Organization **may use** Virtual Workers; it does **not** replace [Virtual Workforce](VIRTUAL_WORKFORCE.md) or [Autonomous Work](../architecture/AUTONOMOUS_WORK.md) domain ownership. Organizational vs worker goal contracts remain a **future boundary** to be tested through scenarios.
 
 | Portfolio | Role |
 |-----------|------|
 | **[Enterprise E2E Scenario Portfolio](../maintainers/plans/ENTERPRISE_E2E_SCENARIO_CATALOG.md)** | Enterprise safety + execution substrate (v1 Frozen-30 + v2 addendum; current **34** identities) |
-| **Autonomous Organization Scenario Portfolio v1** | Goal → Capability → Organization → Learning → Reorganization — see [scenario portfolio](../maintainers/plans/AUTONOMOUS_ORGANIZATION_SCENARIO_PORTFOLIO.md) |
+| **Autonomous Organization Scenario Portfolio v1** | Goal → Capability → Organization → Learning → Reorganization - see [scenario portfolio](../maintainers/plans/AUTONOMOUS_ORGANIZATION_SCENARIO_PORTFOLIO.md) |
 
-The enterprise portfolio’s **v1 Frozen-30** record is **not rewritten** by this initiative; VO **VO-S01–VO-S10** remains a **separate** portfolio — **no** merged mega-catalog.
+The enterprise portfolio’s **v1 Frozen-30** record is **not rewritten** by this initiative; VO **VO-S01–VO-S10** remains a **separate** portfolio - **no** merged mega-catalog.
 
 ---
 
 ## Relationship to execution and cognition
 
-Autonomous Organization **owns organizational intent and state**. Cognitive capabilities (beliefs, hypotheses, discovery, learning, goal formation) **propose and learn** — as compositional support, not as owner of the whole organization. Cognitive Layer direction is **not** a claim of full implementation.
+Autonomous Organization **owns organizational intent and state**. Cognitive capabilities (beliefs, hypotheses, discovery, learning, goal formation) **propose and learn** - as compositional support, not as owner of the whole organization. Cognitive Layer direction is **not** a claim of full implementation.
 
 ```text
 Autonomous Organization     → owns organizational intent/state
@@ -154,7 +154,7 @@ Real World                → provides outcomes and consequences
 | **VO-IQ-01** | Integrated qualification across capabilities |
 | **VO-NS-01** | Future North Star integrative challenge (not in frozen ten) |
 
-Progress is **scenario-first** on normal Intergrax proof rails: frozen problem identity, authoring gates, platform-gap stops, adversarial proof — not architecture demos.
+Progress is **scenario-first** on normal Intergrax proof rails: frozen problem identity, authoring gates, platform-gap stops, adversarial proof - not architecture demos.
 
 ---
 
@@ -172,7 +172,7 @@ flowchart LR
   F --> G[Proof]
 ```
 
-**Organizational adaptation loop** (conceptual — governed at every step):
+**Organizational adaptation loop** (conceptual - governed at every step):
 
 ```mermaid
 flowchart LR

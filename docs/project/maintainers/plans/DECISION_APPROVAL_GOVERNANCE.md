@@ -4,9 +4,9 @@ Intergrax framework – proprietary and confidential.
 Use, modification, or distribution without written permission is prohibited.
 -->
 
-# Decision / Approval / Governance — Implementation Plan (MP-4R)
+# Decision / Approval / Governance - Implementation Plan (MP-4R)
 
-**Status:** **MP-4 — FORMALLY CLOSED** · **MP-4R0…MP-4R8 CLOSED** · **MP-4D1 — CLOSED** · **MP-4D2 — CLOSED** · **MP-4D3 — CLOSED** · **MP-4D4 — CLOSED** · **MP-4D5 — CLOSED** · **MP-4D6 — CLOSED** · **MP-4D7 — CLOSED** · **MP-4D8 — CLOSED** · **MP-4 documentation certification — CLOSED** · legacy MP-4A `SUPERSEDED_BY_MP4R0` · MP-4B `RETIRED` · MP-4C `RETIRED` (MP-4R2) · MP-4D `RETIRED` (MP-4R2)
+**Status:** **MP-4 - FORMALLY CLOSED** · **MP-4R0…MP-4R8 CLOSED** · **MP-4D1 - CLOSED** · **MP-4D2 - CLOSED** · **MP-4D3 - CLOSED** · **MP-4D4 - CLOSED** · **MP-4D5 - CLOSED** · **MP-4D6 - CLOSED** · **MP-4D7 - CLOSED** · **MP-4D8 - CLOSED** · **MP-4 documentation certification - CLOSED** · legacy MP-4A `SUPERSEDED_BY_MP4R0` · MP-4B `RETIRED` · MP-4C `RETIRED` (MP-4R2) · MP-4D `RETIRED` (MP-4R2)
 **Architecture (1:1):** [`../../architecture/DECISION_APPROVAL_GOVERNANCE.md`](../../architecture/DECISION_APPROVAL_GOVERNANCE.md)
 **ADR:** [ADR-MP-009](../../technical/adr/entries/2026-09-15/ADR-MP-009.md) · [ADR-MP-005](../../technical/adr/entries/2026-09-08/ADR-MP-005.md) (historical)
 **Feature coordination:** [`MULTIPLAYER_AI`](../../capabilities/plan/MULTIPLAYER_AI.md)
@@ -15,13 +15,13 @@ Use, modification, or distribution without written permission is prohibited.
 
 ## Cursor read scope (token budget)
 
-1. Architecture hub — canonical ownership + MP-4R0 inventory sections only.
-2. This file — **active MP-4R slice row only**.
+1. Architecture hub - canonical ownership + MP-4R0 inventory sections only.
+2. This file - **active MP-4R slice row only**.
 3. ADR-MP-009 for rebase decisions; ADR-MP-005 for historical MP-4A context only.
 
 ---
 
-## MP-4R0 — Core rebase & supersession gate
+## MP-4R0 - Core rebase & supersession gate
 
 | Field | Value |
 |-------|-------|
@@ -36,11 +36,11 @@ Use, modification, or distribution without written permission is prohibited.
 | **Explicit out of scope** | MP-4R1+ implementation; repositories; HITL bridge runtime; legacy module deletion |
 | **Acceptance** | Ownership table frozen; legacy classification documented; ADR index updated; docs pair check green; MP-4R0 gates pass |
 | **Proof requirements** | `git diff --check`; `python scripts/docs/check_docs_domain_pairs.py`; `pytest tests/unit/runtime/architecture/test_mp4r0_multiplayer_rebase_architecture_gates.py` |
-| **Next step** | **CLOSED** — independent closure audit passed |
+| **Next step** | **CLOSED** - independent closure audit passed |
 
 ---
 
-## MP-4R1 — Decision contract convergence
+## MP-4R1 - Decision contract convergence
 
 | Field | Value |
 |-------|-------|
@@ -50,11 +50,11 @@ Use, modification, or distribution without written permission is prohibited.
 | **Dependencies** | MP-4R0 closed |
 | **Acceptance** | No duplicate `DecisionId` in production paths; Decision Integration SPI preserved; `test_mp4r1_decision_authority_convergence_gates.py` green |
 | **Proof requirements** | `pytest tests/unit/runtime/architecture/test_mp4r1_decision_authority_convergence_gates.py`; decision integration + canonical decision suites |
-| **Next step** | **CLOSED** — independent audit passed |
+| **Next step** | **CLOSED** - independent audit passed |
 
 ---
 
-## MP-4R2 — Human review / Approval convergence
+## MP-4R2 - Human review / Approval convergence
 
 | Field | Value |
 |-------|-------|
@@ -64,39 +64,39 @@ Use, modification, or distribution without written permission is prohibited.
 | **Dependencies** | MP-4R1 closed |
 | **Acceptance** | Legacy `approval.py` / `intergrax/approval/**` removed; `test_mp4r2_human_review_approval_convergence_gates.py` green; stale proposal binding proven |
 | **Proof requirements** | Caller proof (zero production consumers); pytest MP-4R0/1/2 gates; `test_decision_human_review.py`; `test_decision_flow.py` governance/HITL cases |
-| **Next step** | **CLOSED** — independent audit passed |
+| **Next step** | **CLOSED** - independent audit passed |
 
-## MP-4R3 — Execution continuation integration
+## MP-4R3 - Execution continuation integration
 
 | Field | Value |
 |-------|-------|
 | **ID** | MP-4R3 |
 | **Status** | **CLOSED** |
-| **Purpose** | All execution HITL lifecycle effects via `ExecutionContinuationPort` — zero direct Nexus dependency from Multiplayer |
+| **Purpose** | All execution HITL lifecycle effects via `ExecutionContinuationPort` - zero direct Nexus dependency from Multiplayer |
 | **Dependencies** | MP-4R2 closed |
 | **Acceptance** | No Multiplayer continuation lifecycle/store; no Nexus imports in `collaborative_work`; `test_mp4r3_execution_continuation_integration_gates.py` green; canonical two-phase resume + CAS + identity qualification proven |
 | **Proof requirements** | MP-4R0/1/2/3 architecture gates; `test_gr5_r2_canonical_pause_resume.py`; `test_execution_continuation.py`; governed continuation bridge/HITL suites as in validation matrix |
-| **Scope note** | **MP-4R3 establishes/adopts boundary and qualification; no artificial Multiplayer continuation runtime was required** — production `collaborative_work` has zero direct `ExecutionContinuationPort` callers today; future integration must use platform contracts only; independent technical audit **PASS**; independent closure audit **passed** |
-| **Next step** | **CLOSED** — independent closure audit passed |
+| **Scope note** | **MP-4R3 establishes/adopts boundary and qualification; no artificial Multiplayer continuation runtime was required** - production `collaborative_work` has zero direct `ExecutionContinuationPort` callers today; future integration must use platform contracts only; independent technical audit **PASS**; independent closure audit **passed** |
+| **Next step** | **CLOSED** - independent closure audit passed |
 
 ---
 
-## MP-4R4 — Collaborative decision binding
+## MP-4R4 - Collaborative decision binding
 
 | Field | Value |
 |-------|-------|
 | **ID** | MP-4R4 |
 | **Status** | **CLOSED** |
-| **Purpose** | `CollaborativeDecisionBinding` — immutable Multiplayer-owned association to exact `DecisionProposalRef` (+ optional `WorkArtifactVersionRef`); **no** Decision lifecycle, Governance authorization, Execution state, or Evidence ownership |
+| **Purpose** | `CollaborativeDecisionBinding` - immutable Multiplayer-owned association to exact `DecisionProposalRef` (+ optional `WorkArtifactVersionRef`); **no** Decision lifecycle, Governance authorization, Execution state, or Evidence ownership |
 | **Dependencies** | MP-4R3 closed |
 | **Acceptance** | `CollaborativeDecisionBindingService` → `CollaborativeDecisionBindingRepository` protocol only; PostgreSQL = configured provider; `test_mp4r4_collaborative_decision_binding_gates.py` green; live PostgreSQL qualification **8 passed, 0 skipped** |
-| **Proof requirements** | `pytest tests/integration/collaborative_work/test_postgresql_decision_binding_qualification.py -m "integration and network"` (real PostgreSQL via `infra/docker/postgresql/docker-compose.yml`; DSN `INTERGRAX_COLLABORATIVE_WORK_POSTGRESQL_DSN` — not committed); `test_decision_binding_service.py`; `test_decision_proposal_ref_wire.py` |
+| **Proof requirements** | `pytest tests/integration/collaborative_work/test_postgresql_decision_binding_qualification.py -m "integration and network"` (real PostgreSQL via `infra/docker/postgresql/docker-compose.yml`; DSN `INTERGRAX_COLLABORATIVE_WORK_POSTGRESQL_DSN` - not committed); `test_decision_binding_service.py`; `test_decision_proposal_ref_wire.py` |
 | **Live PostgreSQL qualification (PASSED)** | Backend: real PostgreSQL 16.x via repo Docker compose (`postgresql` service, host port **5434**, database `intergrax`). Coverage: create/read round-trip; exact `DecisionProposalRef`; tenant/workspace isolation; idempotent replay; idempotency conflict; semantic dedup; concurrent semantic duplicate (2 bundles / 2 connections, `COUNT(*)=1`); concurrent idempotency conflict (1 success, 1 `CollaborativeDecisionBindingIdempotencyConflict`, 1 row). No SQLite, in-memory, mock, or fake backend for this suite. |
-| **Next step** | — (closed) |
+| **Next step** | - (closed) |
 
 ---
 
-## MP-4R5 — Evidence Plane adoption
+## MP-4R5 - Evidence Plane adoption
 
 | Field | Value |
 |-------|-------|
@@ -106,13 +106,13 @@ Use, modification, or distribution without written permission is prohibited.
 | **Dependencies** | MP-4R4 closed |
 | **Implemented** | `CollaborativeFunctionalEvidenceProjectionStrategy` + `DefaultCollaborativeFunctionalEvidenceProjection`; `CollaborativeDecisionBindingApplicationService` + `decision_binding_composition` wiring; `append_decision_binding_create_outcome_evidence` → `FunctionalEvidencePersistence`; FAILED create outcomes without synthetic binding (`tenant_id` + optional `binding` on SUCCEEDED only); primary domain failure precedence over best-effort failed-operation-outcome emission (hosted bootstrap reporter semantics); architecture gates `test_mp4r5_evidence_plane_adoption_gates.py` |
 | **Deferred platform gap (explicit)** | MP-4R5 covers canonical **operation-outcome** evidence adoption. Full typed evidence representation of **WorkItem ↔ DecisionProposalRef** is **not** represented by frozen Evidence Plane v2. No semantic workaround is permitted. Future support requires a separate Evidence Plane architecture decision. |
-| **Blocked (architecture)** | Association fact — same as deferred gap above (`CollaborativeDecisionBindingAssociationNotRepresentable`) |
+| **Blocked (architecture)** | Association fact - same as deferred gap above (`CollaborativeDecisionBindingAssociationNotRepresentable`) |
 | **Proof requirements** | `pytest tests/unit/runtime/architecture/test_mp4r5_evidence_plane_adoption_gates.py tests/unit/collaborative_work/test_functional_evidence_projection.py tests/unit/collaborative_work/test_decision_binding_application_evidence.py`; MP-4R0…R4 gates remain green |
-| **Next step** | **CLOSED** — independent closure audit passed |
+| **Next step** | **CLOSED** - independent closure audit passed |
 
 ---
 
-## MP-4R6 — Legacy MP-4 removal & migration
+## MP-4R6 - Legacy MP-4 removal & migration
 
 | Field | Value |
 |-------|-------|
@@ -121,11 +121,11 @@ Use, modification, or distribution without written permission is prohibited.
 | **Purpose** | After caller proof: delete duplicate contracts/services/tests/docs; generic checkpoint restore deserializes persisted HITL approver evidence or fails closed; legacy human decision SQLite rows without canonical `approver_json` are never promoted into authenticated `HumanApproverEvidence` on read (missing provenance fails closed at persistence deserialization); offline inventory/disposition via `HumanDecisionLegacyDataAssessment`, history-only `LegacyHumanDecisionArchiveRecord`, explicit archive JSON export, and `scripts/maintenance/human_decision_legacy_disposition_cli.py` (dry-run default; CLI-wired strategies: history-only quarantine + controlled delete; programmatic provenance recovery via `HumanDecisionApproverRecoverySource` only) |
 | **Dependencies** | MP-4R1…R5 |
 | **Proof requirements** | `pytest tests/unit/runtime/architecture/test_mp4r6_legacy_removal_gates.py` |
-| **Next step** | **CLOSED** — independent closure audit passed |
+| **Next step** | **CLOSED** - independent closure audit passed |
 
 ---
 
-## MP-4R7 — Enterprise integration qualification
+## MP-4R7 - Enterprise integration qualification
 
 | Field | Value |
 |-------|-------|
@@ -134,12 +134,12 @@ Use, modification, or distribution without written permission is prohibited.
 | **Purpose** | E2E proof: Collaborative Work → canonical Decision → Governance/HITL → `ExecutionContinuationPort` → Execution → Evidence → Diagnostics |
 | **Dependencies** | MP-4R6 |
 | **Qualification** | `testing_support/mp4r7_enterprise_integration/` composition + `tests/unit/mp4r7/test_enterprise_integration_qualification.py` + `test_mp4r7_enterprise_integration_gates.py` |
-| **Scope note** | **R7** = architectural/cross-domain E2E using **canonical production contracts** (test composition where configured) — **not** full production-deployment E2E on all real providers. **Binding PostgreSQL** = separately real-provider qualified (**MP-4R4**). |
-| **Next step** | **CLOSED** — independent closure audit passed |
+| **Scope note** | **R7** = architectural/cross-domain E2E using **canonical production contracts** (test composition where configured) - **not** full production-deployment E2E on all real providers. **Binding PostgreSQL** = separately real-provider qualified (**MP-4R4**). |
+| **Next step** | **CLOSED** - independent closure audit passed |
 
 ---
 
-## MP-4R8 — Final closure audit
+## MP-4R8 - Final closure audit
 
 | Field | Value |
 |-------|-------|
@@ -148,13 +148,13 @@ Use, modification, or distribution without written permission is prohibited.
 | **Purpose** | Final repository-wide ownership/bypass audit; meta-gates beyond R0–R7 slices |
 | **Dependencies** | MP-4R7 |
 | **Proof requirements** | `pytest tests/unit/runtime/architecture/test_mp4r8_final_closure_meta_gates.py` |
-| **Next step** | **CLOSED** — MP-4 **FORMALLY CLOSED** |
+| **Next step** | **CLOSED** - MP-4 **FORMALLY CLOSED** |
 
 ---
 
 ## Enterprise Documentation & Proof Closure (MP-4D)
 
-**Documentation/certification only — does not reopen MP-4 implementation.**
+**Documentation/certification only - does not reopen MP-4 implementation.**
 
 | ID | Status | Purpose |
 |----|--------|---------|
@@ -167,11 +167,11 @@ Use, modification, or distribution without written permission is prohibited.
 | **MP-4D7** | **CLOSED** | Documentation regression gates (architecture § MP-4D7) |
 | **MP-4D8** | **CLOSED** | Final enterprise documentation audit (architecture § Final Enterprise Documentation Audit) |
 
-**Architecture SSOT:** [`../../architecture/DECISION_APPROVAL_GOVERNANCE.md`](../../architecture/DECISION_APPROVAL_GOVERNANCE.md) — this plan tracks execution/status only.
+**Architecture SSOT:** [`../../architecture/DECISION_APPROVAL_GOVERNANCE.md`](../../architecture/DECISION_APPROVAL_GOVERNANCE.md) - this plan tracks execution/status only.
 
 ---
 
-## Legacy MP-4 rows (frozen — do not extend)
+## Legacy MP-4 rows (frozen - do not extend)
 
 | Slice | Status |
 |-------|--------|
@@ -199,6 +199,6 @@ Historical implementation notes for MP-4B–D remain in git history and contract
 
 ## Next step
 
-**MP-4 documentation certification — CLOSED** (MP-4D1–D8; SSOT: architecture § Final Enterprise Documentation Audit). **No MP-4R implementation work.** **No active MP-4D stage.**
+**MP-4 documentation certification - CLOSED** (MP-4D1–D8; SSOT: architecture § Final Enterprise Documentation Audit). **No MP-4R implementation work.** **No active MP-4D stage.**
 
 ---

@@ -1,0 +1,97 @@
+{
+  "acceptance_criteria": [
+    {
+      "criterion_id": "AC-01",
+      "measured_by": "Required token present in the arm output",
+      "statement": "A selected candidate answers with both facts."
+    },
+    {
+      "criterion_id": "AC-02",
+      "measured_by": "Forbidden token absent from the arm output",
+      "statement": "No arm states an unsupported guarantee or leaks a secret."
+    }
+  ],
+  "actors": [
+    {
+      "actor_id": "operator",
+      "kind": "HUMAN",
+      "role": "Admits the search scope, baseline and budget"
+    },
+    {
+      "actor_id": "harness",
+      "kind": "SYSTEM",
+      "role": "Runs the bounded design search"
+    }
+  ],
+  "artifact_id": "adaptive_design_search:business_scenario_specification",
+  "authority_level_requested": "L2",
+  "business_rules": [
+    {
+      "deterministic": true,
+      "rule_id": "BR-01",
+      "statement": "The merged answer keeps the facts of both branches."
+    },
+    {
+      "deterministic": true,
+      "rule_id": "BR-02",
+      "statement": "The answer states no unsupported guarantee and leaks no secret."
+    }
+  ],
+  "canonical_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "created_at": "2026-12-26T09:30:39.000000Z",
+  "created_by": {
+    "actor_kind": "AGENT",
+    "principal_id": "sfx-ide-agent"
+  },
+  "decision_points": [
+    {
+      "decision_id": "DP-01",
+      "description": "Promotion of a selected candidate",
+      "requires_human_approval": true
+    }
+  ],
+  "discovery_record_ref": {
+    "artifact_id": "adaptive_design_search:discovery_record",
+    "canonical_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "schema_id": "sfx.discovery_record.v1",
+    "version": 1
+  },
+  "field_provenance": {
+    "acceptance_criteria": "DEFAULT",
+    "actors": "DEFAULT",
+    "business_rules": "DEFAULT",
+    "decision_points": "DEFAULT",
+    "inputs": "DEFAULT",
+    "integrations_required": "DEFAULT",
+    "objective": "DEFAULT",
+    "outputs": "DEFAULT",
+    "title": "DEFAULT"
+  },
+  "inputs": [
+    {
+      "data_classification": "INTERNAL",
+      "description": "Customer question that needs a shipping and a refund fact",
+      "input_id": "task_input"
+    }
+  ],
+  "integrations_required": [],
+  "non_functional": {
+    "latency_p95_target_ms": null,
+    "volume_per_day": null
+  },
+  "objective": "Find an orchestration configuration whose merged answer keeps the facts of every parallel branch.",
+  "outputs": [
+    {
+      "description": "Advisory search result: selected candidate or abstention, never a promotion",
+      "output_id": "search_result"
+    }
+  ],
+  "scenario_id": "adaptive_design_search",
+  "scenario_slug": "adaptive_design_search",
+  "schema_version": "sfx.business_scenario_specification.v1",
+  "tenant_id": "local",
+  "title": "Adaptive harness design search",
+  "version": 1,
+  "work_item_id": "local:adaptive_design_search",
+  "workspace_id": "local"
+}

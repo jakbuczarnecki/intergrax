@@ -1,12 +1,12 @@
 # Self-Healing Strategy Knowledge Evolution (R5.4)
 
-**Status:** Architecture blueprint — runtime foundation implemented in R5.4 (see [`SELF_HEALING_STRATEGY_KNOWLEDGE_EVOLUTION_R5.md`](SELF_HEALING_STRATEGY_KNOWLEDGE_EVOLUTION_R5.md)).
+**Status:** Architecture blueprint - runtime foundation implemented in R5.4 (see [`SELF_HEALING_STRATEGY_KNOWLEDGE_EVOLUTION_R5.md`](SELF_HEALING_STRATEGY_KNOWLEDGE_EVOLUTION_R5.md)).
 
 **Task:** `SELF_HEALING_R5_4_STRATEGY_KNOWLEDGE_EVOLUTION_ARCHITECTURE_BLUEPRINT`
 
 ## Purpose
 
-R5.4 defines **Strategy Knowledge Evolution**: a layer that **projects and updates derived knowledge** from self-healing experience, quality analysis, and (optionally) recommendation context — **without** acquiring execution authority, changing lifecycle, or auto-selecting strategies.
+R5.4 defines **Strategy Knowledge Evolution**: a layer that **projects and updates derived knowledge** from self-healing experience, quality analysis, and (optionally) recommendation context - **without** acquiring execution authority, changing lifecycle, or auto-selecting strategies.
 
 R5.1–R5.3 established a read path:
 
@@ -59,8 +59,8 @@ R5.4 blueprint and any later implementation **must not**:
 | `SelfHealingStrategyPerformanceExperience` (R5.1) | **Source of truth** for episodic facts; knowledge evolution **reads** via `StrategyPerformanceMemoryRepository`, never replaces append-only memory |
 | `StrategyQualityAssessment` (R5.2) | **Input signal** for evolution; assessments are snapshots, not persisted knowledge |
 | `StrategyRecommendation` (R5.3) | **Optional contextual input** (e.g. which candidates were compared); recommendations do not mutate knowledge directly |
-| `SelfHealingStrategyPerformance` (R3 selection) | Aggregated **selection feedback** profile; R5.4 `StrategyKnowledgeProfile` is a **separate derived projection** for strategy-context knowledge — do not merge into R3 aggregates without an explicit future ADR |
-| `AdaptiveHealingLearningRepository` (R4 adaptive) | Tenant-level adaptive healing history; **orthogonal** to R5 strategy knowledge — extend R4 only if a future ADR unifies read models; R5.4 does not duplicate R4 ports |
+| `SelfHealingStrategyPerformance` (R3 selection) | Aggregated **selection feedback** profile; R5.4 `StrategyKnowledgeProfile` is a **separate derived projection** for strategy-context knowledge - do not merge into R3 aggregates without an explicit future ADR |
+| `AdaptiveHealingLearningRepository` (R4 adaptive) | Tenant-level adaptive healing history; **orthogonal** to R5 strategy knowledge - extend R4 only if a future ADR unifies read models; R5.4 does not duplicate R4 ports |
 
 No new parallel repository for experiences. Knowledge persistence is **additive** via `StrategyKnowledgeRepository`.
 
@@ -74,7 +74,7 @@ No new parallel repository for experiences. Knowledge persistence is **additive*
 │  Lifecycle · Orchestrator · Strategy selector · Execution spine        │
 └─────────────────────────────────────────────────────────────────────────┘
                                     │
-                    (observe only — already R5.1 recorder)
+                    (observe only - already R5.1 recorder)
                                     v
               StrategyPerformanceMemoryRepository
                                     │
@@ -106,12 +106,12 @@ No new parallel repository for experiences. Knowledge persistence is **additive*
  external analytics
 ```
 
-### Event-driven update (conceptual — not wired in R5.4)
+### Event-driven update (conceptual - not wired in R5.4)
 
 Runtime integration is **out of scope** for this blueprint. The intended asynchronous shape:
 
 ```text
-SelfHealingWorkflowCompleted  (domain event — future definition)
+SelfHealingWorkflowCompleted  (domain event - future definition)
         │
         v
 KnowledgeEvolutionProcessor   (idempotent consumer)
@@ -125,7 +125,7 @@ KnowledgeEvolutionProcessor   (idempotent consumer)
 Properties:
 
 - **At-least-once** delivery tolerated; processor must be **idempotent** (same workflow completion → same revision or no-op).
-- Processor runs **off** the critical execution path (queue / outbox / scheduler — adapter concern).
+- Processor runs **off** the critical execution path (queue / outbox / scheduler - adapter concern).
 - Failure to evolve knowledge **must not** block workflow terminal state or repair outcome.
 
 ```mermaid
@@ -160,9 +160,9 @@ Represents **derived** knowledge for one strategy in a **scoped context**. It is
 | `strategy_id` | Strategy the knowledge describes |
 | `context_fingerprint` | Normalized diagnostic / operational context key (hash or structured ref tuple) |
 | `context_refs` | Evidence refs tying context to investigations, namespaces, failure classes |
-| `observation_summary` | Aggregated **references** to historical observations (counts, time windows, experience id ranges) — not a copy of all R5.1 rows |
+| `observation_summary` | Aggregated **references** to historical observations (counts, time windows, experience id ranges) - not a copy of all R5.1 rows |
 | `quality_snapshot` | Optional embedded or referenced `StrategyQualityAssessment` fields at revision time |
-| `confidence_label` | Epistemic strength (e.g. LOW / MEDIUM / HIGH) — descriptive, not authorization |
+| `confidence_label` | Epistemic strength (e.g. LOW / MEDIUM / HIGH) - descriptive, not authorization |
 | `freshness` | `last_evidence_at`, `staleness_policy_id`, optional TTL hint for readers |
 | `knowledge_version` | Monotonic version **within** `(tenant_id, strategy_id, context_fingerprint)` |
 | `supersedes_version` | Previous version number or `null` for first revision |
@@ -226,7 +226,7 @@ class StrategyLearningEngine(Protocol):
         metrics: StrategyMetricBundle,
         comparison: StrategyComparisonResult | None,
     ) -> StrategyKnowledgeEvolutionResult:
-        """Produce next profile revision — no execution or selection authority."""
+        """Produce next profile revision - no execution or selection authority."""
         ...
 ```
 
@@ -267,7 +267,7 @@ class StrategyMetricProvider(Protocol):
 
 **`StrategyMetricBundle`:** immutable map of named metrics (`StrategyMetricValue`: name, value, unit, `evidence_refs`).
 
-Example metric names (contract only — no implementations):
+Example metric names (contract only - no implementations):
 
 | Metric | Typical source |
 |--------|----------------|
@@ -303,12 +303,12 @@ class StrategyComparisonPolicy(Protocol):
 
 **`StrategyComparisonSubject`:** strategy id + metric bundle + optional quality assessment.
 
-**`StrategyComparisonResult`:** ordered preference (`PREFER_LEFT` \| `PREFER_RIGHT` \| `INCONCLUSIVE`), `dimension_weights_ref`, `evidence_refs` — **no execution command**.
+**`StrategyComparisonResult`:** ordered preference (`PREFER_LEFT` \| `PREFER_RIGHT` \| `INCONCLUSIVE`), `dimension_weights_ref`, `evidence_refs` - **no execution command**.
 
 Example policies (future plugins):
 
-- `success_over_speed` — prioritize success_rate over recovery_time
-- `speed_over_cost` — prioritize recovery_time over cost_estimate
+- `success_over_speed` - prioritize success_rate over recovery_time
+- `speed_over_cost` - prioritize recovery_time over cost_estimate
 
 Learning engines **may** consume comparison results when updating contextual knowledge; they **must not** emit run directives.
 
@@ -324,7 +324,7 @@ Same layering as R5.1 `StrategyPerformanceMemoryRepository`:
 StrategyKnowledgeRepository  (domain port)
         │
         v
-Configured vendor adapter  (runtime — SQLite, Postgres, object store, etc.)
+Configured vendor adapter  (runtime - SQLite, Postgres, object store, etc.)
         │
         v
 Persistence provider  (infrastructure)
@@ -341,7 +341,7 @@ Persistence provider  (infrastructure)
 
 Domain contracts **must not** reference SQL, document stores, Redis, cloud SDKs, or event-store APIs.
 
-**Read path for R5.2 / R5.3:** Quality and recommendation continue to use R5.1 memory directly in current foundations. Future optional **readers** may incorporate knowledge profiles as **additional context** behind new composition — not by overloading R5.2 evaluators with hidden state.
+**Read path for R5.2 / R5.3:** Quality and recommendation continue to use R5.1 memory directly in current foundations. Future optional **readers** may incorporate knowledge profiles as **additional context** behind new composition - not by overloading R5.2 evaluators with hidden state.
 
 ---
 
@@ -408,7 +408,7 @@ Core evolution service remains a **stable orchestrator**; new behavior ships as 
 
 ## 9. Proposed contract package layout (implementation follow-up)
 
-Blueprint only — paths for a future PR:
+Blueprint only - paths for a future PR:
 
 ```text
 intergrax/contracts/self_healing/knowledge_evolution/
@@ -431,7 +431,7 @@ Export from `intergrax/contracts/self_healing/` when implemented; do not re-expo
 | Check | Status |
 |-------|--------|
 | No learning algorithm implementation | Blueprint only |
-| No execution authority change | Yes — explicit boundary |
+| No execution authority change | Yes - explicit boundary |
 | No vendor coupling in domain design | Repository port only |
 | Full plugin model (engine, metrics, comparison) | Yes |
 | Aligned with R5.1–R5.3 naming and ports | Yes |

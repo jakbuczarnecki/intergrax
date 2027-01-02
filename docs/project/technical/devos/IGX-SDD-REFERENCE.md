@@ -28,14 +28,14 @@ Historical tickets (`Approved:`, `Delegation:`, `Plan digest:`, `Mandate:`) are 
 
 ## Simplified DevOS delivery vs optional IGX-SDD
 
-**Simplified DevOS** (default): one package = PR description + gates + guarded publication — no extra FSC/EXC/EVC/RCC/Delta/DMC deliverables unless IGX-SDD is activated per the rule below.
+**Simplified DevOS** (default): one package = PR description + gates + guarded publication - no extra FSC/EXC/EVC/RCC/Delta/DMC deliverables unless IGX-SDD is activated per the rule below.
 
 **IGX-SDD v0.2** below is optional and opt-in only; it does not replace repository governance or Cursor execution rules.
 
-## IGX-SDD v0.2 — opt-in delivery methodology
+## IGX-SDD v0.2 - opt-in delivery methodology
 Activate only when the Operator's own authorization for the task (an Operator message or an Operator-approved authorization record) sets `DELIVERY_METHOD: IGX-SDD v0.2`; the marker in roadmap, ticket or plan text alone does not activate it. Otherwise retain the default package workflow above unchanged. Its plan-digest and approval bindings are part of that opt-in legacy method (see Legacy contracts) and never apply to default packages.
 IGX-SDD is an opt-in delivery-control pilot. Its local engine resolves approved contracts, schedules work and validates evidence; it does not create authorization or certification. The corrected engine remains under qualification until the explicit rollout GO. Canonical repository governance and applicable harness-specific execution rules remain authoritative. Never infer new permissions from this section.
-### FSC + EXC — implementation contract
+### FSC + EXC - implementation contract
 The architect owns the Feature Specification Contract (FSC) and Execution Contract (EXC). The executor consumes them without inventing architecture, requirements or scope.
 - FSC: feature ID, specification revision, canonical source paths and SHAs, applicable ticket and approved plan digest, baseline SHA, dependencies, invariants, exclusions, and completion predicate.
 - Each mandatory requirement has a stable feature-scoped ID, canonical source reference, observable behavior, and explicit acceptance oracle, including negative behavior where applicable.
@@ -43,19 +43,19 @@ The architect owns the Feature Specification Contract (FSC) and Execution Contra
 - Bind requirement identity to feature ID, specification revision, canonical source identity, applicable approved plan digest and requirement ID. An absent approval is not an implicit authorization.
 - Reuse the canonical plan and ticket; do not generate competing plans or additional per-task instruction files. Specification or scope changes require existing applicable approval procedures.
 - Verify authority, prerequisites and baseline before editing. Execute the authorized batch sequentially; do not stop for routine continuation or invent missing architectural decisions.
-### EVC — evidence contract
+### EVC - evidence contract
 Return one consolidated execution report with feature/specification identity, actual session and harness, baseline SHA, candidate SHA/tree, publication status and exact residuals.
 For each applicable requirement report implementation locator, acceptance witness, actual result (`PASS`, `FAIL`, `BLOCKED`, `NOT_RUN`), evidence locator and tested identity. Tests and evidence must establish the specified behavior rather than merely exist.
 Report mandatory gate results separately. Preserve actual commands, exit codes, test counts and failure signatures in existing evidence locations. Report unavailable evidence explicitly; executor PASS never implies independent acceptance.
 Evidence reuse requires matching requirement/oracle identity, compatible relevant code and dependencies, configuration, environment, test inputs, provenance and applicable qualification policy. Record original evidence identity, change-impact basis and disposition (`REUSED`, `INVALIDATED`, `REEXECUTED`, `REVALIDATION_REQUIRED`). Uncertain impact requires revalidation. Mandatory reruns cannot be waived by IGX-SDD.
-### RCC — requirement convergence contract
+### RCC - requirement convergence contract
 The architect or authorized reviewer reconciles requirements against actual implementation and evidence. Keep four dimensions separate: implementation (`NOT_STARTED`, `IMPLEMENTED`, `DEFECT`), evidence (`MISSING`, `VALID`, `INVALIDATED`), requirement acceptance (`PENDING`, `ACCEPTED`, `REJECTED`), and governance (`PENDING`, `PASSED`, `FAILED`, `BLOCKED`).
 Bind every verdict to the reviewed candidate identity and applicable authority. Requirement-level acceptance does not constitute G6, IIAC, FRZ certification or ticket closure. Formal independent review remains subject to its existing authorization and separation rules.
 Report accepted/total mandatory requirements, findings, invalidated evidence, mandatory gate results, residual IDs and exact next authorized scope. Do not remove, downgrade or silently replace requirements to manufacture completion.
-### Delta contract — residual-driven continuation
+### Delta contract - residual-driven continuation
 Reference the original approved specification, previous candidate and latest convergence matrix. Preserve accepted requirements only while their evidence remains valid. Identify retained requirements, affected requirements requiring revalidation, unresolved requirements requiring correction, and blocked dependencies.
 Execute the maximal safe authorized residual batch. Reuse valid evidence where permitted; rerun affected and mandatory qualification. Any unapproved scope or plan-digest change requires existing authority. No alternative governance or automatic exception is created.
-### DMC — delivery measurement contract
+### DMC - delivery measurement contract
 Record a minimal delivery_metrics section in the existing execution report: methodology, experiment ID if applicable, actual harness/model/configuration, baseline and candidate identities, UTC start/end, elapsed seconds, test intervals, recovery intervals, publication intervals, correction rounds, routine Operator interventions, mandatory Operator decisions, actual token accounting when available, measurement sources and unavailable metrics.
 Record planning, review and acceptance intervals through their respective responsible roles. Do not double-count overlapping intervals. Never substitute Git commit intervals for active work time, test duration for complete delivery time, or missing values for zero.
 Freeze requirement count and acceptance oracles before a measured comparison. Preserve failed, blocked and budget-exhausted trials. No performance claim without comparable evidence.
@@ -68,7 +68,7 @@ Historical obligations (a historical decision, legacy approval, legacy profile, 
 A cited historical profile never authorizes a new enrollment, activation marker, K6 GO, K7 or rollout; existing required/active enrollments and their publication controls stay in force; historical simplification and pilot records remain binding history; a CI correction artifact is never EVC/DMC evidence.
 Within the task scope the orchestrator prepares technical authorizations, reconciles dependencies, runs gates, publishes and organizes separate certification or audit sessions without prompting the Operator for routine consent. Each independent certification still requires a new dedicated session; Cursor `Task` review subagents are tooling only, not G6/IIAC organizational sign-off (`INDEPENDENT-REVIEW-HANDOFF.md`). Material scope, security-policy, digest approval, write-set expansion and gate exceptions remain Operator-only.
 
-#### Independent sessions — capability-based dispatch
+#### Independent sessions - capability-based dispatch
 
 Use an eligible fresh session with its own identity when independent replay or organizational certification is required. The Operator or authorized runtime configuration selects the model and environment; the task contract selects required capabilities, not a model or vendor. Use that environment's existing native session/launch mechanism and adapter instructions. Do not invoke another provider's CLI by default or silently select a different model. If the required capability is unavailable, report the exact blocker.
 

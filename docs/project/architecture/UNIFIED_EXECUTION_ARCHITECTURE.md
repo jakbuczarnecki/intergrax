@@ -1,12 +1,12 @@
 # Unified Execution Architecture
-**Integrax Intelligence (PROPOSED):** [`../capabilities/architecture/INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — goal-driven composition across domains. **This document retains sole legal Execution authority** (UEA-INV / II-INV-02). Intelligence behaviors adopt via existing admission, lifecycle, and child execution contracts.
+**Integrax Intelligence (PROPOSED):** [`../capabilities/architecture/INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) - goal-driven composition across domains. **This document retains sole legal Execution authority** (UEA-INV / II-INV-02). Intelligence behaviors adopt via existing admission, lifecycle, and child execution contracts.
 
 **Status:** Canonical cross-domain meta-architecture (frozen target semantics)  
 **Classification:** `META_ARCHITECTURE` - coordinates platform-wide cross-domain execution semantics across existing domain owners; **not** a new platform DOMAIN and **not** paired with a 1:1 implementation plan  
 **Owner:** Intergrax Platform Architecture (semantic coordination)  
 **Audience:** Principal architects, domain owners, implementers, Cursor implementation sessions  
 **Registered in:** [`intergrax_runtime_architecture.md`](intergrax_runtime_architecture.md#architecture-artifact-classification-register)  
-**Maintainer navigation hub (Execution Engine area):** [`EXECUTION_ENGINE.md`](../maintainers/architecture/EXECUTION_ENGINE.md) (`MAINTAINER_HUB` — navigation only; this document remains `META_ARCHITECTURE`)  
+**Maintainer navigation hub (Execution Engine area):** [`EXECUTION_ENGINE.md`](../maintainers/architecture/EXECUTION_ENGINE.md) (`MAINTAINER_HUB` - navigation only; this document remains `META_ARCHITECTURE`)  
 **Last updated:** 2026-09-14 - **HARNESS-Y1** frozen Execution Engine CURRENT sync; contract-first consumer dependency; Nexus as private orchestration implementation
 
 ---
@@ -30,7 +30,7 @@ What MUST / MUST NOT happen at runtime?
 
 **Normative authority:** Sections marked **TARGET ARCHITECTURE** are frozen. **CURRENT IMPLEMENTATION** and **CONSUMER ADOPTION GAPS** describe the as-built state without elevating it over target semantics.
 
-**Execution Engine maturity (enterprise):** The Execution Engine is **FROZEN / ENTERPRISE-QUALIFIED** — sole canonical execution authority. All executable platform work **MUST** enter through an approved Execution Engine boundary. **Consumer adoption** of Execution-owned contracts on every surface may still be **PARTIAL**; that is a separate dimension from frozen core semantics.
+**Execution Engine maturity (enterprise):** The Execution Engine is **FROZEN / ENTERPRISE-QUALIFIED** - sole canonical execution authority. All executable platform work **MUST** enter through an approved Execution Engine boundary. **Consumer adoption** of Execution-owned contracts on every surface may still be **PARTIAL**; that is a separate dimension from frozen core semantics.
 
 **Platform contract dependency (normative):** Platform code **MUST** depend on platform-defined contracts (ports, protocols, stable boundaries). Concrete implementations are selected through composition. Where behavior is replaceable, Strategy / Provider / Adapter implementations **MUST** remain swappable behind typed contracts without extending platform authority (identity minting, governance bypass, parallel lifecycle, and durable-evidence shortcuts remain forbidden). Pluginability operates **under** platform invariants, never instead of them.
 
@@ -228,7 +228,7 @@ Execution E1
 
 ## 7. Nexus
 
-**Canonical positioning:** Nexus is a **private/internal orchestration implementation** behind Execution-owned contracts. Owner-zone freeze and public boundary: [`ADR-HARNESS-001`](../technical/adr/entries/2026-09-20/ADR-HARNESS-001.md) (HARNESS-01-ADR2) — EE internal zones are only `intergrax/runtime/execution/**` and `intergrax/runtime/nexus/**`; no public Nexus entry. Cross-domain consumers **MUST** depend on Execution-owned ports and the public execution boundary — **not** on Nexus-specific types (`NexusLoop`, `GraphExecutor`, etc.) as integration surfaces.
+**Canonical positioning:** Nexus is a **private/internal orchestration implementation** behind Execution-owned contracts. Owner-zone freeze and public boundary: [`ADR-HARNESS-001`](../technical/adr/entries/2026-09-20/ADR-HARNESS-001.md) (HARNESS-01-ADR2) - EE internal zones are only `intergrax/runtime/execution/**` and `intergrax/runtime/nexus/**`; no public Nexus entry. Cross-domain consumers **MUST** depend on Execution-owned ports and the public execution boundary - **not** on Nexus-specific types (`NexusLoop`, `GraphExecutor`, etc.) as integration surfaces.
 
 ```text
 External consumer
@@ -690,7 +690,7 @@ Task → Run → Attempt → Execution Tree → RuntimeEvents
 
 **Owner:** [`OBSERVABILITY.md`](OBSERVABILITY.md).
 
-**CURRENT IMPLEMENTATION:** Canonical `RuntimeEvent.execution_id` exists on the frozen event contract; Observability records identity minted by Execution. **Consumer adoption:** full five-ID propagation on every evidence carrier and projection surface may remain **PARTIAL** — not a frozen-core regression.
+**CURRENT IMPLEMENTATION:** Canonical `RuntimeEvent.execution_id` exists on the frozen event contract; Observability records identity minted by Execution. **Consumer adoption:** full five-ID propagation on every evidence carrier and projection surface may remain **PARTIAL** - not a frozen-core regression.
 
 <a href="OBSERVABILITY.md">
 <picture>
@@ -1043,7 +1043,7 @@ Stable IDs for implementation constraints. Map to domain invariants where they e
 
 Sections §3–§21 above.
 
-### FROZEN CORE — CURRENT (enterprise-qualified)
+### FROZEN CORE - CURRENT (enterprise-qualified)
 
 | Area | Current state |
 |------|----------------|
@@ -1052,10 +1052,10 @@ Sections §3–§21 above.
 | Execution boundary | `ExecutionBoundary`, `StrategyExecutionRouter`, child Execution admission, bypass protection on certified paths |
 | Runtime events | Canonical `RuntimeEvent` includes `execution_id` |
 | Execution tree / recovery | `ExecutionTreeSnapshot` and frozen recovery-plane semantics on qualified paths |
-| Nexus role | **Private** orchestration implementation when strategy = orchestration — not a public execution API or peer authority |
-| Decision System | Semantic capability **hosted inside Execution**; Council = `DecisionStrategy` — not a second scheduler |
+| Nexus role | **Private** orchestration implementation when strategy = orchestration - not a public execution API or peer authority |
+| Decision System | Semantic capability **hosted inside Execution**; Council = `DecisionStrategy` - not a second scheduler |
 
-Evidence for freeze claims lives in `docs/project/maintainers/qualification/` — not duplicated here.
+Evidence for freeze claims lives in `docs/project/maintainers/qualification/` - not duplicated here.
 
 ### CONSUMER ADOPTION GAPS (non-core; may be PARTIAL)
 

@@ -1,8 +1,8 @@
-# DG-001 — Multi-agent diagnostic execution lineage architecture (R1)
+# DG-001 - Multi-agent diagnostic execution lineage architecture (R1)
 
 > **Task:** `DG-001-CROSS-SYSTEM-MULTI-AGENT-DIAGNOSTIC-LINEAGE-ARCHITECTURE-R1-SEGMENT-IDENTITY-REUSE-CORRECTION`  
 > **Resolves:** GAP-R1-01 from `DG-001-CROSS-SYSTEM-DIAGNOSTIC-COMPATIBILITY-AUDIT-R1`  
-> **Mode:** architecture decision + contract ownership audit — **no implementation**  
+> **Mode:** architecture decision + contract ownership audit - **no implementation**  
 > **Branch:** `development`  
 > **START HEAD:** `738c05708ba8ab947886b750687dd6d96dfea479`  
 > **Ancestry verified:** `41efad29020dac005b9d63d4b01512fca08ad85a` · prior R1 correction chain
@@ -49,7 +49,7 @@ This is a **read-side architecture gap**, not an Execution Engine correctness de
 
 **Identity authority ≠ lineage fact authority.** Minting a child `ExecutionId` establishes the runtime admission fact; durable lineage persistence and structural projection are separate concerns.
 
-### Execution lineage scope (R1 terminal continuity — attempt vs admission split)
+### Execution lineage scope (R1 terminal continuity - attempt vs admission split)
 
 **Repo audit:** no existing public type carries the full attempt persistence key; execution admission identity is already owned by `ExecutionIdentityBinding`.
 
@@ -71,7 +71,7 @@ ExecutionLineageAttemptScope  (immutable @dataclass, frozen=True)
   attempt_id: AttemptId
 ```
 
-Attempt-level APIs (`open_attempt`, `seal_attempt`, `read_seal`, `list_admissions_for_attempt`, segment continuity) accept **attempt scope only** — no accidental `execution_id`.
+Attempt-level APIs (`open_attempt`, `seal_attempt`, `read_seal`, `list_admissions_for_attempt`, segment continuity) accept **attempt scope only** - no accidental `execution_id`.
 
 ```text
 ExecutionLineageAdmissionRecord  (immutable append-only row)
@@ -106,11 +106,11 @@ Composition boundary: `execute_root_task(task, ...)` and `HostTaskExecution.exec
 parent ExecutionLineageAttemptScope  (tenant_id, task_id, run_id, attempt_id)
 ```
 
-Child admissions inherit attempt scope unchanged. Child `execution_id` + `parent_execution_id` come from canonical `ExecutionIdentityBinding` at child admission — nested children do **not** depend on root `execution_id` stored in attempt scope.
+Child admissions inherit attempt scope unchanged. Child `execution_id` + `parent_execution_id` come from canonical `ExecutionIdentityBinding` at child admission - nested children do **not** depend on root `execution_id` stored in attempt scope.
 
-**ADMISSION SCOPE DELIVERY (single pattern — no alternatives):**
+**ADMISSION SCOPE DELIVERY (single pattern - no alternatives):**
 
-**Pattern A — hook constructed with immutable typed attempt scope + admission record fields.**
+**Pattern A - hook constructed with immutable typed attempt scope + admission record fields.**
 
 The lineage concrete `ExecutionAdmissionHook` implementation is constructed per admission with an immutable `ExecutionLineageAttemptScope` plus admission identity from `ExecutionIdentityBinding`. `admit(request)` uses only constructor-bound scope/record + `ExecutionLineagePersistence` port; it **never** inspects `request` for identity or scope.
 
@@ -121,7 +121,7 @@ The lineage concrete `ExecutionAdmissionHook` implementation is constructed per 
 
 Parent attempt scope is bound attempt-scoped at root admission (alongside active execution identity) so children inherit without request introspection.
 
-### Attempt vs execution segment (resume semantics — corrected)
+### Attempt vs execution segment (resume semantics - corrected)
 
 Two distinct identity layers must not be conflated:
 
@@ -133,13 +133,13 @@ ACTIVE CHECKPOINT / RESUME PROJECTION
   → mutable ExecutionTreeSnapshot in TaskCheckpoint / ExecutionTreeResumePlan.active_snapshot
 ```
 
-**Attempt** — retry-level lifecycle identity owned by `AttemptLifecycleService`:
+**Attempt** - retry-level lifecycle identity owned by `AttemptLifecycleService`:
 
 ```text
 tenant_id + task_id + run_id + attempt_id
 ```
 
-**Execution segment** — one continuous root runtime invocation within an attempt. Same `AttemptId` may contain multiple ordered segments (e.g. pause → resume with new root `ExecutionId`).
+**Execution segment** - one continuous root runtime invocation within an attempt. Same `AttemptId` may contain multiple ordered segments (e.g. pause → resume with new root `ExecutionId`).
 
 ```text
 Attempt A1
@@ -147,13 +147,13 @@ Attempt A1
   Segment S2: root E4 → children E5, E6 → resume / work
 ```
 
-`ExecutionLineageAttemptScope` remains attempt-only — no `root_execution_id`, `segment_root_execution_id`, or parent/child execution fields.
+`ExecutionLineageAttemptScope` remains attempt-only - no `root_execution_id`, `segment_root_execution_id`, or parent/child execution fields.
 
 **Segment identity (decision):** canonical root `ExecutionId` for that execution segment. `RootExecutionContext.execution_id` (via `resolve_root_execution_context` → `mint_root_execution_identity`) exists **before** `ExecutionBoundary` construction → admission hooks → root delegate, so segment continuity can be opened using the already-minted canonical root `ExecutionId`. No additional mint. No `ExecutionLineageSegmentId` type.
 
-**Reuse-first invariant:** No second identifier may be minted for a lifecycle unit when canonical `ExecutionId` already uniquely identifies it. Segment semantics are a new relation/lifecycle projection — segment identity does not require a new identity authority.
+**Reuse-first invariant:** No second identifier may be minted for a lifecycle unit when canonical `ExecutionId` already uniquely identifies it. Segment semantics are a new relation/lifecycle projection - segment identity does not require a new identity authority.
 
-**Segment record (durable continuity — not runtime status):**
+**Segment record (durable continuity - not runtime status):**
 
 ```text
 ExecutionLineageSegmentRecord
@@ -167,24 +167,24 @@ ExecutionLineageSegmentRecord
 
 **Segment root admission invariant (hard):** For every `segment_root_execution_id`, exactly one root admission exists where `execution_id == segment_root_execution_id` and `parent_execution_id is None`. Segment root identity `E4` with root admission `execution_id = E7` = hard integrity failure.
 
-Segment numbering is **local to attempt** — each new `AttemptId` starts a fresh segment sequence; segment root `ExecutionId` is not reused across retry attempts or across two segments within one attempt.
+Segment numbering is **local to attempt** - each new `AttemptId` starts a fresh segment sequence; segment root `ExecutionId` is not reused across retry attempts or across two segments within one attempt.
 
 **Runtime contract (verified):**
 
 - `resolve_root_task_identity(..., resume_checkpoint=...)` preserves `RunId` + `AttemptId` but mints a **new** root `ExecutionId` per invocation (`mint_root_execution_identity` always mints fresh `execution_id` unless explicitly supplied).
-- `build_execution_tree_resume_plan(...)` produces `ExecutionTreeResumePlan` with `historical_snapshot` (frozen checkpoint view) and `active_snapshot` (new active root + adopted historical completed entries). Completed entries whose parent was the historical root may be reparented to the new root **in `active_snapshot` only** — projection, not admission.
+- `build_execution_tree_resume_plan(...)` produces `ExecutionTreeResumePlan` with `historical_snapshot` (frozen checkpoint view) and `active_snapshot` (new active root + adopted historical completed entries). Completed entries whose parent was the historical root may be reparented to the new root **in `active_snapshot` only** - projection, not admission.
 
 **Forensic parent immutability:** if S1 actually admitted `E2.parent = E1`, durable lineage retains that edge forever. Resume projection showing `E2.parent = E4` in `active_snapshot` is legal; rewriting durable `E2.parent` is forbidden.
 
-**Historical adoption ≠ admission:** adopting completed `E2` into S2 active snapshot does not emit `ExecutionLineageAdmissionRecord` for `E2`, does not modify durable parent, and is not lineage corruption. Durable record remains `segment_root_execution_id = E1`, `execution_id = E2`, `parent_execution_id = E1` — immutable. No second E2 admission with `segment_root_execution_id = E4`.
+**Historical adoption ≠ admission:** adopting completed `E2` into S2 active snapshot does not emit `ExecutionLineageAdmissionRecord` for `E2`, does not modify durable parent, and is not lineage corruption. Durable record remains `segment_root_execution_id = E1`, `execution_id = E2`, `parent_execution_id = E1` - immutable. No second E2 admission with `segment_root_execution_id = E4`.
 
-**Segment continuity ≠ execution parent edge:** `S2` resumed after `S1` via `predecessor_root_execution_id = E1`; new root `E4` has `parent_execution_id = None` — never `E4.parent = E1` to link segments. Segment continuity: `E4 resumed_from_segment_root E1` (continuity record), not an execution parent edge.
+**Segment continuity ≠ execution parent edge:** `S2` resumed after `S1` via `predecessor_root_execution_id = E1`; new root `E4` has `parent_execution_id = None` - never `E4.parent = E1` to link segments. Segment continuity: `E4 resumed_from_segment_root E1` (continuity record), not an execution parent edge.
 
-**Nested historical children:** after resume with new root `E4`, durable lineage retains `E2.parent = E1` and `E3.parent = E2` — nested forensic edges are not flattened. Only the necessary adopted entry may appear reparented in `active_snapshot`.
+**Nested historical children:** after resume with new root `E4`, durable lineage retains `E2.parent = E1` and `E3.parent = E2` - nested forensic edges are not flattened. Only the necessary adopted entry may appear reparented in `active_snapshot`.
 
 ### Lineage authority (corrected)
 
-Four distinct roles — **no single component owns all four**:
+Four distinct roles - **no single component owns all four**:
 
 ```text
 LINEAGE FACT AUTHORITY:
@@ -206,13 +206,13 @@ DURABLE FORENSIC SOURCE:
     → immutable actual-admission records + segment continuity per attempt
 
 DIAGNOSTICS:
-  consumer only — assembles forensic lineage from durable admissions + segment continuity;
+  consumer only - assembles forensic lineage from durable admissions + segment continuity;
     may optionally present checkpoint resume projection separately; never mixes authorities
 ```
 
-**Canonical direct parent→child fact** is born at the **child admission boundary** when `ChildExecutionRunner` mints child identity and binds `ExecutionIdentityBinding`. `ExecutionTreeRecorder.record_child_started()` is an **in-memory structural projection** on graph paths — it must converge to the same admission truth, but it is **not** the universal lineage fact authority.
+**Canonical direct parent→child fact** is born at the **child admission boundary** when `ChildExecutionRunner` mints child identity and binds `ExecutionIdentityBinding`. `ExecutionTreeRecorder.record_child_started()` is an **in-memory structural projection** on graph paths - it must converge to the same admission truth, but it is **not** the universal lineage fact authority.
 
-`RunBudgetLedger` records `parent_execution_id` for budget allocation — budget semantics, not execution lineage (see §8 Option C).
+`RunBudgetLedger` records `parent_execution_id` for budget allocation - budget semantics, not execution lineage (see §8 Option C).
 
 ---
 
@@ -225,7 +225,7 @@ DIAGNOSTICS:
 | Child budget grant | `ExecutionBudgetLedger.grant_child_budget()` | `PersistedBudgetRecord.parent_execution_id` when durable ledger wired | `RunBudgetPersistence` CAS on grant (budget domain) |
 | Child tree projection | `ExecutionTreeRecorder.record_child_started()` via `GraphExecutor` | `ExecutionCheckpointEntry` with `parent_execution_id` | Process memory (`ExecutionTreeRecorder._snapshot`) |
 | Node completion | `record_graph_node_completion()` + `sync_execution_tree_to_task()` | Updated entry status / `prior_output`; tree copied into `task.runtime.orchestration.runtime_checkpoint` | Process memory (task object) |
-| Long-running pause | `LongRunningCoordinator.persist_checkpoint()` → `TaskCheckpointPersistence.save()` | Full `RuntimeCheckpoint.execution_tree` inside `TaskCheckpoint` | Durable — **only when** `long_running.enabled` and `checkpoint_on_pause` and pause checkpoint fires |
+| Long-running pause | `LongRunningCoordinator.persist_checkpoint()` → `TaskCheckpointPersistence.save()` | Full `RuntimeCheckpoint.execution_tree` inside `TaskCheckpoint` | Durable - **only when** `long_running.enabled` and `checkpoint_on_pause` and pause checkpoint fires |
 | DIAG-2 sources | `RuntimeEventPersistence.append()` | `RuntimeEvent` with `execution_id`, no `parent_execution_id` | Durable observability stream |
 | Causal evidence | `CausalEvidencePersistence.append()` | `TRANSPORT_TASK_TRIGGERED_EXECUTION` only | Durable cross-boundary transport fact |
 
@@ -237,9 +237,9 @@ DIAGNOSTICS:
 
 | Source | Contains `parent_execution_id`? | Scope | Diagnostic read today? |
 | ------ | ------------------------------- | ----- | ---------------------- |
-| `ExecutionTreeSnapshot` in `TaskCheckpoint.runtime` | Yes | Long-running pause checkpoints (attempt-scoped snapshot) | `TaskCheckpointReader` — not wired into `ExecutionReconstructor` |
+| `ExecutionTreeSnapshot` in `TaskCheckpoint.runtime` | Yes | Long-running pause checkpoints (attempt-scoped snapshot) | `TaskCheckpointReader` - not wired into `ExecutionReconstructor` |
 | In-memory `ExecutionTreeRecorder` / `task.runtime_checkpoint` | Yes | Active process, per attempt | No |
-| `RunBudgetLedgerSnapshot.records` | Yes (budget record) | Per-run budget | No — wrong semantic domain |
+| `RunBudgetLedgerSnapshot.records` | Yes (budget record) | Per-run budget | No - wrong semantic domain |
 | `RuntimeEvent` stream | No | Per-run events | Yes (DIAG-2) |
 | `PlatformCausalEvidence` | No parent→child relation | Transport→execution | Yes (DIAG-2) |
 
@@ -269,12 +269,12 @@ Supporting evidence:
 
 | Moment | Edge in runtime | Edge durable (lineage) | Diagnostics can read | Exact durable source when YES |
 | ------ | --------------- | ---------------------- | -------------------- | ------------------------------ |
-| Child minted | Contextvars + optional budget record | NO (lineage) | NO | — |
-| `record_child_started` (in-memory) | `ExecutionTreeRecorder` | NO | NO | — |
-| Child started (work running) | Same | NO | NO | — |
-| Child failed (no pause checkpoint) | In-memory tree entry `FAILED` | NO | NO | — |
-| Child completed (no pause checkpoint) | In-memory tree entry `COMPLETED` | NO | NO | — |
-| Process crashed mid-child | Lost (lineage) | NO | NO | — |
+| Child minted | Contextvars + optional budget record | NO (lineage) | NO | - |
+| `record_child_started` (in-memory) | `ExecutionTreeRecorder` | NO | NO | - |
+| Child started (work running) | Same | NO | NO | - |
+| Child failed (no pause checkpoint) | In-memory tree entry `FAILED` | NO | NO | - |
+| Child completed (no pause checkpoint) | In-memory tree entry `COMPLETED` | NO | NO | - |
+| Process crashed mid-child | Lost (lineage) | NO | NO | - |
 | Long-running checkpoint persisted | `ExecutionTreeSnapshot` | YES (resume projection) | Not via DIAG-2 | `TaskCheckpointPersistence` → `TaskCheckpoint.runtime.execution_tree` |
 | Resume from checkpoint | Tree restored into recorder | YES (last saved snapshot) | Not via DIAG-2 | Same checkpoint store |
 
@@ -282,26 +282,26 @@ Supporting evidence:
 
 ## 6. ExecutionTreeSnapshot semantics (Option A truth audit)
 
-`ExecutionTreeSnapshot` is **attempt-scoped** (carries `attempt_id`) but represents the **active/checkpoint structural projection for one runtime or resume view** — not the immutable forensic tree for the whole attempt. One attempt may have multiple segment snapshots across pause/resume; durable forensic truth is assembled from segment-scoped admission records. Multiple attempts within one `RunId` produce isolated lineage — never merged into a single snapshot.
+`ExecutionTreeSnapshot` is **attempt-scoped** (carries `attempt_id`) but represents the **active/checkpoint structural projection for one runtime or resume view** - not the immutable forensic tree for the whole attempt. One attempt may have multiple segment snapshots across pause/resume; durable forensic truth is assembled from segment-scoped admission records. Multiple attempts within one `RunId` produce isolated lineage - never merged into a single snapshot.
 
 | # | Question | Answer |
 | - | -------- | ------ |
 | 1 | Created for every canonical run? | **No.** Recorder starts in `GraphExecutor.execute()` for graph runs; not universal for all `ChildExecutionRunner` paths. |
 | 2 | When does root entry appear? | `ExecutionTreeRecorder.start_root()` at graph execute start (or `from_snapshot` on resume). Root durable admission must precede root delegate work when lineage persistence is active. |
-| 3 | When does child entry appear? | `record_child_started()` before child node work in `GraphExecutor._execute_node_in_child()` — in-memory projection only today. |
+| 3 | When does child entry appear? | `record_child_started()` before child node work in `GraphExecutor._execute_node_in_child()` - in-memory projection only today. |
 | 4 | Before child work? | **Yes** on covered graph paths for in-memory recorder; durable admission write required before delegate work (remediation). |
-| 5 | Nested children represented? | **Yes** — each child entry carries its direct `parent_execution_id`; `validate_tree()` enforces exactly one root per snapshot, known parents, acyclic graph. Resume `active_snapshot` may reparent adopted historical entries — projection only. |
-| 6 | Failure before durable admission loses edge? | **Yes** — in-memory only until `ExecutionLineagePersistence` write succeeds. |
-| 7 | Normal successful execution always persists tree? | **No** — only if long-running checkpoint path fires (resume projection, not lineage authority). |
-| 8 | Failed execution always persists tree? | **No** — same condition. |
+| 5 | Nested children represented? | **Yes** - each child entry carries its direct `parent_execution_id`; `validate_tree()` enforces exactly one root per snapshot, known parents, acyclic graph. Resume `active_snapshot` may reparent adopted historical entries - projection only. |
+| 6 | Failure before durable admission loses edge? | **Yes** - in-memory only until `ExecutionLineagePersistence` write succeeds. |
+| 7 | Normal successful execution always persists tree? | **No** - only if long-running checkpoint path fires (resume projection, not lineage authority). |
+| 8 | Failed execution always persists tree? | **No** - same condition. |
 | 9 | Snapshot exists after process end? | **Only** if checkpoint was saved or lineage admission store written; otherwise lost. |
-| 10 | Diagnostics public read of snapshot? | **No** — `ExecutionReconstructor` does not consume lineage persistence or `TaskCheckpointReader`. |
+| 10 | Diagnostics public read of snapshot? | **No** - `ExecutionReconstructor` does not consume lineage persistence or `TaskCheckpointReader`. |
 
 **Conclusion:** `ExecutionTreeSnapshot` is the correct **canonical active/checkpoint projection model** but is **not** a sufficient **durable forensic source** for Diagnostics. Forensic truth requires admission-time durable writes, segment-aware attempt persistence, and a public read contract that assembles multi-segment admission history without conflating checkpoint reparenting with durable edges.
 
 ---
 
-## 7. Option A — Reuse existing Execution Tree (SELECTED WITH CORRECTED CONTRACTS)
+## 7. Option A - Reuse existing Execution Tree (SELECTED WITH CORRECTED CONTRACTS)
 
 ```text
 REUSE Execution Tree structural semantics
@@ -343,16 +343,16 @@ Execution admission (root + child, segment-scoped)
 
 Conditions for implementation:
 
-1. **Admission-time durable write** of immutable structural admission records at root and child boundaries — not only on long-running pause.
-2. **Attempt-scoped persistence with segment continuity** — `tenant_id + task_id + run_id + attempt_id`; exactly one admitted root per segment; one attempt may contain many segments.
+1. **Admission-time durable write** of immutable structural admission records at root and child boundaries - not only on long-running pause.
+2. **Attempt-scoped persistence with segment continuity** - `tenant_id + task_id + run_id + attempt_id`; exactly one admitted root per segment; one attempt may contain many segments.
 3. **Universal recording** at admission for all canonical root and child paths via existing `ExecutionAdmissionHook`.
 4. **Public attempt-scoped read contract** for lineage assembly (see §14).
 5. **`ExecutionReconstructor` integration** with typed attempt-level completeness semantics (§14).
-6. **Terminal lineage seal** correlated with canonical attempt/retry closure authorities — **not** `ExecutionRuntime` return (§13, §14).
+6. **Terminal lineage seal** correlated with canonical attempt/retry closure authorities - **not** `ExecutionRuntime` return (§13, §14).
 
 ---
 
-## 8. Option B — Canonical causal evidence
+## 8. Option B - Canonical causal evidence
 
 Proposed semantics:
 
@@ -369,21 +369,21 @@ parent ExecutionId
 | Semantic fit | Parent→child is **execution structural metadata**, not a cross-boundary causal fact like transport→execution. |
 | Schema today | `RuntimeExecutionRef` lacks `execution_id`. Extension required. |
 | Durability | `CausalEvidencePersistence` is durable and already consumed by DIAG-2. |
-| Duplicate authority risk | High unless Execution Tree admission is demoted — contradicts REUSE FIRST. |
+| Duplicate authority risk | High unless Execution Tree admission is demoted - contradicts REUSE FIRST. |
 | Admission timing | Writable at child boundary, but duplicates tree truth. |
 
 ### Verdict
 
-**`VIABLE_WITH_CONDITIONS`** as a **durable forensic projection only** — but **rejected as SELECTED** because it creates dual truth unless Execution Tree admission is demoted, and structural lineage already belongs to Execution admission machinery.
+**`VIABLE_WITH_CONDITIONS`** as a **durable forensic projection only** - but **rejected as SELECTED** because it creates dual truth unless Execution Tree admission is demoted, and structural lineage already belongs to Execution admission machinery.
 
 ---
 
-## 9. Option C — Other existing public contract
+## 9. Option C - Other existing public contract
 
 | Candidate | `execution_id` + `parent_execution_id`? | Verdict |
 | --------- | --------------------------------------- | ------- |
-| `TaskCheckpointPersistence` / `TaskCheckpoint.runtime.execution_tree` | Yes | **Partial** — resume/checkpoint projection only; not lineage authority; pause-scoped |
-| `RunBudgetPersistence` / `PersistedBudgetRecord` | Yes | **Rejected** — budget allocation domain |
+| `TaskCheckpointPersistence` / `TaskCheckpoint.runtime.execution_tree` | Yes | **Partial** - resume/checkpoint projection only; not lineage authority; pause-scoped |
+| `RunBudgetPersistence` / `PersistedBudgetRecord` | Yes | **Rejected** - budget allocation domain |
 | `RuntimeEventPersistence` | No `parent_execution_id` | Not applicable for structural edges |
 | `CausalEvidencePersistence` | No parent→child relation | Not applicable |
 | Active contextvars | Yes (in-process) | Not durable |
@@ -396,7 +396,7 @@ parent ExecutionId
 
 ## 10. Comparison matrix
 
-Scores: **Strong** / **Partial** / **Weak** / **N/A** — qualitative.
+Scores: **Strong** / **Partial** / **Weak** / **N/A** - qualitative.
 
 | Criterion | A: Execution Tree | B: Causal Evidence | C: Existing contract |
 | --------- | ----------------: | -----------------: | -------------------: |
@@ -423,8 +423,8 @@ SELECTED_OPTION: OPTION_A
 
 Rationale:
 
-1. REUSE FIRST — existing `ExecutionAdmissionHook`, `ExecutionTreeSnapshot`, validation, and resume planning.
-2. Option A gaps are **integration, durability timing, and contract precision** — not missing domain model.
+1. REUSE FIRST - existing `ExecutionAdmissionHook`, `ExecutionTreeSnapshot`, validation, and resume planning.
+2. Option A gaps are **integration, durability timing, and contract precision** - not missing domain model.
 3. Option B misclassifies structural lineage as cross-boundary causal evidence.
 4. Causal evidence remains **not** primary lineage authority.
 
@@ -440,7 +440,7 @@ Rationale:
 | Identity minting | `identity_authority` / `ChildExecutionRunner` | Diagnostics |
 | Durable lineage storage | `ExecutionLineagePersistence` (attempt-scoped) | Diagnostics |
 | Runtime status / failure | `RuntimeEventPersistence` / DIAG-2 runtime evidence | Lineage persistence |
-| Operator diagnostic projection | `ExecutionReconstructor` → `DiagnosticReadService` | — |
+| Operator diagnostic projection | `ExecutionReconstructor` → `DiagnosticReadService` | - |
 | Resume/checkpoint projection | `TaskCheckpoint.runtime.execution_tree` | Lineage authority |
 
 **Hierarchy:**
@@ -455,24 +455,24 @@ canonical structural lineage read (attempt-scoped)
 ExecutionReconstructor (joins runtime status from RuntimeEventPersistence)
 ```
 
-`TaskCheckpoint.runtime.execution_tree` is **resume/checkpoint projection** — not a competing durable lineage authority.
+`TaskCheckpoint.runtime.execution_tree` is **resume/checkpoint projection** - not a competing durable lineage authority.
 
-**Checkpoint vs durable lineage — typed conflict rule:**
+**Checkpoint vs durable lineage - typed conflict rule:**
 
-**HARD CONFLICT** — two durable **actual admission facts** for the same `execution_id` (same real admission) with different canonical `parent_execution_id`:
+**HARD CONFLICT** - two durable **actual admission facts** for the same `execution_id` (same real admission) with different canonical `parent_execution_id`:
 
 ```text
 admission row 1: E2.parent = E1
 admission row 2: E2.parent = E3   (re-admission as new execution)
 ```
 
-→ **HARD INTEGRITY FAILURE** — never last-write-wins.
+→ **HARD INTEGRITY FAILURE** - never last-write-wins.
 
-**LEGAL PROJECTION DIFFERENCE** — `TaskCheckpoint` / `ExecutionTreeResumePlan.active_snapshot` reparents an adopted historical completed entry under a new segment root:
+**LEGAL PROJECTION DIFFERENCE** - `TaskCheckpoint` / `ExecutionTreeResumePlan.active_snapshot` reparents an adopted historical completed entry under a new segment root:
 
 ```text
-durable forensic:  E2.parent = E1   (S1 admission — immutable)
-active projection: E2.parent = E4   (S2 resume snapshot — projection only)
+durable forensic:  E2.parent = E1   (S1 admission - immutable)
+active projection: E2.parent = E4   (S2 resume snapshot - projection only)
 ```
 
 → **NOT** a durable lineage conflict. Checkpoint projection **must not** mutate durable forensic edges.
@@ -534,7 +534,7 @@ ChildExecutionRunner child identity
 
 **TRACE-X-P1-R1 invariant:** admission-time durable parent→child write is a **prerequisite** for child delegate execution. If durable child admission is unavailable, degradation may be recorded but the child delegate **must not** run (no non-durable executed-child fallback).
 
-### Implementation boundary (logical — not implemented in this task)
+### Implementation boundary (logical - not implemented in this task)
 
 ```text
 ROOT (initial segment):
@@ -558,7 +558,7 @@ CHILD:
     → delegate
 ```
 
-`ExecutionTreeRecorder.record_child_started()` and `GraphExecutor`-specific recording must later converge to this shared admission path — no duplicate recording authority. **Not implemented in correction task.**
+`ExecutionTreeRecorder.record_child_started()` and `GraphExecutor`-specific recording must later converge to this shared admission path - no duplicate recording authority. **Not implemented in correction task.**
 
 ### Reuse existing `ExecutionAdmissionHook`
 
@@ -570,7 +570,7 @@ The repo already provides `ExecutionAdmissionHook[RequestT]`. Lineage recording 
 
 **Neutral `ExecutionRequest` invariant:** identity/lifecycle scope stays execution-infrastructure concern; do not extend `ExecutionRequest` with `task_id`, tenant, run, or execution identity solely for lineage hook consumption.
 
-### Durable data model (resolved — no ambiguity)
+### Durable data model (resolved - no ambiguity)
 
 **Selected model: append-only immutable structural admission records.**
 
@@ -578,7 +578,7 @@ The repo already provides `ExecutionAdmissionHook[RequestT]`. Lineage recording 
 
 **Why not `ExecutionCheckpointEntry`?**
 
-`ExecutionCheckpointEntry` is checkpoint/resume-oriented and mutable — it carries `ExecutionCheckpointStatus`, `prior_output`, and completion mutations via `record_graph_node_completion()`. Using it as the durable lineage store would make lineage persistence a second owner of mutable execution status, violating single-authority. Immutable admission records separate **structural truth** (who is parent of whom) from **runtime status** (succeeded/failed), which remains on `RuntimeEventPersistence`.
+`ExecutionCheckpointEntry` is checkpoint/resume-oriented and mutable - it carries `ExecutionCheckpointStatus`, `prior_output`, and completion mutations via `record_graph_node_completion()`. Using it as the durable lineage store would make lineage persistence a second owner of mutable execution status, violating single-authority. Immutable admission records separate **structural truth** (who is parent of whom) from **runtime status** (succeeded/failed), which remains on `RuntimeEventPersistence`.
 
 **`ExecutionLineageAdmissionRecord` minimum fields:**
 
@@ -595,7 +595,7 @@ Root admission hard invariant: `execution_id == segment_root_execution_id` and `
 
 **Excluded:** prompts, raw payloads, PII, raw exceptions, runtime status, failure details.
 
-**Durable attempt continuity records** (same store — no second diagnostics pipeline):
+**Durable attempt continuity records** (same store - no second diagnostics pipeline):
 
 ```text
 open_attempt(scope)                         → attempt OPEN
@@ -620,9 +620,9 @@ closure_kind = RETRY_SUPERSEDED
 sealed_at_position
 ```
 
-Required for typed completeness — see §14.
+Required for typed completeness - see §14.
 
-### Attempt closure authorities (R1 terminal continuity — corrected)
+### Attempt closure authorities (R1 terminal continuity - corrected)
 
 **`ExecutionRuntime.execute()` normal return ≠ attempt closure.** Long-running pause/resume may return from `ExecutionRuntime` while the attempt remains OPEN:
 
@@ -645,7 +645,7 @@ Reuse existing lifecycle authorities:
 | Final COMPLETED | `ExecutionTerminalService.commit_terminal_outcome(..., COMPLETED)` | Seal final active attempt (`TERMINAL_COMPLETED` or degraded variant) |
 | Final FAILED | `ExecutionTerminalService.commit_terminal_outcome(..., FAILED)` | Seal final active attempt (`TERMINAL_FAILED` or degraded variant) |
 | Final CANCELLED | `ExecutionTerminalService.record_cancellation(...)` / `commit_terminal_outcome(..., CANCELLED)` | Seal final active attempt (`TERMINAL_CANCELLED` or degraded variant) |
-| Resumable pause | `LongRunningCoordinator.persist_checkpoint()` / task lifecycle WAITING states | Attempt **OPEN**; `close_segment_for_resume` only — **no seal** |
+| Resumable pause | `LongRunningCoordinator.persist_checkpoint()` / task lifecycle WAITING states | Attempt **OPEN**; `close_segment_for_resume` only - **no seal** |
 
 **Typed composition boundary for final terminal seal** (both facts available):
 
@@ -703,7 +703,7 @@ ExecutionRuntime.execute()
 Each execution process segment of the same `AttemptId` must be durably recognizable:
 
 ```text
-SEGMENT_OPEN (durable marker written — fail-closed if unavailable)
+SEGMENT_OPEN (durable marker written - fail-closed if unavailable)
      ↓
 execution work (root/child admissions within segment)
      ↓
@@ -713,16 +713,16 @@ either:
   final closure               → ExecutionTerminalService + seal_attempt
 ```
 
-If the process disappears **without** clean segment closure, the next resume/re-entry must detect the incomplete prior segment and force attempt lineage to **PARTIAL/DEGRADED** for forensic completeness. Missing admissions must not be guessed absent. Re-entry mints a new root `ExecutionId` → `open_segment(scope, root_execution_id)`; store validates `predecessor_root_execution_id` continuity — no separate segment ID mint.
+If the process disappears **without** clean segment closure, the next resume/re-entry must detect the incomplete prior segment and force attempt lineage to **PARTIAL/DEGRADED** for forensic completeness. Missing admissions must not be guessed absent. Re-entry mints a new root `ExecutionId` → `open_segment(scope, root_execution_id)`; store validates `predecessor_root_execution_id` continuity - no separate segment ID mint.
 
-**Store unavailable at segment open:** **FAIL-CLOSED FOR SEGMENT OPEN** — do not begin a new root/resume segment unless a minimal durable continuity marker (`open_segment`) can be written. No ad-hoc second durability pipeline; reuse `ExecutionLineagePersistence` continuity records.
+**Store unavailable at segment open:** **FAIL-CLOSED FOR SEGMENT OPEN** - do not begin a new root/resume segment unless a minimal durable continuity marker (`open_segment`) can be written. No ad-hoc second durability pipeline; reuse `ExecutionLineagePersistence` continuity records.
 
 ### Seal legality and degradation (R1 terminal continuity)
 
 ```text
 child/root admission persistence availability failure (living segment)
         ↓
-mark_degraded(scope, reason_code)  (durable — REQUIRED before any later COMPLETE seal)
+mark_degraded(scope, reason_code)  (durable - REQUIRED before any later COMPLETE seal)
         ↓
 AttemptLineageDegradationState rebind degraded=True  (runtime monotonic indicator)
         ↓
@@ -759,7 +759,7 @@ AttemptLineageDegradationState:
 ```
 
 - **Owner:** execution infrastructure; bound attempt-scoped at root admission via `bind_active_attempt_lineage_degradation()` (parallel to `bind_active_execution_identity()`).
-- **Set:** monotonic rebind/mark operation (`degraded=False → degraded=True`) — **not** mutation of frozen object; triggered when durable `mark_degraded` succeeds or when reading durable degraded state on segment resume.
+- **Set:** monotonic rebind/mark operation (`degraded=False → degraded=True`) - **not** mutation of frozen object; triggered when durable `mark_degraded` succeeds or when reading durable degraded state on segment resume.
 - **Read:** fast-path legality check within living process; **not** sole source of truth after process restart.
 - **Canonical completeness truth:** durable `mark_degraded` + segment continuity records in `ExecutionLineagePersistence`.
 - **Not stored in:** `Task` metadata, `Problem`, Decision System, or raw dict.
@@ -776,7 +776,7 @@ Structural conflicts remain hard integrity failures (admission rejected), distin
 | Same segment + same root `execution_id` where `execution_id == segment_root_execution_id` | Idempotent success |
 | Same segment + root admission where `execution_id != segment_root_execution_id` | Hard integrity failure |
 | Same segment + different root `execution_id` (conflicting segment root) | Hard integrity conflict |
-| Different segments + different root `execution_id` | Legal (S1 root E1, S2 root E4 — same attempt) |
+| Different segments + different root `execution_id` | Legal (S1 root E1, S2 root E4 - same attempt) |
 
 **Child re-admission:**
 
@@ -789,7 +789,7 @@ Structural conflicts remain hard integrity failures (admission rejected), distin
 
 ### Conflict policy
 
-**Hard integrity failure** — never last-write-wins:
+**Hard integrity failure** - never last-write-wins:
 
 - Duplicate real admission: same `execution_id`, different canonical `parent_execution_id`
 - Cross-tenant parent/child admission or segment linkage
@@ -860,7 +860,7 @@ if S2 admits new child E5:
   E5.parent = E4; segment_root_execution_id = E4
 ```
 
-### Operator read model (architecture only — not implemented)
+### Operator read model (architecture only - not implemented)
 
 ```text
 Attempt A1
@@ -894,7 +894,7 @@ Do **not** aggregate multiple attempts into one tree.
 
 ### Minimal read capabilities
 
-Assemble forensic lineage from immutable `ExecutionLineageAdmissionRecord` rows + `ExecutionLineageSegmentRecord` continuity for the attempt scope. Per-segment trees validate with `ExecutionTreeSnapshot` invariants — **do not** introduce `DiagnosticExecutionTree` or parallel hierarchy types. Do not merge segment trees by reparenting durable edges.
+Assemble forensic lineage from immutable `ExecutionLineageAdmissionRecord` rows + `ExecutionLineageSegmentRecord` continuity for the attempt scope. Per-segment trees validate with `ExecutionTreeSnapshot` invariants - **do not** introduce `DiagnosticExecutionTree` or parallel hierarchy types. Do not merge segment trees by reparenting durable edges.
 
 | Capability | Source |
 | ---------- | ------ |
@@ -903,8 +903,8 @@ Assemble forensic lineage from immutable `ExecutionLineageAdmissionRecord` rows 
 | Direct parent (forensic) | `record.parent_execution_id` at admission time |
 | Direct children | Records where `parent_execution_id == execution_id` within segment scope |
 | Bounded full tree | All admission records for attempt, grouped by segment |
-| Resume projection (optional) | `TaskCheckpoint.runtime.execution_tree` — labeled as projection, not forensic |
-| Status / failure | **Read-side join** from `RuntimeEventPersistence` — not lineage store |
+| Resume projection (optional) | `TaskCheckpoint.runtime.execution_tree` - labeled as projection, not forensic |
+| Status / failure | **Read-side join** from `RuntimeEventPersistence` - not lineage store |
 | Completeness | Typed attempt-level enum (see below) |
 
 ### Status / failure linkage (no dual authority)
@@ -927,9 +927,9 @@ ExecutionLineagePersistence (read, attempt-scoped)
   → DiagnosticReadService occurrence view
 ```
 
-### Completeness protocol (attempt-level — mandatory)
+### Completeness protocol (attempt-level - mandatory)
 
-Fail-open execution policy requires typed completeness — **never infer `COMPLETE` from a structurally valid-looking entry list alone.**
+Fail-open execution policy requires typed completeness - **never infer `COMPLETE` from a structurally valid-looking entry list alone.**
 
 ```text
 attempt lineage OPEN (+ durable segment continuity)
@@ -940,7 +940,7 @@ canonical closure authority fires (retry transition OR terminal outcome commit)
        ↓
 lineage seal correlated with that authority
        ↓
-COMPLETE (lineage completeness — distinct from execution outcome)
+COMPLETE (lineage completeness - distinct from execution outcome)
 ```
 
 | Status | Meaning |
@@ -951,13 +951,13 @@ COMPLETE (lineage completeness — distinct from execution outcome)
 
 **`COMPLETE` semantics (lineage completeness):**
 
-- Attempt was actually closed via retry supersession or terminal authority — **not** because `ExecutionRuntime` returned.
+- Attempt was actually closed via retry supersession or terminal authority - **not** because `ExecutionRuntime` returned.
 - Attempt cannot accept further canonical admissions.
 - All segment roots known; each root has exactly one root admission (`execution_id == segment_root_execution_id`, `parent_execution_id is None`).
 - All required continuity segments are known and clean (or closure is degraded-only by policy).
 - All segment continuity known (`predecessor_root_execution_id` chain complete within attempt).
 - No persistent/detected admission gap; every segment structural-valid with exactly one root.
-- Does **not** require exactly one root for the entire attempt — requires exactly one root per known segment.
+- Does **not** require exactly one root for the entire attempt - requires exactly one root per known segment.
 - No separate segment identity registry required.
 - Terminal/retry closure authority confirmed and correlated with seal.
 
@@ -994,7 +994,7 @@ No sequence of:
 may cause COMPLETE unless durable continuity proves that no unknown lineage gap exists.
 ```
 
-Durable proof requires: segment continuity records, admission rows, durable degradation markers, and seal legality derived from those records — not from ContextVar alone.
+Durable proof requires: segment continuity records, admission rows, durable degradation markers, and seal legality derived from those records - not from ContextVar alone.
 
 ### Final lineage closure model
 
@@ -1031,7 +1031,7 @@ PROCESS CRASH:
 | Scenario | Completeness |
 | -------- | ------------ |
 | Crash before any admission or before seal | `UNAVAILABLE` or `PARTIAL` |
-| Admission persistence failure + crash without durable mark_degraded | `PARTIAL` — no COMPLETE possible after resume |
+| Admission persistence failure + crash without durable mark_degraded | `PARTIAL` - no COMPLETE possible after resume |
 | Unclean segment restart (no close_segment_for_resume) | `PARTIAL` / permanently degraded |
 | Successful admissions + pause (clean segment) + resume | Eligible for COMPLETE only after canonical final/retry seal |
 | Valid non-degraded seal after canonical closure authority | `COMPLETE` eligible |
@@ -1050,7 +1050,7 @@ AttemptLifecycleService.transition_to_next_attempt succeeds
   → eventual seal only via terminal or next retry transition
 ```
 
-Seal for attempt A1 does not affect attempt A2. A1 closure is triggered **only** by successful retry transition — not by `ExecutionRuntime` return. Diagnostics reads attempt trees independently.
+Seal for attempt A1 does not affect attempt A2. A1 closure is triggered **only** by successful retry transition - not by `ExecutionRuntime` return. Diagnostics reads attempt trees independently.
 
 ---
 
@@ -1061,14 +1061,14 @@ Seal for attempt A1 does not affect attempt A2. A1 closure is triggered **only**
 3. Every non-root admission references an existing parent `execution_id` admitted in the same segment (forensic truth at admission time).
 4. Graph per segment is acyclic.
 5. Each `execution_id` is durably admitted at most **once** as a new execution; historical checkpoint adoption does not create a second admission.
-6. `(child_execution_id → parent_execution_id)` is **immutable** once durably admitted — resume projection reparenting does not rewrite durable edges.
+6. `(child_execution_id → parent_execution_id)` is **immutable** once durably admitted - resume projection reparenting does not rewrite durable edges.
 7. Adopted historical checkpoint entry is **not** a new admission.
 8. Resume projection parent mapping **may** differ from historical forensic parent for adopted completed entries.
 9. Segment continuation (`predecessor_root_execution_id`) is **not** an execution parent→child edge; segment roots always have `parent_execution_id = None`.
 10. Cross-tenant segment linkage **must fail**; `predecessor_root_execution_id` must belong to same `tenant_id/task_id/run_id/attempt_id` (cross-attempt or cross-tenant predecessor = hard failure).
 11. Segment graph cannot create continuation cycle (`predecessor_root_execution_id` chain acyclic within attempt).
 12. Retry creates a **new** `AttemptId` within the same `RunId`; segment root sequence resets per attempt.
-13. `ExecutionIds` for a new attempt must follow canonical identity authority — **never inferred from the previous attempt**.
+13. `ExecutionIds` for a new attempt must follow canonical identity authority - **never inferred from the previous attempt**.
 
 ### Retry semantics (safe contract)
 
@@ -1087,7 +1087,7 @@ Current retry behavior:
 - Mints new `AttemptId`
 - Rebinding active attempt clears active `execution_id` and `parent_execution_id`
 
-**No claim that `ExecutionId` is stable across retry attempts** — each attempt mints identities through canonical admission paths.
+**No claim that `ExecutionId` is stable across retry attempts** - each attempt mints identities through canonical admission paths.
 
 ---
 
@@ -1103,7 +1103,7 @@ Current retry behavior:
 - Durable `mark_degraded(scope, ...)` → attempt lineage **DEGRADED**
 - Runtime `AttemptLineageDegradationState` rebind for in-process monotonic checks
 - COMPLETE lineage completeness → **FORBIDDEN** while degraded or after unclean segment
-- Diagnostics: `PARTIAL` or `UNAVAILABLE` — never `COMPLETE`
+- Diagnostics: `PARTIAL` or `UNAVAILABLE` - never `COMPLETE`
 
 **Seal persistence availability failure:**
 
@@ -1120,13 +1120,13 @@ Examples: parent mismatch, cross-tenant violation, cycle, invalid parent, checkp
 
 | Failure | Execution continues? | Diagnostics behavior |
 | ------- | -------------------- | -------------------- |
-| Lineage durable write fails (availability) | **Yes** | `PARTIAL` / `UNAVAILABLE` — never `COMPLETE` |
+| Lineage durable write fails (availability) | **Yes** | `PARTIAL` / `UNAVAILABLE` - never `COMPLETE` |
 | Lineage structural conflict | **No** at admission (or hard failure on read reconcile) | Integrity error |
-| Lineage read missing | N/A | `UNAVAILABLE` — no inference |
+| Lineage read missing | N/A | `UNAVAILABLE` - no inference |
 | Duplicate real admission (same execution_id, different parent) | **No** at admission | **HARD INTEGRITY FAILURE** |
-| Checkpoint projection parent ≠ durable forensic parent (adopted historical) | N/A | **Legal projection difference** — not integrity failure |
+| Checkpoint projection parent ≠ durable forensic parent (adopted historical) | N/A | **Legal projection difference** - not integrity failure |
 
-Budget grant failure remains independent and may still fail-closed child admission — budget integrity, not lineage.
+Budget grant failure remains independent and may still fail-closed child admission - budget integrity, not lineage.
 
 ---
 
@@ -1144,7 +1144,7 @@ Never default missing parent to root. Never reconstruct tree from heuristics.
 
 ## 18. Security
 
-Lineage durable records contain **structural facts only** — see §13 `ExecutionLineageAdmissionRecord` fields.
+Lineage durable records contain **structural facts only** - see §13 `ExecutionLineageAdmissionRecord` fields.
 
 **Exclude:** prompts, agent payloads, PII, secrets, raw exceptions.
 
@@ -1155,10 +1155,10 @@ Lineage durable records contain **structural facts only** — see §13 `Executio
 - Support 1 parent + thousands of direct children via paginated `list_admissions_for_attempt(scope, ...)`.
 - Support nesting depth ≥ 3 with bounded traversal.
 - Index by `(tenant_id, task_id, run_id, attempt_id)` and `execution_id`.
-- Run-level views return explicit attempt-tree collections — no merged multi-attempt trees.
+- Run-level views return explicit attempt-tree collections - no merged multi-attempt trees.
 - Idempotent append suitable for concurrent child fan-out (sibling admissions).
 
-### Persistence public API (attempt-scoped — R1 terminal continuity)
+### Persistence public API (attempt-scoped - R1 terminal continuity)
 
 All attempt-level methods accept `ExecutionLineageAttemptScope` only:
 
@@ -1246,12 +1246,12 @@ read_attempt_lineage_state(scope)
 
 | Alternative | Reason |
 | ----------- | ------ |
-| `ExecutionTreeRecorder.record_child_started()` as universal lineage fact authority | Wrong boundary — admission fact born at `ExecutionIdentityBinding`; recorder is projection |
+| `ExecutionTreeRecorder.record_child_started()` as universal lineage fact authority | Wrong boundary - admission fact born at `ExecutionIdentityBinding`; recorder is projection |
 | `ExecutionTreeAdmissionHook` new public protocol | `ExecutionAdmissionHook` already exists |
 | Mutable `ExecutionCheckpointEntry` as durable lineage store | Second owner of runtime status; checkpoint-specific |
 | Full snapshot CAS as durable model | Ambiguous with mutable checkpoint entries; prefer append-only immutable admissions |
 | Run-scoped persistence without `attempt_id` | Violates attempt isolation |
-| `DiagnosticExecutionTree` / parallel lineage registry | REUSE FIRST — duplicate authority |
+| `DiagnosticExecutionTree` / parallel lineage registry | REUSE FIRST - duplicate authority |
 | Inference from event ordering / timestamps | Non-canonical; forbidden |
 | `RunBudgetPersistence` as lineage authority | Budget domain |
 | Option B as SELECTED | Structural metadata misclassified; dual truth |
@@ -1305,7 +1305,7 @@ Writer (runtime):
     → store validates predecessor continuity
     → no separate segment ID mint
 
-  PROJECTION (converge later — not this task):
+  PROJECTION (converge later - not this task):
     ExecutionTreeRecorder.record_child_started()
       → subordinate to shared admission path; adopt_historical_entry = projection only
 
@@ -1428,7 +1428,7 @@ CHILD_SCOPE:
 Inherit attempt scope only; execution identity from ExecutionIdentityBinding
 
 ADMISSION_SCOPE_DELIVERY:
-Pattern A — lineage ExecutionAdmissionHook constructed with immutable ExecutionLineageAttemptScope
+Pattern A - lineage ExecutionAdmissionHook constructed with immutable ExecutionLineageAttemptScope
 + admission record fields per ExecutionBoundary; admit(request) never inspects request
 
 RETRY_CLOSURE_AUTHORITY:
@@ -1458,7 +1458,7 @@ NO
 
 SEAL_LEGALITY:
 COMPLETE lineage only when durable continuity proves no unknown gap;
-seal correlated with retry transition or terminal authority — not ExecutionRuntime return
+seal correlated with retry transition or terminal authority - not ExecutionRuntime return
 
 ADMISSION_FAILURE_POLICY:
 Fail-open execution MAY continue if durable mark_degraded succeeds;
@@ -1469,10 +1469,10 @@ Canonical truth: durable mark_degraded + continuity records in ExecutionLineageP
 AttemptLineageDegradationState ContextVar = RUNTIME_ONLY monotonic indicator
 
 FALSE_COMPLETE_PREVENTION:
-Formal invariant — no crash/resume/retry/terminal sequence yields COMPLETE without durable proof
+Formal invariant - no crash/resume/retry/terminal sequence yields COMPLETE without durable proof
 
 GENERIC_EXECUTION_RUNTIME_COMPATIBILITY:
-YES — non-task paths remain valid without mandatory task_id
+YES - non-task paths remain valid without mandatory task_id
 
 FAILED_ATTEMPT_COMPLETE_LINEAGE_ALLOWED:
 YES (orthogonal execution outcome vs lineage completeness)
@@ -1494,20 +1494,20 @@ ExecutionLineagePersistence
 (immutable admissions + segment continuity + degradation + seal per attempt)
 
 PERSISTENCE_SCOPE:
-tenant_id + task_id + run_id + attempt_id (attempt APIs — no execution_id)
+tenant_id + task_id + run_id + attempt_id (attempt APIs - no execution_id)
 
 ROOT_WRITE_BOUNDARY:
 root identity mint → RootExecutionContext.execution_id
 → open_segment(scope, root_execution_id)
 → admit_root(segment_root_execution_id=root_execution_id, execution_id=root_execution_id, parent=None)
-→ root delegate (once per execution segment — not once per attempt)
+→ root delegate (once per execution segment - not once per attempt)
 
 CHILD_WRITE_BOUNDARY:
 ChildExecutionRunner → ExecutionBoundary → ExecutionAdmissionHook (scope-bound)
 → ExecutionLineagePersistence.admit_child(segment_root_execution_id) → child delegate
 
 EXISTING_ADMISSION_PROTOCOL:
-ExecutionAdmissionHook[RequestT] (reuse — no new protocol)
+ExecutionAdmissionHook[RequestT] (reuse - no new protocol)
 
 COMPLETENESS_PROTOCOL:
 OPEN + segment continuity + admissions + canonical closure authority + seal → COMPLETE
@@ -1536,20 +1536,20 @@ ExecutionLineagePersistence: REQUIRED
 ExecutionLineageAttemptScope: REQUIRED
 ExecutionLineageAdmissionRecord: REQUIRED
 ExecutionLineageSegmentRecord: REQUIRED
-ExecutionLineageSegmentId: NOT REQUIRED — reuse root ExecutionId
+ExecutionLineageSegmentId: NOT REQUIRED - reuse root ExecutionId
 AttemptLineageDegradationState: RUNTIME_ONLY
 New Execution Tree: NO
 New admission protocol: NO
 New identity authority: NO
 New attempt authority: NO
 New terminal authority: NO
-ExecutionTreeAdmissionHook protocol: NOT REQUIRED — reuse ExecutionAdmissionHook
+ExecutionTreeAdmissionHook protocol: NOT REQUIRED - reuse ExecutionAdmissionHook
 
 NEXT_TASK:
 DG-001-MULTI-AGENT-EXECUTION-LINEAGE-ADMISSION-PERSISTENCE-R1
 
 DIAGNOSTICS_CORE_CHANGE_REQUIRED:
-YES (read projection + completeness + status join — ExecutionReconstructor / read models)
+YES (read projection + completeness + status join - ExecutionReconstructor / read models)
 
 EXECUTION_ENGINE_CHANGE_REQUIRED:
 YES (admission durable write; segment continuity; seal at retry/terminal composition boundaries)
@@ -1605,11 +1605,11 @@ HOW do we avoid duplicate authority?
 
 Minimal implementation surface:
 
-1. Define `ExecutionLineageAttemptScope`, `ExecutionLineageSegmentRecord`, `ExecutionLineageAdmissionRecord` (with `segment_root_execution_id`), and `AttemptLineageDegradationState` (runtime-only) typed contracts — **no** `ExecutionLineageSegmentId`.
+1. Define `ExecutionLineageAttemptScope`, `ExecutionLineageSegmentRecord`, `ExecutionLineageAdmissionRecord` (with `segment_root_execution_id`), and `AttemptLineageDegradationState` (runtime-only) typed contracts - **no** `ExecutionLineageSegmentId`.
 2. Optional `RootExecutionContext.task_id: TaskId | None` at task composition boundary only.
 3. Define `ExecutionLineagePersistence` public ABC (attempt-scoped: `open_attempt`, `open_segment`, `admit_root`, `admit_child`, `close_segment_for_resume`, `mark_degraded`, `seal_attempt`, `list_admissions_for_attempt`, `read_seal`, `read_attempt_lineage_state`).
 4. Implement scope-bound `ExecutionAdmissionHook` lineage recorder at root and child admission.
-5. Wire seal at retry transition handler (`AttemptLifecycleService`) and terminal commit handler (`NexusLoop._commit_durable_terminal_authority` + `ExecutionTerminalService`) — **not** at `ExecutionRuntime` return.
+5. Wire seal at retry transition handler (`AttemptLifecycleService`) and terminal commit handler (`NexusLoop._commit_durable_terminal_authority` + `ExecutionTerminalService`) - **not** at `ExecutionRuntime` return.
 6. Extend `ExecutionReconstructor` with attempt-scoped lineage projection, status join, and `LineageCompleteness`.
 7. Harness host wiring for persistence adapter.
 8. Execute qualification scenarios Q1–Q51.
@@ -1618,7 +1618,7 @@ Minimal implementation surface:
 
 ## 25. Tests executed (supporting evidence)
 
-Focused regression at correction START HEAD — prior evidence from R1 draft:
+Focused regression at correction START HEAD - prior evidence from R1 draft:
 
 - `tests/unit/runtime/long_running/test_ue_9c_execution_tree_checkpoint.py`
 - `tests/unit/runtime/long_running/test_runtime_checkpoint.py`
@@ -1639,7 +1639,7 @@ Focused regression at correction START HEAD — prior evidence from R1 draft:
 - No production changes in this task
 - No parallel Execution Tree model
 - No duplicate lineage authority
-- Existing `ExecutionAdmissionHook` reused — no `ExecutionTreeAdmissionHook` protocol
+- Existing `ExecutionAdmissionHook` reused - no `ExecutionTreeAdmissionHook` protocol
 - Attempt trees isolated (`tenant_id + task_id + run_id + attempt_id`)
 - Root persistence defined (durable before root delegate)
 - No heuristic lineage inference
@@ -1652,10 +1652,10 @@ Focused regression at correction START HEAD — prior evidence from R1 draft:
 - No request introspection for lineage scope
 - `ExecutionLineageAttemptScope` + `ExecutionLineageAdmissionRecord` + durable segment continuity contracts defined
 - `AttemptLineageDegradationState` runtime-only; durable degradation via `mark_degraded`
-- Terminal seal at retry/terminal composition boundaries — **not** `ExecutionRuntime` return
+- Terminal seal at retry/terminal composition boundaries - **not** `ExecutionRuntime` return
 - False COMPLETE prevented by durable continuity + seal legality (not ContextVar alone)
 - Same AttemptId resume handled via segment continuity (new root ExecutionId per segment)
-- Immutable forensic parent edges — resume projection reparenting does not rewrite durable lineage
+- Immutable forensic parent edges - resume projection reparenting does not rewrite durable lineage
 - Historical checkpoint adoption is not new admission
 - No fake execution parent edge between segments
 - Segment identity = canonical root `ExecutionId`; no `ExecutionLineageSegmentId`; no second identity authority

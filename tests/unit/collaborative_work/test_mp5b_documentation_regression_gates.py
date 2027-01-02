@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-5B — documentation regression gates for ContextView contracts closure."""
+"""MP-5B - documentation regression gates for ContextView contracts closure."""
 
 from __future__ import annotations
 
@@ -13,34 +13,15 @@ pytestmark = pytest.mark.unit
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
 _STATUS_DOCS = {
-    "collaborative_work_architecture": _REPO_ROOT
-    / "docs"
-    / "project"
-    / "architecture"
-    / "COLLABORATIVE_WORK.md",
-    "collaborative_work_plan": _REPO_ROOT
-    / "docs"
-    / "project"
-    / "maintainers"
-    / "plans"
-    / "COLLABORATIVE_WORK.md",
-    "multiplayer_architecture": _REPO_ROOT
-    / "docs"
-    / "project"
-    / "capabilities"
-    / "architecture"
-    / "MULTIPLAYER_AI.md",
-    "multiplayer_plan": _REPO_ROOT
-    / "docs"
-    / "project"
-    / "capabilities"
-    / "plan"
-    / "MULTIPLAYER_AI.md",
+    "collaborative_work_architecture": _REPO_ROOT / "docs" / "project" / "architecture" / "COLLABORATIVE_WORK.md",
+    "collaborative_work_plan": _REPO_ROOT / "docs" / "project" / "maintainers" / "plans" / "COLLABORATIVE_WORK.md",
+    "multiplayer_architecture": _REPO_ROOT / "docs" / "project" / "capabilities" / "architecture" / "MULTIPLAYER_AI.md",
+    "multiplayer_plan": _REPO_ROOT / "docs" / "project" / "capabilities" / "plan" / "MULTIPLAYER_AI.md",
 }
 
 _REQUIRED_MARKERS = (
-    "MP-5B — APPROVED / CLOSED",
-    "MP-5 ownership — FROZEN",
+    "MP-5B - APPROVED / CLOSED",
+    "MP-5 ownership - FROZEN",
     "intergrax/contracts/context_view.py",
 )
 

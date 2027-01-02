@@ -30,7 +30,7 @@ Intergrax RAG addresses that gap with a native path from **authorized sources** 
 | **Scope / policy** | Tenant + namespace + workspace isolation; source ownership; generation visibility; host/policy gates on retrieve |
 | **Context Engineering** | Consumes retrieval hits as fragments; owns final model-context assembly and budgeting |
 | **Memory** | Parallel domain - session/LTM/episodic recall; `knowledge` index domain is RAG-owned |
-| **ContextView source (MP-5F)** | RAG exposes scoped **reference-read** port (`KnowledgeReferenceReadPort`) — B2 **CLOSED**; MP-5F-B5 adapter (`DefaultKnowledgeContextSource`) translates refs only — **CLOSED** |
+| **ContextView source (MP-5F)** | RAG exposes scoped **reference-read** port (`KnowledgeReferenceReadPort`) - B2 **CLOSED**; MP-5F-B5 adapter (`DefaultKnowledgeContextSource`) translates refs only - **CLOSED** |
 | **Maturity** | Four-axis statement in [Current maturity](#current-maturity) - **`PRODUCTION_QUALIFIED_WITH_LIMITATIONS`** |
 | **Go deeper** | [Engineering canon](#engineering-canon) · [pipeline satellite](satellites/RAG_pipelines_detail.md) · [plan](../maintainers/plans/RAG.md) · [proofs](../proofs/PROOFS.md) |
 
@@ -178,7 +178,7 @@ Evidence maturity: **E4**
 
 > **Phase vs maturity:** RAG-FINAL / RAG-PROD / RAG-LIVE **Done** and **CLOSED** rows are **delivery and qualification states**, not automatic P5 or domain-wide E5 claims.
 
-> **Scope label (EQO-A remediation note, as of 2026-11-16):** the RAG-FINAL / RAG-PROD / RAG-LIVE / RAG-ENT states and `PRODUCTION_QUALIFIED_WITH_LIMITATIONS` above are domain-ledger / scoped records — feature-local, not IIAC certified; no independent-audit artefact located. Roadmap coverage: stage `EBH-2G` (CLOSED; independent exact-SHA audit accepted at `33175f8e6f48af2f4cfc414247fbbfe15ac77ac3` per the roadmap ledger). Production-qualification criteria FRZ-PRD-01..12 are OPEN in the freeze checklist. Not an ARCH-FREEZE closure.
+> **Scope label (EQO-A remediation note, as of 2026-11-16):** the RAG-FINAL / RAG-PROD / RAG-LIVE / RAG-ENT states and `PRODUCTION_QUALIFIED_WITH_LIMITATIONS` above are domain-ledger / scoped records - feature-local, not IIAC certified; no independent-audit artefact located. Roadmap coverage: stage `EBH-2G` (CLOSED; independent exact-SHA audit accepted at `33175f8e6f48af2f4cfc414247fbbfe15ac77ac3` per the roadmap ledger). Production-qualification criteria FRZ-PRD-01..12 are OPEN in the freeze checklist. Not an ARCH-FREEZE closure.
 
 ### Capability coverage (summary)
 
@@ -264,7 +264,7 @@ Catalog: [`docs/project/proofs/PROOFS.md`](../proofs/PROOFS.md) · LKW detail: [
 
 The accepted RAG-PROD-13 result and the closed RAG-PROD-14 production handoff are recorded here and in the linked qualification artifacts.
 
-**Knowledge/RAG owns retrieval, ranking, indexing and provider semantics.** The public reference-read capability (`KnowledgeReferenceReadPort` in `intergrax/knowledge/contracts/knowledge_reference_read.py`) exposes scoped canonical references only via retrieval projection (`DefaultKnowledgeReferenceReader` in `intergrax/rag/default_knowledge_reference_reader.py`). MP-5 adapters consume it but do not own retrieval. **MP-5D source ports are sync; Memory B1 reference-read is async — B5 requires explicit sync/async integration for each domain.**
+**Knowledge/RAG owns retrieval, ranking, indexing and provider semantics.** The public reference-read capability (`KnowledgeReferenceReadPort` in `intergrax/knowledge/contracts/knowledge_reference_read.py`) exposes scoped canonical references only via retrieval projection (`DefaultKnowledgeReferenceReader` in `intergrax/rag/default_knowledge_reference_reader.py`). MP-5 adapters consume it but do not own retrieval. **MP-5D source ports are sync; Memory B1 reference-read is async - B5 requires explicit sync/async integration for each domain.**
 
 **MP-5F-B2 canonical identity (reference projection):** `KnowledgeChunkCanonicalRef.knowledge_ref` is the provider-neutral logical `vector_id` from the native vector-store ABI (`VectorStoreRecord` / `VectorStoreHit`); it is not interchangeable with `RetrievalChunk.id` (document identity on the typed retrieval path). `document_id` is the canonical owning document identity: `provenance.root_document_id` when lineage is present, otherwise `RetrievalChunk.id` when that field carries `KnowledgeDocumentIdentity.document_id`. Missing `vector_id`, missing document identity, or provenance that contradicts the hit’s canonical locator fails closed (`KnowledgeReferenceProjectionError` → read outcome `UNAVAILABLE` with `identity_projection:*`); in-scope hits are not silently dropped and there is no `vector_id or chunk.id` fallback. Rank and relevance score do not affect `knowledge_ref`.
 
@@ -639,4 +639,4 @@ Accepted Protocol v2 audit layer [`RAG`](../../audit_results/2026-08-18/RAG.md) 
 
 Remediation tracked as **RAG-SCOPE-CONTRACT-INTEGRITY** (findings 01–02), **RAG-CONFIGURATION-QUALIFICATION-INTEGRITY** (findings 03–05), and **RAG-OBSERVABILITY-IDENTITY** (finding 06) in [plan](../maintainers/plans/RAG.md#protocol-v2-rag-remediation-2026-08-18). **Not implemented** by audit persistence.
 
-**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) — horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.
+**Integrax Intelligence (cross-domain capability; architecture and Master Roadmap ratified under OD-INTELLIGENCE-01; complete runtime implementation and qualification not established; W1 NOT_AUTHORIZED):** [`INTEGRAX_INTELLIGENCE.md`](../capabilities/architecture/INTEGRAX_INTELLIGENCE.md) - horizontal composition of this domain's authorized mechanisms into goal-driven execution; not a competing runtime, physical tier, or sole execution authority. Semantic ownership remains in this document.

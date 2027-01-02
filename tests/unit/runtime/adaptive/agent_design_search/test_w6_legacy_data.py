@@ -41,7 +41,7 @@ def _run_as_before(world: _World, patch: pytest.MonkeyPatch, stages: int) -> lis
     """Run stages leaving what the first release left: tenant pointer, no states, no registration."""
     mutations = world.bridge.mutation_store
 
-    def tenant_apply(*, workspace_id: str, **arguments: object) -> object:
+    def tenant_apply(*, workspace_id: str, operation_id: str | None = None, **arguments: object) -> object:
         return mutations.commit_apply(**arguments)
 
     with patch.context() as legacy_mp:

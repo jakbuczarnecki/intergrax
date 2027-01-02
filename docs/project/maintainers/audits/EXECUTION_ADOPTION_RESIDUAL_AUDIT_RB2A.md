@@ -1,9 +1,9 @@
-# RB-2A — Current Execution Adoption Residual Audit
+# RB-2A - Current Execution Adoption Residual Audit
 
 **Status:** READ-ONLY qualification (no production code changed in RB-2A)  
-**Parent ledger:** [`CROSS_LAYER_ARCHITECTURE_REBASE_RB0_LEDGER.md`](CROSS_LAYER_ARCHITECTURE_REBASE_RB0_LEDGER.md) (subordinate — does not replace index/detail register)  
+**Parent ledger:** [`CROSS_LAYER_ARCHITECTURE_REBASE_RB0_LEDGER.md`](CROSS_LAYER_ARCHITECTURE_REBASE_RB0_LEDGER.md) (subordinate - does not replace index/detail register)  
 **Parent report:** [`CROSS_LAYER_ARCHITECTURE_REBASE_RB0.md`](CROSS_LAYER_ARCHITECTURE_REBASE_RB0.md)  
-**Task:** RB-2A — Current Execution Adoption Residual Audit  
+**Task:** RB-2A - Current Execution Adoption Residual Audit  
 
 | Gate | Value |
 |------|-------|
@@ -17,13 +17,13 @@
 
 On current `development` @ `4bcc0255d`, **no production-capable path was proven** that performs canonical platform work while avoiding frozen **ExecutionRuntime** authority for root lifecycle, identity minting, admission, strategy routing, retry/recovery semantics, or terminal convergence.
 
-Remaining RB-2 work is **adoption debt**: historical audit **LEGACY** flags, dead compatibility surfaces, UER-FIX consumer re-proof, documentation drift, and U5 re-qualification at HEAD — not a second execution architecture.
+Remaining RB-2 work is **adoption debt**: historical audit **LEGACY** flags, dead compatibility surfaces, UER-FIX consumer re-proof, documentation drift, and U5 re-qualification at HEAD - not a second execution architecture.
 
 **Proven production execution bypass count:** **0** (consistent with U5 P0 inventory metrics; RB-2A re-verifies call paths @ HEAD).
 
 ---
 
-## Phase 1 — Production execution ingress inventory (22 EP + extensions)
+## Phase 1 - Production execution ingress inventory (22 EP + extensions)
 
 Source baseline: [`PLATFORM_EXECUTION_UNIFICATION_P0_BYPASS_INVENTORY.md`](../qualification/PLATFORM_EXECUTION_UNIFICATION_P0_BYPASS_INVENTORY.md) (22 rows). RB-2A re-traced representative production modules @ HEAD.
 
@@ -35,29 +35,29 @@ Source baseline: [`PLATFORM_EXECUTION_UNIFICATION_P0_BYPASS_INVENTORY.md`](../qu
 | Scenario / proof | `execute_scenario_task` | YES (proof) | Scenario task | Scenario baseline | Host task port | Same as EP-02 | EE | EE | EE | NO | Same production path | **SAME PRODUCTION PATH** |
 | Queue / background | `execute_logical_task` | YES | Logical task envelope | Worker bootstrap admission | Handler → canonical intake | Registry handlers | Admitted IDs | Handler via EE | Via handler | NO | Delivery ≠ execution identity | **CANONICAL** |
 | AW worker dispatch | `WorkerExecutionDispatchService` | YES | `WorkerExecutionDispatchRequest` | AW admission + budget | `RootExecutionLaunchPort.launch` | Canonical launcher → intake | EE | EE | EE | NO | Correlation fields non-authoritative | **CANONICAL** |
-| CLI `intergrax run` | `intergrax/cli/run.py` | YES | App module | Delegated | Via Tier-3 host | App composition | Via app | Via app | Via app | NO | — | **CANONICAL** |
-| Nexus agentic step | `NexusLoop.handle_task` | YES (in-run) | Active execution context | Runtime context | Inside ORCHESTRATION/AGENTIC strategy | Tool/agent engines | Child under EE | EE | Strategy-owned | Internal only | — | **CANONICAL** |
+| CLI `intergrax run` | `intergrax/cli/run.py` | YES | App module | Delegated | Via Tier-3 host | App composition | Via app | Via app | Via app | NO | - | **CANONICAL** |
+| Nexus agentic step | `NexusLoop.handle_task` | YES (in-run) | Active execution context | Runtime context | Inside ORCHESTRATION/AGENTIC strategy | Tool/agent engines | Child under EE | EE | Strategy-owned | Internal only | - | **CANONICAL** |
 | Graph / child work | `ChildExecutionRunner` | YES | Child ports | Admission hooks | Frozen child plane | Runner | EE child mint | EE | EE | NO | Delegated adapters | **CANONICAL** |
-| Compensation drain | `CompensationSideEffectExecutionPort` | YES | Job payload | Queue worker | `ExecutionRuntime` | Tool invoke session | EE | EE | EE | NO | — | **CANONICAL** |
+| Compensation drain | `CompensationSideEffectExecutionPort` | YES | Job payload | Queue worker | `ExecutionRuntime` | Tool invoke session | EE | EE | EE | NO | - | **CANONICAL** |
 | HITL / task control resume | `governed_resume_checkpoint_task_with_host_execution` | YES | Checkpoint + governance | Task control | `HostTaskExecutionPort.execute` | `HostTaskExecution` + recovery handoff | EE | Recovery plane | EE | NO | Scheduler timing only | **CANONICAL** |
 | Long-running scheduler | `wire_long_running_scheduler_with_host_execution` | YES (when enabled) | Checkpoint schedule | `HostTaskResumeExecutor` | `host_execution.execute` | `HostTaskExecution` | EE | EE resume semantics | EE | NO | Legacy `wire_long_running_scheduler` unused (L3) | **CANONICAL** |
 | Debug API | `create_debug_app` | NO (lab) | Debug routes | Debug services | `host_execution=runtime.execution` | Same host port when configured | EE when run | EE | EE | NO | Reachable only in debug composition | **TEST/DEBUG** |
 | Experiments workflow | `intergrax/experiments/workflow.py` | NO | Experiment task | Local | `UnifiedTaskRunner.run_task` | `execute_root_task` → EE | Partial harness bridge | EE internally | ORCHESTRATION-only path | Internal | L3 | **TEST-ONLY PATH** |
 | Nexus eval | `eval/nexus_eval_runner.py` | NO | Eval | Eval harness | `UnifiedTaskRunner` | `execute_root_task` → EE | Eval scope | EE internally | Eval | Internal | L3 | **TEST-ONLY PATH** |
 | AW work-stage loop | `WorkStageCapabilityLoop` | NO prod imports | Stage catalog tests | Test wiring | Tool port in tests | Not composable from apps | Test correlation | N/A | N/A | NO | EP-17 | **TEST-ONLY PATH** |
-| MCP (harness) | Task control / host routes | YES when mounted | MCP via host HTTP stack | Same as harness | `HostTaskExecution` when canonical routes | Same as EP-04 | EE | EE | EE | NO | — | **CANONICAL** (same EP-04 chain) |
+| MCP (harness) | Task control / host routes | YES when mounted | MCP via host HTTP stack | Same as harness | `HostTaskExecution` when canonical routes | Same as EP-04 | EE | EE | EE | NO | - | **CANONICAL** (same EP-04 chain) |
 
 **Production execution ingress count (inventory):** **22** (P0 table); **19** CANONICAL production + **3** LEGACY NON-PRODUCTION (EP-17/20/21).
 
 ---
 
-## Phase 2–3 — Bypass definition & L1–L7 (RB-2 LEGACY flags @ ledger)
+## Phase 2–3 - Bypass definition & L1–L7 (RB-2 LEGACY flags @ ledger)
 
 | Finding ID | RB-2A L-class | Rationale |
 |------------|---------------|-----------|
 | AUDIT-20260818-EXECUTION_RUNTIME-01 … 06 | **L1** | Historical UER-FIX register items; EE frozen and canonical. **LEGACY** = consumer proof debt, not production bypass. |
 | AUDIT-20260818-INTERFACE_TASK_INTAKE-01 … 06 | **L2** | `HostTaskExecutionExecutor` 1:1 delegates to `HostTaskExecution` → `ExecutionRuntime`. No `NexusLoopTaskExecutor`; no production `nexus_loop=` intake fallback. |
-| AUDIT-20260818-STRATEGIC_HARNESS_MODEL-01 … 10 | **L4** | Production harness uses `HarnessHostRuntime.execution: HostTaskExecution`. Residual platform symbols (`UnifiedTaskRunner`, `mount_harness_task_routes`) are gated out of factories — adoption/cleanup, not alternate lifecycle. |
+| AUDIT-20260818-STRATEGIC_HARNESS_MODEL-01 … 10 | **L4** | Production harness uses `HarnessHostRuntime.execution: HostTaskExecution`. Residual platform symbols (`UnifiedTaskRunner`, `mount_harness_task_routes`) are gated out of factories - adoption/cleanup, not alternate lifecycle. |
 | AUDIT-20260818-ORCHESTRATION-01 … 05 | **L1** | Nexus reachable only under ORCHESTRATION strategy inside EE; RB-2 monitor only. |
 
 **L1–L7 counts (22 LEGACY ledger rows):** L1=11, L2=6, L3=0 (ledger), L4=10, L5=0, L6=0, L7=0.  
@@ -67,7 +67,7 @@ Source baseline: [`PLATFORM_EXECUTION_UNIFICATION_P0_BYPASS_INVENTORY.md`](../qu
 
 ---
 
-## Phase 4 — UnifiedTaskRunner
+## Phase 4 - UnifiedTaskRunner
 
 | Responsibility | Owner @ HEAD |
 |----------------|--------------|
@@ -77,65 +77,65 @@ Source baseline: [`PLATFORM_EXECUTION_UNIFICATION_P0_BYPASS_INVENTORY.md`](../qu
 | Strategy routing | **ExecutionRuntime** + router inside `execute_root_task` |
 | Production Tier-3 entry | **Forbidden** by class docstring; factories use `HostTaskExecution` |
 
-**Verdict:** **KEEP TEMPORARILY — compatibility adapter** (scheduler/test/eval/internal `execute_root_task` bridge). **Not** a duplicate execution owner.
+**Verdict:** **KEEP TEMPORARILY - compatibility adapter** (scheduler/test/eval/internal `execute_root_task` bridge). **Not** a duplicate execution owner.
 
 Evidence: `intergrax/runtime/task/unified_task_runner.py` → `execute_root_task` → `ExecutionRuntime.execute`.
 
 ---
 
-## Phase 5 — Host task execution (public host surface)
+## Phase 5 - Host task execution (public host surface)
 
 | Field | Value |
 |-------|-------|
 | Public port | `HostTaskExecutionPort` (`intergrax/runtime/execution/host_task.py`) |
 | Canonical impl | `HostTaskExecution` (dataclass composition root) |
-| Delegates to frozen EE | **YES** — builds per-task `ExecutionRuntime`, `DefaultRootExecutionLauncher`, governance admission |
+| Delegates to frozen EE | **YES** - builds per-task `ExecutionRuntime`, `DefaultRootExecutionLauncher`, governance admission |
 | Production consumers | `HarnessHostRuntime.execution`, `HostTaskExecutionExecutor`, scenario baseline, app host factories, debug optional |
-| Leaks Nexus as root API | **NO** — orchestration via injected `OrchestrationExecutor` under strategy router |
+| Leaks Nexus as root API | **NO** - orchestration via injected `OrchestrationExecutor` under strategy router |
 
-**Verdict:** **KEEP — canonical responsibility**
+**Verdict:** **KEEP - canonical responsibility**
 
 ---
 
-## Phase 6 — Interaction intake
+## Phase 6 - Interaction intake
 
 1. Production wiring: `wire_harness_host_interaction_intake` → `HostTaskExecutionExecutor` (`harness_host_auxiliary_wiring.py`).
 2. `nexus_loop=` fallback on intake: **absent** (`NexusLoopTaskExecutor` token absent from runtime tree; gate tests).
-3. Task preparation: optional enricher / `TaskPreparationExecutor.prepare` — no runtime reflection; no duplicate EE admission.
+3. Task preparation: optional enricher / `TaskPreparationExecutor.prepare` - no runtime reflection; no duplicate EE admission.
 4. **Verdict:** **CANONICAL** production path; **L2** adapter only.
 
 ---
 
-## Phase 7 — Background / worker
+## Phase 7 - Background / worker
 
 - `WorkerExecutionDispatchService` documents delivery vs execution identity (`worker_execution_dispatch.py`).
 - Dispatch → `RootExecutionLaunchPort` → canonical intake; worker does not mint trusted authority.
 - Queue worker → `execute_logical_task` + admitted identity bootstrap (EP-06/07 unchanged @ HEAD).
 
-**Verdict:** **CANONICAL** — worker owns **WHEN/delivery**; EE owns execution semantics.
+**Verdict:** **CANONICAL** - worker owns **WHEN/delivery**; EE owns execution semantics.
 
 ---
 
-## Phase 8 — Scheduler / resume / HITL
+## Phase 8 - Scheduler / resume / HITL
 
 - Production harness: `wire_long_running_scheduler_with_host_execution` → `HostTaskResumeExecutor` → `HostTaskExecution.execute`.
-- Legacy `wire_long_running_scheduler(UnifiedTaskRunner)`: **no production callers** (only definition + convergence gate tests) — **L3**.
-- Task control resume: `governed_resume_checkpoint_task_with_host_execution` — governance + host execution; no independent checkpoint semantics.
+- Legacy `wire_long_running_scheduler(UnifiedTaskRunner)`: **no production callers** (only definition + convergence gate tests) - **L3**.
+- Task control resume: `governed_resume_checkpoint_task_with_host_execution` - governance + host execution; no independent checkpoint semantics.
 
 **Verdict:** **CANONICAL** on supported composition; legacy scheduler wiring **L3** retired from factories.
 
 ---
 
-## Phase 9 — Delegated / child execution @ HEAD
+## Phase 9 - Delegated / child execution @ HEAD
 
-- Commit `4bcc0255d`: delegated **correlation query** read model (`correlation_query_persistence.py`, `query_service.py`) — observability/read path; **does not** mint Run/Attempt/Execution or resume.
+- Commit `4bcc0255d`: delegated **correlation query** read model (`correlation_query_persistence.py`, `query_service.py`) - observability/read path; **does not** mint Run/Attempt/Execution or resume.
 - Child work remains `ChildExecutionRunner` + U4 closed wiring.
 
 **Verdict:** **CANONICAL** child re-entry; new read model **not** execution authority.
 
 ---
 
-## Phase 10 — Proof / scenario / eval
+## Phase 10 - Proof / scenario / eval
 
 | Class | Examples |
 |-------|----------|
@@ -145,14 +145,14 @@ Evidence: `intergrax/runtime/task/unified_task_runner.py` → `execute_root_task
 
 ---
 
-## Phase 11 — Debug / maintenance
+## Phase 11 - Debug / maintenance
 
-- `create_debug_app` composable in lab harness only; uses `HostTaskExecution` when executing — **no bypass** when used; scope is debug composition.
+- `create_debug_app` composable in lab harness only; uses `HostTaskExecution` when executing - **no bypass** when used; scope is debug composition.
 - Maintenance scripts outside audited production ingress: treat as operator tooling unless imported by app factories (none proven).
 
 ---
 
-## Phase 12 — Pluginability / contract check
+## Phase 12 - Pluginability / contract check
 
 Production ingress consumers depend on **`HostTaskExecutionPort`**, **`RootExecutionLaunchPort`**, **`TaskExecutor`**, **`ExecutionRuntime`** (internal to host), not concrete Nexus types for root admission. Swapping agent engine / orchestration executor remains composition-root concern; extensions cannot mint root identity without EE admission.
 
@@ -160,7 +160,7 @@ Production ingress consumers depend on **`HostTaskExecutionPort`**, **`RootExecu
 
 ---
 
-## Phase 13 — Duplication table (suspects vs Execution)
+## Phase 13 - Duplication table (suspects vs Execution)
 
 | Component | Lifecycle | Identity | Retry | Resume | Routing | Admission | Verdict |
 |-----------|-----------|----------|-------|--------|---------|-----------|---------|
@@ -175,24 +175,24 @@ Production ingress consumers depend on **`HostTaskExecutionPort`**, **`RootExecu
 
 ---
 
-## Phase 14 — U5 zero-bypass reconciliation
+## Phase 14 - U5 zero-bypass reconciliation
 
 | Question | Answer @ `4bcc0255d` |
 |----------|----------------------|
-| **Q1** U5 matches HEAD? | **Partially stale artifact HEAD** (`151f3d71…` in U5 doc); **inventory semantics still hold** — no new BYPASS row; AST gates in `test_platform_execution_unification_u5_final_zero_bypass.py` still enforce metrics. |
+| **Q1** U5 matches HEAD? | **Partially stale artifact HEAD** (`151f3d71…` in U5 doc); **inventory semantics still hold** - no new BYPASS row; AST gates in `test_platform_execution_unification_u5_final_zero_bypass.py` still enforce metrics. |
 | **Q2** Covers all production ingress types? | **YES** for composable Tier-3/proof/worker paths; MCP collapses to harness HTTP (EP-04). |
-| **Q3** RB-1 LEGACY = production bypass? | **NO** — compatibility/adoption/proof debt (this audit). |
+| **Q3** RB-1 LEGACY = production bypass? | **NO** - compatibility/adoption/proof debt (this audit). |
 | **Q4** New entry after U5? | **NO** new execution ingress; `4bcc0255d` adds delegated correlation **query** only. |
 | **Q5** Truthful `0 proven production execution bypasses`? | **YES** |
 
-**Current U5 zero-bypass verdict:** **HOLDS** (re-qualification at HEAD recommended — RB-2B slice — not a bypass regression).
+**Current U5 zero-bypass verdict:** **HOLDS** (re-qualification at HEAD recommended - RB-2B slice - not a bypass regression).
 
 ---
 
-## Phase 15 — RB-2 finding refresh summary
+## Phase 15 - RB-2 finding refresh summary
 
 All **27** RB-2 ledger IDs accounted for (22 LEGACY + 5 ORCHESTRATION monitor).  
-**Bypass Risk** remains **LEGACY** on adoption rows until RB-2B closes proof/doc debt — **not** upgraded to PRODUCTION bypass.
+**Bypass Risk** remains **LEGACY** on adoption rows until RB-2B closes proof/doc debt - **not** upgraded to PRODUCTION bypass.
 
 **Evidence Freshness SHA (RB-2A):** `4bcc0255dd21f082d74749fd5e0c2fc6003c83c7`
 
@@ -200,12 +200,12 @@ Detail register patches: ledger § Phase RB-2A delta + per-finding fields update
 
 ---
 
-## Phase 16 — Proposed RB-2B remediation slices (not implemented)
+## Phase 16 - Proposed RB-2B remediation slices (not implemented)
 
 | Slice | Scope | Owner boundary |
 |-------|-------|----------------|
 | **RB-2B1** | Retire dead harness execution surfaces: `mount_harness_task_routes`, `build_task_runner_with_enricher`, unused `wire_long_running_scheduler` | `intergrax/applications/_shared`, `runtime/long_running/wiring.py` |
-| **RB-2B2** | UER-FIX consumer re-proof @ HEAD (agents/kernel) without EE core edits | **DONE** — [`RB_2B2_UER_CONSUMER_REQUALIFICATION.md`](../qualification/RB_2B2_UER_CONSUMER_REQUALIFICATION.md) @ `6ec2345c`; 0×A; UER-02 → **F** |
+| **RB-2B2** | UER-FIX consumer re-proof @ HEAD (agents/kernel) without EE core edits | **DONE** - [`RB_2B2_UER_CONSUMER_REQUALIFICATION.md`](../qualification/RB_2B2_UER_CONSUMER_REQUALIFICATION.md) @ `6ec2345c`; 0×A; UER-02 → **F** |
 | **RB-2B3** | Tier-3 doc drift (`UnifiedTaskRunner` references in application docs) | `applications/*/docs` |
 | **RB-2B4** | U5 + P0 inventory re-qualification session @ `4bcc0255d` (incl. delegated query non-authority) | Qualification docs + gate HEAD stamp |
 | **RB-2B5** | SHM/ITI adoption closure record + convergence gate expansion if needed | RB-8 qualification companion |
@@ -214,11 +214,11 @@ Detail register patches: ledger § Phase RB-2A delta + per-finding fields update
 
 ---
 
-## Phase 17 — Priority & architecture stops
+## Phase 17 - Priority & architecture stops
 
-No **STOP / ARCHITECTURE DECISION REQUIRED** for RB-2A findings — remediation is consumer/adopt/retire only.
+No **STOP / ARCHITECTURE DECISION REQUIRED** for RB-2A findings - remediation is consumer/adopt/retire only.
 
-**Workstreams blocked by parallel sessions:** RB-4 (functional_evidence WIP on working tree — out of RB-2A scope; do not conflate with execution bypass).
+**Workstreams blocked by parallel sessions:** RB-4 (functional_evidence WIP on working tree - out of RB-2A scope; do not conflate with execution bypass).
 
 ---
 
@@ -234,7 +234,7 @@ No **STOP / ARCHITECTURE DECISION REQUIRED** for RB-2A findings — remediation 
 
 ---
 
-## RB-2B1 — Dead compatibility surface retirement (@ `ed780d47e7bc60e0ac019fb9bee8961dac9493c5`)
+## RB-2B1 - Dead compatibility surface retirement (@ `ed780d47e7bc60e0ac019fb9bee8961dac9493c5`)
 
 | Candidate | Verdict | Production callers before → after | Notes |
 |-----------|---------|-------------------------------------|-------|

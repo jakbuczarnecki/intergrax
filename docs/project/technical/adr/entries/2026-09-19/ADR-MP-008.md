@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | Accepted — architecture and adoption contract gate only; MP-7B+ runtime implementation NOT STARTED |
+| **Status** | Accepted - architecture and adoption contract gate only; MP-7B+ runtime implementation NOT STARTED |
 | **Date** | 2026-09-19 |
 | **Deciders** | Intergrax platform architecture (MP-7A ownership gate) |
 | **Related** | [`capabilities/architecture/MULTIPLAYER_AI.md`](../../../../capabilities/architecture/MULTIPLAYER_AI.md) · [`capabilities/plan/MULTIPLAYER_AI.md`](../../../../capabilities/plan/MULTIPLAYER_AI.md) · [`architecture/COLLABORATIVE_WORK.md`](../../../../architecture/COLLABORATIVE_WORK.md) · [`applications/local_workspace_application/docs/ARCHITECTURE.md`](../../../../../../applications/local_workspace_application/docs/ARCHITECTURE.md) · [ADR-MP-001](../2026-08-11/ADR-MP-001.md) · [ADR-MP-002](../2026-08-11/ADR-MP-002.md) · [ADR-MP-003](../2026-09-06/ADR-MP-003.md) · [MP-7A gate](../../../../maintainers/qualification/MP-7A_LKW_MULTIPLAYER_ADOPTION_ARCHITECTURE_GATE.md) |
@@ -37,7 +37,7 @@ Rejected. Multiplayer scoped mutations require platform workspace scope (**MP-IN
 
 2. **Workspace (Option B):** Product workspace remains LKW-owned. Collaborative workspace scope is platform-owned. Correlate via explicit typed reference, not shared string identity.
 
-3. **Principal:** Typed binding from LKW authenticated actor to platform Principal — no inference from Slack/channel identifiers.
+3. **Principal:** Typed binding from LKW authenticated actor to platform Principal - no inference from Slack/channel identifiers.
 
 4. **Membership / Delegation:** Platform-owned when adopted. Deferred in MP-7 first subset until multi-principal LKW journeys ship.
 
@@ -47,17 +47,17 @@ Rejected. Multiplayer scoped mutations require platform workspace scope (**MP-IN
 
 7. **Decision binding:** Deferred. HITL remains Governance/Nexus (**MP-INV-09**).
 
-8. **ContextView vs Conversation Context:** LKW Conversation Context is product-owned durable thread memory. ContextView is platform-owned principal-scoped composition — related only via future adapter/composition, never silent equality.
+8. **ContextView vs Conversation Context:** LKW Conversation Context is product-owned durable thread memory. ContextView is platform-owned principal-scoped composition - related only via future adapter/composition, never silent equality.
 
 9. **Collaborative Activity:** Deferred read adoption; LKW never appends to activity stores (**MP-INV-25/26**).
 
 10. **Contracts only in domain/application:** `intergrax/contracts/collaborative_*`; providers and `intergrax.collaborative_work.*` repositories only in Tier-3 composition (GR-6 class boundary).
 
-11. **MP-7 first subset:** MP-7B — Principal binding, collaborative workspace reference, enforcement wiring. Remaining primitives per [`MP-7A_LKW_MULTIPLAYER_ADOPTION_ARCHITECTURE_GATE.md`](../../../../maintainers/qualification/MP-7A_LKW_MULTIPLAYER_ADOPTION_ARCHITECTURE_GATE.md).
+11. **MP-7 first subset:** MP-7B - Principal binding, collaborative workspace reference, enforcement wiring. Remaining primitives per [`MP-7A_LKW_MULTIPLAYER_ADOPTION_ARCHITECTURE_GATE.md`](../../../../maintainers/qualification/MP-7A_LKW_MULTIPLAYER_ADOPTION_ARCHITECTURE_GATE.md).
 
 12. **Migration:** Strangler; no MP-7A data migration; dual-write forbidden by default; LKW orchestrates backfill only in application boundary when scheduled.
 
-13. **Product ownership retained:** workflows, knowledge configuration, Hybrid Ask, Conversation Context, frontends, source lifecycle UX — not platform primitives.
+13. **Product ownership retained:** workflows, knowledge configuration, Hybrid Ask, Conversation Context, frontends, source lifecycle UX - not platform primitives.
 
 14. **MP-7 parallel track** does not override direct LKW Product 1.0 rows without operator decision.
 

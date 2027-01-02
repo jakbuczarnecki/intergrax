@@ -1,4 +1,4 @@
-# Central Diagnostic Engine — Single Authority Architecture (R1)
+# Central Diagnostic Engine - Single Authority Architecture (R1)
 
 **Task:** `DIAGNOSTIC-ENGINE-SINGLE-AUTHORITY-ARCHITECTURE-R1`
 
@@ -45,10 +45,10 @@ root E1
 
 | Capability | State |
 | ---------- | ----- |
-| Durable execution lineage (`ExecutionLineagePersistence`, parent chain, segment topology) | **Present** — child admission via `ChildExecutionRunner` + lineage hook |
-| Minted `ExecutionId` per child (E4) | **Present** — `mint_child_execution_id()` at admission |
-| `CoordinationFailureCode.CHILD_EXECUTION_FAILED` / `ChildExecutionFailedError` | **Present** — orchestration/control-flow only |
-| Guaranteed durable path: E4 failure + `ExecutionId=E4` + typed failure semantics → Central Diagnostics → Problem occurrence → `DiagnosticReadService` | **GAP** — not end-to-end guaranteed |
+| Durable execution lineage (`ExecutionLineagePersistence`, parent chain, segment topology) | **Present** - child admission via `ChildExecutionRunner` + lineage hook |
+| Minted `ExecutionId` per child (E4) | **Present** - `mint_child_execution_id()` at admission |
+| `CoordinationFailureCode.CHILD_EXECUTION_FAILED` / `ChildExecutionFailedError` | **Present** - orchestration/control-flow only |
+| Guaranteed durable path: E4 failure + `ExecutionId=E4` + typed failure semantics → Central Diagnostics → Problem occurrence → `DiagnosticReadService` | **GAP** - not end-to-end guaranteed |
 
 `ChildExecutionFailedError` is **not** canonical diagnostic evidence (ephemeral, not durable, not operator-reconstructable after restart, does not carry five-ID failure contract by itself).
 
@@ -99,7 +99,7 @@ exception string → LLM guess → Problem
 
 ---
 
-## 5. Decision — canonical execution failure evidence carrier
+## 5. Decision - canonical execution failure evidence carrier
 
 **Chosen: OPTION B (composition), with OPTION A as the execution-failure spine.**
 
@@ -107,8 +107,8 @@ exception string → LLM guess → Problem
 | ----- | ---- |
 | **`RuntimeEvent`** | **Universal execution-scoped failure evidence carrier** for platform runtime paths. Carries five-ID identity (`tenant_id`, `task_id`, `run_id`, `attempt_id`, `execution_id`), `event_id`, typed `event_type` / `event_kind`, `phase`, `severity`, versioned `schema_version` (`runtime_event.v2`), bounded `payload` with explicit failure taxonomy (not raw exception object as identity). |
 | **`PlatformCausalEvidence`** | **Supplementary typed causal edges** (transport→execution today; extended relation kinds in later tasks for tool/decision/integration/propagation). Does **not** replace `RuntimeEvent` for “E4 failed”. |
-| **`PlatformFunctionalEvidence`** | **Domain / pipeline functional evidence** consumed by `FunctionalDiagnosticAnalyzer` — not execution terminal failure by itself. |
-| **OPTION C (`DiagnosticEvidence` umbrella)** | **Rejected for R1** — would duplicate `RuntimeEvent` + existing causal/functional stores without clearing the E4 gap. |
+| **`PlatformFunctionalEvidence`** | **Domain / pipeline functional evidence** consumed by `FunctionalDiagnosticAnalyzer` - not execution terminal failure by itself. |
+| **OPTION C (`DiagnosticEvidence` umbrella)** | **Rejected for R1** - would duplicate `RuntimeEvent` + existing causal/functional stores without clearing the E4 gap. |
 
 **Rationale:** `RuntimeEvent` already models five-ID execution identity and rich failure `RuntimeEventType` values (`STEP_FAILED`, `TASK_FAILED`, `TOOL_FAILED`, `RUNTIME_HANDLER_FAILED`, …). The gap is **writer coverage and ordering** on child failure paths, not absence of a carrier type.
 
@@ -159,7 +159,7 @@ If failure evidence persistence **fails**:
 
 | Policy | Semantics |
 | ------ | --------- |
-| **Execution truth** | Failure still propagates (business/control-flow) — diagnostics does not block execution |
+| **Execution truth** | Failure still propagates (business/control-flow) - diagnostics does not block execution |
 | **Diagnostic truth** | Mark assessment **DEGRADED** / **PARTIAL**; `DiagnosticCompleteness` reflects missing failure evidence; never claim `PROVEN` failure boundary at E4 |
 | **Evidence store outage** | Distinct state **UNAVAILABLE** vs “no failure” |
 
@@ -186,7 +186,7 @@ New derived concepts for R2+ implementation (names frozen at architecture level)
 | ------- | ------- |
 | **`FailureBoundary`** | Deepest **deterministically proven** failing execution/component (e.g. E4 SAP connector), not the root E1 |
 | **`ProvenanceCauseKind`** | `PROVEN_CAUSE` · `PROBABLE_CAUSE` · `RELATED_EVIDENCE` · `UNKNOWN_BEYOND_BOUNDARY` |
-| **Impact** | Ancestors/siblings affected by propagation (E1 user request failed) — **not** labeled as root cause |
+| **Impact** | Ancestors/siblings affected by propagation (E1 user request failed) - **not** labeled as root cause |
 | **Symptom** | Observable outcome without proven causal link |
 
 Rules:
@@ -194,7 +194,7 @@ Rules:
 - `parent_execution_id` in lineage = **topology only**, not “parent caused by child”.
 - Temporal order ≠ causal order; causal edges require typed evidence.
 - Sibling isolation: E3 fails → boundary E3; E2/E4 unaffected unless evidence says otherwise.
-- External boundary (E4→SAP HTTP 500): `LAST_PROVEN_BOUNDARY = SAP API`; provider-internal cause = `UNKNOWN_BEYOND_BOUNDARY` — no fabrication.
+- External boundary (E4→SAP HTTP 500): `LAST_PROVEN_BOUNDARY = SAP API`; provider-internal cause = `UNKNOWN_BEYOND_BOUNDARY` - no fabrication.
 
 Maps to existing `DiagnosticCertainty` (`PROVEN`, `INSUFFICIENT_EVIDENCE`) with **extensions** in implementation for `SUPPORTED` / `INCONCLUSIVE` / `UNAVAILABLE` where evidence quality demands it.
 
@@ -216,17 +216,17 @@ Do **not** conflate into one boolean.
 | Causal completeness | edges proven vs unknown |
 | Assessment completeness | all analyzers succeeded vs degraded |
 
-**Confidence** derives from evidence quality only — not LLM self-confidence.
+**Confidence** derives from evidence quality only - not LLM self-confidence.
 
 ---
 
 ## 12. Security, redaction, immutability, versioning
 
 - **Admission-time** redaction/validation for contributed evidence; do not rely on UI filtering.
-- Payload families: **failure category**, **failure code**, **safe summary**, **internal detail**, **raw sensitive detail** — separate tiers; default persistence minimizes PII/secrets.
+- Payload families: **failure category**, **failure code**, **safe summary**, **internal detail**, **raw sensitive detail** - separate tiers; default persistence minimizes PII/secrets.
 - Persisted evidence: **append-only / immutable** where contracted; Problems may evolve; **never rewrite** historical evidence because diagnosis changed.
 - Every evidence/extension contract: **typed, frozen/immutable models, explicit `schema_version`**, tenant-scoped, `extra=forbid` style; unknown versions → typed unsupported handling.
-- **Provider neutral** semantics in `intergrax.runtime.diagnostics` and evidence contracts — Mongo/Postgres/Kafka/OTel are adapters.
+- **Provider neutral** semantics in `intergrax.runtime.diagnostics` and evidence contracts - Mongo/Postgres/Kafka/OTel are adapters.
 
 ---
 
@@ -239,17 +239,17 @@ Extensions have **no diagnostic authority**. Core ports (`DiagnosticOrchestrator
 | **`DiagnosticEvidenceContributor`** | Emit typed, versioned, tenant-scoped domain evidence (e.g. `payment_id`, workflow step) into canonical functional/evidence stores | Mint `ProblemId`, set root cause, override platform evidence, change completeness |
 | **`DiagnosticAnalyzer`** (domain) | Map known domain codes to bounded **`DiagnosticFindingCandidate`** (or functional analysis results) | Direct `ProblemPersistence` / `reconcile` |
 | **`DiagnosticSubjectResolver`** | Resolve optional subjects (integration op, tool invocation) **with** canonical execution identity when possible | Mint competing subject authority |
-| **`DiagnosticTaxonomyContributor`** | Register **namespaced** failure/evidence kinds in registries — not a global mega-enum | Platform-wide enum of every future app failure |
+| **`DiagnosticTaxonomyContributor`** | Register **namespaced** failure/evidence kinds in registries - not a global mega-enum | Platform-wide enum of every future app failure |
 
-**Registry:** single **`DiagnosticAnalyzerRegistry`** (and existing **`DiagnosticScopeDiscoveryProviderRegistry`**) under central bootstrap — deterministic ordering, conflict markers, no import-order precedence.
+**Registry:** single **`DiagnosticAnalyzerRegistry`** (and existing **`DiagnosticScopeDiscoveryProviderRegistry`**) under central bootstrap - deterministic ordering, conflict markers, no import-order precedence.
 
 **Plugin contracts:** typed, bounded, deterministic where canonical, tenant-aware; **no** `dict[str, Any]` bags, reflection, or dynamic magic.
 
-**Analyzer failure / timeout:** containment — faulty plugin → partial/degraded assessment only; cannot erase evidence or change execution outcome.
+**Analyzer failure / timeout:** containment - faulty plugin → partial/degraded assessment only; cannot erase evidence or change execution outcome.
 
 **No recursive diagnostics loop:** subsystem failure evidence uses existing isolation (does not re-enter orchestrator write path).
 
-**Evidence kind namespaces (illustrative):** `execution.failure`, `decision.rejected`, `integration.failure`, `application.domain` — extensible via registry, not one giant central enum.
+**Evidence kind namespaces (illustrative):** `execution.failure`, `decision.rejected`, `integration.failure`, `application.domain` - extensible via registry, not one giant central enum.
 
 ---
 
@@ -276,9 +276,9 @@ DiagnosticOrchestrator → ProblemGroupingEngine → ProblemLifecycleEngine
 ## 15. Problem store and read model
 
 - **Single logical authority:** `ProblemPersistence` + `ProblemOccurrencePersistence` (physical sharding allowed; **no** semantic duplication per app/scenario).
-- Occurrences hold refs to reconstruct tenant, task/run, attempt, **proven failing execution**, subject — **no** duplicate execution tree inside Problem.
-- **No duplicate lineage snapshot** in Problem store — read canonical `ExecutionLineage` via ports.
-- `DiagnosticReadService` answers: WHAT/WHERE/WHEN/WHICH execution/WHY (proven vs unknown)/evidence/completeness — bounded reads, no tenant-wide replay for one incident.
+- Occurrences hold refs to reconstruct tenant, task/run, attempt, **proven failing execution**, subject - **no** duplicate execution tree inside Problem.
+- **No duplicate lineage snapshot** in Problem store - read canonical `ExecutionLineage` via ports.
+- `DiagnosticReadService` answers: WHAT/WHERE/WHEN/WHICH execution/WHY (proven vs unknown)/evidence/completeness - bounded reads, no tenant-wide replay for one incident.
 
 ---
 
@@ -297,10 +297,10 @@ DiagnosticOrchestrator → ProblemGroupingEngine → ProblemLifecycleEngine
 | Lifecycle | `ProblemLifecycleEngine` | Canonical reconcile | Occurrence refs to E4 | Depends on evidence | R2 |
 | Read | `DiagnosticReadService` | Central read | Full operator questions | Partial without E4 evidence | R2 |
 | Functional / domain | `FunctionalDiagnosticAnalyzer`, `PlatformFunctionalEvidence` | Deterministic checks | Domain plugins via SPI formalization | App registration path incomplete | R5 |
-| Scope discovery | `DiagnosticScopeDiscoveryProviderRegistry` | Bounded discovery | Central composition | — | R5 |
+| Scope discovery | `DiagnosticScopeDiscoveryProviderRegistry` | Bounded discovery | Central composition | - | R5 |
 | Subjects | `DiagnosticSubjectKind` (EXECUTION, APPLICATION_INSTANCE) | Two kinds | Composed subjects (tool, integration) | Extend via resolver, not app Problem store | R5 |
 | Scenario gates | `test_scenario_runtime_baseline` AST | Forbids orchestrator symbols in scenarios | Single authority | Extend to apps/production modules | R6 gates |
-| Telemetry | HOS / export | Derived | Non-authority | Already aligned | — |
+| Telemetry | HOS / export | Derived | Non-authority | Already aligned | - |
 
 ---
 
@@ -330,7 +330,7 @@ DiagnosticOrchestrator → ProblemGroupingEngine → ProblemLifecycleEngine
 | Central Diagnostics (`intergrax.runtime.diagnostics`) | Interpretation, assessment, orchestration of analysis |
 | Problem lifecycle | Problem identity, occurrences, reconciliation |
 | Application plugins | Domain evidence + bounded analyzer candidates |
-| Scenario plugins | Same SPI as apps — no extra authority |
+| Scenario plugins | Same SPI as apps - no extra authority |
 | Observability export | Derived projections |
 | LLM investigation | Non-canonical narrative |
 
@@ -340,7 +340,7 @@ DiagnosticOrchestrator → ProblemGroupingEngine → ProblemLifecycleEngine
 
 ```text
 R1  Single-authority architecture (this document)
-R2  DIAGNOSTIC-ENGINE-EXECUTION-FAILURE-EVIDENCE-R1 — E4 durable failure RuntimeEvent + diagnostic E2E
+R2  DIAGNOSTIC-ENGINE-EXECUTION-FAILURE-EVIDENCE-R1 - E4 durable failure RuntimeEvent + diagnostic E2E
 R3  Multi-agent failure localization (boundary, siblings, grouping)
 R4  Decision → execution diagnostic correlation
 R5  Application extension SPI (contributor, analyzer registry, gates)
@@ -379,7 +379,7 @@ Static composition checks (AST/import-aware, not class-name grep alone) ensuring
 
 Extend existing `test_scenario_runtime_baseline` pattern to production application modules.
 
-**Central composition:** register analyzers/contributors via existing platform plugin/bootstrap — no per-scenario service locator, no uncontrolled global mutable registry.
+**Central composition:** register analyzers/contributors via existing platform plugin/bootstrap - no per-scenario service locator, no uncontrolled global mutable registry.
 
 ---
 
@@ -394,7 +394,7 @@ Extend existing `test_scenario_runtime_baseline` pattern to production applicati
 | `EXECUTION_ID_REQUIRED_FOR_NEW_EXECUTION_EVENTS` | **YES** for new canonical writers after R2 rollout |
 | `LEGACY_WITHOUT_EXECUTION_ID` | Honest lower precision; no fabrication |
 | `APPLICATION_EXTENSION_SPI` | Contributor + Analyzer + optional SubjectResolver + TaxonomyContributor (registry-backed) |
-| `SCENARIO_EXTENSION_SPI` | Same as application — facts/analyzers only |
+| `SCENARIO_EXTENSION_SPI` | Same as application - facts/analyzers only |
 | `AGENT_EXTENSION_SPI` | Emit facts only; no diagnostic engine |
 | `DOMAIN_ANALYZER_AUTHORITY` | Bounded `DiagnosticFindingCandidate` / functional analysis only |
 | `CAN_DOMAIN_ANALYZER_CREATE_PROBLEM` | **NO** |
@@ -409,7 +409,7 @@ Extend existing `test_scenario_runtime_baseline` pattern to production applicati
 | `LLM_AUTHORITY` | **NON_CANONICAL** |
 | `SINGLE_PROBLEM_STORE` | **YES** (logical) |
 | `SECOND_DIAGNOSTIC_ENGINE_ALLOWED` | **NO** |
-| `CHECKPOINT_FORENSIC_AUTHORITY` | Checkpoints are recovery state — **not** diagnostic truth (existing platform stance preserved) |
+| `CHECKPOINT_FORENSIC_AUTHORITY` | Checkpoints are recovery state - **not** diagnostic truth (existing platform stance preserved) |
 | `VENDOR_TELEMETRY_AUTHORITY` | **NO** |
 
 ---
@@ -483,7 +483,7 @@ DIAGNOSTIC_COMPLETENESS:
   Multi-dimensional (availability, coverage, lineage, causal, assessment)
 
 DIAGNOSTIC_CONFIDENCE:
-  Evidence-derived (PROVEN / SUPPORTED / INCONCLUSIVE / UNAVAILABLE — implementation aligns with DiagnosticCertainty)
+  Evidence-derived (PROVEN / SUPPORTED / INCONCLUSIVE / UNAVAILABLE - implementation aligns with DiagnosticCertainty)
 
 LLM_CANONICAL_AUTHORITY:
   NO

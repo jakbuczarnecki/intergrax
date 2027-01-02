@@ -1,4 +1,4 @@
-﻿# ADR-GR-10-004 — Canonical AGENTIC execution model (UAEP vs ACP session)
+﻿# ADR-GR-10-004 - Canonical AGENTIC execution model (UAEP vs ACP session)
 
 | Field | Value |
 | ----- | ----- |
@@ -35,7 +35,7 @@ Coupling checkpoint store presence to `SESSION_ENABLED` conflates:
 | Canonical AGENTIC governance spine | Tier-1 `UAEPExecutor` + production tool invoker composition |
 | Agent execution strategy selection | Host composition + explicit task/run metadata contract (not checkpoint enricher side effect) |
 | Checkpoint persistence | Tier-2 persistence ports + task metadata wiring (`AgentCheckpointStore`, hooks) |
-| ACP session loop | Tier-2 authoring runtime (`run_acp_session`, `AgentRuntime`) — **explicit opt-in** only |
+| ACP session loop | Tier-2 authoring runtime (`run_acp_session`, `AgentRuntime`) - **explicit opt-in** only |
 | Session state / step loop | ACP session host inside authoring layer |
 | Governance policy evaluation (canonical AGENTIC) | UAEP StepKernel + `PolicyEngine` on UAEP path |
 | Tool authorization (canonical AGENTIC) | `RuntimeToolInvoker` composition on UAEP path |
@@ -45,13 +45,13 @@ Coupling checkpoint store presence to `SESSION_ENABLED` conflates:
 
 **ACP session role:** Authoring-oriented **session execution runtime** for `IntergraxAgent` (step loop, checkpoint hooks inside `run_acp_session`, declarative tool binding). It is **not** a second canonical AGENTIC governance spine for production qualification.
 
-**Rejected alternative — `DUAL_CANONICAL_AGENTIC_EXECUTION` (Model B):** Would require formal execution-strategy selection and full GEP parity for ACP. Cost exceeds benefit given UAEP already owns qualified governance; dual spines increase policy drift and GR-13 surface without unique production semantics that UAEP cannot absorb with checkpoint ports on the UAEP path.
+**Rejected alternative - `DUAL_CANONICAL_AGENTIC_EXECUTION` (Model B):** Would require formal execution-strategy selection and full GEP parity for ACP. Cost exceeds benefit given UAEP already owns qualified governance; dual spines increase policy drift and GR-13 surface without unique production semantics that UAEP cannot absorb with checkpoint ports on the UAEP path.
 
 ## Alternatives considered
 
-1. **Model A — UAEP canonical, ACP explicit opt-in** — **Chosen.**
-2. **Model B — Dual canonical paths** — Rejected (governance duplication, implicit enricher coupling, GR-10 closure blocked).
-3. **Remove ACP session entirely** — Rejected; authoring and harness session runs still need `run_acp_session` behind explicit metadata.
+1. **Model A - UAEP canonical, ACP explicit opt-in** - **Chosen.**
+2. **Model B - Dual canonical paths** - Rejected (governance duplication, implicit enricher coupling, GR-10 closure blocked).
+3. **Remove ACP session entirely** - Rejected; authoring and harness session runs still need `run_acp_session` behind explicit metadata.
 
 ## Consequences
 
@@ -68,7 +68,7 @@ Coupling checkpoint store presence to `SESSION_ENABLED` conflates:
 
 ## Migration impact
 
-**GR-10-A3 may change:** `acp_checkpoint_task_enricher`, `build_reliability_task_enricher` composition docs, host factories, `AgentEngine` selection inputs — **not** ORCHESTRATION topology (R9–R15).
+**GR-10-A3 may change:** `acp_checkpoint_task_enricher`, `build_reliability_task_enricher` composition docs, host factories, `AgentEngine` selection inputs - **not** ORCHESTRATION topology (R9–R15).
 
 **Backward compatibility:** Until A3, runtime behavior unchanged; hosts with checkpoint store still set `SESSION_ENABLED`. Qualification SSOT marks P-ACP as `ARCHITECTURAL_MIGRATION_REQUIRED`.
 
@@ -92,7 +92,7 @@ Model B parity cost (not undertaken):
 - **Tier-3 hosts:** Choose checkpoint store vs execution mode independently in composition.
 - **Tier-2 agents:** `run_acp_session` remains authoring; not production canonical spine.
 
-## Future abstraction (design only — not implemented in GR-10-A2)
+## Future abstraction (design only - not implemented in GR-10-A2)
 
 If needed after A3: **`AgentExecutionStrategyPort`** (Tier-1 Nexus boundary) with inputs `(agent, RuntimeRequest, composition context)` → `AgentExecutionResult`, selection via host-wired strategy registry, lifecycle bound to single `Execution` attempt. **Owner:** runtime execution + host composition. **Not created in this ADR implementation slice.**
 

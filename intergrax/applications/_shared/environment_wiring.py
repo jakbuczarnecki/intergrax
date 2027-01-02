@@ -154,6 +154,7 @@ from intergrax.rag.embedding.bootstrap.default_embedding_engine import (
 from intergrax.rag.embedding.contracts.runtime_binding import EmbeddingProviderConfigurationError
 from intergrax.rag.embedding.registry.provider_authority import lab_embedding_provider_slug
 from intergrax.runtime.events.event_bus import RuntimeEventBus
+from intergrax.runtime.governance.contracts.stage_approval import StageApprovalLookupPort
 from intergrax.runtime.human.persistence_contract import HumanDecisionPersistence
 from intergrax.runtime.sandbox.manager import SandboxSessionManager
 from intergrax.runtime.security.defense_plugin_loader import SecurityDefenseAdmissionPolicy
@@ -337,6 +338,7 @@ def wire_application_environment(
     plugin_provenance: PluginProvenanceAdmission | None = None,
     storage_audit_sink: StorageAccessAuditSink | None = None,
     memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
+    stage_approvals: StageApprovalLookupPort | None = None,
 ) -> ApplicationEnvironmentWiring:
     """
     Single Tier-3 entry: catalogs, modality, policy, tool/skill registries.
@@ -681,6 +683,7 @@ def wire_application_environment(
         prompt_registry=prompt_registry,
         boundary_event_buffer=boundary_event_buffer,
         plugin_provenance=plugin_provenance,
+        stage_approvals=stage_approvals,
     )
 
     registry_snapshot = resolve_registry_snapshot(composition)

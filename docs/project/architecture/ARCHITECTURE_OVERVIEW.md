@@ -42,7 +42,7 @@ For the category problem, strategic fit, and alternatives, see [Why Intergrax](.
 The current architecture can support - and provides foundations for - product classes such as:
 
 - governed knowledge applications;
-- evidence-backed decision support ([`DECISION_SYSTEM.md`](DECISION_SYSTEM.md) — canonical Decision System; legacy Critic path retired per DS-MIG-04);
+- evidence-backed decision support ([`DECISION_SYSTEM.md`](DECISION_SYSTEM.md) - canonical Decision System; legacy Critic path retired per DS-MIG-04);
 - controlled agent workflows with approvals;
 - applications that call external tools and systems under configured authority; and
 - reviewable, auditable AI-assisted workflows.
@@ -167,13 +167,13 @@ Details belong in the owning [Governed Execution architecture](GOVERNED_EXECUTIO
 
 ## Enterprise Reliability Layer
 
-**Enterprise Reliability Layer** is the platform capability that manages **uncertainty** about external systems—timeouts and ambiguous responses become explicit **UNKNOWN** state, not assumed failure. The layer pauses risky steps, reconciles against systems of record, then continues, compensates, or escalates with audit evidence. It complements [Reliability / HITL](RELIABILITY_FAILURE_AND_HITL.md) (retry and failure recovery) without replacing governed execution or business logic in agents.
+**Enterprise Reliability Layer** is the platform capability that manages **uncertainty** about external systems-timeouts and ambiguous responses become explicit **UNKNOWN** state, not assumed failure. The layer pauses risky steps, reconciles against systems of record, then continues, compensates, or escalates with audit evidence. It complements [Reliability / HITL](RELIABILITY_FAILURE_AND_HITL.md) (retry and failure recovery) without replacing governed execution or business logic in agents.
 
 Architecture canon (implementation **planned**): [Enterprise Reliability Layer](ENTERPRISE_RELIABILITY_LAYER.md) · [Uncertainty Management](UNCERTAINTY_MANAGEMENT.md) · [Reconciliation](RECONCILIATION.md) · [External Effect Contracts](EXTERNAL_EFFECT_CONTRACTS.md) · [Recovery and Compensation](RECOVERY_AND_COMPENSATION.md).
 
 ## Persistent autonomous work
 
-Intergrax also defines a **target architecture** for durable autonomous responsibility through **Virtual Workers** — distinct from single-run agent execution.
+Intergrax also defines a **target architecture** for durable autonomous responsibility through **Virtual Workers** - distinct from single-run agent execution.
 
 ```text
 task-oriented execution:    Application → Execution → Agent → Result
@@ -186,7 +186,7 @@ A Virtual Worker:
 - does **not** replace Agents or Executions,
 - composes Tools, Skills, Integrations, Governance, Observability, CodeCraft, and recovery mechanisms,
 - remains responsible after each execution completes or fails,
-- preserves **long-running responsibility** with **bounded active context** and **selective retrieval** — not full-history replay into every model call.
+- preserves **long-running responsibility** with **bounded active context** and **selective retrieval** - not full-history replay into every model call.
 
 **Maturity:** canonical architecture and implementation plan exist; worker runtime, control plane, reference application, and end-to-end proof are **not implemented**. Details: [Autonomous Work](AUTONOMOUS_WORK.md) · product-facing [Virtual Workforce](../overview/VIRTUAL_WORKFORCE.md).
 
@@ -194,7 +194,7 @@ Virtual Workers may need to discover Agent, Skill, and Tool capabilities dynamic
 
 ## Platform execution model
 
-The **Execution Engine** is the **sole legal execution authority**. Application, agent, or API work enters one governed **Execution** boundary; the engine selects an execution strategy (direct inference, agentic execution, or orchestration). **Orchestration** may use **Nexus** as a **private** implementation to schedule child Executions — Nexus is an orchestration engine behind Execution-owned contracts, not a public execution API, root runtime, or peer authority.
+The **Execution Engine** is the **sole legal execution authority**. Application, agent, or API work enters one governed **Execution** boundary; the engine selects an execution strategy (direct inference, agentic execution, or orchestration). **Orchestration** may use **Nexus** as a **private** implementation to schedule child Executions - Nexus is an orchestration engine behind Execution-owned contracts, not a public execution API, root runtime, or peer authority.
 
 ```text
 Application / Agent / API → Execution Engine → selected execution strategy
@@ -205,14 +205,14 @@ Deeper contracts: [`UNIFIED_EXECUTION_ARCHITECTURE.md`](UNIFIED_EXECUTION_ARCHIT
 
 ## Decision capability under Execution
 
-The **Decision System** is a **semantic capability hosted by Execution**. It leads a decision from candidate proposal through optional deliberation, verification, revision, and resolution to an **authoritative lifecycle outcome** — without owning platform execution lifecycle or invoking work outside the frozen Execution boundary.
+The **Decision System** is a **semantic capability hosted by Execution**. It leads a decision from candidate proposal through optional deliberation, verification, revision, and resolution to an **authoritative lifecycle outcome** - without owning platform execution lifecycle or invoking work outside the frozen Execution boundary.
 
 ```text
 Execution → optional Decision capability → proposal / verification / revision / adjudication
 → authoritative decision outcome → Execution-controlled work
 ```
 
-**Decision Strategies** (single model, rule-based, hybrid, Council, and other contract-compliant providers) are **replaceable strategy implementations**, not separate runtimes. Legacy **Critic** documentation is **historical only** — not current decision authority.
+**Decision Strategies** (single model, rule-based, hybrid, Council, and other contract-compliant providers) are **replaceable strategy implementations**, not separate runtimes. Legacy **Critic** documentation is **historical only** - not current decision authority.
 
 | Concern | Owner |
 | ------- | ----- |
@@ -221,7 +221,7 @@ Execution → optional Decision capability → proposal / verification / revisio
 | Execution authorization | Governed Execution / Policy |
 | Orchestration implementation (when selected) | Nexus (private, behind Execution contracts) |
 
-**Canonical path:** [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md) · [`DECISION_VERIFICATION.md`](DECISION_VERIFICATION.md) · [`DECISION_DELIBERATION.md`](DECISION_DELIBERATION.md) — governance mints `DecisionExecutionAuthorization` before `ExecutionRequest` work. Enterprise qualification: [`DS-E2E-15J-DECISION-SYSTEM-FINAL-ARCHITECTURE-CLOSURE.md`](../maintainers/qualification/DS-E2E-15J-DECISION-SYSTEM-FINAL-ARCHITECTURE-CLOSURE.md). **Certified core freeze (maintainers):** Decision System **CLOSED**, Execution Engine **FROZEN**, Certified Core Platform **FROZEN** — [`INTEGRAX_CORE_PLATFORM_FREEZE.md`](../maintainers/qualification/INTEGRAX_CORE_PLATFORM_FREEZE.md); future roadmap capabilities evolve outside that frozen core.
+**Canonical path:** [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md) · [`DECISION_VERIFICATION.md`](DECISION_VERIFICATION.md) · [`DECISION_DELIBERATION.md`](DECISION_DELIBERATION.md) - governance mints `DecisionExecutionAuthorization` before `ExecutionRequest` work. Enterprise qualification: [`DS-E2E-15J-DECISION-SYSTEM-FINAL-ARCHITECTURE-CLOSURE.md`](../maintainers/qualification/DS-E2E-15J-DECISION-SYSTEM-FINAL-ARCHITECTURE-CLOSURE.md). **Certified core freeze (maintainers):** Decision System **CLOSED**, Execution Engine **FROZEN**, Certified Core Platform **FROZEN** - [`INTEGRAX_CORE_PLATFORM_FREEZE.md`](../maintainers/qualification/INTEGRAX_CORE_PLATFORM_FREEZE.md); future roadmap capabilities evolve outside that frozen core.
 
 ## LKW as the active reference product
 
@@ -259,11 +259,11 @@ Intergrax has longer-term architectural directions that may extend the current o
 
 - **Autonomous Work / Virtual Workforce** - persistent Virtual Workers that own business responsibilities and goals across many governed executions. Canonical architecture and implementation plan exist; worker runtime, control plane, reference application, and end-to-end proof are **not implemented**. Details: [Virtual Workforce](../overview/VIRTUAL_WORKFORCE.md) · [Autonomous Work](AUTONOMOUS_WORK.md).
 
-- **Autonomous Organization** - explores whether mission, constraints, and resources can drive emergent organizational structure using existing Intergrax execution, governance, decision, memory, and autonomous-work foundations. **Strategic Initiative** — frozen scenario portfolio; architecture evolves through scenario-driven development. **Not** a current platform domain or organizational runtime. Details: [Autonomous Organization](../overview/AUTONOMOUS_ORGANIZATION.md).
+- **Autonomous Organization** - explores whether mission, constraints, and resources can drive emergent organizational structure using existing Intergrax execution, governance, decision, memory, and autonomous-work foundations. **Strategic Initiative** - frozen scenario portfolio; architecture evolves through scenario-driven development. **Not** a current platform domain or organizational runtime. Details: [Autonomous Organization](../overview/AUTONOMOUS_ORGANIZATION.md).
 
 - **Platform extensibility / Plugins** - coordinates independently packaged extensions at the package boundary. Domain-specific extension mechanisms already exist across integrations, tools, skills, RAG, Vendor Knowledge, security, policy, host composition, and other domains; multiple cross-cutting extension-platform implementation slices exist while residual Protocol v2 breadth and complete external third-party install-to-runtime E2E qualification remain incomplete. Platform Plugin is **not** a universal `PlatformPlugin.execute()` and does **not** replace IntegrationPlugin, ToolPlugin, SkillPlugin, RAG contracts, Vendor Knowledge contracts, security or policy contracts, RuntimePlugin, or other domain-owned surfaces. Details: [Platform Plugins architecture](PLATFORM_PLUGINS.md).
 
-- **Capability Catalog & Discovery** - governed federated read/discovery of Agent, Skill, and Tool candidates across domain registries; discovery remains separate from selection, enablement, materialization, activation, and execution. **Architecture frozen — implementation planned.** Details: [Capability Catalog & Discovery](CAPABILITY_CATALOG_AND_DISCOVERY.md).
+- **Capability Catalog & Discovery** - governed federated read/discovery of Agent, Skill, and Tool candidates across domain registries; discovery remains separate from selection, enablement, materialization, activation, and execution. **Architecture frozen - implementation planned.** Details: [Capability Catalog & Discovery](CAPABILITY_CATALOG_AND_DISCOVERY.md).
 
 ## Architect review path
 

@@ -1,6 +1,6 @@
 # Self-Healing Contextual Knowledge Optimization (R5.5)
 
-**Status:** Foundation (R5.5) — richer derived knowledge only; no execution authority.
+**Status:** Foundation (R5.5) - richer derived knowledge only; no execution authority.
 
 ## What is “context” here?
 
@@ -29,7 +29,7 @@ Context must never:
 | `StrategyComparisonScope` / `StrategyComparisonSubject` | Optional operating context and freshness scores |
 | `StrategyKnowledgeEvolutionService` | Optional `context_providers`, `freshness_policy` |
 
-Persistence remains **only** via `StrategyKnowledgeRepository` — no vendor or database calls in domain contracts.
+Persistence remains **only** via `StrategyKnowledgeRepository` - no vendor or database calls in domain contracts.
 
 ## Plugin points
 

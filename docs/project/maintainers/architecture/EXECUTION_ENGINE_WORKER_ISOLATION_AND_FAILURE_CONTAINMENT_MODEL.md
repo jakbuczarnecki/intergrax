@@ -1,4 +1,4 @@
-# Execution Engine — Worker Isolation & Failure Containment Model (EE-B1.3)
+# Execution Engine - Worker Isolation & Failure Containment Model (EE-B1.3)
 
 **Status:** Certified baseline on `development` (EE-B1.3).  
 **Predecessors:** EE-B1.1 failure semantics; EE-B1.2 capacity admission; W1 concurrent execution work.
@@ -14,7 +14,7 @@ Intent → Governance → Capacity Admission → ExecutionRuntime → ExecutionB
       → StrategyExecutionRouter → Nexus / ChildExecutionRunner → worker / tool execution
 ```
 
-## 2. ETAP 0 — Worker / concurrency inventory
+## 2. ETAP 0 - Worker / concurrency inventory
 
 | Mechanizm | Lokalizacja | Owner | Failure semantics | Reuse / Unrelated / Risk |
 | --------- | ----------- | ----- | ----------------- | ------------------------ |
@@ -22,7 +22,7 @@ Intent → Governance → Capacity Admission → ExecutionRuntime → ExecutionB
 | Bounded concurrent work (resilient) | `concurrent_execution_work.py` | Execution reliability | Per-unit `ConcurrentExecutionWorkOutcome` | **Reuse (canonical resilient isolation)** |
 | Work port seam | `execution_work_port.py` | Execution | Delegates to host/Nexus | **Reuse** |
 | Root capacity slots | `local_execution_capacity_admission.py` | EE-B1.2 admission | acquire/release once per root | **Reuse (orthogonal layer)** |
-| Graph parallel batch | `graph_executor.py` | Nexus scheduling | `asyncio.gather` without `return_exceptions` — batch fail-fast | **Unrelated (Nexus graph semantics)** |
+| Graph parallel batch | `graph_executor.py` | Nexus scheduling | `asyncio.gather` without `return_exceptions` - batch fail-fast | **Unrelated (Nexus graph semantics)** |
 | Fan-out bounds | `bounded_multi_agent_fanout.py` | NPSC-5B | partial recovery plane | **Unrelated (no duplicate limiter)** |
 | Child execution | `child.py` | ChildExecutionRunner | typed boundary + evidence | **Reuse (lineage preserved)** |
 | Failure classification | EE-B1.1 classifier | Execution reliability | observe/classify only | **Reuse** |
@@ -31,12 +31,12 @@ Intent → Governance → Capacity Admission → ExecutionRuntime → ExecutionB
 
 ## 3. Canonical worker failure containment owner
 
-**Answer — who owns worker failure containment between parallel in-process work units?**
+**Answer - who owns worker failure containment between parallel in-process work units?**
 
-**`intergrax/runtime/execution/concurrent_execution_work.py`** — Execution-owned **EXECUTION RELIABILITY** primitive:
+**`intergrax/runtime/execution/concurrent_execution_work.py`** - Execution-owned **EXECUTION RELIABILITY** primitive:
 
-- `execute_concurrent_execution_work` — **strict** (fail-fast, optional sibling cancellation)
-- `execute_concurrent_execution_work_resilient` — **resilient** (typed per-unit isolation)
+- `execute_concurrent_execution_work` - **strict** (fail-fast, optional sibling cancellation)
+- `execute_concurrent_execution_work_resilient` - **resilient** (typed per-unit isolation)
 
 No `WorkerRuntime`, `WorkerSupervisor`, or alternate pool.
 
@@ -81,7 +81,7 @@ Worker isolation **may** classify upstream failures for projection; it **must no
 | DEPENDENCY_FAILURE | Classifier `DEPENDENCY_FAILURE` | Typed decision; no provider retry in work pool |
 | WORKER_CRASH / ABORT | Process/thread abort (adapter) | Mapped to failure outcome; recovery via NPSC-5E only |
 
-Unknown side-effect state: **UNKNOWN / UNKNOWN_UNSAFE** — no silent retry in the work pool.
+Unknown side-effect state: **UNKNOWN / UNKNOWN_UNSAFE** - no silent retry in the work pool.
 
 ## 6. Timeout semantics
 
@@ -99,7 +99,7 @@ Timeout may trigger cancellation internally but MUST surface as typed failure, n
 - Root cancel → `ExecutionRuntime` lifecycle + cooperative cancellation ports (W4-A).
 - Resilient concurrent host: cancel outer task → worker tasks cancelled; `CancelledError` propagates.
 - Strict concurrent host: failure sets `shutdown` and cancels peer worker tasks.
-- Shield: capacity `permit.release` uses shielded release (EE-B1.2) — does not shield entire execution body.
+- Shield: capacity `permit.release` uses shielded release (EE-B1.2) - does not shield entire execution body.
 
 ## 8. Capacity interaction (EE-B1.2)
 
@@ -125,7 +125,7 @@ Concurrent work pool does **not** acquire root slots per worker. Saturation at N
 
 ## 10. Child execution behavior
 
-Child runs via `ChildExecutionRunner` / boundary — not through concurrent work pool root acquisition.
+Child runs via `ChildExecutionRunner` / boundary - not through concurrent work pool root acquisition.
 
 - Child failure → typed boundary outcome + evidence (NPSC-5F).
 - Fan-out partial failure → NPSC-5E R3 partial recovery; not reimplemented in EE-B1.3.

@@ -2,11 +2,11 @@
 
 | Field | Value |
 |-------|-------|
-| **Status** | **ACCEPTED — INDEPENDENTLY APPROVED ARCHITECTURE DECISION** |
+| **Status** | **ACCEPTED - INDEPENDENTLY APPROVED ARCHITECTURE DECISION** |
 | **Date** | 2026-09-26 |
 | **Baseline SHA** | `c6d6f87d3206b93387257af5f6a5e6b1c0978d39` (`development` = `origin/development` at P0-R1 replay) |
-| **Parent** | `HARNESS-W4` — Scale / Resilience / Cancellation recertification |
-| **Child** | `HARNESS-W4-R1` — Production Tool Boundedness & Admission Closure |
+| **Parent** | `HARNESS-W4` - Scale / Resilience / Cancellation recertification |
+| **Child** | `HARNESS-W4-R1` - Production Tool Boundedness & Admission Closure |
 | **Related** | [`ADR_ENTERPRISE_DEPENDENCY_CONCURRENCY_ADMISSION.md`](ADR_ENTERPRISE_DEPENDENCY_CONCURRENCY_ADMISSION.md) · [`ADR_ENTERPRISE_TOOL_DEPENDENCY_ATTEMPT_BOUNDARY.md`](ADR_ENTERPRISE_TOOL_DEPENDENCY_ATTEMPT_BOUNDARY.md) · [`ENTERPRISE_EXECUTION_SCALE_RESILIENCE_ARCHITECTURE.md`](ENTERPRISE_EXECUTION_SCALE_RESILIENCE_ARCHITECTURE.md) |
 
 Independent review approved Outcome B: **`ReliabilityProfile` is the canonical Tier-3 configuration owner** to be extended for production dependency-concurrency admission.
@@ -39,7 +39,7 @@ build_production_runtime_tool_invoker(..., dependency_attempt_boundary=Dependenc
   → dep_boundary.acquire(...) before submit; permit until worker completion (W2-B2)
 ```
 
-LLM provider path (comparison only): `set_llm_provider_dependency_boundary` process hook + `LLMRuntimeLifecycleBinding.bind_provider_dependency_boundary` — still **no** typed host profile field for `DependencyConcurrencyPolicy` map; tests/harness construct `LocalDependencyConcurrencyAdmission` inline.
+LLM provider path (comparison only): `set_llm_provider_dependency_boundary` process hook + `LLMRuntimeLifecycleBinding.bind_provider_dependency_boundary` - still **no** typed host profile field for `DependencyConcurrencyPolicy` map; tests/harness construct `LocalDependencyConcurrencyAdmission` inline.
 
 ---
 
@@ -63,9 +63,9 @@ LLM provider path (comparison only): `set_llm_provider_dependency_boundary` proc
 
 | Path | Class | `production_mode` source | `dependency_attempt_boundary` | Policy source if supplied | Lifecycle owner |
 |------|-------|--------------------------|-------------------------------|---------------------------|-----------------|
-| `intergrax/applications/_shared/declarative_tool_wiring.py` | **production** (strict host) | `environment.execution_mode == strict` or caller flag | **No** | — | Host / catalog invoker (no boundary shutdown today) |
-| `intergrax/runtime/nexus/engine/runtime_context.py` | **production** (Nexus runtime) | `config.production_mode` | **No** | — | `RuntimeContext` / runtime teardown |
-| `intergrax/runtime/execution/execution_bound_catalog_tool_composition.py` | **production** (execution-bound catalog) | `production_mode` parameter | **No** | — | Execution-bound composition host |
+| `intergrax/applications/_shared/declarative_tool_wiring.py` | **production** (strict host) | `environment.execution_mode == strict` or caller flag | **No** | - | Host / catalog invoker (no boundary shutdown today) |
+| `intergrax/runtime/nexus/engine/runtime_context.py` | **production** (Nexus runtime) | `config.production_mode` | **No** | - | `RuntimeContext` / runtime teardown |
+| `intergrax/runtime/execution/execution_bound_catalog_tool_composition.py` | **production** (execution-bound catalog) | `production_mode` parameter | **No** | - | Execution-bound composition host |
 | `intergrax/runtime/nexus/tools/invoker.py` (`with_idempotency_store`) | recomposition | caller `production_mode` | **Transfers** existing (may be `None`) | Prior invoker only | Replacement invoker owns boundary |
 | `tests/**`, `tests/qualification/**` | test / harness | varies | Sometimes **Yes** (harness W2-R6) | Inline `LocalDependencyConcurrencyAdmission` in tests | Test fixture |
 
@@ -75,9 +75,9 @@ No other production `build_production_runtime_tool_invoker(` call sites on basel
 
 ## 5. Reused contracts (frozen)
 
-- `intergrax/contracts/dependency_concurrency_admission.py` — `DependencyConcurrencyAdmissionPort`, `DependencyConcurrencyPolicy`, overload modes `REJECT` / `WAIT_WITH_TIMEOUT` only
-- `intergrax/runtime/resilience/local_dependency_concurrency_admission.py` — process-local port implementation
-- `intergrax/runtime/resilience/dependency_attempt_execution_boundary.py` — sync bridge; acquire before submit
+- `intergrax/contracts/dependency_concurrency_admission.py` - `DependencyConcurrencyAdmissionPort`, `DependencyConcurrencyPolicy`, overload modes `REJECT` / `WAIT_WITH_TIMEOUT` only
+- `intergrax/runtime/resilience/local_dependency_concurrency_admission.py` - process-local port implementation
+- `intergrax/runtime/resilience/dependency_attempt_execution_boundary.py` - sync bridge; acquire before submit
 
 Do **not** introduce a second contract family, manager, or scheduler.
 
@@ -93,9 +93,9 @@ Canonical typed owner for production **tool** `DependencyConcurrencyIdentity →
 
 | Outcome | Assessment on baseline SHA |
 |---------|----------------------------|
-| **A — Existing canonical owner exists** | **Rejected.** No `ApplicationEnvironmentProfile` (or sibling) field materializes dependency concurrency policies. `applications/` has zero `DependencyConcurrency*` references. |
-| **B — Extend existing owner without new authority** | **Accepted.** `ReliabilityProfile` (`ApplicationEnvironmentProfile.reliability_profile`) already owns host-declared operational reliability controls (idempotency, circuit breaker threshold, `ResiliencePolicy`, recovery). W2-ADR assigns policy values to “application/composition configuration,” not `ToolContract` or `RuntimeToolInvoker`. Graph caps remain on `OrchestrationProfile`; per-adapter LLM call policy remains on `LLMCallConfig`. |
-| **C — No owner** | Would apply only if Outcome B is rejected by maintainers (no legitimate profile extension). **Not selected.** |
+| **A - Existing canonical owner exists** | **Rejected.** No `ApplicationEnvironmentProfile` (or sibling) field materializes dependency concurrency policies. `applications/` has zero `DependencyConcurrency*` references. |
+| **B - Extend existing owner without new authority** | **Accepted.** `ReliabilityProfile` (`ApplicationEnvironmentProfile.reliability_profile`) already owns host-declared operational reliability controls (idempotency, circuit breaker threshold, `ResiliencePolicy`, recovery). W2-ADR assigns policy values to “application/composition configuration,” not `ToolContract` or `RuntimeToolInvoker`. Graph caps remain on `OrchestrationProfile`; per-adapter LLM call policy remains on `LLMCallConfig`. |
+| **C - No owner** | Would apply only if Outcome B is rejected by maintainers (no legitimate profile extension). **Not selected.** |
 
 ---
 
@@ -105,7 +105,7 @@ Canonical typed owner for production **tool** `DependencyConcurrencyIdentity →
 
 **Approval:** ACCEPTED (independent architecture review)
 
-**Configuration owner:** `ReliabilityProfile` — canonical Tier-3 configuration owner for production dependency-concurrency admission configuration
+**Configuration owner:** `ReliabilityProfile` - canonical Tier-3 configuration owner for production dependency-concurrency admission configuration
 
 **Implementation:** PENDING `HARNESS-W4-R1`
 
@@ -114,7 +114,7 @@ Canonical typed owner for production **tool** `DependencyConcurrencyIdentity →
 | Item | Value |
 |------|-------|
 | **Owner** | `ReliabilityProfile` in `intergrax/applications/contracts/environment_profile/sub_profiles.py` |
-| **Contract / type (implementation child)** | Typed immutable/frozen value object in `intergrax/contracts/` describing `DependencyConcurrencyIdentity` + `DependencyConcurrencyPolicy` entries (proposed implementation type name e.g. `DependencyConcurrencyAdmissionConfiguration` — **semantics frozen; final class name not mandated**) |
+| **Contract / type (implementation child)** | Typed immutable/frozen value object in `intergrax/contracts/` describing `DependencyConcurrencyIdentity` + `DependencyConcurrencyPolicy` entries (proposed implementation type name e.g. `DependencyConcurrencyAdmissionConfiguration` - **semantics frozen; final class name not mandated**) |
 | **Why responsibility belongs here** | Sole Tier-3 host profile for dependency-adjacent **operational** reliability (breaker, recovery, retry policy, idempotency posture). Orthogonal to orchestration graph caps and tool semantic contracts. Matches W2-ADR “application/composition configuration” without a new top-level authority. |
 | **Policy materialization flow (implementation child)** | `ApplicationEnvironmentProfile.reliability_profile` → `wire_application_reliability(...)` / extended reliability composition → validate strict-mode completeness → build `LocalDependencyConcurrencyAdmission(policy_map)` → `DependencyAttemptExecutionBoundary(admission)` → pass to `build_production_runtime_tool_invoker` |
 | **Composition root (consumer)** | Extended Tier-3 wiring beside `wire_application_reliability` (e.g. `materialize_tool_dependency_attempt_boundary(env)`) called from **all** production roots in §4 |
@@ -157,7 +157,7 @@ acquire before ThreadPoolExecutor.submit
 | ID | Result | Evidence |
 |----|--------|----------|
 | **P1** Builder optionality | **YES** | `build_production_runtime_tool_invoker(..., production_mode=True)` does not require `dependency_attempt_boundary`; tests compose without boundary (`test_gr10_r9_production_composition_custom_mse_port_wired`). |
-| **P2** Strict production roots | **NO** | §4 — declarative, runtime_context, execution_bound_catalog: none supply boundary. |
+| **P2** Strict production roots | **NO** | §4 - declarative, runtime_context, execution_bound_catalog: none supply boundary. |
 | **P3** Queue protection when boundary set | **YES** | `RuntimeToolInvoker._execute_once`: `dep_boundary.acquire` before `self._execution_pool.submit` when boundary non-`None` (`invoker.py`). |
 | **P4** Failure semantics | **YES** | `DependencyConcurrencyPolicy` + `LocalDependencyConcurrencyAdmission`: `REJECT`, `WAIT_WITH_TIMEOUT`, no `WAIT_FOREVER`; missing policy → `DependencyConcurrencyPolicyMissingError`. |
 | **P5** Ownership | **YES** | Invoker does not select policies; boundary does not own retry/rate-limit/governance; port does not mint execution identity. |
@@ -177,7 +177,7 @@ As listed in HARNESS-W4-R1-P0: `ToolConcurrencyManager`, `GlobalCapacityManager`
 
 | Previous claim | Actual evidence | Corrected classification |
 |----------------|-----------------|--------------------------|
-| `test_llm_final_flow_tenant_then_resilience_then_admission_inside_physical` failed with `LLMRateLimitError` in a worker thread | Test is a **static** architecture gate (`Path.read_text`, `str.index`, ordering asserts). It does not run LLM, rate limiter, or worker threads. P0-R1 replay: **`ValueError: substring not found`** for `"def _execute("` in `llm_adapter.py` (no such substring on HEAD). | **REAL TEST / QUALIFICATION FAILURE** — static gate out of sync with source layout; **not** an environment flake and **not** attributable to W2-C rate-limit behavior. |
+| `test_llm_final_flow_tenant_then_resilience_then_admission_inside_physical` failed with `LLMRateLimitError` in a worker thread | Test is a **static** architecture gate (`Path.read_text`, `str.index`, ordering asserts). It does not run LLM, rate limiter, or worker threads. P0-R1 replay: **`ValueError: substring not found`** for `"def _execute("` in `llm_adapter.py` (no such substring on HEAD). | **REAL TEST / QUALIFICATION FAILURE** - static gate out of sync with source layout; **not** an environment flake and **not** attributable to W2-C rate-limit behavior. |
 
 `LLMRateLimitError` / `PytestUnhandledThreadExceptionWarning` observed only in **`test_enterprise_scale_resilience_w2_c_retry_containment.py`** (W2-C behavioral suite); pytest **PASS** with warning/background-thread evidence (Case C).
 
@@ -187,10 +187,10 @@ As listed in HARNESS-W4-R1-P0: `ToolConcurrencyManager`, `GlobalCapacityManager`
 |-----|-------|--------|-------------------|----------------|
 | **T1** | `…w2_final_qualification.py::test_llm_final_flow_tenant_then_resilience_then_admission_inside_physical` | **FAIL** | `ValueError: substring not found` at `adapter.index("def _execute(")` | **REAL TEST / QUALIFICATION FAILURE** (test body, synchronous) |
 | **T2** | Full `test_enterprise_scale_resilience_w2_final_qualification.py` (3 tests) | **1 failed**, 2 passed | Same `ValueError` on static gate | **REAL TEST / QUALIFICATION FAILURE** |
-| **T3** | Full `test_enterprise_scale_resilience_w2_c_retry_containment.py` (7 tests) | **PASS** | 100 warnings; `PytestUnhandledThreadExceptionWarning` / `LLMRateLimitError` in `_worker` threads (e.g. `test_retry_storm_caps_provider_calls`) | **warning/background-thread evidence** — not test failures |
+| **T3** | Full `test_enterprise_scale_resilience_w2_c_retry_containment.py` (7 tests) | **PASS** | 100 warnings; `PytestUnhandledThreadExceptionWarning` / `LLMRateLimitError` in `_worker` threads (e.g. `test_retry_storm_caps_provider_calls`) | **warning/background-thread evidence** - not test failures |
 | **T4** | Combined batch (W4-A/C/D, boundary unit, invoker admission, W2 final, W2-C) with `-x` | **FAIL** at 68/78 collected | Failed node: same static gate; 68 passed before stop | **REAL TEST / QUALIFICATION FAILURE** (isolated T1 identical) |
 
-**W4-A / W4-C / W4-D:** green in T4 prefix (68 tests) — historical cancellation evidence only; **does not** prove strict production tool boundedness or close FRZ-REL-08..10.
+**W4-A / W4-C / W4-D:** green in T4 prefix (68 tests) - historical cancellation evidence only; **does not** prove strict production tool boundedness or close FRZ-REL-08..10.
 
 **Production wiring gap** (§4, P2) remains independent of W2 final static gate failure.
 
@@ -205,16 +205,16 @@ As listed in HARNESS-W4-R1-P0: `ToolConcurrencyManager`, `GlobalCapacityManager`
 | FRZ-REL-10 | No strict fail-closed materialization for missing tool admission policy |
 | FRZ-REL-11 | LLM rate/retry orthogonal; tool bypass does not satisfy freeze |
 
-Supporting (not closed by this task): FRZ-REL-04..07 — **OPEN**, no PASS.
+Supporting (not closed by this task): FRZ-REL-04..07 - **OPEN**, no PASS.
 
-This ADR supplies **architecture** evidence (owner, contracts, fail-closed topology intent) only — **not** implementation, behavioral overload, or current production boundedness proof.
+This ADR supplies **architecture** evidence (owner, contracts, fail-closed topology intent) only - **not** implementation, behavioral overload, or current production boundedness proof.
 
 ---
 
 ## 13. STOP conditions
 
-- **STOP — ROADMAP STATE CHANGED** if `HARNESS-W4` ≠ CURRENT before implementation child.
-- **STOP — W4 BASELINE CHANGED** if a concurrent commit mandates boundary on all production roots without the approved profile extension (re-audit required).
+- **STOP - ROADMAP STATE CHANGED** if `HARNESS-W4` ≠ CURRENT before implementation child.
+- **STOP - W4 BASELINE CHANGED** if a concurrent commit mandates boundary on all production roots without the approved profile extension (re-audit required).
 - W2 final static gate failure on HEAD is **qualification debt** (repair outside P0-R1 doc scope); does not reverse accepted Outcome B.
 
 ---
