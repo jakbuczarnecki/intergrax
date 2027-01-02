@@ -5,7 +5,9 @@ import { Button } from "../../components/Button";
 import { Digest } from "../../components/Digest";
 import { StatusChip } from "../../components/StatusChip";
 import { Table } from "../../components/Table";
-import { when, words } from "../shared/words";
+import { useWords } from "../shared/words";
+import { runResultTexts } from "../../language/catalog/screens/runResults";
+import { useLanguage, useTexts } from "../../language/context";
 import { useAction, useScope } from "../shared/hooks";
 import { ActionFeedback, NotAvailable, ScreenFrame, Tech } from "../shared/parts";
 import { EvidenceLinks } from "../shared/record";
@@ -13,14 +15,16 @@ import { ForRun, type OfRun, RunChooser, useRunIds } from "../shared/runIds";
 import { makeRunReport, type RunReport } from "../shared/runReport";
 
 const MEASUREMENTS = [
-  ["cost_minor_units", "Cost, in the smallest unit of the currency"],
-  ["tokens_total", "Model tokens"],
-  ["latency_p50_ms", "Typical response time (ms)"],
-  ["latency_p95_ms", "Slow response time, 95th percentile (ms)"],
-  ["throughput_per_minute", "Cases per minute"],
+  "cost_minor_units",
+  "tokens_total",
+  "latency_p50_ms",
+  "latency_p95_ms",
+  "throughput_per_minute",
 ] as const;
 
 function Report({ scenarioId, data }: { scenarioId: string; data: RunReport }) {
+  const t = useTexts(runResultTexts);
+  const { when, words } = useWords();
   const { report } = data;
   const { measurements } = report;
   return (
@@ -28,56 +32,56 @@ function Report({ scenarioId, data }: { scenarioId: string; data: RunReport }) {
       <p>
         <StatusChip
           tone={report.outcome === "SUCCEEDED" ? "info" : "danger"}
-          label={`Technical outcome: ${words(report.outcome)}`}
+          label={t.technicalOutcome(words(report.outcome))}
         />
       </p>
-      <p>Sandbox run. Started {when(report.started_at)}, finished {when(report.finished_at)}.</p>
+      <p>{t.period(when(report.started_at), when(report.finished_at))}</p>
       <Table
-        caption="Measurements"
+        caption={t.measurements}
         rows={MEASUREMENTS}
-        rowKey={([key]) => key}
-        emptyText="No measurement."
+        rowKey={(key) => key}
+        emptyText={t.noMeasurement}
         columns={[
-          { header: "Measurement", cell: ([, text]) => text },
+          { header: t.measurementColumn, cell: (key) => t.measurement[key] },
           {
-            header: "Value",
-            cell: ([key]) => {
+            header: t.value,
+            cell: (key) => {
               const value = measurements[key];
               if (value === null) {
-                return "not measured";
+                return t.notMeasured;
               }
               if (report.evidence_refs.length === 0) {
-                return "No evidence - not shown";
+                return t.noEvidence;
               }
-              return key === "cost_minor_units" ? `${value} ${measurements.currency ?? "(currency not recorded)"}` : value;
+              return key === "cost_minor_units" ? `${value} ${measurements.currency ?? t.currencyNotRecorded}` : value;
             },
           },
         ]}
       />
       <div>
-        <p>Evidence of the whole run (the report does not tie one reference to one number):</p>
-        <EvidenceLinks scenarioId={scenarioId} of="this run" refs={report.evidence_refs} />
+        <p>{t.wholeRunEvidence}</p>
+        <EvidenceLinks scenarioId={scenarioId} of={t.thisRun} refs={report.evidence_refs} />
       </div>
       <Table
-        caption="Test results in this report"
+        caption={t.testResults}
         rows={report.test_results}
         rowKey={(row) => row.test_id}
-        emptyText="The report lists no test."
+        emptyText={t.noTest}
         columns={[
           {
-            header: "Test",
+            header: t.test,
             cell: (row) => (
               <>
-                {data.cases.get(row.test_id) ?? "Not named in the test plan"} <code>({row.test_id})</code>
+                {data.cases.get(row.test_id) ?? t.notNamed} <code>({row.test_id})</code>
               </>
             ),
           },
           {
-            header: "Result",
+            header: t.result,
             cell: (row) => <StatusChip tone={row.status === "PASS" ? "ok" : "danger"} label={words(row.status)} />,
           },
           {
-            header: "Evidence",
+            header: t.evidence,
             cell: (row) => (
               <EvidenceLinks scenarioId={scenarioId} of={row.test_id} refs={row.evidence_ref ? [row.evidence_ref] : []} />
             ),
@@ -86,14 +90,14 @@ function Report({ scenarioId, data }: { scenarioId: string; data: RunReport }) {
       />
       <Tech>
         <p>
-          Package {report.package.package_id} {report.package.package_version}{" "}
+          {t.packageWord} {report.package.package_id} {report.package.package_version}{" "}
           <Digest value={report.package.package_checksum} />
         </p>
         <p>
-          Report version {report.version} <Digest value={data.ref.canonical_digest} />
+          {t.reportVersion(report.version)} <Digest value={data.ref.canonical_digest} />
         </p>
       </Tech>
-      <NotAvailable what="Output records and the cases sent to a person" why="The run report carries neither." />
+      <NotAvailable what={t.notAvailableWhat} why={t.notAvailableWhy} />
     </div>
   );
 }
@@ -103,8 +107,10 @@ export function Run({ scenarioId }: { scenarioId: string }) {
   const { ids, setIds, missing } = useRunIds(scenarioId);
   const [data, setData] = useState<OfRun<RunReport>>();
   const action = useAction();
+  const { language } = useLanguage();
+  const t = runResultTexts[language];
   return (
-    <ScreenFrame title="Run results" scenarioId={scenarioId}>
+    <ScreenFrame title={t.title} scenarioId={scenarioId}>
       <GeneratedNotCertifiedBanner />
       <RunChooser scenarioId={scenarioId} ids={ids} onChange={setIds} />
       <Button
@@ -113,20 +119,20 @@ export function Run({ scenarioId }: { scenarioId: string }) {
         onClick={() =>
           action.run(async () => {
             setData(undefined);
-            const made = await makeRunReport(scope, ids);
+            const made = await makeRunReport(scope, ids, language);
             if ("blocked" in made) {
               return made;
             }
             setData({ ids, record: made });
-            return "Run report recorded and shown below.";
+            return t.recorded;
           })
         }
       >
-        Make and show the run report
+        {t.action}
       </Button>
-      <p className="muted">Records the report of this run and shows it.</p>
+      <p className="muted">{t.explains}</p>
       <ActionFeedback action={action} />
-      <ForRun held={data} ids={ids} what="run report" none={<p>No run report is loaded.</p>}>
+      <ForRun held={data} ids={ids} what={t.report} none={<p>{t.noReport}</p>}>
         {(report) => <Report scenarioId={scenarioId} data={report} />}
       </ForRun>
     </ScreenFrame>

@@ -9,9 +9,11 @@ import { useDraft, useDraftStored } from "../shared/drafts";
 import { useAction, useLoad } from "../shared/hooks";
 import { ActionFeedback, Load } from "../shared/parts";
 import { Choice, listCandidates, listMissions } from "../shared/runIds";
-import { when } from "../shared/words";
+import { useWords } from "../shared/words";
 import { humanLed } from "./PlanTests";
-import { codeText, missionPhase } from "../shared/serverCodes";
+import { useCodes } from "../shared/serverCodes";
+import { testMissionTexts } from "../../language/catalog/screens/testMission";
+import { useTexts } from "../../language/context";
 
 const NEW = "new";
 
@@ -28,6 +30,9 @@ export function Iteration({
   turn: number;
   onRecorded: (missionId: string, candidateId: string) => void;
 }) {
+  const t = useTexts(testMissionTexts);
+  const { when } = useWords();
+  const { codeText, missionPhase } = useCodes();
   const key = `iteration ${scope.scenarioId}`;
   const [draft, setDraft] = useDraft(key, EMPTY);
   const stored = useDraftStored<typeof EMPTY>(key);
@@ -35,51 +40,51 @@ export function Iteration({
   const change = (next: Partial<typeof EMPTY>) => setDraft({ ...draft, ...next });
   const action = useAction();
   const missions = useLoad(
-    `iteration missions ${scope.workspace} ${scope.scenarioId}`,
+    `iteration-missions ${scope.workspace} ${scope.scenarioId}`,
     async () => (await listMissions(scope)).filter(humanLed),
     turn,
   );
   const chosenMission = mission || (missions.data ?? missions.kept)?.at(-1)?.mission_id || "";
   const chosenJob = job || jobs.at(-1) || "";
   const candidates = useLoad(
-    `iteration candidates ${scope.workspace} ${scope.scenarioId} ${chosenMission}`,
+    `iteration-candidates ${scope.workspace} ${scope.scenarioId} ${chosenMission}`,
     async () => (chosenMission ? listCandidates(scope, chosenMission) : []),
     turn,
   );
   const candidateId = (candidate === NEW ? name : candidate).trim();
 
   return (
-    <section aria-label="Record the iteration">
-      <h2>Record the iteration</h2>
-      <p>You say which attempt a delivered build is. It is recorded in your name; the evaluation needs it.</p>
-      <Load state={missions} label="the missions">
+    <section aria-label={t.iterationRegion}>
+      <h2>{t.iterationHeading}</h2>
+      <p>{t.iterationIntro}</p>
+      <Load state={missions} label={t.theMissions}>
         {(found) =>
           found.length === 0 ? (
-            <p>Lock the mission first.</p>
+            <p>{t.lockFirst}</p>
           ) : (
             <>
               <Choice
-                label="Mission"
+                label={t.mission}
                 value={chosenMission}
                 options={found.map((item) => [
                   item.mission_id,
-                  `Started ${when(item.created_at)}, ${missionPhase(item).toLowerCase()}`,
+                  t.missionOption(when(item.created_at), missionPhase(item).toLowerCase()),
                 ])}
                 onChange={(value) => change({ mission: value, candidate: NEW })}
               />
               <SelectField
-                label="Delivered build job"
+                label={t.deliveredJob}
                 value={chosenJob}
                 options={jobs.map((id) => [id, id] as const)}
                 onChange={(value) => change({ job: value })}
               />
-              <Load state={candidates} label="the earlier attempts">
+              <Load state={candidates} label={t.earlierAttempts}>
                 {(items) => (
                   <SelectField
-                    label="Attempt"
+                    label={t.attempt}
                     value={candidate}
                     options={[
-                      [NEW, "A new attempt"],
+                      [NEW, t.newAttempt],
                       ...[...new Map(items.map((item) => [item.candidate_id, item])).values()].map(
                         (item) => [item.candidate_id, `${item.candidate_id}, ${codeText(item.phase).toLowerCase()}`] as const,
                       ),
@@ -89,10 +94,10 @@ export function Iteration({
                 )}
               </Load>
               {candidate === NEW ? (
-                <TextField label="Name of the new attempt" hint="Letters, digits and . _ : / - only." type="text" value={name} onChange={(value) => change({ name: value })} />
+                <TextField label={t.attemptName} hint={t.attemptHint} type="text" value={name} onChange={(value) => change({ name: value })} />
               ) : null}
               <TextArea
-                label="What should be better this time (optional)"
+                label={t.hypothesis}
                 maxLength={2000}
                 value={hypothesis}
                 onChange={(value) => change({ hypothesis: value })}
@@ -105,11 +110,11 @@ export function Iteration({
         authority="L2"
         disabledReason={
           !chosenMission
-            ? "Lock the mission first."
+            ? t.lockFirst
             : !chosenJob
-              ? "There is no build job."
+              ? t.noJob
               : !candidateId
-                ? "Name the attempt."
+                ? t.nameAttempt
                 : undefined
         }
         onClick={() =>
@@ -128,11 +133,11 @@ export function Iteration({
             );
             stored(draft);
             onRecorded(chosenMission, candidateId);
-            return "The iteration is recorded.";
+            return t.iterationRecorded;
           })
         }
       >
-        Record the iteration
+        {t.iterationAction}
       </Button>
       <ActionFeedback action={action} />
     </section>

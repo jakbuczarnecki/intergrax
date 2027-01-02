@@ -1,0 +1,171 @@
+// The texts of the mission part of the Test screen: the acceptance cases, the iteration and the evaluation.
+import { defineCatalog } from "../../catalog";
+
+export const testMissionTexts = defineCatalog(
+  {
+    beingSent: "The cases are being sent.",
+    noCheck: "The summary has no success check.",
+    incomplete: "Fill the main case of every success check, and every refused case you started.",
+    notRefusable: "Add at least one case that must be refused.",
+    alreadyLocked:
+      "Your earlier attempt had already locked the mission, with the cases you sent then. The later changes were not " +
+      "sent. Save the file of the locked cases if you have not yet.",
+    lockedNow: "The mission is locked. Save the file of the acceptance cases if you have not yet.",
+    casesHeading: "Acceptance cases",
+    casesIntro:
+      "You say for each success check which cases prove it. The test plan and the mission get the same cases. At " +
+      "least one case must be refused.",
+    sentAlready: "You already sent the cases; the same ones are sent again.",
+    mainCase: "Main case",
+    refusedCase: "Refused case",
+    addRefused: "Add a case that must be refused (optional)",
+    kindOfCase: "kind of case",
+    whatHappens: "what happens",
+    whatComesOut: "what must come out",
+    fixture: "released input it uses (optional)",
+    choose: "Choose",
+    elsewhere: "These cases are being sent. They open again if the service refuses them.",
+    planHeading: "Make the test plan",
+    planIntro: "It is recorded in your name; nothing runs yet.",
+    planAction: "Make the test plan",
+    planRecorded: "The test plan is recorded.",
+    lockHeading: "Lock the mission",
+    isLocked: "The mission is locked: its goal and acceptance cases cannot be changed.",
+    lockExplains:
+      "Locking records the goal and these cases for the evaluation. They cannot be changed afterwards. It is recorded " +
+      "in your name.",
+    fileNeeded:
+      "The evaluation needs the file of the cases. Studio and the service give the locked cases to nobody and Studio " +
+      "cannot restore the file.",
+    saveFile: "Save the acceptance cases as a file",
+    howLed: "How the work is led",
+    stateFirst: "State the cases above first.",
+    chooseHow: "Choose how the work is led.",
+    lockAction: "Lock the mission",
+    dialogTitle: "Lock the goal and the acceptance cases",
+    dialogText: "The goal and the acceptance cases cannot be changed afterwards. Save the file of the cases first.",
+    reviewed: "I reviewed these cases and I lock them",
+    tickFirst: "Tick the confirmation first.",
+    lockBoth: "Lock goal and cases",
+    theDesign: "the design",
+    planAfterApproval: "The test plan is made after the design is approved.",
+    goToApprove: "Go to Approve",
+    iterationRegion: "Record the iteration",
+    iterationHeading: "Record the iteration",
+    iterationIntro: "You say which attempt a delivered build is. It is recorded in your name; the evaluation needs it.",
+    theMissions: "the missions",
+    lockFirst: "Lock the mission first.",
+    mission: "Mission",
+    missionOption: (when: string, phase: string) => `Started ${when}, ${phase}`,
+    deliveredJob: "Delivered build job",
+    earlierAttempts: "the earlier attempts",
+    attempt: "Attempt",
+    newAttempt: "A new attempt",
+    attemptName: "Name of the new attempt",
+    attemptHint: "Letters, digits and . _ : / - only.",
+    hypothesis: "What should be better this time (optional)",
+    noJob: "There is no build job.",
+    nameAttempt: "Name the attempt.",
+    iterationRecorded: "The iteration is recorded.",
+    iterationAction: "Record the iteration",
+    notCases: "This file is not a saved acceptance cases document. Choose the file saved when the mission was locked.",
+    tooLarge: "This file is too large to be the acceptance cases (at most 256 KB).",
+    evaluateRegion: "Evaluate the run",
+    evaluateIntro:
+      "The evaluation compares the recorded run with the locked acceptance cases of the mission. It is recorded in " +
+      "your name.",
+    casesFile: "File of the acceptance cases",
+    fileNotNeeded: "Not needed: the cases you sent are still in this browser.",
+    fileWasSaved: "The file saved when the mission was locked.",
+    chooseFile: "Choose the file of the acceptance cases.",
+    wrongCases:
+      "These are not the acceptance cases this mission locked, so nothing was evaluated. Choose the file saved when " +
+      "it was locked.",
+    evaluated: "The run is evaluated.",
+    evaluateAction: "Evaluate this run",
+  },
+  {
+    beingSent: "Trwa wysyłanie przypadków.",
+    noCheck: "Podsumowanie nie ma żadnego kryterium sukcesu.",
+    incomplete: "Uzupełnij przypadek główny każdego kryterium sukcesu i każdy rozpoczęty przypadek odmowy.",
+    notRefusable: "Dodaj co najmniej jeden przypadek, który musi zakończyć się odmową.",
+    alreadyLocked:
+      "Wcześniejsza próba zablokowała już misję z przypadkami wysłanymi wtedy. Późniejszych zmian nie wysłano. Jeśli " +
+      "plik zablokowanych przypadków nie jest jeszcze zapisany, zapisz go.",
+    lockedNow: "Misja jest zablokowana. Jeśli plik przypadków akceptacyjnych nie jest jeszcze zapisany, zapisz go.",
+    casesHeading: "Przypadki akceptacyjne",
+    casesIntro:
+      "Dla każdego kryterium sukcesu podaj przypadki, które je potwierdzają. Plan testów i misja dostają te same " +
+      "przypadki. Co najmniej jeden przypadek musi kończyć się odmową.",
+    sentAlready: "Przypadki zostały już wysłane; ponownie wysyłane są te same.",
+    mainCase: "Przypadek główny",
+    refusedCase: "Przypadek odmowy",
+    addRefused: "Dodaj przypadek, który musi zakończyć się odmową (opcjonalnie)",
+    kindOfCase: "rodzaj przypadku",
+    whatHappens: "co się dzieje",
+    whatComesOut: "jaki musi być wynik",
+    fixture: "użyte udostępnione dane (opcjonalnie)",
+    choose: "Wybierz",
+    elsewhere: "Trwa wysyłanie przypadków. Jeśli usługa je odrzuci, będzie można je znowu edytować.",
+    planHeading: "Tworzenie planu testów",
+    planIntro: "Plan zostanie zapisany pod Twoim nazwiskiem; nic się jeszcze nie uruchamia.",
+    planAction: "Utwórz plan testów",
+    planRecorded: "Zapisano plan testów.",
+    lockHeading: "Blokada misji",
+    isLocked: "Misja jest zablokowana: jej celu i przypadków akceptacyjnych nie można zmienić.",
+    lockExplains:
+      "Blokada zapisuje cel i te przypadki na potrzeby oceny. Później nie można ich zmienić. Blokada jest zapisywana " +
+      "pod Twoim nazwiskiem.",
+    fileNeeded:
+      "Do oceny potrzebny jest plik z przypadkami. Studio i usługa nikomu nie udostępniają zablokowanych przypadków, " +
+      "a Studio nie potrafi odtworzyć pliku.",
+    saveFile: "Zapisz przypadki akceptacyjne w pliku",
+    howLed: "Sposób prowadzenia pracy",
+    stateFirst: "Najpierw podaj przypadki powyżej.",
+    chooseHow: "Wybierz sposób prowadzenia pracy.",
+    lockAction: "Zablokuj misję",
+    dialogTitle: "Blokada celu i przypadków akceptacyjnych",
+    dialogText: "Celu i przypadków akceptacyjnych nie można później zmienić. Najpierw zapisz plik z przypadkami.",
+    reviewed: "Przypadki są przejrzane i je blokuję",
+    tickFirst: "Najpierw zaznacz potwierdzenie.",
+    lockBoth: "Zablokuj cel i przypadki",
+    theDesign: "projekt",
+    planAfterApproval: "Plan testów powstaje po zatwierdzeniu projektu.",
+    goToApprove: "Przejdź do zatwierdzenia",
+    iterationRegion: "Zapis iteracji",
+    iterationHeading: "Zapis iteracji",
+    iterationIntro:
+      "Wskaż, którą próbą jest dostarczona budowa. Wpis trafia pod Twoje nazwisko; jest potrzebny do oceny.",
+    theMissions: "misje",
+    lockFirst: "Najpierw zablokuj misję.",
+    mission: "Misja",
+    missionOption: (when: string, phase: string) => `Rozpoczęta ${when}, ${phase}`,
+    deliveredJob: "Zadanie budowy z dostarczonym pakietem",
+    earlierAttempts: "wcześniejsze próby",
+    attempt: "Próba",
+    newAttempt: "Nowa próba",
+    attemptName: "Nazwa nowej próby",
+    attemptHint: "Tylko litery, cyfry i znaki . _ : / -",
+    hypothesis: "Co tym razem ma być lepsze (opcjonalnie)",
+    noJob: "Nie ma zadania budowy.",
+    nameAttempt: "Nazwij próbę.",
+    iterationRecorded: "Zapisano iterację.",
+    iterationAction: "Zapisz iterację",
+    notCases:
+      "Ten plik nie jest zapisanym dokumentem przypadków akceptacyjnych. Wybierz plik zapisany przy blokowaniu misji.",
+    tooLarge: "Ten plik jest zbyt duży jak na przypadki akceptacyjne (najwyżej 256 KB).",
+    evaluateRegion: "Ocena uruchomienia",
+    evaluateIntro:
+      "Ocena porównuje zapisane uruchomienie z zablokowanymi przypadkami akceptacyjnymi misji. Jest zapisywana pod " +
+      "Twoim nazwiskiem.",
+    casesFile: "Plik przypadków akceptacyjnych",
+    fileNotNeeded: "Niepotrzebny: wysłane przypadki są nadal w tej przeglądarce.",
+    fileWasSaved: "Plik zapisany przy blokowaniu misji.",
+    chooseFile: "Wybierz plik przypadków akceptacyjnych.",
+    wrongCases:
+      "To nie są przypadki akceptacyjne zablokowane dla tej misji, więc niczego nie oceniono. Wybierz plik zapisany " +
+      "przy jej blokowaniu.",
+    evaluated: "Uruchomienie ocenione.",
+    evaluateAction: "Oceń to uruchomienie",
+  },
+);

@@ -4,7 +4,9 @@ import { Link } from "react-router";
 import { Button } from "../../components/Button";
 import { stepPath } from "../shared/steps";
 import { useDraft } from "../shared/drafts";
-import { when } from "../shared/words";
+import { useWords } from "../shared/words";
+import { buildJobTexts } from "../../language/catalog/screens/buildJob";
+import { useTexts } from "../../language/context";
 import { readApprovedDesign, readCaller, versionRef, type ApprovedDesign } from "../shared/authoring";
 import { lifecycleHead, type Schemas, type Scope } from "../shared/api";
 import { useAction, useLoad } from "../shared/hooks";
@@ -54,31 +56,32 @@ function useRequest(scope: Scope, design: Approved) {
 function Form({ scope, design, onSubmitted }: { scope: Scope; design: Approved; onSubmitted: () => void }) {
   const { blueprint, specification, approval, testPlan } = design;
   const { seal, forget } = useRequest(scope, design);
-  const build = useAction();
+  const t = useTexts(buildJobTexts);
+  const { when } = useWords();
+  const build =useAction();
   const prepare = useAction();
   const sendDraft = useAction();
   const [draft, setDraft] = useState<Draft>();
   const options = { workspace: scope.workspace };
 
   return (
-    <section aria-label="Submit for building">
-      <h2>Submit for building</h2>
-      <p>This is what will be sent, in your name:</p>
+    <section aria-label={t.submitRegion}>
+      <h2>{t.submitHeading}</h2>
+      <p>{t.willBeSent}</p>
       <ul>
         <li>
-          Design version {blueprint.version} of {specification.title}, approved by {approval.approver.principal_id} on{" "}
-          {when(approval.decided_at)}.
+          {t.designLine(blueprint.version, specification.title, approval.approver.principal_id, when(approval.decided_at))}
         </li>
         <li>
-          Build: from templates, into the folder <code>{blueprint.workspace_path}</code>.
+          {t.buildInto} <code>{blueprint.workspace_path}</code>.
         </li>
       </ul>
       <Tech>
         <p>
-          Design: <RefLine reference={versionRef(blueprint)} />
+          {t.design}: <RefLine reference={versionRef(blueprint)} />
         </p>
         <p>
-          Approval <code>{approval.binding_id}</code>
+          {t.approval} <code>{approval.binding_id}</code>
         </p>
       </Tech>
       <Button
@@ -89,22 +92,19 @@ function Form({ scope, design, onSubmitted }: { scope: Scope; design: Approved; 
             await scope.client.call("submit_engineering", { workspace_id: scope.workspace, request }, options);
             forget();
             onSubmitted();
-            return "Submitted. The build job is listed above.";
+            return t.submitted;
           })
         }
       >
-        Submit for building
+        {t.submit}
       </Button>
       <ActionFeedback action={build} />
 
-      <h3>Or let an engineering assistant build it</h3>
-      <p>
-        First Studio prepares the text of the request from the approved records. You read it, then you send it. A host
-        without the assistant refuses.
-      </p>
+      <h3>{t.assistantHeading}</h3>
+      <p>{t.assistantIntro}</p>
       <Button
         authority="L1"
-        disabledReason={testPlan ? undefined : "Make the test plan on the Test screen first."}
+        disabledReason={testPlan ? undefined : t.planFirst}
         onClick={() =>
           prepare.run(async () => {
             const { record } = await scope.client.call(
@@ -120,11 +120,11 @@ function Form({ scope, design, onSubmitted }: { scope: Scope; design: Approved; 
               options,
             );
             setDraft(record as unknown as Draft);
-            return "Draft prepared. Nothing was sent yet. Read it below.";
+            return t.draftPrepared;
           })
         }
       >
-        Prepare an engineering draft
+        {t.prepare}
       </Button>
       <ActionFeedback action={prepare} />
       {draft ? (
@@ -147,11 +147,11 @@ function Form({ scope, design, onSubmitted }: { scope: Scope; design: Approved; 
                 );
                 forget();
                 onSubmitted();
-                return "The draft was submitted to the assistant.";
+                return t.draftSent;
               })
             }
           >
-            Submit this draft
+            {t.sendDraft}
           </Button>
           <ActionFeedback action={sendDraft} />
         </>
@@ -162,6 +162,7 @@ function Form({ scope, design, onSubmitted }: { scope: Scope; design: Approved; 
 
 /** Shown while the scenario is at "Design approved": that is when the service accepts a submission. */
 export function Submit({ scope, turn, onSubmitted }: { scope: Scope; turn: number; onSubmitted: () => void }) {
+  const t = useTexts(buildJobTexts);
   const state = useLoad(
     `submit ${scope.workspace} ${scope.scenarioId}`,
     async () => {
@@ -171,14 +172,14 @@ export function Submit({ scope, turn, onSubmitted }: { scope: Scope; turn: numbe
     turn,
   );
   return (
-    <Load state={state} label="what can be submitted">
+    <Load state={state} label={t.whatCanBeSubmitted}>
       {({ state: reached, design }) => {
         if (design?.approval) {
           return <Form scope={scope} design={design as Approved} onSubmitted={onSubmitted} />;
         }
         return reached === undefined || ["DRAFT", "DISCOVERED", "SPECIFIED", "BLUEPRINTED", "APPROVED"].includes(reached) ? (
           <p>
-            A person submits an approved design for building. <Link to={stepPath(scope.scenarioId, "approve")}>Go to Approve</Link>
+            {t.personSubmits} <Link to={stepPath(scope.scenarioId, "approve")}>{t.goToApprove}</Link>
           </p>
         ) : null;
       }}

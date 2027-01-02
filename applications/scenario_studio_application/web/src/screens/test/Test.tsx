@@ -14,8 +14,10 @@ import { SfxError } from "../../api/errors";
 import { Evaluate } from "./Evaluate";
 import { Iteration } from "./Iteration";
 import { PlanTests } from "./PlanTests";
-import { handlingWords } from "../shared/rules";
-import { words } from "../shared/words";
+import { useRuleWords } from "../shared/rules";
+import { useWords } from "../shared/words";
+import { testRunScreenTexts } from "../../language/catalog/screens/testRun";
+import { useTexts } from "../../language/context";
 import { useAction, useLoad, useScope } from "../shared/hooks";
 import { ActionFeedback, Load, ScreenFrame, Tech } from "../shared/parts";
 import { ForRun, listRuns, type OfRun, RunChooser, useRunIds } from "../shared/runIds";
@@ -50,67 +52,68 @@ const freshRunId = () => `run-${new Date().toISOString().slice(0, 19).replace(/[
 
 export function Test({ scenarioId }: { scenarioId: string }) {
   const scope = useScope(scenarioId);
-  const tests = useLoad(`tests ${scope.workspace} ${scenarioId}`, () => readTests(scope));
+  const t = useTexts(testRunScreenTexts);
+  const { words } = useWords();
+  const { handlingWords } = useRuleWords();
+  const tests =useLoad(`tests ${scope.workspace} ${scenarioId}`, () => readTests(scope));
   const { ids, setIds, missing } = useRunIds(scenarioId);
   const [job, setJob] = useState("");
   const [shown, setShown] = useState<{ run: Run; outputsOmitted: boolean }>();
   const [verdict, setVerdict] = useState<OfRun<Verdict>>();
   const [turn, setTurn] = useState(0);
-  const [newRunId, setNewRunId, forgetNewRunId] = useDraft(`new run ${scenarioId}`, freshRunId(), { unsaved: false });
+  const [newRunId, setNewRunId, forgetNewRunId] = useDraft(`new-run ${scenarioId}`, freshRunId(), { unsaved: false });
   const runAction = useAction();
   const verdictAction = useAction();
   const options = { workspace: scope.workspace };
 
   return (
-    <ScreenFrame title="Sandbox tests" scenarioId={scenarioId} stateKey={turn}>
+    <ScreenFrame title={t.title} scenarioId={scenarioId} stateKey={turn}>
       <GeneratedNotCertifiedBanner />
-      <Load state={tests} label="the test plan">
+      <Load state={tests} label={t.thePlan}>
         {({ plan, runs, jobs, unfinished }) => {
           const chosen = job || jobs.at(-1) || "";
           const started = unfinished?.find((item) => item.job_ids.includes(chosen));
           return (
             <>
               <Banner tone="warning">
-                {runs === 0 && !shown ? "Not tested yet." : "Sandbox runs are recorded. A recorded run is not a certification."}
+                {runs === 0 && !shown ? t.notTested : t.runsRecorded}
               </Banner>
               {plan ? (
                 <Table
-                  caption={`Test plan version ${plan.version}: ${plan.test_cases.length} cases`}
+                  caption={t.planCaption(plan.version, plan.test_cases.length)}
                   rows={plan.test_cases}
                   rowKey={(row) => row.test_id}
-                  emptyText="The plan has no case."
+                  emptyText={t.planEmpty}
                   columns={[
-                    { header: "Case", cell: (row) => row.description },
-                    { header: "Kind", cell: (row) => words(row.kind) },
-                    { header: "Expected", cell: (row) => row.expected_outcome },
-                    { header: "Decided by", cell: (row) => handlingWords(row.expected_handling) },
-                    { header: "Code", cell: (row) => <code>{row.test_id}</code> },
+                    { header: t.caseColumn, cell: (row) => row.description },
+                    { header: t.kindColumn, cell: (row) => words(row.kind) },
+                    { header: t.expectedColumn, cell: (row) => row.expected_outcome },
+                    { header: t.decidedByColumn, cell: (row) => handlingWords(row.expected_handling) },
+                    { header: t.codeColumn, cell: (row) => <code>{row.test_id}</code> },
                   ]}
                 />
               ) : (
-                <EmptyState title="No test plan yet">
-                  <p>Make the test plan below after the design is approved.</p>
+                <EmptyState title={t.noPlanTitle}>
+                  <p>{t.noPlanText}</p>
                 </EmptyState>
               )}
               <PlanTests scope={scope} onPlanned={tests.reload} />
-              <h2>Run the sandbox tests</h2>
-              <SelectField label="Build job" value={chosen} options={jobs.map((id) => [id, id] as const)} onChange={setJob} />
+              <h2>{t.runHeading}</h2>
+              <SelectField label={t.buildJob} value={chosen} options={jobs.map((id) => [id, id] as const)} onChange={setJob} />
               {started ? <StartedRun run={started} onReload={tests.reload} /> : null}
-              {unfinished === null ? (
-                <Banner tone="warning">Studio cannot tell whether a run of this package is in progress.</Banner>
-              ) : null}
+              {unfinished === null ? <Banner tone="warning">{t.unknownRunning}</Banner> : null}
               <Button
                 authority="L2"
                 disabledReason={
                   started?.state === "IN_PROGRESS"
-                    ? "A run of this package is in progress."
+                    ? t.inProgress
                     : !plan
-                      ? "There is no test plan."
+                      ? t.noPlan
                       : !chosen
-                        ? "There is no build job."
+                        ? t.noJob
                         : newRunId.trim()
                           ? undefined
-                          : "The new run needs an ID; see the technical details."
+                          : t.needsRunId
                 }
                 onClick={() =>
                   runAction.run(async () => {
@@ -144,25 +147,19 @@ export function Test({ scenarioId }: { scenarioId: string }) {
                     forgetNewRunId();
                     setTurn((value) => value + 1);
                     if (recorded) {
-                      return "This run was already recorded. Its result is shown below.";
+                      return t.wasRecorded;
                     }
-                    return "Sandbox run recorded. Read its results below.";
+                    return t.runRecorded;
                   })
                 }
               >
-                Run sandbox tests
+                {t.runAction}
               </Button>
-              {plan ? (
-                <p className="muted">
-                  The {plan.test_cases.length} cases run one after another, each in its own process. This can take many
-                  minutes; the result appears here at the end. The run goes on if you leave this page; when you come back,
-                  this page says since when it runs. When it has ended, it is listed under Results of a recorded run.
-                </p>
-              ) : null}
+              {plan ? <p className="muted">{t.duration(plan.test_cases.length)}</p> : null}
               <Tech>
                 <TextField
-                  label="ID of the new run"
-                  hint="Studio proposes one. After a failed attempt keep it, so the service knows it is the same run."
+                  label={t.newRunId}
+                  hint={t.newRunIdHint}
                   type="text"
                   value={newRunId}
                   onChange={setNewRunId}
@@ -179,7 +176,7 @@ export function Test({ scenarioId }: { scenarioId: string }) {
                   setTurn((value) => value + 1);
                 }}
               />
-              <h2>Results of a recorded run</h2>
+              <h2>{t.resultsHeading}</h2>
               <RunChooser
                 scenarioId={scenarioId}
                 ids={ids}
@@ -187,7 +184,7 @@ export function Test({ scenarioId }: { scenarioId: string }) {
                 onChange={setIds}
               />
               {ids.runId.trim() ? <RuleChecks scope={scope} runId={ids.runId.trim()} /> : null}
-              <h2>Business result (evaluation record)</h2>
+              <h2>{t.businessHeading}</h2>
               <Evaluate
                 scope={scope}
                 ids={ids}
@@ -215,18 +212,18 @@ export function Test({ scenarioId }: { scenarioId: string }) {
                       options,
                     );
                     setVerdict({ ids, record });
-                    return "Evaluation record read.";
+                    return t.evaluationRead;
                   })
                 }
               >
-                Read the business result
+                {t.readBusiness}
               </Button>
               <ActionFeedback action={verdictAction} />
               <ForRun
                 held={verdict}
                 ids={ids}
-                what="business result"
-                none={<p className="muted">No business result is loaded, so nothing here counts as a success.</p>}
+                what={t.businessResult}
+                none={<p className="muted">{t.noBusinessResult}</p>}
               >
                 {(found) => <BusinessVerdict scope={scope} runId={ids.runId.trim()} verdict={found} />}
               </ForRun>

@@ -10,9 +10,11 @@ import { Table } from "../../components/Table";
 import { idPart, listArtifacts, ofKind, type Schemas, type Scope } from "../shared/api";
 import { useAction, useLoad, useScope } from "../shared/hooks";
 import { ActionFeedback, Code, Load, NotAvailable, RefLine, ScreenFrame, Tech } from "../shared/parts";
-import { when, words } from "../shared/words";
+import { useWords } from "../shared/words";
 import { Submit } from "./Submit";
-import { serverText } from "../shared/serverCodes";
+import { useCodes } from "../shared/serverCodes";
+import { buildJobTexts } from "../../language/catalog/screens/buildJob";
+import { useTexts } from "../../language/context";
 
 type Job = Schemas["EngineeringJobRecord"];
 
@@ -40,22 +42,14 @@ const TONES: Record<Job["job_state"], Tone> = {
 
 const GATE_TONES: Record<Schemas["GateStatus"], Tone> = { PASSED: "ok", FAILED: "danger", ERRORED: "danger" };
 
-// The service stores the code of a refusal, not its text; these codes need a person outside Studio.
-const REFUSALS: Partial<Record<string, string>> = {
-  "sfx.engineering.workspace_refused":
-    "The folder for generated code was refused: it is missing, lies inside the platform repository or already holds other content. Ask the person who runs this host.",
-  "sfx.engineering.workspace_path_too_long":
-    "A generated file path is too long for this machine. Ask the person who runs this host for a shorter folder for generated code.",
-};
-
-// The service returns an ended job unchanged, so the button would do nothing.
-const ENDED: Partial<Record<Job["job_state"], string>> = {
-  SUCCEEDED: "This job is finished.",
-  FAILED: "This job has ended. To build again, submit the approved design again below.",
-  DEAD_LETTERED: "This job has ended. To build again, submit the approved design again below.",
-};
-
 function JobPanel({ scope, job, onChanged }: { scope: Scope; job: Job; onChanged: () => void }) {
+  const t = useTexts(buildJobTexts);
+  const { when, words } = useWords();
+  const { serverText } = useCodes();
+  // The service stores the code of a refusal, not its text; these codes need a person outside Studio.
+  const refusals: Partial<Record<string, string>> = t.refusal;
+  // The service returns an ended job unchanged, so the button would do nothing.
+  const ended: Partial<Record<Job["job_state"], string>> = t.ended;
   const run = useAction();
   const checks = useAction();
   const [safety, setSafety] = useState<Schemas["SafetyReportRecord"]>();
@@ -66,46 +60,42 @@ function JobPanel({ scope, job, onChanged }: { scope: Scope; job: Job; onChanged
   return (
     <article className="panel">
       <h2>
-        Build job: {words(job.mode)} <StatusChip tone={TONES[job.job_state]} label={words(job.job_state)} />
+        {t.jobHeading(words(job.mode))} <StatusChip tone={TONES[job.job_state]} label={words(job.job_state)} />
       </h2>
-      <p>
-        Recorded {when(job.created_at)}. Attempt {job.attempt} of {job.max_attempts}.
-      </p>
+      <p>{t.recorded(when(job.created_at), job.attempt, job.max_attempts)}</p>
       {job.failure ? (
         <div className="tone-danger">
-          <p>Failure: {REFUSALS[job.failure.code] ?? serverText(job.failure.message)}</p>
+          <p>{t.failure(refusals[job.failure.code] ?? serverText(job.failure.message))}</p>
           <Tech>
-            {REFUSALS[job.failure.code] ? <p>{job.failure.message}</p> : null}
+            {refusals[job.failure.code] ? <p>{job.failure.message}</p> : null}
             <code>{job.failure.code}</code>
           </Tech>
         </div>
       ) : null}
       {job.output ? (
-        <p>
-          Package {job.output.package.package_id} {job.output.package.package_version}
-        </p>
+        <p>{t.packageOf(job.output.package.package_id, job.output.package.package_version)}</p>
       ) : (
-        <NotAvailable what="Package" why="The job has delivered no output." />
+        <NotAvailable what={t.packageWord} why={t.noOutput} />
       )}
       <Tech>
         <DescriptionList>
-          <Term name="Job ID">
+          <Term name={t.jobId}>
             <code>{jobId}</code>
           </Term>
-          <Term name="Request it builds">
+          <Term name={t.request}>
             <RefLine reference={job.handoff_request_ref} />
           </Term>
           {job.sef_job_ref ? (
-            <Term name="SEF job">
+            <Term name={t.sefJob}>
               <code>{job.sef_job_ref.job_id}</code>
             </Term>
           ) : null}
           {job.output ? (
             <>
-              <Term name="Package checksum">
+              <Term name={t.checksum}>
                 <Digest value={job.output.package.package_checksum} />
               </Term>
-              <Term name="Generated files digest">
+              <Term name={t.treeDigest}>
                 <Digest value={job.output.generated_tree_digest} />
               </Term>
             </>
@@ -114,52 +104,52 @@ function JobPanel({ scope, job, onChanged }: { scope: Scope; job: Job; onChanged
       </Tech>
       <Button
         authority="L2"
-        disabledReason={ENDED[job.job_state]}
+        disabledReason={ended[job.job_state]}
         onClick={() =>
           run.run(async () => {
             const { record } = await scope.client.call("run_job", body, options);
             onChanged();
-            return "job_state" in record ? `The job is now: ${words(record.job_state)}.` : "The job was run.";
+            return "job_state" in record ? t.jobNow(words(record.job_state)) : t.jobRun;
           })
         }
       >
-        Run this job
+        {t.runJob}
       </Button>
-      <p className="muted">Runs the recorded job in its own workspace and records the outcome.</p>
+      <p className="muted">{t.runJobExplains}</p>
       <ActionFeedback action={run} />
       <Button
         authority="L1"
-        disabledReason={job.output ? undefined : "Security checks need a delivered package."}
+        disabledReason={job.output ? undefined : t.checksNeedPackage}
         onClick={() =>
           checks.run(async () => {
             const { record } = await scope.client.call("check_safety", body, options);
             setSafety(record);
-            return "Security checks recorded.";
+            return t.checksRecorded;
           })
         }
       >
-        Run security checks
+        {t.runChecks}
       </Button>
       <ActionFeedback action={checks} />
       {safety ? (
         <Table
-          caption="Security checks"
+          caption={t.checks}
           rows={safety.report.results}
           rowKey={(row) => row.gate}
-          emptyText="The report lists no check."
+          emptyText={t.noCheck}
           columns={[
-            { header: "Check", cell: (row) => <Code value={row.gate} /> },
-            { header: "Result", cell: (row) => <StatusChip tone={GATE_TONES[row.status]} label={words(row.status)} /> },
+            { header: t.check, cell: (row) => <Code value={row.gate} text={words(row.gate)} /> },
+            { header: t.result, cell: (row) => <StatusChip tone={GATE_TONES[row.status]} label={words(row.status)} /> },
             {
-              header: "Findings",
+              header: t.findings,
               cell: (row) =>
                 row.findings.length === 0 ? (
-                  "none listed"
+                  t.noneListed
                 ) : (
                   <ul>
                     {row.findings.map((finding) => (
                       <li key={`${finding.path}:${finding.line}:${finding.code}`}>
-                        {finding.detail} ({finding.path}, line {finding.line})
+                        {t.finding(finding.detail, finding.path, finding.line)}
                       </li>
                     ))}
                   </ul>
@@ -174,6 +164,7 @@ function JobPanel({ scope, job, onChanged }: { scope: Scope; job: Job; onChanged
 
 export function Build({ scenarioId }: { scenarioId: string }) {
   const scope = useScope(scenarioId);
+  const t = useTexts(buildJobTexts);
   const [turn, setTurn] = useState(0);
   const jobs = useLoad(`jobs ${scope.workspace} ${scenarioId}`, () => readJobs(scope));
   const changed = () => {
@@ -181,13 +172,13 @@ export function Build({ scenarioId }: { scenarioId: string }) {
     jobs.reload();
   };
   return (
-    <ScreenFrame title="Build" scenarioId={scenarioId} stateKey={turn}>
+    <ScreenFrame title={t.title} scenarioId={scenarioId} stateKey={turn}>
       <GeneratedNotCertifiedBanner />
-      <Load state={jobs} label="build jobs">
+      <Load state={jobs} label={t.buildJobs}>
         {(found) =>
           found.length === 0 ? (
-            <EmptyState title="No build job yet">
-              <p>A job is created when an approved design is submitted.</p>
+            <EmptyState title={t.noJobTitle}>
+              <p>{t.noJobText}</p>
             </EmptyState>
           ) : (
             found.map((job) => <JobPanel key={job.artifact_id} scope={scope} job={job} onChanged={changed} />)
@@ -195,7 +186,7 @@ export function Build({ scenarioId }: { scenarioId: string }) {
         }
       </Load>
       <Submit scope={scope} turn={turn} onSubmitted={changed} />
-      <NotAvailable what="Build log and step list" why="API v1 records neither." />
+      <NotAvailable what={t.logName} why={t.logWhy} />
     </ScreenFrame>
   );
 }

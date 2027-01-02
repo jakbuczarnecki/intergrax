@@ -9,27 +9,30 @@ import { useAction } from "../shared/hooks";
 import { ActionFeedback } from "../shared/parts";
 import { listRuns, type OfRun, type RunIds } from "../shared/runIds";
 import { useStatedCases } from "./statedCases";
+import { testMissionTexts } from "../../language/catalog/screens/testMission";
+import { useLanguage } from "../../language/context";
+import type { Language } from "../../language/language";
 
 type Truth = Schemas["AcceptanceTruth"];
 
 export const FILE_LIMIT = 256 * 1024;
-const NOT_CASES = "This file is not a saved acceptance cases document. Choose the file saved when the mission was locked.";
 
 /** Only the shape is looked at here; the service judges the content. */
-export async function readCases(file: File): Promise<Truth | string> {
+export async function readCases(file: File, language: Language = "en"): Promise<Truth | string> {
+  const t = testMissionTexts[language];
   if (file.size > FILE_LIMIT) {
-    return "This file is too large to be the acceptance cases (at most 256 KB).";
+    return t.tooLarge;
   }
   let found: unknown;
   try {
     found = JSON.parse(await file.text());
   } catch {
-    return NOT_CASES;
+    return t.notCases;
   }
   const truth = found as Partial<Truth> | null;
   return truth && typeof truth === "object" && truth.specification_ref && Array.isArray(truth.criteria)
     ? (truth as Truth)
-    : NOT_CASES;
+    : t.notCases;
 }
 
 export function Evaluate({
@@ -46,33 +49,32 @@ export function Evaluate({
   job: string;
   onEvaluated: (verdict: OfRun<Schemas["ScenarioEvaluationVerdict"]>) => void;
 }) {
+  const { language } = useLanguage();
+  const t = testMissionTexts[language];
   const [stated] = useStatedCases(scope.scenarioId);
   const [file, setFile] = useState<Truth | string>();
   const action = useAction();
   const truth = typeof file === "object" ? file : file === undefined ? stated : null;
 
   return (
-    <section aria-label="Evaluate the run">
-      <p>
-        The evaluation compares the recorded run with the locked acceptance cases of the mission. It is recorded in your
-        name.
-      </p>
+    <section aria-label={t.evaluateRegion}>
+      <p>{t.evaluateIntro}</p>
       <FileField
-        label="File of the acceptance cases"
-        hint={stated ? "Not needed: the cases you sent are still in this browser." : "The file saved when the mission was locked."}
+        label={t.casesFile}
+        hint={stated ? t.fileNotNeeded : t.fileWasSaved}
         accept="application/json,.json"
         onFile={(chosen) => {
           if (!chosen) {
             setFile(undefined);
             return;
           }
-          void readCases(chosen).then(setFile);
+          void readCases(chosen, language).then(setFile);
         }}
       />
       {typeof file === "string" ? <p role="alert">{file}</p> : null}
       <Button
         authority="L2"
-        disabledReason={missing ?? (truth ? undefined : "Choose the file of the acceptance cases.")}
+        disabledReason={missing ?? (truth ? undefined : t.chooseFile)}
         onClick={() =>
           action.run(async () => {
             const run = (await listRuns(scope)).find((item) => item.run_id === ids.runId.trim());
@@ -93,18 +95,15 @@ export function Evaluate({
               onEvaluated({ ids, record });
             } catch (error) {
               if (error instanceof SfxError && error.code === "sfx.policy.acceptance_suite_mismatch") {
-                return {
-                  blocked:
-                    "These are not the acceptance cases this mission locked, so nothing was evaluated. Choose the file saved when it was locked.",
-                };
+                return { blocked: t.wrongCases };
               }
               throw error;
             }
-            return "The run is evaluated.";
+            return t.evaluated;
           })
         }
       >
-        Evaluate this run
+        {t.evaluateAction}
       </Button>
       <ActionFeedback action={action} />
     </section>
