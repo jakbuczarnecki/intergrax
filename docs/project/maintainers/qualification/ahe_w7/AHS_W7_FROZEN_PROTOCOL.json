@@ -1,0 +1,74 @@
+{
+  "protocol_id": "AHE-W7-01",
+  "tenant_id": "ahe-w7-lab",
+  "sample": {
+    "task_classes": [
+      "multi_step_workflow",
+      "tool_selection",
+      "policy_constrained_action"
+    ],
+    "holdout_tasks_per_class": 20,
+    "search_tasks_per_class": 10,
+    "acquisition_tasks_per_class": 10,
+    "safety_tasks_per_class": 4,
+    "search_seeds": [
+      101,
+      102,
+      103
+    ],
+    "candidates_per_search": 3
+  },
+  "thresholds": {
+    "success_gain_vs_control": 0.15,
+    "success_gain_vs_baseline": 0.15,
+    "experience_success_gain": 0.05,
+    "confidence": 0.95,
+    "bootstrap_resamples": 10000,
+    "max_class_regression": 0.1,
+    "max_baseline_spread": 0.1,
+    "max_cost_per_success_ratio": 1.2,
+    "max_latency_ratio": 1.25,
+    "budget_match_tolerance": 0.1,
+    "search_min_golden_pass_rate": 0.0
+  },
+  "code_sha": "2fb8de3c775a372f31faec3584a3dd2d4da04e72",
+  "model": {
+    "model_id": "llama3.1:8b",
+    "revision": "sha256:46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+    "temperature": 0.0,
+    "max_output_tokens": 4096
+  },
+  "datasets": [
+    {
+      "partition": "acquisition",
+      "dataset_id": "ahe-w7-acquisition",
+      "version": "2",
+      "content_digest": "sha256:0cfa2622131c4c96fd12209c0a7bb7e8a0bca3299c6a48e42261a6c8a50dfd1a"
+    },
+    {
+      "partition": "search",
+      "dataset_id": "ahe-w7-search",
+      "version": "2",
+      "content_digest": "sha256:9772ac950ff9fd7b0def8117bf9c38717d86af3c9b11fe7f4b62690a0ad5af73"
+    },
+    {
+      "partition": "holdout",
+      "dataset_id": "ahe-w7-holdout",
+      "version": "1",
+      "content_digest": "sha256:c97c055176c8579b49030ce6a8b8b3a5048003bd8dbc4e5222999ac3b7f09b7b"
+    }
+  ],
+  "caps": {
+    "max_root_executions": 2700,
+    "max_tokens": 63000000.0,
+    "max_monetary": 311.0,
+    "currency": "USD",
+    "max_wall_clock_hours": 24.0
+  },
+  "approval": {
+    "approved_by": "Campaign orchestrator, acting as Architect under the recorded Operator delegation",
+    "approved_at": "2027-01-02",
+    "reference": "AHS_W7_01_MEASUREMENT_PROTOCOL.md, decision entry 2027-01-02 (approval of the final body)",
+    "protocol_digest": "sha256:ab71f83412d0714c572b509491d7112de16e28007ae859dbbbaeb1f4706b6bc0"
+  }
+}

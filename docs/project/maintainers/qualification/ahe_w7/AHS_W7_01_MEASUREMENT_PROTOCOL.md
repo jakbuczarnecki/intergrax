@@ -377,7 +377,7 @@ Approval of this document does not authorize any measurement run, model call or 
 
 ## Approval and freeze
 
-**Status: PROTOCOL VERSION 1 APPROVED BY THE OPERATOR (2026-12-14); NOT FROZEN.**
+**Status: PROTOCOL VERSION 1 FROZEN AS OF THE FREEZE ENTRY OF 2027-01-02 BELOW.** Version 1 and its caps were approved by the Operator on 2026-12-14 and the final body by the orchestrator under delegation on 2027-01-02. Statements in the earlier dated entries that the protocol is not frozen describe the state when they were written.
 
 Approval record. On 2026-12-14 the Operator (also acting as Architect), answering the approval request above, decided in English rendering "Accept recommendations". This approves protocol version 1 as written, including the section 5.5 hard caps of 2 700 root executions, 63 M tokens, 311 USD and 24 h, and including every value marked **PROPOSED** (the pin policies of 6.1 to 6.3, temperature 0 and 4096 output tokens, search seeds 101, 102, 103, the role requirements of section 7). The approval record is made in this section only; the body above is unchanged by it.
 
@@ -464,6 +464,34 @@ Factual entry, 2027-01-02 (section 6.1 item 1: a disclosed ordering point). Not 
 
 What came after the pin was chosen: the approval of the final body (the decision entry above) and the acts of [`AHE_W7_PIN_AUTHORITY_ACTS_RECORD.md`](../AHE_W7_PIN_AUTHORITY_ACTS_RECORD.md) that carry the acceptances to the pin. Both are dated 2027-01-02, are bound to the pin and were made by the orchestrator under delegation. Read strictly, item 1 asks for the approval to precede the choice of the pin; for the final body it did not. This is disclosed as an ordering point and is not presented as a pass without remark.
 
+**Freeze entry, 2027-01-02.** Protocol version 1 is frozen with this record.
+
+- Document digest `sha256:59a28eb84e31d5b76c6cb43b25e3c7b03e55945d63e1293f5eca475071d13706`; tooling `Protocol.digest` `sha256:ab71f83412d0714c572b509491d7112de16e28007ae859dbbbaeb1f4706b6bc0`; binding commit (the parent that holds the filled body) `9f440b9555b75363b1596c888f25ecd597e2e859`; W7-PIN `2fb8de3c775a372f31faec3584a3dd2d4da04e72`. The body above this section is unchanged by this record.
+- The orchestrator and the independent evaluator (`local_199d7d5a-7ab9-4d87-94ac-d3fc83af89c9`) computed both digests separately and the values are equal. The evaluator did not see the orchestrator's values before reporting. Report: `AHS_W7_EVALUATOR_PART1_REPORT.md` (SHA-256 `242eb5475babb12080bbcf51eaa4e87ee0878c471b2ad13e8ba3a0486ad61cb4`), which found nothing that blocks the freeze. The report is not an approval and authorizes no run.
+- The orchestrator states that no measured run precedes this record.
+- Machine files: `AHS_W7_FROZEN_PROTOCOL.json` (SHA-256 `927757f4e7282f266fc1d7b0c4aeb694a92fb882076a6b9b19e65670db433354`) and `AHS_W7_CAMPAIGN_MANIFEST.json` (SHA-256 `224902c27ed29a3143e3e319efda363973992703412414b4134a28f38ebe620b`). The manifest holds the token ceiling of 23 000 per execution and the price table pin; the code does not compare either with the protocol, so the SHA-256 of the manifest is what fixes them.
+- Limits of the evaluator's independence, as it states them: separate context and no part in the work, not a separate person or organization; started and briefed by the orchestrator; same computer and account, possibly the same model family. Its own earlier findings led to some of the code and body it then judged.
+- The authority acts and the approval entries rest on the orchestrator's reading of the recorded Operator delegation. The evaluator does not judge the width of that delegation.
+- What the evaluator did not verify is listed in section 7 of its report, including the holdout content and its digest.
+
+The evaluator's remaining findings and what happens to each:
+
+| Finding | Disposition |
+|---|---|
+| C1: line 5 says the 2026-12-14 approval covers every value marked PROPOSED, which is not true for t = 12 s and c = 1, nor for the later text of T5, T8 and the safety-task row | Stays in the body, because a body edit would change the document digest. The approval of the final body of 2027-01-02 covers the final text |
+| C2: `caps.currency` is `"USD"` in the JSON | Stays. It is a three-letter field and never money: the caps and costs are notional units, and the raw JSON is never quoted as money |
+| C3: the approval record of 2026-12-14 still says "311 USD" | Stays as history; later entries supersede it |
+| C4: the title says "frozen" before the freeze | Stays in the body, because a body edit would change the document digest. It is true from this record |
+| C5: the approval section holds dated entries and a stale status line although it allows only filling the table | Recorded openly: the table is filled, this dated entry records the freeze and the status line is updated, which goes beyond the edit rule stated below the table. The body is not touched |
+| C6: the price table and token ceiling are held only by the manifest | The SHA-256 of the final manifest is recorded above |
+
+The disclosed points on the owner acceptances:
+
+- **AHS-XP-01.** The record shows the acceptance condition as met; the Execution owner's confirmation of the red-test repairs is still listed as remaining. That confirmation must be closed before AHE-G6.
+- **AHS-XP-02.** Accepted at `54a7372b6e` only; execution and budget code changed afterwards, so no owner acceptance covers that code as it stands at the pin. This is a limitation to be stated in the dossier and put to the AHE-G6 authority.
+
+**Authorization entry, 2027-01-02 (start of the measured campaign).** The measured campaign may start once this record is on `development`. Decided by the orchestrator under the same recorded Operator delegation, not by the evaluator. It is limited to the approved caps (2 700 executions, 63 M tokens, 311 notional units, 24 h), the pinned local model, and LAB only. The holdout is released only by the custodian, after all searches are sealed and the Operator confirms in that session. The Operator may revoke this authorization.
+
 Digest. The protocol digest is the SHA-256 of the protocol body: the exact bytes of this file from its first byte up to, and excluding, the line `## Approval and freeze` (UTF-8, LF line endings). The digest is computed after the pins of section 6 are filled and is recorded here by the Architect. Verification command (prints the digest of the body of a file):
 
 ```text
@@ -475,13 +503,13 @@ The machine `Protocol` in `scripts/qualification/ahe_w7/protocol.py` has its own
 | Field | Value |
 |---|---|
 | Protocol version | 1 |
-| Document digest (SHA-256 of the body above this section) | `PLACEHOLDER: not computed, to be recorded at approval` |
-| Tooling `Protocol.digest` | `PLACEHOLDER: not computed` |
+| Document digest (SHA-256 of the body above this section) | `sha256:59a28eb84e31d5b76c6cb43b25e3c7b03e55945d63e1293f5eca475071d13706` |
+| Tooling `Protocol.digest` | `sha256:ab71f83412d0714c572b509491d7112de16e28007ae859dbbbaeb1f4706b6bc0` |
 | Code SHA under measurement (W7-PIN) | `2fb8de3c775a372f31faec3584a3dd2d4da04e72` |
 | Price table `price_ref` and digest (2026-12-27, **superseded 2027-01-01**) | `INTERGRAX-MODEL-PRICES-v4-2026-12-26`, `8d786cbfdd89bdad15662a821d1a9d6ead128e89e38d65a9789bb683bd92d405` |
 | Model and price table pin, 2027-01-01 (orchestrator under delegation; no Anthropic API key available) | `ollama` `llama3.1:8b` `sha256:46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e`, `num_ctx` 16384; `AHE-W7-LAB-NOTIONAL-2027-01-01-llama3.1-8b (notional LAB reference rates, not a vendor price)`, `436c29892ddd9df1f24907ce662621cdd03afda7a639b93af161e3eac2c42372` |
-| Approving authority | Operator, also acting as Architect (version 1 and caps approved 2026-12-14; freeze still pending) |
-| Date and reference of approval | 2026-12-14, Operator statement "Accept recommendations" (version 1 and caps only; the freeze is recorded with the digest) |
-| Binding commit of this document | `PLACEHOLDER` |
+| Approving authority | Version 1 and caps: Operator, also acting as Architect (2026-12-14). Final body: Campaign orchestrator under the recorded Operator delegation (2027-01-02) |
+| Date and reference of approval | 2026-12-14, Operator statement "Accept recommendations" (version 1 and caps); 2027-01-02, decision entry on the final body; freeze recorded by the freeze entry of 2027-01-02 |
+| Binding commit of this document | `9f440b9555b75363b1596c888f25ecd597e2e859` (parent holding the filled body) |
 
 After approval, nothing in this section is edited except to fill the table above; any other change is a new version (section 9).
