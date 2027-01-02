@@ -1,39 +1,38 @@
 import { Link } from "react-router";
 import { stepPath } from "../shared/steps";
-import { NOT_CONFIRMED_MEANS, type Sources } from "../shared/statements";
+import { type Sources } from "../shared/statements";
 import { ENTRY_ID, UNCONFIRMED } from "../shared/summaryParts";
 import type { Discovery, Specification } from "../shared/types";
-import { provenanceWords } from "../shared/words";
-import { FIELDS, type FieldShape } from "./fields";
+import { useWords } from "../shared/words";
+import { useFields, type FieldShape } from "./fields";
+import { statementTexts } from "../../language/catalog/statements";
+import { understandScreenTexts } from "../../language/catalog/screens/understand";
+import { useTexts } from "../../language/context";
 
 export function Automatic({ specification }: { specification: Specification }) {
   const rules = specification.business_rules.filter((rule) => rule.deterministic);
   const decisions = specification.decision_points.filter((point) => !point.requires_human_approval);
+  const t = useTexts(understandScreenTexts).automatic;
   return (
-    <section aria-label="Automatic decisions" className="statement-group">
-      <h2>Automatic decisions: no person is asked</h2>
+    <section aria-label={t.region} className="statement-group">
+      <h2>{t.title}</h2>
       {rules.length + decisions.length === 0 ? (
-        <p>The summary lists no rule or decision without a person.</p>
+        <p>{t.none}</p>
       ) : (
         <ul>
           {rules.map((rule) => (
             <li key={rule.rule_id}>
-              <strong>Stated as a fixed rule:</strong> <span className="user-text">{rule.statement}</span>
+              <strong>{t.fixedRule}</strong> <span className="user-text">{rule.statement}</span>
             </li>
           ))}
           {decisions.map((point) => (
             <li key={point.decision_id}>
-              <strong>Stated as a decision without a person:</strong> <span className="user-text">{point.description}</span>
+              <strong>{t.noPerson}</strong> <span className="user-text">{point.description}</span>
             </li>
           ))}
         </ul>
       )}
-      <p className="muted">
-        This is what the summary says, not what is already applied: a rule has an effect only when the design names a part
-        that carries it out. The approval package lists the rules without one. A rule may approve or reject a case. The
-        summary does not record the outcome separately, so read each rule. To
-        send a case to a person, correct the rule or add a decision that a person approves.
-      </p>
+      <p className="muted">{t.note}</p>
     </section>
   );
 }
@@ -47,9 +46,13 @@ export function Unconfirmed({
   discovery: Discovery | null;
   sources: Sources | null;
 }) {
+  const t = useTexts(understandScreenTexts).before;
+  const statementWords = useTexts(statementTexts);
+  const { provenanceWords } = useWords();
+  const FIELDS = useFields();
   const word = (field: FieldShape) => {
     const source = specification.field_provenance[field.name];
-    return source ? provenanceWords(source) : "source not recorded";
+    return source ? provenanceWords(source) : t.sourceWord;
   };
   const fields = FIELDS.filter((field) => {
     const source = specification.field_provenance[field.name];
@@ -59,49 +62,47 @@ export function Unconfirmed({
   const assumptions = discovery?.inferred_facts.filter((fact) => fact.source === "INFERRED") ?? [];
   const count = fields.length + statements.length + assumptions.length;
   return (
-    <section aria-label="Before you continue" className="statement-group">
-      <h2>Before you continue</h2>
+    <section aria-label={t.title} className="statement-group">
+      <h2>{t.title}</h2>
       {!sources ? (
-        <p>The source of each statement of this version is not read yet.</p>
+        <p>{t.sourceNotRead}</p>
       ) : count === 0 ? (
-        <p>
-          For each rule, decision, success check, connected system and participant an answer or an edit by a person is
-          recorded.
-        </p>
+        <p>{t.allRecorded}</p>
       ) : (
         <>
-          <p>Still not confirmed. {NOT_CONFIRMED_MEANS}</p>
+          <p>
+            {t.stillNot} {statementWords.notConfirmedMeans}
+          </p>
           <ul>
             {statements.map((item) => (
               <li key={`${item.list_name} ${item.entry_id}`} className="user-text">
                 {item.text}
-                {item.source === "NOT_RECORDED" ? " (source not recorded)" : ""}
+                {item.source === "NOT_RECORDED" ? t.noSource : ""}
               </li>
             ))}
             {fields.map((field) => (
               <li key={field.name}>
-                {field.label}, as a whole ({word(field)})
+                {t.asWhole(field.label, word(field))}
               </li>
             ))}
             {assumptions.map((fact) => (
               <li key={fact.fact_id} className="user-text">
-                Assumption: {fact.statement}
+                {t.assumption(fact.statement)}
               </li>
             ))}
           </ul>
           <p>
-            If you continue, these stay marked as they are in version {specification.version} and the design is made from
-            them. Continuing does not confirm anything. Assumptions from the interview are not written into the summary.{" "}
+            {t.ifContinue(specification.version)}{" "}
             <Link to={stepPath(specification.scenario_id, "discover")}>
-              Confirm or correct an assumption in the interview
+              {t.confirmAssumption}
             </Link>
           </p>
         </>
       )}
       <p>
         <Link to={stepPath(specification.scenario_id, "design")}>
-          Continue to Design with version {specification.version}
-          {sources && count > 0 ? `, ${count} not confirmed` : ""}
+          {t.proceed(specification.version)}
+          {sources && count > 0 ? t.notConfirmed(count) : ""}
         </Link>
       </p>
     </section>

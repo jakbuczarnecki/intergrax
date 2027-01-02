@@ -14,15 +14,11 @@ import { ActionFeedback, NeedsWorkspace, Load, VersionLine } from "../shared/par
 import { useAction, useLatest } from "../shared/hooks";
 import { readLatest } from "../shared/reads";
 import { useScenario } from "../shared/scenario";
-import { CLASSIFICATIONS, PART } from "../shared/summaryParts";
+import { CLASSIFICATIONS, useParts } from "../shared/summaryParts";
 import type { Problem } from "../shared/types";
 import { Uploads } from "./Uploads";
-
-
-const EXAMPLES = [
-  "Supplier invoices arrive by e-mail. Each must be matched with its order and delivery note; differences go to a person.",
-  "Customer complaints arrive as text. Each must be sorted by topic and answered with a draft that a person approves.",
-];
+import { describeScreenTexts } from "../../language/catalog/screens/describe";
+import { useTexts } from "../../language/context";
 
 const EMPTY = {
   scenarioId: "",
@@ -47,6 +43,7 @@ export function OpenScenarioForm({ fixedId, onOpened }: { fixedId?: string; onOp
   const navigate = useNavigate();
   const [draft, setDraft, clearDraft, dirty] = useDraft(`open:${fixedId ?? ""}`, EMPTY);
   const action = useAction();
+  const t = useTexts(describeScreenTexts).describe;
   const scenarioId = fixedId ?? draft.scenarioId.trim();
   const set = (patch: Partial<typeof EMPTY>) => setDraft({ ...draft, ...patch });
   const complete = Boolean(
@@ -85,7 +82,7 @@ export function OpenScenarioForm({ fixedId, onOpened }: { fixedId?: string; onOp
         // This form leaves the screen now, so the next one says that it worked.
         navigate(stepPath(scenarioId, "describe"), { state: { opened: true } });
       }
-      return "The scenario was opened.";
+      return t.opened;
     });
   }
 
@@ -114,47 +111,46 @@ export function OpenScenarioForm({ fixedId, onOpened }: { fixedId?: string; onOp
   return (
     <form onSubmit={submit} noValidate>
       <p>
-        <strong>Use no real customer data.</strong> This is a sandbox: describe the problem with invented names and
-        figures.
+        <strong>{t.noRealData}</strong> {t.sandbox}
       </p>
-      <Disclosure summary="Example descriptions">
+      <Disclosure summary={t.examplesSummary}>
         <ul>
-          {EXAMPLES.map((example) => (
+          {Object.values(t.examples).map((example) => (
             <li key={example}>{example}</li>
           ))}
         </ul>
       </Disclosure>
-      {fixedId ? null : text("scenarioId", "Scenario ID", "A short name without spaces or colons.")}
-      {area("problem", "The business problem", "In your own words.")}
-      {text("objective", "What should be achieved")}
-      {area("goals", "Measurable goals (optional)", "One per line. The interview asks how each is measured.")}
-      {area("constraints", "Constraints (optional)", "One per line.")}
-      {text("domain", "Business area", "For example: finance.")}
-      {text("language", "Language of the description")}
+      {fixedId ? null : text("scenarioId", t.scenarioId, t.scenarioIdHint)}
+      {area("problem", t.problem, t.ownWords)}
+      {text("objective", t.objective)}
+      {area("goals", t.goals, t.goalsHint)}
+      {area("constraints", t.constraints, t.onePerLine)}
+      {text("domain", t.domain, t.domainHint)}
+      {text("language", t.language)}
       <SelectField
-        label="Data classification"
+        label={t.classification}
         value={draft.classification}
         disabled={action.busy}
-        options={CLASSIFICATIONS.map((item) => [item, item.toLowerCase()] as const)}
+        options={CLASSIFICATIONS.map((item) => [item, t.classes[item]] as const)}
         onChange={(chosen) => set({ classification: chosen as typeof draft.classification })}
       />
-      {text("workItemId", "Work item ID", "The platform record that the scenario belongs to. Without spaces.")}
+      {text("workItemId", t.workItemId, t.workItemHint)}
       {dirty ? (
         <p className="muted">
-          Not saved yet. It stays while you move between screens; reloading the page or signing out loses it.
+          {t.unsaved}
         </p>
       ) : null}
       <Button
         type="submit"
         disabledReason={
           !workspace
-            ? "Sign in with a workspace ID."
+            ? t.needsWorkspaceId
             : complete
               ? undefined
-              : "Fill the ID, problem, objective, business area and work item ID."
+              : t.fillAll
         }
       >
-        Open the scenario
+        {t.open}
       </Button>
       <ActionFeedback banner action={action} />
     </form>
@@ -162,15 +158,18 @@ export function OpenScenarioForm({ fixedId, onOpened }: { fixedId?: string; onOp
 }
 
 export function NewScenario() {
+  const t = useTexts(describeScreenTexts).describe;
   return (
     <section className="panel">
-      <h1>New scenario</h1>
+      <h1>{t.newTitle}</h1>
       <OpenScenarioForm />
     </section>
   );
 }
 
 export function Describe() {
+  const t = useTexts(describeScreenTexts).describe;
+  const { PART } = useParts();
   const scenario = useScenario();
   const { door, scenarioId, data, reload } = scenario;
   const location = useLocation();
@@ -185,33 +184,33 @@ export function Describe() {
 
   return (
     <section className="panel">
-      <h1>Describe</h1>
+      <h1>{t.title}</h1>
       {!door.workspace ? (
         <NeedsWorkspace />
       ) : (
-        <Load retry={false} state={scenario} label="the scenario">
+        <Load retry={false} state={scenario} label={t.theScenario}>
           {({ summary }) =>
             summary ? (
               <>
-                {opened ? <p role="status">The scenario was opened.</p> : null}
-                <Load retry={false} state={problem} label="the description">
+                {opened ? <p role="status">{t.opened}</p> : null}
+                <Load retry={false} state={problem} label={t.theDescription}>
                   {(record) =>
                     record ? (
                       <>
-                        <h2>The problem as recorded</h2>
+                        <h2>{t.recorded}</h2>
                         <p className="user-text">{record.problem_text_untrusted}</p>
                         <h2>{PART.objective}</h2>
                         <p className="user-text">{record.business_objective}</p>
-                        <VersionLine name="Description" record={record} />
+                        <VersionLine name={t.recordName} record={record} />
                       </>
                     ) : (
-                      <p>The scenario has no recorded description.</p>
+                      <p>{t.noDescription}</p>
                     )
                   }
                 </Load>
                 <Uploads onStored={reload} />
                 <p>
-                  <Link to={stepPath(scenarioId, "discover")}>Go to the interview</Link>
+                  <Link to={stepPath(scenarioId, "discover")}>{t.toInterview}</Link>
                 </p>
               </>
             ) : (

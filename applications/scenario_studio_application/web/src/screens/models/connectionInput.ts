@@ -27,18 +27,21 @@ const NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const WHOLE = /^\d{1,6}$/;
 
 /** Why the input cannot be sent yet; the service checks everything again. */
-export function missing(input: ConnectionInput): string | undefined {
+export function missing(
+  input: ConnectionInput,
+  t: { needName: string; needProvider: string; needClasses: string; needNumbers: string },
+): string | undefined {
   if (!NAME.test(input.name)) {
-    return "Give a name of lower-case letters, digits and hyphens.";
+    return t.needName;
   }
   if (!input.provider) {
-    return "Choose a provider.";
+    return t.needProvider;
   }
   if (input.classes.length === 0) {
-    return "Choose which data may be sent to it.";
+    return t.needClasses;
   }
   if (![input.timeout, input.retries, input.tokens].every((value) => WHOLE.test(value))) {
-    return "The limits are whole numbers.";
+    return t.needNumbers;
   }
   return undefined;
 }

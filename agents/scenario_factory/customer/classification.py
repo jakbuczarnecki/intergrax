@@ -90,6 +90,10 @@ ERASED_RECORD_SCHEMAS: Final = frozenset(
         "sfx.connection_qualification.v1",
         "sfx.customer_closure_approval_ref.v1",
         "sfx.customer_domain_model.v1",
+        "sfx.customer_map.v1",
+        "sfx.diagnosis_delta.v1",
+        "sfx.next_step_proposal.v1",
+        "sfx.rediagnosis_request.v1",
         "sfx.customer_profile.v1",
         "sfx.customer_scenario_register.v1",
         "sfx.data_quality_profile.v1",
@@ -113,6 +117,7 @@ ERASED_RECORD_SCHEMAS: Final = frozenset(
         "sfx.integration_use_approval.v1",
         "sfx.lifecycle_query.v1",
         "sfx.lifecycle_stream.v1",
+        "sfx.link_graph.v1",
         "sfx.measurement_plan.v1",
         "sfx.mission_command.v1",
         "sfx.mission_record.v1",
@@ -164,5 +169,7 @@ ERASED_RECORD_SCHEMAS: Final = frozenset(
         "sfx.system_inventory.v1",
         "sfx.usage_cost_statement.v1",
         "sfx.usage_reconciliation.v1",
+        "sfx.result_receipt.v1",
+        "sfx.scenario_result.v1",
     }
 )

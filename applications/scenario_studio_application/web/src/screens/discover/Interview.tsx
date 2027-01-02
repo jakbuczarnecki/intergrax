@@ -27,6 +27,9 @@ import {
   type Written,
   type Question,
 } from "./InterviewParts";
+import { describeScreenTexts } from "../../language/catalog/screens/describe";
+import { useLanguage, useTexts } from "../../language/context";
+import { formatNumber } from "../../language/format";
 
 /** Blank text is nothing the person could lose. */
 const anyAnswer = (written: Written) => Object.values(written).some(({ text }) => text.trim() !== "");
@@ -73,6 +76,8 @@ export function Interview() {
   const { texts: answers, write, discard } = useWritten(`answer:${scenarioId}`, anyAnswer);
   const corrections = useWritten(`assumption:${scenarioId}`, anyCorrection);
   const action = useAction();
+  const t = useTexts(describeScreenTexts).interview;
+  const { language } = useLanguage();
 
   function send(question: Question | null, answer: string | null) {
     const typed = question !== null && Boolean(answers[keyOf(question)]?.text.trim());
@@ -96,12 +101,12 @@ export function Interview() {
         }
         reload();
         if (!question) {
-          return "The interview started.";
+          return t.started;
         }
         if (answer !== null) {
-          return storedAnswer(record.discovery);
+          return storedAnswer(record.discovery, language);
         }
-        return typed ? "The question was skipped. What you wrote was not stored; it is kept here." : "The question was skipped.";
+        return typed ? t.skippedKept : t.skipped;
       }),
     );
   }
@@ -135,11 +140,9 @@ export function Interview() {
         }
         reload();
         if (text !== null) {
-          return "The assumption was corrected.";
+          return t.corrected;
         }
-        return passedOver
-          ? "The assumption was confirmed. What you wrote was not stored; it is kept here."
-          : "The assumption was confirmed.";
+        return passedOver ? t.confirmedKept : t.confirmed;
       }),
     );
   }
@@ -158,15 +161,15 @@ export function Interview() {
       <>
         {latest ? (
           <p>
-            Completeness reported by the service: {latest.completeness_bp / 100}%.{" "}
-            <progress max={10000} value={latest.completeness_bp} aria-label="Completeness" />
+            {t.completeness(formatNumber(language, latest.completeness_bp / 100))}{" "}
+            <progress max={10000} value={latest.completeness_bp} aria-label={t.completenessLabel} />
           </p>
         ) : null}
         <ModelAssistance assistance={stored.model_assistance} />
         {!latest ? (
           <>
-            <p>The interview asks only what the description does not say. It has not started.</p>
-            <Button onClick={() => send(null, null)}>Start the interview</Button>
+            <p>{t.notStarted}</p>
+            <Button onClick={() => send(null, null)}>{t.start}</Button>
           </>
         ) : null}
         {Object.entries(answers).map(([key, left]) =>
@@ -193,30 +196,30 @@ export function Interview() {
           >
             <h2>{open.text}</h2>
             <TextArea
-              label="Your answer"
-              hint="One entry per line where the question asks for it."
+              label={t.answer}
+              hint={t.answerHint}
               rows={5}
               value={answer}
               onChange={(typed) => (typed ? write(open, typed) : discard(keyOf(open)))}
             />
-            {answer ? <p className="muted">Not stored yet.</p> : null}
-            <Button type="submit" disabledReason={answer.trim() ? undefined : "Write an answer, or skip the question."}>
-              Store answer
+            {answer ? <p className="muted">{t.notStored}</p> : null}
+            <Button type="submit" disabledReason={answer.trim() ? undefined : t.writeOrSkip}>
+              {t.store}
             </Button>
-            <Button onClick={() => send(open, null)}>Skip this question</Button>
+            <Button onClick={() => send(open, null)}>{t.skip}</Button>
           </form>
         ) : null}
         {finished ? (
           <p>
-            No question is open. <Link to={stepPath(scenarioId, "understand")}>Check what was understood</Link>
+            {t.noQuestion} <Link to={stepPath(scenarioId, "understand")}>{t.check}</Link>
           </p>
         ) : null}
         <ActionFeedback banner action={action} />
         {latest ? (
           <>
             {stored.open_assumptions.length > 0 ? (
-              <section aria-label="Assumptions" className="statement-group">
-                <h2>Assumed by the system, not confirmed</h2>
+              <section aria-label={t.assumptions} className="statement-group">
+                <h2>{t.assumed}</h2>
                 <ul>
                   {stored.open_assumptions.map((fact) => (
                     <Assumption
@@ -237,8 +240,8 @@ export function Interview() {
             ) : null}
             <Transcript record={latest} />
             <Tech>
-              <VersionLine name="Interview record" record={latest} />
-              {open ? <p>Question ID {open.id}</p> : null}
+              <VersionLine name={t.recordName} record={latest} />
+              {open ? <p>{t.questionId(open.id)}</p> : null}
             </Tech>
           </>
         ) : null}
@@ -248,19 +251,19 @@ export function Interview() {
 
   return (
     <section className="panel">
-      <h1>Interview</h1>
+      <h1>{t.title}</h1>
       {!door.workspace ? (
         <NeedsWorkspace />
       ) : (
-        <Load retry={false} state={scenario} label="the scenario">
+        <Load retry={false} state={scenario} label={t.theScenario}>
           {({ summary }) =>
             summary ? (
-              <Load retry={false} state={interview} label="the interview">
+              <Load retry={false} state={interview} label={t.theInterview}>
                 {(read) => view(read)}
               </Load>
             ) : (
               <p>
-                <Link to={stepPath(scenarioId, "describe")}>Describe the scenario first.</Link>
+                <Link to={stepPath(scenarioId, "describe")}>{t.describeFirst}</Link>
               </p>
             )
           }

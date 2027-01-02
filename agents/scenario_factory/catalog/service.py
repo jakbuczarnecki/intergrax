@@ -124,8 +124,13 @@ class ScenarioCatalog:
         replacement_package_id: str | None,
         actor: PrincipalRef,
         at: datetime,
+        accepted_dependents: tuple[str, ...] = (),
     ) -> ScenarioCatalogEntry:
-        """Deprecate or retire as a new version; ``retired`` is final, the same change again adds nothing."""
+        """Deprecate or retire as a new version; ``retired`` is final, the same change again adds nothing.
+
+        Retiring the last package of a scenario that others use is refused until a person names
+        exactly these dependents in ``accepted_dependents`` (SFP-S16-02).
+        """
         head = self.lookup(scope, package_id, package_version)
         if head is None:
             raise CatalogError("no such catalog entry", code="sfx.catalog.not_found")
@@ -134,6 +139,8 @@ class ScenarioCatalog:
             return head
         if head.listing_state == "retired" or state == "listed":
             raise CatalogError("this listing state change is not allowed", code="sfx.catalog.state")
+        if state == "retired":
+            self._require_accepted(scope, head, actor, accepted_dependents)
         fields = dict(head)
         del fields["canonical_digest"]
         fields.update(
@@ -146,6 +153,25 @@ class ScenarioCatalog:
         entry = ScenarioCatalogEntry.sealed(**fields)
         self._records.append_envelope(scope, entry)
         return entry
+
+    def _require_accepted(
+        self, scope: SfxScope, head: ScenarioCatalogEntry, actor: PrincipalRef, accepted: tuple[str, ...]
+    ) -> None:
+        if any(
+            entry.scenario_id == head.scenario_id and entry.artifact_id != head.artifact_id
+            for entry in self.entries(scope)
+        ):
+            return  # another package of the scenario stays; the scenario is not retired
+        # The links read the register, which reads the catalog: imported here to break that cycle.
+        from ..links.dependents import dependents_of
+
+        affected = dependents_of(self._records, scope, head.scenario_id)
+        if affected and (actor.actor_kind != "HUMAN" or tuple(sorted(set(accepted))) != affected):
+            raise CatalogError(
+                f"retiring {head.scenario_id} affects {', '.join(affected)}; "
+                "a person accepts it by naming exactly these scenarios",
+                code="sfx.catalog.dependents",
+            )
 
     def entries(
         self, scope: SfxScope, *, tag: str | None = None, include_retired: bool = False

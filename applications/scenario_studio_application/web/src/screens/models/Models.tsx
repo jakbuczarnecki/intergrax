@@ -8,13 +8,14 @@ import { Connections } from "./Connections";
 import { EffectiveModels } from "./Effective";
 import { History } from "./History";
 import { useModels } from "./useModels";
-import { NEEDS_ADMIN } from "./words";
+import { useModelWords } from "./words";
 
 export function LanguageModels() {
   const { workspace } = useSession();
+  const { texts: t } = useModelWords();
   return (
-    <section aria-label="Language models">
-      <h1>Language models</h1>
+    <section aria-label={t.title}>
+      <h1>{t.title}</h1>
       {workspace ? <Configured /> : <NeedsWorkspace />}
     </section>
   );
@@ -22,13 +23,14 @@ export function LanguageModels() {
 
 function Configured() {
   const models = useModels();
+  const { texts: t } = useModelWords();
   return (
     <>
       <ActionFeedback action={models.action} banner />
-      <Load state={models.configuration} label="the model configuration">
+      <Load state={models.configuration} label={t.theConfiguration}>
         {(view) => (
           <>
-            {view.can_change ? null : <Banner tone="warning">{NEEDS_ADMIN}</Banner>}
+            {view.can_change ? null : <Banner tone="warning">{t.needsAdmin}</Banner>}
             <EffectiveModels view={view} models={models} />
             <Connections view={view} models={models} />
             <ConnectionForm view={view} models={models} />

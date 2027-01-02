@@ -1,3 +1,5 @@
+import { componentTexts } from "../language/catalog/components";
+import { useTexts } from "../language/context";
 import type { ReactNode } from "react";
 import type { Tone } from "./StatusChip";
 
@@ -12,10 +14,8 @@ export function Banner({ tone, children }: { tone: Tone; children: ReactNode }) 
 
 /** SFX-INV-01, for the build, test and run screens. */
 export function GeneratedNotCertifiedBanner() {
+  const t = useTexts(componentTexts);
   return (
-    <Banner tone="warning">
-      Generated code is not a certified scenario. Scenario Factory ends at a sandbox certification or an admission
-      dossier.
-    </Banner>
+    <Banner tone="warning">{t.generatedNotCertified}</Banner>
   );
 }

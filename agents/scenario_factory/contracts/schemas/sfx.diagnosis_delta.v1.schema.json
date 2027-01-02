@@ -1,0 +1,380 @@
+{
+  "$defs": {
+    "Amount": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Amount",
+          "type": "string"
+        },
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        }
+      },
+      "required": [
+        "currency",
+        "amount"
+      ],
+      "title": "Amount",
+      "type": "object"
+    },
+    "ArtifactVersionRef": {
+      "additionalProperties": false,
+      "description": "Immutable reference to one SFX artifact version (CW WorkArtifactVersion).",
+      "properties": {
+        "artifact_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Artifact Id",
+          "type": "string"
+        },
+        "canonical_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Canonical Digest",
+          "type": "string"
+        },
+        "schema_id": {
+          "pattern": "^sfx\\.[a-z_]+\\.v[0-9]+$",
+          "title": "Schema Id",
+          "type": "string"
+        },
+        "version": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_id",
+        "artifact_id",
+        "version",
+        "canonical_digest"
+      ],
+      "title": "ArtifactVersionRef",
+      "type": "object"
+    },
+    "ComparedRun": {
+      "additionalProperties": false,
+      "properties": {
+        "hypotheses_not_compared": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Hypotheses Not Compared",
+          "type": "integer"
+        },
+        "observed_at": {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+          "title": "Observed At",
+          "type": "string"
+        },
+        "rules": {
+          "$ref": "#/$defs/RulePack"
+        },
+        "run_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Run Digest",
+          "type": "string"
+        },
+        "run_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Run Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "run_digest",
+        "observed_at",
+        "rules",
+        "hypotheses_not_compared"
+      ],
+      "title": "ComparedRun",
+      "type": "object"
+    },
+    "DeltaItem": {
+      "additionalProperties": false,
+      "properties": {
+        "earlier_amounts": {
+          "items": {
+            "$ref": "#/$defs/Amount"
+          },
+          "title": "Earlier Amounts",
+          "type": "array"
+        },
+        "earlier_findings": {
+          "items": {
+            "$ref": "#/$defs/PortfolioFinding"
+          },
+          "title": "Earlier Findings",
+          "type": "array"
+        },
+        "later_amounts": {
+          "items": {
+            "$ref": "#/$defs/Amount"
+          },
+          "title": "Later Amounts",
+          "type": "array"
+        },
+        "later_findings": {
+          "items": {
+            "$ref": "#/$defs/PortfolioFinding"
+          },
+          "title": "Later Findings",
+          "type": "array"
+        },
+        "reason": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "GONE",
+            "STILL_THERE",
+            "CHANGED",
+            "NEW",
+            "NOT_COMPARABLE"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "reason",
+        "earlier_findings",
+        "later_findings",
+        "earlier_amounts",
+        "later_amounts"
+      ],
+      "title": "DeltaItem",
+      "type": "object"
+    },
+    "PortfolioFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "finding_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Finding Digest",
+          "type": "string"
+        },
+        "finding_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Finding Id",
+          "type": "string"
+        },
+        "line_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Line Id",
+          "type": "string"
+        },
+        "run_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "scenario_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Scenario Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scenario_id",
+        "run_id",
+        "finding_id",
+        "finding_digest",
+        "line_id"
+      ],
+      "title": "PortfolioFinding",
+      "type": "object"
+    },
+    "PrincipalRef": {
+      "additionalProperties": false,
+      "description": "Harness principal reference.",
+      "properties": {
+        "actor_kind": {
+          "enum": [
+            "HUMAN",
+            "AGENT",
+            "SYSTEM"
+          ],
+          "title": "Actor Kind",
+          "type": "string"
+        },
+        "principal_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Principal Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "principal_id",
+        "actor_kind"
+      ],
+      "title": "PrincipalRef",
+      "type": "object"
+    },
+    "RulePack": {
+      "additionalProperties": false,
+      "description": "The rules a run used: the built package and the blueprint it ran.",
+      "properties": {
+        "blueprint_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Blueprint Digest",
+          "type": "string"
+        },
+        "package_tree_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Package Tree Digest",
+          "type": "string"
+        }
+      },
+      "required": [
+        "package_tree_digest",
+        "blueprint_digest"
+      ],
+      "title": "RulePack",
+      "type": "object"
+    }
+  },
+  "$id": "sfx.diagnosis_delta.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What a repeated diagnosis says against the earlier one. Finding nothing new is a complete result.",
+  "properties": {
+    "artifact_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Artifact Id",
+      "type": "string"
+    },
+    "canonical_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Canonical Digest",
+      "type": "string"
+    },
+    "created_at": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+      "title": "Created At",
+      "type": "string"
+    },
+    "created_by": {
+      "$ref": "#/$defs/PrincipalRef"
+    },
+    "earlier": {
+      "$ref": "#/$defs/ComparedRun"
+    },
+    "effect_ref": {
+      "$ref": "#/$defs/ArtifactVersionRef"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/DeltaItem"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "later": {
+      "$ref": "#/$defs/ComparedRun"
+    },
+    "nothing_new": {
+      "title": "Nothing New",
+      "type": "boolean"
+    },
+    "request_ref": {
+      "$ref": "#/$defs/ArtifactVersionRef"
+    },
+    "same_rules": {
+      "title": "Same Rules",
+      "type": "boolean"
+    },
+    "scenario_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Scenario Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "sfx.diagnosis_delta.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "statement": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Statement",
+      "type": "string"
+    },
+    "tenant_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "version": {
+      "maximum": 9007199254740991,
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "work_item_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Work Item Id",
+      "type": "string"
+    },
+    "workspace_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Workspace Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "canonical_digest",
+    "tenant_id",
+    "workspace_id",
+    "work_item_id",
+    "scenario_id",
+    "artifact_id",
+    "version",
+    "created_at",
+    "created_by",
+    "schema_version",
+    "effect_ref",
+    "request_ref",
+    "earlier",
+    "later",
+    "same_rules",
+    "items",
+    "nothing_new",
+    "statement"
+  ],
+  "title": "DiagnosisDelta",
+  "type": "object"
+}

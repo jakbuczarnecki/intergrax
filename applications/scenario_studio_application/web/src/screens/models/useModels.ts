@@ -2,7 +2,7 @@
 import { useSession } from "../../auth/session";
 import type { Schemas } from "../shared/api";
 import { useAction, useLoad } from "../shared/hooks";
-import { CAUSE, type Connection, type Purpose } from "./words";
+import { useModelWords, type Connection, type Purpose } from "./words";
 
 type Command = Schemas["ModelConfigureCommand"];
 type Part = Partial<Pick<Command, "connection" | "connection_id" | "purpose" | "choices">>;
@@ -14,6 +14,8 @@ export function useModels() {
     return record;
   });
   const action = useAction();
+  const { texts, CAUSE } = useModelWords();
+  const t = texts.done;
 
   /** Every change names the version it was made against, so a change made elsewhere is not overwritten. */
   const change = (command: Command["action"], part: Part, done: string, stored?: () => void) =>
@@ -41,12 +43,12 @@ export function useModels() {
     configuration,
     action,
     store: (connection: Connection, stored: () => void) =>
-      change("SET_CONNECTION", { connection }, `The provider ${connection.connection_id} is stored.`, stored),
+      change("SET_CONNECTION", { connection }, t.stored(connection.connection_id), stored),
     remove: (connectionId: string) =>
-      change("REMOVE_CONNECTION", { connection_id: connectionId }, `The provider ${connectionId} is removed.`),
+      change("REMOVE_CONNECTION", { connection_id: connectionId }, t.removed(connectionId)),
     assign: (purpose: Purpose, choices: Schemas["ModelChoice"][], stored: () => void) =>
-      change("ASSIGN", { purpose, choices }, "Every chosen model answered a test and is assigned.", stored),
-    unassign: (purpose: Purpose) => change("UNASSIGN", { purpose }, "The assignment is removed."),
+      change("ASSIGN", { purpose, choices }, t.assigned, stored),
+    unassign: (purpose: Purpose) => change("UNASSIGN", { purpose }, t.unassigned),
     test: (connectionId: string, model: string) =>
       action.run(async () => {
         const { record } = await client.call(
@@ -55,8 +57,8 @@ export function useModels() {
           { workspace },
         );
         return record.passed
-          ? `The model ${model} answered.`
-          : { blocked: `The test of ${model} failed. ${CAUSE[record.cause ?? "UNKNOWN"]}` };
+          ? t.answered(model)
+          : { blocked: t.failed(model, CAUSE[record.cause ?? "UNKNOWN"]) };
       }),
   };
 }

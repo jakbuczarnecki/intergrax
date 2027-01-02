@@ -6,12 +6,16 @@ import { Button } from "../../components/Button";
 import { useDraft, useDraftStored } from "../shared/drafts";
 import { Preview } from "../shared/Preview";
 import { type Door } from "../shared/reads";
-import { ANSWERS_FIRST, InterviewMoved, SAVED_IS_FINAL, type InterviewState } from "../shared/statements";
+import { InterviewMoved, type InterviewState } from "../shared/statements";
 import type { Specification } from "../shared/types";
 import { editsFor, fromEntries, newEntry, toEntries, type Entry, type FieldShape, type Member } from "./fields";
-import { draftKey, shown, type Save, type FieldDraft } from "./entries";
+import { draftKey, useShown, type Save, type FieldDraft } from "./entries";
+import { statementTexts } from "../../language/catalog/statements";
+import { understandScreenTexts } from "../../language/catalog/screens/understand";
+import { useTexts } from "../../language/context";
 
 export function Statement({ field, entry }: { field: FieldShape; entry: Entry }) {
+  const shown = useShown();
   if (field.shape !== "list") {
     return (
       <>
@@ -51,6 +55,8 @@ function MemberField({
   first: boolean;
   onChange: (value: unknown) => void;
 }) {
+  const shown = useShown();
+  const t = useTexts(understandScreenTexts);
   if (member.type === "flag") {
     return <FlagField label={member.label} checked={Boolean(value)} onChange={onChange} />;
   }
@@ -60,7 +66,7 @@ function MemberField({
         label={member.label}
         autoFocus={first}
         value={String(value ?? "")}
-        options={[["", "choose"], ...member.options.map((option) => [option, shown(member, option).toLowerCase()] as const)]}
+        options={[["", t.choose], ...member.options.map((option) => [option, shown(member, option).toLowerCase()] as const)]}
         onChange={onChange}
       />
     );
@@ -112,12 +118,14 @@ export function Editor({
     latest.current = { draft, unsaved };
   }, [draft, unsaved]);
   const { entries } = draft;
+  const t = useTexts(understandScreenTexts).editor;
+  const statements = useTexts(statementTexts);
   const changedElsewhere = draft.base !== stored;
   const newerAnswers = !changedElsewhere && draft.interview?.facts !== interview?.facts;
   const blocked = changedElsewhere
-    ? "The stored value changed."
+    ? t.changed
     : newerAnswers
-      ? ANSWERS_FIRST
+      ? statements.answersFirst
       : undefined;
   const setEntries = (next: Entry[]) => setDraft({ ...draft, entries: next });
   const set = (index: number, key: string, value: unknown) =>
@@ -130,7 +138,7 @@ export function Editor({
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!blocked) {
-      save(field, fromEntries(field, entries), `${field.label}: the correction was saved as a new version.`, () => {
+      save(field, fromEntries(field, entries), t.saved(field.label), () => {
         draftStored(draft);
         // Input written while this was being saved stays on the screen, and so does an editor opened after this one.
         if (open.current && (!latest.current.unsaved || latest.current.draft === draft)) {
@@ -141,7 +149,7 @@ export function Editor({
   }
 
   return (
-    <form onSubmit={submit} noValidate aria-label={`Edit ${field.label}`}>
+    <form onSubmit={submit} noValidate aria-label={t.form(field.label)}>
       {entries.map((entry, index) => (
         <fieldset key={index}>
           <legend>{field.shape === "list" ? `${field.label} ${index + 1}` : field.label}</legend>
@@ -156,20 +164,20 @@ export function Editor({
           ))}
           {field.shape === "list" ? (
             <Button onClick={() => setEntries(entries.filter((_, at) => at !== index))}>
-              Remove {field.label} {index + 1}
+              {t.remove(field.label, index + 1)}
             </Button>
           ) : null}
         </fieldset>
       ))}
       {field.shape === "list" ? (
-        <Button onClick={() => setEntries([...entries, newEntry(field)])}>Add an entry</Button>
+        <Button onClick={() => setEntries([...entries, newEntry(field)])}>{t.add}</Button>
       ) : null}
       {changedElsewhere ? (
         <p role="alert">
-          This part has a newer version than the one you started from. Discard your changes and edit the new version.
+          {t.newer}
         </p>
       ) : null}
-      <p>{SAVED_IS_FINAL}</p>
+      <p>{statements.savedIsFinal}</p>
       <Preview
         door={door}
         scenarioId={specification.scenario_id}
@@ -178,9 +186,9 @@ export function Editor({
       />
       {newerAnswers ? <InterviewMoved onKeep={() => setDraft({ ...draft, interview })} /> : null}
       <Button type="submit" disabledReason={blocked}>
-        Save correction
+        {t.save}
       </Button>
-      <Button onClick={discard}>Discard changes</Button>
+      <Button onClick={discard}>{t.discard}</Button>
     </form>
   );
 }

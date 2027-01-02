@@ -64,6 +64,12 @@ def _findings_report(document: Mapping[str, object]) -> Iterator[Claim]:
     yield "TECHNICAL", _texts(document.get("evidence_refs"), "evidence_refs"), "totals"
 
 
+def _next_step(document: Mapping[str, object]) -> Iterator[Claim]:
+    for item in _array(document.get("candidates"), "candidates"):
+        candidate = _object(item, "candidates")
+        yield "TECHNICAL", _texts(candidate.get("evidence_refs"), "evidence_refs"), "candidates"
+
+
 def _sources(numbers: object, name: str) -> tuple[str, ...]:
     refs: list[str] = []
     for number in _array(numbers, name):
@@ -147,6 +153,7 @@ DOCUMENT_RULES: Final[Mapping[str, Callable[[Mapping[str, object]], Iterator[Cla
     "sfx.diagnostic_findings_report.v1": _findings_report,
     "sfx.dossier_request.v1": _dossier_assembly,
     "sfx.poc_package_view.v1": _package_view,
+    "sfx.next_step_proposal.v1": _next_step,
     "sfx.proposal_package.v1": _proposal_package,
     "sfx.scenario_admission_dossier.v1": _dossier,
     "sfx.scenario_run_report.v1": _run_report,
@@ -199,6 +206,9 @@ LEVEL_FREE_SCHEMAS: Final[frozenset[str]] = frozenset(
         "sfx.customer_data_holding.v1",
         "sfx.customer_data_processing_record.v1",
         "sfx.customer_domain_model.v1",
+        "sfx.customer_map.v1",
+        "sfx.diagnosis_delta.v1",
+        "sfx.rediagnosis_request.v1",
         "sfx.customer_scenario_register.v1",
         "sfx.data_quality_profile.v1",
         "sfx.delivery_view.v1",
@@ -230,6 +240,7 @@ LEVEL_FREE_SCHEMAS: Final[frozenset[str]] = frozenset(
         "sfx.link_declaration_view.v1",
         "sfx.link_proposals_view.v1",
         "sfx.metric_declaration_list_view.v1",
+        "sfx.link_graph.v1",
         "sfx.measurement_plan.v1",
         "sfx.mission_command.v1",
         "sfx.mission_list_view.v1",
@@ -274,6 +285,8 @@ LEVEL_FREE_SCHEMAS: Final[frozenset[str]] = frozenset(
         "sfx.scenario_link_declaration.v1",
         "sfx.scenario_owner_declaration.v1",
         "sfx.scenario_qualification_record.v1",
+        "sfx.result_receipt.v1",
+        "sfx.scenario_result.v1",
         "sfx.scenario_takeover_record.v1",
         "sfx.scenario_test_plan.v1",
         "sfx.scenario_value_request.v1",

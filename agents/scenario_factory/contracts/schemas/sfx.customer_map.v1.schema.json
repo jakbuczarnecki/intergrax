@@ -1,0 +1,811 @@
+{
+  "$defs": {
+    "ArtifactVersionRef": {
+      "additionalProperties": false,
+      "description": "Immutable reference to one SFX artifact version (CW WorkArtifactVersion).",
+      "properties": {
+        "artifact_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Artifact Id",
+          "type": "string"
+        },
+        "canonical_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Canonical Digest",
+          "type": "string"
+        },
+        "schema_id": {
+          "pattern": "^sfx\\.[a-z_]+\\.v[0-9]+$",
+          "title": "Schema Id",
+          "type": "string"
+        },
+        "version": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_id",
+        "artifact_id",
+        "version",
+        "canonical_digest"
+      ],
+      "title": "ArtifactVersionRef",
+      "type": "object"
+    },
+    "InterfaceItem": {
+      "additionalProperties": false,
+      "description": "One input a scenario needs or one output it produces, as its specification states it.",
+      "properties": {
+        "description": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "item_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Item Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "item_id",
+        "description"
+      ],
+      "title": "InterfaceItem",
+      "type": "object"
+    },
+    "MapLink": {
+      "additionalProperties": false,
+      "description": "One use of one scenario's output by another, as declared, with its state now.",
+      "properties": {
+        "input_id": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Input Id"
+        },
+        "kind": {
+          "enum": [
+            "RESULT",
+            "EVENT"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "meaning": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Meaning",
+          "type": "string"
+        },
+        "output_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Output Id",
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "source_declaration_version": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Declaration Version"
+        },
+        "source_package_versions": {
+          "items": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Source Package Versions",
+          "type": "array"
+        },
+        "source_scenario_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Source Scenario Id",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "OK",
+            "OUTPUT_GONE",
+            "MEANING_DIFFERS",
+            "SOURCE_MISSING",
+            "SOURCE_WITHDRAWN",
+            "USER_WITHDRAWN",
+            "LINK_WITHDRAWN",
+            "SOURCE_SUSPENDED",
+            "SUSPENSION_UNKNOWN",
+            "UNREADABLE"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "user_declaration_version": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "User Declaration Version",
+          "type": "integer"
+        },
+        "user_scenario_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "User Scenario Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "user_scenario_id",
+        "source_scenario_id",
+        "output_id",
+        "kind",
+        "meaning",
+        "input_id",
+        "state",
+        "reason",
+        "user_declaration_version",
+        "source_declaration_version",
+        "source_package_versions"
+      ],
+      "title": "MapLink",
+      "type": "object"
+    },
+    "MapResult": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_ref": {
+          "$ref": "#/$defs/ArtifactVersionRef"
+        },
+        "kind": {
+          "enum": [
+            "SANDBOX_RUN",
+            "EVALUATION_VERDICT",
+            "VALUE_ESTIMATE",
+            "VALUE_MEASURED",
+            "HANDED_OVER"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Outcome"
+        },
+        "scenario_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Scenario Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scenario_id",
+        "kind",
+        "artifact_ref",
+        "outcome"
+      ],
+      "title": "MapResult",
+      "type": "object"
+    },
+    "MapTerm": {
+      "additionalProperties": false,
+      "properties": {
+        "open_conflict": {
+          "title": "Open Conflict",
+          "type": "boolean"
+        },
+        "scenario_ids": {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Scenario Ids",
+          "type": "array"
+        },
+        "term_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Term Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "term_id",
+        "scenario_ids",
+        "open_conflict"
+      ],
+      "title": "MapTerm",
+      "type": "object"
+    },
+    "PortfolioFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "finding_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Finding Digest",
+          "type": "string"
+        },
+        "finding_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Finding Id",
+          "type": "string"
+        },
+        "line_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Line Id",
+          "type": "string"
+        },
+        "run_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "scenario_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Scenario Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scenario_id",
+        "run_id",
+        "finding_id",
+        "finding_digest",
+        "line_id"
+      ],
+      "title": "PortfolioFinding",
+      "type": "object"
+    },
+    "PrincipalRef": {
+      "additionalProperties": false,
+      "description": "Harness principal reference.",
+      "properties": {
+        "actor_kind": {
+          "enum": [
+            "HUMAN",
+            "AGENT",
+            "SYSTEM"
+          ],
+          "title": "Actor Kind",
+          "type": "string"
+        },
+        "principal_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Principal Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "principal_id",
+        "actor_kind"
+      ],
+      "title": "PrincipalRef",
+      "type": "object"
+    },
+    "RegisterGap": {
+      "additionalProperties": false,
+      "description": "A source record that is missing or unreadable, named in the scope of the caller only.",
+      "properties": {
+        "code": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Code",
+          "type": "string"
+        },
+        "detail": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Detail",
+          "type": "string"
+        },
+        "scenario_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Scenario Id",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "LIFECYCLE",
+            "CATALOG",
+            "BLUEPRINT",
+            "SPECIFICATION",
+            "DEPLOYMENT",
+            "OWNER",
+            "INTEGRATION",
+            "CONNECTION",
+            "STORE"
+          ],
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scenario_id",
+        "source",
+        "code",
+        "detail"
+      ],
+      "title": "RegisterGap",
+      "type": "object"
+    },
+    "RegisteredDeployment": {
+      "additionalProperties": false,
+      "properties": {
+        "deployment_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Deployment Id",
+          "type": "string"
+        },
+        "environment_class": {
+          "enum": [
+            "LAB",
+            "CUSTOMER_SANDBOX",
+            "SHADOW",
+            "PILOT",
+            "PRODUCTION"
+          ],
+          "title": "Environment Class",
+          "type": "string"
+        }
+      },
+      "required": [
+        "deployment_id",
+        "environment_class"
+      ],
+      "title": "RegisteredDeployment",
+      "type": "object"
+    },
+    "RegisteredScenario": {
+      "additionalProperties": false,
+      "description": "One version of a scenario. ``None`` means the records do not state it.",
+      "properties": {
+        "customer_owner": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PrincipalRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deployments": {
+          "items": {
+            "$ref": "#/$defs/RegisteredDeployment"
+          },
+          "title": "Deployments",
+          "type": "array"
+        },
+        "integrations": {
+          "items": {
+            "$ref": "#/$defs/UsedIntegration"
+          },
+          "title": "Integrations",
+          "type": "array"
+        },
+        "lifecycle_state": {
+          "anyOf": [
+            {
+              "enum": [
+                "DRAFT",
+                "DISCOVERED",
+                "SPECIFIED",
+                "BLUEPRINTED",
+                "APPROVED",
+                "BUILDING",
+                "BUILT",
+                "SANDBOX_TESTED",
+                "SANDBOX_CERTIFIED",
+                "ADMISSION_DOSSIER_READY"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Lifecycle State"
+        },
+        "listing_state": {
+          "anyOf": [
+            {
+              "enum": [
+                "listed",
+                "deprecated",
+                "retired"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Listing State"
+        },
+        "needs": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/InterfaceItem"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Needs"
+        },
+        "package_id": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Package Id"
+        },
+        "package_version": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Package Version"
+        },
+        "produces": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/InterfaceItem"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Produces"
+        },
+        "retired": {
+          "title": "Retired",
+          "type": "boolean"
+        },
+        "scenario_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Scenario Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scenario_id",
+        "package_id",
+        "package_version",
+        "lifecycle_state",
+        "listing_state",
+        "retired",
+        "customer_owner",
+        "needs",
+        "produces",
+        "deployments",
+        "integrations"
+      ],
+      "title": "RegisteredScenario",
+      "type": "object"
+    },
+    "UncoveredNeed": {
+      "additionalProperties": false,
+      "description": "A loss the diagnosis found that no scenario was opened for.",
+      "properties": {
+        "findings": {
+          "items": {
+            "$ref": "#/$defs/PortfolioFinding"
+          },
+          "minItems": 1,
+          "title": "Findings",
+          "type": "array"
+        },
+        "found_by": {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Found By",
+          "type": "array"
+        },
+        "opportunity_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Opportunity Id",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "NEW",
+            "ASSESSED",
+            "ACCEPTED",
+            "DECLINED"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "opportunity_id",
+        "state",
+        "found_by",
+        "findings"
+      ],
+      "title": "UncoveredNeed",
+      "type": "object"
+    },
+    "UsedIntegration": {
+      "additionalProperties": false,
+      "properties": {
+        "approved": {
+          "title": "Approved",
+          "type": "boolean"
+        },
+        "basis": {
+          "enum": [
+            "QUALIFIED_HERE",
+            "REUSED"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "configuration_version": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Configuration Version",
+          "type": "integer"
+        },
+        "connection_ref": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Connection Ref",
+          "type": "string"
+        },
+        "connection_state": {
+          "enum": [
+            "ACTIVE",
+            "DISABLED",
+            "REVOKED",
+            "CHANGED",
+            "UNKNOWN"
+          ],
+          "title": "Connection State",
+          "type": "string"
+        },
+        "operation_ids": {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Operation Ids",
+          "type": "array"
+        },
+        "reused_from_scenario_id": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reused From Scenario Id"
+        },
+        "system_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "System Id",
+          "type": "string"
+        },
+        "system_name": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "System Name"
+        }
+      },
+      "required": [
+        "system_id",
+        "system_name",
+        "operation_ids",
+        "connection_ref",
+        "configuration_version",
+        "basis",
+        "reused_from_scenario_id",
+        "approved",
+        "connection_state"
+      ],
+      "title": "UsedIntegration",
+      "type": "object"
+    }
+  },
+  "$id": "sfx.customer_map.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A read model over the register, the links, the customer model, the results and the portfolio.",
+  "properties": {
+    "canonical_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Canonical Digest",
+      "type": "string"
+    },
+    "complete": {
+      "title": "Complete",
+      "type": "boolean"
+    },
+    "gaps": {
+      "items": {
+        "$ref": "#/$defs/RegisterGap"
+      },
+      "title": "Gaps",
+      "type": "array"
+    },
+    "links": {
+      "items": {
+        "$ref": "#/$defs/MapLink"
+      },
+      "title": "Links",
+      "type": "array"
+    },
+    "results": {
+      "items": {
+        "$ref": "#/$defs/MapResult"
+      },
+      "title": "Results",
+      "type": "array"
+    },
+    "scenarios": {
+      "items": {
+        "$ref": "#/$defs/RegisteredScenario"
+      },
+      "title": "Scenarios",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "sfx.customer_map.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tenant_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "terms": {
+      "items": {
+        "$ref": "#/$defs/MapTerm"
+      },
+      "title": "Terms",
+      "type": "array"
+    },
+    "uncovered_needs": {
+      "items": {
+        "$ref": "#/$defs/UncoveredNeed"
+      },
+      "title": "Uncovered Needs",
+      "type": "array"
+    },
+    "workspace_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Workspace Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "canonical_digest",
+    "schema_version",
+    "tenant_id",
+    "workspace_id",
+    "complete",
+    "scenarios",
+    "links",
+    "results",
+    "uncovered_needs",
+    "terms",
+    "gaps"
+  ],
+  "title": "CustomerMap",
+  "type": "object"
+}
