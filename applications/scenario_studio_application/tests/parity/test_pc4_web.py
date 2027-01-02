@@ -77,6 +77,7 @@ _IDENTITY = frozenset(
         "entry_id",
         "evidence_ref",
         "list_name",
+        "result_key",
         "version",
         "expected_version",
         "specification_version",
@@ -86,6 +87,10 @@ _IDENTITY = frozenset(
         "workspace_path",
     }
 )
+
+
+#: Members holding a list of such names.
+_IDENTITY_LISTS = frozenset({"operation_ids"})
 
 
 def _is_identity(name: str) -> bool:
@@ -104,6 +109,9 @@ def _named(sent: Any, world: Any) -> Any:
 
 
 def _value(name: str, sent: Any, world: Any) -> Any:
+    if name in _IDENTITY_LISTS and sent and world:
+        assert _members(sent[0]) == _members(world[0])
+        return world
     if isinstance(sent, (dict, list)):
         return _named(sent, world)
     if sent is None or world is None or type(sent) is not type(world):

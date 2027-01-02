@@ -141,7 +141,9 @@ class Transition:
 
 
 def _transitions(objects: Any) -> list[Transition]:
-    bodies = (json.loads(item.body) for item in objects.values())
+    # A published result may be any bytes, so only what names the lifecycle schema is read as JSON.
+    schema_id = c.ScenarioLifecycleRecord.SCHEMA_ID.encode("utf-8")
+    bodies = (json.loads(item.body) for item in objects.values() if schema_id in item.body)
     return sorted(
         Transition(
             body["scenario_id"],
