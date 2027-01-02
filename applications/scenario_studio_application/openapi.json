@@ -124,6 +124,58 @@
         "title": "AllowedTool",
         "type": "object"
       },
+      "Amount": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Amount",
+            "type": "string"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "currency",
+          "amount"
+        ],
+        "title": "Amount",
+        "type": "object"
+      },
+      "AnsweredBy": {
+        "additionalProperties": false,
+        "description": "A scenario opened to answer an opportunity.",
+        "properties": {
+          "build_entry_ref": {
+            "$ref": "#/components/schemas/ArtifactVersionRef"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "work_item_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Work Item Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scenario_id",
+          "work_item_id",
+          "build_entry_ref"
+        ],
+        "title": "AnsweredBy",
+        "type": "object"
+      },
       "ApprovalListView": {
         "additionalProperties": false,
         "properties": {
@@ -574,6 +626,45 @@
         "title": "ApproveDossierExportCommand",
         "type": "object"
       },
+      "ApproveProposalCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Reason",
+            "type": "string"
+          },
+          "reviewed_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Reviewed Digest",
+            "type": "string"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "scenario_id",
+          "reviewed_digest",
+          "reason"
+        ],
+        "title": "ApproveProposalCommand",
+        "type": "object"
+      },
       "ArtifactListView": {
         "additionalProperties": false,
         "properties": {
@@ -678,6 +769,31 @@
           "canonical_digest"
         ],
         "title": "ArtifactVersionRef",
+        "type": "object"
+      },
+      "AssessedAs": {
+        "additionalProperties": false,
+        "properties": {
+          "assessment_ref": {
+            "$ref": "#/components/schemas/ArtifactVersionRef"
+          },
+          "option_ids": {
+            "items": {
+              "maxLength": 256,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Option Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "assessment_ref",
+          "option_ids"
+        ],
+        "title": "AssessedAs",
         "type": "object"
       },
       "Assumption": {
@@ -3355,6 +3471,54 @@
         "title": "ComparisonView",
         "type": "object"
       },
+      "ComposeProposalCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "run_id": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Run Id"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "work_item_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Work Item Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "scenario_id",
+          "work_item_id"
+        ],
+        "title": "ComposeProposalCommand",
+        "type": "object"
+      },
       "ConfirmAssumptionCommand": {
         "additionalProperties": false,
         "properties": {
@@ -3546,6 +3710,48 @@
           "result"
         ],
         "title": "CriterionVerdict",
+        "type": "object"
+      },
+      "DecideOpportunityCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "enum": [
+              "ACCEPTED",
+              "DECLINED"
+            ],
+            "title": "Choice",
+            "type": "string"
+          },
+          "opportunity_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Opportunity Id",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Reason",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "opportunity_id",
+          "choice",
+          "reason"
+        ],
+        "title": "DecideOpportunityCommand",
         "type": "object"
       },
       "DecisionExecutionLineage": {
@@ -4021,6 +4227,31 @@
           "replacement_package_id"
         ],
         "title": "Deprecation",
+        "type": "object"
+      },
+      "Detail": {
+        "additionalProperties": false,
+        "description": "One labelled value of the source record, beside its text.",
+        "properties": {
+          "name": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Name",
+            "type": "string"
+          },
+          "value": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "title": "Detail",
         "type": "object"
       },
       "DiffBlueprintCommand": {
@@ -5624,6 +5855,54 @@
         "title": "ExportPackageCommand",
         "type": "object"
       },
+      "ExportProposalCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "approval": {
+            "$ref": "#/components/schemas/ProposalApprovalRef"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "scenario_id",
+          "approval"
+        ],
+        "title": "ExportProposalCommand",
+        "type": "object"
+      },
+      "ExportedFile": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "content"
+        ],
+        "title": "ExportedFile",
+        "type": "object"
+      },
       "FailedCase": {
         "additionalProperties": false,
         "properties": {
@@ -6144,6 +6423,66 @@
           "pilot_terms"
         ],
         "title": "HandoffRequest",
+        "type": "object"
+      },
+      "HistoryEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "amounts": {
+            "items": {
+              "$ref": "#/components/schemas/Amount"
+            },
+            "title": "Amounts",
+            "type": "array"
+          },
+          "at": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+            "title": "At",
+            "type": "string"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PrincipalRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "choice": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ACCEPTED",
+                  "DECLINED"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Choice"
+          },
+          "kind": {
+            "enum": [
+              "FOUND",
+              "AMOUNT_CHANGED",
+              "DECIDED"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "kind",
+          "amounts",
+          "choice",
+          "by"
+        ],
+        "title": "HistoryEvent",
         "type": "object"
       },
       "HumanApprover": {
@@ -6951,6 +7290,45 @@
           "scenario_id"
         ],
         "title": "ListMetricDeclarationsCommand",
+        "type": "object"
+      },
+      "ListOpportunitiesCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "after_id": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "After Id"
+          },
+          "limit": {
+            "default": 50,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id"
+        ],
+        "title": "ListOpportunitiesCommand",
         "type": "object"
       },
       "ListPendingApprovalsCommand": {
@@ -8787,6 +9165,58 @@
         "title": "NonFunctionalTargets",
         "type": "object"
       },
+      "OpenOpportunityScenarioCommand": {
+        "additionalProperties": false,
+        "description": "What the diagnosis cannot know about the new scenario.",
+        "properties": {
+          "business_objective": {
+            "title": "Business Objective",
+            "type": "string"
+          },
+          "data_classification": {
+            "enum": [
+              "PUBLIC",
+              "INTERNAL",
+              "CONFIDENTIAL",
+              "RESTRICTED"
+            ],
+            "title": "Data Classification",
+            "type": "string"
+          },
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "opportunity_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Opportunity Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "opportunity_id",
+          "language",
+          "domain",
+          "business_objective",
+          "data_classification"
+        ],
+        "title": "OpenOpportunityScenarioCommand",
+        "type": "object"
+      },
       "OpenScenarioCommand": {
         "additionalProperties": false,
         "properties": {
@@ -8914,6 +9344,302 @@
           "work_item_id"
         ],
         "title": "OpenSessionCommand",
+        "type": "object"
+      },
+      "OpportunityBuildEntry": {
+        "additionalProperties": false,
+        "description": "The new scenario opened from an accepted opportunity. The envelope names that scenario.\n\nIt carries no approval: everything copied into the scenario is a proposal a person still confirms.",
+        "properties": {
+          "amounts": {
+            "items": {
+              "$ref": "#/components/schemas/Amount"
+            },
+            "title": "Amounts",
+            "type": "array"
+          },
+          "artifact_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Artifact Id",
+            "type": "string"
+          },
+          "canonical_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Canonical Digest",
+            "type": "string"
+          },
+          "created_at": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/PrincipalRef"
+          },
+          "decision_ref": {
+            "$ref": "#/components/schemas/ArtifactVersionRef"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/PortfolioFinding"
+            },
+            "minItems": 1,
+            "title": "Findings",
+            "type": "array"
+          },
+          "loss_keys": {
+            "items": {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Loss Keys",
+            "type": "array"
+          },
+          "opportunity_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Opportunity Id",
+            "type": "string"
+          },
+          "problem_statement_ref": {
+            "$ref": "#/components/schemas/ArtifactVersionRef"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "schema_version": {
+            "const": "sfx.opportunity_build_entry.v1",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "tenant_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "version": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          },
+          "work_item_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Work Item Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "canonical_digest",
+          "tenant_id",
+          "workspace_id",
+          "work_item_id",
+          "scenario_id",
+          "artifact_id",
+          "version",
+          "created_at",
+          "created_by",
+          "schema_version",
+          "opportunity_id",
+          "decision_ref",
+          "loss_keys",
+          "amounts",
+          "findings",
+          "problem_statement_ref"
+        ],
+        "title": "OpportunityBuildEntry",
+        "type": "object"
+      },
+      "OpportunityDecision": {
+        "additionalProperties": false,
+        "description": "What a person decided about one opportunity; it stays with the loss keys, not with a run.",
+        "properties": {
+          "amounts": {
+            "items": {
+              "$ref": "#/components/schemas/Amount"
+            },
+            "title": "Amounts",
+            "type": "array"
+          },
+          "artifact_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Artifact Id",
+            "type": "string"
+          },
+          "canonical_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Canonical Digest",
+            "type": "string"
+          },
+          "choice": {
+            "enum": [
+              "ACCEPTED",
+              "DECLINED"
+            ],
+            "title": "Choice",
+            "type": "string"
+          },
+          "created_at": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/PrincipalRef"
+          },
+          "decided_by": {
+            "$ref": "#/components/schemas/PrincipalRef"
+          },
+          "loss_keys": {
+            "items": {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Loss Keys",
+            "type": "array"
+          },
+          "opportunity_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Opportunity Id",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "schema_version": {
+            "const": "sfx.opportunity_decision.v1",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "tenant_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "version": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          },
+          "work_item_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Work Item Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "canonical_digest",
+          "tenant_id",
+          "workspace_id",
+          "work_item_id",
+          "scenario_id",
+          "artifact_id",
+          "version",
+          "created_at",
+          "created_by",
+          "schema_version",
+          "opportunity_id",
+          "choice",
+          "loss_keys",
+          "amounts",
+          "decided_by",
+          "reason"
+        ],
+        "title": "OpportunityDecision",
+        "type": "object"
+      },
+      "OpportunityPageView": {
+        "additionalProperties": false,
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/PortfolioEntry"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "hypotheses_not_listed": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Hypotheses Not Listed",
+            "type": "integer"
+          },
+          "next_after_id": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next After Id"
+          },
+          "schema_version": {
+            "default": "sfx.opportunity_page.v1",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "statement": {
+            "title": "Statement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entries",
+          "hypotheses_not_listed",
+          "statement",
+          "next_after_id"
+        ],
+        "title": "OpportunityPageView",
         "type": "object"
       },
       "PackageFileView": {
@@ -9267,6 +9993,161 @@
         "title": "PocPackageView",
         "type": "object"
       },
+      "PortfolioEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "amounts": {
+            "items": {
+              "$ref": "#/components/schemas/Amount"
+            },
+            "title": "Amounts",
+            "type": "array"
+          },
+          "answered_by": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AnsweredBy"
+            },
+            "title": "Answered By",
+            "type": "array"
+          },
+          "assessments": {
+            "items": {
+              "$ref": "#/components/schemas/AssessedAs"
+            },
+            "title": "Assessments",
+            "type": "array"
+          },
+          "changed_since_decision": {
+            "title": "Changed Since Decision",
+            "type": "boolean"
+          },
+          "decision_ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArtifactVersionRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/PortfolioFinding"
+            },
+            "minItems": 1,
+            "title": "Findings",
+            "type": "array"
+          },
+          "first_seen": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+            "title": "First Seen",
+            "type": "string"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryEvent"
+            },
+            "minItems": 1,
+            "title": "History",
+            "type": "array"
+          },
+          "last_seen": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+            "title": "Last Seen",
+            "type": "string"
+          },
+          "loss_keys": {
+            "items": {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Loss Keys",
+            "type": "array"
+          },
+          "opportunity_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Opportunity Id",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "NEW",
+              "ASSESSED",
+              "ACCEPTED",
+              "DECLINED"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "opportunity_id",
+          "state",
+          "findings",
+          "amounts",
+          "first_seen",
+          "last_seen",
+          "assessments",
+          "decision_ref",
+          "changed_since_decision",
+          "loss_keys",
+          "history"
+        ],
+        "title": "PortfolioEntry",
+        "type": "object"
+      },
+      "PortfolioFinding": {
+        "additionalProperties": false,
+        "properties": {
+          "finding_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Finding Digest",
+            "type": "string"
+          },
+          "finding_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Finding Id",
+            "type": "string"
+          },
+          "line_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Line Id",
+            "type": "string"
+          },
+          "run_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scenario_id",
+          "run_id",
+          "finding_id",
+          "finding_digest",
+          "line_id"
+        ],
+        "title": "PortfolioFinding",
+        "type": "object"
+      },
       "PreviewIssue": {
         "additionalProperties": false,
         "properties": {
@@ -9442,6 +10323,356 @@
           "prod_q_status"
         ],
         "title": "ProdQualificationNeed",
+        "type": "object"
+      },
+      "ProposalApprovalRef": {
+        "additionalProperties": false,
+        "description": "A person's approval of exactly one package digest, backed by a decision binding.",
+        "properties": {
+          "approval_kind": {
+            "const": "PROPOSAL_EXPORT",
+            "title": "Approval Kind",
+            "type": "string"
+          },
+          "approved_artifact_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Approved Artifact Digest",
+            "type": "string"
+          },
+          "approver": {
+            "$ref": "#/components/schemas/HumanApprover"
+          },
+          "binding_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Binding Id",
+            "type": "string"
+          },
+          "canonical_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Canonical Digest",
+            "type": "string"
+          },
+          "created_at": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decision_proposal_ref": {
+            "$ref": "#/components/schemas/DecisionProposalLocator"
+          },
+          "schema_version": {
+            "const": "sfx.proposal_approval_ref.v1",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "tenant_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "work_artifact_version_ref": {
+            "$ref": "#/components/schemas/WorkArtifactVersionLocator"
+          },
+          "work_item_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Work Item Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "canonical_digest",
+          "schema_version",
+          "tenant_id",
+          "workspace_id",
+          "work_item_id",
+          "binding_id",
+          "approval_kind",
+          "work_artifact_version_ref",
+          "approved_artifact_digest",
+          "decision_proposal_ref",
+          "approver",
+          "created_at"
+        ],
+        "title": "ProposalApprovalRef",
+        "type": "object"
+      },
+      "ProposalExportView": {
+        "additionalProperties": false,
+        "properties": {
+          "approval": {
+            "$ref": "#/components/schemas/ProposalApprovalRef"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedFile"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "package": {
+            "$ref": "#/components/schemas/ProposalPackage"
+          },
+          "schema_version": {
+            "default": "sfx.proposal_export_view.v1",
+            "title": "Schema Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "package",
+          "approval",
+          "files"
+        ],
+        "title": "ProposalExportView",
+        "type": "object"
+      },
+      "ProposalPackage": {
+        "additionalProperties": false,
+        "description": "One version of the basis for the customer's decision; all four parts are named.",
+        "properties": {
+          "artifact_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Artifact Id",
+            "type": "string"
+          },
+          "canonical_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Canonical Digest",
+            "type": "string"
+          },
+          "commitment_notice": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Commitment Notice",
+            "type": "string"
+          },
+          "created_at": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/PrincipalRef"
+          },
+          "environment_class": {
+            "anyOf": [
+              {
+                "enum": [
+                  "LAB",
+                  "CUSTOMER_SANDBOX",
+                  "SHADOW"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment Class"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/ProposalPart"
+            },
+            "minItems": 1,
+            "title": "Parts",
+            "type": "array"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "schema_version": {
+            "const": "sfx.proposal_package.v1",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/ProposalStatement"
+            },
+            "title": "Statements",
+            "type": "array"
+          },
+          "tenant_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "version": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          },
+          "work_item_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Work Item Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "canonical_digest",
+          "tenant_id",
+          "workspace_id",
+          "work_item_id",
+          "scenario_id",
+          "artifact_id",
+          "version",
+          "created_at",
+          "created_by",
+          "schema_version",
+          "run_id",
+          "environment_class",
+          "parts",
+          "statements",
+          "commitment_notice"
+        ],
+        "title": "ProposalPackage",
+        "type": "object"
+      },
+      "ProposalPart": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Note",
+            "type": "string"
+          },
+          "part": {
+            "enum": [
+              "FINDINGS",
+              "ASSESSMENT",
+              "ALTERNATIVES",
+              "EVALUATION_PLAN"
+            ],
+            "title": "Part",
+            "type": "string"
+          },
+          "present": {
+            "title": "Present",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "part",
+          "present",
+          "note"
+        ],
+        "title": "ProposalPart",
+        "type": "object"
+      },
+      "ProposalStatement": {
+        "additionalProperties": false,
+        "properties": {
+          "details": {
+            "items": {
+              "$ref": "#/components/schemas/Detail"
+            },
+            "title": "Details",
+            "type": "array"
+          },
+          "evidence_refs": {
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Evidence Refs",
+            "type": "array"
+          },
+          "part": {
+            "enum": [
+              "FINDINGS",
+              "ASSESSMENT",
+              "ALTERNATIVES",
+              "EVALUATION_PLAN"
+            ],
+            "title": "Part",
+            "type": "string"
+          },
+          "proof_level": {
+            "anyOf": [
+              {
+                "const": "TECHNICAL",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proof Level"
+          },
+          "source_member": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Source Member",
+            "type": "string"
+          },
+          "source_ref": {
+            "$ref": "#/components/schemas/ArtifactVersionRef"
+          },
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "part",
+          "text",
+          "proof_level",
+          "evidence_refs",
+          "source_ref",
+          "source_member",
+          "details"
+        ],
+        "title": "ProposalStatement",
         "type": "object"
       },
       "PurposeAssignment": {
@@ -16494,6 +17725,174 @@
         "x-sfx-authority-level": "L2"
       }
     },
+    "/v1/sfx/approve_proposal": {
+      "post": {
+        "operationId": "sfx.approve_proposal",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "MANUAL",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workspace",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workspace"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveProposalCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "canonical_digest": {
+                      "type": "string"
+                    },
+                    "operation_id": {
+                      "const": "sfx.approve_proposal",
+                      "type": "string"
+                    },
+                    "record": {
+                      "$ref": "#/components/schemas/ProposalApprovalRef"
+                    },
+                    "schema_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation_id",
+                    "schema_id",
+                    "canonical_digest",
+                    "record"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The operation succeeded"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          }
+        },
+        "summary": "sfx.approve_proposal (L2)",
+        "tags": [
+          "sfx"
+        ],
+        "x-sfx-authority-level": "L2"
+      }
+    },
     "/v1/sfx/autonomy_read": {
       "post": {
         "operationId": "sfx.autonomy_read",
@@ -19164,6 +20563,174 @@
         "x-sfx-authority-level": "L0"
       }
     },
+    "/v1/sfx/compose_proposal": {
+      "post": {
+        "operationId": "sfx.compose_proposal",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "MANUAL",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workspace",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workspace"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComposeProposalCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "canonical_digest": {
+                      "type": "string"
+                    },
+                    "operation_id": {
+                      "const": "sfx.compose_proposal",
+                      "type": "string"
+                    },
+                    "record": {
+                      "$ref": "#/components/schemas/ProposalPackage"
+                    },
+                    "schema_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation_id",
+                    "schema_id",
+                    "canonical_digest",
+                    "record"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The operation succeeded"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          }
+        },
+        "summary": "sfx.compose_proposal (L1)",
+        "tags": [
+          "sfx"
+        ],
+        "x-sfx-authority-level": "L1"
+      }
+    },
     "/v1/sfx/confirm_assumption": {
       "post": {
         "operationId": "sfx.confirm_assumption",
@@ -19498,6 +21065,174 @@
           "sfx"
         ],
         "x-sfx-authority-level": "L1"
+      }
+    },
+    "/v1/sfx/decide_opportunity": {
+      "post": {
+        "operationId": "sfx.decide_opportunity",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "MANUAL",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workspace",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workspace"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideOpportunityCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "canonical_digest": {
+                      "type": "string"
+                    },
+                    "operation_id": {
+                      "const": "sfx.decide_opportunity",
+                      "type": "string"
+                    },
+                    "record": {
+                      "$ref": "#/components/schemas/OpportunityDecision"
+                    },
+                    "schema_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation_id",
+                    "schema_id",
+                    "canonical_digest",
+                    "record"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The operation succeeded"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          }
+        },
+        "summary": "sfx.decide_opportunity (L2)",
+        "tags": [
+          "sfx"
+        ],
+        "x-sfx-authority-level": "L2"
       }
     },
     "/v1/sfx/declare_metrics": {
@@ -21028,6 +22763,174 @@
         "x-sfx-authority-level": "L1"
       }
     },
+    "/v1/sfx/export_proposal": {
+      "post": {
+        "operationId": "sfx.export_proposal",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "MANUAL",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workspace",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workspace"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportProposalCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "canonical_digest": {
+                      "type": "string"
+                    },
+                    "operation_id": {
+                      "const": "sfx.export_proposal",
+                      "type": "string"
+                    },
+                    "record": {
+                      "$ref": "#/components/schemas/ProposalExportView"
+                    },
+                    "schema_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation_id",
+                    "schema_id",
+                    "canonical_digest",
+                    "record"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The operation succeeded"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          }
+        },
+        "summary": "sfx.export_proposal (L2)",
+        "tags": [
+          "sfx"
+        ],
+        "x-sfx-authority-level": "L2"
+      }
+    },
     "/v1/sfx/intake_sources": {
       "post": {
         "operationId": "sfx.intake_sources",
@@ -22406,6 +24309,174 @@
           }
         },
         "summary": "sfx.list_missions (L0)",
+        "tags": [
+          "sfx"
+        ],
+        "x-sfx-authority-level": "L0"
+      }
+    },
+    "/v1/sfx/list_opportunities": {
+      "post": {
+        "operationId": "sfx.list_opportunities",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "MANUAL",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workspace",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workspace"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListOpportunitiesCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "canonical_digest": {
+                      "type": "string"
+                    },
+                    "operation_id": {
+                      "const": "sfx.list_opportunities",
+                      "type": "string"
+                    },
+                    "record": {
+                      "$ref": "#/components/schemas/OpportunityPageView"
+                    },
+                    "schema_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation_id",
+                    "schema_id",
+                    "canonical_digest",
+                    "record"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The operation succeeded"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          }
+        },
+        "summary": "sfx.list_opportunities (L0)",
         "tags": [
           "sfx"
         ],
@@ -24876,6 +26947,174 @@
         "x-sfx-authority-level": "L2"
       }
     },
+    "/v1/sfx/open_opportunity_scenario": {
+      "post": {
+        "operationId": "sfx.open_opportunity_scenario",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "MANUAL",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workspace",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workspace"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenOpportunityScenarioCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "canonical_digest": {
+                      "type": "string"
+                    },
+                    "operation_id": {
+                      "const": "sfx.open_opportunity_scenario",
+                      "type": "string"
+                    },
+                    "record": {
+                      "$ref": "#/components/schemas/OpportunityBuildEntry"
+                    },
+                    "schema_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation_id",
+                    "schema_id",
+                    "canonical_digest",
+                    "record"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The operation succeeded"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          }
+        },
+        "summary": "sfx.open_opportunity_scenario (L1)",
+        "tags": [
+          "sfx"
+        ],
+        "x-sfx-authority-level": "L1"
+      }
+    },
     "/v1/sfx/open_scenario": {
       "post": {
         "operationId": "sfx.open_scenario",
@@ -26382,6 +28621,174 @@
           }
         },
         "summary": "sfx.read_interview (L0)",
+        "tags": [
+          "sfx"
+        ],
+        "x-sfx-authority-level": "L0"
+      }
+    },
+    "/v1/sfx/read_proposal": {
+      "post": {
+        "operationId": "sfx.read_proposal",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "MANUAL",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workspace",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workspace"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenarioCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "canonical_digest": {
+                      "type": "string"
+                    },
+                    "operation_id": {
+                      "const": "sfx.read_proposal",
+                      "type": "string"
+                    },
+                    "record": {
+                      "$ref": "#/components/schemas/ProposalPackage"
+                    },
+                    "schema_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation_id",
+                    "schema_id",
+                    "canonical_digest",
+                    "record"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The operation succeeded"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          }
+        },
+        "summary": "sfx.read_proposal (L0)",
         "tags": [
           "sfx"
         ],

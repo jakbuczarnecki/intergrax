@@ -31,6 +31,7 @@ from agents.scenario_factory.dossier.models import DossierRequest
 from agents.scenario_factory.dossier.operations import DossierExportRequest
 from agents.scenario_factory.engineering.delegated.adapter import DelegatedUse
 from agents.scenario_factory.mission.operations import MissionCommand
+from agents.scenario_factory.proposal.contracts import ProposalApprovalRef
 from agents.scenario_factory.services.lifecycle_read import LifecycleQuery
 from agents.scenario_factory.testplan.models import PlanningRequest
 from agents.scenario_factory.tests.blueprint.support import proposal
@@ -242,6 +243,22 @@ _CERTIFICATION: Final = _ref("sfx.scenario_qualification_record.v1", "sfx:ref1:q
 _DOSSIER: Final = _ref("sfx.scenario_dossier.v1", "sfx:ref1:dossier")
 _RUN: Final = {"run_id": "run-1", "mission_id": "mission-1", "candidate_id": "candidate-1"}
 
+
+def _proposal_export(_: Door) -> dict[str, Any]:
+    source = _approval()
+    kept = ("binding_id", "work_artifact_version_ref", "decision_proposal_ref", "approver", "created_at")
+    approval = _sealed(
+        ProposalApprovalRef,
+        tenant_id=TENANT,
+        workspace_id=WORKSPACE,
+        work_item_id="work-1",
+        approval_kind="PROPOSAL_EXPORT",
+        approved_artifact_digest=_DIGEST,
+        **{name: source[name] for name in kept},
+    )
+    return _scenario(approval=approval)
+
+
 SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
     "sfx.validate": _artifact,
     "sfx.model_configuration": lambda _: {"workspace_id": WORKSPACE},
@@ -406,6 +423,25 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
     "sfx.verify_delivery": lambda _: _scenario(
         handoff_request_ref=_ref("sfx.engineering_handoff_request.v1", "sfx:ref1:engineering-handoff")
     ),
+    "sfx.list_opportunities": lambda _: {"workspace_id": WORKSPACE},
+    "sfx.decide_opportunity": lambda _: {
+        "workspace_id": WORKSPACE,
+        "opportunity_id": "opportunity-1",
+        "choice": "ACCEPTED",
+        "reason": "checked",
+    },
+    "sfx.open_opportunity_scenario": lambda _: {
+        "workspace_id": WORKSPACE,
+        "opportunity_id": "opportunity-1",
+        "language": "en",
+        "domain": "finance",
+        "business_objective": "recover the loss",
+        "data_classification": "INTERNAL",
+    },
+    "sfx.compose_proposal": lambda _: _scenario(work_item_id="work-1"),
+    "sfx.read_proposal": lambda _: _scenario(),
+    "sfx.approve_proposal": lambda _: _scenario(reviewed_digest=_DIGEST, reason="reviewed"),
+    "sfx.export_proposal": _proposal_export,
 }
 
 
