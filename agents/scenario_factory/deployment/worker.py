@@ -87,6 +87,8 @@ class StartJobHandler:
     clock: Callable[[], datetime]
     #: Without it a scheduled diagnosis is refused before it runs.
     follow_up: RunFollowUp | None = None
+    #: Told the code of each job this handler refused; the queue keeps it to itself.
+    on_refused: Callable[[str], None] | None = None
 
     def __call__(
         self,
@@ -101,6 +103,8 @@ class StartJobHandler:
             job, run = self._read(tenant_id, payload)
             return self._once(job, run)
         except DeploymentRefused as exc:
+            if self.on_refused is not None:
+                self.on_refused(exc.code)
             return ToolExecutionResult.fail(exc.code, str(exc))
 
     def interrupted(self, handle: TaskHandle, request: TaskRequest) -> None:
