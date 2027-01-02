@@ -129,6 +129,10 @@ def _without_p27_rows_for(rows: tuple[ProdDeltaDisposition, ...], paths: set[str
         ECS_S2_01_RP23_PROD_DELTA_BATCHES,
         ECS_S2_01_RP23_QUALIFICATION_HEAD,
     )
+    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp24_merge_prod_delta import (
+        ECS_S2_01_RP24_MERGE_PROD_DELTA_BATCHES,
+        ECS_S2_01_RP24_MERGE_QUALIFICATION_HEAD,
+    )
     from tests.qualification.roadmap_replay_x._ecs_s2_01_rp24_prod_delta import (
         ECS_S2_01_RP24_PROD_DELTA_BATCHES,
         ECS_S2_01_RP24_QUALIFICATION_HEAD,
@@ -153,6 +157,11 @@ def _without_p27_rows_for(rows: tuple[ProdDeltaDisposition, ...], paths: set[str
     rp23_keys = {(ECS_S2_01_RP23_QUALIFICATION_HEAD, p) for p, _, _ in ECS_S2_01_RP23_PROD_DELTA_BATCHES if p in paths}
     rp24_keys = {(ECS_S2_01_RP24_QUALIFICATION_HEAD, p) for p, _, _ in ECS_S2_01_RP24_PROD_DELTA_BATCHES if p in paths}
     later_keys |= rp18_keys | rp19_keys | rp20_keys | rp21_keys | rp22_keys | rp23_keys | rp24_keys
+    later_keys |= {
+        (ECS_S2_01_RP24_MERGE_QUALIFICATION_HEAD, p)
+        for p, _, _ in ECS_S2_01_RP24_MERGE_PROD_DELTA_BATCHES
+        if p in paths
+    }
     return tuple(r for r in rows if (r.qualification_head_sha, r.path) not in later_keys)
 
 
