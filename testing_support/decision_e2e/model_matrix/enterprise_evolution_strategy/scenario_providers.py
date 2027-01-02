@@ -73,7 +73,7 @@ class DefaultEvolutionScenarioProvider:
                 title="Hybrid routing portfolio",
                 summary=(
                     "Balance specialist and general models via governed "
-                    "routing policies — selection remains human-led."
+                    "routing policies \u2014 selection remains human-led."
                 ),
                 scenario_provider_id=self.provider_id,
                 scenario_provider_version=self.provider_version,

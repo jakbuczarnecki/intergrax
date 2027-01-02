@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Static guards — UCA-6C-R5.9-R1-R1 forbids scalar/payload restart handoffs."""
+"""Static guards - UCA-6C-R5.9-R1-R1 forbids scalar/payload restart handoffs."""
 
 from __future__ import annotations
 

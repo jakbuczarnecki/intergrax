@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-ENG-29 — ToolInvocationAggregate acceptance tests."""
+"""TOOL-ENG-29 - ToolInvocationAggregate acceptance tests."""
 
 from __future__ import annotations
 

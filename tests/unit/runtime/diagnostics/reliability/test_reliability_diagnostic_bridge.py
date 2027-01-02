@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL-DIAG-001B — reliability diagnostic runtime bridge tests."""
+"""ERL-DIAG-001B - reliability diagnostic runtime bridge tests."""
 
 from __future__ import annotations
 

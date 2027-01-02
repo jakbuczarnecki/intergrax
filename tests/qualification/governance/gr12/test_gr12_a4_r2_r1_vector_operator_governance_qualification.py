@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-12-A4-R2-R1 — governed vector operator service qualification gates."""
+"""GR-12-A4-R2-R1 - governed vector operator service qualification gates."""
 
 from __future__ import annotations
 

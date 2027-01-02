@@ -1,4 +1,4 @@
-"""Deprecated import path — use scripts.dataset.dataset_validation.run_data_pack_validation."""
+"""Deprecated import path - use scripts.dataset.dataset_validation.run_data_pack_validation."""
 
 from platform_proofs.scenarios.verified_product_identification.scripts.dataset.dataset_validation.run_data_pack_validation import *  # noqa: F403
 

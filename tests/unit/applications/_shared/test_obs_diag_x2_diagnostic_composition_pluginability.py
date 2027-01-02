@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-DIAG-X2 — contract-driven diagnostic host composition pluginability."""
+"""OBS-DIAG-X2 - contract-driven diagnostic host composition pluginability."""
 
 from __future__ import annotations
 
@@ -99,7 +99,7 @@ _FORBIDDEN_VENDOR_ROOTS = frozenset(
 
 
 class _RecordingProblemPersistence:
-    """Custom ProblemPersistence — contract only, no platform concrete coupling."""
+    """Custom ProblemPersistence - contract only, no platform concrete coupling."""
 
     def __init__(self) -> None:
         self.closed = False

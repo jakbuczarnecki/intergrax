@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-ADR1 — PRE_MODEL identity boundary and execution intake ADR regression gates."""
+"""GR-10-ADR1 - PRE_MODEL identity boundary and execution intake ADR regression gates."""
 
 from __future__ import annotations
 

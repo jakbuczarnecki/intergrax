@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W6-E Runtime Intelligence facade — delegation, ordering, isolation."""
+"""W6-E Runtime Intelligence facade - delegation, ordering, isolation."""
 
 from __future__ import annotations
 

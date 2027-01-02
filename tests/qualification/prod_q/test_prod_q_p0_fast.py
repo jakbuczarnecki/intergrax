@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-P0 fast gates — types, FRZ registry, historical ancestry (no full scan budget)."""
+"""PROD-Q-P0 fast gates - types, FRZ registry, historical ancestry (no full scan budget)."""
 
 from __future__ import annotations
 

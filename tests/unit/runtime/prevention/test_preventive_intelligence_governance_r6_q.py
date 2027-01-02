@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PREVENTIVE R6-Q — enterprise governance qualification matrix."""
+"""PREVENTIVE R6-Q - enterprise governance qualification matrix."""
 
 from __future__ import annotations
 

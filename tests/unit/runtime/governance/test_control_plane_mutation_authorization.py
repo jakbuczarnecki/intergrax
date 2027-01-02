@@ -361,7 +361,7 @@ class _RecordingAuthorizationPort:
 
 
 class _InvalidAuthorizationPort:
-    """Missing ``authorize`` — must not satisfy the runtime Protocol."""
+    """Missing ``authorize`` - must not satisfy the runtime Protocol."""
 
     def evaluate(self, request: ControlPlaneMutationRequest) -> PolicyDecision:
         return PolicyDecision(action=PolicyAction.DENY, reason="wrong_surface")

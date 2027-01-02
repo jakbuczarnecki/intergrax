@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TENANT-X-FINAL-R1-R1 — authoritative execution provenance closure gates."""
+"""TENANT-X-FINAL-R1-R1 - authoritative execution provenance closure gates."""
 
 from __future__ import annotations
 

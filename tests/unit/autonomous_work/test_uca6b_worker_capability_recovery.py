@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6B — worker canonical discovery/UCA migration tests."""
+"""UCA-6B - worker canonical discovery/UCA migration tests."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL plugin architecture foundation — runtime registry and gateway tests."""
+"""ERL plugin architecture foundation - runtime registry and gateway tests."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ def _context() -> EnterpriseReliabilityStrategyContext:
 
 @dataclass(frozen=True, slots=True)
 class _StubPlugin:
-    """Minimal plugin shell — registry routes by descriptor capability_kind only."""
+    """Minimal plugin shell - registry routes by descriptor capability_kind only."""
 
     _descriptor: EnterpriseReliabilityPluginDescriptor
 

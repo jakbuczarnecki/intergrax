@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-AR1-B-R1 — provider lifecycle boundary enforcement (Model A)."""
+"""EBH-2E-AR1-B-R1 - provider lifecycle boundary enforcement (Model A)."""
 
 from __future__ import annotations
 

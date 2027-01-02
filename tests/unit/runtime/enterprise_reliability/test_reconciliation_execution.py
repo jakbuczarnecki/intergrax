@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL Phase 3 — reconciliation probe execution runtime tests."""
+"""ERL Phase 3 - reconciliation probe execution runtime tests."""
 
 from __future__ import annotations
 

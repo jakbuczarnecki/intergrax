@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-E2E-13B — provider-neutral strict tool argument conformance contract."""
+"""DS-E2E-13B - provider-neutral strict tool argument conformance contract."""
 
 from __future__ import annotations
 

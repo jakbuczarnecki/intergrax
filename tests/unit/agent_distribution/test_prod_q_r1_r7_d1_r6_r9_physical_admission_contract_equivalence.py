@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-D1-R6-R9 — physical admission provider contract equivalence."""
+"""PROD-Q-R1-R7-D1-R6-R9 - physical admission provider contract equivalence."""
 
 from __future__ import annotations
 

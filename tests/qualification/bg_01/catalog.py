@@ -103,7 +103,7 @@ BG_01_Q_CATALOG: tuple[Bg01QEvidence, ...] = (
     ),
     Bg01QEvidence(
         "BG-Q15",
-        "Layer boundaries — worker transport does not reach model/tool/DB vendors",
+        "Layer boundaries \u2014 worker transport does not reach model/tool/DB vendors",
         (_nid("test_bg_01_gates.py", "test_bg_q15_background_worker_layer_gate"),),
     ),
 )

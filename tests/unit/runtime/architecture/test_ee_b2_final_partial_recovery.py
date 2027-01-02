@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B2-FINAL — partial fan-out / recovery slot containment (NPSC-5B + 5E alignment)."""
+"""EE-B2-FINAL - partial fan-out / recovery slot containment (NPSC-5B + 5E alignment)."""
 
 from __future__ import annotations
 

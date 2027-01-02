@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL — compensation execution foundation tests."""
+"""ERL - compensation execution foundation tests."""
 
 from __future__ import annotations
 

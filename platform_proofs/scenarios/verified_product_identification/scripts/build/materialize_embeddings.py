@@ -1,4 +1,4 @@
-"""Deprecated import path — use scripts.dataset.dataset_generation.materialize_embeddings."""
+"""Deprecated import path - use scripts.dataset.dataset_generation.materialize_embeddings."""
 
 from platform_proofs.scenarios.verified_product_identification.scripts.dataset.dataset_generation.materialize_embeddings import *  # noqa: F403
 

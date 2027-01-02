@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-5-R3-R2 — multi-continuation projection lifecycle and revision integrity."""
+"""GR-5-R3-R2 - multi-continuation projection lifecycle and revision integrity."""
 
 from __future__ import annotations
 

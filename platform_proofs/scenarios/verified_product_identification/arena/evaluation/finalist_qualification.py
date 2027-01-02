@@ -1,4 +1,4 @@
-"""Finalist qualification decision gate — baseline vs challenger on controlled sample."""
+"""Finalist qualification decision gate - baseline vs challenger on controlled sample."""
 
 from __future__ import annotations
 

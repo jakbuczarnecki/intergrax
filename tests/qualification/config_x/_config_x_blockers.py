@@ -21,7 +21,7 @@ CONFIG_X_HISTORICAL_BLOCKER_RECORDS: Final[tuple[ConfigBlockerRecord, ...]] = (
         paths=("intergrax/tools/providers/observability/resolve.py",),
         summary=(
             "Wave-1: implicit observability backend selection via slug-order probing. "
-            "REMEDIATED (R1-R1 / R1-R1-R1) — explicit IntegrationProfile.observability_roles "
+            "REMEDIATED (R1-R1 / R1-R1-R1) \u2014 explicit IntegrationProfile.observability_roles "
             "and role materialization; no longer an active blocker."
         ),
         child_stage="CONFIG-X-BLK-OBS-TOOL-01",
@@ -36,7 +36,7 @@ CONFIG_X_HISTORICAL_BLOCKER_RECORDS: Final[tuple[ConfigBlockerRecord, ...]] = (
         paths=("intergrax/tokenizers/registry/tokenizer_registry.py",),
         summary=(
             "Wave-1: TokenizerRegistry selected first registered tokenizer when default unset. "
-            "REMEDIATED (R1) — explicit default_tokenizer_id; no longer an active blocker."
+            "REMEDIATED (R1) \u2014 explicit default_tokenizer_id; no longer an active blocker."
         ),
         child_stage="CONFIG-X-BLK-TOK-01",
         remediation_lineage="R1 @ d7183eb31d19967330687a5bc5345774c230e3aa",
@@ -50,7 +50,7 @@ CONFIG_X_HISTORICAL_BLOCKER_RECORDS: Final[tuple[ConfigBlockerRecord, ...]] = (
         ),
         summary=(
             "Wave-1: harness/trace HTTP ambient tenant literals. "
-            "REMEDIATED (R1) — principal-scoped / required tenant_id; no longer an active blocker."
+            "REMEDIATED (R1) \u2014 principal-scoped / required tenant_id; no longer an active blocker."
         ),
         child_stage="CONFIG-X-BLK-HARNESS-HTTP-01",
         remediation_lineage="R1 @ d7183eb31d19967330687a5bc5345774c230e3aa",
@@ -61,7 +61,7 @@ CONFIG_X_HISTORICAL_BLOCKER_RECORDS: Final[tuple[ConfigBlockerRecord, ...]] = (
         paths=("intergrax/multimedia/image_smart_loader.py",),
         summary=(
             "Wave-1: ImageSmartLoader default tenant_id literal. "
-            "REMEDIATED (R1) — required tenant_id parameter; no longer an active blocker."
+            "REMEDIATED (R1) \u2014 required tenant_id parameter; no longer an active blocker."
         ),
         child_stage="CONFIG-X-BLK-MM-01",
         remediation_lineage="R1 @ d7183eb31d19967330687a5bc5345774c230e3aa",
@@ -72,7 +72,7 @@ CONFIG_X_HISTORICAL_BLOCKER_RECORDS: Final[tuple[ConfigBlockerRecord, ...]] = (
         paths=("intergrax/integrations/_shared/p3/configs.py",),
         summary=(
             "Wave-1: VectorIntegrationConfig ambient tenant default. "
-            "REMEDIATED (R1) — require_tenant_id / from_env fail-closed; no longer an active blocker."
+            "REMEDIATED (R1) \u2014 require_tenant_id / from_env fail-closed; no longer an active blocker."
         ),
         child_stage="CONFIG-X-BLK-INT-P3-01",
         remediation_lineage="R1 @ d7183eb31d19967330687a5bc5345774c230e3aa",

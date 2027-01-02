@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-B — root capacity permit release on drain paths."""
+"""EE-B4-B - root capacity permit release on drain paths."""
 
 from __future__ import annotations
 

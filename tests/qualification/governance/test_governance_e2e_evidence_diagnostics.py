@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GOV-FINAL-4 — Evidence and Diagnostics non-authority qualification."""
+"""GOV-FINAL-4 - Evidence and Diagnostics non-authority qualification."""
 
 from __future__ import annotations
 

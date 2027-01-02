@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-Q-P2 — strict production integrated E2E (bounded P2-A slice)."""
+"""PROD-Q-R1-R7-Q-P2 - strict production integrated E2E (bounded P2-A slice)."""
 
 from __future__ import annotations
 
@@ -80,7 +80,7 @@ def test_p2_g03_bounded_d4_reuse_inventory_complete() -> None:
 def test_p2_a01_positive_chain_identity_continuity(tmp_path: Path) -> None:
     d4, err = load_d4_launcher_module()
     if err:
-        pytest.skip(f"ENVIRONMENT/TEST ISSUE — integration import blocked: {err}")
+        pytest.skip(f"ENVIRONMENT/TEST ISSUE \u2014 integration import blocked: {err}")
     revision_id = "rev-p2-a01-positive"
     session = d4._open_with_activation(
         tmp_path,
@@ -106,7 +106,7 @@ def test_p2_a02_gca_strict_factory_consumes_same_handoff(tmp_path: Path) -> None
 
     d4, err = load_d4_launcher_module()
     if err:
-        pytest.skip(f"ENVIRONMENT/TEST ISSUE — integration import blocked: {err}")
+        pytest.skip(f"ENVIRONMENT/TEST ISSUE \u2014 integration import blocked: {err}")
     session = d4._open_with_activation(
         tmp_path,
         environment=d4._ac3_environment(),
@@ -128,7 +128,7 @@ def test_p2_a02_gca_strict_factory_consumes_same_handoff(tmp_path: Path) -> None
 def test_p2_n01_unready_session_rejects_gca_factory(tmp_path: Path) -> None:
     d4, err = load_d4_launcher_module()
     if err:
-        pytest.skip(f"ENVIRONMENT/TEST ISSUE — integration import blocked: {err}")
+        pytest.skip(f"ENVIRONMENT/TEST ISSUE \u2014 integration import blocked: {err}")
     session = d4._open_with_activation(tmp_path, environment=d4._ac3_environment())
     session.readiness = d4.StrictProductionServingReadiness(
         process_lifecycle_open=True,
@@ -165,7 +165,7 @@ def _run_named_d4_test(test_name: str) -> None:
     )
     if completed.returncode != 0 and "circular import" in (completed.stdout + completed.stderr).lower():
         pytest.skip(
-            "ENVIRONMENT/TEST ISSUE — D4 replay blocked by import cycle "
+            "ENVIRONMENT/TEST ISSUE \u2014 D4 replay blocked by import cycle "
             f"({test_name})",
         )
     assert completed.returncode == 0, completed.stdout + completed.stderr
@@ -178,7 +178,7 @@ def test_p2_n02_reuse_d4_negative_matrix(test_name: str) -> None:
 
 def test_p2_n03_wrong_runtime_revision_handoff_rejected(tmp_path: Path) -> None:
     if integration_import_blocker():
-        pytest.skip("ENVIRONMENT/TEST ISSUE — D1b negative blocked by import cycle")
+        pytest.skip("ENVIRONMENT/TEST ISSUE \u2014 D1b negative blocked by import cycle")
     d1b_path = (
         repo_root()
         / "tests/unit/applications/test_prod_q_r1_r7_d1b_serving_runtime_handoff.py"
@@ -200,5 +200,5 @@ def test_p2_n03_wrong_runtime_revision_handoff_rejected(tmp_path: Path) -> None:
         check=False,
     )
     if completed.returncode != 0 and "circular import" in (completed.stdout + completed.stderr).lower():
-        pytest.skip("ENVIRONMENT/TEST ISSUE — D1b replay blocked by import cycle")
+        pytest.skip("ENVIRONMENT/TEST ISSUE \u2014 D1b replay blocked by import cycle")
     assert completed.returncode == 0, completed.stdout + completed.stderr

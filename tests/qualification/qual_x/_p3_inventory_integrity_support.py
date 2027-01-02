@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""QUAL-X-P3 reconciliation helpers (consumers only — owners retain SSOT)."""
+"""QUAL-X-P3 reconciliation helpers (consumers only - owners retain SSOT)."""
 
 from __future__ import annotations
 

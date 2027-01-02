@@ -70,7 +70,7 @@ def qualify_credential_boundary() -> CredentialContinuityQualification:
                 "R2: ScopedCredentialBroker.resolve_scoped(scope.tenant_id) + secrets_store _assert_tenant_scope"
             ),
             cross_tenant_consumption_risk=(
-                "CLOSED @ TENANT-X-R2 — gap.credential_to_provider_consumption PROVEN_CURRENT_HEAD "
+                "CLOSED @ TENANT-X-R2 \u2014 gap.credential_to_provider_consumption PROVEN_CURRENT_HEAD "
                 f"(accepted evidence @{_R2_ACCEPTED_EVIDENCE_HEAD})"
             ),
             mismatch_rejection="R2: assert_tenant_consistency(ref, grant, scope) fail closed",
@@ -84,7 +84,7 @@ def qualify_credential_boundary() -> CredentialContinuityQualification:
         tenant_in_credential_reference="qualification: grant carries credential_ref; assert_tenant_consistency at broker",
         lookup_scoped_by_tenant="qualification: scope.tenant_id passed to broker resolve paths",
         cross_tenant_consumption_risk=(
-            "GAP_QUALIFICATION_ONLY — provider consumption edge still MISSING "
+            "GAP_QUALIFICATION_ONLY \u2014 provider consumption edge still MISSING "
             "(gap.credential_to_provider_consumption)"
         ),
         mismatch_rejection="qualification: assert_tenant_consistency(ref, grant, scope) before use",

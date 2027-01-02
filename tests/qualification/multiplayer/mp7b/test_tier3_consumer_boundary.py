@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-7B — Tier-3 contract consumption, authorization, and pluginability proofs."""
+"""MP-7B - Tier-3 contract consumption, authorization, and pluginability proofs."""
 
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ def test_workspace_scope_request_is_public_contract_not_authority() -> None:
     )
     assert request.tenant_id == "tenant-lkw"
     assert request.workspace_id == "ws-product-1"
-    # Scope IDs are request fields — consumer must not treat them as authorization proof.
+    # Scope IDs are request fields - consumer must not treat them as authorization proof.
     consumer = Tier3MultiplayerConsumer(authorization=DenyingAuthorizationPort())
     with pytest.raises(Tier3MultiplayerAuthorizationDeniedError):
         consumer.request_authorized_side_effect(request)

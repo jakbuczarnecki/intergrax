@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GOV-X2 — mechanical GX2 invariant matrix and E2E class evidence collectability."""
+"""GOV-X2 - mechanical GX2 invariant matrix and E2E class evidence collectability."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-E2E-12 — live discriminated atomic planner round transport qualification (gated)."""
+"""DS-E2E-12 - live discriminated atomic planner round transport qualification (gated)."""
 
 from __future__ import annotations
 

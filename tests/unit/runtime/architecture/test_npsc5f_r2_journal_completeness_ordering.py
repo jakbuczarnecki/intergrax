@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F/R2 — journal completeness and run-local ordering contracts."""
+"""NPSC-5F/R2 - journal completeness and run-local ordering contracts."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F/R3 — governed evidence export (OBS-03)."""
+"""NPSC-5F/R3 - governed evidence export (OBS-03)."""
 
 from __future__ import annotations
 

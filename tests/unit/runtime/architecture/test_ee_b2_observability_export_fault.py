@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B2 — OTLP/export fault isolation from authoritative execution evidence."""
+"""EE-B2 - OTLP/export fault isolation from authoritative execution evidence."""
 
 from __future__ import annotations
 

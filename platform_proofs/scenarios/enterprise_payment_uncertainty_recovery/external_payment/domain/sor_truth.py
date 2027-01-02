@@ -1,4 +1,4 @@
-"""System-of-record truth resolution — shared with provisioning materialization."""
+"""System-of-record truth resolution - shared with provisioning materialization."""
 
 from __future__ import annotations
 

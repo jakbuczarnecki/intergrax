@@ -1,4 +1,4 @@
-"""Bootstrap configuration — scenario-owned, provider-neutral."""
+"""Bootstrap configuration - scenario-owned, provider-neutral."""
 
 from __future__ import annotations
 

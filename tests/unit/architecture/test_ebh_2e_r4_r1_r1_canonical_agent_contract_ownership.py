@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R4-R1-R1 — canonical AgentContract ownership and runtime delegation."""
+"""EBH-2E-R4-R1-R1 - canonical AgentContract ownership and runtime delegation."""
 
 from __future__ import annotations
 

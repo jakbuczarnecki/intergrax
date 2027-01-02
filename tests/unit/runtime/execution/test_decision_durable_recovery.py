@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-REC-02/03 — durable Decision recovery and revision budget preservation."""
+"""DS-REC-02/03 - durable Decision recovery and revision budget preservation."""
 
 from __future__ import annotations
 

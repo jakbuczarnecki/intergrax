@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P1B-R3-R2 — deadline-before-work, health contract, worker terminal state."""
+"""P1B-R3-R2 - deadline-before-work, health contract, worker terminal state."""
 
 from __future__ import annotations
 
@@ -114,7 +114,7 @@ def test_dead_worker_before_publish_marks_unhealthy_and_rejects() -> None:
     policy = EventDeliveryPolicy(max_capacity=4)
     bounded = BoundedEventSink(_AcceptDownstream(), policy)
     dead = threading.Thread()
-    bounded._worker = dead  # noqa: SLF001 — test seam for unexpected worker death
+    bounded._worker = dead  # noqa: SLF001 - test seam for unexpected worker death
     result = bounded.publish(_DELIVERABLE, priority=EventPriority.BEST_EFFORT)
     assert result.disposition is EventDeliveryDisposition.REJECTED
     assert result.disposition is not EventDeliveryDisposition.ACCEPTED

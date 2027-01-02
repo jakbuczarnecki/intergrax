@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DIAG R7 — operator investigation read model qualification (R7-A1–A7)."""
+"""DIAG R7 - operator investigation read model qualification (R7-A1–A7)."""
 
 from __future__ import annotations
 

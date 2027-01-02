@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-D1-R6-R1 — admission authority & compensation corrective (superseded by R2 tests)."""
+"""PROD-Q-R1-R7-D1-R6-R1 - admission authority & compensation corrective (superseded by R2 tests)."""
 
 from __future__ import annotations
 

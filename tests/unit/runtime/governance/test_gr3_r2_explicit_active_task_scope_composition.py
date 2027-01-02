@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-3-R2 — explicit ActiveExecutionTaskScopePort composition (no guard fallback)."""
+"""GR-3-R2 - explicit ActiveExecutionTaskScopePort composition (no guard fallback)."""
 
 from __future__ import annotations
 
@@ -102,7 +102,7 @@ def test_two_task_scope_implementations_same_guard_class() -> None:
 def test_default_builder_uses_active_task_registry_resolver() -> None:
     guard = build_default_canonical_inner_execution_guard()
     assert isinstance(guard, DefaultCanonicalInnerExecutionGuard)
-    inner_scope = guard._task_scope  # noqa: SLF001 — composition proof
+    inner_scope = guard._task_scope  # noqa: SLF001 - composition proof
     assert isinstance(inner_scope, ActiveTaskRegistryTaskScopeResolver)
 
 

@@ -68,7 +68,7 @@ def _open_live_store(tenant_id: str) -> PgVectorRagStore:
         store = integration.rag_store
     except (IntegrationDependencyError, ConnectionError, TimeoutError) as exc:
         pytest.skip(f"PgVector backend unavailable during open: {type(exc).__name__}")
-    except Exception as exc:  # noqa: BLE001 — classify only setup connectivity
+    except Exception as exc:  # noqa: BLE001 - classify only setup connectivity
         error_type = type(exc)
         if (
             error_type.__module__.startswith(("psycopg", "psycopg2"))
@@ -151,7 +151,7 @@ class _LiveContext:
                 )
                 if remaining:
                     errors.append(f"{source_id}: remaining={tuple(remaining)}")
-            except Exception as exc:  # noqa: BLE001 — cleanup must be reported
+            except Exception as exc:  # noqa: BLE001 - cleanup must be reported
                 errors.append(f"{source_id}: {type(exc).__name__}")
         for store in self.stores.values():
             store.close()

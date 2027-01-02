@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Mapper tests — variant dataset drives verdicts without branch-per-variant code."""
+"""Mapper tests - variant dataset drives verdicts without branch-per-variant code."""
 
 from __future__ import annotations
 

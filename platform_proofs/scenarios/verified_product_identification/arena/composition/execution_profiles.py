@@ -1,4 +1,4 @@
-"""Arena execution profiles — composition-level resource budgets."""
+"""Arena execution profiles - composition-level resource budgets."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ NANO_LOCAL_GPU_ARENA_PROFILE_ID = "nano-local-gpu"
 FINALIST_LOCAL_GPU_ARENA_PROFILE_ID = "finalist-local-gpu"
 FINALIST_LOCAL_GPU_200_ARENA_PROFILE_ID = "finalist-local-gpu-200"
 
-# RTX 4080 Laptop 12 GB — sustained VRAM guardrail (~11.5 GiB).
+# RTX 4080 Laptop 12 GB - sustained VRAM guardrail (~11.5 GiB).
 _SAFE_LOCAL_GPU_MAX_VRAM_BYTES = int(11.5 * 1024**3)
 
 STANDARD_ARENA_EXECUTION_BUDGET = EmbeddingArenaExecutionBudget(
@@ -76,7 +76,7 @@ SAFE_LOCAL_GPU_MICRO_ARENA_EXECUTION_BUDGET = EmbeddingArenaExecutionBudget(
     screening_evidence_label=None,
 )
 
-# Ultra-small CUDA screening — throughput/order-of-magnitude only, not a benchmark.
+# Ultra-small CUDA screening - throughput/order-of-magnitude only, not a benchmark.
 _NANO_SCREENING_WALL_TIME_SECONDS = 20.0 * 60.0
 
 NANO_LOCAL_GPU_ARENA_EXECUTION_BUDGET = EmbeddingArenaExecutionBudget(

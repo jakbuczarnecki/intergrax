@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-5F-B3A — canonical UCL workspace ownership tests."""
+"""MP-5F-B3A - canonical UCL workspace ownership tests."""
 
 from __future__ import annotations
 

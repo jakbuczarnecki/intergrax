@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-DIAG-X5 / X5A — vendor boundary, inventory integrity, and config-leak gates."""
+"""OBS-DIAG-X5 / X5A - vendor boundary, inventory integrity, and config-leak gates."""
 
 from __future__ import annotations
 
@@ -106,7 +106,7 @@ def test_obs_diag_x5_qualified_external_providers_have_proof_linkage() -> None:
 
 
 def test_obs_diag_x5_core_has_no_direct_vendor_imports() -> None:
-    """Semantic OBS/DIAG core — export adapter trees under ``observability/exporters/`` excluded."""
+    """Semantic OBS/DIAG core - export adapter trees under ``observability/exporters/`` excluded."""
     paths: list[Path] = []
     paths.extend(_python_files(_DIAG_ROOT))
     if _OBS_ROOT.is_dir():

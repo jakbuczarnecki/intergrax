@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TENANT-X-R3 current-HEAD gate — run once after R3 evidence is stable."""
+"""TENANT-X-R3 current-HEAD gate - run once after R3 evidence is stable."""
 
 from __future__ import annotations
 

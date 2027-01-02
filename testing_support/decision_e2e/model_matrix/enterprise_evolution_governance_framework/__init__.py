@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Enterprise evolution governance framework — process control without approval (L17)."""
+"""Enterprise evolution governance framework - process control without approval (L17)."""
 
 from testing_support.decision_e2e.model_matrix.enterprise_evolution_governance_framework.audit_providers import (
     StandardEvolutionGovernanceFrameworkAuditProvider,

@@ -193,7 +193,7 @@ def test_nested_metadata_immutability() -> None:
 
 @pytest.mark.unit
 def test_deterministic_serialization() -> None:
-    document = _document(content="Unicode: łódź — π")
+    document = _document(content="Unicode: łódź \u2014 π")
     first = dump_knowledge_document(document)
     second = dump_knowledge_document(document)
     assert isinstance(first, bytes)
@@ -203,7 +203,7 @@ def test_deterministic_serialization() -> None:
 @pytest.mark.unit
 def test_round_trip_preserves_lineage_and_unicode() -> None:
     document = _document(
-        content="Unicode: łódź — π",
+        content="Unicode: łódź \u2014 π",
         identity=_identity(
             document_id="file:abc123:chunk:1",
             root_document_id="file:abc123",

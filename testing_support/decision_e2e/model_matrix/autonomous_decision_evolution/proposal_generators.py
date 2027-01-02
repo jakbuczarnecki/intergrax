@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Built-in evolution proposal generators — proposals only, no execution."""
+"""Built-in evolution proposal generators - proposals only, no execution."""
 
 from __future__ import annotations
 
@@ -90,7 +90,7 @@ class PolicyChangeProposalGenerator:
                     target_area=self.target_area,
                     proposed_change=(
                         "Draft a policy adjustment proposal for governance review "
-                        "(documentation only — no automatic policy rewrite)."
+                        "(documentation only \u2014 no automatic policy rewrite)."
                     ),
                     expected_benefit="Clearer governance alignment with observed friction patterns.",
                     risk_information=EvolutionRiskInformation(

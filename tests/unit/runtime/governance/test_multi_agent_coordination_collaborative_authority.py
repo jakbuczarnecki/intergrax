@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5D/R1-H1 — collaborative authority + governance composition tests."""
+"""NPSC-5D/R1-H1 - collaborative authority + governance composition tests."""
 
 from __future__ import annotations
 
@@ -536,7 +536,7 @@ async def test_require_human_blocks_execution_before_approval() -> None:
 
 
 def test_collaborative_allow_does_not_imply_execution_authority_expansion() -> None:
-    """Governance ALLOW is semantic admission only — execution narrowing remains separate."""
+    """Governance ALLOW is semantic admission only - execution narrowing remains separate."""
     boundary = _composed_boundary(
         policy_decision=_allow_policy(),
         resolver=_resolver_with_membership(),

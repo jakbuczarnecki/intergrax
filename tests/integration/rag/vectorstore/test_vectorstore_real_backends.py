@@ -371,7 +371,7 @@ def test_tenant_isolation_qdrant_live() -> None:
 
 @pytest.mark.parametrize("slug", list(STABLE_PROD_SLO_SLUGS))
 def test_prod_slo_soak_gate(slug: str) -> None:
-    """M-RAG.30 — stable backend soak; skips only when unavailable at open."""
+    """M-RAG.30 - stable backend soak; skips only when unavailable at open."""
     backend = _open_stable_store(slug)
     result = run_vectorstore_soak(
         backend.store,

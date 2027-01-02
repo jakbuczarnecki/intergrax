@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-9C — canonical Execution Tree checkpoint and resume."""
+"""UE-9C - canonical Execution Tree checkpoint and resume."""
 
 from __future__ import annotations
 

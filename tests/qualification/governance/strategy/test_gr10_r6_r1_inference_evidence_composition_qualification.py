@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R6-R1 — mandatory Evidence composition + PRE_MODEL verdict semantics qualification."""
+"""GR-10-R6-R1 - mandatory Evidence composition + PRE_MODEL verdict semantics qualification."""
 
 from __future__ import annotations
 

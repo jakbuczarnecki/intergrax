@@ -1,4 +1,4 @@
-"""Deprecated import path — use scripts.embedding.diagnostics.run_bounded_cuda_batch_throughput_qualification."""
+"""Deprecated import path - use scripts.embedding.diagnostics.run_bounded_cuda_batch_throughput_qualification."""
 
 from platform_proofs.scenarios.verified_product_identification.scripts.embedding.diagnostics.run_bounded_cuda_batch_throughput_qualification import *  # noqa: F403
 

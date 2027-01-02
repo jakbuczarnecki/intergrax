@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B2 — worker failure fault injection (L1)."""
+"""EE-B2 - worker failure fault injection (L1)."""
 
 from __future__ import annotations
 

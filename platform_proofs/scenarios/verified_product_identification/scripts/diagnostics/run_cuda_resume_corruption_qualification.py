@@ -1,4 +1,4 @@
-"""Deprecated import path — use scripts.dataset.diagnostics.run_cuda_resume_corruption_qualification."""
+"""Deprecated import path - use scripts.dataset.diagnostics.run_cuda_resume_corruption_qualification."""
 
 from platform_proofs.scenarios.verified_product_identification.scripts.dataset.diagnostics.run_cuda_resume_corruption_qualification import *  # noqa: F403
 

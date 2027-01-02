@@ -265,7 +265,7 @@ class _RecordingLLM(BaseLLMAdapter):
             content=json.dumps(
                 {
                     "status": "completed",
-                    "answer": "YES — all mandatory evidence is structurally admissible.",
+                    "answer": "YES \u2014 all mandatory evidence is structurally admissible.",
                     "used_evidence_ids": used_ids,
                 },
                 ensure_ascii=False,

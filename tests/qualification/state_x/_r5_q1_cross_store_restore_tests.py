@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""STATE-X-R5-Q1 — cross-store restore skew behavioral closure (FRZ-REC-08)."""
+"""STATE-X-R5-Q1 - cross-store restore skew behavioral closure (FRZ-REC-08)."""
 
 from __future__ import annotations
 

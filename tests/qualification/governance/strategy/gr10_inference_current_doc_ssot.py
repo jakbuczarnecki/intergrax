@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R2-ADR1-R1 — current-status doc slices vs GR10_INFERENCE_CAPABILITY_SEMANTICS."""
+"""GR-10-R2-ADR1-R1 - current-status doc slices vs GR10_INFERENCE_CAPABILITY_SEMANTICS."""
 
 from __future__ import annotations
 

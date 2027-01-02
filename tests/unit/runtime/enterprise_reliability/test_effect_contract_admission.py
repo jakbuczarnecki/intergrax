@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL Phase 2 — contract-aware UNKNOWN admission runtime tests."""
+"""ERL Phase 2 - contract-aware UNKNOWN admission runtime tests."""
 
 from __future__ import annotations
 

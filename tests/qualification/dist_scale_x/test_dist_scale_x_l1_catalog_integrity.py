@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DIST-SCALE-X P1 L1 gates — catalog coverage and structural invariants."""
+"""DIST-SCALE-X P1 L1 gates - catalog coverage and structural invariants."""
 
 from __future__ import annotations
 

@@ -55,7 +55,7 @@ _NON_ANSWERABLE_ATTRIBUTE_KEYS = frozenset(
 
 
 class DeterministicClarificationAnswerabilityPolicy:
-    """Conservative deterministic answerability — no product ontology."""
+    """Conservative deterministic answerability - no product ontology."""
 
     def classify_attribute(self, attribute_name: str) -> ClarificationAnswerabilityClass:
         key = attribute_name.casefold()

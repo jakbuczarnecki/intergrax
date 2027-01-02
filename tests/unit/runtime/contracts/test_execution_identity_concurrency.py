@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Concurrency isolation for execution identity (full gate only — not CI smoke)."""
+"""Concurrency isolation for execution identity (full gate only - not CI smoke)."""
 
 from __future__ import annotations
 

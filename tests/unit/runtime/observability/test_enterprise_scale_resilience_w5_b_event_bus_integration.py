@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W5-B — RuntimeEventBus ↔ BoundedEventSink integration qualification."""
+"""W5-B - RuntimeEventBus ↔ BoundedEventSink integration qualification."""
 
 from __future__ import annotations
 

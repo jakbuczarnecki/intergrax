@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-4R4 — live PostgreSQL CollaborativeDecisionBinding repository qualification."""
+"""MP-4R4 - live PostgreSQL CollaborativeDecisionBinding repository qualification."""
 
 from __future__ import annotations
 

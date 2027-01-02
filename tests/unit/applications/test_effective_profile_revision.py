@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P1.2 — effective profile revisioning and semantic diff."""
+"""P1.2 - effective profile revisioning and semantic diff."""
 
 from __future__ import annotations
 

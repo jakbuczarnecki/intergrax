@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PREDICTIVE R1 — predictive incident intelligence qualification."""
+"""PREDICTIVE R1 - predictive incident intelligence qualification."""
 
 from __future__ import annotations
 

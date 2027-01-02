@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TENANT-X-R3 fast gates — checkpoint/recovery tenant continuity (no full STATE-X replay)."""
+"""TENANT-X-R3 fast gates - checkpoint/recovery tenant continuity (no full STATE-X replay)."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL Phase 1 — UNKNOWN state foundation contract tests."""
+"""ERL Phase 1 - UNKNOWN state foundation contract tests."""
 
 from __future__ import annotations
 

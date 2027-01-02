@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Graph failure propagation — preserve failed node execution and typed validation errors."""
+"""Graph failure propagation - preserve failed node execution and typed validation errors."""
 
 from __future__ import annotations
 

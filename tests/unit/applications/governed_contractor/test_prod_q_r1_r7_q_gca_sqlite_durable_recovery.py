@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-Q-IMPL-01 — SQLite GCA durable host bundle and partial-finalization tests."""
+"""PROD-Q-R1-R7-Q-IMPL-01 - SQLite GCA durable host bundle and partial-finalization tests."""
 
 from __future__ import annotations
 
@@ -76,7 +76,7 @@ _SQLITE_DB_CLS = (
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
-# NOT PROVEN at authoring time — resource budget pytest=0; execute only after operator approval:
+# NOT PROVEN at authoring time - resource budget pytest=0; execute only after operator approval:
 # uv run pytest -p no:xdist tests/unit/applications/governed_contractor/test_prod_q_r1_r7_q_gca_sqlite_durable_recovery.py -q
 
 _T0 = datetime(2026, 7, 21, 11, 0, 0, tzinfo=timezone.utc)

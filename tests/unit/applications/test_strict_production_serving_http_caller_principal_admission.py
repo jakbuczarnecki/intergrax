@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P3-A2-R2 — admitted root identity from HTTP caller principal (AUTH-06 seam)."""
+"""P3-A2-R2 - admitted root identity from HTTP caller principal (AUTH-06 seam)."""
 
 from __future__ import annotations
 

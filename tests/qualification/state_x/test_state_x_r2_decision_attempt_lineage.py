@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""STATE-X-R2 — decision snapshot CAS, attempt lifecycle, lineage concurrency closure."""
+"""STATE-X-R2 - decision snapshot CAS, attempt lifecycle, lineage concurrency closure."""
 
 from __future__ import annotations
 

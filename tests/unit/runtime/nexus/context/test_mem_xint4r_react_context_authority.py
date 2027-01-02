@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-XINT-4-R — UE-9D ReAct context authority closure."""
+"""MEM-XINT-4-R - UE-9D ReAct context authority closure."""
 
 from __future__ import annotations
 

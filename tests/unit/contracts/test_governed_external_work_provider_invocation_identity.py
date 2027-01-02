@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-Q-IMPL-01 — stable CREATE invocation identity contract."""
+"""PROD-Q-R1-R7-Q-IMPL-01 - stable CREATE invocation identity contract."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from intergrax.contracts.governed_external_work_provider_invocation_identity imp
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
-# NOT PROVEN — pytest=0 until operator authorization:
+# NOT PROVEN - pytest=0 until operator authorization:
 # uv run pytest -p no:xdist tests/unit/contracts/test_governed_external_work_provider_invocation_identity.py -q
 
 

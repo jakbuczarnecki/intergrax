@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GOV-X2 proof replay gates — inventory integrity without executing the full replay graph."""
+"""GOV-X2 proof replay gates - inventory integrity without executing the full replay graph."""
 
 from __future__ import annotations
 

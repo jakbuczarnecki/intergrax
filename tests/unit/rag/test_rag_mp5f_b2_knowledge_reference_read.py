@@ -360,7 +360,7 @@ def test_invalid_resource_scope_rejected_on_mismatch() -> None:
 
 
 class _CustomKnowledgeReferenceReader:
-    """Pluginability proof — no default RAG runtime imports in this class file."""
+    """Pluginability proof - no default RAG runtime imports in this class file."""
 
     def read_references(
         self,

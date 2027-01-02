@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2D-D-R3 — Tier-3 host settings runtime-DI elimination gates."""
+"""EBH-2D-D-R3 - Tier-3 host settings runtime-DI elimination gates."""
 
 from __future__ import annotations
 

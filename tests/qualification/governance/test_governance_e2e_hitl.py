@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GOV-FINAL-4 — HITL and Decision-flow E2E via MP-4R7 canonical qualification composition."""
+"""GOV-FINAL-4 - HITL and Decision-flow E2E via MP-4R7 canonical qualification composition."""
 
 from __future__ import annotations
 

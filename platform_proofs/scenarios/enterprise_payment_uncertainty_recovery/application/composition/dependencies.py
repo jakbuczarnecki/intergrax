@@ -1,4 +1,4 @@
-"""Wired application dependencies — supplied by composition, not constructed in services."""
+"""Wired application dependencies - supplied by composition, not constructed in services."""
 
 from __future__ import annotations
 

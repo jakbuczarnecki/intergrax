@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-D1-R6-R4 — physical gate atomicity & concurrency qualification."""
+"""PROD-Q-R1-R7-D1-R6-R4 - physical gate atomicity & concurrency qualification."""
 
 from __future__ import annotations
 

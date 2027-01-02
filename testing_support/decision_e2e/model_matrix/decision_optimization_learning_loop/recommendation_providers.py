@@ -15,7 +15,7 @@ from testing_support.decision_e2e.model_matrix.decision_optimization_learning_lo
 
 
 class HumanReviewRecommendationProvider:
-    """Produces review-oriented suggestions — no runtime or policy mutations."""
+    """Produces review-oriented suggestions - no runtime or policy mutations."""
 
     provider_id = "human_review"
     provider_version = "1"
@@ -52,17 +52,17 @@ def _rationale_for_area(insight: OptimizationInsight) -> str:
     if insight.optimization_area is OptimizationArea.GOVERNANCE_FRICTION:
         return (
             "Consider re-evaluating governance thresholds or alternative models "
-            "that historically incur fewer blocks — human or upstream process decides."
+            "that historically incur fewer blocks \u2014 human or upstream process decides."
         )
     if insight.optimization_area is OptimizationArea.OUTCOME_RELIABILITY:
         return (
             "Consider reviewing decision paths linked to failed or blocked outcomes "
-            "for process improvements — no automatic execution change."
+            "for process improvements \u2014 no automatic execution change."
         )
     if insight.optimization_area is OptimizationArea.MODEL_CAPABILITY:
         return (
             "Consider reassessing model usage where capability profiles show "
-            "limitation-heavy evidence — recommendation only."
+            "limitation-heavy evidence \u2014 recommendation only."
         )
     return (
         f"Review optimization opportunity: {insight.narrative} "

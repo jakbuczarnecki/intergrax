@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""QUAL-X-P3 — inventory / allowlist / recovery evidence linkage (Q06, Q11)."""
+"""QUAL-X-P3 - inventory / allowlist / recovery evidence linkage (Q06, Q11)."""
 
 from __future__ import annotations
 
@@ -111,7 +111,7 @@ QUAL_X_P3_Q06_RECOVERY_EVIDENCE_MATRIX: tuple[QualXP3Q06EvidenceRow, ...] = (
             _nid(_R1, "test_r1_q07_snapshot_tenant_mismatch_reject_tenant"),
         ),
         disposition=QualXP3EvidenceDisposition.COLLECTABLE_AT_HEAD,
-        historical_acceptance_note="HISTORICAL STATE-X-R1 wave; P3 linkage only — not replayed in P3 batch",
+        historical_acceptance_note="HISTORICAL STATE-X-R1 wave; P3 linkage only \u2014 not replayed in P3 batch",
         frz_criteria=("FRZ-REC-01", "FRZ-STA-02", "FRZ-TEN-01"),
     ),
     QualXP3Q06EvidenceRow(

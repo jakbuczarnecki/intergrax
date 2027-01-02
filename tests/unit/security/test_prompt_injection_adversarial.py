@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""IDEAL-23.2 / IDEAL-5.5 — adversarial prompt patterns for policy defense regression."""
+"""IDEAL-23.2 / IDEAL-5.5 - adversarial prompt patterns for policy defense regression."""
 
 from __future__ import annotations
 

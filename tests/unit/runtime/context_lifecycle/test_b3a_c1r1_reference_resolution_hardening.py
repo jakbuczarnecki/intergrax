@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-5F-B3A-C1R1 — workspace-scoped reference resolution hardening tests."""
+"""MP-5F-B3A-C1R1 - workspace-scoped reference resolution hardening tests."""
 
 from __future__ import annotations
 

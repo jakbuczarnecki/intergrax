@@ -185,7 +185,7 @@ def render_qualification_report(result: DecisionReliabilityQualificationResult) 
     evaluator_fail = summary.evaluator_fail_count
     top_failures = top_model_failure_reasons(result.runs)
     lines = [
-        "# DS-E2E-14.3b — Model Reliability Qualification",
+        "# DS-E2E-14.3b \u2014 Model Reliability Qualification",
         "",
         "## Config / Provenance",
         f"- qualification_id: `{result.provenance.qualification_id}`",

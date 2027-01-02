@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""SKILL-X Batch A — host lifecycle install vs enablement, idempotency, isolation."""
+"""SKILL-X Batch A - host lifecycle install vs enablement, idempotency, isolation."""
 
 from __future__ import annotations
 

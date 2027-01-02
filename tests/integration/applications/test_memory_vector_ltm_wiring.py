@@ -33,7 +33,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.gate]
 
 
 class _DeterministicEmbeddingManager(BaseEmbeddingManager):
-    """Hash-stable embeddings for gate tests — identical text => identical vector."""
+    """Hash-stable embeddings for gate tests - identical text => identical vector."""
 
     def embed_one(self, text: str) -> list[float]:
         return self.embed_texts([text])[0].tolist()

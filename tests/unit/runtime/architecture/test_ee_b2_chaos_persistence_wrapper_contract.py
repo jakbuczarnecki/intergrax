@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B2 — FailOnAppendPersistence contract fidelity (return forwarding + fault order)."""
+"""EE-B2 - FailOnAppendPersistence contract fidelity (return forwarding + fault order)."""
 
 from __future__ import annotations
 

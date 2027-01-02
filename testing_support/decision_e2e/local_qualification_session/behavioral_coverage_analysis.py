@@ -444,7 +444,7 @@ def run_behavioral_coverage_analysis(
             f"- repaired: {repair.revision_repaired}",
             "",
             "## Observability",
-            "Brak alignment event ≠ brak błędu modelu — klasyfikacja `INCONCLUSIVE` gdy "
+            "Brak alignment event ≠ brak błędu modelu \u2014 klasyfikacja `INCONCLUSIVE` gdy "
             "`alignment_event_present=0`.",
             "",
         ]

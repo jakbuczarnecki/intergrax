@@ -237,7 +237,7 @@ def build_mixed_marketplace_catalog_service(
 
 @dataclass
 class MarketplaceMixedHandoffConsumer:
-    """Routes envelopes to vertical consumers — not a lifecycle authority."""
+    """Routes envelopes to vertical consumers - not a lifecycle authority."""
 
     agent: MarketplaceAgentDistributionHandoffConsumer
     tool: MarketplaceToolHandoffConsumer

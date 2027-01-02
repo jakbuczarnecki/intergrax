@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-FINAL — enterprise Execution Engine cross-session certification architecture gate."""
+"""EE-FINAL - enterprise Execution Engine cross-session certification architecture gate."""
 
 from __future__ import annotations
 

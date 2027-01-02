@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-FINAL-ARCH — composition roots converge on canonical execution abstractions."""
+"""EE-FINAL-ARCH - composition roots converge on canonical execution abstractions."""
 
 from __future__ import annotations
 

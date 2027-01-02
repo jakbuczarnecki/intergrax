@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-3C — authoritative WorkArtifact publication service tests."""
+"""MP-3C - authoritative WorkArtifact publication service tests."""
 
 from __future__ import annotations
 

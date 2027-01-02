@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F/R4 — reconstruction quality (read-only execution history from durable evidence)."""
+"""NPSC-5F/R4 - reconstruction quality (read-only execution history from durable evidence)."""
 
 from __future__ import annotations
 

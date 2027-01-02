@@ -14,7 +14,7 @@ def format_platform_diagnostic_context_lines(
     """
     Deterministic concise rendering of central diagnostic facts for model reasoning.
 
-    Platform findings are trusted execution/hosting facts — not manufacturing root-cause
+    Platform findings are trusted execution/hosting facts - not manufacturing root-cause
     conclusions.
     """
     lines: list[str] = [

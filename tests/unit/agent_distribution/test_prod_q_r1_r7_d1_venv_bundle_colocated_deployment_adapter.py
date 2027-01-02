@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-D1 — VenvBundleColocatedRuntimeDeploymentAdapter qualification."""
+"""PROD-Q-R1-R7-D1 - VenvBundleColocatedRuntimeDeploymentAdapter qualification."""
 
 from __future__ import annotations
 

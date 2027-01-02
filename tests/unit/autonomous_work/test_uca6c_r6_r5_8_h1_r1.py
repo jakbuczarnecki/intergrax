@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.8-H1-R1 — Direct reuse provenance and worker fulfillment outcome semantics."""
+"""UCA-6C-R6-R5.8-H1-R1 - Direct reuse provenance and worker fulfillment outcome semantics."""
 
 from __future__ import annotations
 

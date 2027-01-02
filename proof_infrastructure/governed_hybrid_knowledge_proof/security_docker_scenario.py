@@ -239,7 +239,7 @@ class _RecordingLLM(BaseLLMAdapter):
             content=json.dumps(
                 {
                     "status": "completed",
-                    "answer": "YES — security evidence satisfies deployment policy.",
+                    "answer": "YES \u2014 security evidence satisfies deployment policy.",
                     "used_evidence_ids": used_ids,
                 },
                 ensure_ascii=False,

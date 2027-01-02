@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Adaptive decision intelligence — advisory insights only (DS-E2E-15J-L10)."""
+"""Adaptive decision intelligence - advisory insights only (DS-E2E-15J-L10)."""
 
 from testing_support.decision_e2e.model_matrix.adaptive_decision_intelligence.contracts import (
     ADAPTIVE_INTELLIGENCE_TASK_ID,

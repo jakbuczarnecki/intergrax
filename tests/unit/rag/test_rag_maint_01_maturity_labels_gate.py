@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""RAG-MAINT-01 — canonical maturity label gate must run without import cycles."""
+"""RAG-MAINT-01 - canonical maturity label gate must run without import cycles."""
 
 from __future__ import annotations
 

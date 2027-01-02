@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""In-memory adversarial probes (TENANT-X-P0 §14–15) — source fixtures only."""
+"""In-memory adversarial probes (TENANT-X-P0 §14–15) - source fixtures only."""
 
 from __future__ import annotations
 

@@ -276,7 +276,7 @@ def build_fixture_reasoning_proposal(
                     hypothesis_id="H1",
                     statement=(
                         "Production workload on Line 4 increased during the incident window "
-                        "while throughput declined — overload hypothesis H1."
+                        "while throughput declined \u2014 overload hypothesis H1."
                     ),
                     claim_kind=str(DIAGNOSIS_KIND),
                 ),
@@ -285,7 +285,7 @@ def build_fixture_reasoning_proposal(
                     statement=(
                         "Understaffing on the affected shift is not supported as initiating cause: "
                         "preliminary roster export conflicts with confirmed attendance for the "
-                        "incident window — hypothesis H2 rejected."
+                        "incident window \u2014 hypothesis H2 rejected."
                     ),
                     claim_kind=str(DIAGNOSIS_KIND),
                 ),
@@ -332,7 +332,7 @@ def build_fixture_reasoning_proposal(
                     hypothesis_id="H1",
                     statement=(
                         "Production workload on Line 4 increased during the incident window "
-                        "while throughput declined — overload hypothesis H1."
+                        "while throughput declined \u2014 overload hypothesis H1."
                     ),
                     claim_kind=str(DIAGNOSIS_KIND),
                 ),
@@ -341,7 +341,7 @@ def build_fixture_reasoning_proposal(
                     statement=(
                         "Understaffing on the affected shift is not supported as initiating cause: "
                         "preliminary roster export conflicts with confirmed attendance for the "
-                        "incident window — hypothesis H2 rejected."
+                        "incident window \u2014 hypothesis H2 rejected."
                     ),
                     claim_kind=str(DIAGNOSIS_KIND),
                 ),
@@ -351,7 +351,7 @@ def build_fixture_reasoning_proposal(
                         "Intermittent station signal degradation on the complex-assembly step "
                         "is the best-supported initiating cause; comparison evidence shows "
                         "similar elevated workload elsewhere without comparable degradation; "
-                        "workload growth plausibly amplified impact — bounded H3 diagnosis."
+                        "workload growth plausibly amplified impact \u2014 bounded H3 diagnosis."
                     ),
                     claim_kind=str(DIAGNOSIS_KIND),
                     replaces_prior_claim=True,
@@ -391,7 +391,7 @@ def build_fixture_reasoning_proposal(
                 hypothesis_id="H1",
                 statement=(
                     "Sustained production overload from workload growth caused Line 4 "
-                    "target attainment degradation — hypothesis H1."
+                    "target attainment degradation \u2014 hypothesis H1."
                 ),
                 claim_kind=str(DIAGNOSIS_KIND),
             ),

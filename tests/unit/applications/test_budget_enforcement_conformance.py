@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-PROD-7 — STRICT product manifests declare budget governance."""
+"""APP-PROD-7 - STRICT product manifests declare budget governance."""
 
 from __future__ import annotations
 

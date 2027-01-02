@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-2B — Authoritative worker lifecycle transition service tests."""
+"""AW-2B - Authoritative worker lifecycle transition service tests."""
 
 from __future__ import annotations
 

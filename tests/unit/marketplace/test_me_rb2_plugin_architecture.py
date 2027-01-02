@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ME-RB2 plugin architecture proof — external implementations via public contracts."""
+"""ME-RB2 plugin architecture proof - external implementations via public contracts."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-9B — RuntimeEvent binds to active Execution identity."""
+"""UE-9B - RuntimeEvent binds to active Execution identity."""
 
 from __future__ import annotations
 

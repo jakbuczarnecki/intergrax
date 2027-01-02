@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P1.5 — effective capability health projection."""
+"""P1.5 - effective capability health projection."""
 
 from __future__ import annotations
 

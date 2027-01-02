@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PLUG-02 — public extension boundary static gates."""
+"""PLUG-02 - public extension boundary static gates."""
 
 from __future__ import annotations
 

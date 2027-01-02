@@ -1,4 +1,4 @@
-"""Logical dataset manifest access for reference provisioning — JSON only, no storage vendor."""
+"""Logical dataset manifest access for reference provisioning - JSON only, no storage vendor."""
 
 from __future__ import annotations
 

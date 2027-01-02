@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARNESS-02 — cancellation, deadline & cooperative abort propagation catalog."""
+"""HARNESS-02 - cancellation, deadline & cooperative abort propagation catalog."""
 
 from __future__ import annotations
 

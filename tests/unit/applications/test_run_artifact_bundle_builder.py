@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-CON-6 — RunArtifactBundle rollup on task completion."""
+"""APP-CON-6 - RunArtifactBundle rollup on task completion."""
 
 from __future__ import annotations
 

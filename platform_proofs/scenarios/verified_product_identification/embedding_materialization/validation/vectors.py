@@ -1,4 +1,4 @@
-"""Embedding batch vector validation — provider-neutral."""
+"""Embedding batch vector validation - provider-neutral."""
 
 from __future__ import annotations
 

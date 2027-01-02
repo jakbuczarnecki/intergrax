@@ -1,4 +1,4 @@
-"""Typed qualification report contracts — scenario-owned evidence."""
+"""Typed qualification report contracts - scenario-owned evidence."""
 
 from __future__ import annotations
 

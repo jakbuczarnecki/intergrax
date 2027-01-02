@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-3-R3 — explicit plugin selection (None only, not truthiness)."""
+"""GR-3-R3 - explicit plugin selection (None only, not truthiness)."""
 
 from __future__ import annotations
 
@@ -105,7 +105,7 @@ def test_falsey_custom_task_scope_is_not_replaced_by_default() -> None:
         enforcement_gate=gate,
         task_scope=scope,
     )
-    inner_guard = boundary._inner_execution_guard  # noqa: SLF001 — composition proof
+    inner_guard = boundary._inner_execution_guard  # noqa: SLF001 - composition proof
     assert isinstance(inner_guard, DefaultCanonicalInnerExecutionGuard)
     assert inner_guard._task_scope is scope  # noqa: SLF001
     assert not isinstance(inner_guard._task_scope, ActiveTaskRegistryTaskScopeResolver)  # noqa: SLF001

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""SESSION-01 — single reproducible qualification batch (existing test suites only)."""
+"""SESSION-01 - single reproducible qualification batch (existing test suites only)."""
 
 from __future__ import annotations
 

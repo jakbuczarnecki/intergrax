@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""R6-AUDIT-MAJOR-01 — SQLite provider must not import runtime/Nexus concrete stores."""
+"""R6-AUDIT-MAJOR-01 - SQLite provider must not import runtime/Nexus concrete stores."""
 
 from __future__ import annotations
 

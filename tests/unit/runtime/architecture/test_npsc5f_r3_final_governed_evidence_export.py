@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F/R3 Final — governed evidence export qualification and freeze (OBS-03)."""
+"""NPSC-5F/R3 Final - governed evidence export qualification and freeze (OBS-03)."""
 
 from __future__ import annotations
 

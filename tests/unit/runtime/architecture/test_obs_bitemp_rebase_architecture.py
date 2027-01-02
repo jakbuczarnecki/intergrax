@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-BITEMP-REBASE — E/K/V/S temporal composition architecture gates."""
+"""OBS-BITEMP-REBASE - E/K/V/S temporal composition architecture gates."""
 
 from __future__ import annotations
 

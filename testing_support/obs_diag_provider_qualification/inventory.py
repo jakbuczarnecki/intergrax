@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS/DIAG provider qualification matrix — manifest discovery + explicit classification."""
+"""OBS/DIAG provider qualification matrix - manifest discovery + explicit classification."""
 
 from __future__ import annotations
 

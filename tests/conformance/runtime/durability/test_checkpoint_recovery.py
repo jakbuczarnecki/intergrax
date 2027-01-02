@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P0C-2 + P0C-3 — checkpoint resume and recovery state authority."""
+"""P0C-2 + P0C-3 - checkpoint resume and recovery state authority."""
 
 from __future__ import annotations
 

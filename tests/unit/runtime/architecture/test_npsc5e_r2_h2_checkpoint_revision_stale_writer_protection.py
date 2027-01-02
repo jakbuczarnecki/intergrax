@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5E/R2-H2 — durable checkpoint revision & stale writer protection."""
+"""NPSC-5E/R2-H2 - durable checkpoint revision & stale writer protection."""
 
 from __future__ import annotations
 

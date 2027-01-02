@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-6G composition harness — production factories only, no store bypass."""
+"""MP-6G composition harness - production factories only, no store bypass."""
 
 from __future__ import annotations
 

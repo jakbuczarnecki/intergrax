@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-DIAG-EC1 — strict-write codec coverage and negative write matrix."""
+"""OBS-DIAG-EC1 - strict-write codec coverage and negative write matrix."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARNESS-01-R5-W2-R6 — idempotency store wiring must stay Nexus-free."""
+"""HARNESS-01-R5-W2-R6 - idempotency store wiring must stay Nexus-free."""
 
 from __future__ import annotations
 

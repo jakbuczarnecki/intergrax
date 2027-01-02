@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.1 — Agent Governance typed approval contracts."""
+"""UCA-6C-R6-R5.1 - Agent Governance typed approval contracts."""
 
 from __future__ import annotations
 

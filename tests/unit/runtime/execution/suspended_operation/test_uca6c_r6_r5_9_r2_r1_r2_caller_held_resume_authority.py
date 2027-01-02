@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.9-R2-R1-R2 — caller-held claim authority through canonical resume."""
+"""UCA-6C-R6-R5.9-R2-R1-R2 - caller-held claim authority through canonical resume."""
 
 from __future__ import annotations
 

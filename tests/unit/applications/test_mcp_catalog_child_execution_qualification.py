@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-LIFE-X R3.1 F1 — in-process catalog child execution via ChildExecutionRunner."""
+"""TOOL-LIFE-X R3.1 F1 - in-process catalog child execution via ChildExecutionRunner."""
 
 from __future__ import annotations
 

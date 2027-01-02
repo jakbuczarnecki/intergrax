@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDENING-5 — self-healing core orchestration depends on plugin contracts, not in-memory adapters."""
+"""HARDENING-5 - self-healing core orchestration depends on plugin contracts, not in-memory adapters."""
 
 from __future__ import annotations
 

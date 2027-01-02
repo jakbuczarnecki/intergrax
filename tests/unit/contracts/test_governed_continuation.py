@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GEC-4 — Governed Continuation composition over existing Nexus interrupt model."""
+"""GEC-4 - Governed Continuation composition over existing Nexus interrupt model."""
 
 from __future__ import annotations
 

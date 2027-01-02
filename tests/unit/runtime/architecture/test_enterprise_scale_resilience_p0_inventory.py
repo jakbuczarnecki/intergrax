@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P0 — enterprise execution scale & resilience static inventory gates."""
+"""P0 - enterprise execution scale & resilience static inventory gates."""
 
 from __future__ import annotations
 

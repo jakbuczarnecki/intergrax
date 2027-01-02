@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-6D-Q1 — documentation gates for PostgreSQL provider qualification evidence."""
+"""MP-6D-Q1 - documentation gates for PostgreSQL provider qualification evidence."""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ _REQUIRED_MARKERS = (
     "bundle B",
     "open_postgresql_collaborative_work_repositories",
     "Per-instance RLock was not shared",
-    "MP-6D — CLOSED / RECERTIFIED",
+    "MP-6D \u2014 CLOSED / RECERTIFIED",
     "BLOCKING FINDINGS: NONE",
 )
 

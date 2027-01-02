@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-5F-B3B — workspace-scoped UCL reference read certification."""
+"""MP-5F-B3B - workspace-scoped UCL reference read certification."""
 
 from __future__ import annotations
 

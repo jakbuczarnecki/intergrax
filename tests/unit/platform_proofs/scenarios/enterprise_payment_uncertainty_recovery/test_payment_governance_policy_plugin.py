@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Payment governance policy plugin — SPI, policy rules, and orchestration integration."""
+"""Payment governance policy plugin - SPI, policy rules, and orchestration integration."""
 
 from __future__ import annotations
 

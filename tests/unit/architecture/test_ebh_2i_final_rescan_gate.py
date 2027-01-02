@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2I — final cross-subsystem public-contract rescan invariants."""
+"""EBH-2I - final cross-subsystem public-contract rescan invariants."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DG-001B3 — HostedBootstrapFailureRecord producer contract tests."""
+"""DG-001B3 - HostedBootstrapFailureRecord producer contract tests."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-6B — in-memory recovery episode repository contract tests."""
+"""AW-6B - in-memory recovery episode repository contract tests."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-OPS-2 — ApplicationOperationalOwnership on product manifests."""
+"""APP-OPS-2 - ApplicationOperationalOwnership on product manifests."""
 
 from __future__ import annotations
 

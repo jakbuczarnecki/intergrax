@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-4R4 — CollaborativeDecisionBinding service and repository conformance."""
+"""MP-4R4 - CollaborativeDecisionBinding service and repository conformance."""
 
 from __future__ import annotations
 

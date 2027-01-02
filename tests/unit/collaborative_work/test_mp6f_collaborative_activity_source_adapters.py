@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-6F — Collaborative Activity source adapter and mapping tests."""
+"""MP-6F - Collaborative Activity source adapter and mapping tests."""
 
 from __future__ import annotations
 

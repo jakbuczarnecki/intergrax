@@ -1,4 +1,4 @@
-"""Scenario payment evidence evaluator — ``EvidenceEvaluatorStrategy`` implementation."""
+"""Scenario payment evidence evaluator - ``EvidenceEvaluatorStrategy`` implementation."""
 
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ class PaymentEvidenceEvaluatorPlugin:
     """
     Replaceable payment evidence quality extension behind platform SPI.
 
-    No registry hook — composition passes this instance to
+    No registry hook - composition passes this instance to
     ``evaluate_external_effect_evidence(..., evaluator_strategy=...)``.
     """
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-D2 — sanctioned production process lifecycle composition."""
+"""PROD-Q-R1-R7-D2 - sanctioned production process lifecycle composition."""
 
 from __future__ import annotations
 

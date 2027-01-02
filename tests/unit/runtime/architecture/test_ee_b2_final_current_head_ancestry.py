@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B2-FINAL — current HEAD ancestry to revalidation and frozen EE anchors."""
+"""EE-B2-FINAL - current HEAD ancestry to revalidation and frozen EE anchors."""
 
 from __future__ import annotations
 

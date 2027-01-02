@@ -1,4 +1,4 @@
-"""Scenario execution trace port — business lifecycle steps only."""
+"""Scenario execution trace port - business lifecycle steps only."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W2 Final — dependency resilience qualification gates (flow + orthogonality)."""
+"""W2 Final - dependency resilience qualification gates (flow + orthogonality)."""
 
 from __future__ import annotations
 
@@ -265,7 +265,7 @@ def test_llm_final_flow_tenant_then_resilience_then_admission_inside_physical() 
 
 
 def test_w2_local_implementations_do_not_import_orchestration_layers() -> None:
-    """ETAP 4 — module-level orthogonality (contracts + local ports only)."""
+    """ETAP 4 - module-level orthogonality (contracts + local ports only)."""
     retry_budget = _read("intergrax/runtime/resilience/local_provider_retry_budget.py")
     rate_limit = _read("intergrax/runtime/resilience/local_provider_rate_limit.py")
     admission = _read("intergrax/runtime/resilience/local_dependency_concurrency_admission.py")

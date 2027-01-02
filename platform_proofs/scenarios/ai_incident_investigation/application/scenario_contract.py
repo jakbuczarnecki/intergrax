@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Scenario-local evidence and claim identifiers — shared without import cycles."""
+"""Scenario-local evidence and claim identifiers - shared without import cycles."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ TELEMETRY_EVIDENCE_ID = validate_evidence_reference_id(
 DIAGNOSIS_KIND = validate_claim_kind(DIAGNOSIS_CLAIM_KIND)
 
 class CompletionMode(StrEnum):
-    """Canonical terminal completion mode — not model/planning intent."""
+    """Canonical terminal completion mode - not model/planning intent."""
 
     SUPPORTED_DIAGNOSIS = "supported_diagnosis"
     UNRESOLVED = "unresolved"

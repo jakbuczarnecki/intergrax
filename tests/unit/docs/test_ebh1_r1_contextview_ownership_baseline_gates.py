@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-1-R1 — documentation regression gates for ContextView ownership baseline."""
+"""EBH-1-R1 - documentation regression gates for ContextView ownership baseline."""
 
 from __future__ import annotations
 

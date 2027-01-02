@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""SESSION-01 — Q catalog integrity (collection gate, zero duplicate proofs)."""
+"""SESSION-01 - Q catalog integrity (collection gate, zero duplicate proofs)."""
 
 from __future__ import annotations
 

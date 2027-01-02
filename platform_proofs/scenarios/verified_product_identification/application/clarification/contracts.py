@@ -38,7 +38,7 @@ class NoClarificationReason(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class ClarificationDiscriminationMetrics:
-    """Discrete discrimination view — no scores or probabilities."""
+    """Discrete discrimination view - no scores or probabilities."""
 
     known_hypothesis_count: int
     total_competing_hypothesis_count: int
@@ -70,7 +70,7 @@ class ClarificationDiscriminationMetrics:
 
 @dataclass(frozen=True, slots=True)
 class ClarificationRequirementProvenance:
-    """Typed traceability — reconstructable without natural language."""
+    """Typed traceability - reconstructable without natural language."""
 
     affected_hypothesis_ids: tuple[str, ...]
     supporting_source_facts: tuple[SourceIdentityFact, ...]

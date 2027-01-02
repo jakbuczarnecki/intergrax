@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-C — capacity runbook directs diagnosis not permit manipulation."""
+"""EE-B4-C - capacity runbook directs diagnosis not permit manipulation."""
 
 from __future__ import annotations
 

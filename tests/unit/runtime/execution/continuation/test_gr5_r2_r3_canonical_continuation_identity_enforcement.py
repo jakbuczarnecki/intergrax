@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-5-R2-R3 — authoritative continuation identity without Task registry fallback."""
+"""GR-5-R2-R3 - authoritative continuation identity without Task registry fallback."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-D1-R6-R3 — coordinator-scoped gate opening & deterministic race closure."""
+"""PROD-Q-R1-R7-D1-R6-R3 - coordinator-scoped gate opening & deterministic race closure."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Material identity evidence sufficiency — not ranking scores."""
+"""Material identity evidence sufficiency - not ranking scores."""
 
 from __future__ import annotations
 

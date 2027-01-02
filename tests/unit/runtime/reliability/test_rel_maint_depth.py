@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""REL-MAINT-01 depth tests — compensation, partial results, retry."""
+"""REL-MAINT-01 depth tests - compensation, partial results, retry."""
 
 from __future__ import annotations
 

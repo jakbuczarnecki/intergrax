@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""S24-GAP-04-CERT — adversarial external contract compatibility certification matrix."""
+"""S24-GAP-04-CERT - adversarial external contract compatibility certification matrix."""
 
 from __future__ import annotations
 

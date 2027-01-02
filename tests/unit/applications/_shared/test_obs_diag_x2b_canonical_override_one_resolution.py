@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-DIAG-X2B — canonical host override one-resolution enforcement."""
+"""OBS-DIAG-X2B - canonical host override one-resolution enforcement."""
 
 from __future__ import annotations
 

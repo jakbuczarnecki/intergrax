@@ -1,4 +1,4 @@
-"""Explicit provisioning failure taxonomy — environment and qualification-setup only."""
+"""Explicit provisioning failure taxonomy - environment and qualification-setup only."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ class ProvisioningFailureCode(str, Enum):
 
 @dataclass(frozen=True, slots=True)
 class ProvisioningFailure:
-    """Typed failure returned in phase outcomes — not raised as the primary control flow."""
+    """Typed failure returned in phase outcomes - not raised as the primary control flow."""
 
     code: ProvisioningFailureCode
     phase: ProvisioningPhase

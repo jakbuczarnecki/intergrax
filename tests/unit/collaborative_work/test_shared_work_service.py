@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""COLLAB-WORK-2C — authoritative Shared Work service tests."""
+"""COLLAB-WORK-2C - authoritative Shared Work service tests."""
 
 from __future__ import annotations
 

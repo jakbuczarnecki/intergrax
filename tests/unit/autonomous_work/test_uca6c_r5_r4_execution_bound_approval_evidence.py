@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R5-R4 — execution-bound catalog grant wiring (post-TIGAE transport removal)."""
+"""UCA-6C-R5-R4 - execution-bound catalog grant wiring (post-TIGAE transport removal)."""
 
 from __future__ import annotations
 

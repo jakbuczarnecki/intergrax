@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P1.7 — CredentialRef / late-bound credential resolution."""
+"""P1.7 - CredentialRef / late-bound credential resolution."""
 
 from __future__ import annotations
 

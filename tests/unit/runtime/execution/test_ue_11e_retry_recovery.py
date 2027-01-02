@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-11E — local retry recovery qualification."""
+"""UE-11E - local retry recovery qualification."""
 
 from __future__ import annotations
 

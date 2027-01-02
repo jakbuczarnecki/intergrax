@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-8B1 — canonical execution budget ledger unit tests."""
+"""UE-8B1 - canonical execution budget ledger unit tests."""
 
 from __future__ import annotations
 

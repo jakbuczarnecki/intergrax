@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-11A — typed Unified Execution validation matrix and gate helpers."""
+"""UE-11A - typed Unified Execution validation matrix and gate helpers."""
 
 from __future__ import annotations
 
@@ -129,7 +129,7 @@ def _gap(
 
 
 UNIFIED_EXECUTION_VALIDATION_MATRIX: tuple[ValidationCapability, ...] = (
-    # ROOT_STRATEGY — real production-path root E2E proofs (UE-11B).
+    # ROOT_STRATEGY - real production-path root E2E proofs (UE-11B).
     _covered(
         "root.inference.end_to_end",
         ValidationDomain.ROOT_STRATEGY,
@@ -668,7 +668,7 @@ UNIFIED_EXECUTION_VALIDATION_MATRIX: tuple[ValidationCapability, ...] = (
             "test_execution_package_has_no_forbidden_quality_constructions",
         ),
     ),
-    # PRODUCTION_SCENARIO — expected gaps; closed in UE-11G.
+    # PRODUCTION_SCENARIO - expected gaps; closed in UE-11G.
     _gap(
         "scenario.real_inference",
         ValidationDomain.PRODUCTION_SCENARIO,

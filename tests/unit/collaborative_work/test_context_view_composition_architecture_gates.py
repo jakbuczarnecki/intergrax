@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-5E — architecture gates for default ContextView composer."""
+"""MP-5E - architecture gates for default ContextView composer."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-DG005-R1 — provider-neutral qualification harness contract proofs."""
+"""OBS-DG005-R1 - provider-neutral qualification harness contract proofs."""
 
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ _HARNESS_ROOT = _REPO_ROOT / "testing_support" / "obs_distributed_topology"
 
 
 class _CustomQualificationPort(EvidencePersistencePort):
-    """Contract proof — not RuntimeEventPersistenceEvidenceAdapter."""
+    """Contract proof - not RuntimeEventPersistenceEvidenceAdapter."""
 
     def append(self, event, *, tenant_id: str):
         raise NotImplementedError

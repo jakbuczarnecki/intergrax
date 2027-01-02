@@ -104,7 +104,7 @@ def test_r3_r4_q04_schedule_id_stable_lifecycle(tmp_path: Path) -> None:
     )
     assert claims[0].schedule_id == entry.schedule_id
     store.complete_claim(claims[0])
-    with store._connection() as conn:  # noqa: SLF001 — qualification read-back
+    with store._connection() as conn:  # noqa: SLF001 - qualification read-back
         row = conn.execute(
             "SELECT schedule_id, status FROM scheduled_resumes WHERE schedule_id = ?",
             (entry.schedule_id,),

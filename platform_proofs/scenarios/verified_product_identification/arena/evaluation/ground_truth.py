@@ -1,4 +1,4 @@
-"""Benchmark ground-truth resolution — explicit validation, fail closed."""
+"""Benchmark ground-truth resolution - explicit validation, fail closed."""
 
 from __future__ import annotations
 

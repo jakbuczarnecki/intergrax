@@ -97,7 +97,7 @@ class DurabilityQualificationReport:
 
 
 class _SyntheticFunctionalEvidencePersistence(FunctionalEvidencePersistence):
-  """Pluginability proof — minimal contract implementation."""
+  """Pluginability proof - minimal contract implementation."""
 
   def __init__(self) -> None:
     self._records: dict[str, PlatformFunctionalEvidence] = {}
@@ -294,7 +294,7 @@ def _gate_contract_d(store: InMemoryDocumentStore) -> GateResult:
   return GateResult(
     "D1-CONTRACT-D",
     passed,
-    "adapter replacement only — NOT process restart durability",
+    "adapter replacement only \u2014 NOT process restart durability",
   )
 
 
@@ -461,7 +461,7 @@ def run_contract_qualification() -> ContractQualificationReport:
     mode="contract-only",
     gates=gates,
     backend="InMemoryDocumentStore (ConditionalDocumentStore conformance)",
-    note="NOT DURABILITY QUALIFICATION — adapter replacement only for D1-CONTRACT-D",
+    note="NOT DURABILITY QUALIFICATION \u2014 adapter replacement only for D1-CONTRACT-D",
   )
 
 

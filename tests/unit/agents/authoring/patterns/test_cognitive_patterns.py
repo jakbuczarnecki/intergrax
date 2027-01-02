@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Backward-compatible import path — pattern package entry (ACP-10)."""
+"""Backward-compatible import path - pattern package entry (ACP-10)."""
 
 from __future__ import annotations
 

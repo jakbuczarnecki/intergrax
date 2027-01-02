@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DG-001 — multi-agent execution → durable lineage → central diagnostic read (P3)."""
+"""DG-001 - multi-agent execution → durable lineage → central diagnostic read (P3)."""
 
 from __future__ import annotations
 

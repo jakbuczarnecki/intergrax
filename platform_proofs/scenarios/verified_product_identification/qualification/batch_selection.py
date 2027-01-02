@@ -1,4 +1,4 @@
-"""Microbenchmark candidate selection — provider-neutral."""
+"""Microbenchmark candidate selection - provider-neutral."""
 
 from __future__ import annotations
 

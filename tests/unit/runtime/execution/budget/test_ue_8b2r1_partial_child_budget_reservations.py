@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-8B2R1 — partial child budget reservation semantics."""
+"""UE-8B2R1 - partial child budget reservation semantics."""
 
 from __future__ import annotations
 

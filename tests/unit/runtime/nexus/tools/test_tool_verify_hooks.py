@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-ENG-7 — post-tool verify hook tests."""
+"""TOOL-ENG-7 - post-tool verify hook tests."""
 
 from __future__ import annotations
 

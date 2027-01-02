@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P0C-5 + P0C-6 — terminal authority durability across process restart."""
+"""P0C-5 + P0C-6 - terminal authority durability across process restart."""
 
 from __future__ import annotations
 

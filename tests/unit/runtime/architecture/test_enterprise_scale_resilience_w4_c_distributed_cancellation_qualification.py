@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W4-C — distributed external operation cancellation qualification matrix."""
+"""W4-C - distributed external operation cancellation qualification matrix."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-6F — architecture import/layer gates for source integrations."""
+"""MP-6F - architecture import/layer gates for source integrations."""
 
 from __future__ import annotations
 

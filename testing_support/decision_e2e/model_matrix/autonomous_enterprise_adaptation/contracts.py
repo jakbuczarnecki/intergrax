@@ -61,7 +61,7 @@ class AdaptationConstraint:
 
 @dataclass(frozen=True, slots=True)
 class ApprovedAdaptationRequest:
-    """Governed adaptation input — not a raw executable change command."""
+    """Governed adaptation input - not a raw executable change command."""
 
     adaptation_id: str
     version: str

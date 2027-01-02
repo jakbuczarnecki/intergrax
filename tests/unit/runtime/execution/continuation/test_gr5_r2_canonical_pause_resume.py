@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-5-R2 — canonical ExecutionContinuationService integration qualification."""
+"""GR-5-R2 - canonical ExecutionContinuationService integration qualification."""
 
 from __future__ import annotations
 

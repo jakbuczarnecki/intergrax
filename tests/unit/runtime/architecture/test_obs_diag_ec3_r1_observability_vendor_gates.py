@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-DIAG-EC3-R1 — observability vendor isolation and qualification evidence gates."""
+"""OBS-DIAG-EC3-R1 - observability vendor isolation and qualification evidence gates."""
 
 from __future__ import annotations
 

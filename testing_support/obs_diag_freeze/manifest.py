@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-DIAG enterprise freeze — immutable qualification manifest (test-support SSOT)."""
+"""OBS-DIAG enterprise freeze - immutable qualification manifest (test-support SSOT)."""
 
 from __future__ import annotations
 

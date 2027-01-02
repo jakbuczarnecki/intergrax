@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Scenario production tools — registered on platform ToolRegistry; fixture behind provider."""
+"""Scenario production tools - registered on platform ToolRegistry; fixture behind provider."""
 
 from __future__ import annotations
 

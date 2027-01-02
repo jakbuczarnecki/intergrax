@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2D-D-R3 — replaceability proofs for host runtime composition."""
+"""EBH-2D-D-R3 - replaceability proofs for host runtime composition."""
 
 from __future__ import annotations
 

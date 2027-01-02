@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-8B2 — runtime consumption wired into canonical ExecutionBudgetLedger."""
+"""UE-8B2 - runtime consumption wired into canonical ExecutionBudgetLedger."""
 
 from __future__ import annotations
 

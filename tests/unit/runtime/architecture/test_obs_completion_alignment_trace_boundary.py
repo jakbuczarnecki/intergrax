@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-DIAG-RECERT-P2A-R2 — completion alignment trace ownership architecture gates."""
+"""OBS-DIAG-RECERT-P2A-R2 - completion alignment trace ownership architecture gates."""
 
 from __future__ import annotations
 

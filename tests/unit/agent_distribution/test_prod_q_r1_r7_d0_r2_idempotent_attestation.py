@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-D0-R2 — idempotent commit/rollback attestation closure."""
+"""PROD-Q-R1-R7-D0-R2 - idempotent commit/rollback attestation closure."""
 
 from __future__ import annotations
 

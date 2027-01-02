@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Architecture gates — IMPL-01-R2 strict composition recovery."""
+"""Architecture gates - IMPL-01-R2 strict composition recovery."""
 
 from __future__ import annotations
 

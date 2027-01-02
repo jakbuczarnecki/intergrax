@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""INSPECT-01-RQ enterprise requalification — system-level gates RQ-Q1..RQ-Q10."""
+"""INSPECT-01-RQ enterprise requalification - system-level gates RQ-Q1..RQ-Q10."""
 
 from __future__ import annotations
 

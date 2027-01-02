@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B3-A — cross-tenant execution / resume fail-closed gate."""
+"""EE-B3-A - cross-tenant execution / resume fail-closed gate."""
 
 from __future__ import annotations
 

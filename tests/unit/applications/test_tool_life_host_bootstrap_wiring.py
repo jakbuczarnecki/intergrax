@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""G-A07 host bootstrap wiring — default-off and topology gates."""
+"""G-A07 host bootstrap wiring - default-off and topology gates."""
 
 from __future__ import annotations
 

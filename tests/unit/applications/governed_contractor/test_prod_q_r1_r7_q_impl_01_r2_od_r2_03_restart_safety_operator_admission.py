@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OD-R2-03 — restart safety, cross-tenant denial, subprocess durability (IMPL-01-R2)."""
+"""OD-R2-03 - restart safety, cross-tenant denial, subprocess durability (IMPL-01-R2)."""
 
 from __future__ import annotations
 

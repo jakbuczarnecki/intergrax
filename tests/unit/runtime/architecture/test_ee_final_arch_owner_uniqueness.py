@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-FINAL-ARCH — single authoritative owner per execution concern."""
+"""EE-FINAL-ARCH - single authoritative owner per execution concern."""
 
 from __future__ import annotations
 

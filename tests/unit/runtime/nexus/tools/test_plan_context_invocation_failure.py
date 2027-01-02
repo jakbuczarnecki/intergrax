@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ENG-2 — run_tools_context failure propagation."""
+"""ENG-2 - run_tools_context failure propagation."""
 
 from __future__ import annotations
 

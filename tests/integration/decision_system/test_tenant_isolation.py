@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-E2E-10 — two-tenant isolation."""
+"""DS-E2E-10 - two-tenant isolation."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""D1-R1 subprocess worker — real process-boundary functional evidence durability proof."""
+"""D1-R1 subprocess worker - real process-boundary functional evidence durability proof."""
 
 from __future__ import annotations
 

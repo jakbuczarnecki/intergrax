@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-OPS-1 — STRICT capability graph deploy gate."""
+"""APP-OPS-1 - STRICT capability graph deploy gate."""
 
 from __future__ import annotations
 

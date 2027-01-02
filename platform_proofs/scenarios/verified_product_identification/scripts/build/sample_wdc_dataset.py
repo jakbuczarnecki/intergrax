@@ -1,4 +1,4 @@
-"""Deprecated import path — use scripts.dataset.dataset_generation.sample_wdc_dataset."""
+"""Deprecated import path - use scripts.dataset.dataset_generation.sample_wdc_dataset."""
 
 from platform_proofs.scenarios.verified_product_identification.scripts.dataset.dataset_generation.sample_wdc_dataset import *  # noqa: F403
 

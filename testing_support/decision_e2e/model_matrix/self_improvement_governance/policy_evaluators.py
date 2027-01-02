@@ -105,7 +105,7 @@ class EvidenceCompletenessPolicy:
 
 @dataclass(frozen=True, slots=True)
 class EvolutionRiskPolicy:
-    """Maps assessed risk findings to governance status — no standalone blocking."""
+    """Maps assessed risk findings to governance status - no standalone blocking."""
 
     @property
     def policy_id(self) -> str:

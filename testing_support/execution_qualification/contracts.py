@@ -21,7 +21,7 @@ class QualificationSuiteStatus(StrEnum):
 
 
 class QualificationSuiteOutcomeKind(StrEnum):
-    """How the suite run concluded — distinct from pytest assertion failure."""
+    """How the suite run concluded - distinct from pytest assertion failure."""
 
     COMPLETED = "COMPLETED"
     PYTEST_NONZERO_EXIT = "PYTEST_NONZERO_EXIT"

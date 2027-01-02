@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARNESS-01-R5-W2-R4 — no lazy Nexus module resolution under ``intergrax/agents/**``."""
+"""HARNESS-01-R5-W2-R4 - no lazy Nexus module resolution under ``intergrax/agents/**``."""
 
 from __future__ import annotations
 

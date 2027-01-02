@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-5B — architecture gates for ContextView public contracts."""
+"""MP-5B - architecture gates for ContextView public contracts."""
 
 from __future__ import annotations
 

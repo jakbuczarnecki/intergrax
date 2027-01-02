@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-C — mandatory evidence fail closed vs observability degraded."""
+"""EE-B4-C - mandatory evidence fail closed vs observability degraded."""
 
 from __future__ import annotations
 

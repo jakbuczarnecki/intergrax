@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B1.2 — capacity contract (typed, frozen, provider-neutral)."""
+"""EE-B1.2 - capacity contract (typed, frozen, provider-neutral)."""
 
 from __future__ import annotations
 

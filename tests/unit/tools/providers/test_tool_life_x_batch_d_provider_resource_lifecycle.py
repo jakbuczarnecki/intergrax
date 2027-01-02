@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-LIFE-X Batch D — SQL/HTTP/browser/MCP provider resource & lifecycle bounds."""
+"""TOOL-LIFE-X Batch D - SQL/HTTP/browser/MCP provider resource & lifecycle bounds."""
 
 from __future__ import annotations
 

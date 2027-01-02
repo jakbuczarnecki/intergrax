@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-3D — SQLite WorkArtifact repository semantic and durability tests."""
+"""MP-3D - SQLite WorkArtifact repository semantic and durability tests."""
 
 from __future__ import annotations
 

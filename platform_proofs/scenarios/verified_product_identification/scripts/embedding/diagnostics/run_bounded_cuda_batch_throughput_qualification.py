@@ -1,4 +1,4 @@
-"""VPI-IMPLEMENTATION-5C4E4 — bounded CUDA batch throughput qualification runner."""
+"""VPI-IMPLEMENTATION-5C4E4 - bounded CUDA batch throughput qualification runner."""
 
 from __future__ import annotations
 

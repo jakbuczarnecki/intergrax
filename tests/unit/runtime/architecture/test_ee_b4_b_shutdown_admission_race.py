@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-B — shutdown vs new root admission race (event-synchronized)."""
+"""EE-B4-B - shutdown vs new root admission race (event-synchronized)."""
 
 from __future__ import annotations
 

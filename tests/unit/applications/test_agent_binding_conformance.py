@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AgentBinding identity conformance — fail-closed roster validation (PLATFORM-5B-R1)."""
+"""AgentBinding identity conformance - fail-closed roster validation (PLATFORM-5B-R1)."""
 
 from __future__ import annotations
 

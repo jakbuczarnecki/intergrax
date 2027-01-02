@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL plugin architecture foundation — contract tests."""
+"""ERL plugin architecture foundation - contract tests."""
 
 from __future__ import annotations
 

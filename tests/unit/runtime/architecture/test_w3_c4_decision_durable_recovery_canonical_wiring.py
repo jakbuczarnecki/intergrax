@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W3-C4 — canonical DECISION_DURABLE recovery entrypoint; no production bypass."""
+"""W3-C4 - canonical DECISION_DURABLE recovery entrypoint; no production bypass."""
 
 from __future__ import annotations
 

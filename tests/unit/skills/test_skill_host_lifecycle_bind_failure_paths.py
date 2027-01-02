@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""RC-03: Skill host bind failure paths — registry compensation and postconditions."""
+"""RC-03: Skill host bind failure paths - registry compensation and postconditions."""
 
 from __future__ import annotations
 
@@ -115,7 +115,7 @@ class _WrongIdThenRaiseMaterializer(_WrongIdMaterializer):
 
 
 class _GatedMaterializer(SkillHostBindingMaterializer):
-    """Blocks in materialize until released — exercises lock-held critical section."""
+    """Blocks in materialize until released - exercises lock-held critical section."""
 
     def __init__(
         self,

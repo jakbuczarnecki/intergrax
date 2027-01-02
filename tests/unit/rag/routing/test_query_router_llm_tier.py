@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""M-RAG.32 — optional LLM QueryRouter tier classifier."""
+"""M-RAG.32 - optional LLM QueryRouter tier classifier."""
 
 from __future__ import annotations
 

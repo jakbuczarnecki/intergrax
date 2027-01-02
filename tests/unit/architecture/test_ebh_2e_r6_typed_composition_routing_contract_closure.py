@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R6 — typed LLM composition & routing contract closure."""
+"""EBH-2E-R6 - typed LLM composition & routing contract closure."""
 
 from __future__ import annotations
 

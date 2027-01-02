@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P2-C-R1 — package closure must not hide AGENT roster mismatches."""
+"""P2-C-R1 - package closure must not hide AGENT roster mismatches."""
 
 from __future__ import annotations
 
@@ -130,7 +130,7 @@ def test_governance_rejects_unregistered_declarative_contract_id() -> None:
 
 
 def test_mount_echo_search_still_fails_package_closure_without_filtering() -> None:
-    """Class mount materializes echo; declarative roster contract_id search — canonical fail-closed."""
+    """Class mount materializes echo; declarative roster contract_id search - canonical fail-closed."""
     manifest = ApplicationManifest.lab(
         app_id=_APP,
         name="AC3 unsafe mount",

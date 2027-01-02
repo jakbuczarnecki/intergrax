@@ -69,7 +69,7 @@ FORBIDDEN_MODEL_RESOLUTIONS: frozenset[ClaimResolution] = frozenset(
 
 
 class HypothesisDisposition(StrEnum):
-    """Provisional model-owned hypothesis state — not authoritative claim resolution."""
+    """Provisional model-owned hypothesis state - not authoritative claim resolution."""
 
     PLAUSIBLE = "plausible"
     WEAKENED = "weakened"
@@ -106,7 +106,7 @@ class ClaimProposal(BaseModel):
 
 
 class IncidentReasoningProposal(BaseModel):
-    """Scenario-local structured model output — provisional investigation reasoning."""
+    """Scenario-local structured model output - provisional investigation reasoning."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -146,7 +146,7 @@ class IncidentReasoningProposal(BaseModel):
 
 
 class ClaimHypothesisBinding(BaseModel):
-    """Scenario-local semantic binding — claim identity is independent of hypothesis."""
+    """Scenario-local semantic binding - claim identity is independent of hypothesis."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -421,7 +421,7 @@ def build_reasoning_messages(
 ) -> list[ChatMessage]:
     evidence_reference_lines = [
         "Gathered evidence is listed for semantic reasoning only.",
-        "Do not emit evidence_id fields in structured output — evidence binding is platform-owned.",
+        "Do not emit evidence_id fields in structured output \u2014 evidence binding is platform-owned.",
     ]
     allowed_ids = _sorted_evidence_ids(evidence_nodes)
     if allowed_ids:
@@ -437,7 +437,7 @@ def build_reasoning_messages(
         "Raw evidence acquisition tools and deterministic domain analysis tools are available.",
         "Use analysis tools when bounded deterministic comparison improves confidence.",
         "Do not treat workload-throughput correlation as causation.",
-        "Propose semantic diagnosis claims only — do not copy evidence IDs into structured output.",
+        "Propose semantic diagnosis claims only \u2014 do not copy evidence IDs into structured output.",
         evidence_context,
         *render_completion_intent_contract_lines(evidence_phase_context),
         "Do not output claim_id, resolution, supersedes_claim_id, or evidence_id lists.",
@@ -627,7 +627,7 @@ def build_investigation_summary(proposal: IncidentReasoningProposal, *, is_revis
                     "Intermittent station signal degradation on the complex-assembly step "
                     "is the best-supported initiating cause; comparison evidence shows "
                     "similar elevated workload elsewhere without comparable degradation; "
-                    "workload growth plausibly amplified impact — bounded H3 diagnosis."
+                    "workload growth plausibly amplified impact \u2014 bounded H3 diagnosis."
                 )
                 return f"revised: {bounded}" if is_revision else bounded
     preferred = next(

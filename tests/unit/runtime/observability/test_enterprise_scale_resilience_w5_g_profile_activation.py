@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W5-G — enterprise distributed observability profile activation & qualification."""
+"""W5-G - enterprise distributed observability profile activation & qualification."""
 
 from __future__ import annotations
 

@@ -24,7 +24,7 @@ class EvolutionOperationOutcome:
 
 
 class EnterpriseEvolutionOperationsProvider(Protocol):
-    """Pluggable operational control — observes and administers, never creates adaptations."""
+    """Pluggable operational control - observes and administers, never creates adaptations."""
 
     @property
     def provider_id(self) -> str: ...
@@ -42,7 +42,7 @@ class EnterpriseEvolutionOperationsProvider(Protocol):
 
 
 class EvolutionHealthObservationProvider(Protocol):
-    """Supplies health observations — descriptive only, no decisions."""
+    """Supplies health observations - descriptive only, no decisions."""
 
     @property
     def provider_id(self) -> str: ...

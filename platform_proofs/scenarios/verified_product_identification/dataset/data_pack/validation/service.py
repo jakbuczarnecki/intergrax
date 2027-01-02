@@ -1,4 +1,4 @@
-"""Full Data Pack validation service — bounded-memory shard streaming."""
+"""Full Data Pack validation service - bounded-memory shard streaming."""
 
 from __future__ import annotations
 

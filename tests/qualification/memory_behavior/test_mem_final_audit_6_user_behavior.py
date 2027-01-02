@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-FINAL-AUDIT-6 — USER scope behavioral gates via MemoryControlPlane."""
+"""MEM-FINAL-AUDIT-6 - USER scope behavioral gates via MemoryControlPlane."""
 
 from __future__ import annotations
 

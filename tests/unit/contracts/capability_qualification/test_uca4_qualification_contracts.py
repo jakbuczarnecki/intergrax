@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-4 / UCA-4R — qualification request/result provenance invariants."""
+"""UCA-4 / UCA-4R - qualification request/result provenance invariants."""
 
 from __future__ import annotations
 

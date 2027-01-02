@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""QUAL-X-P4 consumers — reuse PROD-Q, PHYSQ preflight, and pytest integrity owners."""
+"""QUAL-X-P4 consumers - reuse PROD-Q, PHYSQ preflight, and pytest integrity owners."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ from tests.qualification.prod_q._p0_types import (
 class QualXP4Outcome(StrEnum):
     PASS = "PASS"
     TEST_FAILURE = "TEST_FAILURE"
-    ENVIRONMENT_TEST_ISSUE_EVIDENCE_REQUIRED = "ENVIRONMENT/TEST ISSUE — EVIDENCE REQUIRED"
+    ENVIRONMENT_TEST_ISSUE_EVIDENCE_REQUIRED = "ENVIRONMENT/TEST ISSUE \u2014 EVIDENCE REQUIRED"
     NOT_EXECUTED = "NOT_EXECUTED"
     INVALID_QUALIFICATION = "INVALID_QUALIFICATION"
 
@@ -45,7 +45,7 @@ def mandatory_qualification_allows_pass(outcome: QualXP4Outcome) -> bool:
 def mandatory_outcome_from_r1_sqlite_disposition(
     disposition: R1SqliteEnv01Disposition,
 ) -> QualXP4Outcome:
-    """Map existing PROD-Q R1 disposition — no parallel decision authority."""
+    """Map existing PROD-Q R1 disposition - no parallel decision authority."""
     if disposition.finding_disposition is ProdQFindingDisposition.ENVIRONMENT_TEST_ISSUE_EVIDENCE_REQUIRED:
         return QualXP4Outcome.ENVIRONMENT_TEST_ISSUE_EVIDENCE_REQUIRED
     if disposition.evidence_state is ProductionReadinessEvidenceState.BLOCKER:

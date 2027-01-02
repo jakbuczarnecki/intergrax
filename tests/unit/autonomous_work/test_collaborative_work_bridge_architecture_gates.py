@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-4C — collaborative work bridge architecture gate tests."""
+"""AW-4C - collaborative work bridge architecture gate tests."""
 
 from __future__ import annotations
 

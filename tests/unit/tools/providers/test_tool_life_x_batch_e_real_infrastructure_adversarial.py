@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-LIFE-X Batch E — real-socket HTTP and file-backed SQLite adversarial qualification."""
+"""TOOL-LIFE-X Batch E - real-socket HTTP and file-backed SQLite adversarial qualification."""
 
 from __future__ import annotations
 

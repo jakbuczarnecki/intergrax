@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-4R5 — collaborative functional evidence projection behavior."""
+"""MP-4R5 - collaborative functional evidence projection behavior."""
 
 from __future__ import annotations
 

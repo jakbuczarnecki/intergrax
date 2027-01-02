@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""G5C-2B-1-R1/R2 — External Work immutable scope provenance for governed continuation."""
+"""G5C-2B-1-R1/R2 - External Work immutable scope provenance for governed continuation."""
 
 from __future__ import annotations
 

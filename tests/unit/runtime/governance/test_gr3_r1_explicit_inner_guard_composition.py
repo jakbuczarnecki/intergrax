@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-3-R1 — explicit inner guard composition and contract-only consumer."""
+"""GR-3-R1 - explicit inner guard composition and contract-only consumer."""
 
 from __future__ import annotations
 

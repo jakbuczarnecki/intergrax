@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B1.3 — cancellation propagation without corrupting completed siblings."""
+"""EE-B1.3 - cancellation propagation without corrupting completed siblings."""
 
 from __future__ import annotations
 

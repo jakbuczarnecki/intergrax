@@ -30,7 +30,7 @@ _DEFAULT_INTELLIGENCE_PROVIDER_VERSION = "1"
 
 @dataclass
 class DefaultEnterpriseEvolutionIntelligenceProvider:
-    """Default intelligence plugin — composes analyzer/metric/insight/recommendation plugins."""
+    """Default intelligence plugin - composes analyzer/metric/insight/recommendation plugins."""
 
     analyzer_providers: tuple[EvolutionAnalyzerProvider, ...] = field(
         default_factory=tuple

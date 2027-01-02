@@ -101,7 +101,7 @@ def run_scale_curve_probe(
     collection_name: str,
     cursor_secret: bytes,
 ) -> ExecutionReadScaleCurve:
-    """S1-B isolated collection probe — must not pollute the canonical dataset."""
+    """S1-B isolated collection probe - must not pollute the canonical dataset."""
     from tests.system.functional_diagnostics_scale.mongodb_backend import (
         MongoFunctionalDiagnosticsScaleProbe,
     )

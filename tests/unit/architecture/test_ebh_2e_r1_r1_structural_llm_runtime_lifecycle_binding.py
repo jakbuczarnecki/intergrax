@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R1-R1 — structural LLM runtime lifecycle capability binding."""
+"""EBH-2E-R1-R1 - structural LLM runtime lifecycle capability binding."""
 
 from __future__ import annotations
 

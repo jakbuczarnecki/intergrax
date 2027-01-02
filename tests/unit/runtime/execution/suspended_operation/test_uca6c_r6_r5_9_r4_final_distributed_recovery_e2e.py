@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.9-R4 — final distributed recovery E2E (restart + multi-host + W4)."""
+"""UCA-6C-R6-R5.9-R4 - final distributed recovery E2E (restart + multi-host + W4)."""
 
 from __future__ import annotations
 

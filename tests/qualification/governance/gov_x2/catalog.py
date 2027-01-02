@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GOV-X2 qualification-only invariant matrix (GX2-01..GX2-20) — mechanical evidence SSOT."""
+"""GOV-X2 qualification-only invariant matrix (GX2-01..GX2-20) - mechanical evidence SSOT."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ GOV_X2_START_HEAD: Final[str] = "ccf1449144d256ffbe92ddba2450b38ff6dfae99"
 
 class GovX2InvariantResult(StrEnum):
     PASS = "PASS"
-    NOT_APPLICABLE_WITH_EVIDENCE = "N/A — WITH EVIDENCE"
+    NOT_APPLICABLE_WITH_EVIDENCE = "N/A \u2014 WITH EVIDENCE"
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,7 +61,7 @@ _FAIL_CLOSED = "tests/qualification/governance/test_governance_e2e_fail_closed.p
 GOV_X2_INVARIANT_CATALOG: tuple[GovX2InvariantEvidence, ...] = (
     GovX2InvariantEvidence(
         "GX2-01",
-        "Governance ≠ Execution — separate admission vs permission",
+        "Governance ≠ Execution \u2014 separate admission vs permission",
         GovX2InvariantResult.PASS,
         (
             _nid(_Q_AUTH, "test_scenario_a_root_admission_allow_single_intake"),
@@ -198,7 +198,7 @@ GOV_X2_INVARIANT_CATALOG: tuple[GovX2InvariantEvidence, ...] = (
     ),
     GovX2InvariantEvidence(
         "GX2-16",
-        "Control-plane mutation — single sanctioned permission authority",
+        "Control-plane mutation \u2014 single sanctioned permission authority",
         GovX2InvariantResult.PASS,
         (_nid(_GR12_FINAL, "test_gr12_final_f02_applicable_rows_are_qualified"),),
     ),

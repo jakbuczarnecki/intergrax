@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-8P2 — ChildExecutionRunner authority policy extensibility and default semantics."""
+"""UE-8P2 - ChildExecutionRunner authority policy extensibility and default semantics."""
 
 from __future__ import annotations
 

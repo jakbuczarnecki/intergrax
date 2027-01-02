@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROVIDER-QUAL-4 — real MongoDB discovery proof over persisted qualification evidence."""
+"""PROVIDER-QUAL-4 - real MongoDB discovery proof over persisted qualification evidence."""
 
 from __future__ import annotations
 

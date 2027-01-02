@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-D1-R6-R5 — commit/publish linearization & rollback concurrency."""
+"""PROD-Q-R1-R7-D1-R6-R5 - commit/publish linearization & rollback concurrency."""
 
 from __future__ import annotations
 

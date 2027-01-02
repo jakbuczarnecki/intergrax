@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDEN-2A — deterministic multi-instance Problem persistence concurrency proofs."""
+"""HARDEN-2A - deterministic multi-instance Problem persistence concurrency proofs."""
 
 from __future__ import annotations
 

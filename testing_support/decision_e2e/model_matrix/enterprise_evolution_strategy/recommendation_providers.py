@@ -61,7 +61,7 @@ class DefaultEvolutionStrategyRecommendationProvider:
             kind = EvolutionStrategyRecommendationKind.EXPLORE
             summary = (
                 "Explore greater use of specialist capabilities based on "
-                "observed trends — architecture change remains human-led."
+                "observed trends \u2014 architecture change remains human-led."
             )
             rationale = "Capability observations suggest a direction worth exploration."
         if not impact_assessments:

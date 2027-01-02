@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DG-003 — deterministic last-good → first-failed operator story."""
+"""DG-003 - deterministic last-good → first-failed operator story."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""COLLAB-WORK-1E — fail-closed policy composition tests."""
+"""COLLAB-WORK-1E - fail-closed policy composition tests."""
 
 from __future__ import annotations
 

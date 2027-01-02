@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GAP-1A — evidence-backed claim contract tests."""
+"""GAP-1A - evidence-backed claim contract tests."""
 
 from __future__ import annotations
 

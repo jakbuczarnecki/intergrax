@@ -302,7 +302,7 @@ async def test_resource_scope_rejected_when_unsupported() -> None:
 
 
 class _CustomMemoryReferenceReader:
-    """Pluginability proof — no default Memory runtime imports."""
+    """Pluginability proof - no default Memory runtime imports."""
 
     async def read_references(
         self,

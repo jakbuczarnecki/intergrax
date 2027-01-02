@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PREVENTIVE R6 — recommendation intelligence qualification tests."""
+"""PREVENTIVE R6 - recommendation intelligence qualification tests."""
 
 from __future__ import annotations
 

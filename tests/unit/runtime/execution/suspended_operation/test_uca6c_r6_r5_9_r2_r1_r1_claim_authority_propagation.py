@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.9-R2-R1-R1 — claim authority propagation through canonical reentry."""
+"""UCA-6C-R6-R5.9-R2-R1-R1 - claim authority propagation through canonical reentry."""
 
 from __future__ import annotations
 
@@ -62,7 +62,7 @@ def _multi_host_fixture(tmp_path: Path) -> Iterator[DualHostReentryFixture]:
 
 
 def test_same_owner_stale_fence_rejected_before_toolruntime(tmp_path: Path) -> None:
-    """ABA: same owner_id, old fence after reclaim — must fail before ToolRuntime."""
+    """ABA: same owner_id, old fence after reclaim - must fail before ToolRuntime."""
     with _multi_host_fixture(tmp_path) as fixture:
         run_id = mint_run_id()
         attempt_id = mint_attempt_id()

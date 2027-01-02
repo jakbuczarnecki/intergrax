@@ -1,4 +1,4 @@
-"""Application-level observability boundary — not ERL evidence packaging."""
+"""Application-level observability boundary - not ERL evidence packaging."""
 
 from __future__ import annotations
 

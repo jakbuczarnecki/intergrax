@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-12-A3-R1 — per-path qualification evidence integrity gates."""
+"""GR-12-A3-R1 - per-path qualification evidence integrity gates."""
 
 from __future__ import annotations
 

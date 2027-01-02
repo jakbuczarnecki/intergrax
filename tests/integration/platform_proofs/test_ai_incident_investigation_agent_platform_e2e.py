@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AIPV-1 — AI Incident Investigation canonical Agent Platform lifecycle integration."""
+"""AIPV-1 - AI Incident Investigation canonical Agent Platform lifecycle integration."""
 
 from __future__ import annotations
 

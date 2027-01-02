@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ME-15 fixture catalog provider — plugin SPI proof only (not production authority)."""
+"""ME-15 fixture catalog provider - plugin SPI proof only (not production authority)."""
 
 from __future__ import annotations
 
@@ -64,7 +64,7 @@ class Me15SkillCatalogProvider:
 
 
 class _CustomMe15SkillCatalogProvider:
-    """Custom provider instance for pluginability gate — no subclass of default."""
+    """Custom provider instance for pluginability gate - no subclass of default."""
 
     @property
     def catalog_source_id(self) -> str:

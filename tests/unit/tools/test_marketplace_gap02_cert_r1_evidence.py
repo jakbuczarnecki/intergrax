@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""S24-GAP-02-CERT-R1 — certification evidence closure (tests/docs only)."""
+"""S24-GAP-02-CERT-R1 - certification evidence closure (tests/docs only)."""
 
 from __future__ import annotations
 

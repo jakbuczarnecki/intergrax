@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""M-RAG.29 — formal Citation on engine + catalog rag.retrieve output."""
+"""M-RAG.29 - formal Citation on engine + catalog rag.retrieve output."""
 
 from __future__ import annotations
 

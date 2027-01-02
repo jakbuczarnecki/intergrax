@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5C — typed coordination intent contract tests."""
+"""NPSC-5C - typed coordination intent contract tests."""
 
 from __future__ import annotations
 

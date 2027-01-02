@@ -101,7 +101,7 @@ def attribute_claim_evidence(
     evidence_ids: IncidentEvidenceIds,
     observable_ids: frozenset[str],
 ) -> ClaimEvidenceAttribution:
-    """Bind support/contradiction evidence IDs from domain predicates — never from model output."""
+    """Bind support/contradiction evidence IDs from domain predicates - never from model output."""
     if hypothesis_id == "H3":
         return _attribute_h3(observations, evidence_ids, observable_ids)
     raw_support, raw_contradict = hypothesis_evidence_relations(

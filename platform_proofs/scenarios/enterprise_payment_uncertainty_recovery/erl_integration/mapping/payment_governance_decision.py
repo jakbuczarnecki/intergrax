@@ -50,7 +50,7 @@ def decide_payment_governance(
     correlation_id: str,
 ) -> GovernanceDecision:
     """
-    Enterprise payment policy — returns only platform ``GovernanceDecision`` values.
+    Enterprise payment policy - returns only platform ``GovernanceDecision`` values.
     """
     if resolution_action is not ResolutionPlatformAction.CONTINUE:
         return GovernanceDecision(

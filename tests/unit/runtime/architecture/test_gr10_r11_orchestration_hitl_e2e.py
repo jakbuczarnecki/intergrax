@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R11 — orchestration HITL behavioral E2E proofs."""
+"""GR-10-R11 - orchestration HITL behavioral E2E proofs."""
 
 from __future__ import annotations
 
@@ -559,7 +559,7 @@ async def test_scenario_c_topology_submit_require_human_zero_calls() -> None:
 
 
 def test_scenario_k_custom_runtime_policy_evaluator_replaceable() -> None:
-    """Protocol-shaped custom evaluator — platform gate unchanged."""
+    """Protocol-shaped custom evaluator - platform gate unchanged."""
     custom = MutableRuntimePolicyEvaluator(_decision(action=PolicyAction.ALLOW))
     boundary, membership = _seed_boundary(custom)
     request = _enforcement_request(membership)
@@ -604,7 +604,7 @@ def test_freshness_initial_and_post_human_evaluations() -> None:
 
 
 def test_grant_match_require_human_never_proceeds() -> None:
-    """R11-R1 Scenario D — matching grant cannot override fresh REQUIRE_HUMAN."""
+    """R11-R1 Scenario D - matching grant cannot override fresh REQUIRE_HUMAN."""
     evaluator = MutableRuntimePolicyEvaluator(_decision())
     boundary, membership = _seed_boundary(evaluator)
     task = Task(tenant_id="t1", user_id="u1", message="x", task_id=_TASK_ID)

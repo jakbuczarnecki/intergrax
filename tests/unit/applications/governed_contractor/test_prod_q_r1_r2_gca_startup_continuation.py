@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R2 — GCA startup boundary for execution continuation store qualification."""
+"""PROD-Q-R1-R2 - GCA startup boundary for execution continuation store qualification."""
 
 from __future__ import annotations
 

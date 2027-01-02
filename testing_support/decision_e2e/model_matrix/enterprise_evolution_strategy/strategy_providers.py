@@ -30,7 +30,7 @@ _DEFAULT_STRATEGY_PROVIDER_VERSION = "1"
 
 @dataclass
 class DefaultEnterpriseEvolutionStrategyProvider:
-    """Default strategy plugin — composes analyzer/scenario/impact/recommendation plugins."""
+    """Default strategy plugin - composes analyzer/scenario/impact/recommendation plugins."""
 
     strategy_analyzer_providers: tuple[EvolutionStrategyAnalyzerProvider, ...] = field(
         default_factory=tuple

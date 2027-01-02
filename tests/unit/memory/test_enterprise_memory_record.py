@@ -78,7 +78,7 @@ def test_temporal_naive_invalid_ordering_rejected() -> None:
 
 
 def test_temporal_offset_aware_valid_ordering_accepted() -> None:
-    """10:00+02:00 is 08:00 UTC, before 09:30+00:00 — must not use lexical compare."""
+    """10:00+02:00 is 08:00 UTC, before 09:30+00:00 - must not use lexical compare."""
     UserProfileMemoryEntry(
         content="x",
         valid_from="2026-01-01T10:00:00+02:00",

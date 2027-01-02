@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B3-C — compound security abuse (authority wins over policy; tenant+retry)."""
+"""EE-B3-C - compound security abuse (authority wins over policy; tenant+retry)."""
 
 from __future__ import annotations
 

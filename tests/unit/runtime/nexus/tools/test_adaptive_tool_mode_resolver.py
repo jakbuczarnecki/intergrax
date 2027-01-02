@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-ENG-10 — adaptive tool mode resolver tests."""
+"""TOOL-ENG-10 - adaptive tool mode resolver tests."""
 
 from __future__ import annotations
 

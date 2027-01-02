@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R6-R1-R1 — failover chain policy alignment after strict filtering."""
+"""EBH-2E-R6-R1-R1 - failover chain policy alignment after strict filtering."""
 
 from __future__ import annotations
 

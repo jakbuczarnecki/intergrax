@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-DG005 — process-isolated distributed topology qualification."""
+"""OBS-DG005 - process-isolated distributed topology qualification."""
 
 from __future__ import annotations
 

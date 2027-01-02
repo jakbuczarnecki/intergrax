@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B1.1 — persistence failure semantics (mandatory evidence, checkpoint integrity)."""
+"""EE-B1.1 - persistence failure semantics (mandatory evidence, checkpoint integrity)."""
 
 from __future__ import annotations
 

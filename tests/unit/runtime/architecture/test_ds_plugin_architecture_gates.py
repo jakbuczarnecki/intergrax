@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-PLUGIN architecture gates — no second Decision plugin lifecycle."""
+"""DS-PLUGIN architecture gates - no second Decision plugin lifecycle."""
 
 from __future__ import annotations
 

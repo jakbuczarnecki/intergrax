@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-A2 — AGENTIC execution model architecture decision gates (UAEP vs ACP session)."""
+"""GR-10-A2 - AGENTIC execution model architecture decision gates (UAEP vs ACP session)."""
 
 from __future__ import annotations
 

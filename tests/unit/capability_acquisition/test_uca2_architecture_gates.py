@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-2 — import architecture gates for realization coordination."""
+"""UCA-2 - import architecture gates for realization coordination."""
 
 from __future__ import annotations
 

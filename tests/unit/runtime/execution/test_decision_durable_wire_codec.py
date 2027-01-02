@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-REC wire codec — safe durable serialization boundary."""
+"""DS-REC wire codec - safe durable serialization boundary."""
 
 from __future__ import annotations
 

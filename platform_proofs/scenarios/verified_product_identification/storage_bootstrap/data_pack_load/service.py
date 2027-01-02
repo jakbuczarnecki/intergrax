@@ -13,7 +13,7 @@ Execution semantics:
 - AT-LEAST-ONCE batch execution.
 - Idempotent storage adapters.
 - Durable logical-batch commit checkpoint.
-- Effectively-once canonical storage results — not distributed exactly-once.
+- Effectively-once canonical storage results - not distributed exactly-once.
 """
 
 from __future__ import annotations

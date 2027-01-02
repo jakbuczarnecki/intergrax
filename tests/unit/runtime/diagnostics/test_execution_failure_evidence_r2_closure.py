@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DIAG R2 closure qualification — execution failure evidence (A12–A25)."""
+"""DIAG R2 closure qualification - execution failure evidence (A12–A25)."""
 
 from __future__ import annotations
 
@@ -556,7 +556,7 @@ class _TwinFailureCapture:
 
 
 def test_execution_failure_evidence_r2_closure_status_report() -> None:
-    """Static closure banner — individual A* tests are the qualification gates."""
+    """Static closure banner - individual A* tests are the qualification gates."""
     flags = (
         "EXECUTION_FAILURE_EVIDENCE_STATUS: PASS",
         "A12_SUCCESS_NO_FALSE_FAILURE: PASS",

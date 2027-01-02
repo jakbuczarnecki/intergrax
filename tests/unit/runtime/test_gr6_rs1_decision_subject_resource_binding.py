@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-6-RS1 — Decision subject ↔ side-effect resource binding at canonical boundary."""
+"""GR-6-RS1 - Decision subject ↔ side-effect resource binding at canonical boundary."""
 
 from __future__ import annotations
 

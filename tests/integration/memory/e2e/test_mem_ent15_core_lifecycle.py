@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-ENT-15: golden lifecycle — remember, projection, recall, supersession, temporal."""
+"""MEM-ENT-15: golden lifecycle - remember, projection, recall, supersession, temporal."""
 
 from __future__ import annotations
 

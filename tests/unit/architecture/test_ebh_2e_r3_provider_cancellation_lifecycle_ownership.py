@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R3 — provider cancellation & lifecycle seam ownership."""
+"""EBH-2E-R3 - provider cancellation & lifecycle seam ownership."""
 
 from __future__ import annotations
 

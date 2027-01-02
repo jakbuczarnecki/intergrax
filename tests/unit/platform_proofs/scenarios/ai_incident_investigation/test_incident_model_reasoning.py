@@ -547,7 +547,7 @@ def test_provider_independent_semantic_proposals_share_attribution() -> None:
             "claim_proposals": (
                 ClaimProposal(
                     hypothesis_id="H3",
-                    statement="Alternate wording — same semantics, zero evidence IDs.",
+                    statement="Alternate wording \u2014 same semantics, zero evidence IDs.",
                     claim_kind=str(DIAGNOSIS_KIND),
                     rationale="provider-neutral fixture",
                 ),

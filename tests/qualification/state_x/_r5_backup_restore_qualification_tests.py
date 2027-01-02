@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""STATE-X-R5 — backup/restore responsibility matrix (R5-Q01..Q40)."""
+"""STATE-X-R5 - backup/restore responsibility matrix (R5-Q01..Q40)."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""LLM-EXTERNAL-OPERATION-ADMISSION R1 — runtime qualification matrix."""
+"""LLM-EXTERNAL-OPERATION-ADMISSION R1 - runtime qualification matrix."""
 
 from __future__ import annotations
 

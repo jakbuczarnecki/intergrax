@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-E2E-08 — real budget exhaustion."""
+"""DS-E2E-08 - real budget exhaustion."""
 
 from __future__ import annotations
 

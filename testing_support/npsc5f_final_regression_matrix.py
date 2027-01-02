@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F Final — single-invocation mandatory regression matrix (qualification only)."""
+"""NPSC-5F Final - single-invocation mandatory regression matrix (qualification only)."""
 
 from __future__ import annotations
 

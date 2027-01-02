@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W5-H — enterprise observability final qualification & deployment readiness."""
+"""W5-H - enterprise observability final qualification & deployment readiness."""
 
 from __future__ import annotations
 

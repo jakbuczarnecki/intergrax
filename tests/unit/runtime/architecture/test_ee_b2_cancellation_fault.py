@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B2 — cancellation fault injection with capacity release."""
+"""EE-B2 - cancellation fault injection with capacity release."""
 
 from __future__ import annotations
 

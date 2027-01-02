@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-DIAG-FREEZE-1 — frozen OBS/DIAG boundary change-control guard."""
+"""OBS-DIAG-FREEZE-1 - frozen OBS/DIAG boundary change-control guard."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARNESS-W4-R1 — production tool boundedness architecture gates."""
+"""HARNESS-W4-R1 - production tool boundedness architecture gates."""
 
 from __future__ import annotations
 

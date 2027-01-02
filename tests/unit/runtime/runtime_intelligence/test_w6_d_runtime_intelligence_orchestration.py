@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W6-D multi-analyzer orchestration — ordering, isolation, aggregation."""
+"""W6-D multi-analyzer orchestration - ordering, isolation, aggregation."""
 
 from __future__ import annotations
 

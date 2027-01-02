@@ -46,7 +46,7 @@ class FrzTrcP3Disposition(StrEnum):
 class P3BlockerClassification(StrEnum):
     IN_SCOPE_BLOCKER = "IN-SCOPE BLOCKER"
     TRACKED_FREEZE_DEBT = "TRACKED FREEZE DEBT"
-    ENVIRONMENT_TEST_ISSUE = "ENVIRONMENT/TEST ISSUE — EVIDENCE REQUIRED"
+    ENVIRONMENT_TEST_ISSUE = "ENVIRONMENT/TEST ISSUE \u2014 EVIDENCE REQUIRED"
 
 
 class P3Concern(StrEnum):
@@ -153,7 +153,7 @@ IDENTITY_MATRIX: Final[tuple[P3IdentityCoverage, ...]] = (
         execution=False,
         concern_specific_id=True,
         authorization_id=False,
-        notes="Governed ExecutionBoundaryEvent + ProviderInvocationSection — run/task only",
+        notes="Governed ExecutionBoundaryEvent + ProviderInvocationSection \u2014 run/task only",
     ),
     P3IdentityCoverage(
         concern=P3Concern.SIDE_EFFECT_AUTHORIZATION,
@@ -175,7 +175,7 @@ IDENTITY_MATRIX: Final[tuple[P3IdentityCoverage, ...]] = (
         execution=False,
         concern_specific_id=True,
         authorization_id=False,
-        notes="ExecutionBoundaryEventV1 — non-authoritative export; step_id not ExecutionId",
+        notes="ExecutionBoundaryEventV1 \u2014 non-authoritative export; step_id not ExecutionId",
     ),
 )
 
@@ -334,13 +334,13 @@ ATTRIBUTION_CHAIN_TOOL: Final[str] = (
 )
 
 ATTRIBUTION_CHAIN_PROVIDER_BLOCKED: Final[str] = (
-    "ExecutionId → ??? — governed ExecutionBoundaryEvent stops at task_id/run_id; "
-    "STOP — ARCHITECTURE DECISION REQUIRED (TRACE-X-P3-R1)"
+    "ExecutionId → ??? \u2014 governed ExecutionBoundaryEvent stops at task_id/run_id; "
+    "STOP \u2014 ARCHITECTURE DECISION REQUIRED (TRACE-X-P3-R1)"
 )
 
 ATTRIBUTION_CHAIN_EFFECT_BLOCKED: Final[str] = (
     "ExecutionId → tool/MSE authorization → GovernanceDecisionEvidenceFact (when populated) "
-    "→ governed boundary — cannot prove exact effect↔decision↔provider without execution on boundary"
+    "→ governed boundary \u2014 cannot prove exact effect↔decision↔provider without execution on boundary"
 )
 
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-4B — bounded proactive WorkerGoal evaluation tests."""
+"""AW-4B - bounded proactive WorkerGoal evaluation tests."""
 
 from __future__ import annotations
 

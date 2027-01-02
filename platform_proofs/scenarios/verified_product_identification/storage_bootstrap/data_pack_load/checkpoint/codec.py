@@ -83,7 +83,7 @@ class EncodedCheckpoint:
 
 
 def run_identity_digest(run_identity: BootstrapRunIdentity) -> str:
-    """Content-bound checkpoint namespace — operational fields validated after load."""
+    """Content-bound checkpoint namespace - operational fields validated after load."""
     canonical = json.dumps(
         {
             "data_pack_content_identity": run_identity.data_pack_content_identity,

@@ -1,5 +1,5 @@
 # © Artur Czarnecki. All rights reserved.
-# Intergrax framework — proprietary and confidential.
+# Intergrax framework - proprietary and confidential.
 
 """Typed scenario execution exception → qualification observation mapping (DS-E2E-15J-C1)."""
 

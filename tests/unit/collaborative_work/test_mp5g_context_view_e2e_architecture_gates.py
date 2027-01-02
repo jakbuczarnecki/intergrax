@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-5G — architecture gates for E2E qualification harness boundaries."""
+"""MP-5G - architecture gates for E2E qualification harness boundaries."""
 
 from __future__ import annotations
 

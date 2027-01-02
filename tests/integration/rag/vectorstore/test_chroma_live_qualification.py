@@ -81,7 +81,7 @@ class _LiveContext:
                 )
                 if remaining:
                     errors.append(f"{source_id}: remaining={tuple(remaining)}")
-            except Exception as exc:  # noqa: BLE001 — cleanup must be reported
+            except Exception as exc:  # noqa: BLE001 - cleanup must be reported
                 errors.append(f"{source_id}: {type(exc).__name__}")
 
         for tenant, store in self.stores.items():
@@ -91,7 +91,7 @@ class _LiveContext:
                 names = {collection.name for collection in client.list_collections()}
                 if store.collection_name in names:
                     errors.append(f"{tenant}: collection remains")
-            except Exception as exc:  # noqa: BLE001 — cleanup must be reported
+            except Exception as exc:  # noqa: BLE001 - cleanup must be reported
                 errors.append(f"{tenant}: {type(exc).__name__}")
 
         if errors:

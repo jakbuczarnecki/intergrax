@@ -295,7 +295,7 @@ async def _run_scenarios() -> AdvancedFlagshipProofResultV1:
             scenario_label="authority revoked",
             evidence="partial",
             authority="DENIED",
-            temporal="—",
+            temporal="\u2014",
             result=summary_label_for_admissibility(proofs[3].overall_admissibility),
             llm=proofs[3].llm_calls,
         ),
@@ -303,7 +303,7 @@ async def _run_scenarios() -> AdvancedFlagshipProofResultV1:
             scenario_label="provider 503",
             evidence="partial",
             authority="OK",
-            temporal="—",
+            temporal="\u2014",
             result=summary_label_for_admissibility(proofs[4].overall_admissibility),
             llm=proofs[4].llm_calls,
         ),
@@ -325,7 +325,7 @@ async def _run_scenarios() -> AdvancedFlagshipProofResultV1:
 
 def _print_result(result: AdvancedFlagshipProofResultV1) -> None:
     print(_BANNER)
-    print("ADVANCED FLAGSHIP PROOF — COMM-5F3-F")
+    print("ADVANCED FLAGSHIP PROOF \u2014 COMM-5F3-F")
     print(f"FLAGSHIP QUESTION: {result.flagship_question}")
     print(_BANNER)
     print("SUMMARY")

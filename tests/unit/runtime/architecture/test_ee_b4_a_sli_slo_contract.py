@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-A — SLI catalog and SLO contract ownership."""
+"""EE-B4-A - SLI catalog and SLO contract ownership."""
 
 from __future__ import annotations
 

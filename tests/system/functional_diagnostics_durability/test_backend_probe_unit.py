@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""D1-R1-G — backend plugin abstraction unit proof for durability orchestrator."""
+"""D1-R1-G - backend plugin abstraction unit proof for durability orchestrator."""
 
 from __future__ import annotations
 

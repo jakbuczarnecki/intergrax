@@ -1,4 +1,4 @@
-"""VPI embedding performance qualification runner — scenario-owned orchestration."""
+"""VPI embedding performance qualification runner - scenario-owned orchestration."""
 
 from __future__ import annotations
 

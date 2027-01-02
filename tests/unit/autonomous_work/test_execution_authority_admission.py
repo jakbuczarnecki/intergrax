@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-3B — Worker execution authority admission tests."""
+"""AW-3B - Worker execution authority admission tests."""
 
 from __future__ import annotations
 

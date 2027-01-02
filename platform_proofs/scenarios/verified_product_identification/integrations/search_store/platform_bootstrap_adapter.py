@@ -1,4 +1,4 @@
-"""Provider-neutral search-index bootstrap adapter — platform contracts only."""
+"""Provider-neutral search-index bootstrap adapter - platform contracts only."""
 
 from __future__ import annotations
 

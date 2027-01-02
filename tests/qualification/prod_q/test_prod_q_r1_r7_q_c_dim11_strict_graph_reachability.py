@@ -1,19 +1,19 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""R7-Q §C dimension 11 — strict production graph reachability (closed-world).
+"""R7-Q §C dimension 11 - strict production graph reachability (closed-world).
 
 Closed-world boundary: P1 strict production reachability modules plus projection/handoff
 assembly modules wired from ``open_strict_production_serving_session`` and
 ``_bind_serving_handoff_for_environment``. Does not claim repo-wide call-graph completeness.
 
-Reused evidence (admissible @ HEAD — not replayed via nested pytest):
+Reused evidence (admissible @ HEAD - not replayed via nested pytest):
 - P1 static reachability: ``tests/qualification/prod_q/test_prod_q_r1_r7_q_p1_strict_production_reachability.py``
 - D1b handoff negatives: ``tests/unit/applications/test_prod_q_r1_r7_d1b_serving_runtime_handoff.py``
 - D3 descriptor authority: ``tests/unit/applications/test_prod_q_r1_r7_d3_*``
 - DIM2 reference locator + digest: ``test_c_dim2_04`` in dim2/dim3 module
 - DIM10 resolver identity: ``test_prod_q_r1_r7_q_c_dim10_asgi_runtime_identity_continuity_gate.py``
 
-DIM16-DEPENDENCY (audit residual — not satisfied by DIM10 close tests):
+DIM16-DEPENDENCY (audit residual - not satisfied by DIM10 close tests):
 ``begin_drain()`` / ``begin_colocated_serving_execution_drain_on_strict_session_close``
 failure may prevent strict session resource cleanup; DIM16 must inspect exception
 handling, cleanup ordering, primary error preservation, and physical admission release.
@@ -55,7 +55,7 @@ pytestmark = [pytest.mark.qualification, pytest.mark.gate]
 _EXPECTED_START_HEAD: Final = "42ffc6f7a40eda450a6a37351a2d8e39f6cd9b76"
 
 _DIM16_LIFECYCLE_RESIDUAL: Final = (
-    "DIM16-DEPENDENCY — drain failure may prevent strict session resource cleanup"
+    "DIM16-DEPENDENCY \u2014 drain failure may prevent strict session resource cleanup"
 )
 
 _DIM11_PROJECTION_WIRING_MODULES: Final[tuple[str, ...]] = (
@@ -85,10 +85,10 @@ def test_c_dim11_g00_qualification_baseline_ancestor() -> None:
 
 
 def test_c_dim11_g99_dim16_lifecycle_residual_recorded() -> None:
-    """DIM16 scope marker — does not claim DIM16 PASS."""
+    """DIM16 scope marker - does not claim DIM16 PASS."""
     launcher = repo_root() / _STRICT_LAUNCHER_RELPATH
     text = launcher.read_text(encoding="utf-8")
-    assert _DIM16_LIFECYCLE_RESIDUAL.split("—")[0].strip() in _DIM16_LIFECYCLE_RESIDUAL
+    assert _DIM16_LIFECYCLE_RESIDUAL.split("\u2014")[0].strip() in _DIM16_LIFECYCLE_RESIDUAL
     assert "begin_colocated_serving_execution_drain_on_strict_session_close" in text
     assert "close_process_resources" in text
 
@@ -152,7 +152,7 @@ def _imported_module_paths(tree: ast.Module) -> list[str]:
 
 
 def test_c_dim11_01_production_graph_closure_reuses_p1_and_projection_wiring() -> None:
-    """DIM11-01 — sanctioned opener chain; no prohibited harness/reference execution."""
+    """DIM11-01 - sanctioned opener chain; no prohibited harness/reference execution."""
     assert_startup_chain_opener()
     report = analyze_strict_production_reachability()
     assert not report.prohibited, "\n".join(
@@ -203,7 +203,7 @@ def test_c_dim11_01_production_graph_closure_reuses_p1_and_projection_wiring() -
 
 
 def test_c_dim11_02_no_reference_artifact_locator_at_strict_bind_boundary() -> None:
-    """DIM11-02 — reference:// forbidden; strict bind path uses production resolver.
+    """DIM11-02 - reference:// forbidden; strict bind path uses production resolver.
 
     Negative locator authority: reuse DIM2 ``test_c_dim2_04`` (same contract entrypoint).
     Additional strict-boundary assertion: handoff bind resolves materialization locators only
@@ -233,7 +233,7 @@ def test_c_dim11_02_no_reference_artifact_locator_at_strict_bind_boundary() -> N
 
 
 def test_c_dim11_03_no_manual_registry_seed_authority_in_strict_boundary() -> None:
-    """DIM11-03 — production boundary modules do not import test seed helpers."""
+    """DIM11-03 - production boundary modules do not import test seed helpers."""
     modules = tuple(dict.fromkeys((*BOUNDARY_MODULE_RELPATHS, *_DIM11_PROJECTION_WIRING_MODULES)))
     violations: list[str] = []
     for relpath in modules:
@@ -258,7 +258,7 @@ def test_c_dim11_03_no_manual_registry_seed_authority_in_strict_boundary() -> No
 def test_c_dim11_04_factory_resolver_from_validated_handoff_not_injection(
     tmp_path: Path,
 ) -> None:
-    """DIM11-04 — handoff resolver is VenvBundle production resolver aligned to unit."""
+    """DIM11-04 - handoff resolver is VenvBundle production resolver aligned to unit."""
     d4, err = load_d4_launcher_module()
     assert err is None, f"integration import blocked: {err}"
     session = d4._open_with_activation(
@@ -299,7 +299,7 @@ def test_c_dim11_04_factory_resolver_from_validated_handoff_not_injection(
 def test_c_dim11_05_fail_closed_without_authoritative_projection_or_reference_fallback(
     tmp_path: Path,
 ) -> None:
-    """DIM11-05 — missing serving authority / fake adapter; no reference runtime fallback."""
+    """DIM11-05 - missing serving authority / fake adapter; no reference runtime fallback."""
     d4, err = load_d4_launcher_module()
     assert err is None, f"integration import blocked: {err}"
     environment = d4._ac3_environment()

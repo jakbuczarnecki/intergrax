@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 """
-Optional live API smoke tests — not part of PR regression gate.
+Optional live API smoke tests - not part of PR regression gate.
 
   uv run pytest tests/unit/llm_adapters/test_network_smoke.py -m network -q
 """

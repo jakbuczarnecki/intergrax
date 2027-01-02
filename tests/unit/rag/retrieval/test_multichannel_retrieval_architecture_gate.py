@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Architecture gate — RAG multichannel retrieval must not depend on scenario proofs."""
+"""Architecture gate - RAG multichannel retrieval must not depend on scenario proofs."""
 
 from __future__ import annotations
 

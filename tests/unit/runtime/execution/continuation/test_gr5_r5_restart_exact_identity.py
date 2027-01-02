@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-5-R5 — durable process restart + exact execution identity qualification."""
+"""GR-5-R5 - durable process restart + exact execution identity qualification."""
 
 from __future__ import annotations
 

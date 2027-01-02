@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B2 — shutdown phase contract under active worker fault."""
+"""EE-B2 - shutdown phase contract under active worker fault."""
 
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ def test_ee_b2_shutdown_phase_order_canonical() -> None:
 
 @pytest.mark.asyncio
 async def test_ee_b2_drain_cancel_while_worker_fault_contained() -> None:
-    """Simulate drain: cancel host while one worker would fail — no runtime crash."""
+    """Simulate drain: cancel host while one worker would fail - no runtime crash."""
     gate = PhaseGate()
 
     class _DrainPort(ExecutionWorkPort[str, _WorkResult, _WorkResult]):

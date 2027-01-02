@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R3-R1 — atomic registration & single capability authority."""
+"""EBH-2E-R3-R1 - atomic registration & single capability authority."""
 
 from __future__ import annotations
 

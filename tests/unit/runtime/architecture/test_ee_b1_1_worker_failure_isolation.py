@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B1.1 — worker failure isolation (Scenario A/B semantics)."""
+"""EE-B1.1 - worker failure isolation (Scenario A/B semantics)."""
 
 from __future__ import annotations
 

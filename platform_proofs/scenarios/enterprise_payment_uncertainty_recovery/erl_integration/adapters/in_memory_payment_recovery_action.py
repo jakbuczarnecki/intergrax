@@ -1,4 +1,4 @@
-"""In-memory payment recovery action port — records executions for unit tests."""
+"""In-memory payment recovery action port - records executions for unit tests."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from platform_proofs.scenarios.enterprise_payment_uncertainty_recovery.erl_integ
 
 @dataclass
 class InMemoryPaymentRecoveryActionPort:
-    """Replaceable stub — no singleton; inject per test or wiring bundle."""
+    """Replaceable stub - no singleton; inject per test or wiring bundle."""
 
     _executions: list[PaymentRecoveryActionResult] = field(default_factory=list)
     _last_correlation_id: str | None = field(default=None, init=False)

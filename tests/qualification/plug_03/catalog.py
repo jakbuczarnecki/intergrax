@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PLUG-03 qualification matrix — surfaces, evidence nodes, levels."""
+"""PLUG-03 qualification matrix - surfaces, evidence nodes, levels."""
 
 from __future__ import annotations
 
@@ -172,7 +172,7 @@ PLUG_03_SURFACE_MATRIX: tuple[Plug03SurfaceEvidence, ...] = (
         ),
     ),
     Plug03SurfaceEvidence(
-        "Context — token counter",
+        "Context \u2014 token counter",
         "PUBLIC_EXTERNAL_PLUGIN",
         "intergrax.context",
         "ContextPluginRegistry.set_token_counter",
@@ -189,7 +189,7 @@ PLUG_03_SURFACE_MATRIX: tuple[Plug03SurfaceEvidence, ...] = (
         ),
     ),
     Plug03SurfaceEvidence(
-        "Context — budget / compaction / degradation",
+        "Context \u2014 budget / compaction / degradation",
         "PUBLIC_EXTERNAL_PLUGIN",
         "intergrax.context",
         "ContextPluginRegistry strategy setters",
@@ -220,7 +220,7 @@ PLUG_03_SURFACE_MATRIX: tuple[Plug03SurfaceEvidence, ...] = (
         ),
     ),
     Plug03SurfaceEvidence(
-        "Memory — UserProfileStore",
+        "Memory \u2014 UserProfileStore",
         "PUBLIC_EXTERNAL_PLUGIN",
         "intergrax.memory.contracts",
         "MemoryStorePlugin catalog + materialize_user_profile_store",
@@ -250,7 +250,7 @@ PLUG_03_SURFACE_MATRIX: tuple[Plug03SurfaceEvidence, ...] = (
         ),
     ),
     Plug03SurfaceEvidence(
-        "Memory — SessionStorage",
+        "Memory \u2014 SessionStorage",
         "PUBLIC_EXTERNAL_PLUGIN",
         "intergrax.memory.contracts",
         "memory_profile.session_storage_plugin_id + materialize_session_storage",
@@ -284,7 +284,7 @@ PLUG_03_SURFACE_MATRIX: tuple[Plug03SurfaceEvidence, ...] = (
         ),
     ),
     Plug03SurfaceEvidence(
-        "RAG — chunker",
+        "RAG \u2014 chunker",
         "PUBLIC_EXTERNAL_PLUGIN",
         "intergrax.rag.document_splitters",
         "ChunkingStrategyRegistry + RagProfile",
@@ -304,7 +304,7 @@ PLUG_03_SURFACE_MATRIX: tuple[Plug03SurfaceEvidence, ...] = (
         ),
     ),
     Plug03SurfaceEvidence(
-        "RAG — retriever",
+        "RAG \u2014 retriever",
         "PUBLIC_EXTERNAL_PLUGIN",
         "intergrax.rag.retrievers",
         "RetrieverRegistry + profile",
@@ -324,7 +324,7 @@ PLUG_03_SURFACE_MATRIX: tuple[Plug03SurfaceEvidence, ...] = (
         ),
     ),
     Plug03SurfaceEvidence(
-        "RAG — reranker",
+        "RAG \u2014 reranker",
         "PUBLIC_EXTERNAL_PLUGIN",
         "intergrax.rag.rerankers",
         "RerankerRegistry + profile",
@@ -344,7 +344,7 @@ PLUG_03_SURFACE_MATRIX: tuple[Plug03SurfaceEvidence, ...] = (
         ),
     ),
     Plug03SurfaceEvidence(
-        "RAG — embedding / document handler",
+        "RAG \u2014 embedding / document handler",
         "HOST_COMPOSED_EXTENSION",
         "intergrax.rag",
         "Bootstrap factories / host RagProfile",
@@ -427,7 +427,7 @@ PLUG_03_SURFACE_MATRIX: tuple[Plug03SurfaceEvidence, ...] = (
         ),
         notes=(
             "Canonical workspace live/indexed read E2E harness repaired (SyntaxError); "
-            "full E2E proof tracked separately — composition/selection qualified at Q3."
+            "full E2E proof tracked separately \u2014 composition/selection qualified at Q3."
         ),
     ),
     Plug03SurfaceEvidence(
@@ -512,8 +512,8 @@ PLUG_03_EXPLICIT_SELECTION_SURFACES: frozenset[str] = frozenset(
     {
         "ToolInvocationPattern",
         "Integrations",
-        "Memory — SessionStorage",
-        "Memory — UserProfileStore",
+        "Memory \u2014 SessionStorage",
+        "Memory \u2014 UserProfileStore",
     }
 )
 

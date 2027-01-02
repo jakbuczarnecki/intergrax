@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-EVOL-3 — capability alias registry and sunset routing."""
+"""APP-EVOL-3 - capability alias registry and sunset routing."""
 
 from __future__ import annotations
 

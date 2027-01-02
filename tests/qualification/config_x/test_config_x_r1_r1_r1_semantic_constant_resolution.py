@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""CONFIG-X-FINAL-R1-R1-R1 — named-constant semantic default resolution gates."""
+"""CONFIG-X-FINAL-R1-R1-R1 - named-constant semantic default resolution gates."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-FINAL-3 — architecture gates for capability-wide backend E2E composition."""
+"""MP-FINAL-3 - architecture gates for capability-wide backend E2E composition."""
 
 from __future__ import annotations
 

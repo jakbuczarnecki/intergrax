@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5B — bounded multi-agent fan-out architecture gates."""
+"""NPSC-5B - bounded multi-agent fan-out architecture gates."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-3 — acquisition request/result contract invariants."""
+"""UCA-3 - acquisition request/result contract invariants."""
 
 from __future__ import annotations
 

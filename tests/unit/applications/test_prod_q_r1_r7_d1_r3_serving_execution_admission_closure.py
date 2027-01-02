@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-D1-R3 — canonical serving-state execution admission closure."""
+"""PROD-Q-R1-R7-D1-R3 - canonical serving-state execution admission closure."""
 
 from __future__ import annotations
 

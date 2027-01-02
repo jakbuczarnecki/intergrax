@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-E2E-12 — ai_incident_investigation platform proof."""
+"""DS-E2E-12 - ai_incident_investigation platform proof."""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ _SCENARIO_ROOT = (
 
 
 def test_ai_incident_scenario_packaging_assets_exist() -> None:
-    """Architecture/packaging regression — asset presence alone is not DS-E2E-12 qualification."""
+    """Architecture/packaging regression - asset presence alone is not DS-E2E-12 qualification."""
     proof_json = _SCENARIO_ROOT / "proof.json"
     readme = _SCENARIO_ROOT / "README.md"
     runtime_composition = _SCENARIO_ROOT / "application" / "runtime_composition.py"

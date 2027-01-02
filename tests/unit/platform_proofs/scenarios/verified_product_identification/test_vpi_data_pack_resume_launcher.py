@@ -193,7 +193,7 @@ def test_run_resume_dry_run_does_not_start_build(
     exit_code = run_vpi_data_pack_resume(dry_run=True)
     assert exit_code == 0
     out = capsys.readouterr().out
-    assert "VPI DATA PACK — RESUME" in out
+    assert "VPI DATA PACK \u2014 RESUME" in out
     assert "resume shard: 1201" in out
     assert "boundary validation: shard 1200 only" in out
     assert "5C4F" not in out.upper()

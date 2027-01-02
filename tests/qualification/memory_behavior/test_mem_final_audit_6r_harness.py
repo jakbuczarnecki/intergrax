@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-FINAL-AUDIT-6-R2 — behavioral runner aggregation and qualification gates."""
+"""MEM-FINAL-AUDIT-6-R2 - behavioral runner aggregation and qualification gates."""
 
 from __future__ import annotations
 

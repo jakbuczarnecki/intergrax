@@ -109,7 +109,7 @@ def _provenance(
 
 
 class _ConfigurableFakeStrategy:
-    """Test-only strategy — not a production grouping algorithm."""
+    """Test-only strategy - not a production grouping algorithm."""
 
     def __init__(
         self,

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R6-R1-R3-R3 — canonical typed routing observer contracts."""
+"""EBH-2E-R6-R1-R3-R3 - canonical typed routing observer contracts."""
 
 from __future__ import annotations
 

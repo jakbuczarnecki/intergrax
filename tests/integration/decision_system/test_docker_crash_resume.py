@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-E2E-06 — Docker/process crash + durable resume."""
+"""DS-E2E-06 - Docker/process crash + durable resume."""
 
 from __future__ import annotations
 
@@ -237,7 +237,7 @@ def _subprocess_authority_commit(db_dir: str) -> None:
 
 
 def test_process_durability_crash_resume_regression(tmp_path: Path) -> None:
-    """Lower-level DS-REC-02 subprocess proof — not DS-E2E-06 Docker qualification."""
+    """Lower-level DS-REC-02 subprocess proof - not DS-E2E-06 Docker qualification."""
     db_dir = str(tmp_path)
     ctx = mp.get_context("spawn")
 

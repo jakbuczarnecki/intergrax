@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ADR-AGENT-007 Phase 4A — effective roster snapshot authority store tests."""
+"""ADR-AGENT-007 Phase 4A - effective roster snapshot authority store tests."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-12-A4-R1-R1 — catalog revision authority and operator identity qualification gates."""
+"""GR-12-A4-R1-R1 - catalog revision authority and operator identity qualification gates."""
 
 from __future__ import annotations
 

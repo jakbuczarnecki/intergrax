@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-2 — capability realization contract validation."""
+"""UCA-2 - capability realization contract validation."""
 
 from __future__ import annotations
 

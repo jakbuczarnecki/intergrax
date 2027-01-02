@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R9-R2 — orchestration graph/non-tool MSE architecture gates."""
+"""GR-10-R9-R2 - orchestration graph/non-tool MSE architecture gates."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def _read(path: Path) -> str:
 
 def test_gr10_r9_r2_inventory_has_no_b_classification() -> None:
     for row in GR10_ORCHESTRATION_MSE_NON_TOOL_INVENTORY:
-        assert "B —" not in row.classification
+        assert "B \u2014" not in row.classification
         assert row.classification.strip()
         assert row.classification != "TBD"
 

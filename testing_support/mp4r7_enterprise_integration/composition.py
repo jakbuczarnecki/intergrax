@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-4R7 qualification composition root — contracts and replaceable providers only."""
+"""MP-4R7 qualification composition root - contracts and replaceable providers only."""
 
 from __future__ import annotations
 

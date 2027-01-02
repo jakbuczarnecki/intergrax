@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R9-R2 — orchestration graph / non-tool consequential MSE proofs."""
+"""GR-10-R9-R2 - orchestration graph / non-tool consequential MSE proofs."""
 
 from __future__ import annotations
 

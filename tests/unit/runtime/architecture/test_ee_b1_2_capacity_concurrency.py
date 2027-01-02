@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B1.2 — concurrent admission must never exceed configured capacity."""
+"""EE-B1.2 - concurrent admission must never exceed configured capacity."""
 
 from __future__ import annotations
 

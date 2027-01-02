@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-7A — capability acquisition architecture gate tests."""
+"""AW-7A - capability acquisition architecture gate tests."""
 
 from __future__ import annotations
 

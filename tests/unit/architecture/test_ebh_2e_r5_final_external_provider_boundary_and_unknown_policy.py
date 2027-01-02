@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R5 — external provider pluginability & unknown-provider policy gates."""
+"""EBH-2E-R5 - external provider pluginability & unknown-provider policy gates."""
 
 from __future__ import annotations
 

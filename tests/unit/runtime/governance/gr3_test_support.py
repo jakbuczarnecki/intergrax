@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Shared GR-3 test wiring — active execution bind + injectable task scope."""
+"""Shared GR-3 test wiring - active execution bind + injectable task scope."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B1.3 — failure storm: mixed outcomes, per-unit truth, no global crash."""
+"""EE-B1.3 - failure storm: mixed outcomes, per-unit truth, no global crash."""
 
 from __future__ import annotations
 

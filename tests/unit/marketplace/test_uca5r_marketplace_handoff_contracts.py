@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-5R — marketplace gap success contract and typed handoff failure mapping."""
+"""UCA-5R - marketplace gap success contract and typed handoff failure mapping."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-FINAL-AUDIT-6 — semantic quality metrics and zero-violation ledger."""
+"""MEM-FINAL-AUDIT-6 - semantic quality metrics and zero-violation ledger."""
 
 from __future__ import annotations
 

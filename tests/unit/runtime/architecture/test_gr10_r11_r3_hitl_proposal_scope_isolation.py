@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R11-R3 — legacy human continuation proposal-scope isolation."""
+"""GR-10-R11-R3 - legacy human continuation proposal-scope isolation."""
 
 from __future__ import annotations
 

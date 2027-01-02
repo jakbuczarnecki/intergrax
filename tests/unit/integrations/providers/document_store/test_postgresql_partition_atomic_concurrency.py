@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PostgreSQL partition atomic batch — cross-client concurrency qualification."""
+"""PostgreSQL partition atomic batch - cross-client concurrency qualification."""
 
 from __future__ import annotations
 

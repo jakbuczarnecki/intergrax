@@ -1,4 +1,4 @@
-# Reference external session storage (Memory contract only — no Nexus imports).
+# Reference external session storage (Memory contract only - no Nexus imports).
 
 from __future__ import annotations
 

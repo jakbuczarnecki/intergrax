@@ -1,4 +1,4 @@
-"""Immutable identity hypothesis evaluation contracts — reranking, not verification."""
+"""Immutable identity hypothesis evaluation contracts - reranking, not verification."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ class ContradictionRelationScope(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class InternalPairCoverage:
-    """Deterministic pair coverage — not a confidence ratio."""
+    """Deterministic pair coverage - not a confidence ratio."""
 
     supported_pair_count: int
     possible_pair_count: int
@@ -52,7 +52,7 @@ def compare_internal_pair_coverage(
     """Compare coverage quality using exact rational ordering.
 
     Returns -1 if ``left`` ranks higher, 0 if coverage tier ties, 1 if ``right`` ranks higher.
-    ``possible_pair_count`` is denominator context only — never positive evidence.
+    ``possible_pair_count`` is denominator context only - never positive evidence.
     Singleton ``0/0`` carries no positive support and does not outrank actual supported coverage.
     """
 
@@ -79,7 +79,7 @@ def compare_internal_pair_coverage(
 
 @dataclass(frozen=True, slots=True)
 class IdentityEvidenceProfile:
-    """Typed internal identity evidence summary — no raw row counts."""
+    """Typed internal identity evidence summary - no raw row counts."""
 
     global_gtin_pair_coverage: InternalPairCoverage
     manufacturer_mpn_pair_coverage: InternalPairCoverage
@@ -93,7 +93,7 @@ class IdentityEvidenceProfile:
 
 @dataclass(frozen=True, slots=True)
 class IdentityContradictionEvaluation:
-    """Scoped contradiction summary — traceable original rows preserved."""
+    """Scoped contradiction summary - traceable original rows preserved."""
 
     internal_blocking: tuple[IdentityContradiction, ...]
     internal_nonblocking: tuple[IdentityContradiction, ...]
@@ -116,7 +116,7 @@ class IdentityContradictionEvaluation:
 
 @dataclass(frozen=True, slots=True)
 class IdentityHypothesisRankingKey:
-    """Lexicographic ranking basis — frozen, interpretable, no scalar score."""
+    """Lexicographic ranking basis - frozen, interpretable, no scalar score."""
 
     has_internal_blocking_contradiction: bool
     global_gtin_supported_pairs: int
@@ -165,7 +165,7 @@ class EvaluatedIdentityHypothesis:
 
 @dataclass(frozen=True, slots=True)
 class RankedIdentityHypothesisCollection:
-    """Deterministic reranked evaluated hypotheses — top rank is not verified truth."""
+    """Deterministic reranked evaluated hypotheses - top rank is not verified truth."""
 
     hypotheses: tuple[EvaluatedIdentityHypothesis, ...]
 

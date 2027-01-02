@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""QUAL-X-P3 — inventory, allowlist & recovery evidence integrity (Q06, Q11)."""
+"""QUAL-X-P3 - inventory, allowlist & recovery evidence integrity (Q06, Q11)."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-D1-R6-R7 — lease cleanup, rollback/admission evidence & fault matrix."""
+"""PROD-Q-R1-R7-D1-R6-R7 - lease cleanup, rollback/admission evidence & fault matrix."""
 
 from __future__ import annotations
 

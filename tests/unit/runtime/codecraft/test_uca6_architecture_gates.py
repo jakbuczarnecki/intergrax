@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6A — architecture gates for CodeCraft UCA acquisition adapter."""
+"""UCA-6A - architecture gates for CodeCraft UCA acquisition adapter."""
 
 from __future__ import annotations
 

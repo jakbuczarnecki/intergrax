@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDEN-3D — exporter health state machine and export path integration."""
+"""HARDEN-3D - exporter health state machine and export path integration."""
 
 from __future__ import annotations
 

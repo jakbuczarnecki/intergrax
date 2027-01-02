@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-1B — Autonomous Work versioned profile-reference contract tests."""
+"""AW-1B - Autonomous Work versioned profile-reference contract tests."""
 
 from __future__ import annotations
 

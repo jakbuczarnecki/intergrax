@@ -11,7 +11,7 @@ from platform_proofs.scenarios.verified_product_identification.storage_bootstrap
 
 
 class BootstrapCheckpointStorePort(Protocol):
-    """Durable logical-batch commit checkpoint — single-host filesystem safe by default."""
+    """Durable logical-batch commit checkpoint - single-host filesystem safe by default."""
 
     def load(self, run_identity: BootstrapRunIdentity) -> BootstrapCheckpointState | None: ...
 

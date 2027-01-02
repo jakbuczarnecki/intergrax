@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-Q-P1 — strict production reachability regression gate."""
+"""PROD-Q-R1-R7-Q-P1 - strict production reachability regression gate."""
 
 from __future__ import annotations
 

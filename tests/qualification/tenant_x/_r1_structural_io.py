@@ -32,5 +32,5 @@ def all_structural_patterns_present(
 
 
 def discovery_markers(rel: str, markers: tuple[str, ...]) -> tuple[str, ...]:
-    """Candidate-discovery hints only — not continuity proof."""
+    """Candidate-discovery hints only - not continuity proof."""
     return structural_patterns_present(rel, markers)

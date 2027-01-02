@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""R7-Q §C dimension 16 — strict serving drain/stop/rollback lifecycle safety."""
+"""R7-Q §C dimension 16 - strict serving drain/stop/rollback lifecycle safety."""
 
 from __future__ import annotations
 
@@ -96,7 +96,7 @@ def test_c_dim16_01_successful_active_session_drain(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """DIM16-01 — HTTP ok, drain on close, new execution denied, resources released."""
+    """DIM16-01 - HTTP ok, drain on close, new execution denied, resources released."""
     with _dim10_http_fixture(
         monkeypatch,
         tmp_path,
@@ -136,7 +136,7 @@ def test_c_dim16_02_in_flight_execution_during_drain(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """DIM16-02 — admitted execution completes; new admission denied after drain begins."""
+    """DIM16-02 - admitted execution completes; new admission denied after drain begins."""
     with _dim10_http_fixture(
         monkeypatch,
         tmp_path,
@@ -181,7 +181,7 @@ def test_c_dim16_03_physical_stop_after_drain(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """DIM16-03 — sanctioned ``stop()`` after session drain."""
+    """DIM16-03 - sanctioned ``stop()`` after session drain."""
     with _dim10_http_fixture(
         monkeypatch,
         tmp_path,
@@ -211,7 +211,7 @@ def test_c_dim16_04_drain_failure_still_cleans_lifecycle_resources(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """DIM16-04 — drain error preserved; lifecycle cleanup and slot release still run."""
+    """DIM16-04 - drain error preserved; lifecycle cleanup and slot release still run."""
     with _dim10_http_fixture(
         monkeypatch,
         tmp_path,
@@ -263,7 +263,7 @@ def test_c_dim16_05_drain_failure_and_cleanup_failure_together(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """DIM16-05 — primary drain and cleanup errors both preserved."""
+    """DIM16-05 - primary drain and cleanup errors both preserved."""
     with _dim10_http_fixture(
         monkeypatch,
         tmp_path,
@@ -294,7 +294,7 @@ def test_c_dim16_05_drain_failure_and_cleanup_failure_together(
 
 
 def test_c_dim16_06_rollback_compensation_reuses_d1_r6_evidence() -> None:
-    """DIM16-06 — strict-session rollback path not duplicated; D1-R6 owns activation rollback."""
+    """DIM16-06 - strict-session rollback path not duplicated; D1-R6 owns activation rollback."""
     evidence = repo_root() / _D1_R6_ROLLBACK_EVIDENCE
     assert evidence.is_file()
     text = evidence.read_text(encoding="utf-8")
@@ -306,7 +306,7 @@ def test_c_dim16_07_no_resurrection_after_shutdown(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """DIM16-07 — drain/stop deny unauthorized reopen without canonical lifecycle."""
+    """DIM16-07 - drain/stop deny unauthorized reopen without canonical lifecycle."""
     with _dim10_http_fixture(
         monkeypatch,
         tmp_path,
@@ -339,7 +339,7 @@ def test_c_dim16_08_lifespan_and_repeated_close(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """DIM16-08 — ASGI lifespan closes once; explicit second close is rejected."""
+    """DIM16-08 - ASGI lifespan closes once; explicit second close is rejected."""
     with _dim10_http_fixture(
         monkeypatch,
         tmp_path,
@@ -371,7 +371,7 @@ def test_c_dim16_f01_missing_revision_physical_unit_still_revoked(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """DIM16-F01 — missing revision record; emergency path revokes bound physical unit."""
+    """DIM16-F01 - missing revision record; emergency path revokes bound physical unit."""
     with _dim10_http_fixture(
         monkeypatch,
         tmp_path,
@@ -416,7 +416,7 @@ def test_c_dim16_f02_drain_and_emergency_revocation_both_fail(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """DIM16-F02 — drain and emergency revocation fail; lifecycle cleanup still runs once."""
+    """DIM16-F02 - drain and emergency revocation fail; lifecycle cleanup still runs once."""
     with _dim10_http_fixture(
         monkeypatch,
         tmp_path,
@@ -470,7 +470,7 @@ def test_c_dim16_f02_post_close_01_execution_deny_after_dual_shutdown_failure(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """F02-POST-CLOSE-01 — after dual drain/revoke failure + lifecycle cleanup, HTTP must not execute."""
+    """F02-POST-CLOSE-01 - after dual drain/revoke failure + lifecycle cleanup, HTTP must not execute."""
     with _dim10_http_fixture(
         monkeypatch,
         tmp_path,
@@ -525,7 +525,7 @@ def test_c_dim16_f03_drain_revoke_and_cleanup_all_fail(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """DIM16-F03 — preserve drain, revocation, and cleanup failures without duplicate cleanup."""
+    """DIM16-F03 - preserve drain, revocation, and cleanup failures without duplicate cleanup."""
     with _dim10_http_fixture(
         monkeypatch,
         tmp_path,
@@ -569,7 +569,7 @@ def test_c_dim16_f02_admission_close_failure_withholds_cleanup(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """DIM16-F02 — failed first admission-close does not release process slot or close gate."""
+    """DIM16-F02 - failed first admission-close does not release process slot or close gate."""
     with _dim10_http_fixture(
         monkeypatch,
         tmp_path,
@@ -620,7 +620,7 @@ def test_c_dim16_f02_05_concurrent_shutdown_and_physical_admission_serialization
     tmp_path: Path,
     ordering: str,
 ) -> None:
-    """F02-05 — physical gate serializes admitted work vs admission-close at strict session boundary."""
+    """F02-05 - physical gate serializes admitted work vs admission-close at strict session boundary."""
     with _dim10_http_fixture(
         monkeypatch,
         tmp_path,
@@ -684,7 +684,7 @@ def test_c_dim16_f02_09_new_strict_session_rejects_stale_handoff_execution_autho
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """F02-09 — closed strict session handoff cannot reuse execution authority (HTTP + direct admit)."""
+    """F02-09 - closed strict session handoff cannot reuse execution authority (HTTP + direct admit)."""
     revision_id = "rev-c-dim16-f02-09-stale-handoff"
     with _dim10_http_fixture(
         monkeypatch,
@@ -731,7 +731,7 @@ def test_c_dim16_f06_emergency_revocation_unit_isolation(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """DIM16-F06 — emergency revocation closes only the bound serving unit."""
+    """DIM16-F06 - emergency revocation closes only the bound serving unit."""
     with _dim10_http_fixture(
         monkeypatch,
         tmp_path,

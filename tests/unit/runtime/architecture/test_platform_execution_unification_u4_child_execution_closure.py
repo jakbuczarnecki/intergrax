@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""U4 — delegated subtask child execution closure static and contract gates."""
+"""U4 - delegated subtask child execution closure static and contract gates."""
 
 from __future__ import annotations
 

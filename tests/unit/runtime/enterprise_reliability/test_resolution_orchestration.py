@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL — resolution strategy orchestration tests."""
+"""ERL - resolution strategy orchestration tests."""
 
 from __future__ import annotations
 

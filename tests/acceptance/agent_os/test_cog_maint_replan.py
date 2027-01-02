@@ -1,7 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 # Intergrax framework – proprietary and confidential.
 
-"""COG-MAINT-03 — acceptance: dynamic replan after policy interrupt on reference host."""
+"""COG-MAINT-03 - acceptance: dynamic replan after policy interrupt on reference host."""
 
 from __future__ import annotations
 

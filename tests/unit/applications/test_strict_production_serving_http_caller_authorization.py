@@ -65,7 +65,7 @@ def test_request_identity_requires_user_and_tenant() -> None:
 
 
 def test_auth09_strict_http_profile_has_no_delegation_semantics() -> None:
-    """AUTH-09 — NOT APPLICABLE: strict HTTP maps AuthContext to direct RequestIdentity only."""
+    """AUTH-09 - NOT APPLICABLE: strict HTTP maps AuthContext to direct RequestIdentity only."""
     identity = request_identity_from_strict_production_http_auth(
         AuthContext(
             is_authenticated=True,

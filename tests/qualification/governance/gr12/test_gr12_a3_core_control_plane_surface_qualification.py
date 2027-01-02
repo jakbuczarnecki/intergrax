@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-12-A3 — core control-plane surface execution qualification gates."""
+"""GR-12-A3 - core control-plane surface execution qualification gates."""
 
 from __future__ import annotations
 

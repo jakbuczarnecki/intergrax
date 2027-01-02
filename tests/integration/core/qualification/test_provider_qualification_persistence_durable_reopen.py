@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROVIDER-QUAL-3C-R2 — real durable DocumentStore reopen proof for qualification evidence."""
+"""PROVIDER-QUAL-3C-R2 - real durable DocumentStore reopen proof for qualification evidence."""
 
 from __future__ import annotations
 

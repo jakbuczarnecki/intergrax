@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-3C-F-R1 — execution identity single authority architecture gate."""
+"""NPSC-3C-F-R1 - execution identity single authority architecture gate."""
 
 from __future__ import annotations
 

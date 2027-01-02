@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-5B — ContextView public contract tests."""
+"""MP-5B - ContextView public contract tests."""
 
 from __future__ import annotations
 

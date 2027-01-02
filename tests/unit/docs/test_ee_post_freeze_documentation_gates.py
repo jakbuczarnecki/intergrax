@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-POST-FREEZE-FINAL — gap audit and documentation reconciliation gates."""
+"""EE-POST-FREEZE-FINAL - gap audit and documentation reconciliation gates."""
 
 from __future__ import annotations
 

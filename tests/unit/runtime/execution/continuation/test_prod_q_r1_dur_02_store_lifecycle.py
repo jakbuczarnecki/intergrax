@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-DUR-02 — serialized-seal store lifecycle (composition authority)."""
+"""PROD-Q-R1-DUR-02 - serialized-seal store lifecycle (composition authority)."""
 
 from __future__ import annotations
 

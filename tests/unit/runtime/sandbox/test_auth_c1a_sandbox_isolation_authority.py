@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TR-01-RQ-C1A — explicit sandbox isolation authority vs session availability."""
+"""TR-01-RQ-C1A - explicit sandbox isolation authority vs session availability."""
 
 from __future__ import annotations
 
@@ -138,7 +138,7 @@ def test_auth_c1a_3_toolprofile_alone_no_authority(
 def test_auth_c1a_4_allowed_tools_scope_does_not_grant_authority(
     sandbox_session: SandboxSession,
 ) -> None:
-    del sandbox_session  # scope declaration only — no session authority mint
+    del sandbox_session  # scope declaration only - no session authority mint
     ctx = ToolWiringContext(
         extras={"agent_allowed_tools": ("sandbox.exec",)},
     )

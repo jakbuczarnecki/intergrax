@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2D-D-R2 — settings vs host runtime composition separation gates."""
+"""EBH-2D-D-R2 - settings vs host runtime composition separation gates."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PG-FIX-C R1 — trusted runtime Task carrier (no metadata authority path)."""
+"""PG-FIX-C R1 - trusted runtime Task carrier (no metadata authority path)."""
 
 from __future__ import annotations
 
@@ -119,7 +119,7 @@ class _RecordingIntegration(DeterministicExternalWorkFake):
     def create_work(self, request):  # type: ignore[no-untyped-def]
         self.call_log.append("integration.create_work")
         snapshot = super().create_work(request)
-        # PG-FIX-C R1 proves governed task binding — not QUOTE continuation surfacing.
+        # PG-FIX-C R1 proves governed task binding - not QUOTE continuation surfacing.
         return snapshot.model_copy(
             update={"status": ExternalWorkStatus.CREATED, "quote": None},
         )

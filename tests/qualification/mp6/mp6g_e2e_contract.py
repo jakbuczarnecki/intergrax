@@ -689,7 +689,7 @@ def run_mp6g_cursor_not_authorization_token(harness: Mp6gHarness) -> None:
 
 
 def run_mp6g_late_occurred_at_pagination(harness: Mp6gHarness) -> None:
-    """READ/PAGINATION qualification — ingestion publications, not source E2E."""
+    """READ/PAGINATION qualification - ingestion publications, not source E2E."""
     from datetime import UTC, datetime
 
     from tests.unit.collaborative_work.collaborative_activity_append_store_contract import (

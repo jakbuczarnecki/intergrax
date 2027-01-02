@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARNESS-02 — cancellation, deadline & cooperative abort qualification gates."""
+"""HARNESS-02 - cancellation, deadline & cooperative abort qualification gates."""
 
 from __future__ import annotations
 

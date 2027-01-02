@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL — recovery lifecycle integration foundation tests."""
+"""ERL - recovery lifecycle integration foundation tests."""
 
 from __future__ import annotations
 

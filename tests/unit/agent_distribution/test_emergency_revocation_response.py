@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AC-6 Phase 4 — active runtime emergency revocation response tests."""
+"""AC-6 Phase 4 - active runtime emergency revocation response tests."""
 
 from __future__ import annotations
 

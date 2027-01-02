@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-4A — PostgreSQL wake-up receipt integration tests."""
+"""AW-4A - PostgreSQL wake-up receipt integration tests."""
 
 from __future__ import annotations
 

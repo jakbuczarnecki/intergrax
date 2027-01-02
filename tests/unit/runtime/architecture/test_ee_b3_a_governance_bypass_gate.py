@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B3-A — governance bypass and second security engine gate."""
+"""EE-B3-A - governance bypass and second security engine gate."""
 
 from __future__ import annotations
 

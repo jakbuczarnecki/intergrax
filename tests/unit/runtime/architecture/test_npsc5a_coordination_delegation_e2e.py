@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5A — end-to-end delegated specialist coordination proof."""
+"""NPSC-5A - end-to-end delegated specialist coordination proof."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GEC-6 — GovernedProofProfile contract (descriptive only)."""
+"""GEC-6 - GovernedProofProfile contract (descriptive only)."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ME-RB4 — lifecycle handoff architecture import gates."""
+"""ME-RB4 - lifecycle handoff architecture import gates."""
 
 from __future__ import annotations
 

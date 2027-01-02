@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-B — managed worker/task leak checks after shutdown."""
+"""EE-B4-B - managed worker/task leak checks after shutdown."""
 
 from __future__ import annotations
 

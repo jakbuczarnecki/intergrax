@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-Q-P3-A2 — strict HTTP caller authentication and tenant authorization."""
+"""PROD-Q-R1-R7-Q-P3-A2 - strict HTTP caller authentication and tenant authorization."""
 
 from __future__ import annotations
 

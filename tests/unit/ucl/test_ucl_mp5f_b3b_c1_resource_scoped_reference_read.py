@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-5F-B3B-C1 — resource-scoped catalog query before limit."""
+"""MP-5F-B3B-C1 - resource-scoped catalog query before limit."""
 
 from __future__ import annotations
 

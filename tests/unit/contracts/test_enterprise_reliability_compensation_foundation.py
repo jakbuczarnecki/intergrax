@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL compensation strategy foundation — contract tests."""
+"""ERL compensation strategy foundation - contract tests."""
 
 from __future__ import annotations
 

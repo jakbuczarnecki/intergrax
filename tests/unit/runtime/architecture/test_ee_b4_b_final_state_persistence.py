@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-B — final state persistence ordering before worker termination."""
+"""EE-B4-B - final state persistence ordering before worker termination."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-3F — artifact content storage boundary tests."""
+"""MP-3F - artifact content storage boundary tests."""
 
 from __future__ import annotations
 

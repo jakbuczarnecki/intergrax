@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL reconciliation plugin boundary — scenario adapter + platform orchestration."""
+"""ERL reconciliation plugin boundary - scenario adapter + platform orchestration."""
 
 from __future__ import annotations
 

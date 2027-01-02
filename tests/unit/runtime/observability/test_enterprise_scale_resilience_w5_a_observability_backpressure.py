@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W5-A — observability event delivery backpressure qualification."""
+"""W5-A - observability event delivery backpressure qualification."""
 
 from __future__ import annotations
 

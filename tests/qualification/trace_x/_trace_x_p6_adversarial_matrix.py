@@ -82,17 +82,17 @@ P6_ADVERSARIAL_MATRIX: Final[tuple[AdversarialBundleRow, ...]] = (
 
 P6_RESUME_SEMANTIC_MATRIX: Final[tuple[tuple[str, str, str], ...]] = (
     (
-        "A — same Execution resume",
+        "A \u2014 same Execution resume",
         "ExecutionContinuation + suspended-operation reentry + long-running checkpoint resume",
         "ExecutionId stable; AttemptId may advance per segment contract; RunId/TaskId/tenant stable",
     ),
     (
-        "B — same Run, new Attempt",
+        "B \u2014 same Run, new Attempt",
         "RetryCoordinator run retry + governed background redelivery",
         "RunId/TaskId/tenant stable; new AttemptId; ExecutionId relation explicit in evidence",
     ),
     (
-        "C — new Execution after failure",
+        "C \u2014 new Execution after failure",
         "fan_out_partial_recovery + delegated child admission after terminal failure",
         "New ExecutionId with durable parent lineage edge when child/delegate applies",
     ),
@@ -103,6 +103,6 @@ P6_REVERSE_RECONSTRUCTION_MATRIX: Final[tuple[tuple[str, str], ...]] = (
     ("terminal success", "COMPLETE"),
     ("terminal failure", "COMPLETE"),
     ("cancelled", "COMPLETE"),
-    ("timeout", "N/A — WITH EVIDENCE"),
+    ("timeout", "N/A \u2014 WITH EVIDENCE"),
     ("recovered/resumed execution", "COMPLETE"),
 )

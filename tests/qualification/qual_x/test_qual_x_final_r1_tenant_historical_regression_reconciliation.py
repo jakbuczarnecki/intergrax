@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""QUAL-X-FINAL-R1 — historical TENANT-X evidence vs current-HEAD regression classification."""
+"""QUAL-X-FINAL-R1 - historical TENANT-X evidence vs current-HEAD regression classification."""
 
 from __future__ import annotations
 

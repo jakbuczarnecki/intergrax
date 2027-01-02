@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""COLLAB-WORK-1C / 1D — authoritative effective-authority resolver tests."""
+"""COLLAB-WORK-1C / 1D - authoritative effective-authority resolver tests."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW Stage 9 — Capability Catalog discovery bridge tests."""
+"""AW Stage 9 - Capability Catalog discovery bridge tests."""
 
 from __future__ import annotations
 

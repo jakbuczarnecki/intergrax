@@ -592,7 +592,7 @@ def run_behavioral_analysis(
             "",
             "| Metric | R3 | R4.R1 | Delta |",
             "| --- | --- | --- | --- |",
-            f"| model coverage | {r3_model_coverage} | {_model_coverage(evidence):.2f} | — |",
+            f"| model coverage | {r3_model_coverage} | {_model_coverage(evidence):.2f} | \u2014 |",
             f"| reverse mismatch | {r3_effect.get('reverse_mismatch', 'n/a')} | {alignment.reverse_count} | {alignment.reverse_count - int(r3_effect.get('reverse_mismatch', 0) or 0)} |",
             f"| forward mismatch | {r3_effect.get('forward_mismatch', 'n/a')} | {alignment.forward_count} | {alignment.forward_count - int(r3_effect.get('forward_mismatch', 0) or 0)} |",
             f"| revision attempted | {r3_effect.get('revision_attempted', 'n/a')} | {revision.revision_attempted} | {revision.revision_attempted - int(r3_effect.get('revision_attempted', 0) or 0)} |",

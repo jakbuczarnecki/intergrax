@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-FINAL-AUDIT-5B — SQLite UserProfile durable reference qualification."""
+"""MEM-FINAL-AUDIT-5B - SQLite UserProfile durable reference qualification."""
 
 from __future__ import annotations
 

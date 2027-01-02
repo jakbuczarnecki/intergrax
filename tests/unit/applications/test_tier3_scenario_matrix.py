@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-CON-7 — Tier-3 scenario matrix gate and UC-A* minimum per reference host."""
+"""APP-CON-7 - Tier-3 scenario matrix gate and UC-A* minimum per reference host."""
 
 from __future__ import annotations
 

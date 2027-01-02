@@ -1,4 +1,4 @@
-"""Reusable candidate execution session — one provider instance per stage evaluation."""
+"""Reusable candidate execution session - one provider instance per stage evaluation."""
 
 from __future__ import annotations
 

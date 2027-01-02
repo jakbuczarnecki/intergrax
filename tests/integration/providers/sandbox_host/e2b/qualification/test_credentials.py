@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Unit tests for E2B credential discovery — no physical provider required."""
+"""Unit tests for E2B credential discovery - no physical provider required."""
 
 from __future__ import annotations
 

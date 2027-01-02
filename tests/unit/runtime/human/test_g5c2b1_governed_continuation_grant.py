@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""G5C-2B-1 — exact side-effect scope identity + scoped approval grant."""
+"""G5C-2B-1 - exact side-effect scope identity + scoped approval grant."""
 
 from __future__ import annotations
 

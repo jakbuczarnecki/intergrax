@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-D1-R2 — serving admission authority and runtime identity corrective."""
+"""PROD-Q-R1-R7-D1-R2 - serving admission authority and runtime identity corrective."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-2 enterprise proofs — contract-first root execution admission governance."""
+"""GR-2 enterprise proofs - contract-first root execution admission governance."""
 
 from __future__ import annotations
 

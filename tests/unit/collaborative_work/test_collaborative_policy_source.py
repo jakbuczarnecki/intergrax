@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""COLLAB-WORK-1F — workspace/resource policy source and evaluator tests."""
+"""COLLAB-WORK-1F - workspace/resource policy source and evaluator tests."""
 
 from __future__ import annotations
 
@@ -425,7 +425,7 @@ def test_missing_policy_remains_restrictive_in_composition() -> None:
 
 
 def test_no_runtime_policy_engine_duplication() -> None:
-    """Evaluator depends on repository port only — no RuntimePolicyEngine import."""
+    """Evaluator depends on repository port only - no RuntimePolicyEngine import."""
     import intergrax.collaborative_work.policy_source as module
 
     source = module.__file__

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-7B — ephemeral capability execution contract tests."""
+"""AW-7B - ephemeral capability execution contract tests."""
 
 from __future__ import annotations
 

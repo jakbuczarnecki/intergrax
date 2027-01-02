@@ -65,7 +65,7 @@ def test_queue_backed_buffer_blocking_enqueue_waits_for_space() -> None:
         try:
             buffer.enqueue_item("waiter", timeout=2.0)
             done.set()
-        except BaseException as exc:  # noqa: BLE001 — capture for assertion
+        except BaseException as exc:  # noqa: BLE001 - capture for assertion
             errors.append(exc)
 
     thread = threading.Thread(target=_producer, name="buffer-waiter")

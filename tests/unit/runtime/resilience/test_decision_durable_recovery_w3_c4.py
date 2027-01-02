@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W3-C4 — DECISION_DURABLE recovery admission qualification matrix."""
+"""W3-C4 - DECISION_DURABLE recovery admission qualification matrix."""
 
 from __future__ import annotations
 

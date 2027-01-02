@@ -30,7 +30,7 @@ ENTERPRISE_EVOLUTION_GOVERNANCE_FRAMEWORK_TASK_ID = (
 )
 ENTERPRISE_EVOLUTION_GOVERNANCE_FRAMEWORK_VERSION = "1"
 
-# Documentation aliases — same types as L15/L16 results.
+# Documentation aliases - same types as L15/L16 results.
 EnterpriseEvolutionIntelligenceResult = EvolutionIntelligenceResult
 EnterpriseEvolutionStrategyResult = EvolutionStrategyResult
 
@@ -67,7 +67,7 @@ class EvolutionGovernanceProcessReference:
 
 @dataclass(frozen=True, slots=True)
 class EvolutionGovernanceFrameworkContext:
-    """Read-only evolution process snapshot — no runtime or execution handles."""
+    """Read-only evolution process snapshot - no runtime or execution handles."""
 
     scope_id: str
     version: str

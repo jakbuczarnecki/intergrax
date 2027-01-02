@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ADR-AGENT-007 Phase 4B — canonical effective roster snapshot persistence in build flow."""
+"""ADR-AGENT-007 Phase 4B - canonical effective roster snapshot persistence in build flow."""
 
 from __future__ import annotations
 

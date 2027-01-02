@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Payment evidence evaluator plugin — SPI, rules, and reconciliation integration."""
+"""Payment evidence evaluator plugin - SPI, rules, and reconciliation integration."""
 
 from __future__ import annotations
 

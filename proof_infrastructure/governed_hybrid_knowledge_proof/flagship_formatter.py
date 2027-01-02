@@ -190,7 +190,7 @@ def format_scenario_section(proof: FlagshipScenarioProofV1) -> str:
     lines.append(f"LLM CALLS: {proof.llm_calls}")
     lines.append(f"ANSWER: {proof.answer or 'none'}")
     lines.append(f"RUN ID: {proof.run_id}")
-    lines.append(f"RESULT: {'PASS' if proof.passed else 'FAIL'} — {proof.detail}")
+    lines.append(f"RESULT: {'PASS' if proof.passed else 'FAIL'} \u2014 {proof.detail}")
     return "\n".join(lines)
 
 

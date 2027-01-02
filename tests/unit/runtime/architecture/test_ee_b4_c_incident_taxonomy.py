@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-C — incident taxonomy catalog gates."""
+"""EE-B4-C - incident taxonomy catalog gates."""
 
 from __future__ import annotations
 

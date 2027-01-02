@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PLUG-FINAL — enterprise closure gates (catalog integrity + cross-domain checks)."""
+"""PLUG-FINAL - enterprise closure gates (catalog integrity + cross-domain checks)."""
 
 from __future__ import annotations
 
@@ -31,20 +31,20 @@ _REQUIRED_INVENTORY_SURFACES = frozenset(
         "ToolInvocationPattern",
         "Skills / SkillPlugin",
         "Integrations",
-        "Memory — UserProfileStore",
-        "Memory — SessionStorage",
-        "RAG — chunker",
-        "RAG — retriever",
-        "RAG — reranker",
-        "RAG — embedding",
-        "RAG — document handler",
+        "Memory \u2014 UserProfileStore",
+        "Memory \u2014 SessionStorage",
+        "RAG \u2014 chunker",
+        "RAG \u2014 retriever",
+        "RAG \u2014 reranker",
+        "RAG \u2014 embedding",
+        "RAG \u2014 document handler",
         "SecurityDefensePlugin",
         "PolicyRuleHandler",
         "Vendor Knowledge provider",
         "RuntimePlugin",
         "Agents",
         "Token optimization",
-        "Decision — strategies",
+        "Decision \u2014 strategies",
     }
 )
 
@@ -87,9 +87,9 @@ def test_plug_final_q4_surfaces_align_with_plug_03_pass_rows() -> None:
     }
     # PLUG-03 groups context rows; PLUG-FINAL uses one combined context row.
     plug03_normalized = plug03_q4_public - {
-        "Context — token counter",
-        "Context — budget / compaction / degradation",
-    } | {"Context — token / budget / compaction / degradation"}
+        "Context \u2014 token counter",
+        "Context \u2014 budget / compaction / degradation",
+    } | {"Context \u2014 token / budget / compaction / degradation"}
     final_q4 = PLUG_FINAL_Q4_PUBLIC_SURFACES
     assert plug03_normalized <= final_q4, f"PLUG-03 Q4 not reflected in PLUG-FINAL: {plug03_normalized - final_q4}"
 

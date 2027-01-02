@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-FINAL-ARCH — execution entry inventory and convergence documentation."""
+"""EE-FINAL-ARCH - execution entry inventory and convergence documentation."""
 
 from __future__ import annotations
 

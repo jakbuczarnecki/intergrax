@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-A1 — AGENTIC production scope reconciliation gates."""
+"""GR-10-A1 - AGENTIC production scope reconciliation gates."""
 
 from __future__ import annotations
 

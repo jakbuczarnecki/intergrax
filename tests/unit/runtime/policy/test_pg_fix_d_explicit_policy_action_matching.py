@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PG-FIX-D — explicit typed policy action matching in RuntimePolicyBundleEvaluator."""
+"""PG-FIX-D - explicit typed policy action matching in RuntimePolicyBundleEvaluator."""
 
 from __future__ import annotations
 

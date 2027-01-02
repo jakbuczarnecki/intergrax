@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ME-14 — Marketplace → Tool domain → catalog execution reference E2E."""
+"""ME-14 - Marketplace → Tool domain → catalog execution reference E2E."""
 
 from __future__ import annotations
 
@@ -164,7 +164,7 @@ def test_me14_governance_denied_blocks_handoff() -> None:
 
 
 def test_me14_trust_denied_blocks_activation(tmp_path: Path) -> None:
-    pytest.skip("canonical Tool trust authority not available — reference-only trust_allowed fixture")
+    pytest.skip("canonical Tool trust authority not available \u2014 reference-only trust_allowed fixture")
 
 
 def test_me14_duplicate_handoff_id_does_not_repeat_tool_lifecycle(tmp_path: Path) -> None:

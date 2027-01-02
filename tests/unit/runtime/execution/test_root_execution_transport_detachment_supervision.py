@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TLX-TL11 OWN-A2 — canonical transport detachment supervision."""
+"""TLX-TL11 OWN-A2 - canonical transport detachment supervision."""
 
 from __future__ import annotations
 

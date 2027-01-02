@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROVIDER-QUAL-5 — real MongoDB validity persistence reopen proof."""
+"""PROVIDER-QUAL-5 - real MongoDB validity persistence reopen proof."""
 
 from __future__ import annotations
 

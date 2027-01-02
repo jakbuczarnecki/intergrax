@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-6G-C1-Q1 — documentation gates for live PostgreSQL E2E qualification evidence."""
+"""MP-6G-C1-Q1 - documentation gates for live PostgreSQL E2E qualification evidence."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ _STALE_BROAD_CLAIM = "delta is test-support only"
 
 _REQUIRED_MARKERS = (
     "MP-6G",
-    "MP-6G — QUALIFIED / CERTIFIED",
+    "MP-6G \u2014 QUALIFIED / CERTIFIED",
     "baseline_sha",
     "31ef13456aff1753313a4dcd5c0933f79be0561a",
     "initial_mp6g_harness_sha",
@@ -52,7 +52,7 @@ _REQUIRED_MARKERS = (
     "WorkArtifact",
     "Decision",
     "ContextView",
-    "WORK_ITEM_UPDATED — NOT APPLICABLE",
+    "WORK_ITEM_UPDATED \u2014 NOT APPLICABLE",
     "PublicationPort",
     "BLOCKING FINDINGS: NONE",
     "MP-6G-C1-Q1-D1",

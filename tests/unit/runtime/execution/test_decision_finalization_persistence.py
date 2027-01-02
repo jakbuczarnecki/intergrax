@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-REC-01 — durable atomic finalization persistence conformance."""
+"""DS-REC-01 - durable atomic finalization persistence conformance."""
 
 from __future__ import annotations
 

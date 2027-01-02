@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R11-R2 — post-HITL approval evidence vs ordinary ALLOW separation."""
+"""GR-10-R11-R2 - post-HITL approval evidence vs ordinary ALLOW separation."""
 
 from __future__ import annotations
 
@@ -614,7 +614,7 @@ def test_scenario_l_cross_slot_hitl_does_not_govern_other_operation() -> None:
         state=ExecutionContinuationLifecycleState.RESUMED,
         governed_correlation=_correlation(operation_id=_OPERATION),
     )
-    # Slot B ordinary ALLOW — different operation; HITL continuation is for slot A.
+    # Slot B ordinary ALLOW - different operation; HITL continuation is for slot A.
     disposition, _ = _eval_gate(
         operation_id=_OPERATION_B,
         grant=None,

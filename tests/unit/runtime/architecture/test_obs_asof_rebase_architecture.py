@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-ASOF-REBASE — canonical historical execution query architecture gates."""
+"""OBS-ASOF-REBASE - canonical historical execution query architecture gates."""
 
 from __future__ import annotations
 

@@ -20,7 +20,7 @@ _DEFAULT_PROVIDER_VERSION = "1"
 
 @dataclass(frozen=True, slots=True)
 class DefaultEnterpriseAdaptationProvider:
-    """Default controlled adaptation — records strategy activation, no runtime mutation."""
+    """Default controlled adaptation - records strategy activation, no runtime mutation."""
 
     @property
     def provider_id(self) -> str:

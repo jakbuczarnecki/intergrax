@@ -75,7 +75,7 @@ def build_product_identification_pipeline(
     verification_service: ProductIdentificationVerificationService | None = None,
     clarification_service: ClarificationRequirementSelectionPort | None = None,
 ) -> ProductIdentificationPipelineService:
-    """Wire canonical scenario services — provider ports supplied at integration boundary."""
+    """Wire canonical scenario services - provider ports supplied at integration boundary."""
 
     resolved_retrieval = (
         retrieval_service

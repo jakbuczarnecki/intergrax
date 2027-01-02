@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-B — worker failure during shutdown drain is contained."""
+"""EE-B4-B - worker failure during shutdown drain is contained."""
 
 from __future__ import annotations
 

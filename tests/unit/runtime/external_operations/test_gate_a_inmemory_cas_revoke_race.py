@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Gate A — in-memory CAS serializes revocation vs mark_physical_running."""
+"""Gate A - in-memory CAS serializes revocation vs mark_physical_running."""
 
 from __future__ import annotations
 

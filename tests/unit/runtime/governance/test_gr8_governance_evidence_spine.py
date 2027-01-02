@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-8 — Governance Evidence Integration qualification."""
+"""GR-8 - Governance Evidence Integration qualification."""
 
 from __future__ import annotations
 
@@ -204,7 +204,7 @@ def test_cross_tenant_facts_isolated_in_memory_store() -> None:
 
 
 class _AppendCountingEvidencePersistencePort:
-    """Test double — canonical ``EvidencePersistencePort`` with append accounting."""
+    """Test double - canonical ``EvidencePersistencePort`` with append accounting."""
 
     __slots__ = ("_delegate", "append_calls")
 

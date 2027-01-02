@@ -28,7 +28,7 @@ from platform_proofs.scenarios.verified_product_identification.application.domai
 
 
 class RetrievalChannelExecutionStatus(StrEnum):
-    """Per-channel orchestration outcome — distinct from candidate verification."""
+    """Per-channel orchestration outcome - distinct from candidate verification."""
 
     SUCCESS = "success"
     FAILED = "failed"
@@ -37,7 +37,7 @@ class RetrievalChannelExecutionStatus(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class RetrievalExecutionPolicy:
-    """Orchestration policy — limits remain on typed query contracts."""
+    """Orchestration policy - limits remain on typed query contracts."""
 
     fail_fast_on_exact_failure: bool = False
 
@@ -192,7 +192,7 @@ class VectorChannelRetrievalOutcome:
 
 @dataclass(frozen=True, slots=True)
 class RetrievalExecutionSummary:
-    """Deterministic execution metadata — no wall-clock timing."""
+    """Deterministic execution metadata - no wall-clock timing."""
 
     channels_attempted: int
     channels_succeeded: int

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W4-D — provider native cancellation qualification matrix."""
+"""W4-D - provider native cancellation qualification matrix."""
 
 from __future__ import annotations
 

@@ -25,10 +25,10 @@ def test_agent_scaffold_emits_architecture_and_plan() -> None:
         )
         arch = (target / "docs" / "ARCHITECTURE.md").read_text(encoding="utf-8")
         plan = (target / "docs" / "IMPLEMENTATION_PLAN.md").read_text(encoding="utf-8")
-        assert "doc_probe agent — architecture" in arch
+        assert "doc_probe agent \u2014 architecture" in arch
         assert "IMPLEMENTATION_PLAN.md" in arch
         assert "ARCHITECTURE.md" in plan
-        assert "doc_probe agent — Implementation Plan" in plan
+        assert "doc_probe agent \u2014 Implementation Plan" in plan
         assert "DOC_PROBE-1" in plan
         assert "ARCHITECTURE.md" in plan
         assert (target / "docs" / "adr" / "README.md").is_file()

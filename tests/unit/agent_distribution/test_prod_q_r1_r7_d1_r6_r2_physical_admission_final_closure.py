@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-D1-R6-R2 — physical admission bypass closure & SQLite concurrency evidence."""
+"""PROD-Q-R1-R7-D1-R6-R2 - physical admission bypass closure & SQLite concurrency evidence."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-A1-R1 — production reachability gates for acp.session.v1 AGENTIC path."""
+"""GR-10-A1-R1 - production reachability gates for acp.session.v1 AGENTIC path."""
 
 from __future__ import annotations
 

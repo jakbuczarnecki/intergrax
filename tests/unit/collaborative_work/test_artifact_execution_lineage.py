@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-3G — execution lineage integration and evidence direction tests."""
+"""MP-3G - execution lineage integration and evidence direction tests."""
 
 from __future__ import annotations
 

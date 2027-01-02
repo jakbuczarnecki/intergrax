@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Built-in experiment design providers — no deployment."""
+"""Built-in experiment design providers - no deployment."""
 
 from __future__ import annotations
 

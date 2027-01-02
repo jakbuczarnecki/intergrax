@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2D-C-R2 — canonical agent factory contract closure gates."""
+"""EBH-2D-C-R2 - canonical agent factory contract closure gates."""
 
 from __future__ import annotations
 

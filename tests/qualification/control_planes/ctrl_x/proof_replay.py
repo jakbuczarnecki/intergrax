@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""CTRL-X exact proof-node replay — derived from ``ctrl_x_all_proof_pytest_node_ids()`` only."""
+"""CTRL-X exact proof-node replay - derived from ``ctrl_x_all_proof_pytest_node_ids()`` only."""
 
 from __future__ import annotations
 

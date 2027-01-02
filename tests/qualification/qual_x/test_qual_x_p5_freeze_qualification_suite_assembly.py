@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""QUAL-X-P5 — enterprise freeze qualification suite assembly (Q12, FRZ-REG-10)."""
+"""QUAL-X-P5 - enterprise freeze qualification suite assembly (Q12, FRZ-REG-10)."""
 
 from __future__ import annotations
 

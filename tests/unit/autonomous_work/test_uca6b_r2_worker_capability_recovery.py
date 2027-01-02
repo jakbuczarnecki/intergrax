@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6B-R2 — public discovery seam and fail-closed authority wiring."""
+"""UCA-6B-R2 - public discovery seam and fail-closed authority wiring."""
 
 from __future__ import annotations
 

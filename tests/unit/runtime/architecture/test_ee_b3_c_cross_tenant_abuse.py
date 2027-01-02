@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B3-C — AC-02 cross-tenant resume and identity binding abuse."""
+"""EE-B3-C - AC-02 cross-tenant resume and identity binding abuse."""
 
 from __future__ import annotations
 

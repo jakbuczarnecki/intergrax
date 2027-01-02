@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL-DIAG-001D — severity and recommendation strategy pluginability."""
+"""ERL-DIAG-001D - severity and recommendation strategy pluginability."""
 
 from __future__ import annotations
 

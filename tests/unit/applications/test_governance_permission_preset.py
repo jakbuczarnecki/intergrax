@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P1.11 — governance permission preset monotonic expansion proofs."""
+"""P1.11 - governance permission preset monotonic expansion proofs."""
 
 from __future__ import annotations
 

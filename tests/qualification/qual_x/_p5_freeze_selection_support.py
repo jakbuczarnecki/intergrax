@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""QUAL-X-P5 manifest reconciliation — consumers only; pytest owns execution."""
+"""QUAL-X-P5 manifest reconciliation - consumers only; pytest owns execution."""
 
 from __future__ import annotations
 

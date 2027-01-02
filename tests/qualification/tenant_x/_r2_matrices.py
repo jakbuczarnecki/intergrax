@@ -147,7 +147,7 @@ PROVIDER_PLUGIN_REWRITE_MATRIX: Final[tuple[R2MatrixRow, ...]] = (
         verdict=R2ProviderRewriteClass.LOCAL_SCOPE_PIN,
         evidence=(
             "first operation pins tenant from supplied VectorStoreScope",
-            "provider-local pin — not tenant mint/rewrite",
+            "provider-local pin \u2014 not tenant mint/rewrite",
         ),
     ),
     R2MatrixRow(
@@ -167,7 +167,7 @@ PROVIDER_PLUGIN_REWRITE_MATRIX: Final[tuple[R2MatrixRow, ...]] = (
     ),
     R2MatrixRow(
         row_id="plugin.cannot_widen_scope",
-        surface_hint="platform contract — extensions receive scope; no tenant mint API on provider Protocol",
+        surface_hint="platform contract \u2014 extensions receive scope; no tenant mint API on provider Protocol",
         verdict=R2ProviderRewriteClass.REWRITE_REJECTED,
         evidence=("R2 adversarial: metadata/runtime override patterns rejected on audited paths",),
     ),
@@ -178,7 +178,7 @@ MISSING_DEFAULT_GLOBAL_MATRIX: Final[tuple[R2MatrixRow, ...]] = (
         row_id="vector_config.missing_tenant",
         surface_hint="intergrax/integrations/_shared/p3/configs.py::require_tenant_id",
         verdict=R2SubstitutionClass.ILLEGAL_INPUT_REJECTED,
-        evidence=("blank tenant_id raises — no default/global fallback",),
+        evidence=("blank tenant_id raises \u2014 no default/global fallback",),
     ),
     R2MatrixRow(
         row_id="broker.missing_scope_tenant",
@@ -198,7 +198,7 @@ MISSING_DEFAULT_GLOBAL_MATRIX: Final[tuple[R2MatrixRow, ...]] = (
         verdict=R2SubstitutionClass.LEGAL_NON_TENANT,
         evidence=(
             "OPTIONAL_REF_IDENTITY: grant tenant + CredentialUseScope tenant + CredentialResolutionContext tenant",
-            "still constrain resolution — no global/shared fallback",
+            "still constrain resolution \u2014 no global/shared fallback",
         ),
     ),
 )

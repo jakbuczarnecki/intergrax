@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARNESS-W4-R1 — production composition behavioral admission proofs."""
+"""HARNESS-W4-R1 - production composition behavioral admission proofs."""
 
 from __future__ import annotations
 

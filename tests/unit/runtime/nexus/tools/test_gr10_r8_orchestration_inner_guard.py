@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R8 — RuntimeToolInvoker canonical inner guard adoption."""
+"""GR-10-R8 - RuntimeToolInvoker canonical inner guard adoption."""
 
 from __future__ import annotations
 

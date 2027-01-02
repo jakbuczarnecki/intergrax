@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-6A — canonical obstacle taxonomy and recovery decision tests."""
+"""AW-6A - canonical obstacle taxonomy and recovery decision tests."""
 
 from __future__ import annotations
 

@@ -396,7 +396,7 @@ async def test_pending_handler_tasks_cancelled_on_stop() -> None:
     release.set()
     await stop_task
     assert backend.lifecycle_state is SlackConversationLifecycleState.STOPPED
-    assert len(backend._tasks) == 0  # noqa: SLF001 — lifecycle cleanup contract
+    assert len(backend._tasks) == 0  # noqa: SLF001 - lifecycle cleanup contract
 
 
 @pytest.mark.asyncio

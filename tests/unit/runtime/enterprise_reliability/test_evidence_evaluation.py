@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL — evidence evaluation runtime integration tests."""
+"""ERL - evidence evaluation runtime integration tests."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B3-C — AC-04/AC-06 governance bypass and policy decision spoofing abuse."""
+"""EE-B3-C - AC-04/AC-06 governance bypass and policy decision spoofing abuse."""
 
 from __future__ import annotations
 

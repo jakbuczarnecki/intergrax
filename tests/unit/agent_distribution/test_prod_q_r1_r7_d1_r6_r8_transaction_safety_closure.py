@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-D1-R6-R8 — canonical store transaction safety & nested-lock closure."""
+"""PROD-Q-R1-R7-D1-R6-R8 - canonical store transaction safety & nested-lock closure."""
 
 from __future__ import annotations
 

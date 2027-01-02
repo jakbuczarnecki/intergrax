@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B2-FINAL — consolidated invariant zero-count certification slice."""
+"""EE-B2-FINAL - consolidated invariant zero-count certification slice."""
 
 from __future__ import annotations
 

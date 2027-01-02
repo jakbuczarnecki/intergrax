@@ -1,4 +1,4 @@
-"""Scenario payment resolution strategy — ``ResolutionStrategy`` implementation."""
+"""Scenario payment resolution strategy - ``ResolutionStrategy`` implementation."""
 
 from __future__ import annotations
 

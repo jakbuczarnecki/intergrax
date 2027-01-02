@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W0 — host capacity guardrails (strict mode, process-local semantics)."""
+"""W0 - host capacity guardrails (strict mode, process-local semantics)."""
 
 from __future__ import annotations
 

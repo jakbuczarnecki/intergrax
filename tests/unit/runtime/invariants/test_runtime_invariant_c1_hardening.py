@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""RI-C1 — runner contract, domain extensibility, result trust hardening."""
+"""RI-C1 - runner contract, domain extensibility, result trust hardening."""
 
 from __future__ import annotations
 

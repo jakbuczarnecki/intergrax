@@ -344,7 +344,7 @@ def main() -> int:
                         "estimated_total_seconds": round(estimated_seconds, 0),
                         "estimated_hours": round(estimated_hours, 1),
                         "estimated_days": round(estimated_days, 2),
-                        "note": "EXTRAPOLATION — NOT GUARANTEE",
+                        "note": "EXTRAPOLATION \u2014 NOT GUARANTEE",
                     },
                     "interruption_loss": {
                         "worst_case_shard_duration_s": round(shard_duration_s, 3),

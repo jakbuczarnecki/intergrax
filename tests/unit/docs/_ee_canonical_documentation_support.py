@@ -82,7 +82,7 @@ FORBIDDEN_STALE_CURRENT_STATE_CLAIMS: tuple[str, ...] = (
     "await R2 Final qualification/freeze",
     "R2 implemented, not final-frozen",
     "await R2 Final freeze",
-    "implementation complete — await R2 Final",
+    "implementation complete \u2014 await R2 Final",
     "R2 pending final freeze",
 )
 

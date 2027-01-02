@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-4A — in-memory wake-up receipt repository contract tests."""
+"""AW-4A - in-memory wake-up receipt repository contract tests."""
 
 from __future__ import annotations
 

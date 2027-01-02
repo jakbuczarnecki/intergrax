@@ -28,7 +28,7 @@ EvidenceProviderFactory = Callable[
 
 
 class QualificationEvidenceProviderResolver:
-    """Explicit DI resolver — the only place provider_id branching is allowed."""
+    """Explicit DI resolver - the only place provider_id branching is allowed."""
 
     __slots__ = ("_providers",)
 

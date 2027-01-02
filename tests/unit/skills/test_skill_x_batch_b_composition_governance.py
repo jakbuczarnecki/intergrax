@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""SKILL-X Batch B — composition, tool scope, ACP metadata, registry integration."""
+"""SKILL-X Batch B - composition, tool scope, ACP metadata, registry integration."""
 
 from __future__ import annotations
 

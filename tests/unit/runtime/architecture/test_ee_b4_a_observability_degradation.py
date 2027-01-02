@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-A — best-effort observability export degradation (EE-B2 alignment)."""
+"""EE-B4-A - best-effort observability export degradation (EE-B2 alignment)."""
 
 from __future__ import annotations
 

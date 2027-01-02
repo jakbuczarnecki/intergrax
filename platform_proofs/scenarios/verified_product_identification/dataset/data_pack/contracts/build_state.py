@@ -1,4 +1,4 @@
-"""Typed resumable builder state — separate from distributable Data Pack v1 manifest."""
+"""Typed resumable builder state - separate from distributable Data Pack v1 manifest."""
 
 from __future__ import annotations
 

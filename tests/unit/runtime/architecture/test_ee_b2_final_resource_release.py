@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B2-FINAL — capacity / resource release after fault paths."""
+"""EE-B2-FINAL - capacity / resource release after fault paths."""
 
 from __future__ import annotations
 

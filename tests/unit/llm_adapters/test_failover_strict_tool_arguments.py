@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Failover strict tool argument conformance — DS-E2E-13B correction."""
+"""Failover strict tool argument conformance - DS-E2E-13B correction."""
 
 from __future__ import annotations
 

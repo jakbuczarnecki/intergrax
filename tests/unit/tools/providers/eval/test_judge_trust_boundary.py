@@ -111,7 +111,7 @@ def test_adversarial_candidate_remains_untrusted_payload(adversarial_text: str) 
         "backslash \\ path",
         "line one\nline two\nline three",
         '{"looks": "like json", "nested": {"x": 1}}',
-        "Unicode: Zażółć gęślą jaźń — 日本語 — 🛡️",
+        "Unicode: Zażółć gęślą jaźń \u2014 日本語 \u2014 🛡️",
         "x" * 5000,
     ),
 )

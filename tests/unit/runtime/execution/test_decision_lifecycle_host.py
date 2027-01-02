@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-EXEC-01 — Decision Lifecycle host capability hosted by canonical ExecutionRuntime."""
+"""DS-EXEC-01 - Decision Lifecycle host capability hosted by canonical ExecutionRuntime."""
 
 from __future__ import annotations
 

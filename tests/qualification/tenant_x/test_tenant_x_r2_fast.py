@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TENANT-X-R2 fast gates — provider/config/credential isolation (no full P0 rescan)."""
+"""TENANT-X-R2 fast gates - provider/config/credential isolation (no full P0 rescan)."""
 
 from __future__ import annotations
 

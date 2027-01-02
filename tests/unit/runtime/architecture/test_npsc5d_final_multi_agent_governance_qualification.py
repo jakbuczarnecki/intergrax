@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5D Final — unified multi-agent governance plane qualification & freeze."""
+"""NPSC-5D Final - unified multi-agent governance plane qualification & freeze."""
 
 from __future__ import annotations
 

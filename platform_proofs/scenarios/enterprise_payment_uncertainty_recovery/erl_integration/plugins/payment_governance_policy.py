@@ -1,4 +1,4 @@
-"""Scenario payment governance policy — ``GovernanceStrategy`` implementation."""
+"""Scenario payment governance policy - ``GovernanceStrategy`` implementation."""
 
 from __future__ import annotations
 

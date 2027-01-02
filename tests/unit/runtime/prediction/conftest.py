@@ -21,7 +21,7 @@ def crm_agent_showcase_context(
     *,
     tenant_id: str = "tenant-demo",
 ) -> "PredictiveContext":
-    """Autonomous Customer Operations — CRM agent degradation showcase."""
+    """Autonomous Customer Operations - CRM agent degradation showcase."""
     base = _AS_OF - timedelta(days=7)
     latency = tuple(
         PerformanceMetricPoint(
@@ -65,7 +65,7 @@ def crm_agent_incident_prevention_context(
     *,
     tenant_id: str = "tenant-demo",
 ) -> "PredictiveContext":
-    """CRM Agent Incident Prevention — R4 enterprise reference scenario."""
+    """CRM Agent Incident Prevention - R4 enterprise reference scenario."""
     base = _AS_OF - timedelta(days=14)
     latency = (
         PerformanceMetricPoint(
@@ -163,7 +163,7 @@ def crm_agent_incident_prevention_context(
 
 
 def crm_agent_day2_future_evidence() -> "PredictionFutureEvidenceSnapshot":
-    """Day 2 — CRM API unavailable; diagnostic history records Problem (read-only facts)."""
+    """Day 2 - CRM API unavailable; diagnostic history records Problem (read-only facts)."""
     from datetime import timedelta
 
     from intergrax.runtime.prediction.outcome.prediction_outcome_resolver import (
@@ -184,7 +184,7 @@ def crm_agent_day2_future_evidence() -> "PredictionFutureEvidenceSnapshot":
 
 def crm_showcase_3_0_governance_timeline() -> dict[str, object]:
     """
-    Enterprise CRM Showcase 3.0 — T-60 / T-30 / T-0 / T+10 governance narrative.
+    Enterprise CRM Showcase 3.0 - T-60 / T-30 / T-0 / T+10 governance narrative.
 
     Used by qualification docs; values are illustrative bounded projections.
     """

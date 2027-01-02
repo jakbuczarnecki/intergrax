@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""COLLAB-WORK-1H-R2 — canonical membership and delegator membership closure tests."""
+"""COLLAB-WORK-1H-R2 - canonical membership and delegator membership closure tests."""
 
 from __future__ import annotations
 

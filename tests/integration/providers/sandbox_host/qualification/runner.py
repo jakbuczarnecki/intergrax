@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Physical egress qualification runner — lifecycle orchestration only."""
+"""Physical egress qualification runner - lifecycle orchestration only."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ from .scenarios import PhysicalEgressScenario
 
 
 class QualificationSandboxProvider:
-    """Thin provider adapter — session open/destroy only, no policy authority."""
+    """Thin provider adapter - session open/destroy only, no policy authority."""
 
     def __init__(
         self,
@@ -71,7 +71,7 @@ class QualificationSandboxProvider:
         try:
             self._backend.destroy_session(session_id)
             destroyed = True
-        except Exception as exc:  # noqa: BLE001 — qualification cleanup boundary
+        except Exception as exc:  # noqa: BLE001 - qualification cleanup boundary
             error = f"{type(exc).__name__}: {exc}"
         return CleanupEvidence(session_id=session_id, destroyed=destroyed, error=error)
 
@@ -208,7 +208,7 @@ class QualificationRunner:
         control = evidence.control_phase
         if not control.baseline_valid:
             raise QualificationBaselineError(
-                "control phase denied host unreachable — no causal proof baseline",
+                "control phase denied host unreachable \u2014 no causal proof baseline",
             )
         qualified = evidence.qualified_phase
         if not qualified.allowed_host.result.reachable:

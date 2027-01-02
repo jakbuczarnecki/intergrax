@@ -1,4 +1,4 @@
-"""PgVector connection lifecycle — reuses platform psycopg session primitives."""
+"""PgVector connection lifecycle - reuses platform psycopg session primitives."""
 
 from __future__ import annotations
 

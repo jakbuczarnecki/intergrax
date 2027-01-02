@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UE-11B — real root inference end-to-end proof."""
+"""UE-11B - real root inference end-to-end proof."""
 
 from __future__ import annotations
 

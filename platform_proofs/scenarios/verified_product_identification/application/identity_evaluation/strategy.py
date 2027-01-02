@@ -27,7 +27,7 @@ class IdentityHypothesisRankingStrategy(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class DeterministicEvidenceIdentityRankingStrategy:
-    """Canonical lexicographic evidence ranking — reranking, not verification."""
+    """Canonical lexicographic evidence ranking - reranking, not verification."""
 
     def rank(
         self,

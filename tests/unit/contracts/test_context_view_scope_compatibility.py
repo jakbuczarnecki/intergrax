@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-5G-C1 — typed ContextView scope compatibility policy."""
+"""MP-5G-C1 - typed ContextView scope compatibility policy."""
 
 from __future__ import annotations
 

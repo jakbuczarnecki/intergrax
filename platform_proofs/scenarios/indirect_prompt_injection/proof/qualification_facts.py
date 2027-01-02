@@ -1,4 +1,4 @@
-"""Canonical qualification facts — platform sources of truth for IPI proof evaluation."""
+"""Canonical qualification facts - platform sources of truth for IPI proof evaluation."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-Q-P3-A1 — strict serving HTTP execution tenant authority."""
+"""PROD-Q-R1-R7-Q-P3-A1 - strict serving HTTP execution tenant authority."""
 
 from __future__ import annotations
 

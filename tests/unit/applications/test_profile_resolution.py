@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P1.1 — canonical profile resolution layering and provenance."""
+"""P1.1 - canonical profile resolution layering and provenance."""
 
 from __future__ import annotations
 

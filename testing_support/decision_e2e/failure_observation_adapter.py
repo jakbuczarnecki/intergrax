@@ -1,5 +1,5 @@
 # © Artur Czarnecki. All rights reserved.
-# Intergrax framework — proprietary and confidential.
+# Intergrax framework - proprietary and confidential.
 
 """Scenario adapters mapping evaluator artifacts to qualification observations (DS-E2E-14.3)."""
 

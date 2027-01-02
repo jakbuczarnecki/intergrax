@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-7C-CLOSURE-R1 — typed effect preparation, late credential resolution, canonical executor."""
+"""AW-7C-CLOSURE-R1 - typed effect preparation, late credential resolution, canonical executor."""
 
 from __future__ import annotations
 
@@ -278,7 +278,7 @@ class _InvalidEffectPreparer(ReferenceScopedAdaptedIntegrationEffectRequestPrepa
 
 @dataclass(frozen=True, slots=True)
 class _AlternateEffectExecutionIngress:
-    """Test-only ingress — contract implementation without reference context subclass."""
+    """Test-only ingress - contract implementation without reference context subclass."""
 
     effect_request: ScopedAdaptedIntegrationEffectRequest
     bound_execution_id: ExecutionId

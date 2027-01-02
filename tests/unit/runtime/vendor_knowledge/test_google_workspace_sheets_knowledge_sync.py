@@ -646,7 +646,7 @@ async def test_google_sheets_facade_coordinator_durable_restart_update_and_fence
     assert state_a.revision.content_hash == hash_v1
     assert state_a.last_delivery_id == phase_a.delivery_id
 
-    # Phase B — fresh-runtime terminal replay.
+    # Phase B - fresh-runtime terminal replay.
     calls_after_a = len(scenario.sheets_calls)
     sink_calls_after_a = len(sink.calls)
     deliveries_after_a = list(sink.durable_delivery_ids)
@@ -670,7 +670,7 @@ async def test_google_sheets_facade_coordinator_durable_restart_update_and_fence
     assert _fresh_checkpoint(document_store) == checkpoint_a
     assert _fresh_state(document_store) == state_a
 
-    # Phase C — fresh-runtime reconciliation after a content-bearing change.
+    # Phase C - fresh-runtime reconciliation after a content-bearing change.
     scenario.queue_descriptor_content_pair(payload_v2)
     runtime_c = _build_runtime(
         scenario=scenario,
@@ -716,7 +716,7 @@ async def test_google_sheets_facade_coordinator_durable_restart_update_and_fence
     checkpoint_c = _fresh_checkpoint(document_store)
     assert checkpoint_c == checkpoint_a
 
-    # Phase D — Sheets does not reinterpret a complete reconciliation cursor as
+    # Phase D - Sheets does not reinterpret a complete reconciliation cursor as
     # an incremental cursor and does not mutate durable state.
     calls_before_d = len(scenario.sheets_calls)
     sink_calls_before_d = len(sink.calls)

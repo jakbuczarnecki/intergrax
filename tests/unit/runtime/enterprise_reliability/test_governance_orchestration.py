@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ERL — governance and HITL integration foundation tests."""
+"""ERL - governance and HITL integration foundation tests."""
 
 from __future__ import annotations
 

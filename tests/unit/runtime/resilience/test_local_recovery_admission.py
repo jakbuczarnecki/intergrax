@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Enterprise Scale & Resilience W3-C — local recovery start admission."""
+"""Enterprise Scale & Resilience W3-C - local recovery start admission."""
 
 from __future__ import annotations
 

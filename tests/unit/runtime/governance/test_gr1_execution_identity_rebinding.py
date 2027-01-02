@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-1 — governed continuation authorization bound to canonical execution identity."""
+"""GR-1 - governed continuation authorization bound to canonical execution identity."""
 
 from __future__ import annotations
 

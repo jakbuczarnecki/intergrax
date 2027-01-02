@@ -251,7 +251,7 @@ def test_critical_mutation_same_id_different_payload_different_h3() -> None:
 def test_correlation_only_h1_supported_rejected_by_critic() -> None:
     forged_claim = EvidenceBackedClaim(
         claim_id=INITIAL_CLAIM_ID,
-        statement="Workload overload caused degradation — H1 supported without follow-up.",
+        statement="Workload overload caused degradation \u2014 H1 supported without follow-up.",
         claim_kind=DIAGNOSIS_KIND,
         supporting_evidence_ids=(WORKLOAD_EVIDENCE_ID, THROUGHPUT_EVIDENCE_ID),
         resolution=ClaimResolution.SUPPORTED,

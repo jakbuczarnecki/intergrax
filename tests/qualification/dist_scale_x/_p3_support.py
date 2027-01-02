@@ -53,7 +53,7 @@ def require_p3_infra() -> None:
 
 
 def require_p3_pg_infra() -> None:
-    """WL-2/WL-3 DocumentStore physical paths — PostgreSQL only."""
+    """WL-2/WL-3 DocumentStore physical paths - PostgreSQL only."""
     from tests.qualification.dist_scale_x._p2_support import pg_port_open
 
     if not pg_port_open():

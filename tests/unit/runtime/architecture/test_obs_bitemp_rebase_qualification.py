@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-BITEMP-REBASE — E/K/V/S temporal composition qualification."""
+"""OBS-BITEMP-REBASE - E/K/V/S temporal composition qualification."""
 
 from __future__ import annotations
 
@@ -78,7 +78,7 @@ def _reduce(state: tuple[str, ...], revision: _Revision) -> tuple[str, ...]:
 
 
 class _CustomRevisionOrderingAuthority(RevisionOrderingAuthority):
-    """Minimal alternate provider — proves core does not depend on in-memory store."""
+    """Minimal alternate provider - proves core does not depend on in-memory store."""
 
     def __init__(self) -> None:
         self._records: list[KnowledgeRevisionPositionRecord] = []

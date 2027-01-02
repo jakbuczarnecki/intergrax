@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ME-10-R2-Q1 — provider lifecycle transition enforcement."""
+"""ME-10-R2-Q1 - provider lifecycle transition enforcement."""
 
 from __future__ import annotations
 

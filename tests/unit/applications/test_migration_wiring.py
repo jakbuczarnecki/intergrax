@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-EVOL-2 — migration wiring and manifest coverage checks."""
+"""APP-EVOL-2 - migration wiring and manifest coverage checks."""
 
 from __future__ import annotations
 

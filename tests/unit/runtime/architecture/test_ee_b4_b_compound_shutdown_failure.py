@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-B — compound shutdown failures preserve primary authority."""
+"""EE-B4-B - compound shutdown failures preserve primary authority."""
 
 from __future__ import annotations
 

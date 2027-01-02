@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-6C-C1 — trusted publisher identity binding and anti-spoofing gates."""
+"""MP-6C-C1 - trusted publisher identity binding and anti-spoofing gates."""
 
 from __future__ import annotations
 

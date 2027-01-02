@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B3-A — retry and recovery security gate."""
+"""EE-B3-A - retry and recovery security gate."""
 
 from __future__ import annotations
 

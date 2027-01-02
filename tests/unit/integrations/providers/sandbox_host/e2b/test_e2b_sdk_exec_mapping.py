@@ -55,7 +55,7 @@ def _sdk_client_with_sandbox(
 ) -> tuple[SdkE2bSandboxApiClient, str]:
     config = E2bSandboxHostConfig(api_key="test-key", template_id="base")
     client = SdkE2bSandboxApiClient(config)
-    client._handles[sandbox.sandbox_id] = sandbox  # noqa: SLF001 — inject fake SDK handle
+    client._handles[sandbox.sandbox_id] = sandbox  # noqa: SLF001 - inject fake SDK handle
     return client, sandbox.sandbox_id
 
 

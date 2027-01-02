@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5D/R2 Final — cross-layer physical delegation governance qualification."""
+"""NPSC-5D/R2 Final - cross-layer physical delegation governance qualification."""
 
 from __future__ import annotations
 
@@ -148,7 +148,7 @@ _GOVERNANCE_RUNTIME = (
     / "runtime"
     / "governance"
     / "physical_delegation_governance.py"
-)  # noqa: RUF100 — single path, not a tuple
+)  # noqa: RUF100 - single path, not a tuple
 
 _DELEGATED_SOURCE = _REPO_ROOT / "intergrax" / "agent_distribution" / "delegated_subtasks.py"
 _ORCHESTRATION_ADAPTER = (

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R1-R1-R1 — internal lifecycle composition purity and typed boundaries."""
+"""EBH-2E-R1-R1-R1 - internal lifecycle composition purity and typed boundaries."""
 
 from __future__ import annotations
 

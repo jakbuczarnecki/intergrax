@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-5 — marketplace gap acquisition strategy and seam."""
+"""UCA-5 - marketplace gap acquisition strategy and seam."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Fixture-owned runtime bundle composition — synthetic data selection stays outside application."""
+"""Fixture-owned runtime bundle composition - synthetic data selection stays outside application."""
 
 from __future__ import annotations
 
@@ -82,7 +82,7 @@ def build_runtime_bundle(
     investigation_input: IncidentInvestigationInput | None = None,
     llm_adapter_override: LLMAdapter | None = None,
 ) -> ScenarioRuntimeBundle:
-    """Fixture-layer entry — synthetic variant selection stays outside application."""
+    """Fixture-layer entry - synthetic variant selection stays outside application."""
     return build_fixture_runtime_bundle(
         variant=variant,
         fixture=fixture,

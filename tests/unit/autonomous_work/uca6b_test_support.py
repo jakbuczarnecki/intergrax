@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6B test wiring — canonical discovery + recording UCA ports."""
+"""UCA-6B test wiring - canonical discovery + recording UCA ports."""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ from tests.unit.autonomous_work.catalog_discovery_test_support import (
 
 @dataclass
 class RecordingAcquisitionStrategy:
-    """Strategy-opaque fake — proves AW does not branch on strategy_id."""
+    """Strategy-opaque fake - proves AW does not branch on strategy_id."""
 
     strategy_id: str
     outcome: CapabilityAcquisitionOutcome = CapabilityAcquisitionOutcome.SUCCEEDED

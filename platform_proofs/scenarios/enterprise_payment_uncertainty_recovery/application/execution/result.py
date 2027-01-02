@@ -1,4 +1,4 @@
-"""Proof-oriented execution summary — references platform contracts, no duplicates."""
+"""Proof-oriented execution summary - references platform contracts, no duplicates."""
 
 from __future__ import annotations
 

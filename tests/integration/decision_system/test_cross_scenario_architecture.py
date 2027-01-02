@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-E2E-13 — cross-scenario no special casing gate."""
+"""DS-E2E-13 - cross-scenario no special casing gate."""
 
 from __future__ import annotations
 

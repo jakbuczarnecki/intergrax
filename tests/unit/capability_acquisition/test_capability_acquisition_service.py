@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-3 — acquisition service, registry, governance, and selection policy."""
+"""UCA-3 - acquisition service, registry, governance, and selection policy."""
 
 from __future__ import annotations
 

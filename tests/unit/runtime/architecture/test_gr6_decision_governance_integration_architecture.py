@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-6 architecture gates — Decision System inside Execution Engine, Governance owns auth."""
+"""GR-6 architecture gates - Decision System inside Execution Engine, Governance owns auth."""
 
 from __future__ import annotations
 

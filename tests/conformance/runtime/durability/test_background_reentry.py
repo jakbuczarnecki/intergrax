@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P0C-7 — background re-entry durability across process restart."""
+"""P0C-7 - background re-entry durability across process restart."""
 
 from __future__ import annotations
 

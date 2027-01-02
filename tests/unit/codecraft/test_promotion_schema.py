@@ -1,7 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 # Intergrax framework – proprietary and confidential.
 
-"""AW-7B-GATE-01 — promotion_schema_ref resolution and validation."""
+"""AW-7B-GATE-01 - promotion_schema_ref resolution and validation."""
 
 from __future__ import annotations
 

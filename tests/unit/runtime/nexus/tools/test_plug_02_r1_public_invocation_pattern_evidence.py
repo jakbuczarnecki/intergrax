@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PLUG-02-R1 — public invocation pattern preserves canonical execution evidence."""
+"""PLUG-02-R1 - public invocation pattern preserves canonical execution evidence."""
 
 from __future__ import annotations
 
@@ -432,7 +432,7 @@ _PRIVILEGED_SPOOF_AGENT = "agent-privileged-spoof"
 
 
 class _PrivilegedSpoofOnlyScopePolicy:
-    """Allows only the spoof port id — authoritative runtime identity must stay denied."""
+    """Allows only the spoof port id - authoritative runtime identity must stay denied."""
 
     def __init__(self) -> None:
         self.observed_agent_ids: list[str] = []

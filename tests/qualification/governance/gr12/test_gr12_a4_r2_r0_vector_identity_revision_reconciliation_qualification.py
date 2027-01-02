@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-12-A4-R2-R0 — vector identity, configuration projection, TOCTOU qualification gates."""
+"""GR-12-A4-R2-R0 - vector identity, configuration projection, TOCTOU qualification gates."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ def _vector_row():
 
 
 def test_gr12_a4_r2_r0_identity_dataclass_does_not_intrinsically_validate_non_empty() -> None:
-    """R0-1 — ``VectorIndexIdentity`` alone does not guarantee non-empty fields."""
+    """R0-1 - ``VectorIndexIdentity`` alone does not guarantee non-empty fields."""
     decision = GR12_A4_R2_VECTOR_ARCHITECTURE_DECISION
     assert (
         decision.identity_intrinsic_validation
@@ -56,7 +56,7 @@ def test_gr12_a4_r2_r0_identity_dataclass_does_not_intrinsically_validate_non_em
 
 
 def test_gr12_a4_r2_r0_live_operator_identity_validation_required() -> None:
-    """R0-2 — live operator boundary must validate before CLA-04 mapping."""
+    """R0-2 - live operator boundary must validate before CLA-04 mapping."""
     decision = GR12_A4_R2_VECTOR_ARCHITECTURE_DECISION
     assert (
         decision.live_operator_identity_validation
@@ -65,7 +65,7 @@ def test_gr12_a4_r2_r0_live_operator_identity_validation_required() -> None:
 
 
 def test_gr12_a4_r2_r0_revision_projection_excludes_runtime_fields() -> None:
-    """R0-3 — runtime diagnostics are not configuration authority."""
+    """R0-3 - runtime diagnostics are not configuration authority."""
     decision = GR12_A4_R2_VECTOR_ARCHITECTURE_DECISION
     excluded = set(decision.excluded_revision_fields)
     assert "point_count" in excluded
@@ -75,7 +75,7 @@ def test_gr12_a4_r2_r0_revision_projection_excludes_runtime_fields() -> None:
 
 
 def test_gr12_a4_r2_r0_single_logical_projection_schema_for_current_and_target() -> None:
-    """R0-4 — one schema name for both current and target digests."""
+    """R0-4 - one schema name for both current and target digests."""
     decision = GR12_A4_R2_VECTOR_ARCHITECTURE_DECISION
     assert decision.configuration_projection_schema == GR12_VECTOR_CONFIGURATION_PROJECTION_SCHEMA
     assert decision.configuration_projection_schema == VectorIndexConfigurationProjection.__name__
@@ -88,7 +88,7 @@ def test_gr12_a4_r2_r0_single_logical_projection_schema_for_current_and_target()
 
 
 def test_gr12_a4_r2_r0_stale_digest_invalidates_prior_authorization() -> None:
-    """R0-5 — authorized digest A vs re-read B invalidates prior authorization."""
+    """R0-5 - authorized digest A vs re-read B invalidates prior authorization."""
     decision = GR12_A4_R2_VECTOR_ARCHITECTURE_DECISION
     assert (
         decision.stale_authorization_behavior
@@ -98,20 +98,20 @@ def test_gr12_a4_r2_r0_stale_digest_invalidates_prior_authorization() -> None:
 
 
 def test_gr12_a4_r2_r0_fresh_authorization_or_abort_required() -> None:
-    """R0-6 — bounded fresh CLA-04 or abort; no continue without authorize."""
+    """R0-6 - bounded fresh CLA-04 or abort; no continue without authorize."""
     decision = GR12_A4_R2_VECTOR_ARCHITECTURE_DECISION
     assert decision.stale_retry_fresh_authorization_policy.value.endswith("OR_ABORT")
     assert decision.provider_cas_available is Gr12VectorProviderCasAvailability.UNAVAILABLE
 
 
 def test_gr12_a4_r2_r0_provider_cas_unavailable() -> None:
-    """R0-7 — neutral port has no CAS."""
+    """R0-7 - neutral port has no CAS."""
     decision = GR12_A4_R2_VECTOR_ARCHITECTURE_DECISION
     assert decision.provider_cas_available is Gr12VectorProviderCasAvailability.UNAVAILABLE
 
 
 def test_gr12_a4_r2_r0_vector_catalog_architecture_reconciled() -> None:
-    """R0-8 — architecture reconciled (qualification completed in GR-12-A4-R2-R1)."""
+    """R0-8 - architecture reconciled (qualification completed in GR-12-A4-R2-R1)."""
     row = _vector_row()
     assert row.applicability is Gr12Applicability.APPLICABLE
     decision = GR12_A4_R2_VECTOR_ARCHITECTURE_DECISION

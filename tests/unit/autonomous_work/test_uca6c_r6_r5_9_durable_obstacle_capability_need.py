@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.9 — durable obstacle capability need store semantics."""
+"""UCA-6C-R6-R5.9 - durable obstacle capability need store semantics."""
 
 from __future__ import annotations
 

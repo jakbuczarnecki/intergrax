@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""R4 EXT-L4 — canonical harness host production entry wires binding on tool invoke."""
+"""R4 EXT-L4 - canonical harness host production entry wires binding on tool invoke."""
 
 from __future__ import annotations
 

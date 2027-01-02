@@ -72,7 +72,7 @@ def execute_p4_persistence_op(
     is_read = op_index % 10 == 0
     try:
         prime_p4_qualification_stores(dsn, schema)
-    except Exception as exc:  # noqa: BLE001 — qualification surface
+    except Exception as exc:  # noqa: BLE001 - qualification surface
         return P4OpResult(
             kind="read_error" if is_read else "write_error",
             tenant_id=tenant_id,
@@ -150,7 +150,7 @@ def execute_p4_persistence_op(
         )
         result = P4OpResult(kind="write", tenant_id=tenant_id, task_id=saved.task_id)
         return result
-    except Exception as exc:  # noqa: BLE001 — qualification surface
+    except Exception as exc:  # noqa: BLE001 - qualification surface
         return P4OpResult(
             kind="write_error",
             tenant_id=tenant_id,

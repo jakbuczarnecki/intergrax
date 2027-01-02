@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F/P0 — execution evidence, replay & observability architecture reconciliation."""
+"""NPSC-5F/P0 - execution evidence, replay & observability architecture reconciliation."""
 
 from __future__ import annotations
 
@@ -423,7 +423,7 @@ def test_npsc5f_p0_r1_protected_evidence_surfaces_have_no_unqualified_post_r1_dr
     assert drift == [], f"unexpected R1 protected production drift since qualified post-R2 baseline: {drift}"
 
 
-# P0 qualification flags (inventory — gaps do not fail P0)
+# P0 qualification flags (inventory - gaps do not fail P0)
 SAME_EVENT_ID_DIFFERENT_PAYLOAD = "BLOCKED"
 TENANT_ROUTING_EXPLICIT_VS_EVENT = "BLOCKED"
 FULL_RUN_READ = "FIXED_R2"

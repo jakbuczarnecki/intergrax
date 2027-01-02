@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2D-C-R5 — runtime AgentRegistryRead consumer contract closure."""
+"""EBH-2D-C-R5 - runtime AgentRegistryRead consumer contract closure."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""SESSION-01 — production-shaped durable continuation composition proof."""
+"""SESSION-01 - production-shaped durable continuation composition proof."""
 
 from __future__ import annotations
 

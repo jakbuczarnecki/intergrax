@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DIAG-8B — platform-to-investigator boundary contract tests."""
+"""DIAG-8B - platform-to-investigator boundary contract tests."""
 
 from __future__ import annotations
 

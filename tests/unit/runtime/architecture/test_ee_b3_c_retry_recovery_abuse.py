@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B3-C — AC-07/AC-08 retry and recovery context mutation abuse."""
+"""EE-B3-C - AC-07/AC-08 retry and recovery context mutation abuse."""
 
 from __future__ import annotations
 

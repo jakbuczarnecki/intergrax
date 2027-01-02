@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ME-14 fixture materializer — registers resolved package into host registry."""
+"""ME-14 fixture materializer - registers resolved package into host registry."""
 
 from __future__ import annotations
 

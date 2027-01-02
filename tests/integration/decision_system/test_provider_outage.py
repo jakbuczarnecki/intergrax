@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DS-E2E-09 — provider outage fail-closed."""
+"""DS-E2E-09 - provider outage fail-closed."""
 
 from __future__ import annotations
 

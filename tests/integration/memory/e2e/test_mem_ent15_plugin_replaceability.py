@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-ENT-15: PLUGIN CONTRACT E2E — reference vs external plugin provider."""
+"""MEM-ENT-15: PLUGIN CONTRACT E2E - reference vs external plugin provider."""
 
 from __future__ import annotations
 

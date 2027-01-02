@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TR-01-RQ-C1B — trusted provider capability attestation."""
+"""TR-01-RQ-C1B - trusted provider capability attestation."""
 
 from __future__ import annotations
 

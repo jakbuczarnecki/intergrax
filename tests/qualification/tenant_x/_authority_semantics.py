@@ -479,7 +479,7 @@ class TenantAuthorityReviewMetrics:
 
     @property
     def actual_mint_rewrite_candidates(self) -> tuple[str, ...]:
-        """Compatibility alias — identical to ``actual_mint_rewrite_surfaces``."""
+        """Compatibility alias - identical to ``actual_mint_rewrite_surfaces``."""
         return self.actual_mint_rewrite_surfaces
 
     @property

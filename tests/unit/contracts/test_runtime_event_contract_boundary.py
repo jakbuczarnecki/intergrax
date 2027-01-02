@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-CONTRACT-BOUNDARY-1-R1/R2 — canonical RuntimeEvent contract ownership and purity gates."""
+"""OBS-CONTRACT-BOUNDARY-1-R1/R2 - canonical RuntimeEvent contract ownership and purity gates."""
 
 from __future__ import annotations
 

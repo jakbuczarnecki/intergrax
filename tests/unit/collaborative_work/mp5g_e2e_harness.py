@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-5G orchestration harness — principals, seeds, authority→policy→composer wiring only."""
+"""MP-5G orchestration harness - principals, seeds, authority→policy→composer wiring only."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GOV-FINAL-4 — fail-closed matrix anchors (see catalog for full evidence map)."""
+"""GOV-FINAL-4 - fail-closed matrix anchors (see catalog for full evidence map)."""
 
 from __future__ import annotations
 

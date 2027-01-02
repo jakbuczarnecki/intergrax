@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOL-ENG-7 — high-risk tool verify enforcement."""
+"""TOOL-ENG-7 - high-risk tool verify enforcement."""
 
 from __future__ import annotations
 

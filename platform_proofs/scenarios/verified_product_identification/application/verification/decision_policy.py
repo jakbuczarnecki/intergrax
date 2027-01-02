@@ -42,7 +42,7 @@ class ProductIdentificationDecisionPolicy(Protocol):
 
 
 class DeterministicProductIdentificationDecisionPolicy:
-    """Deterministic precedence tree — no scores or margins."""
+    """Deterministic precedence tree - no scores or margins."""
 
     def decide(
         self,

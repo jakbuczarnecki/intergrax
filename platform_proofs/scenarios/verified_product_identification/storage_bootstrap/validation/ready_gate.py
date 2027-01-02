@@ -1,4 +1,4 @@
-"""READY gate aggregation — partial provider success is not READY."""
+"""READY gate aggregation - partial provider success is not READY."""
 
 from __future__ import annotations
 

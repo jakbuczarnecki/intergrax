@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-ENT-15-R3: bounded AST guard — no private manager/memory introspection in certification."""
+"""MEM-ENT-15-R3: bounded AST guard - no private manager/memory introspection in certification."""
 
 from __future__ import annotations
 

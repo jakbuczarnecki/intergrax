@@ -1,4 +1,4 @@
-"""Structured search query preparation — dedupe, normalize, ordinals."""
+"""Structured search query preparation - dedupe, normalize, ordinals."""
 
 from __future__ import annotations
 

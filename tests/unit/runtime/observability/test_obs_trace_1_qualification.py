@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-TRACE-1 — TraceEvent correlation qualification (Plane B vs canonical evidence).
+"""OBS-TRACE-1 - TraceEvent correlation qualification (Plane B vs canonical evidence).
 
 Qualification command::
 

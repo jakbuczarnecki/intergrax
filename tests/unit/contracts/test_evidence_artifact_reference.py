@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-3G — evidence-side WorkArtifactVersion reference contract tests."""
+"""MP-3G - evidence-side WorkArtifactVersion reference contract tests."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DIAG R4 qualification matrix — Decision↔Execution diagnostic lineage (A1–A7)."""
+"""DIAG R4 qualification matrix - Decision↔Execution diagnostic lineage (A1–A7)."""
 
 from __future__ import annotations
 

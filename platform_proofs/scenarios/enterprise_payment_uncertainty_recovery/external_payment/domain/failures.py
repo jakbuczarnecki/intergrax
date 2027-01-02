@@ -6,7 +6,7 @@ from enum import StrEnum
 
 
 class CommunicationFailureKind(StrEnum):
-    """Failures on the wire — not equivalent to payment business failure."""
+    """Failures on the wire - not equivalent to payment business failure."""
 
     NETWORK_INTERRUPTION = "NETWORK_INTERRUPTION"
     EXTERNAL_TIMEOUT = "EXTERNAL_TIMEOUT"

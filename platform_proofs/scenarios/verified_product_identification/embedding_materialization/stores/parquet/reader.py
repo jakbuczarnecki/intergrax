@@ -41,7 +41,7 @@ from platform_proofs.scenarios.verified_product_identification.storage_bootstrap
 
 
 class ParquetFilesystemArtifactReader:
-    """Reference ``EmbeddingArtifactReaderPort`` — no embedding provider dependency."""
+    """Reference ``EmbeddingArtifactReaderPort`` - no embedding provider dependency."""
 
     def __init__(self, artifact_dir: Path) -> None:
         self._artifact_dir = artifact_dir

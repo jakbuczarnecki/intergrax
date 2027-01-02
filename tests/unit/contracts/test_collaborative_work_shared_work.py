@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""COLLAB-WORK-2A — MP-2 Shared Work contract and lifecycle tests."""
+"""COLLAB-WORK-2A - MP-2 Shared Work contract and lifecycle tests."""
 
 from __future__ import annotations
 

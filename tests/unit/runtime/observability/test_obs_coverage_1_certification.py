@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-COVERAGE-1 — platform evidence coverage certification (gates + proof map).
+"""OBS-COVERAGE-1 - platform evidence coverage certification (gates + proof map).
 
 Mandatory P1 execution proof (not manifest metadata):
 

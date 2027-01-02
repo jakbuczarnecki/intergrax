@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Architecture gates — reflex external-work ownership recovery (IMPL-01-R1)."""
+"""Architecture gates - reflex external-work ownership recovery (IMPL-01-R1)."""
 
 from __future__ import annotations
 

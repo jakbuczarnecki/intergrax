@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-4B — PostgreSQL goal evaluation cadence integration tests."""
+"""AW-4B - PostgreSQL goal evaluation cadence integration tests."""
 
 from __future__ import annotations
 

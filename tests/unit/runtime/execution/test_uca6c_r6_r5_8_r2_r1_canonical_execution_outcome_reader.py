@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.8-R2-R1 — EE terminal outcome reader by ExecutionId."""
+"""UCA-6C-R6-R5.8-R2-R1 - EE terminal outcome reader by ExecutionId."""
 
 from __future__ import annotations
 

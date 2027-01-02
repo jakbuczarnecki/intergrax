@@ -1,4 +1,4 @@
-"""Explicit execution dependencies — replaceable ports, no global registry."""
+"""Explicit execution dependencies - replaceable ports, no global registry."""
 
 from __future__ import annotations
 

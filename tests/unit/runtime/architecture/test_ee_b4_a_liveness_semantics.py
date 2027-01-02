@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-A — liveness semantics."""
+"""EE-B4-A - liveness semantics."""
 
 from __future__ import annotations
 

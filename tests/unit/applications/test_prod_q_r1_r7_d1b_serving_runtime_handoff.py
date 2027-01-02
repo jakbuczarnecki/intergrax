@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-D1b — ServingRuntimeHandoff identity continuity and GCA admission."""
+"""PROD-Q-R1-R7-D1b - ServingRuntimeHandoff identity continuity and GCA admission."""
 
 from __future__ import annotations
 

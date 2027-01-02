@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-7B — LKW production Multiplayer boundary architecture gates."""
+"""MP-7B - LKW production Multiplayer boundary architecture gates."""
 
 from __future__ import annotations
 
@@ -139,7 +139,7 @@ def test_lkw_production_forbids_private_collaborative_work_imports() -> None:
 
 def test_lkw_production_allows_public_contracts_namespace() -> None:
     # Smoke: gate must not forbid intergrax.contracts (presence of contracts imports is OK).
-    # Current LKW may have zero collaborative contracts yet — assert gate logic itself.
+    # Current LKW may have zero collaborative contracts yet - assert gate logic itself.
     sample = (
         "from intergrax.contracts.collaborative_work import CollaborativePrincipal\n"
     )

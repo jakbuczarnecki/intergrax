@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-6A-C1-R1 — atomic append position ownership and materialization boundary gates."""
+"""MP-6A-C1-R1 - atomic append position ownership and materialization boundary gates."""
 
 from __future__ import annotations
 

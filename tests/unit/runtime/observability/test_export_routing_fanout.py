@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-ROUTING-0 — problem signal export routing/fanout contract tests."""
+"""OBS-ROUTING-0 - problem signal export routing/fanout contract tests."""
 
 from __future__ import annotations
 

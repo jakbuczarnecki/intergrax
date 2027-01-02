@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Architecture gate — rank fusion must stay platform-owned."""
+"""Architecture gate - rank fusion must stay platform-owned."""
 
 from __future__ import annotations
 

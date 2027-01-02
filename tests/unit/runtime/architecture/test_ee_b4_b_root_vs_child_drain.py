@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B4-B — root vs child admission during shutdown drain."""
+"""EE-B4-B - root vs child admission during shutdown drain."""
 
 from __future__ import annotations
 

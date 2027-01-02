@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R4.1 — single sandbox binding resolver injection (no extras lookup)."""
+"""UCA-6C-R6-R4.1 - single sandbox binding resolver injection (no extras lookup)."""
 
 from __future__ import annotations
 

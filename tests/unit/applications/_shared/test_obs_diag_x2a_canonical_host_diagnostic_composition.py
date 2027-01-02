@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-DIAG-X2A — canonical host diagnostic composition ownership and one-resolution."""
+"""OBS-DIAG-X2A - canonical host diagnostic composition ownership and one-resolution."""
 
 from __future__ import annotations
 

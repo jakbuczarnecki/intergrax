@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5D/R1 — runtime multi-agent coordination governance tests."""
+"""NPSC-5D/R1 - runtime multi-agent coordination governance tests."""
 
 from __future__ import annotations
 

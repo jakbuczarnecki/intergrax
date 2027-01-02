@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""E2B credential discovery for physical qualification — environment only."""
+"""E2B credential discovery for physical qualification - environment only."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""IDEAL-L3 depth gate — critical L2→L3 uplift evidence (Phase IDEAL-L3 W1)."""
+"""IDEAL-L3 depth gate - critical L2→L3 uplift evidence (Phase IDEAL-L3 W1)."""
 
 from __future__ import annotations
 

@@ -39,7 +39,7 @@ class LifecycleHistoryContextProvider:
             )
             if record.lifecycle_state is DecisionLifecycleState.FAILED:
                 summary = (
-                    f"Prior decision {record.decision_id} failed — "
+                    f"Prior decision {record.decision_id} failed \u2014 "
                     "manual correction may have been required."
                 )
             evidence.append(

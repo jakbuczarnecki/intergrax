@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R15-R2 — MSE ADR lineage SSOT + AGENT_DECISION delegated ownership gates."""
+"""GR-10-R15-R2 - MSE ADR lineage SSOT + AGENT_DECISION delegated ownership gates."""
 
 from __future__ import annotations
 

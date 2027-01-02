@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-Q-P2 — bounded strict production integrated E2E helpers."""
+"""PROD-Q-R1-R7-Q-P2 - bounded strict production integrated E2E helpers."""
 
 from __future__ import annotations
 
@@ -79,7 +79,7 @@ _INTEGRATION_BLOCKER: str | None = None
 
 
 def integration_import_blocker() -> str | None:
-    """Subprocess probe — avoids in-process partial import cycles during pytest."""
+    """Subprocess probe - avoids in-process partial import cycles during pytest."""
     global _INTEGRATION_BLOCKER
     if _INTEGRATION_BLOCKER is None:
         probe = strict_launcher_import_probe()

@@ -597,7 +597,7 @@ def _build_final_report(
     matrix_status: str,
 ) -> str:
     lines = [
-        f"# {TASK_ID} — multi-model alignment reliability qualification",
+        f"# {TASK_ID} \u2014 multi-model alignment reliability qualification",
         "",
         "## STATUS",
         f"- matrix_status: `{matrix_status}`",

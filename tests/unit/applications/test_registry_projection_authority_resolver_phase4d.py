@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ADR-AGENT-007 Phase 4D — registry projection authority resolver tests."""
+"""ADR-AGENT-007 Phase 4D - registry projection authority resolver tests."""
 
 from __future__ import annotations
 

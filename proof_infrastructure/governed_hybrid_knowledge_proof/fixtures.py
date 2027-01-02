@@ -30,7 +30,7 @@ PROOF_DISABLE_IDEMPOTENCY_HASH = "b" * 64
 ORION_DEPLOYMENT_QUESTION = "Is ORION ready for deployment?"
 
 DEPLOYMENT_POLICY_FILENAME = "deployment-policy-approved.txt"
-DEPLOYMENT_POLICY_CONTENT = """Deployment Policy — Approved
+DEPLOYMENT_POLICY_CONTENT = """Deployment Policy \u2014 Approved
 
 A project is ready for deployment only when:
 1. readiness score is at least 90

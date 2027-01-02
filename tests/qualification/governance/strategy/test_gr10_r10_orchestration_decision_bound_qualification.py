@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R10 — ORCHESTRATION decision-bound effect qualification."""
+"""GR-10-R10 - ORCHESTRATION decision-bound effect qualification."""
 
 from __future__ import annotations
 

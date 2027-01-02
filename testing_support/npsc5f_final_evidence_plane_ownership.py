@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F Final — Evidence Plane ownership map and static negative checks (qualification only)."""
+"""NPSC-5F Final - Evidence Plane ownership map and static negative checks (qualification only)."""
 
 from __future__ import annotations
 

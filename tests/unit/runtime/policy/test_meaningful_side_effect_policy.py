@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GEC-5 — platform meaningful side-effect policy evaluation."""
+"""GEC-5 - platform meaningful side-effect policy evaluation."""
 
 from __future__ import annotations
 

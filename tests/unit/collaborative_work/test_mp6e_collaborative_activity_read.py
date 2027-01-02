@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-6E — scoped Collaborative Activity read / query qualification."""
+"""MP-6E - scoped Collaborative Activity read / query qualification."""
 
 from __future__ import annotations
 

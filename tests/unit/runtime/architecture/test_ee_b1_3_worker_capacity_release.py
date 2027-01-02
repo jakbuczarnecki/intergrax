@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EE-B1.3 — root capacity release when delegate hosts failing concurrent workers."""
+"""EE-B1.3 - root capacity release when delegate hosts failing concurrent workers."""
 
 from __future__ import annotations
 
