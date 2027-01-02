@@ -331,7 +331,7 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-def _with_ports[T](data: Path, workspace: Path | None, use: Any) -> T:
+def _with_ports(data: Path, workspace: Path | None, use: Any) -> Any:
     """The stores of the installation as the delivered host composes them, closed again."""
     environment = build_scenario_studio_manifest().environment
     assert environment is not None
@@ -515,10 +515,10 @@ def test_a_package_that_is_not_the_scaffold_is_not_loaded(
     ],
 )
 def test_a_host_without_the_hosting_settings_serves_and_says_what_is_missing(
-    tmp_path: Path, unset: str, named: str
+    tmp_path: Path, outside: Path, unset: str, named: str
 ) -> None:
     settings = Installation(
-        tmp_path / "data", tmp_path / "workspace", tmp_path / "decision.json", {}, {}, None  # type: ignore[arg-type]
+        tmp_path / "data", outside / "workspace", outside / "decision.json", {}, {}, None  # type: ignore[arg-type]
     ).settings(**{unset: None})  # fmt: skip
     app = create_scenario_studio_application(settings=settings, identity_provider=FakeIdentityProvider())
 
@@ -532,8 +532,8 @@ def test_a_host_without_the_hosting_settings_serves_and_says_what_is_missing(
 
 
 @pytest.mark.parametrize("inside", ["data_dir", "workspace_root"])
-def test_decisions_where_the_application_writes_compose_nothing(tmp_path: Path, inside: str) -> None:
-    data, workspace = tmp_path / "data", tmp_path / "workspace"
+def test_decisions_where_the_application_writes_compose_nothing(tmp_path: Path, outside: Path, inside: str) -> None:
+    data, workspace = tmp_path / "data", outside / "workspace"
     base = data if inside == "data_dir" else workspace
     base.mkdir(parents=True)
     decisions = base / "decision.json"
