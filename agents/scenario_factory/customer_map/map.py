@@ -60,6 +60,7 @@ class CustomerMapBuilder:
                 state=entry.state,
                 found_by=tuple(sorted({finding.scenario_id for finding in entry.findings})),
                 findings=entry.findings,
+                amounts=entry.amounts,
             )
             for entry in self._portfolio.rebuild(scope).entries
             if not entry.answered_by

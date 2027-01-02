@@ -120,6 +120,23 @@ def _linked(studio: studio_support.Studio) -> register_worlds.StudioCustomer:
     return customer
 
 
+def test_the_links_read_names_who_a_change_of_an_output_affects(tmp_path: Path) -> None:
+    studio = studio_support.Studio(tmp_path)
+    _linked(studio)
+    query = {"scenario_id": "alpha"}
+    seen = _send(studio, "sfx.links_read", query, _caller(studio_support.APPROVER))["record"]
+    unused = _send(studio, "sfx.links_read", {"scenario_id": "beta"}, _caller(studio_support.APPROVER))["record"]
+    changed = {**query, "specification_ref": seen["specification_ref"], "offers": [], "uses": []}
+    changed["states_no_links"] = True
+    refused = _send(studio, "sfx.links_confirm", changed, _caller(studio_support.APPROVER))
+
+    [used] = seen["used_outputs"]
+    assert used["affected"] == ["beta"] and unused["used_outputs"] == []
+    assert _code(refused) == "sfx.links.breaks_dependents"
+    accepted = {**changed, "accepted_dependents": used["affected"]}
+    assert "sfx.error" not in _send(studio, "sfx.links_confirm", accepted, _caller(studio_support.APPROVER))
+
+
 def test_the_kill_switch_stops_first_and_answers_with_the_dependents(tmp_path: Path) -> None:
     studio = studio_support.Studio(tmp_path)
     customer = _linked(studio)
