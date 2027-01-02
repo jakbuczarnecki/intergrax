@@ -12,17 +12,14 @@ import { readLatest, readVersion } from "../shared/reads";
 import { useScenario } from "../shared/scenario";
 import type { Blueprint, Resolution, Specification } from "../shared/types";
 import { useLatest } from "../shared/hooks";
-import { levelWords } from "../shared/words";
+import { useWords } from "../shared/words";
+import { designScreenTexts } from "../../language/catalog/screens/design";
+import { useLanguage, useTexts } from "../../language/context";
 import { Compose } from "./Compose";
 import { buildModel, type Group } from "./model";
-import { effectWords } from "../shared/designWords";
+import { useDesignWords } from "../shared/designWords";
 
-const LANES = [
-  ["in", "Comes in"],
-  ["work", "Is processed"],
-  ["out", "Comes out"],
-  ["person", "Goes to a person"],
-] as const;
+const LANES = ["in", "work", "out", "person"] as const;
 
 function Nodes({ group }: { group: Group }) {
   return group.nodes.length === 0 ? (
@@ -40,13 +37,14 @@ function Nodes({ group }: { group: Group }) {
 }
 
 function Canvas({ model }: { model: Group[] }) {
+  const t = useTexts(designScreenTexts);
   return (
-    <div className="canvas" role="group" aria-label="Design canvas">
-      {LANES.map(([lane, label]) => (
-        <section key={lane} className={`lane lane-${lane}`} aria-label={label}>
+    <div className="canvas" role="group" aria-label={t.canvasLabel}>
+      {LANES.map((lane) => (
+        <section key={lane} className={`lane lane-${lane}`} aria-label={t.lane[lane]}>
           <h2>
             <span aria-hidden="true">{lane === "person" ? "↳ " : lane === "in" ? "" : "→ "}</span>
-            {label}
+            {t.lane[lane]}
           </h2>
           {model
             .filter((group) => group.lane === lane)
@@ -77,6 +75,10 @@ function List({ model }: { model: Group[] }) {
 
 export function Design() {
   const scenario = useScenario();
+  const t = useTexts(designScreenTexts);
+  const { language } = useLanguage();
+  const { levelWords } = useWords();
+  const { effectWords } = useDesignWords();
   const { door, scenarioId, data } = scenario;
   const artifacts = data?.artifacts;
   const [view, setView] = useDraft<"canvas" | "list">(`view:${scenarioId}`, "canvas", { unsaved: false });
@@ -103,13 +105,13 @@ export function Design() {
 
   return (
     <section className="panel">
-      <h1>Design</h1>
+      <h1>{t.title}</h1>
       {!door.workspace ? (
         <NeedsWorkspace />
       ) : (
-        <Load retry={false} state={scenario} label="the scenario">
+        <Load retry={false} state={scenario} label={t.theScenario}>
           {() => (
-            <Load retry={false} state={records} label="the design">
+            <Load retry={false} state={records} label={t.theDesign}>
               {({ summary, design }) => {
                 const compose = summary ? (
                   <Compose
@@ -124,60 +126,56 @@ export function Design() {
                   return (
                     <>
                       <p>
-                        There is no design yet. A design is composed from the summary and from what you say about which
-                        platform parts meet each need. <Link to={stepPath(scenarioId, "understand")}>Check the summary</Link>
+                        {t.noDesign} <Link to={stepPath(scenarioId, "understand")}>{t.checkSummary}</Link>
                       </p>
                       {compose}
                     </>
                   );
                 }
                 const { blueprint, specification, report, newerSummary } = design;
-                const model = buildModel(blueprint, specification, report);
+                const model = buildModel(blueprint, specification, report, language);
                 return (
                   <>
                     <p>
-                      <StatusChip tone="info" label="Sandbox (LAB) design" />{" "}
+                      <StatusChip tone="info" label={t.sandbox} />{" "}
                       {levelWords(blueprint.authority_level)}
                     </p>
-                    <VersionLine name="Design" record={blueprint} />
+                    <VersionLine name={t.designName} record={blueprint} />
                     {newerSummary ? (
                       <Banner tone="warning">
-                        This design was made from summary version {specification.version}. The summary is now version{" "}
-                        {newerSummary.latest_version}, so this design is out of date.
+                        {t.outOfDate(specification.version, newerSummary.latest_version)}
                       </Banner>
                     ) : null}
-                    <p>
-                      Requirements without a platform part: {report.unresolved_count} unresolved, as the capability report
-                      says. The design does not record which step raises each exception.
-                    </p>
+                    <p>{t.unresolved(report.unresolved_count)}</p>
                     <RadioGroup
                       className="view-switch"
-                      legend="View"
+                      legend={t.view}
                       name="view"
                       value={view}
                       options={[
-                        ["canvas", "Canvas"],
-                        ["list", "List"],
+                        ["canvas", t.canvas],
+                        ["list", t.list],
                       ]}
                       onChange={(chosen) => setView(chosen as typeof view)}
                     />
                     {view === "canvas" ? <Canvas model={model} /> : <List model={model} />}
                     <p>
-                      To change the design, publish a new version below. If the need itself is wrong,{" "}
-                      <Link to={stepPath(scenarioId, "understand")}>correct the summary</Link> first.
+                      {t.toChange} <Link to={stepPath(scenarioId, "understand")}>{t.correctSummary}</Link>
+                      {t.first}
                     </p>
                     <Tech>
-                      <p>Design ID {blueprint.artifact_id}</p>
-                      <p>Short name {blueprint.scenario_slug}; workspace path {blueprint.workspace_path}</p>
-                      <VersionLine name="Summary used" record={specification} />
-                      <VersionLine name="Capability report" record={report} />
+                      <p>{t.designId(blueprint.artifact_id)}</p>
+                      <p>{t.shortName(blueprint.scenario_slug, blueprint.workspace_path)}</p>
+                      <VersionLine name={t.summaryUsed} record={specification} />
+                      <VersionLine name={t.capabilityReport} record={report} />
                       <p>
-                        Tools allowed:{" "}
-                        {blueprint.tool_allowlist
-                          .map((tool) => `${tool.tool_id} (${effectWords(tool.side_effect)})`)
-                          .join(", ") || "none"}
+                        {t.toolsAllowed(
+                          blueprint.tool_allowlist
+                            .map((tool) => `${tool.tool_id} (${effectWords(tool.side_effect)})`)
+                            .join(", ") || t.none,
+                        )}
                       </p>
-                      <p>Requirement IDs: {model.flatMap((group) => group.nodes.map((node) => node.id)).join(", ")}</p>
+                      <p>{t.requirementIds(model.flatMap((group) => group.nodes.map((node) => node.id)).join(", "))}</p>
                     </Tech>
                     {compose}
                   </>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { LanguageProvider } from "../../language/context";
 import { Button } from "../../components/Button";
 import type { Schemas } from "../shared/api";
@@ -857,6 +857,7 @@ describe("the codes the server writes for a mission", () => {
 });
 
 describe("in Polish", () => {
+  afterEach(() => vi.restoreAllMocks());
   const openPolish = (overrides: Handlers = {}) => {
     vi.spyOn(navigator, "languages", "get").mockReturnValue(["pl-PL"]);
     return renderSignedIn(
