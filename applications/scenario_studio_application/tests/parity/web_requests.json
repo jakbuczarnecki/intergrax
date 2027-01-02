@@ -206,6 +206,17 @@
     }
   },
   {
+    "operation": "decide_opportunity",
+    "method": "POST",
+    "path": "/v1/sfx/decide_opportunity?workspace=workspace-a",
+    "body": {
+      "choice": "ACCEPTED",
+      "opportunity_id": "opportunity-1",
+      "reason": "Checked with the owner",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "declare_metrics",
     "method": "POST",
     "path": "/v1/sfx/declare_metrics?workspace=workspace-a",
@@ -541,6 +552,16 @@
     }
   },
   {
+    "operation": "list_opportunities",
+    "method": "POST",
+    "path": "/v1/sfx/list_opportunities?workspace=workspace-a",
+    "body": {
+      "after_id": null,
+      "limit": 100,
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "list_pending_approvals",
     "method": "POST",
     "path": "/v1/sfx/list_pending_approvals?workspace=workspace-a",
@@ -727,6 +748,19 @@
     "body": {
       "connection_id": "local",
       "model": "llama3.1:8b",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "open_opportunity_scenario",
+    "method": "POST",
+    "path": "/v1/sfx/open_opportunity_scenario?workspace=workspace-a",
+    "body": {
+      "business_objective": "Stop double payments",
+      "data_classification": "INTERNAL",
+      "domain": "accounts payable",
+      "language": "en",
+      "opportunity_id": "opportunity-1",
       "workspace_id": "workspace-a"
     }
   },

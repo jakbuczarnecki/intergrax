@@ -28,6 +28,7 @@ from scenario_studio_application.tests.parity.door_rule import (
     with_door,
 )
 from scenario_studio_application.tests.parity.doors import DOORS
+from scenario_studio_application.tests.parity.worlds_doors import DOOR_WORLDS
 from scenario_studio_application.tests.support import principal
 
 pytestmark = pytest.mark.unit
@@ -42,9 +43,6 @@ NOT_SENT: dict[str, str] = {
     **{
         f"sfx.{name}": _NO_SCREEN
         for name in (
-            "list_opportunities",
-            "decide_opportunity",
-            "open_opportunity_scenario",
             "compose_proposal",
             "read_proposal",
             "approve_proposal",
@@ -185,7 +183,7 @@ def _replay(
     root.mkdir()
     operation_id = f"sfx.{entry['operation']}"
     seed, step = _world(entry, operation_id)
-    world = worlds.WORLDS[seed](root, door or transport)
+    world = (DOOR_WORLDS.get(seed) or worlds.WORLDS[seed])(root, door or transport)
     layer = world.layer if door is None else with_door(world.layer, door)
     caller = principal(tenant_id=world.tenant_id, user_id=world.user_id)
 

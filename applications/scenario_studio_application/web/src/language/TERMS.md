@@ -67,6 +67,11 @@ One term for one thing. Write for business users: short sentences, no calques, n
 | verdict | werdykt |
 | value report | raport o wartości |
 | comparison | porównanie |
+| opportunity | możliwość (usprawnienia) |
+| finding (of a diagnosis) | uwaga diagnostyczna |
+| diagnostic run | uruchomienie diagnostyczne |
+| loss | strata |
+| decision (of a person) | decyzja |
 
 Steps: Opis, Rozpoznanie, Zrozumienie, Projekt, Konfiguracja, Zatwierdzenie, Budowa, Testy, Uruchomienie,
 Prezentacja, Ulepszanie.

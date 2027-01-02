@@ -11,6 +11,7 @@ import { NewScenario } from "./screens/describe/Describe";
 import { Help } from "./screens/help/Help";
 import { Home } from "./screens/home/Home";
 import { LanguageModels } from "./screens/models/Models";
+import { Opportunities } from "./screens/opportunities/Opportunities";
 import { Resume } from "./screens/resume/Resume";
 import { CockpitRoute, DossierRoute, TimelineRoute } from "./shell/screensD";
 import { NotFound } from "./screens/NotBuilt";
@@ -37,6 +38,7 @@ export function App() {
             <Route path="/approvals" element={<Inbox />} />
             <Route path="/approvals/:scenarioId/v/:version" element={<ApprovalDetail />} />
             <Route path="/catalog" element={<Catalog />} />
+            <Route path="/opportunities" element={<Opportunities />} />
             <Route path="/models" element={<LanguageModels />} />
             <Route path="/help" element={<Help />} />
             <Route path="/scenarios/:scenarioId" element={<Resume />} />

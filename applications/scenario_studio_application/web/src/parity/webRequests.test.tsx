@@ -759,6 +759,41 @@ describe.each([
     await sent("read_comparison");
   });
 
+  it("reads the opportunities, decides on one and opens its scenario", async () => {
+    const opportunity = (state: "NEW" | "ACCEPTED") => ({
+      opportunity_id: "opportunity-1",
+      state,
+      findings: [{ scenario_id: "inv", run_id: "run-1", finding_id: "finding-1", line_id: "line-1", finding_digest: digest("a") }],
+      amounts: [{ currency: "EUR", amount: "15" }],
+      first_seen: "2026-01-02T03:00:00.000000Z",
+      last_seen: "2026-01-02T03:00:00.000000Z",
+      assessments: [],
+      decision_ref: null,
+      changed_since_decision: false,
+      loss_keys: [digest("b")],
+      history: [{ at: "2026-01-02T03:00:00.000000Z", kind: "FOUND", amounts: [], choice: null, by: null }],
+      answered_by: [],
+    });
+    const page = (state: "NEW" | "ACCEPTED") => ({
+      list_opportunities: () => ({ entries: [opportunity(state)], hypotheses_not_listed: 0, next_after_id: null }),
+    });
+    const show = /(Show|Pokaż) opportunity-1/;
+    visit("/opportunities", { ...page("NEW"), decide_opportunity: () => ({}) });
+    await press(show);
+    await fill("Reason", "Checked with the owner");
+    await press("Record the decision");
+    await press("Yes, record it");
+    await sent("decide_opportunity");
+
+    visit("/opportunities", { ...page("ACCEPTED"), open_opportunity_scenario: () => ({ scenario_id: "inv-2" }) });
+    await press(show);
+    await fill("Language of the scenario", "en");
+    await fill("Business domain", "accounts payable");
+    await fill("Business objective", "Stop double payments");
+    await press("Open the scenario");
+    await sent("open_opportunity_scenario");
+  });
+
   it("cover every operation the sources of the web name", () => {
     const code = Object.values(sources).join("\n");
     const named = operations.filter((name) => code.includes(`"${name}"`)).sort();
