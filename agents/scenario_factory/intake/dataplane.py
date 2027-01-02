@@ -28,6 +28,7 @@ from .environment import CustomerEnvironmentClass
 from .erasure import ContentEraser
 from .errors import IntakeRefusalCode, IntakeRefused
 from .exports import ExportControls, ExportImport, ExportSource, import_exports
+from .holding_content import HeldContent, holding_workspace
 from .masking import Masker
 from .processing_contracts import (
     CustomerDataProcessingRecord,
@@ -57,7 +58,7 @@ class CustomerDataPlane:
     ) -> None:
         self._records = records
         self._intake = intake
-        self._eraser = eraser
+        self._held = HeldContent(records, intake.content_store, eraser)
         self._clock = clock
 
     def register(self, ref: ProcessingRef, record: CustomerDataProcessingRecord) -> None:
@@ -84,11 +85,12 @@ class CustomerDataPlane:
     ) -> IntakeOutcome:
         record = self._require_valid(ref, environment_class, requested, uploads)
         authorized = IntakeScope(ref.scope.tenant_id, ref.scope.workspace_id, record.mission_id)
+        intake = self._intake.releasing_into(holding_workspace(ref))
         return self._released(
             ref,
             uploads,
             principal,
-            lambda: self._intake.intake(authorized=authorized, requested=requested, uploads=uploads),
+            lambda: intake.intake(authorized=authorized, requested=requested, uploads=uploads),
         )
 
     def import_exports(
@@ -106,12 +108,13 @@ class CustomerDataPlane:
         uploads = [source.upload for source in sources]
         record = self._require_valid(ref, environment_class, requested, uploads)
         authorized = IntakeScope(ref.scope.tenant_id, ref.scope.workspace_id, record.mission_id)
+        intake = self._intake.releasing_into(holding_workspace(ref))
         return self._released(
             ref,
             uploads,
             principal,
             lambda: import_exports(
-                self._intake,
+                intake,
                 authorized=authorized,
                 requested=requested,
                 sources=sources,
@@ -154,6 +157,18 @@ class CustomerDataPlane:
             )
         return record
 
+    def content(self, ref: ProcessingRef, content_digest: str) -> bytes:
+        """Released bytes that this processing holds, while its record still permits processing."""
+        self.require_record(ref)
+        holding = self._current(ref, DataHoldingRecord, DATA_HOLDING_KIND)
+        held = holding is not None and content_digest in holding.content_digests
+        body = self._held.read(ref, content_digest) if held else None
+        if body is None:
+            raise IntakeRefused(
+                IntakeRefusalCode.NOT_RELEASED, "this processing holds no released content with this digest"
+            )
+        return body
+
     def delete(self, ref: ProcessingRef, *, principal: PrincipalRef) -> DataDeletionProof:
         """Deletion on request; may be repeated."""
         return self._delete(ref, "REQUEST", principal)
@@ -188,7 +203,7 @@ class CustomerDataPlane:
             raise IntakeRefused(
                 IntakeRefusalCode.DELETION_UNPROVEN, "the proof does not cover every store; delete again"
             )
-        if self._readable(ref, proof.content_digests):
+        if self._held.readable(ref, proof.content_digests):
             raise IntakeRefused(
                 IntakeRefusalCode.DELETION_UNPROVEN, "content of this processing is readable again; delete again"
             )
@@ -236,7 +251,7 @@ class CustomerDataPlane:
         self._hold(ref, "OPEN", digests, principal)
         result = release()
         if self._current(ref, DataHoldingRecord, DATA_HOLDING_KIND, closed_only=True) is not None:
-            self._erase(ref, digests)
+            self._held.erase_own(ref, digests)
             raise IntakeRefused(IntakeRefusalCode.PROCESSING_CLOSED, "deletion was requested during this intake")
         return result
 
@@ -245,8 +260,9 @@ class CustomerDataPlane:
         if record is None:
             raise IntakeRefused(IntakeRefusalCode.PROCESSING_MISSING, "no data processing record in this scope")
         holding = self._hold(ref, "DELETION_REQUESTED", (), principal)
-        self._erase(ref, holding.content_digests)
-        left = self._readable(ref, holding.content_digests)
+        self._held.separate_others(ref, holding.content_digests)
+        self._held.erase(ref, holding.content_digests)
+        left = self._held.readable(ref, holding.content_digests)
         proof = DataDeletionProof.sealed(
             **self._envelope(ref, DELETION_PROOF_KIND, principal),
             processing_id=ref.processing_id,
@@ -266,7 +282,7 @@ class CustomerDataPlane:
         detail = store.detail
         if status == "ERASE":
             status = "NOT_ERASED" if left else "ERASED_VERIFIED"
-            detail = f"{held - left} of {held} held contents are no longer readable"
+            detail = f"{held - left} of {held} held contents are no longer readable as held by this processing"
         return StoreProof(store_id=store.store_id, owner=store.owner, status=status, detail=detail)
 
     def _hold(
@@ -283,20 +299,6 @@ class CustomerDataPlane:
         # A concurrent writer makes this fail with a conflict, so no digest is lost.
         self._records.append_envelope(ref.scope, holding)
         return holding
-
-    def _erase(self, ref: ProcessingRef, digests: Sequence[str]) -> None:
-        for digest in digests:
-            self._eraser.erase(
-                tenant_id=ref.scope.tenant_id, workspace_id=ref.scope.workspace_id, content_digest=digest
-            )
-
-    def _readable(self, ref: ProcessingRef, digests: Sequence[str]) -> int:
-        return sum(
-            self._eraser.is_readable(
-                tenant_id=ref.scope.tenant_id, workspace_id=ref.scope.workspace_id, content_digest=digest
-            )
-            for digest in digests
-        )
 
     def _envelope(self, ref: ProcessingRef, kind: str, principal: PrincipalRef) -> dict[str, object]:
         artifact_id = ref.artifact_id(kind)

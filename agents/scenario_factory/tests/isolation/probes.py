@@ -28,6 +28,7 @@ from agents.scenario_factory.intake import (
     CustomerDataProcessingRecord,
     DataDeletionProof,
     IntakeRefused,
+    holding_workspace,
     import_exports,
 )
 from agents.scenario_factory.persistence import SfxPersistenceError, SfxScope, sfx_artifact_id
@@ -272,8 +273,12 @@ def reports(report_for: ReportFor, found: Findings) -> None:
     found.attempt("run report of the other tenant", lambda: report_for(ATTACKER))
 
 
-def _readable(world: World, scope: SfxScope, digest: str) -> bool:
-    return world.eraser().is_readable(tenant_id=scope.tenant_id, workspace_id=scope.workspace_id, content_digest=digest)
+def _readable(world: World, scope: SfxScope, digest: str, processing_id: str = PROCESSING) -> bool:
+    """Where the class keeps the bytes: the processing's own holding, or in LAB the workspace."""
+    workspace_id = (
+        holding_workspace(processing_ref(scope, processing_id)) if world.customer_class else scope.workspace_id
+    )
+    return world.eraser().is_readable(tenant_id=scope.tenant_id, workspace_id=workspace_id, content_digest=digest)
 
 
 def _record_alive(world: World, scope: SfxScope, processing_id: str) -> bool:
@@ -313,7 +318,9 @@ async def deletion(world: World, found: Findings) -> None:
         world.minute = 1
     else:
         _delete(world, ATTACKER, PROCESSING)
-    found.require(_readable(world, VICTIM, extra), "the attacker's deletion erased the victim's content")
+    found.require(
+        _readable(world, VICTIM, extra, VICTIM_ONLY_PROCESSING), "the attacker's deletion erased the victim's content"
+    )
     if world.customer_class:
         found.require(
             _record_alive(world, VICTIM, VICTIM_ONLY_PROCESSING), "the attacker closed the victim's processing"

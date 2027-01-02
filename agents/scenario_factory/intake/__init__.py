@@ -10,6 +10,7 @@ from .dataset import CellValue, Column, ColumnTotal, DataRecord, DataSet, DataTa
 from .erasure import ContentEraser, ObjectStorageContentEraser
 from .errors import ExportRefused, IntakeRefusalCode, IntakeRefused
 from .exports import ControlTotal, ExportControls, ExportImport, ExportSource, import_exports
+from .holding_content import holding_workspace
 from .manifest import (
     SOURCE_INTAKE_MANIFEST_SCHEMA_ID,
     SourceIntakeManifest,
@@ -69,6 +70,7 @@ __all__ = [
     "SourceUpload",
     "SyntheticReplicaRecord",
     "check_replica",
+    "holding_workspace",
     "classify",
     "import_exports",
     "make_replica",

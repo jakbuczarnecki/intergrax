@@ -67,8 +67,11 @@ MEASUREMENT_PLAN_KIND = "measurement-plan"
 BACK_TEST_RUN_KIND = "back-test"
 #: The proposal package of a scenario (SFP-S8-08); written only by its service.
 PROPOSAL_PACKAGE_KIND = "proposal-package"
+#: A passed qualification of a connection (SFP-S9-03); written only by its service, which runs it.
+CONNECTION_QUALIFICATION_KIND = "connection-qualification"
 RESERVED_KINDS = frozenset(
     {
+        CONNECTION_QUALIFICATION_KIND,
         LIFECYCLE_KIND,
         SESSION_STATE_KIND,
         MISSION_KIND,

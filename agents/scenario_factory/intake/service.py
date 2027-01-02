@@ -10,6 +10,7 @@ belongs to the SFX persistence package.
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
@@ -23,6 +24,7 @@ from pydantic import TypeAdapter, ValidationError
 from agents.scenario_factory.contracts import Identifier
 
 from .errors import IntakeRefusalCode, IntakeRefused
+from .holding_content import ScopedContentStore
 from .manifest import (
     SYNTHETIC_CLASSIFICATION,
     SourceIntakeManifest,
@@ -74,6 +76,16 @@ class SourceIntakeService:
         self._content_store = content_store
         self._scanner = scanner
         self._limits = limits or ScreeningLimits()
+
+    @property
+    def content_store(self) -> ArtifactContentStore:
+        return self._content_store
+
+    def releasing_into(self, content_workspace: str) -> SourceIntakeService:
+        """The same intake, releasing into ``content_workspace`` instead of the caller's workspace."""
+        scoped = copy.copy(self)
+        scoped._content_store = ScopedContentStore(self._content_store, content_workspace)
+        return scoped
 
     def intake(
         self,
