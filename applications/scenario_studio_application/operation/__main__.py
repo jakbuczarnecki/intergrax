@@ -8,10 +8,15 @@ import argparse
 import os
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 from dotenv import load_dotenv
 
+from scenario_studio_application.operation.backup import back_up
 from scenario_studio_application.operation.config import configuration_problems
+from scenario_studio_application.operation.errors import OperationRefused
+from scenario_studio_application.operation.ledger import export_deletions
+from scenario_studio_application.operation.restore import DeletionSource, restore
 
 
 def check() -> int:
@@ -23,13 +28,64 @@ def check() -> int:
     return 2 if problems else 0
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def _data_dir() -> Path:
+    value = os.environ.get("SCENARIO_STUDIO_DATA_DIR", "").strip()
+    if not value:
+        raise OperationRefused("sfx.operation.no_data_dir", "set SCENARIO_STUDIO_DATA_DIR")
+    return Path(value)
+
+
+def _backup(arguments: argparse.Namespace) -> None:
+    workspace = os.environ.get("SCENARIO_STUDIO_WORKSPACE_ROOT", "").strip()
+    report = back_up(_data_dir(), arguments.out, Path(workspace) if workspace else None)
+    print(f"backup written: {report.files} files, {report.deletions} deletion proofs")
+    print(f"manifest digest: {report.manifest_digest}")
+
+
+def _deletions(arguments: argparse.Namespace) -> None:
+    print(f"deletions written: {export_deletions(_data_dir(), arguments.out)}")
+
+
+def _restore(arguments: argparse.Namespace) -> None:
+    source = DeletionSource(arguments.current, arguments.deletions, arguments.confirmed_complete_by)
+    report = restore(arguments.backup, arguments.into, source, arguments.workspace_into)
+    print(f"restored: {report.files} files; deletions applied again: {report.deletions_applied}")
+    if report.closing_to_repeat:
+        print("a customer was closed after this backup: run the closing again before the host serves")
+
+
+def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="scenario_studio_application.operation")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("check", help="check the configuration without starting the host")
-    parser.parse_args(argv)
+    backup = commands.add_parser("backup", help="copy every store while no host runs")
+    backup.add_argument("out", type=Path, help="a new or empty directory")
+    backup.set_defaults(run=_backup)
+    deletions = commands.add_parser("deletions", help="export what was deleted for customers")
+    deletions.add_argument("out", type=Path, help="the file to write")
+    deletions.set_defaults(run=_deletions)
+    restoring = commands.add_parser("restore", help="restore a backup into an empty directory")
+    restoring.add_argument("backup", type=Path)
+    restoring.add_argument("--into", type=Path, required=True, help="the new data directory")
+    restoring.add_argument("--workspace-into", type=Path, help="the new workspace root")
+    restoring.add_argument("--current", type=Path, help="the data directory in use until now")
+    restoring.add_argument("--deletions", type=Path, help="an exported file of deletions, if that directory is lost")
+    restoring.add_argument("--confirmed-complete-by", help="who states that the file holds every deletion")
+    restoring.set_defaults(run=_restore)
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    arguments = _parser().parse_args(argv)
     load_dotenv()
-    return check()
+    if arguments.command == "check":
+        return check()
+    try:
+        arguments.run(arguments)
+    except OperationRefused as refused:
+        print(f"refused {refused.code}: {refused}", file=sys.stderr)
+        return 2
+    return 0
 
 
 if __name__ == "__main__":

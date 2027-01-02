@@ -41,6 +41,7 @@ from scenario_studio_application.manifest import build_scenario_studio_manifest
 from scenario_studio_application.operation.config import checked_settings
 from scenario_studio_application.operation.health import register_readiness
 from scenario_studio_application.operation.host_worker import compose_host_worker, host_readiness
+from scenario_studio_application.operation.store_access import open_data_dir
 from scenario_studio_application.operation.worker import ScenarioHosting, SupervisedLoop
 from scenario_studio_application.serving.api_v1 import register_sfx_routes
 
@@ -59,6 +60,17 @@ def _closing(close: Callable[[], None] | None) -> Callable[[FastAPI], AbstractAs
                 close()
 
     return lifespan
+
+
+def _both(close: Callable[[], None], release: Callable[[], None] | None) -> Callable[[], None]:
+    def closing() -> None:
+        try:
+            close()
+        finally:
+            if release is not None:
+                release()
+
+    return closing
 
 
 def _running(loop: SupervisedLoop) -> Callable[[FastAPI], AbstractAsyncContextManager[None]]:
@@ -149,10 +161,15 @@ def create_scenario_studio_application(
         )
     close_resources: Callable[[], None] | None = None
     if resources is None:
+        release = None
+        if settings.data_dir is not None:
+            # Before any store is opened: no start during a backup, restore or upgrade.
+            release = open_data_dir(settings.data_dir)
+            register_startup_failure_release(release)
         built = build_host_resources(settings, environment)
         resources = built.resources
         register_startup_failure_release(built.close)
-        close_resources = built.close
+        close_resources = _both(built.close, release)
         for gap in built.unbound:
             _LOGGER.warning("scenario studio not configured: %s", gap)
         if settings.data_dir is not None:

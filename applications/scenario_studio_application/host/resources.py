@@ -264,6 +264,11 @@ def _without_path_limit(path: Path) -> str:
     return "\\\\?\\" + text
 
 
+def long_path(path: Path) -> Path:
+    """``path`` resolved and usable beyond the 260 character limit of Windows."""
+    return Path(_without_path_limit(path.resolve()))
+
+
 def _with_object_storage(profile: IntegrationProfile | None, data: Path) -> IntegrationProfile:
     """``profile`` unchanged when it names object storage, else with the filesystem provider."""
     base = profile or IntegrationProfile()
