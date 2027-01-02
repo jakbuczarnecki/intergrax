@@ -1,4 +1,6 @@
 // Test double of API v1 for component tests only; no product code imports this file.
+import { LanguageProvider } from "../../../language/context";
+import { named } from "../../../language/translated.testing";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { vi } from "vitest";
@@ -47,15 +49,17 @@ export function serve(handlers: Handlers) {
 
 export function open(path: string, workspace = "ws-1") {
   render(
-    <MemoryRouter initialEntries={[path]}>
-      <SessionProvider>
-        <App />
-      </SessionProvider>
-    </MemoryRouter>,
+    <LanguageProvider>
+        <MemoryRouter initialEntries={[path]}>
+        <SessionProvider>
+          <App />
+        </SessionProvider>
+        </MemoryRouter>
+    </LanguageProvider>,
   );
-  fireEvent.change(screen.getByLabelText("Access token"), { target: { value: "unit-token" } });
-  fireEvent.change(screen.getByLabelText(/Workspace/), { target: { value: workspace } });
-  fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+  fireEvent.change(screen.getByLabelText(named("Access token")), { target: { value: "unit-token" } });
+  fireEvent.change(screen.getByLabelText(named("Workspace ID")), { target: { value: workspace } });
+  fireEvent.click(screen.getByRole("button", { name: named("Sign in") }));
 }
 
 const actor = { actor_kind: "HUMAN", principal_id: "anna" } as const;

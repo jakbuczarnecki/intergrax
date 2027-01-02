@@ -2,13 +2,15 @@
 import type { ReactNode } from "react";
 import { SelectField, type Option } from "../../components/SelectField";
 import { TextField } from "../../components/TextField";
-import { designVersion, when, words } from "./words";
+import { runTexts } from "../../language/catalog/runs";
+import { useTexts } from "../../language/context";
+import { useWords } from "./words";
 import { useDraft } from "./drafts";
 import type { Schemas, Scope } from "./api";
 import { useLoad, useScope } from "./hooks";
 import { Load, Tech } from "./parts";
 import { OpenRecord } from "./record";
-import { codeText, missionPhase } from "./serverCodes";
+import { useCodes } from "./serverCodes";
 
 export type RunSummary = Schemas["SandboxRunSummary"];
 
@@ -24,8 +26,9 @@ const NOTHING: RunIds = { missionId: "", candidateId: "", runId: "" };
 
 export function useRunIds(scenarioId: string) {
   const [ids, setIds] = useDraft<RunIds>(`run ${scenarioId}`, NOTHING, { unsaved: false });
+  const t = useTexts(runTexts);
   const complete = Boolean(ids.missionId.trim() && ids.candidateId.trim() && ids.runId.trim());
-  return { ids, setIds, complete, missing: complete ? undefined : "Choose a run and its business evaluation first." };
+  return { ids, setIds, complete, missing: complete ? undefined : t.chooseFirst };
 }
 
 /** A record together with the run it was asked for. */
@@ -52,6 +55,7 @@ export function ForRun<T>({
   none: ReactNode;
   children: (record: T) => ReactNode;
 }) {
+  const t = useTexts(runTexts);
   if (!held) {
     return none;
   }
@@ -60,8 +64,7 @@ export function ForRun<T>({
     return (
       <>
         <p>
-          The {what} read before belongs to run <code>{runId}</code>, attempt <code>{candidateId}</code>. That is not the
-          chosen run, so it is not shown.
+          {t.otherRunStart(what)} <code>{runId}</code>, {t.attempt} <code>{candidateId}</code>. {t.otherRunEnd}
         </p>
         {none}
       </>
@@ -70,7 +73,8 @@ export function ForRun<T>({
   return (
     <>
       <p className="muted">
-        The {what} of run <code>{runId}</code>, attempt <code>{candidateId}</code>, mission <code>{missionId}</code>.
+        {t.ofRun(what)} <code>{runId}</code>, {t.attempt} <code>{candidateId}</code>, {t.mission}{" "}
+        <code>{missionId}</code>.
       </p>
       {children(held.record)}
     </>
@@ -123,9 +127,10 @@ export function Choice({
   options: readonly Option[];
   onChange: (value: string) => void;
 }) {
+  const t = useTexts(runTexts);
   const known = options.some(([key]) => key === value);
-  const typed: Option[] = value && !known ? [[value, "The ID typed below"]] : [];
-  return <SelectField label={label} value={value} options={[["", "Choose"], ...typed, ...options]} onChange={onChange} />;
+  const typed: Option[] = value && !known ? [[value, t.typedId]] : [];
+  return <SelectField label={label} value={value} options={[["", t.choose], ...typed, ...options]} onChange={onChange} />;
 }
 
 /** Shown only for a run without a recorded evaluation, which would have named both. */
@@ -140,6 +145,9 @@ function CandidateChoice({
   turn: number;
   onChange: (ids: RunIds) => void;
 }) {
+  const t = useTexts(runTexts);
+  const { when, designVersion } = useWords();
+  const { codeText, missionPhase } = useCodes();
   const missions = useLoad(`missions ${scope.workspace} ${scope.scenarioId}`, () => listMissions(scope), turn);
   const candidates = useLoad(
     `candidates ${scope.workspace} ${scope.scenarioId} ${ids.missionId}`,
@@ -147,36 +155,42 @@ function CandidateChoice({
     turn,
   );
   return (
-    <Load state={missions} label="the missions">
+    <Load state={missions} label={t.theMissions}>
       {(found) =>
         found.length === 0 ? (
-          <p>
-            No mission is recorded for this scenario, so there is no candidate to choose. On the Test step, lock the
-            mission and record the iteration first.
-          </p>
+          <p>{t.noMission}</p>
         ) : (
           <>
             <Choice
-              label="Mission"
+              label={t.missionLabel}
               value={ids.missionId}
               options={found.map((item) => [
                 item.mission_id,
-                `Started ${when(item.created_at)}, ${missionPhase(item).toLowerCase()}, ${designVersion(item.blueprint_version)}`,
+                t.missionOption(
+                  when(item.created_at),
+                  missionPhase(item).toLowerCase(),
+                  designVersion(item.blueprint_version),
+                ),
               ])}
               onChange={(missionId) => onChange({ ...ids, missionId, candidateId: "" })}
             />
             {ids.missionId ? (
-              <Load state={candidates} label="the candidates">
+              <Load state={candidates} label={t.theCandidates}>
                 {(items) =>
                   items.length === 0 ? (
-                    <p>No iteration is recorded for this mission. Record it on the Test step.</p>
+                    <p>{t.noIteration}</p>
                   ) : (
                     <Choice
-                      label="Candidate"
+                      label={t.candidateLabel}
                       value={ids.candidateId}
                       options={items.map((item) => [
                         item.candidate_id,
-                        `Attempt ${item.candidate_revision} of ${when(item.created_at)}, ${codeText(item.phase).toLowerCase()}, ${designVersion(item.blueprint_version)}`,
+                        t.candidateOption(
+                          item.candidate_revision,
+                          when(item.created_at),
+                          codeText(item.phase).toLowerCase(),
+                          designVersion(item.blueprint_version),
+                        ),
                       ])}
                       onChange={(candidateId) => onChange({ ...ids, candidateId })}
                     />
@@ -193,13 +207,8 @@ function CandidateChoice({
 
 /** Where the run was executed, as its record states it. */
 function RunPlace({ run }: { run: RunSummary }) {
-  return (
-    <p>
-      {run.isolation
-        ? `This run was executed in the platform sandbox ${run.isolation.provider_id} (${run.isolation.isolation_tier}), which attested that outgoing network traffic is denied.`
-        : "This run was executed on the Studio host, not in a platform sandbox."}
-    </p>
-  );
+  const t = useTexts(runTexts);
+  return <p>{run.isolation ? t.inSandbox(run.isolation.provider_id, run.isolation.isolation_tier) : t.onHost}</p>;
 }
 
 export function RunChooser({
@@ -214,6 +223,8 @@ export function RunChooser({
   /** Changes after a new run, so the list is read again. */
   turn?: number;
 }) {
+  const t = useTexts(runTexts);
+  const { words, designVersion } = useWords();
   const scope = useScope(scenarioId);
   const runs = useLoad(`runs ${scope.workspace} ${scenarioId}`, () => listRuns(scope), turn);
 
@@ -230,21 +241,26 @@ export function RunChooser({
 
   return (
     <fieldset>
-      <legend>Which run</legend>
-      <Load state={runs} label="the recorded runs">
+      <legend>{t.whichRun}</legend>
+      <Load state={runs} label={t.theRuns}>
         {(found) => {
           const run = found.find((item) => item.run_id === ids.runId);
           return (
             <>
               {found.length === 0 ? (
-                <p>No sandbox run is recorded for this scenario yet.</p>
+                <p>{t.noRun}</p>
               ) : (
                 <Choice
-                  label="Sandbox run"
+                  label={t.runLabel}
                   value={ids.runId}
                   options={found.map((item) => [
                     item.run_id,
-                    `${item.finished_at.slice(0, 19).replace("T", " ")} UTC, code run ${words(item.code_verdict).toLowerCase()}, ${designVersion(item.blueprint_version)}`,
+                    t.runOption(
+                      // Seconds tell runs of the same minute apart.
+                      `${item.finished_at.slice(0, 19).replace("T", " ")} UTC`,
+                      words(item.code_verdict).toLowerCase(),
+                      designVersion(item.blueprint_version),
+                    ),
                   ])}
                   onChange={(runId) => choose(found, runId)}
                 />
@@ -252,11 +268,11 @@ export function RunChooser({
               {run ? <RunPlace run={run} /> : null}
               {run && run.evaluations.length > 1 ? (
                 <Choice
-                  label="Business evaluation"
+                  label={t.evaluationLabel}
                   value={ids.candidateId ? `${ids.missionId}/${ids.candidateId}` : ""}
                   options={run.evaluations.map((item, index) => [
                     `${item.mission_id}/${item.candidate_id}`,
-                    `Evaluation ${index + 1}: ${words(item.business_verdict).toLowerCase()}`,
+                    t.evaluationOption(index + 1, words(item.business_verdict).toLowerCase()),
                   ])}
                   onChange={(key) => {
                     const item = run.evaluations.find((each) => `${each.mission_id}/${each.candidate_id}` === key);
@@ -266,32 +282,26 @@ export function RunChooser({
               ) : null}
               {run && run.evaluations.length === 0 ? (
                 <>
-                  <p>No business evaluation of this run is recorded. Choose the candidate it belongs to.</p>
+                  <p>{t.noEvaluation}</p>
                   <CandidateChoice scope={scope} ids={ids} turn={turn} onChange={onChange} />
                 </>
               ) : null}
               {run?.run_report_ref ? (
-                <OpenRecord scenarioId={scenarioId} target={run.run_report_ref} name="Open the recorded report of this run" />
+                <OpenRecord scenarioId={scenarioId} target={run.run_report_ref} name={t.openRunReport} />
               ) : null}{" "}
               {run?.safety_report_ref ? (
-                <OpenRecord scenarioId={scenarioId} target={run.safety_report_ref} name="Open the safety report of this run" />
+                <OpenRecord scenarioId={scenarioId} target={run.safety_report_ref} name={t.openSafetyReport} />
               ) : null}
             </>
           );
         }}
       </Load>
       <Tech>
-        <p>The IDs behind the choice. Type them only for a run that is not in the list.</p>
-        {(
-          [
-            ["missionId", "Mission ID"],
-            ["candidateId", "Candidate ID"],
-            ["runId", "Run ID"],
-          ] as const
-        ).map(([key, text]) => (
+        <p>{t.idsBehind}</p>
+        {(["missionId", "candidateId", "runId"] as const).map((key) => (
           <TextField
             key={key}
-            label={text}
+            label={t[key]}
             type="text"
             value={ids[key]}
             onChange={(typed) => onChange({ ...ids, blueprintVersion: null, [key]: typed })}

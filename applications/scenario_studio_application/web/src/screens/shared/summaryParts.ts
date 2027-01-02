@@ -1,47 +1,36 @@
-// The parts of a scenario summary: one name each, for every screen that shows, edits, previews or approves it.
+// The parts of a scenario summary: which there are, and their names in the chosen language.
+import { summaryTexts } from "../../language/catalog/summary";
+import { useLanguage } from "../../language/context";
+import type { Language } from "../../language/language";
 
-export const PART = {
-  title: "Title",
-  objective: "Goal",
-  actors: "Who takes part",
-  inputs: "What comes in",
-  outputs: "What comes out",
-  business_rules: "Rules",
-  decision_points: "Decisions",
-  integrations_required: "Connected systems",
-  non_functional: "Volume and speed",
-  acceptance_criteria: "How success is measured",
-  authority_level_requested: "Level of action requested",
-} as const;
+export type PartName = keyof typeof summaryTexts.en.part;
 
-export type PartName = keyof typeof PART;
+export const PART_NAMES = Object.keys(summaryTexts.en.part) as PartName[];
 
-export const PART_NAMES = Object.keys(PART) as PartName[];
+function partsOf(language: Language) {
+  const texts = summaryTexts[language];
+  const parts: Readonly<Record<string, string>> = texts.part;
+  return {
+    PART: texts.part as Readonly<Record<PartName, string>>,
+    TARGET: texts.target,
+    /** The name of one entry of how success is measured. */
+    SUCCESS_CHECK: texts.successCheck,
+    /** One entry of a part, by the prefix the service puts before its ID. */
+    ENTRY: texts.entry as Readonly<Record<string, string>>,
+    /** A part without words is shown as it is stored. */
+    partName: (name: string) => (Object.hasOwn(parts, name) ? parts[name] : undefined) ?? name,
+  };
+}
 
-const PARTS: Readonly<Record<string, string>> = PART;
+const BY_LANGUAGE = { en: partsOf("en"), pl: partsOf("pl") };
 
-/** The two targets of volume and speed, named alike where they are read and where they are changed. */
-export const TARGET = {
-  volume_per_day: "Cases per day",
-  latency_p95_target_ms: "Time target for one case (milliseconds, 95th percentile)",
-} as const;
+export const partsIn = (language: Language) => BY_LANGUAGE[language];
 
-/** A part without words is shown as it is stored. */
-export const partName = (name: string) => (Object.hasOwn(PARTS, name) ? PARTS[name] : undefined) ?? name;
+/** The names of the summary parts in the chosen language. */
+export const useParts = () => BY_LANGUAGE[useLanguage().language];
 
-/** The name of one entry of how success is measured. */
-export const SUCCESS_CHECK = "Success check";
-
-/** One entry of a part, by the prefix the service puts before its ID. */
-export const ENTRY: Readonly<Record<string, string>> = {
-  actor: "Participant",
-  input: "Input",
-  output: "Output",
-  integration: "Connected system",
-  criterion: SUCCESS_CHECK,
-  rule: "Rule",
-  decision: "Decision",
-};
+// English, the source language, for the screens that are not translated yet.
+export const { PART, TARGET, SUCCESS_CHECK, ENTRY, partName } = BY_LANGUAGE.en;
 
 /** The member that identifies an entry, for the lists whose source the service records statement by statement. */
 export const ENTRY_ID: Readonly<Record<string, string>> = {

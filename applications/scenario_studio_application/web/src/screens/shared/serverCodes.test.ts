@@ -1,6 +1,6 @@
 // The codes the Python writers put into plain string fields; the contract does not list them, so they are listed here.
 import { describe, expect, it } from "vitest";
-import { codeText, codeWords, errorText, issueText, limitationText, missingReason, partWords, serverText, UNKNOWN_CODE } from "./serverCodes";
+import { codesIn, codeText, codeWords, errorText, issueText, limitationText, missingReason, partWords, serverText, UNKNOWN_CODE } from "./serverCodes";
 import { CHECK_IDS } from "./words";
 
 const WRITTEN = [
@@ -93,5 +93,29 @@ describe("the codes the server writes", () => {
       "The contract of the engineering service is not published",
     );
     expect(partWords("blueprint")).toBe("Design");
+  });
+});
+
+describe.each(["en", "pl"] as const)("the codes the server writes, in %s", (language) => {
+  const said = codesIn(language);
+
+  it.each(WRITTEN)("%s has words", (code) => {
+    expect(said.codeWords(code)).toBeDefined();
+    expect(said.codeWords(code)).not.toContain("_");
+  });
+
+  it("keeps what a person wrote", () => {
+    expect(said.codeText("Wrong goal")).toBe("Wrong goal");
+    expect(said.limitationText("Synthetic data only")).toBe("Synthetic data only");
+    expect(said.codeText("a_reason_added_later")).toBe(said.UNKNOWN_CODE);
+  });
+
+  it("says the codes inside an English sentence and keeps a sentence as the service sent it elsewhere", () => {
+    const sent = `Checks nobody stated a result for: ${CHECK_IDS.join(", ")}.`;
+    if (language === "en") {
+      expect(said.limitationText(sent)).not.toMatch(/HO-|_|SAST/);
+    } else {
+      expect(said.limitationText(sent)).toBe(sent);
+    }
   });
 });

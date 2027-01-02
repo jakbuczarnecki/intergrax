@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EFFECT, REUSE } from "./designWords";
-import { ENTRY_ID, PART, PART_NAMES, partName } from "./summaryParts";
-import { CHECK_IDS, checkStatusWords, choiceWords, levelWords, provenanceWords, stateWords, who, words } from "./words";
+import { ENTRY_ID, PART, PART_NAMES, partName, partsIn } from "./summaryParts";
+import { CHECK_IDS, checkStatusWords, choiceWords, levelWords, provenanceWords, stateWords, who, words, wordsIn } from "./words";
 
 describe("the words of the screens", () => {
   it("name a state, a source, a level and a check the same way in every list", () => {
@@ -35,5 +35,24 @@ describe("the words of the screens", () => {
     expect(new Set(PART_NAMES.map(partName)).size).toBe(PART_NAMES.length);
     expect(REUSE["EXTEND"]).toBe("to be extended with new code");
     expect(EFFECT.at(-1)?.[0]).toBe("WRITE");
+  });
+});
+
+describe.each(["en", "pl"] as const)("the word lists in %s", (language) => {
+  const said = wordsIn(language);
+
+  it("have words for every code of the contract the English lists name", () => {
+    expect([...said.contractCodes()].sort()).toEqual([...wordsIn("en").contractCodes()].sort());
+    for (const code of said.contractCodes()) {
+      expect([code, said.wordsIfAny(code)]).not.toEqual([code, undefined]);
+    }
+    for (const id of CHECK_IDS) {
+      expect(said.words(id)).not.toBe(id);
+    }
+  });
+
+  it("name every part of a summary differently", () => {
+    const { partName } = partsIn(language);
+    expect(new Set(PART_NAMES.map(partName)).size).toBe(PART_NAMES.length);
   });
 });

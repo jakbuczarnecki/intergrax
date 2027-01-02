@@ -2,6 +2,8 @@
 // without the person's decision.
 import type { ReactNode } from "react";
 import { Banner } from "../../components/Banner";
+import { statementTexts } from "../../language/catalog/statements";
+import { useTexts } from "../../language/context";
 import { Button } from "../../components/Button";
 import { CarriedOver, type Carried } from "./CarriedOver";
 
@@ -18,13 +20,14 @@ interface StaleInputProps {
 }
 
 /** Why a button that would save over a newer version is not available. */
-export const STALE_REASON = "Your input belongs to an older version.";
+export const STALE_REASON = statementTexts.en.staleReason;
 
 export function StaleInput({ stale, children, onKeep, discard, onDiscard, carried }: StaleInputProps) {
+  const t = useTexts(statementTexts);
   return stale ? (
     <>
       <Banner tone="danger">{children}</Banner>
-      <Button onClick={onKeep}>Keep my input and use the newer version</Button>
+      <Button onClick={onKeep}>{t.keepMine}</Button>
       <Button onClick={onDiscard}>{discard}</Button>
     </>
   ) : (

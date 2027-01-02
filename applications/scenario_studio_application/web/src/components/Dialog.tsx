@@ -1,3 +1,5 @@
+import { componentTexts } from "../language/catalog/components";
+import { useTexts } from "../language/context";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
 interface Props {
@@ -12,6 +14,7 @@ interface Props {
  * It opens on its first field or on its title, never on a button: a second Enter must not decide.
  */
 export function Dialog({ open, title, onClose, children }: Props) {
+  const t = useTexts(componentTexts);
   const ref = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
@@ -43,7 +46,7 @@ export function Dialog({ open, title, onClose, children }: Props) {
       <h2 id={titleId} ref={titleRef} tabIndex={-1}>{title}</h2>
       {children}
       <button type="button" className="button" onClick={onClose}>
-        Close
+        {t.close}
       </button>
     </dialog>
   );

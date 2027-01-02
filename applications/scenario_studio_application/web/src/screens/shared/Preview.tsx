@@ -11,10 +11,13 @@ import { ActionFeedback, Tech, OldContent } from "./parts";
 import { useAction, useLatest } from "./hooks";
 import type { Door } from "./reads";
 import { PreviousRun, RuleGaps } from "./rules";
-import { NOT_CONFIRMED_MEANS, Origin, readDiscovery } from "./statements";
-import { ENTRY_ID, partName } from "./summaryParts";
+import { Origin, readDiscovery } from "./statements";
+import { ENTRY_ID, useParts } from "./summaryParts";
 import type { Discovery } from "./types";
-import { serverText } from "./serverCodes";
+import { useCodes } from "./serverCodes";
+import { sharedTexts } from "../../language/catalog/shared";
+import { statementTexts } from "../../language/catalog/statements";
+import { useTexts } from "../../language/context";
 
 type View = components["schemas"]["SpecificationPreviewView"];
 
@@ -40,20 +43,23 @@ async function readPreview({ door, scenarioId, slug, edits }: Input): Promise<Vi
 }
 
 function Shown({ view, discovery }: { view: View; discovery: Discovery | null }) {
+  const t = useTexts(statementTexts);
+  const { serverText } = useCodes();
+  const { partName } = useParts();
   const { issues, statements } = view;
   return (
-    <section aria-label="Preview, nothing is stored" className="statement-group">
-      <h3>Preview: nothing is stored yet</h3>
+    <section aria-label={t.previewRegion} className="statement-group">
+      <h3>{t.previewTitle}</h3>
       {issues.length === 0 && !view.pending_question_id ? (
-        <p>The service finds nothing missing in this summary.</p>
+        <p>{t.nothingMissing}</p>
       ) : (
         <Banner tone="warning">
-          <p>Still missing or wrong:</p>
+          <p>{t.stillMissing}</p>
           <ul>
-            {view.pending_question_id ? <li>A question of the interview is still open.</li> : null}
+            {view.pending_question_id ? <li>{t.questionOpen}</li> : null}
             {issues.map((issue) => (
               <li key={`${issue.pointer} ${issue.code}`} className="user-text">
-                {serverText(issue.message)} <span className="muted">(at {issue.pointer || "the whole summary"})</span>
+                {serverText(issue.message)} <span className="muted">{t.at(issue.pointer || t.wholeSummary)}</span>
               </li>
             ))}
           </ul>
@@ -70,7 +76,7 @@ function Shown({ view, discovery }: { view: View; discovery: Discovery | null })
       ) : null}
       {statements ? (
         <>
-          <p className="muted">{NOT_CONFIRMED_MEANS}</p>
+          <p className="muted">{t.notConfirmedMeans}</p>
           {Object.keys(ENTRY_ID).map((list) => (
             <div key={list}>
               <h4>{partName(list)}</h4>
@@ -87,7 +93,7 @@ function Shown({ view, discovery }: { view: View; discovery: Discovery | null })
           ))}
         </>
       ) : (
-        <p>The statements cannot be listed one by one until the points above are put right.</p>
+        <p>{t.notListed}</p>
       )}
       <Tech>
         <Fields value={view.document} />
@@ -98,26 +104,27 @@ function Shown({ view, discovery }: { view: View; discovery: Discovery | null })
 
 export function Preview({ door, scenarioId, slug, edits }: Input) {
   const [seen, setSeen] = useState<{ of: string; view: View; discovery: Discovery | null }>();
+  const t = useTexts(statementTexts);
   const action = useAction();
   const of = JSON.stringify([slug, edits]);
   return (
     <div>
       <Button
-        disabledReason={!slug ? "Enter a short technical name." : undefined}
+        disabledReason={!slug ? t.enterName : undefined}
         onClick={() =>
           action.run(async () => {
             setSeen(undefined);
             const view = await readPreview({ door, scenarioId, slug, edits });
             setSeen({ of, view, discovery: await readDiscovery(door, scenarioId, view.discovery_record_ref) });
-            return "The preview is shown below. Nothing was stored.";
+            return t.previewShown;
           })
         }
       >
-        Preview before saving
+        {t.previewButton}
       </Button>
       <ActionFeedback banner action={action} />
       {seen && seen.of === of ? <Shown view={seen.view} discovery={seen.discovery} /> : null}
-      {seen && seen.of !== of ? <p className="muted">Your input changed after the preview. Preview it again.</p> : null}
+      {seen && seen.of !== of ? <p className="muted">{t.previewOld}</p> : null}
     </div>
   );
 }
@@ -137,18 +144,20 @@ export function KnownFailures({ door, scenarioId, slug, edits }: Input) {
     [client, workspace, scenarioId, slug, stored],
   );
   const view = useLatest(load);
+  const t = useTexts(statementTexts);
+  const shared = useTexts(sharedTexts);
   return (
     <>
       {view.error ? (
         <>
-          <p>The failures of the last run could not be read.</p>
+          <p>{t.failuresUnread}</p>
           <ErrorPanel error={view.error} />
-          <Button onClick={view.reload}>Try again</Button>
+          <Button onClick={view.reload}>{shared.tryAgain}</Button>
         </>
       ) : null}
       {view.data ? (
         <>
-          {view.stale ? <OldContent label="the failures of the last run" error={view.error} /> : null}
+          {view.stale ? <OldContent label={t.theFailures} error={view.error} /> : null}
           <PreviousRun run={view.data.previous_run} />
         </>
       ) : null}

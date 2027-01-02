@@ -1,3 +1,5 @@
+import { shellTexts } from "../language/catalog/shell";
+import { useTexts } from "../language/context";
 import { useParams } from "react-router";
 import { NotBuilt, NotFound } from "../screens/NotBuilt";
 import { ScenarioProvider, useScenario } from "../screens/shared/scenario";
@@ -27,12 +29,14 @@ function Steps() {
 
 /** The title and state in the head stay after a failed read; this says that they are old. */
 function OldScenario() {
+  const t = useTexts(shellTexts);
   const { data, error, stale } = useScenario();
-  return data && stale ? <OldContent label="the scenario" error={error} /> : null;
+  return data && stale ? <OldContent label={t.theScenario} error={error} /> : null;
 }
 
 export function ScenarioShell() {
   const { scenarioId = "", step: slug, version } = useParams();
+  const t = useTexts(shellTexts);
   const step = findStep(slug);
   if (!step) {
     return <NotFound />;
@@ -45,7 +49,7 @@ export function ScenarioShell() {
         <div className="scenario-shell">
           <div className="scenario-head">
             <p>
-              Scenario <ScenarioName /> <ScenarioState />
+              {t.scenario} <ScenarioName /> <ScenarioState />
             </p>
             <OldScenario />
             <Steps />
@@ -56,7 +60,7 @@ export function ScenarioShell() {
             ) : LaterScreen ? (
               <LaterScreen key={step.slug} scenarioId={scenarioId} />
             ) : (
-              <NotBuilt name={step.label} />
+              <NotBuilt name={t.step[step.slug]} />
             )}
           </div>
           <RightRail slug={step.slug} version={version} />

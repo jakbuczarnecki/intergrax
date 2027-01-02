@@ -3,12 +3,14 @@ import { Banner } from "../../components/Banner";
 import { Button } from "../../components/Button";
 import { Disclosure } from "../../components/Disclosure";
 import type { components } from "../../api/schema.gen";
+import { statementTexts } from "../../language/catalog/statements";
+import { useTexts } from "../../language/context";
 import { SfxError } from "../../api/errors";
 import { StatusChip } from "../../components/StatusChip";
 import { readVersion, type Door } from "./reads";
 import type { ArtifactRef, Discovery } from "./types";
 import { UNCONFIRMED } from "./summaryParts";
-import { provenanceWords, who } from "./words";
+import { useWords } from "./words";
 
 export type StatementSource = components["schemas"]["StatementSource"];
 
@@ -20,15 +22,10 @@ export interface Sources {
   discovery: Discovery | null;
 }
 
-const ORIGIN: Record<StatementSource["source"], string> = {
-  ANSWERED: "Entered by a person",
-  INFERRED: "Not confirmed by a person",
-  NOT_RECORDED: "Source not recorded",
-};
+const en = statementTexts.en;
 
 /** What the mark means for a decision, said wherever the mark is shown (UXF-RT-04). */
-export const NOT_CONFIRMED_MEANS =
-  "Not confirmed means: no stored answer or edit shows that a person wrote exactly this. It can still be right. Ask the author before you rely on it.";
+export const NOT_CONFIRMED_MEANS = en.notConfirmedMeans;
 
 /** One stored interview as far as a summary depends on it. A confirmation gives a new version with the same facts. */
 export interface InterviewState {
@@ -40,8 +37,7 @@ export const interviewState = (record: Discovery | null | undefined): InterviewS
   record ? { version: record.version, facts: JSON.stringify(record.inferred_facts) } : null;
 
 /** What a saved change does with newer answers, said wherever the person decides about them. */
-export const EDITED_PARTS_STAY =
-  "A part that a person edited keeps its text as a whole: a newer answer is not added to it. The preview names every answer that is left out this way.";
+export const EDITED_PARTS_STAY = en.editedPartsStay;
 
 /** Said when the answers changed after the summary was written: the next saved change takes the new ones in. */
 export function NewerInterview({
@@ -54,40 +50,41 @@ export function NewerInterview({
   written: Discovery | null;
   current: InterviewState | null;
 }) {
+  const t = useTexts(statementTexts);
   return current && current.version > from.version && interviewState(written)?.facts !== current.facts ? (
     <p role="note">
-      The interview changed after this summary was written: it is at version {current.version}, the summary comes from
-      version {from.version}. The next change you save here also takes in the newer answers. {EDITED_PARTS_STAY}
+      {t.newerInterview(current.version, from.version)} {t.editedPartsStay}
     </p>
   ) : null;
 }
 
 /** Why saving is not available until the person said what happens to the newer answers. */
-export const ANSWERS_FIRST = "Decide first about the newer interview answers.";
+export const ANSWERS_FIRST = en.answersFirst;
 
 /** Said before a version is saved. */
-export const SAVED_IS_FINAL =
-  "A saved version is final: it cannot be changed or taken back. You can always save a further version.";
+export const SAVED_IS_FINAL = en.savedIsFinal;
 
 /** Said when the answers changed while the person was editing: they decide whether their input takes them in. */
 export function InterviewMoved({ onKeep }: { onKeep: () => void }) {
+  const t = useTexts(statementTexts);
   return (
     <>
       <Banner tone="danger">
-        The interview changed after you started. Preview before you decide: the preview holds the newer answers.{" "}
-        {EDITED_PARTS_STAY}
+        {t.interviewMoved} {t.editedPartsStay}
       </Banner>
-      <Button onClick={onKeep}>Keep my input and take in the newer answers</Button>
+      <Button onClick={onKeep}>{t.takeInAnswers}</Button>
     </>
   );
 }
 
 /** Where a part of the summary comes from; what no person stands behind is marked as a warning. */
 export function Source({ source }: { source: string | undefined }) {
+  const t = useTexts(statementTexts);
+  const { provenanceWords } = useWords();
   return (
     <StatusChip
       tone={source === undefined || UNCONFIRMED.has(source) ? "warning" : "info"}
-      label={source === undefined ? "Source not recorded" : provenanceWords(source)}
+      label={source === undefined ? t.origin.NOT_RECORDED : provenanceWords(source)}
     />
   );
 }
@@ -124,8 +121,9 @@ export const sourceOf = (sources: Sources, list: string, entryId: string) =>
 
 /** The mark alone, where the answer does not fit. */
 export const OriginMark = ({ statement }: { statement: StatementSource | undefined }) => {
+  const t = useTexts(statementTexts);
   const source = statement?.source ?? "NOT_RECORDED";
-  return <StatusChip tone={source === "ANSWERED" ? "info" : "warning"} label={ORIGIN[source]} />;
+  return <StatusChip tone={source === "ANSWERED" ? "info" : "warning"} label={t.origin[source]} />;
 };
 
 const questionsOf = (statement: StatementSource) =>
@@ -140,23 +138,26 @@ const answersTo = (questionIds: string[], discovery: Discovery | null) =>
     (id) => discovery?.turns.filter((turn) => turn.question_id === id && turn.answer_text_untrusted).slice(-1) ?? [],
   );
 
-const OriginalAnswers = ({ turns }: { turns: Discovery["turns"] }) =>
-  turns.map((turn) => {
+function OriginalAnswers({ turns }: { turns: Discovery["turns"] }) {
+  const t = useTexts(statementTexts);
+  const { who } = useWords();
+  return turns.map((turn) => {
     const quote = <blockquote className="user-text">{turn.answer_text_untrusted}</blockquote>;
     return (
       <div key={turn.turn_index} className="original-answer">
         <p className="muted">
-          Original answer to "{turn.question_text}"
-          {turn.answered_by ? `, by ${who(turn.answered_by)}` : ", person not recorded"}:
+          {t.originalAnswerTo(turn.question_text)}
+          {turn.answered_by ? t.answeredBy(who(turn.answered_by)) : t.personNotRecorded}:
         </p>
         {(turn.answer_text_untrusted ?? "").length > LONG ? (
-          <Disclosure summary="Show the whole answer">{quote}</Disclosure>
+          <Disclosure summary={t.wholeAnswer}>{quote}</Disclosure>
         ) : (
           quote
         )}
       </div>
     );
   });
+}
 
 /** The answer behind a part of the summary whose entries carry no recorded source; nothing when none is stored. */
 export const PartAnswer = ({ part, discovery }: { part: string; discovery: Discovery | null }) => (
@@ -165,6 +166,7 @@ export const PartAnswer = ({ part, discovery }: { part: string; discovery: Disco
 
 /** The mark of one statement and, beside it, the original answer to the question it belongs to. */
 export function Origin({ statement, discovery }: { statement: StatementSource | undefined; discovery: Discovery | null }) {
+  const t = useTexts(statementTexts);
   if (!statement || statement.source === "NOT_RECORDED") {
     return <OriginMark statement={statement} />;
   }
@@ -173,7 +175,7 @@ export function Origin({ statement, discovery }: { statement: StatementSource | 
     <>
       <OriginMark statement={statement} />
       {turns.length === 0 ? (
-        <span className="muted"> The original answer is not recorded.</span>
+        <span className="muted"> {t.noOriginalAnswer}</span>
       ) : (
         <OriginalAnswers turns={turns} />
       )}

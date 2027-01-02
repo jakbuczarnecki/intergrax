@@ -1,3 +1,5 @@
+import { componentTexts } from "../language/catalog/components";
+import { useTexts } from "../language/context";
 import { useId, type ReactNode } from "react";
 
 export interface ControlProps {
@@ -19,6 +21,7 @@ interface Props {
 }
 
 export function Field({ label, hint, why, error, children }: Props) {
+  const t = useTexts(componentTexts);
   const id = useId();
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
@@ -34,13 +37,13 @@ export function Field({ label, hint, why, error, children }: Props) {
       {children({ id, "aria-describedby": describedBy || undefined, "aria-invalid": error ? true : undefined })}
       {error ? (
         <span id={errorId} className="tone-danger">
-          Error: {error.message}
+          {t.error(error.message)}
           {error.pointer ? <code> {error.pointer}</code> : null}
         </span>
       ) : null}
       {why ? (
         <details>
-          <summary>Why is this asked?</summary>
+          <summary>{t.why}</summary>
           <p>{why}</p>
         </details>
       ) : null}

@@ -1,55 +1,51 @@
 // What carries out a rule or a decision, and which test checks it, as the service recorded both.
 import type { components } from "../../api/schema.gen";
 import { Banner } from "../../components/Banner";
-import { REUSE } from "./designWords";
-import { designVersion, words, when } from "./words";
+import { ruleTexts } from "../../language/catalog/rules";
+import { useLanguage, useTexts } from "../../language/context";
+import type { Language } from "../../language/language";
+import { designWordsIn } from "./designWords";
+import { useWords, wordsIn } from "./words";
 
 type Schemas = components["schemas"];
 export type RuleCheck = Schemas["RuleCheck"];
 
-const NOUN: Record<RuleCheck["kind"], string> = {
-  BUSINESS_RULE: "rule",
-  DECISION_POINT: "decision",
-  OUTPUT: "output",
-  INPUT: "input",
-  INTEGRATION: "connected system",
-  RESPONSE_TIME: "response time target",
-  VOLUME: "expected volume",
-  ACTOR: "person or system",
-};
-const noun = (rule: RuleCheck) => NOUN[rule.kind];
-const NOT_RECORDED = "The design does not record what carries these out";
-
-/** What a test case is expected to show, as its author stated it (UXF-RT-09). */
-export function handlingWords(value: Schemas["TestCase"]["expected_handling"]): string {
-  if (!value) {
-    return "not stated";
-  }
+function ruleWordsOf(language: Language) {
+  const texts = ruleTexts[language];
+  const nouns: Record<RuleCheck["kind"], string> = texts.noun;
+  const { REUSE } = designWordsIn(language);
+  const { words } = wordsIn(language);
   return {
-    DECIDED_WITHOUT_PERSON: "decided without a person",
-    SENT_TO_PERSON: "sent to a person",
-    REFUSED: "refused",
-  }[value];
+    /** What a test case is expected to show, as its author stated it (UXF-RT-09). */
+    handlingWords: (value: Schemas["TestCase"]["expected_handling"]): string =>
+      value ? texts.handling[value] : texts.notStated,
+    /** In words, what carries out one rule or decision. */
+    bindingWords(rule: RuleCheck): string {
+      if (rule.binding_status === "NOT_RECORDED_BY_DESIGN") {
+        return texts.designSilent;
+      }
+      if (rule.binding_status === "NOT_BOUND_YET") {
+        return texts.nothingYet(nouns[rule.kind]);
+      }
+      const part = rule.capability_id ?? texts.partNotRecorded;
+      if (rule.binding_status !== "REUSE") {
+        return texts.newCode(part);
+      }
+      return texts.existingPart(part, REUSE[rule.reuse_class ?? ""] ?? texts.useNotRecorded);
+    },
+    testWords: (rule: RuleCheck): string =>
+      rule.test_ids.length === 0 ? texts.noTest : texts.tests(rule.test_ids.join(", ")),
+    outcomeWords: (outcome: string) => words(outcome).toLowerCase(),
+  };
 }
 
-/** In words, what carries out one rule or decision. */
-export function bindingWords(rule: RuleCheck): string {
-  if (rule.binding_status === "NOT_RECORDED_BY_DESIGN") {
-    return "the design does not record what carries this out";
-  }
-  if (rule.binding_status === "NOT_BOUND_YET") {
-    return `nothing carries out this ${noun(rule)} yet`;
-  }
-  const part = rule.capability_id ?? "part not recorded";
-  if (rule.binding_status !== "REUSE") {
-    return `planned as new code (${part}), to be written`;
-  }
-  return `existing part ${part}, ${REUSE[rule.reuse_class ?? ""] ?? "how it is used is not recorded"}`;
-}
+const BY_LANGUAGE = { en: ruleWordsOf("en"), pl: ruleWordsOf("pl") };
 
-export function testWords(rule: RuleCheck): string {
-  return rule.test_ids.length === 0 ? "no test case is linked" : `test cases ${rule.test_ids.join(", ")}`;
-}
+/** The words of a rule check in the chosen language. */
+export const useRuleWords = () => BY_LANGUAGE[useLanguage().language];
+
+// English, the source language, for the screens that are not translated yet.
+export const { handlingWords, bindingWords, testWords } = BY_LANGUAGE.en;
 
 function Gap({ rules, says }: { rules: readonly RuleCheck[]; says: (rule: RuleCheck) => string }) {
   return (
@@ -76,8 +72,10 @@ export function RuleGaps({
   hasDesign: boolean;
   hasPlan: boolean;
 }) {
+  const t = useTexts(ruleTexts);
+  const { bindingWords, testWords } = useRuleWords();
   if (checks.length === 0) {
-    return <p>No statement is listed.</p>;
+    return <p>{t.noStatement}</p>;
   }
   // Statements the contracts cannot link are listed once, neither as failed nor as covered.
   const unrecorded = checks.filter((rule) => rule.binding_status === "NOT_RECORDED_BY_DESIGN");
@@ -86,10 +84,10 @@ export function RuleGaps({
   const untested = linkable.filter((rule) => rule.test_ids.length === 0);
   const allUntested = untested.length === linkable.length;
   return (
-    <section aria-label="Rules without a part or a test" className="statement-group">
+    <section aria-label={t.gapsRegion} className="statement-group">
       {unrecorded.length === 0 ? null : (
         <Banner tone="warning">
-          <p>{NOT_RECORDED}:</p>
+          <p>{t.notRecorded}:</p>
           <ul>
             {unrecorded.map((rule) => (
               <li key={`${rule.kind} ${rule.requirement_id}`} className="user-text">
@@ -100,27 +98,25 @@ export function RuleGaps({
         </Banner>
       )}
       {unbound.length === 0 ? (
-        <p>For every other statement the design names a part that is to carry it out.</p>
+        <p>{t.allBound}</p>
       ) : !hasDesign ? (
         <>
-          <p>There is no design yet, so nothing carries out any of these yet:</p>
+          <p>{t.noDesign}</p>
           <Gap rules={unbound} says={bindingWords} />
         </>
       ) : (
         <Banner tone="danger">
-          <p>What is written here and has no effect as the design stands:</p>
+          <p>{t.noEffect}</p>
           <Gap rules={unbound} says={bindingWords} />
         </Banner>
       )}
       {untested.length === 0 ? (
-        <p>Every one of them is linked to at least one test case.</p>
+        <p>{t.allTested}</p>
       ) : !hasPlan && allUntested ? (
-        <Banner tone="warning">
-          The test cases are written after approval, so no statement is checked by a test yet.
-        </Banner>
+        <Banner tone="warning">{t.testsLater}</Banner>
       ) : (
         <Banner tone="warning">
-          <p>The test cases leave these unchecked:</p>
+          <p>{t.unchecked}</p>
           <Gap rules={untested} says={testWords} />
         </Banner>
       )}
@@ -130,19 +126,23 @@ export function RuleGaps({
 
 /** Known failures travel with a new version, so nobody inherits one unawares (UXF-RT-06). */
 export function PreviousRun({ run }: { run: Schemas["PreviousRunFailures"] | null }) {
+  const t = useTexts(ruleTexts);
+  const { when, designVersion } = useWords();
+  const { outcomeWords } = useRuleWords();
   if (!run) {
-    return <p>No earlier run is recorded, so no known failure is listed.</p>;
+    return <p>{t.noEarlierRun}</p>;
   }
-  const name = `the last run (${when(run.finished_at)}, ${designVersion(run.blueprint_version)})`;
+  const at = when(run.finished_at);
+  const design = designVersion(run.blueprint_version);
   return run.cases.length === 0 ? (
-    <p>The record of {name} lists no failed case.</p>
+    <p>{t.noFailedCase(at, design)}</p>
   ) : (
     <Banner tone="warning">
-      <p>These cases did not pass in {name}. Nothing here says that they are fixed:</p>
+      <p>{t.failedCases(at, design)}</p>
       <ul>
         {run.cases.map((item) => (
           <li key={item.test_id}>
-            Case <code>{item.test_id}</code>: {words(item.outcome).toLowerCase()}
+            {t.case} <code>{item.test_id}</code>: {outcomeWords(item.outcome)}
           </li>
         ))}
       </ul>

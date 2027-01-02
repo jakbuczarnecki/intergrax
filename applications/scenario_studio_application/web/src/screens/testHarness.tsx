@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, vi } from "vitest";
 import type { OperationBody, OperationName } from "../api/client";
+import { named } from "../language/translated.testing";
 import { SessionProvider, useSession } from "../auth/session";
 import type { Schemas } from "./shared/api";
 import { DraftProvider } from "./shared/drafts";
@@ -89,9 +90,9 @@ export const type = (label: string | RegExp, value: string, index = 0) =>
   fireEvent.change(screen.getAllByLabelText(label)[index] as HTMLElement, { target: { value } });
 
 export function typeRunIds() {
-  type("Mission ID", "mission-1");
-  type("Candidate ID", "candidate-1");
-  type("Run ID", "run-1");
+  type(named("Mission ID"), "mission-1");
+  type(named("Candidate ID"), "candidate-1");
+  type(named("Run ID"), "run-1");
 }
 
 const common = {
