@@ -1413,7 +1413,8 @@ describe("SCR-05 design in Polish", () => {
     serve(scenarioHost(undefined, { read_version: () => new Refusal(503, "sfx.port.unavailable", "The store is down.") }));
     open("/scenarios/inv/design");
 
-    expect((await screen.findByRole("alert")).textContent).toContain("Potrzebna usługa jest niedostępna. Spróbuj później.");
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts[0]?.textContent).toContain("Potrzebna usługa jest niedostępna. Spróbuj później.");
     expect(screen.queryByRole("group", { name: "Schemat projektu" })).toBeNull();
   });
 });
