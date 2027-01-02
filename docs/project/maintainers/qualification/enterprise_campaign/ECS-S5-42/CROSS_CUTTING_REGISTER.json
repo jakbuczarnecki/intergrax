@@ -10436,15 +10436,15 @@
       "group": "curated",
       "id": "RP23-PENDING-RUNS",
       "refs": [],
-      "settle": "Campaign: run COMPAT-X parts 2 and 3, the three files of part 1 that read the reconciliation module and the row-head freshness gate on the pin commit, and record the result. Status at this refresh: running, not claimed.",
+      "settle": "Campaign: ECS-S2-01-RP24 runs the row-head freshness gate once over the rows of both re-pins and records the result in ECS-S2-01/REPIN_24.md. The other RP23 runs are recorded in REPIN_23.md.",
       "severity": "UNRATED",
       "source": {
-        "line": 67,
+        "line": 72,
         "path": "ECS-S2-01/REPIN_23.md",
-        "quote": "Pending on `fc63646a55` (the pin commit), not run"
+        "quote": "The row-head freshness gate was NOT run in RP23. It is left to RP24"
       },
       "status": "OPEN_EC",
-      "title": "The RP23 pins are not yet confirmed by a run",
+      "title": "The row-head freshness gate did not run on the RP23 pins",
       "work": "waits"
     },
     {

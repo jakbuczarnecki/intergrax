@@ -79,6 +79,6 @@ Built from `CROSS_CUTTING_REGISTER.json` at input revision `2a3876fc03` (ECS-S5-
 | A2-002, B:EQOA-A2-027 | ECS-S6-01: joint revision, SKILL-X inventory, independent review (OPD-02, OPD-116, OPD-136) |
 | B:W2:ECS-S5-14 | ECS-S6-01: check that the OPD-135 limitation is in the published text |
 | PUBDEC-1-PHASE, PUBDEC-2-REOPENS, PUBDEC-4-EBH7, PUBDEC-5-REFREEZE | publication (OPD-143, OPD-145, OPD-144, OPD-145) |
-| RP23-PENDING-RUNS | ECS-S2-01-RP23: the last runs on the pin commit (in progress, no result claimed) |
+| RP23-PENDING-RUNS | ECS-S2-01-RP24: the row-head freshness gate that did not run in RP23 |
 | FIXAA-AA3, FIXAA-AA4, FIXAA-AA6, FIXAA-AA7, FIXAA-AA8, FIXAA-LIMIT-CONSTRUCTOR, FIXAB-AB2, FIXAB-AB3, FIXAB-AB5, FIXAB-LIMIT-BSON-TYPES, INVOKER-INV3, FIXY-Y3, FIXZ-Z2, FIXZ-Z3 | later repairs after this candidate; the Operator is needed only to order one earlier |
 | B:EQOA-A4-039 | owners reword the duplicate labels; the Operator is needed only if names change |
