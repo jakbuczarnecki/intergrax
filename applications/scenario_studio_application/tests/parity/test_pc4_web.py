@@ -40,6 +40,22 @@ _NO_SCREEN = "no screen of the web offers it"
 #: Operations of the service the web never sends, each with its reason.
 NOT_SENT: dict[str, str] = {
     **{
+        f"sfx.{name}": _NO_SCREEN
+        for name in (
+            "list_opportunities",
+            "decide_opportunity",
+            "open_opportunity_scenario",
+            "compose_proposal",
+            "read_proposal",
+            "approve_proposal",
+            "export_proposal",
+            "propose_measurement_plan",
+            "change_measurement_plan",
+            "read_measurement_plans",
+            "approve_measurement_plan",
+        )
+    },
+    **{
         f"sfx.{name}": "a check of one artifact, used by the command line and IDEs on files"
         for name in ("validate", "show")
     },
