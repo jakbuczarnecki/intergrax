@@ -96,7 +96,7 @@ The four arms and the equivalent-budget control are approved. The uniform-draw f
 
 Rules.
 
-1. **Budget matching.** The control draws the same number of candidates (3) per seed as the adaptive arm and is stopped at the same aggregate execution, token and deadline limits. Both evaluate 3 candidates plus the baseline configuration (`max_proposals=3` for the adaptive arm; the experience strategy is sized the same way). The executions of adaptive and control must agree within 10% (T8); if they do not, the comparison is reported as not budget matched and T3 is `not_measurable`. A search that stops early for a recorded reason still makes T8 not met when the spread exceeds the limit.
+1. **Budget matching.** The control draws the same number of candidates (3) per seed as the adaptive arm and is stopped at the same aggregate execution, token and deadline limits. Both evaluate 3 candidates plus the baseline configuration (`RuleBasedW2VariantStrategy(max_proposals=3)` for the adaptive arm; the experience strategy is sized the same way). The executions of adaptive and control must agree within 10% (T8); if they do not, the comparison is reported as not budget matched and T3 is `not_measurable`. A search that stops early for a recorded reason still makes T8 not met when the spread exceeds the limit.
 2. **Same inputs.** All arms use the same model and settings, the same holdout tasks, the same seeds and the same code SHA. The selected configuration of each searching arm runs the holdout once per seed.
 3. **Baseline rerun.** The baseline is run on the holdout once per seed; its spread (T4) measures noise. A baseline rerun is not accepted as the control.
 4. **Known limit: what the present surfaces can show.** The admitted surfaces are `merge_strategy` (`concat`, `last_wins`) and `max_parallel_nodes` (unset, 1, 2, 4). That is 2 x 4 = 8 configurations; without the baseline (`concat`, unset) there are 7 alternatives: `concat` with width 1, 2, 4 and `last_wins` with width unset, 1, 2, 4 (`w2_blind_population` over the objective of the campaign). The following is arithmetic, not a measurement.
@@ -242,7 +242,7 @@ The Architect approves only a protocol whose pins are filled (the tooling's `fre
 | Caps | section 5.5 (approved 2026-12-14) |
 | Tokens per root execution ceiling (campaign manifest) | 23 000 (5.5) |
 | Search seeds | 101, 102, 103 (**PROPOSED**); run-order seed 7001; bootstrap seed 20260701 |
-| Holdout custodian; independent evaluator | agent session `local_b3bf6194-2ff4-4e09-a16b-b836c404a4f3` ("w7-custodian"); UNSET (separate fresh agent session, id recorded at the freeze) (roles in section 7) |
+| Holdout custodian; independent evaluator | agent session `local_b3bf6194-2ff4-4e09-a16b-b836c404a4f3` ("w7-custodian"); agent session `local_199d7d5a-7ab9-4d87-94ac-d3fc83af89c9` (independence statement owed) (roles in section 7) |
 
 ### 6.1 Code SHA policy (W7-PIN) (**PROPOSED**)
 
@@ -253,7 +253,7 @@ The Architect approves only a protocol whose pins are filled (the tooling's `fre
 
 ### 6.2 Protocol digest computation (**PROPOSED**)
 
-1. Fill every pin of the table of this section; no cell of that table may stay marked as open. At this draft two cells are still open, the code SHA and the evaluator session id; both are filled at the freeze.
+1. Fill every pin of the table of this section; no cell of that table may stay marked as open. At this draft one cell is still open, the code SHA; it is filled at the freeze.
 2. Normalise the file to UTF-8 with LF line endings.
 3. Document digest = SHA-256 of the exact bytes from the first byte up to and excluding the line `## Approval and freeze`, computed with the command in that section by the Architect and by the independent evaluator separately; both values must be equal.
 4. Compute the tooling `Protocol.digest` (JSON form, excluding `approval`) from the same pins; the approval record binds both digests to protocol version 1.
@@ -281,7 +281,7 @@ The warm-up call loads the model before the first measured execution (a first ca
 
 ### 6.5 Golden pass rule of the search and disclosed limitations (2027-01-01)
 
-**Golden pass rule.** The LAB host passes `min_deterministic_pass_rate=0.0` to the search evaluator: golden tasks have no absolute floor, `negative` and `adversarial` tasks stay a hard 100%, and selection is comparative (a candidate must beat the baseline by the minimum utility delta). Production and promotion refuse a floor below 1.0, and this protocol changes nothing there. 0.0 is chosen because it is not tuned to any observed score. Decided under the Operator's delegation of 2027-01-01.
+**Golden pass rule.** The LAB host passes `min_deterministic_pass_rate=0.0` to the search evaluator: golden tasks have no absolute floor, `negative` and `adversarial` tasks stay a hard 100%, and selection is comparative (a candidate must beat the baseline by the minimum utility delta). The product default is 1.0 (no stated floor means 1.0). Production mode, shadow evidence and promotion refuse a floor below 1.0, and this protocol changes nothing there. The second filter, the failed verdicts that bar an arm from selection (`disqualifying_verdicts`), follows the same floor: below 1.0 a failed deterministic rule on an ordinary golden task does not bar the arm. 0.0 is chosen because it is not tuned to any observed score. Decided under the Operator's delegation of 2027-01-01.
 
 **Disclosure: the golden pass rule was changed after a result had been seen.** The class-fit probe (9 of 30 on the earlier search partition) showed that the 100% rule makes every search abstain, and the rule was changed afterwards. A W7 result obtained on a local model with this LAB floor is not evidence of a product advantage and must not be presented as such. The dossier writes the same statement whenever the pinned floor is below 1.0.
 
@@ -313,7 +313,7 @@ W7-PIN (specification line 104) records the frozen protocol digest and the code 
 **Holders (decided 2026-12-27).** By the Operator's decision both roles are held by separate agent sessions.
 
 - Holdout custodian: agent session `local_b3bf6194-2ff4-4e09-a16b-b836c404a4f3` ("w7-custodian"), started on 2026-12-27 by the campaign orchestrator with fresh context (it received a written brief, not the campaign conversation). Its independence statement is recorded in [`W7_HOLDOUT_CUSTODY_RECORD.md`](W7_HOLDOUT_CUSTODY_RECORD.md). That record names the session `6215eeeb-f9dc-4bc3-bcf8-b8c229020367`: this is the Claude Code id of the same session as `local_b3bf6194-2ff4-4e09-a16b-b836c404a4f3` (the desktop app reports both ids for it), not a second principal. Campaign sessions must not open, search or export the custodian session's transcript before the release.
-- Independent evaluator: a different fresh agent session, started at the freeze. Its session id is recorded in section 6 before the digest is computed. Its independence statement is owed.
+- Independent evaluator: a different fresh agent session, `local_199d7d5a-7ab9-4d87-94ac-d3fc83af89c9` ("Independent evaluator: AHE-W7 measurement"). Its session id is recorded in section 6 before the digest is computed. Its independence statement is owed.
 
 Limits of this arrangement. The sessions are started and briefed by the campaign orchestrator, run on the same computer and account, and may use the same model family as the orchestrator. Holdout secrecy and the no-write rule (requirement 3) are therefore procedural and not technically enforced. Independence here means separate context and no part in the implementation or operation, not a separate person or organization. The W7 dossier (section 8) must repeat these limits.
 
@@ -370,7 +370,7 @@ The Architect is asked to approve exactly the following. Items 1 to 7 are the co
 5. Control form: blind uniform draw from the admitted space at equal budget, with the limitation of the 7-alternative space accepted (section 4).
 6. Cost basis and caps: the assumptions of 5.1 (k, o, t, c), the estimate of 5.3, and caps of 2 700 executions, 63 M tokens, 311 notional units and 24 h (5.5).
 7. The pin policies: code SHA (6.1), digest computation (6.2), model pin structure with temperature 0 and 4096 output tokens (6.3), seeds 101, 102, 103, and the role requirements of section 7.
-8. The session id and the independence statement of the independent evaluator (to be supplied; the custodian's statement is recorded in `W7_HOLDOUT_CUSTODY_RECORD.md`). The holders of both roles are decided (2026-12-27, section 7), as are the model id and revision (2027-01-01 under delegation, section 6); new vendors are reserved to the Operator.
+8. The independence statement of the independent evaluator (to be supplied; its session id is recorded in section 6; the custodian's statement is recorded in `W7_HOLDOUT_CUSTODY_RECORD.md`). The holders of both roles are decided (2026-12-27, section 7), as are the model id and revision (2027-01-01 under delegation, section 6); new vendors are reserved to the Operator.
 9. The W7-PIN SHA, once available (the three dataset digests are filled and the price table pin was decided 2027-01-01 under delegation, section 6). Freezing waits for the SHA; the digest is then computed by the procedure of 6.2.
 
 Approval of this document does not authorize any measurement run, model call or spend.
@@ -445,6 +445,8 @@ Decision entry, 2027-01-01 (third, repairs after the evaluator's early read). Th
 - A `safety` verdict is the verdict of a task with no expected output (B3).
 - Consequences: T8 compares adaptive against control on executions and T3 is `not_measurable` without it; T9 and T10 carry no `met` or `not_met`; approved values have one machine-readable source checked by the preflight.
 - Arms, seeds, holdout size, the 15 points and the caps are unchanged. The protocol stays version 1, NOT FROZEN. Nothing is authorized to run.
+
+Factual entry, 2027-01-02. Not a decision and not an approval. The evaluator session id `local_199d7d5a-7ab9-4d87-94ac-d3fc83af89c9` is recorded; its independence statement is still owed. Body edited to state facts of the code already in force: the strategy name (section 4 rule 1), the product golden floor and the second filter (6.5), and the evaluator session id (sections 6, 6.2, 7 and the approval request). This overtakes, for the evaluator session id only, the statements of the earlier records that it is `UNSET`. No threshold, cap, statistic, arm, seed, count or rule changed. No digest is computed, the code SHA stays open and the protocol stays version 1, NOT FROZEN.
 
 Digest. The protocol digest is the SHA-256 of the protocol body: the exact bytes of this file from its first byte up to, and excluding, the line `## Approval and freeze` (UTF-8, LF line endings). The digest is computed after the pins of section 6 are filled and is recorded here by the Architect. Verification command (prints the digest of the body of a file):
 
