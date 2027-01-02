@@ -49,6 +49,8 @@ COVERED = {
     "reporting/bundle.py::PocPackage.write": "writes a checked PocPackage",
     "reporting/render.py::render_markdown": "takes a checked BusinessRunReport",
     "services/package_export.py::export_package": "builds a PocPackage and returns SfxResult",
+    "services/proposal_doors.py::_export": "returns ProposalExportView, which the result rule checks",
+    "services/proposal_doors.py::_exports": "builds the export service; writes nothing",
 }
 #: Not a way out for a statement: types of records (checked by schema) and workspace files.
 NOT_AN_EXPORT = {

@@ -57,6 +57,7 @@ from agents.scenario_factory.persistence import (
     SfxArtifactStore,
     SfxScope,
 )
+from agents.scenario_factory.proposal.approval import ProposalApprovalService
 from agents.scenario_factory.reporting import PlatformEventEvidence
 from agents.scenario_factory.resolution.resolver import CatalogSnapshotSource
 from agents.scenario_factory.safety import (
@@ -222,6 +223,17 @@ def compose_ports(
         authority=work.enforcement_gate,
         decisions=resources.decisions,
     )
+    proposal_approvals = ProposalApprovalService(
+        bindings=build_collaborative_decision_binding_service(
+            work_item_repository=work.work_items,
+            work_artifact_version_repository=work.versions,
+            binding_repository=work.decision_bindings,
+            enforcement_gate=work.enforcement_gate,
+        ),
+        artifact_versions=work.versions,
+        authority=work.enforcement_gate,
+        decisions=resources.decisions,
+    )
     approval_source = RecordedBlueprintApprovals(records, approvals)
     recorded_safety = RecordedSafetyGates(records)
     jobs = None
@@ -318,6 +330,7 @@ def compose_ports(
         if resources.session_manager is None
         else ScenarioSessionStore(resources.session_manager, records),
         approvals=approvals,
+        proposal_approvals=proposal_approvals,
         jobs=jobs,
         mission_steps=mission_steps,
         recorded_safety=recorded_safety,
