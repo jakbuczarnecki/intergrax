@@ -120,6 +120,7 @@ export const discovery: Discovery = {
 export const specification: Specification = {
   ...envelope("specification", 1, "c"),
   schema_version: "sfx.business_scenario_specification.v1",
+  scenario_type: null,
   scenario_slug: "invoice_check",
   title: "Match invoices",
   objective: "Match invoices",
@@ -172,6 +173,7 @@ export const report: Resolution = {
 export const blueprint: Blueprint = {
   ...envelope("blueprint", 1, "e"),
   schema_version: "sfx.scenario_blueprint.v1",
+  scenario_type: null,
   agents: [],
   authority_level: "L1",
   capability_bindings: [

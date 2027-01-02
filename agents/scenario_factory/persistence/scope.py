@@ -61,6 +61,10 @@ INTEGRATION_USE_APPROVAL_KIND = "integration-use-approval"
 INDICATOR_PLAN_KIND = "indicator-plan"
 PRODUCTION_EVALUATION_KIND = "production-evaluation"
 PRODUCTION_ALERT_KIND = "production-alert"
+#: The measurement plan of a scenario (SFP-S10-04); written only by its service.
+MEASUREMENT_PLAN_KIND = "measurement-plan"
+#: One back-test run (SFP-S10-01); written only by the harness.
+BACK_TEST_RUN_KIND = "back-test"
 RESERVED_KINDS = frozenset(
     {
         LIFECYCLE_KIND,
@@ -105,6 +109,8 @@ RESERVED_KINDS = frozenset(
         INDICATOR_PLAN_KIND,
         PRODUCTION_EVALUATION_KIND,
         PRODUCTION_ALERT_KIND,
+        MEASUREMENT_PLAN_KIND,
+        BACK_TEST_RUN_KIND,
     }
 )
 

@@ -54,6 +54,8 @@ packages = [
   "scenario_factory.monitoring",
   "scenario_factory.metering",
   "scenario_factory.audit_export",
+  "scenario_factory.backtest",
+  "scenario_factory.measurement",
 ]
 
 [tool.setuptools.package-dir]

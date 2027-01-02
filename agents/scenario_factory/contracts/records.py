@@ -101,7 +101,13 @@ class SfxSessionState(SfxArtifactRecord):
     resume_cursor: Identifier | None
 
 
-ApprovalKind = Literal["BLUEPRINT_APPROVAL", "SANDBOX_CERTIFICATION", "DOSSIER_EXPORT", "SEMANTIC_MAPPING_APPROVAL"]
+ApprovalKind = Literal[
+    "BLUEPRINT_APPROVAL",
+    "SANDBOX_CERTIFICATION",
+    "DOSSIER_EXPORT",
+    "SEMANTIC_MAPPING_APPROVAL",
+    "MEASUREMENT_PLAN_APPROVAL",
+]
 
 
 class WorkArtifactVersionLocator(SfxContractModel):

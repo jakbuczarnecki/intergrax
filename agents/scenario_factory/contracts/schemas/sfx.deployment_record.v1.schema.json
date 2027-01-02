@@ -37,6 +37,43 @@
       "title": "AdmissionUse",
       "type": "object"
     },
+    "ArtifactVersionRef": {
+      "additionalProperties": false,
+      "description": "Immutable reference to one SFX artifact version (CW WorkArtifactVersion).",
+      "properties": {
+        "artifact_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Artifact Id",
+          "type": "string"
+        },
+        "canonical_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Canonical Digest",
+          "type": "string"
+        },
+        "schema_id": {
+          "pattern": "^sfx\\.[a-z_]+\\.v[0-9]+$",
+          "title": "Schema Id",
+          "type": "string"
+        },
+        "version": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_id",
+        "artifact_id",
+        "version",
+        "canonical_digest"
+      ],
+      "title": "ArtifactVersionRef",
+      "type": "object"
+    },
     "PackageIdentity": {
       "additionalProperties": false,
       "description": "ApplicationPackage identity; the checksum must be non-empty.",
@@ -258,6 +295,17 @@
       ],
       "title": "Environment Class",
       "type": "string"
+    },
+    "measurement_plan": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ArtifactVersionRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "package": {
       "$ref": "#/$defs/PackageIdentity"

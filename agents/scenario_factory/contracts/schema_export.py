@@ -31,6 +31,7 @@ from ..autonomy.contracts import (
     GrantStatus,
     SfxGrantRecord,
 )
+from ..backtest.contracts import BackTestRecord
 from ..candidates.contracts import CandidateComparison, CandidateComparisonReport, MetricDeclaration
 from ..catalog.family_records import FamilyAssetEntry
 from ..catalog.operations import (
@@ -58,6 +59,7 @@ from ..intake.manifest import SourceIntakeManifest
 from ..intake.processing_contracts import CustomerDataProcessingRecord, DataDeletionProof, DataHoldingRecord
 from ..intake.quality_contracts import DataQualityProfile
 from ..intake.replica_contracts import SyntheticReplicaRecord
+from ..measurement.contracts import MeasurementPlan
 from ..metering.contracts import UsageCostStatement
 from ..metering.reconcile import UsageReconciliation
 from ..mission.operations import MissionCommand, MissionStatusView
@@ -105,6 +107,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     CatalogListRequest,
     CatalogLookupRequest,
     CatalogSetStateRequest,
+    BackTestRecord,
     CommercialHandoff,
     CustomerAuditManifest,
     CustomerDataProcessingRecord,
@@ -116,6 +119,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     IncidentRecord,
     DiagnosticFinding,
     DiagnosticFindingsReport,
+    MeasurementPlan,
     DossierExportRequest,
     DataQualityProfile,
     DossierRequest,
@@ -172,7 +176,7 @@ SCHEMA_CONTRACTS: Final = CONTRACTS + OWNER_CONTRACTS
 #: Deliberate differences from the design schemas: (schema_id, JSON path) -> reason.
 DESIGN_DIFFERENCES: Final[Mapping[tuple[str, str], str]] = {
     ("sfx.scenario_approval_ref.v1", "/properties/approval_kind/enum"): (
-        "Release 2 SFP-S7-05: a semantic mapping is approved through the same reference (SEMANTIC_MAPPING_APPROVAL)"
+        "Release 2 SFP-S7-05, SFP-S10-04: mappings and measurement plans use the same approval reference"
     ),
     **{
         ("sfx.discovery_record.v1", f"/properties/turns/items/properties/model_use/anyOf/0/properties/{name}"): (
@@ -181,7 +185,10 @@ DESIGN_DIFFERENCES: Final[Mapping[tuple[str, str], str]] = {
         for name in ("configuration_version", "failure")
     },
     **{
-        (f"sfx.{name}.v1", "/properties/scenario_type"): "Release 2 SFP-S8-01: the diagnostic scenario type"
+        (
+            f"sfx.{name}.v1",
+            "/properties/scenario_type",
+        ): "Release 2 SFP-S8-01, SFP-S10-04: the diagnostic and measuring scenario types"
         for name in ("business_scenario_specification", "scenario_blueprint", "scenario_test_plan")
     },
 }

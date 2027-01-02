@@ -275,25 +275,26 @@ class World:
         return await self.runner().run(scope, self.order, binding)
 
 
-def diagnostic_payload() -> dict[str, Any]:
-    """The REF-1 planning inputs restated as a diagnostic scenario: INBOUND integrations, no WRITE tool."""
+def diagnostic_payload(scenario_type: str = "diagnostic") -> dict[str, Any]:
+    """The REF-1 planning inputs restated as a read-only scenario: INBOUND integrations, no WRITE tool."""
     integrations = payloads()[c.BusinessScenarioSpecification]["integrations_required"]
     spec = specification(
-        scenario_type="diagnostic",
+        scenario_type=scenario_type,
         integrations_required=[{**dict(item), "direction": "INBOUND"} for item in integrations],
     )
     tools = payloads()[c.ScenarioBlueprint]["tool_allowlist"]
     blueprint = planned_blueprint(
-        spec, scenario_type="diagnostic", tool_allowlist=[t for t in tools if t["side_effect"] != "WRITE"]
+        spec, scenario_type=scenario_type, tool_allowlist=[t for t in tools if t["side_effect"] != "WRITE"]
     )
     fields = payload(specification=spec, blueprint=blueprint)
     fields["acceptance_truth"] = {**fields["acceptance_truth"], "specification_ref": spec.artifact_ref()}
     return fields
 
 
-def build_world(workspace: Path, *, diagnostic: bool = False) -> World:
+def build_world(workspace: Path, *, diagnostic: bool = False, scenario_type: str | None = None) -> World:
     """REF-1 planned at L2, scaffolded into ``workspace``."""
-    fields = diagnostic_payload() if diagnostic else payload()
+    stated = scenario_type or ("diagnostic" if diagnostic else None)
+    fields = payload() if stated is None else diagnostic_payload(stated)
     blueprint = c.ScenarioBlueprint.sealed(**{**dict(fields["blueprint"]), "authority_level": "L2"})
     plan = plan_scenario_tests(SCOPE, parse_planning_request({**fields, "blueprint": blueprint}))
     handoff = c.EngineeringHandoffRequest.sealed(

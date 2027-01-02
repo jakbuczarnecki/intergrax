@@ -25,6 +25,7 @@ from .base import (
     SfxContractModel,
     Slug,
     bounded,
+    is_read_only_type,
     matching,
     sorted_set,
 )
@@ -232,10 +233,13 @@ class BusinessScenarioSpecification(SfxArtifactRecord):
 
     @model_validator(mode="after")
     def _diagnostic_only_reads(self) -> BusinessScenarioSpecification:
-        if self.scenario_type == "diagnostic" and any(
+        if is_read_only_type(self.scenario_type) and any(
             item.direction != "INBOUND" for item in self.integrations_required
         ):
-            raise ValueError("sfx.spec.diagnostic_writes: a diagnostic scenario declares INBOUND integrations only")
+            raise ValueError(
+                f"sfx.spec.{self.scenario_type}_writes: "
+                f"a {self.scenario_type} scenario declares INBOUND integrations only"
+            )
         return self
 
     @model_serializer(mode="wrap")

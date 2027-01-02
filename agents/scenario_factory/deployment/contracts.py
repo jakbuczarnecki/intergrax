@@ -6,10 +6,11 @@ from __future__ import annotations
 
 from typing import Annotated, ClassVar, Literal, Self
 
-from pydantic import model_validator
+from pydantic import SerializerFunctionWrapHandler, model_serializer, model_validator
 
 from ..contracts.base import (
     ArrayOf,
+    ArtifactVersionRef,
     Identifier,
     PackageIdentity,
     PositiveInt,
@@ -98,6 +99,16 @@ class DeploymentRecord(SfxArtifactRecord):
     admission: AdmissionUse
     rollback: RollbackTarget
     start: StartPlan
+    #: The approved measurement plan of the launch (SFP-S10-04); absent in records made before it.
+    measurement_plan: ArtifactVersionRef | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_no_plan(self, handler: SerializerFunctionWrapHandler):
+        # A record made before the plan existed keeps its canonical bytes.
+        data = handler(self)
+        if self.measurement_plan is None:
+            data.pop("measurement_plan", None)
+        return data
 
     @model_validator(mode="after")
     def _honest(self) -> Self:

@@ -384,7 +384,8 @@
               "BLUEPRINT_APPROVAL",
               "SANDBOX_CERTIFICATION",
               "DOSSIER_EXPORT",
-              "SEMANTIC_MAPPING_APPROVAL"
+              "SEMANTIC_MAPPING_APPROVAL",
+              "MEASUREMENT_PLAN_APPROVAL"
             ],
             "title": "Approval Kind",
             "type": "string"
@@ -1282,6 +1283,22 @@
             "pattern": "^[a-z][a-z0-9_]*$",
             "title": "Scenario Slug",
             "type": "string"
+          },
+          "scenario_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "diagnostic",
+                  "measuring"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Scenario Type"
           },
           "schema_version": {
             "const": "sfx.business_scenario_specification.v1",
@@ -11247,7 +11264,8 @@
               "BLUEPRINT_APPROVAL",
               "SANDBOX_CERTIFICATION",
               "DOSSIER_EXPORT",
-              "SEMANTIC_MAPPING_APPROVAL"
+              "SEMANTIC_MAPPING_APPROVAL",
+              "MEASUREMENT_PLAN_APPROVAL"
             ],
             "title": "Approval Kind",
             "type": "string"
@@ -11405,6 +11423,22 @@
             "pattern": "^[a-z][a-z0-9_]*$",
             "title": "Scenario Slug",
             "type": "string"
+          },
+          "scenario_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "diagnostic",
+                  "measuring"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Scenario Type"
           },
           "schema_version": {
             "const": "sfx.scenario_blueprint.v1",
@@ -13159,6 +13193,22 @@
             "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
             "title": "Scenario Id",
             "type": "string"
+          },
+          "scenario_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "diagnostic",
+                  "measuring"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Scenario Type"
           },
           "schema_version": {
             "const": "sfx.scenario_test_plan.v1",

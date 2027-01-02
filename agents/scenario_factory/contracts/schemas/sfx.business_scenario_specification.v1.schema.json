@@ -446,7 +446,10 @@
     "scenario_type": {
       "anyOf": [
         {
-          "const": "diagnostic",
+          "enum": [
+            "diagnostic",
+            "measuring"
+          ],
           "type": "string"
         },
         {

@@ -38,6 +38,7 @@ DATA_STORES: tuple[DataStore, ...] = (
         "the data plane writes digests and declared metadata; no factory path builds a record from customer data",
         (
             "autonomy/service.py",
+            "backtest/service.py",
             "candidates/service.py",
             "catalog/family_assets.py",
             "catalog/reuse.py",
@@ -51,6 +52,7 @@ DATA_STORES: tuple[DataStore, ...] = (
             "execution/write_path.py",
             "intake/dataplane.py",
             "jobs/service.py",
+            "measurement/service.py",
             "mission/driver.py",
             "mission/engineering_adapter.py",
             "model_configuration/service.py",

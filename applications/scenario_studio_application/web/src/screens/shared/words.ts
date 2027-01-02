@@ -212,6 +212,7 @@ const WORDS: Record<string, string> = {
   SANDBOX_CERTIFICATION: "Sandbox certification",
   DOSSIER_EXPORT: "Approval to export the dossier",
   SEMANTIC_MAPPING_APPROVAL: "Approval of the data mapping",
+  MEASUREMENT_PLAN_APPROVAL: "Approval of the measurement plan",
   SANDBOX_ONLY: "Sandbox only",
   STUDIO: "Scenario Studio",
   CLI: "the command line",

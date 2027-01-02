@@ -17,6 +17,7 @@ from agents.scenario_factory.contracts import (
     ScenarioApprovalRef,
     ScenarioBlueprint,
     ScenarioTestPlan,
+    is_read_only_type,
 )
 from agents.scenario_factory.discovery.errors import ScopeMismatchError, require_records
 from agents.scenario_factory.engineering import (
@@ -190,14 +191,15 @@ def _require_safety(gates: SafetyGateSource, order: ApprovedPackageRun) -> None:
 
 
 def _require_read_only(order: ApprovedPackageRun, runtime: SandboxRuntime) -> None:
-    if order.blueprint.scenario_type != "diagnostic":
+    scenario_type = order.blueprint.scenario_type
+    if not is_read_only_type(scenario_type):
         return
     if not isinstance(runtime, ReadOnlySandboxRuntime) or not isinstance(
         runtime.write_authorization, ReadOnlyScenarioPolicy
     ):
         raise SandboxProfileRefused(
             "sfx.execution.read_only",
-            "a diagnostic scenario runs only on a runtime composed with the read-only policy",
+            f"a {scenario_type} scenario runs only on a runtime composed with the read-only policy",
         )
 
 
