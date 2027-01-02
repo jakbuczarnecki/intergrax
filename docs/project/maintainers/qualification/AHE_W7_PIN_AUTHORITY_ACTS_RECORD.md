@@ -40,7 +40,7 @@ Each act says that the acceptance stands at W7-PIN. Verdicts, options and conseq
 
 Criterion W6-01 names the consumer boundary test `tests/unit/architecture/test_ahs_w8_adas_consumer_boundary.py`, which no pull request job selects (review sections 1 and 4).
 
-**Boundary test at W7-PIN: result recorded in the second commit.**
+**Boundary test at W7-PIN: 11 passed.** Run by the campaign orchestrator on 2027-01-02 in a clean checkout whose HEAD is `2fb8de3c775a372f31faec3584a3dd2d4da04e72`: `pytest tests/unit/architecture/test_ahs_w8_adas_consumer_boundary.py`. In the same checkout: the W7 campaign, repairs and tooling tests, 116 passed; the W7 LAB host path test, 46 passed, 1 warning; the blind control, comparison tolerance and scenario dispatch tests, 32 passed. These results are recorded as the orchestrator reported them.
 
 ## What this does not decide
 
