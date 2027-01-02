@@ -268,7 +268,12 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
     ),
     "sfx.links_propose": lambda _: _scenario(),
     "sfx.links_read": lambda _: _scenario(),
-    "sfx.links_confirm": lambda _: _scenario(offers=[], uses=[], states_no_links=True),
+    "sfx.links_confirm": lambda _: _scenario(
+        specification_ref=_ref("sfx.business_scenario_specification.v1", "ref1:specification"),
+        offers=[],
+        uses=[],
+        states_no_links=True,
+    ),
     "sfx.deployment_suspend": lambda _: _scenario(deployment_id="dep-1", cause_code="wrong-results"),
     "sfx.handover_publish": lambda _: _scenario(
         output_id="invoice",

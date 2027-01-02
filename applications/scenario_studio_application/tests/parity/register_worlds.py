@@ -130,15 +130,30 @@ def offering(studio: studio_support.Studio) -> tuple[StudioCustomer, dict[str, A
     output = specification.outputs[0]
     link_support.specify(customer, TARGET, inputs=(output.output_id,), scope=scope)
     offered = link_support.offer(output.output_id, output.description)
-    command = {"scenario_id": SOURCE, "offers": [offered.model_dump(mode="json")], "uses": [], "states_no_links": True}
+    command = {
+        "scenario_id": SOURCE,
+        "specification_ref": specification.artifact_ref().model_dump(mode="json"),
+        "offers": [offered.model_dump(mode="json")],
+        "uses": [],
+        "states_no_links": True,
+    }
     return customer, command
 
 
-def use_of(offering_command: dict[str, Any]) -> dict[str, Any]:
+def use_of(customer: StudioCustomer, offering_command: dict[str, Any]) -> dict[str, Any]:
     """The declaration of ``beta`` that takes what ``alpha`` offers."""
     offered = offering_command["offers"][0]
     link = link_support.use(SOURCE, offered["output_id"], offered["output_id"], offered["meaning"])
-    return {"scenario_id": TARGET, "offers": [], "uses": [link.model_dump(mode="json")], "states_no_links": False}
+    key = sfx_artifact_id(TARGET, "specification")
+    specification = customer.records.current(customer.scope, key, c.BusinessScenarioSpecification)
+    assert specification is not None
+    return {
+        "scenario_id": TARGET,
+        "specification_ref": specification.artifact_ref().model_dump(mode="json"),
+        "offers": [],
+        "uses": [link.model_dump(mode="json")],
+        "states_no_links": False,
+    }
 
 
 def seed_link_proposals(studio: studio_support.Studio) -> dict[str, Any]:

@@ -114,7 +114,7 @@ def _linked(studio: studio_support.Studio) -> register_worlds.StudioCustomer:
     """``beta`` uses what ``alpha`` offers, both declared at the door by the approver."""
     customer, offering = register_worlds.offering(studio)
     approver = _caller(studio_support.APPROVER)
-    for command in (offering, register_worlds.use_of(offering)):
+    for command in (offering, register_worlds.use_of(customer, offering)):
         body = _send(studio, "sfx.links_confirm", command, approver)
         assert "sfx.error" not in body, body
     return customer
@@ -171,3 +171,33 @@ def test_only_a_person_of_the_tenant_withdraws_a_result(tmp_path: Path) -> None:
     assert "sfx.error" in by_agent and "sfx.error" in by_stranger and "alpha" not in str(by_stranger)
     assert read["record"]["state"] == "PUBLISHED" and "total" not in str(read)
     assert done["record"]["dependents"] == []
+
+
+def test_a_person_states_no_links_for_the_version_seen_and_the_design_is_published(tmp_path: Path) -> None:
+    studio = studio_support.Studio(tmp_path)
+    customer = register_worlds.StudioCustomer(studio)
+    customer.state(customer.scope, "beta")
+    studio.discover()
+    studio.specify()
+    studio.mission()
+    person = _caller(studio_support.APPROVER)
+    query = {"scenario_id": studio_support.SCENARIO}
+
+    blocked = studio.refused("sfx.store_blueprint", scenario_id=studio_support.SCENARIO, **studio.design_body())
+    seen = _send(studio, "sfx.links_read", query, person)["record"]
+    statement = {**query, "specification_ref": seen["specification_ref"], "offers": [], "uses": []}
+    statement["states_no_links"] = True
+    old = {**seen["specification_ref"], "version": seen["specification_ref"]["version"] + 1}
+    stale = _send(studio, "sfx.links_confirm", {**statement, "specification_ref": old}, person)
+    agent = _send(studio, "sfx.links_confirm", statement, _caller("agent-1", auth_mode="api_key"), "MCP")
+    done = _send(studio, "sfx.links_confirm", statement, person)
+    after = _send(studio, "sfx.links_read", query, person)["record"]
+    foreign = _send(studio, "sfx.links_read", query, _caller(studio_support.APPROVER, tenant_id="tenant-b"))
+
+    assert blocked == "sfx.links.undeclared"
+    assert [item["scenario_id"] for item in seen["other_scenarios"]] == ["beta"]
+    assert seen["declared_for_current"] is False and seen["declaration"] is None
+    assert _code(stale) == "sfx.links.stale_specification" and "sfx.error" in agent
+    assert done["record"]["states_no_links"] is True and after["declared_for_current"] is True
+    assert studio.design()
+    assert "beta" not in str(foreign)

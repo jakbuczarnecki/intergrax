@@ -13,6 +13,7 @@ from pydantic import ValidationError
 
 from ..blueprint.approval import require_human_approver
 from ..contracts import BusinessScenarioSpecification, PrincipalRef
+from ..contracts.base import ArtifactVersionRef
 from ..persistence import SfxArtifactStore, SfxScope, sfx_artifact_id
 from ..register.contracts import CustomerScenarioRegister
 from ..register.membership import live_scenarios
@@ -80,6 +81,7 @@ def confirm_links(
     principal: CollaborativePrincipal,
     at: datetime,
     accepted_dependents: tuple[str, ...] = (),
+    reviewed_specification: ArtifactVersionRef | None = None,
 ) -> ScenarioLinkDeclaration:
     """Store the links a person confirms; ``approver`` and ``principal`` come from the door.
 
@@ -90,6 +92,11 @@ def confirm_links(
     specification = records.current(scope, sfx_artifact_id(scenario_id, "specification"), BusinessScenarioSpecification)
     if specification is None:
         raise LinkRefused("sfx.links.no_specification", f"scenario {scenario_id} has no specification; store it first")
+    if reviewed_specification is not None and reviewed_specification != specification.artifact_ref():
+        raise LinkRefused(
+            "sfx.links.stale_specification",
+            f"scenario {scenario_id} is at specification version {specification.version}; read it again and confirm",
+        )
     current = current_declaration(records, scope, scenario_id)
     artifact_id = declaration_id(scenario_id)
     try:
