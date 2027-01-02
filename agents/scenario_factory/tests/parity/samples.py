@@ -266,6 +266,13 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
     "sfx.register_approve_use": lambda _: _scenario(
         use_ref=_ref("sfx.integration_use.v1", "ref1:integration_use:1"), reviewed_digest=_DIGEST, reason="reviewed"
     ),
+    "sfx.customer_model_read": lambda _: {"open_conflicts_only": True},
+    "sfx.customer_model_decide": lambda _: {
+        "term_id": "order.amount",
+        "definition_digest": "sha256:" + "0" * 64,
+        "reason": "finance reports use it",
+        "model_ref": _ref("sfx.customer_domain_model.v1", "sfx-customer-model:customer-domain-model"),
+    },
     "sfx.links_propose": lambda _: _scenario(),
     "sfx.links_read": lambda _: _scenario(),
     "sfx.links_confirm": lambda _: _scenario(

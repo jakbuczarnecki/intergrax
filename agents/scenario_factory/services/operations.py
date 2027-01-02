@@ -32,6 +32,8 @@ from ..contracts import (
     ScenarioTestPlan,
     SfxSessionState,
 )
+from ..customer_model.errors import CustomerModelRefused
+from ..customer_model.operations import CUSTOMER_MODEL_OPERATIONS
 from ..deployment.errors import DeploymentRefused
 from ..deployment.operations import DEPLOYMENT_OPERATIONS
 from ..discovery.errors import DiscoveryError
@@ -104,6 +106,7 @@ _OWNER_REFUSALS = (
     BlueprintError,
     CandidateError,
     CatalogError,
+    CustomerModelRefused,
     DeploymentRefused,
     DiscoveryError,
     HandoverRefused,
@@ -560,6 +563,7 @@ _OPERATIONS: tuple[Operation, ...] = (
     *APPROVAL_READ_OPERATIONS,
     *MODEL_OPERATIONS,
     *DEPLOYMENT_OPERATIONS,
+    *CUSTOMER_MODEL_OPERATIONS,
     *HANDOVER_OPERATIONS,
     *LINK_OPERATIONS,
     *REGISTER_OPERATIONS,
