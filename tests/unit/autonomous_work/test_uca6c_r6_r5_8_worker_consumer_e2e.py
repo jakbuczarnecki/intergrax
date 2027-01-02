@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.8 — worker consumer canonical fulfillment E2E."""
+"""UCA-6C-R6-R5.8 - worker consumer canonical fulfillment E2E."""
 
 from __future__ import annotations
 

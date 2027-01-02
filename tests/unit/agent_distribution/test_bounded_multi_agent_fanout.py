@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5B — bounded multi-agent fan-out / fan-in contract tests."""
+"""NPSC-5B - bounded multi-agent fan-out / fan-in contract tests."""
 
 from __future__ import annotations
 

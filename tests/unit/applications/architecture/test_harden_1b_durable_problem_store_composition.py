@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDEN-1B — durable ConditionalDocumentStore diagnostic composition."""
+"""HARDEN-1B - durable ConditionalDocumentStore diagnostic composition."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ _TENANT = "harden-1b-tenant"
 
 
 class _QualifiedConditionalDocumentStore(InMemoryDocumentStore):
-    """Test double implementing ConditionalDocumentStore — not a vendor provider."""
+    """Test double implementing ConditionalDocumentStore - not a vendor provider."""
 
 
 def _echo_registry() -> AgentRegistry:

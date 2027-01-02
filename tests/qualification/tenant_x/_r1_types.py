@@ -31,7 +31,7 @@ class R1SilentSubstitutionClass(StrEnum):
 
 
 class R1MechanismAuthorityClass(StrEnum):
-    """R1 reconciliation — not all P0 mint surfaces are competing tenant authorities."""
+    """R1 reconciliation - not all P0 mint surfaces are competing tenant authorities."""
 
     SANCTIONED_SEMANTIC_AUTHORITY = "SANCTIONED_SEMANTIC_AUTHORITY"
     NON_AUTHORITATIVE_ROUTING = "NON_AUTHORITATIVE_ROUTING"

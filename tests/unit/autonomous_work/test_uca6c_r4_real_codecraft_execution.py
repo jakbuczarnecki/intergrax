@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R4 — real bound CodeCraft capability execution under ExecutionRuntime."""
+"""UCA-6C-R4 - real bound CodeCraft capability execution under ExecutionRuntime."""
 
 from __future__ import annotations
 

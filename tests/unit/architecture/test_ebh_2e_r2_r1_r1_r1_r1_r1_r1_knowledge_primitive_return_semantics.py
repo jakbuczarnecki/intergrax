@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R2-R1-R1-R1-R1-R1-R1 — Knowledge JSON primitive return semantics preservation."""
+"""EBH-2E-R2-R1-R1-R1-R1-R1-R1 - Knowledge JSON primitive return semantics preservation."""
 
 from __future__ import annotations
 

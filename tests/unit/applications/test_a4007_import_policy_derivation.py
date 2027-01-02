@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""T-IGX-051-I — unit tests of ``import_policy`` (UT-A7C-01..05, plan section 8).
+"""T-IGX-051-I - unit tests of ``import_policy`` (UT-A7C-01..05, plan section 8).
 
 The permitted import sets are derived from the product manifest registry at call time; the
 guard posture is decided only by ``wiring_fails_closed``.

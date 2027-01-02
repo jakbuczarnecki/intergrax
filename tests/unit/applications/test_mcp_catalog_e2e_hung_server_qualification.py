@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TLX-TL11 — physical MCP catalog discovery + hung-server lifecycle (streamable HTTP subprocess)."""
+"""TLX-TL11 - physical MCP catalog discovery + hung-server lifecycle (streamable HTTP subprocess)."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ def test_tl11_e2e_catalog_normal_list_and_describe_subprocess() -> None:
 
 
 def test_tl11_e2e_hung_list_catalog_client_timeout_not_definite_failure() -> None:
-    """Client ``wait_for`` timeout — does not prove server process was killed."""
+    """Client ``wait_for`` timeout - does not prove server process was killed."""
     with tl11_catalog_qualification_subprocess("hang_list") as (base, proc):
         assert base is not None
         with pytest.raises(asyncio.TimeoutError):

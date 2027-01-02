@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W-B Part A — the Tier-1 host LLM resolver is the one canonical resolver (NT-WB-02, 04-07, 27, 28)."""
+"""W-B Part A - the Tier-1 host LLM resolver is the one canonical resolver (NT-WB-02, 04-07, 27, 28)."""
 
 from __future__ import annotations
 

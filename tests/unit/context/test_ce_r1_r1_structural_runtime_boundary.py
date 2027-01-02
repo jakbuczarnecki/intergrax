@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""CE-01-R1-R1 — structural UCL / executor / event recorder replaceability."""
+"""CE-01-R1-R1 - structural UCL / executor / event recorder replaceability."""
 
 from __future__ import annotations
 

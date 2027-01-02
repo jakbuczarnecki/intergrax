@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TASK-CPM-2 — governed active task autonomy proofs (TASKCPM-A1–A21)."""
+"""TASK-CPM-2 - governed active task autonomy proofs (TASKCPM-A1–A21)."""
 
 from __future__ import annotations
 

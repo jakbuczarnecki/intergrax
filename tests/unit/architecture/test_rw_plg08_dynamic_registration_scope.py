@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NT-PLG-08-1 — NOT_COMPOSED reachability gate exception narrowing (FRZ-PLG-08 fact check)."""
+"""NT-PLG-08-1 - NOT_COMPOSED reachability gate exception narrowing (FRZ-PLG-08 fact check)."""
 
 from __future__ import annotations
 

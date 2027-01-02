@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NT-BND-06 — transport adapters accept typed payloads and own no runtime event semantics.
+"""NT-BND-06 - transport adapters accept typed payloads and own no runtime event semantics.
 
 The transport inventory is computed from three rules (PLAN_T-IGX-043-J section 12.2), so a new adapter is read
 without a list edit. Limits, stated and not claimed: attribute reads on an unannotated value that never names the

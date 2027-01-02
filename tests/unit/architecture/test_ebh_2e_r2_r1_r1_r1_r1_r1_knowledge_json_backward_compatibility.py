@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R2-R1-R1-R1-R1-R1 — Knowledge JSON validation backward compatibility (tuple admission)."""
+"""EBH-2E-R2-R1-R1-R1-R1-R1 - Knowledge JSON validation backward compatibility (tuple admission)."""
 
 from __future__ import annotations
 

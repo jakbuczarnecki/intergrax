@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.8-R2-H1-R1 — production composition contract hardening."""
+"""UCA-6C-R6-R5.8-R2-H1-R1 - production composition contract hardening."""
 
 from __future__ import annotations
 

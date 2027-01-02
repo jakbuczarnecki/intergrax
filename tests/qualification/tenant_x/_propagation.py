@@ -81,7 +81,7 @@ TENANT_PROPAGATION_GAPS: Final[tuple[PropagationEdgeGap, ...]] = (
     PropagationEdgeGap(
         gap_id="gap.checkpoint_to_recovery",
         description=(
-            "CLOSED @ TENANT-X-R3 — checkpoint.tenant_id → validate_checkpoint_identity_binding / "
+            "CLOSED @ TENANT-X-R3 \u2014 checkpoint.tenant_id → validate_checkpoint_identity_binding / "
             "durable scoped load → resume materialization (current-HEAD structural + adversarial)"
         ),
         frz_ten_criteria=("FRZ-TEN-08",),
@@ -90,7 +90,7 @@ TENANT_PROPAGATION_GAPS: Final[tuple[PropagationEdgeGap, ...]] = (
     PropagationEdgeGap(
         gap_id="gap.credential_to_provider_consumption",
         description=(
-            "CLOSED @ TENANT-X-R2 — credential broker → provider operation consumption "
+            "CLOSED @ TENANT-X-R2 \u2014 credential broker → provider operation consumption "
             "(exec.aw7c.reference_effect + R2 canonical mechanisms @ 9bc53dfa)"
         ),
         frz_ten_criteria=("FRZ-TEN-06",),
@@ -101,7 +101,7 @@ TENANT_PROPAGATION_GAPS: Final[tuple[PropagationEdgeGap, ...]] = (
         description=(
             "context/model continuity = PROVEN_CURRENT_HEAD at R4 qualification scope "
             "(per-transition Chain 1 + production call-site inventory); "
-            "pending independent R4 audit — not FRZ promotion"
+            "pending independent R4 audit \u2014 not FRZ promotion"
         ),
         frz_ten_criteria=("FRZ-TEN-02", "FRZ-TEN-11"),
         status=PropagationEdgeStatus.PROVEN,
@@ -152,7 +152,7 @@ def assess_propagation_edge_continuity(
                 PropagationEdgeContinuityAssessment(
                     edge_id=edge.edge_id,
                     status=PropagationEdgeContinuityStatus.HISTORICAL_EVIDENCE_REPLAY_REQUIRED,
-                    note="canonical anchors only — replay required for current continuity",
+                    note="canonical anchors only \u2014 replay required for current continuity",
                 )
             )
         else:

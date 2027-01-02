@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OD-R2-03 subprocess worker — fresh-process and abrupt-termination qualification phases."""
+"""OD-R2-03 subprocess worker - fresh-process and abrupt-termination qualification phases."""
 
 from __future__ import annotations
 

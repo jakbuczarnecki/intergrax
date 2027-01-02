@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DG-001B R5-R1 — generic background worker construction seam guards."""
+"""DG-001B R5-R1 - generic background worker construction seam guards."""
 
 from __future__ import annotations
 

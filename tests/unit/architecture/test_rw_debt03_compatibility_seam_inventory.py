@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NT-DEBT-03-1 — no temporary compatibility seam outside the owned inventory.
+"""NT-DEBT-03-1 - no temporary compatibility seam outside the owned inventory.
 
 RW-PLAN row FRZ-DEBT-03; ticket T-IGX-051-H, amendment A1. The checks run in
 process; the script exit code is not used.

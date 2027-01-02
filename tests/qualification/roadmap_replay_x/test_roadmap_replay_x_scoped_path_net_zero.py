@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-X F-56 — a scoped path absent from the prod diff is accepted only when it is net-zero.
+"""PDC-X F-56 - a scoped path absent from the prod diff is accepted only when it is net-zero.
 
 A scoped PRE-ENT path that is not in ``git diff <pin>..HEAD`` is a violation unless the file
 exists neither at HEAD nor at the DUP-X pin (added after the pin and deleted again). Every

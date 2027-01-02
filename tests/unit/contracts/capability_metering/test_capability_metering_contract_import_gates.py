@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ME-8 — capability metering contracts must stay billing-agnostic."""
+"""ME-8 - capability metering contracts must stay billing-agnostic."""
 
 from __future__ import annotations
 

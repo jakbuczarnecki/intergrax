@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True, slots=True)
 class ZetaScopedConfigurationIdentityTrace:
-    """Structural configuration provenance probe — arbitrary symbol for negative sensitivity."""
+    """Structural configuration provenance probe - arbitrary symbol for negative sensitivity."""
 
     tenant_id: str
     request_id: str

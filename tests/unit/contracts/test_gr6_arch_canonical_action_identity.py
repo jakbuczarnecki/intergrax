@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-6-ARCH — canonical action identity across Decision, Governance, External Work."""
+"""GR-6-ARCH - canonical action identity across Decision, Governance, External Work."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-DIAG-X3 — universal spine adoption, zero-bypass, and operator read backbone gates."""
+"""OBS-DIAG-X3 - universal spine adoption, zero-bypass, and operator read backbone gates."""
 
 from __future__ import annotations
 

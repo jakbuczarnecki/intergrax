@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""REL / U5 — reliability idempotency store must reach governed declarative tool invoker."""
+"""REL / U5 - reliability idempotency store must reach governed declarative tool invoker."""
 
 from __future__ import annotations
 

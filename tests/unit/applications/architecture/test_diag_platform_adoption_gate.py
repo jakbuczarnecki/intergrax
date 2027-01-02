@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DIAG-PLATFORM-D — platform diagnostic adoption conformance gate."""
+"""DIAG-PLATFORM-D - platform diagnostic adoption conformance gate."""
 
 from __future__ import annotations
 

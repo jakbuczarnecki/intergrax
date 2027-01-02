@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R6-R1-R5 — Tier-1 failover chain ordering convergence with application/live."""
+"""EBH-2E-R6-R1-R5 - Tier-1 failover chain ordering convergence with application/live."""
 
 from __future__ import annotations
 

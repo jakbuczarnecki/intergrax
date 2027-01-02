@@ -1,4 +1,4 @@
-"""NT-RW-GATES-RTEV — RuntimeEvent schema version and typed payload consumer alignment."""
+"""NT-RW-GATES-RTEV - RuntimeEvent schema version and typed payload consumer alignment."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R1 — strict admission configuration authority (negative matrix)."""
+"""PROD-Q-R1-R1 - strict admission configuration authority (negative matrix)."""
 
 from __future__ import annotations
 

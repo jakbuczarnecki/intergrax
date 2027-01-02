@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""STATE-X-R3-R3-A1 — Human Decision evidence vs execution authority boundary."""
+"""STATE-X-R3-R3-A1 - Human Decision evidence vs execution authority boundary."""
 
 from __future__ import annotations
 

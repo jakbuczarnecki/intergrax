@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Architecture gate — HOST-DIAG-3 hosted diagnostic composition boundaries."""
+"""Architecture gate - HOST-DIAG-3 hosted diagnostic composition boundaries."""
 
 from __future__ import annotations
 

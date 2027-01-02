@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ACP-TOK-3 — budget reaction policies and runtime events."""
+"""ACP-TOK-3 - budget reaction policies and runtime events."""
 
 from __future__ import annotations
 

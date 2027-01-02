@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TASK-CPM-4 — supported task-control mutation bypass closure (TASKCPM-B1–B15)."""
+"""TASK-CPM-4 - supported task-control mutation bypass closure (TASKCPM-B1–B15)."""
 
 from __future__ import annotations
 

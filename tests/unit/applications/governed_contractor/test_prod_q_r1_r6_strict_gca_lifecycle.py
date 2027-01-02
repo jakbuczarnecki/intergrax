@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R6 — composition launcher owns continuation store open/close lifecycle."""
+"""PROD-Q-R1-R6 - composition launcher owns continuation store open/close lifecycle."""
 
 from __future__ import annotations
 

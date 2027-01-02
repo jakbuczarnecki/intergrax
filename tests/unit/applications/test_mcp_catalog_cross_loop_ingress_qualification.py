@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""F3-R4 — cross-loop catalog child ingress (qualification configuration only)."""
+"""F3-R4 - cross-loop catalog child ingress (qualification configuration only)."""
 
 from __future__ import annotations
 

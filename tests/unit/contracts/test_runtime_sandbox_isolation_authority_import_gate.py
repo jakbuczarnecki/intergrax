@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TR-01-RQ-C1C — runtime sandbox isolation authority contract import purity."""
+"""TR-01-RQ-C1C - runtime sandbox isolation authority contract import purity."""
 
 from __future__ import annotations
 

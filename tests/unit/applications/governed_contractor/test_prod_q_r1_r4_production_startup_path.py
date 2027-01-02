@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R4 — sanctioned GCA production startup path (create_governed_contractor_process_app)."""
+"""PROD-Q-R1-R4 - sanctioned GCA production startup path (create_governed_contractor_process_app)."""
 
 from __future__ import annotations
 
@@ -112,7 +112,7 @@ def test_sanctioned_process_app_fails_closed_without_durable_continuation_store(
 
 
 def test_strict_process_composition_requires_provider_invocation_store_at_factory() -> None:
-    """Negative matrix slice — reuses R1-R1 admission evidence boundary; provider store is separate."""
+    """Negative matrix slice - reuses R1-R1 admission evidence boundary; provider store is separate."""
     composition = create_reference_production_process_composition()
     with pytest.raises(HarnessHostOrchestrationTopologyReliabilityCompositionError):
         create_governed_contractor_backend_app(

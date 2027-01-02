@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""CI smoke scope — lightweight representative unit tests for merge/PR feedback."""
+"""CI smoke scope - lightweight representative unit tests for merge/PR feedback."""
 
 from __future__ import annotations
 

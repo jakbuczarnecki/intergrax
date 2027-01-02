@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-5G — end-to-end ContextView isolation and contract-chain qualification."""
+"""MP-5G - end-to-end ContextView isolation and contract-chain qualification."""
 
 from __future__ import annotations
 

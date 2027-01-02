@@ -146,7 +146,7 @@ def _concurrent_invoke(
 
 
 def run_scenario_0(oracle: EffectOracle, runtime: RuntimeClient, report: ProofReport) -> bool:
-    """Harness calibration — verify proof_delay_ms reaches external service."""
+    """Harness calibration - verify proof_delay_ms reaches external service."""
     op = _op("s0-cal")
     key = f"key-s0-{RUN_ID}"
     configured_delay = 1500
@@ -1009,25 +1009,25 @@ def _evaluate_gates(report: ProofReport) -> str:
         return by_num.get(num, ScenarioResult(num, "", "", "", "", "", "", "MISSING")).verdict
 
     if _v(0) == "FAIL":
-        return "E. TOOLS-SIDE-EFFECT-SAFETY — BLOCKED — HARNESS INVALID (ContextVar/proof propagation)"
+        return "E. TOOLS-SIDE-EFFECT-SAFETY \u2014 BLOCKED \u2014 HARNESS INVALID (ContextVar/proof propagation)"
 
     if duplicates:
-        return "D. TOOLS-SIDE-EFFECT-SAFETY — FAIL — DUPLICATE SIDE EFFECT OBSERVED"
+        return "D. TOOLS-SIDE-EFFECT-SAFETY \u2014 FAIL \u2014 DUPLICATE SIDE EFFECT OBSERVED"
 
     critical = [3, 4, 8, 9, 11, 13, 15, 18, 20]
     if any(_v(n) == "FAIL" for n in critical):
         s8 = by_num.get(8)
         if s8 and "REAL_PRODUCTION_BUG" in (s8.notes or ""):
-            return "B. TOOLS-SIDE-EFFECT-SAFETY — FAIL — REAL TIMEOUT UNCERTAINTY BROKEN"
-        return "D. TOOLS-SIDE-EFFECT-SAFETY — FAIL — UNCERTAINTY/REPLAY SAFETY BROKEN"
+            return "B. TOOLS-SIDE-EFFECT-SAFETY \u2014 FAIL \u2014 REAL TIMEOUT UNCERTAINTY BROKEN"
+        return "D. TOOLS-SIDE-EFFECT-SAFETY \u2014 FAIL \u2014 UNCERTAINTY/REPLAY SAFETY BROKEN"
 
     if _v(12) == "BLOCKED" or _v(13) == "BLOCKED":
-        return "E. TOOLS-SIDE-EFFECT-SAFETY — BLOCKED — CRASH/FENCING PROOF INCOMPLETE"
+        return "E. TOOLS-SIDE-EFFECT-SAFETY \u2014 BLOCKED \u2014 CRASH/FENCING PROOF INCOMPLETE"
 
     if all(_v(n) in {"PASS", "NOT APPLICABLE", "BLOCKED"} for n in range(0, 21)):
         if _v(0) == "PASS" and _v(16) == "PASS" and _v(17) == "PASS":
-            return "A. TOOLS-SIDE-EFFECT-SAFETY — CLOSED — BRUTAL PLATFORM PROOF PASS"
-    return "D. TOOLS-SIDE-EFFECT-SAFETY — FAIL — UNCERTAINTY/REPLAY SAFETY BROKEN"
+            return "A. TOOLS-SIDE-EFFECT-SAFETY \u2014 CLOSED \u2014 BRUTAL PLATFORM PROOF PASS"
+    return "D. TOOLS-SIDE-EFFECT-SAFETY \u2014 FAIL \u2014 UNCERTAINTY/REPLAY SAFETY BROKEN"
 
 
 def _init_toxiproxy() -> None:

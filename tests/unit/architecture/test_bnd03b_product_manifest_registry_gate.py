@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""BND-03B — Tier-0 product manifest registry must not reach into Tier-3 dynamically."""
+"""BND-03B - Tier-0 product manifest registry must not reach into Tier-3 dynamically."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Runtime MCP mount checks — excluded from CI gate purity (TestClient).
+"""Runtime MCP mount checks - excluded from CI gate purity (TestClient).
 
 MCP-RC MRC-5 (R-P7-02): built on the lab application (see ``test_mcp_surface_opt_in.py`` for why the strict
 PRODUCT local-workspace app is no longer a usable vehicle for an MCP opt-in check).

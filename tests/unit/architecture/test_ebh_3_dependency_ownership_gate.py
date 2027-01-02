@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-3 — dependency direction and Integrations composition ownership gates."""
+"""EBH-3 - dependency direction and Integrations composition ownership gates."""
 
 from __future__ import annotations
 

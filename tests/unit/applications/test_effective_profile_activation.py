@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P1.6 — atomic effective profile activation lifecycle."""
+"""P1.6 - atomic effective profile activation lifecycle."""
 
 from __future__ import annotations
 

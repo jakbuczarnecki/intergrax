@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TENANT-X-FINAL composed adversarial negatives — reuse R1–R4 SSOT only."""
+"""TENANT-X-FINAL composed adversarial negatives - reuse R1–R4 SSOT only."""
 
 from __future__ import annotations
 

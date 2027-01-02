@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6B-R — canonical discovery entry and qualification provenance."""
+"""UCA-6B-R - canonical discovery entry and qualification provenance."""
 
 from __future__ import annotations
 

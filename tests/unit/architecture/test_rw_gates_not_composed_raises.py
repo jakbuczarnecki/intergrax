@@ -1,4 +1,4 @@
-"""NT-RW-GATES-NC-RAISE — NOT_COMPOSED trust admission must not pass through when enforced."""
+"""NT-RW-GATES-NC-RAISE - NOT_COMPOSED trust admission must not pass through when enforced."""
 
 from __future__ import annotations
 

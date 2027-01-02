@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W-B Part D — LKW reference production on the hosted runner, loopback defaults (NT-WB-14..17, 25)."""
+"""W-B Part D - LKW reference production on the hosted runner, loopback defaults (NT-WB-14..17, 25)."""
 
 from __future__ import annotations
 

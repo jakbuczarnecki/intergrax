@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Architecture gates for Agent Manager — no direct lifecycle service imports."""
+"""Architecture gates for Agent Manager - no direct lifecycle service imports."""
 
 from __future__ import annotations
 

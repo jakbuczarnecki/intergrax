@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PG-FIX-A — External Work canonical side-effect authorization boundary convergence."""
+"""PG-FIX-A - External Work canonical side-effect authorization boundary convergence."""
 
 from __future__ import annotations
 

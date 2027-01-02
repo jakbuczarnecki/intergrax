@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MCP-RC MRC-3 — call bound as a governed-cancel trigger, admission slots and resilience (R-P7-04, OD-MCP-RC-02)."""
+"""MCP-RC MRC-3 - call bound as a governed-cancel trigger, admission slots and resilience (R-P7-04, OD-MCP-RC-02)."""
 
 from __future__ import annotations
 

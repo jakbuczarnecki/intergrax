@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2B — public Agent/UAEP contract separation from Nexus runtime types."""
+"""EBH-2B - public Agent/UAEP contract separation from Nexus runtime types."""
 
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ def test_agent_contract_run_uses_canonical_io() -> None:
 
 
 class _ThirdPartyPluginAgent(Agent):
-    """Pluginability proof — imports only public contracts (no intergrax.runtime)."""
+    """Pluginability proof - imports only public contracts (no intergrax.runtime)."""
 
     def get_contract(self) -> AgentContract:
         return AgentContract(

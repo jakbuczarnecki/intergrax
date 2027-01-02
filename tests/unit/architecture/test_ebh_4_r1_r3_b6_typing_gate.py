@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-4-R1-R3-B6 — closed-world semantic typing regression gates."""
+"""EBH-4-R1-R3-B6 - closed-world semantic typing regression gates."""
 
 from __future__ import annotations
 

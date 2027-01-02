@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2D-B-R5 — Tool registry lifecycle / execution separation."""
+"""EBH-2D-B-R5 - Tool registry lifecycle / execution separation."""
 
 from __future__ import annotations
 

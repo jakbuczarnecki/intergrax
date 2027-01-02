@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-6B — recovery orchestration architecture gate tests."""
+"""AW-6B - recovery orchestration architecture gate tests."""
 
 from __future__ import annotations
 

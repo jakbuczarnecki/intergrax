@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R5-R2 — strict production governance composition fixtures."""
+"""UCA-6C-R5-R2 - strict production governance composition fixtures."""
 
 from __future__ import annotations
 
@@ -155,7 +155,7 @@ def uca6c_high_risk_tool_approval_evidence_for_execution_request(
     agent_id: str = _UCA6C_WORKER_ID,
     tool_id: str = CODE_EXEC_TOOL_ID,
 ) -> None:
-    """Removed — legacy TIGAE transport is not part of UCA production graph."""
+    """Removed - legacy TIGAE transport is not part of UCA production graph."""
     raise RuntimeError("TIGAE transport removed from UCA; use DeclarativeHitlApprovalGrant")
 
 

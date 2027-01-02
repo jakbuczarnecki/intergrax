@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""IMPL-01-R2 — consolidated durability & qualification gates (G-R2-02, G-R2-09)."""
+"""IMPL-01-R2 - consolidated durability & qualification gates (G-R2-02, G-R2-09)."""
 
 from __future__ import annotations
 

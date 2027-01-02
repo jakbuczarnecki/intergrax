@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-2A — Autonomous Work repository architecture gate tests."""
+"""AW-2A - Autonomous Work repository architecture gate tests."""
 
 from __future__ import annotations
 

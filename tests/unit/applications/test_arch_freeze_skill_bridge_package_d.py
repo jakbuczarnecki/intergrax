@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ARCH-FREEZE package D — skill instruction and policy pinning."""
+"""ARCH-FREEZE package D - skill instruction and policy pinning."""
 
 from __future__ import annotations
 

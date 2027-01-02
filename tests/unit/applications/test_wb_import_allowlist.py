@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W-B Part E — package-prefix allowlist for the importlib loaders (NT-WB-18..24, 30)."""
+"""W-B Part E - package-prefix allowlist for the importlib loaders (NT-WB-18..24, 30)."""
 
 from __future__ import annotations
 

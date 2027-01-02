@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ACP-TOK-1 — token metering rollups in invocation state."""
+"""ACP-TOK-1 - token metering rollups in invocation state."""
 
 from __future__ import annotations
 

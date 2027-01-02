@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True, slots=True)
 class Qx7PinnedTenantExecutionRevisionEvidence:
-    """Structural profile revision probe — arbitrary symbol for negative sensitivity."""
+    """Structural profile revision probe - arbitrary symbol for negative sensitivity."""
 
     tenant_id: str
     execution_id: str

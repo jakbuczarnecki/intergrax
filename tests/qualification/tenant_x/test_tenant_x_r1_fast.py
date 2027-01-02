@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TENANT-X-R1 fast gates — classifiers, adversarial probes, closure (no full P0 rescan)."""
+"""TENANT-X-R1 fast gates - classifiers, adversarial probes, closure (no full P0 rescan)."""
 
 from __future__ import annotations
 

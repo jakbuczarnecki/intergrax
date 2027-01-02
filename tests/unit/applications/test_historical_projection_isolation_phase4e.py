@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ADR-AGENT-007 Phase 4E — historical projection isolation across revisions."""
+"""ADR-AGENT-007 Phase 4E - historical projection isolation across revisions."""
 
 from __future__ import annotations
 

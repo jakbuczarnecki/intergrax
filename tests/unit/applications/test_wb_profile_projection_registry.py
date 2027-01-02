@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W-B Part B — the twelve mirrored profile pairs are declared and verified (NT-WB-11..13, 29)."""
+"""W-B Part B - the twelve mirrored profile pairs are declared and verified (NT-WB-11..13, 29)."""
 
 from __future__ import annotations
 

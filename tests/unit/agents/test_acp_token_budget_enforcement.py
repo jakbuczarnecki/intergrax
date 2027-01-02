@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ACP-TOK-2 — hard/advisory token budget enforcement."""
+"""ACP-TOK-2 - hard/advisory token budget enforcement."""
 
 from __future__ import annotations
 

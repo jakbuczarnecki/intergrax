@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Typed run smoke tests — one harness probe per cognitive pattern (ACP-10)."""
+"""Typed run smoke tests - one harness probe per cognitive pattern (ACP-10)."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-R2-R1-R1 — canonical tool definitions at runtime LLM dispatch boundary."""
+"""EBH-2E-R2-R1-R1 - canonical tool definitions at runtime LLM dispatch boundary."""
 
 from __future__ import annotations
 

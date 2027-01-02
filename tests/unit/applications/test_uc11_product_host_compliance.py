@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ACP-CLOSE-ORG-2 — UC-11 compliance golden per product host manifest."""
+"""ACP-CLOSE-ORG-2 - UC-11 compliance golden per product host manifest."""
 
 from __future__ import annotations
 

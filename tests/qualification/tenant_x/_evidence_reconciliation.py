@@ -43,7 +43,7 @@ HISTORICAL_TENANT_EVIDENCE: Final[tuple[HistoricalEvidenceItem, ...]] = (
         frz_ten_criteria=("FRZ-TEN-07",),
         historical_status="CLOSED_LOCAL_TENANT_AUDIT",
         current_head_replay_required=True,
-        replay_note="TRACE-X P0 historically PARTIAL before remediation — revalidate on HEAD",
+        replay_note="TRACE-X P0 historically PARTIAL before remediation \u2014 revalidate on HEAD",
     ),
     HistoricalEvidenceItem(
         stage_id="CONFIG-X",

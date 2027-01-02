@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PLUG-04-R1 — authoritative RAG plugin evidence from real bootstrap."""
+"""PLUG-04-R1 - authoritative RAG plugin evidence from real bootstrap."""
 
 from __future__ import annotations
 

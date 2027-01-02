@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6 — permanent negative gates for legacy TIGAE / uca6c-scope removal."""
+"""UCA-6C-R6 - permanent negative gates for legacy TIGAE / uca6c-scope removal."""
 
 from __future__ import annotations
 

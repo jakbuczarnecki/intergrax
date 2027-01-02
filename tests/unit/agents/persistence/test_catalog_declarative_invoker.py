@@ -99,7 +99,7 @@ def test_catalog_declarative_invoker_builds_real_runtime_context() -> None:
     invoker = build_catalog_declarative_invoker_from_registry(registry)
     run_id = mint_run_id()
     task_id = mint_task_id()
-    state = invoker._runtime_state(  # noqa: SLF001 — wiring verification
+    state = invoker._runtime_state(  # noqa: SLF001 - wiring verification
         tenant_id="tenant-1",
         run_id=str(run_id),
         task_id=str(task_id),
@@ -152,7 +152,7 @@ def _bundle_with_rule(tmp_path, *, tool_id: str, action: str):  # noqa: ANN001, 
 
 
 def _state_for(invoker: CatalogDeclarativeToolInvoker):  # noqa: ANN202
-    return invoker._runtime_state(  # noqa: SLF001 — wiring verification
+    return invoker._runtime_state(  # noqa: SLF001 - wiring verification
         tenant_id="tenant-1",
         run_id=str(mint_run_id()),
         task_id=str(mint_task_id()),

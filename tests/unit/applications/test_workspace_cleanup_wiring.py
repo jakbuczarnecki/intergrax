@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-CON-8 / APP-PROD-8 — workspace cleanup wiring and env-state isolation refs."""
+"""APP-CON-8 / APP-PROD-8 - workspace cleanup wiring and env-state isolation refs."""
 
 from __future__ import annotations
 

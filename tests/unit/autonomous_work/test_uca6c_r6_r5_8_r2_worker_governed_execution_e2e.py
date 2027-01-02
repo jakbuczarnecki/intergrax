@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.8-R2 — Worker governed fulfillment execution E2E (qualified CodeCraft path)."""
+"""UCA-6C-R6-R5.8-R2 - Worker governed fulfillment execution E2E (qualified CodeCraft path)."""
 
 from __future__ import annotations
 

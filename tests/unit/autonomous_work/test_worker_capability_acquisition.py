@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-7A — capability acquisition policy semantic tests."""
+"""AW-7A - capability acquisition policy semantic tests."""
 
 from __future__ import annotations
 
@@ -454,7 +454,7 @@ def test_schema_adaptation_returns_a2_candidate_only() -> None:
 
 
 def test_production_change_required_a3() -> None:
-    """A3 remains on AW adaptation classify helper — not generic ACQUIRE_CAPABILITY."""
+    """A3 remains on AW adaptation classify helper - not generic ACQUIRE_CAPABILITY."""
 
     policy = permissive_capability_policy(_CAPABILITY_PROFILE)
     restricted = replace(

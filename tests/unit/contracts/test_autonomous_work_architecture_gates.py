@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-1A — Autonomous Work architecture gate / negative contract tests."""
+"""AW-1A - Autonomous Work architecture gate / negative contract tests."""
 
 from __future__ import annotations
 

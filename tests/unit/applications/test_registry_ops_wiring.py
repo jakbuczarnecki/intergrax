@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""APP-OPS-4 — application and environment registry wiring."""
+"""APP-OPS-4 - application and environment registry wiring."""
 
 from __future__ import annotations
 

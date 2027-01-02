@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""SCENARIO-PLATFORM-4 — LAB and production-attached scenario runtime profiles."""
+"""SCENARIO-PLATFORM-4 - LAB and production-attached scenario runtime profiles."""
 
 from __future__ import annotations
 

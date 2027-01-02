@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R6-R5.9-R1 — true process restart Host A/B/C worker governed execution."""
+"""UCA-6C-R6-R5.9-R1 - true process restart Host A/B/C worker governed execution."""
 
 from __future__ import annotations
 

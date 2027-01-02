@@ -189,7 +189,7 @@ def test_external_work_action_operation_mismatch_rejected() -> None:
 
 
 def test_legacy_uppercase_action_not_in_binding_map() -> None:
-    """GR-6 canonical identity only — legacy CREATE_EXTERNAL_WORK is not validated."""
+    """GR-6 canonical identity only - legacy CREATE_EXTERNAL_WORK is not validated."""
     legacy = "CREATE_EXTERNAL_WORK"
     result = _ger(
         action=legacy,

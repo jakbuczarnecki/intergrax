@@ -1,4 +1,4 @@
-"""NT-RW-TYP-RATCHET-ANY — one new Any above baseline fails the ratchet."""
+"""NT-RW-TYP-RATCHET-ANY - one new Any above baseline fails the ratchet."""
 
 from __future__ import annotations
 

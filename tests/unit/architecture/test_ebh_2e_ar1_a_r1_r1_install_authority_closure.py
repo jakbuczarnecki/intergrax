@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2E-AR1-A-R1-R1 — install authority atomicity and revision serving closure gates."""
+"""EBH-2E-AR1-A-R1-R1 - install authority atomicity and revision serving closure gates."""
 
 from __future__ import annotations
 

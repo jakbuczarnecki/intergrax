@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""FRZ-TYP-06 ratchet — ``# type: ignore`` and ``cast(`` on the frozen contract surface (test-only gate).
+"""FRZ-TYP-06 ratchet - ``# type: ignore`` and ``cast(`` on the frozen contract surface (test-only gate).
 
 Every site must be inside the ceiling and carry a per-site justification entry in
 ``typ06_type_ignore_cast_ceiling.v1.json``. The scan lives here (no change under scripts/).

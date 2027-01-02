@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NT-G02-01 — FRZ evidence surface inventory integrity vs GA2R qualification completeness."""
+"""NT-G02-01 - FRZ evidence surface inventory integrity vs GA2R qualification completeness."""
 
 from __future__ import annotations
 

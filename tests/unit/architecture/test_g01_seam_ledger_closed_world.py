@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PT-G01 — closed world of the seam ledger (EQOA-A4-011, NT-ROW-004).
+"""PT-G01 - closed world of the seam ledger (EQOA-A4-011, NT-ROW-004).
 
 Nothing may cross a tracked boundary without a ledger row: an undeclared import (absolute or
 relative) is reported, a file that cannot be read or parsed is a finding rather than a silent

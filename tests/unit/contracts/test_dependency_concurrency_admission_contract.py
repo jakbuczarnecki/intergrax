@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W2-ADR — dependency concurrency admission contract validation."""
+"""W2-ADR - dependency concurrency admission contract validation."""
 
 from __future__ import annotations
 

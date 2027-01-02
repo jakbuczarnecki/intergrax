@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W-B Part A — the Tier-3 resolver module only delegates (NT-WB-01, NT-WB-03)."""
+"""W-B Part A - the Tier-3 resolver module only delegates (NT-WB-01, NT-WB-03)."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-2D-C-R4 — canonical runtime agent port alignment (registry, read, router)."""
+"""EBH-2D-C-R4 - canonical runtime agent port alignment (registry, read, router)."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ def _read_imports(path: Path) -> set[str]:
 
 
 class ExternalExecutionAgent:
-    """Structural Tier-2 agent — explicit-id execution only."""
+    """Structural Tier-2 agent - explicit-id execution only."""
 
     async def run(self, request: AgentRunRequest) -> AgentRunResult:
         _ = request

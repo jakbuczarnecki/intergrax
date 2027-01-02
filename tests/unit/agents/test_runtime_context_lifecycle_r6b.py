@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""TOOLS-SIDE-EFFECT-SAFETY R6B — RuntimeContext lifecycle ownership."""
+"""TOOLS-SIDE-EFFECT-SAFETY R6B - RuntimeContext lifecycle ownership."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""T-IGX-051-I — A4-007 seam b1: the product callers refuse unregistered serialized imports.
+"""T-IGX-051-I - A4-007 seam b1: the product callers refuse unregistered serialized imports.
 
 Negative tests NT-A7C-01..08 and controls CTL-A7C-01..03, 05, 06 (plan section 8). Every
 negative test records ``importlib.import_module`` and asserts (a) the refusal and (b) that the

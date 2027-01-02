@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P1.2A — canonical effective profile revision pinning adoption."""
+"""P1.2A - canonical effective profile revision pinning adoption."""
 
 from __future__ import annotations
 

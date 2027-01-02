@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-6A — obstacle recovery architecture gate tests."""
+"""AW-6A - obstacle recovery architecture gate tests."""
 
 from __future__ import annotations
 

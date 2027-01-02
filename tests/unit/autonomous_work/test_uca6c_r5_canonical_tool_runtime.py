@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""UCA-6C-R5 — qualified CodeCraft execution through canonical ToolRuntime."""
+"""UCA-6C-R5 - qualified CodeCraft execution through canonical ToolRuntime."""
 
 from __future__ import annotations
 

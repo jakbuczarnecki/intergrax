@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""CHR-13 — production catalog hot-reload bypass inventory."""
+"""CHR-13 - production catalog hot-reload bypass inventory."""
 
 from __future__ import annotations
 

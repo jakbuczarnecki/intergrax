@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-3A — Worker→Collaborative Principal binding tests."""
+"""AW-3A - Worker→Collaborative Principal binding tests."""
 
 from __future__ import annotations
 

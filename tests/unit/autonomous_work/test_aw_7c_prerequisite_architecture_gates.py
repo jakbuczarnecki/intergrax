@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AW-7C prerequisite — Nexus public-boundary architecture gate tests."""
+"""AW-7C prerequisite - Nexus public-boundary architecture gate tests."""
 
 from __future__ import annotations
 
