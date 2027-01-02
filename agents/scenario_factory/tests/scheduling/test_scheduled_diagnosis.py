@@ -61,9 +61,16 @@ def refusal(call: object) -> str:
     return caught.value.code
 
 
+class NoAdmission:
+    """A scheduled worker must admit its run; these tests count runs, ``test_completion`` checks admission."""
+
+    def admit(self, scope: SfxScope, *, scenario_id: str, run_id: str, run_digest: str) -> None:
+        return None
+
+
 def drain(world: World) -> Runner:
     runner = Runner()
-    running = worker(world, runner)
+    running = worker(world, runner, NoAdmission())
     running.drain_once()
     running.drain_once()
     return runner

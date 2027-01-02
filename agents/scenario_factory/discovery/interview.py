@@ -9,7 +9,7 @@ goal, then the specification groups. Answers are data; they never steer the flow
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from agents.scenario_factory.contracts import (
@@ -271,6 +271,31 @@ def record_confirmation(
         turns=(*record.turns, turn),
         facts=record.inferred_facts,
         created_by=confirmed_by,
+        created_at=created_at,
+    )
+
+
+def add_proposals(
+    scope: SfxScope,
+    problem: BusinessProblemStatement,
+    record: DiscoveryRecord,
+    *,
+    proposals: Mapping[str, str],
+    proposed_by: PrincipalRef,
+    created_at: str,
+) -> DiscoveryRecord:
+    """Prefilled statements taken from elsewhere; each stays ``INFERRED`` until a person confirms it."""
+    _require_pair(scope, problem, record)
+    facts = tuple(
+        InferredFact(fact_id=fact_id, statement=statement[:MAX_STATEMENT], source="INFERRED", confidence_bp=0)
+        for fact_id, statement in proposals.items()
+    )
+    return _revise(
+        problem,
+        record,
+        turns=record.turns,
+        facts=(*record.inferred_facts, *facts),
+        created_by=proposed_by,
         created_at=created_at,
     )
 

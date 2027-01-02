@@ -17,11 +17,12 @@ from intergrax.collaborative_work.content_storage import ArtifactContentStore
 
 from ..contracts import PrincipalRef
 from ..deployment.starter import DeploymentStarter, StartOutcome
+from ..deployment.suspension import SuspensionBoard
 from ..intake.dataplane import CustomerDataPlane
 from ..persistence import SfxArtifactStore, SfxScope
 from .contracts import Outcome, ResultReceipt, ScenarioResult, StepEffect, StepUse
 from .errors import HandoverRefused
-from .gate import invalid, read_content, require_link
+from .gate import invalid, read_content, require_link, require_sources_active
 from .store import all_receipts, append, envelope, read_receipt, read_result, receipt_id, specification
 
 
@@ -41,12 +42,14 @@ class ResultReceiver:
         clock: Callable[[], datetime],
         plane: CustomerDataPlane | None = None,
         starter: DeploymentStarter | None = None,
+        board: SuspensionBoard | None = None,
     ) -> None:
         self._records = records
         self._content = content
         self._clock = clock
         self._plane = plane
         self._starter = starter
+        self._board = board
 
     def deliver(
         self,
@@ -150,6 +153,8 @@ class ResultReceiver:
         found = invalid(self._records, self._content, self._plane, scope, result)
         if found is not None:
             raise stop(found[0], f"cannot be used: {found[1]}", result, f"sfx.handover.{found[0].lower()}")
+        # A suspension ends with a resume, so it is no outcome of the result and writes no receipt.
+        require_sources_active(self._records, self._board, scope, result)
         body = read_content(self._content, self._plane, scope, result)
         if body is None:
             raise stop("SOURCE_DELETED", "has no stored content", result, "sfx.handover.source_deleted")
@@ -175,7 +180,7 @@ class ResultReceiver:
         return result, body
 
     def require_step(self, scope: SfxScope, receiver: str, *, run_id: str) -> None:
-        """Before the next step of a run: everything the run used is still valid."""
+        """Before the next step of a run: everything it used is still valid and no source is suspended."""
         for receipt in all_receipts(self._records, scope):
             if receipt.scenario_id != receiver or receipt.result_ref is None:
                 continue
@@ -188,6 +193,8 @@ class ResultReceiver:
                     if result is None
                     else invalid(self._records, self._content, self._plane, scope, result)
                 )
+                if result is not None and found is None:
+                    require_sources_active(self._records, self._board, scope, result)
                 if found is not None:
                     name = f"{receipt.source_scenario_id}.{receipt.output_id} {receipt.result_key}"
                     raise HandoverRefused(

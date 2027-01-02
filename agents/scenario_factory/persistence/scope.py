@@ -77,6 +77,7 @@ PROPOSAL_PACKAGE_KIND = "proposal-package"
 CONNECTION_QUALIFICATION_KIND = "connection-qualification"
 OPPORTUNITY_SIGHTING_KIND = "opportunity-sighting"
 OPPORTUNITY_DECISION_KIND = "opportunity-decision"
+OPPORTUNITY_BUILD_KIND = "opportunity-build"
 DIAGNOSIS_SCHEDULE_KIND = "diagnosis-schedule"
 #: What a scenario uses from and offers to other scenarios (SFP-S16-02); written only by its service.
 LINK_DECLARATION_KIND = "link-declaration"
@@ -86,6 +87,11 @@ LINK_GRAPH_KIND = "link-graph"
 #: A handed-over result and what one receiver did with it (SFP-S16-04).
 SCENARIO_RESULT_KIND = "scenario-result"
 RESULT_RECEIPT_KIND = "result-receipt"
+#: Opening and closing a customer (SFP-S13-08); written only by their services.
+CUSTOMER_PROFILE_KIND = "customer-profile"
+CUSTOMER_CLOSURE_REQUEST_KIND = "customer-closure-request"
+CUSTOMER_CLOSURE_PROGRESS_KIND = "customer-closure-progress"
+CUSTOMER_CLOSURE_PROOF_KIND = "customer-closure-proof"
 RESERVED_KINDS = frozenset(
     {
         CONNECTION_QUALIFICATION_KIND,
@@ -136,6 +142,7 @@ RESERVED_KINDS = frozenset(
         MEASUREMENT_PLAN_KIND,
         OPPORTUNITY_SIGHTING_KIND,
         OPPORTUNITY_DECISION_KIND,
+        OPPORTUNITY_BUILD_KIND,
         DIAGNOSIS_SCHEDULE_KIND,
         LINK_DECLARATION_KIND,
         LINK_GRAPH_KIND,
@@ -144,6 +151,10 @@ RESERVED_KINDS = frozenset(
         CUSTOMER_MODEL_KIND,
         BACK_TEST_RUN_KIND,
         PROPOSAL_PACKAGE_KIND,
+        CUSTOMER_PROFILE_KIND,
+        CUSTOMER_CLOSURE_REQUEST_KIND,
+        CUSTOMER_CLOSURE_PROGRESS_KIND,
+        CUSTOMER_CLOSURE_PROOF_KIND,
     }
 )
 

@@ -156,22 +156,11 @@ class DiagnosisScheduleService:
             raise _refused("approval_invalid", f"{error.code}: {error}; approve this version") from error
 
     def stop(
-        self,
-        scope: SfxScope,
-        scenario_id: str,
-        deployment_id: str,
-        *,
-        stopped_by: PrincipalRef,
-        accepted_dependents: tuple[str, ...] = (),
+        self, scope: SfxScope, scenario_id: str, deployment_id: str, *, stopped_by: PrincipalRef
     ) -> IncidentRecord:
         """No further start by any trigger until a person resumes the deployment (SFP-S11-05)."""
         if stopped_by.actor_kind != "HUMAN":
             raise _refused("not_a_person", "only a person stops a diagnosis here")
         return self._incidents.suspend(
-            scope,
-            scenario_id,
-            deployment_id,
-            cause_code="diagnosis-stopped",
-            suspended_by=stopped_by,
-            accepted_dependents=accepted_dependents,
+            scope, scenario_id, deployment_id, cause_code="diagnosis-stopped", suspended_by=stopped_by
         )

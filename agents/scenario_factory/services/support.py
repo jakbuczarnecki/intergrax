@@ -18,6 +18,7 @@ from pydantic import BaseModel
 from ..canonical import canonical_digest
 from ..contracts import PrincipalRef, ScenarioApprovalRef, ScenarioBlueprint
 from ..contracts.base import ArtifactVersionRef, AuthorityLevel, SfxRecord
+from ..jobs.workspace import job_directory
 from ..persistence import SfxArtifactStore, SfxScope, sfx_artifact_id
 from .approvals import RecordedBlueprintApprovals
 from .catalog import SfxOperation
@@ -123,9 +124,7 @@ def blueprint_approval(
 
 def job_workspace(ports: SfxPorts, scope: SfxScope, job_id: str) -> Path:
     """The server-configured directory of one job; a caller never names a path."""
-    # 128 bits keep jobs apart and leave path room for the generated tree on Windows.
-    key = canonical_digest([scope.tenant_id, scope.workspace_id, job_id]).partition(":")[2][:32]
-    return bound(ports.workspace_root, "workspace root") / key
+    return job_directory(bound(ports.workspace_root, "workspace root"), scope, job_id)
 
 
 def current_blueprint_ref(records: SfxArtifactStore, scope: SfxScope, scenario_id: str) -> ArtifactVersionRef | None:

@@ -11408,6 +11408,17 @@
               }
             ]
           },
+          "link_declaration_ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArtifactVersionRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
           "resolution_report_ref": {
             "$ref": "#/components/schemas/ArtifactVersionRef"
           },

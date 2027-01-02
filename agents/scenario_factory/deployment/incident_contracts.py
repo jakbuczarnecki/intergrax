@@ -76,5 +76,7 @@ class IncidentRecord(SfxArtifactRecord):
     limit_ms: int
     runs: Annotated[ArrayOf[AffectedRun], sorted_set("run_key")]
     writes: Annotated[ArrayOf[AffectedWrite], sorted_set("attempt_id")]
+    #: Scenarios that use this one, directly or indirectly; null when the links could not be read.
+    dependents: Annotated[ArrayOf[Identifier], sorted_set()] | None = None
     evidence: Annotated[ArrayOf[IncidentEvidence], sorted_set("evidence_id")]
     resumption: Resumption | None

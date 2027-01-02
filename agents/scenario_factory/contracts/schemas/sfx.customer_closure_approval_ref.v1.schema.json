@@ -1,0 +1,169 @@
+{
+  "$defs": {
+    "DecisionProposalLocator": {
+      "additionalProperties": false,
+      "properties": {
+        "branch_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Branch Id",
+          "type": "string"
+        },
+        "decision_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Decision Id",
+          "type": "string"
+        },
+        "lineage_version": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Lineage Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "decision_id",
+        "lineage_version",
+        "branch_id"
+      ],
+      "title": "DecisionProposalLocator",
+      "type": "object"
+    },
+    "HumanApprover": {
+      "additionalProperties": false,
+      "properties": {
+        "actor_kind": {
+          "const": "HUMAN",
+          "title": "Actor Kind",
+          "type": "string"
+        },
+        "principal_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Principal Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "principal_id",
+        "actor_kind"
+      ],
+      "title": "HumanApprover",
+      "type": "object"
+    },
+    "WorkArtifactVersionLocator": {
+      "additionalProperties": false,
+      "properties": {
+        "work_artifact_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Work Artifact Id",
+          "type": "string"
+        },
+        "work_artifact_version_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Work Artifact Version Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "work_artifact_id",
+        "work_artifact_version_id"
+      ],
+      "title": "WorkArtifactVersionLocator",
+      "type": "object"
+    }
+  },
+  "$id": "sfx.customer_closure_approval_ref.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A person's approval of exactly one closure request, backed by a decision binding.",
+  "properties": {
+    "approval_kind": {
+      "const": "CUSTOMER_CLOSURE",
+      "title": "Approval Kind",
+      "type": "string"
+    },
+    "approved_artifact_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Approved Artifact Digest",
+      "type": "string"
+    },
+    "approver": {
+      "$ref": "#/$defs/HumanApprover"
+    },
+    "binding_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Binding Id",
+      "type": "string"
+    },
+    "canonical_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Canonical Digest",
+      "type": "string"
+    },
+    "created_at": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+      "title": "Created At",
+      "type": "string"
+    },
+    "decision_proposal_ref": {
+      "$ref": "#/$defs/DecisionProposalLocator"
+    },
+    "schema_version": {
+      "const": "sfx.customer_closure_approval_ref.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tenant_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "work_artifact_version_ref": {
+      "$ref": "#/$defs/WorkArtifactVersionLocator"
+    },
+    "work_item_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Work Item Id",
+      "type": "string"
+    },
+    "workspace_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Workspace Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "canonical_digest",
+    "schema_version",
+    "tenant_id",
+    "workspace_id",
+    "work_item_id",
+    "binding_id",
+    "approval_kind",
+    "work_artifact_version_ref",
+    "approved_artifact_digest",
+    "decision_proposal_ref",
+    "approver",
+    "created_at"
+  ],
+  "title": "CustomerClosureApprovalRef",
+  "type": "object"
+}

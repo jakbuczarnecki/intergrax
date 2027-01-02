@@ -40,6 +40,8 @@ COVERED = {
     "audit_export/service.py::AuditExportService.export": "returns CustomerAuditExport",
     "audit_export/service.py::CustomerAuditExport.write": "writes a checked CustomerAuditExport",
     "cli/main.py::_render": "prints an SfxResult",
+    "customer/closing.py::CustomerClosing._export": "returns the closing progress; writes a CustomerAuditExport",
+    "customer/closing.py::_deliver": "writes a checked CustomerAuditExport",
     "dossier/export.py::DossierExportService.export": "returns DossierExport",
     "dossier/operations.py::dossier_handlers._export": "returns SfxResult",
     "proposal/export.py::ProposalExport.write": "writes a checked ProposalExport",

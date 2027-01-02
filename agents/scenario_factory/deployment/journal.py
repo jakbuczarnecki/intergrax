@@ -79,18 +79,42 @@ class WorkJournal:
         row = self.run_row(run)
         return None if row is None else RunState(str(row["state"]))
 
-    def finish_run(self, run: RunRef, state: RunState, code: str | None = None, refused_by: str | None = None) -> None:
-        """Only an unfinished run changes; a settled state stays."""
+    def finish_run(
+        self,
+        run: RunRef,
+        state: RunState,
+        code: str | None = None,
+        refused_by: str | None = None,
+        result: Mapping[str, str | None] | None = None,
+    ) -> None:
+        """Only an unfinished run changes; a settled state stays. ``result`` is what the run recorded."""
         open_states = (RunState.STARTED.value, RunState.OUTCOME_UNKNOWN.value)
         row_key = f"run:{run.digest}"
         for _ in range(_CAS_ATTEMPTS):
             current = self._get(run.partition, row_key)
             if current is None or current.data["state"] not in open_states:
                 return
-            data = {**current.data, "state": state.value, "code": code, "refused_by": refused_by}
+            data = {**current.data, **(result or {}), "state": state.value, "code": code, "refused_by": refused_by}
             if self._replace(current, data):
                 return
         raise DeploymentRefused("sfx.suspension.contention", "the run row kept changing; run the call again")
+
+    def settle_admission(self, run: RunRef, admission: str, code: str | None = None) -> None:
+        """Only a pending admission changes, so a settled one stays."""
+        current = self._get(run.partition, f"run:{run.digest}")
+        if current is None or current.data.get("admission") != "PENDING":
+            return
+        self._replace(current, {**current.data, "admission": admission, "admission_code": code})
+
+    def pending_admissions(self, run: RunRef) -> tuple[RunRef, ...]:
+        """Other starts of the same deployment whose completed run is not admitted yet."""
+        return tuple(
+            RunRef(run.scope, run.scenario_id, run.deployment_id, str(row["start"]))
+            for row in self.run_rows(run.partition).values()
+            if row.get("admission") == "PENDING"
+            and row["deployment_id"] == run.deployment_id
+            and row["start"] != run.start
+        )
 
     # Write attempts.
 

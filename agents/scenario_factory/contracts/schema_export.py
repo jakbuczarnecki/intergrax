@@ -43,6 +43,13 @@ from ..catalog.operations import (
     ScenarioCloneRequest,
 )
 from ..catalog.reuse import ScenarioCloneLineage
+from ..customer.contracts import (
+    CustomerClosureApprovalRef,
+    CustomerClosureProgress,
+    CustomerClosureProof,
+    CustomerClosureRequest,
+    CustomerProfile,
+)
 from ..customer_model.contracts import CustomerDomainModel
 from ..deployment.contracts import DeploymentRecord
 from ..deployment.incident_contracts import IncidentRecord
@@ -72,7 +79,7 @@ from ..mission.step_job import MissionStepView
 from ..model_configuration.contracts import ModelConfigurationRecord
 from ..monitoring.contracts import ProductionAlert, ProductionEvaluationRecord, ProductionIndicatorPlan
 from ..persistence.contracts import CandidateIteration, MissionRecord
-from ..portfolio.contracts import OpportunityDecision, OpportunityPortfolio, OpportunitySighting
+from ..portfolio.contracts import OpportunityBuildEntry, OpportunityDecision, OpportunityPortfolio, OpportunitySighting
 from ..proposal.contracts import ProposalApprovalRef, ProposalPackage
 from ..regeneration.records import RegenerationComparisonRecord
 from ..register.contracts import (
@@ -117,6 +124,11 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     BackTestRecord,
     CommercialHandoff,
     CustomerAuditManifest,
+    CustomerClosureApprovalRef,
+    CustomerClosureProgress,
+    CustomerClosureProof,
+    CustomerClosureRequest,
+    CustomerProfile,
     CustomerDataProcessingRecord,
     UsageCostStatement,
     UsageReconciliation,
@@ -150,6 +162,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     MissionStatusView,
     MissionStepView,
     OpportunityAssessment,
+    OpportunityBuildEntry,
     OpportunityDecision,
     OpportunityPortfolio,
     OpportunitySighting,

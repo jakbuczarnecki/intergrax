@@ -17,6 +17,7 @@ from pydantic import ValidationError
 
 from ..contracts import PrincipalRef
 from ..persistence.artifacts import SfxArtifactStore
+from ..persistence.errors import SfxPersistenceError
 from ..persistence.scope import INCIDENT_RECORD_KIND, SfxScope, sfx_artifact_id
 from .errors import DeploymentRefused
 from .incident_contracts import AffectedRun, AffectedWrite, IncidentEvidence, IncidentRecord, Resumption
@@ -52,15 +53,13 @@ class IncidentService:
         cause_code: str,
         suspended_by: PrincipalRef,
         evidence: Sequence[IncidentEvidence] = (),
-        accepted_dependents: tuple[str, ...] = (),
     ) -> IncidentRecord:
         """Stop first, then record. A suspension that already holds keeps its incident.
 
-        A person who suspends a scenario that others use names exactly these dependents (SFP-S16-02).
+        The kill switch asks for nothing in advance: the record returned names the dependent
+        scenarios that the stop hits (SFP-S16-02).
         """
         deployment = read_deployment(self._records, scope, scenario_id, deployment_id)
-        if suspended_by.actor_kind == "HUMAN":
-            self._require_accepted(scope, scenario_id, deployment_id, accepted_dependents)
         asked = self._monotonic()
         candidate = f"inc-{uuid4().hex}"
         incident_id = self._board.suspend(scope, scenario_id, deployment_id, candidate)
@@ -90,28 +89,9 @@ class IncidentService:
             limit_ms=round(SUSPENSION_LIMIT_SECONDS * 1000),
             runs=runs,
             writes=writes,
+            dependents=self._dependents(scope, scenario_id),
             evidence=(running, *evidence),
             resumption=None,
-        )
-
-    def _require_accepted(
-        self, scope: SfxScope, scenario_id: str, deployment_id: str, accepted: tuple[str, ...]
-    ) -> None:
-        # The links read the register, which reads deployments: imported here to break that cycle.
-        from ..links.dependents import dependents_of
-        from ..links.errors import LinkRefused
-
-        try:
-            affected = dependents_of(self._records, scope, scenario_id)
-        except LinkRefused:
-            return  # stopping is the safe direction: an unreadable declaration never delays the kill switch
-        if not affected or tuple(sorted(set(accepted))) == affected:
-            return
-        if self._board.holder(scope, scenario_id, deployment_id) is not None:
-            return  # the stop already holds
-        raise DeploymentRefused(
-            "sfx.suspension.dependents",
-            f"suspending {scenario_id} affects {', '.join(affected)}; name exactly these scenarios and ask again",
         )
 
     def assess(
@@ -134,7 +114,17 @@ class IncidentService:
                     "sfx.incident.evidence_changed",
                     f"evidence {item.evidence_id} already has another digest; use another id",
                 )
-        return self._next(scope, current, assessed_by, runs=runs, writes=writes, evidence=tuple(held.values()))
+        read = self._dependents(scope, scenario_id)
+        dependents = current.dependents if read is None else tuple({*(current.dependents or ()), *read})
+        return self._next(
+            scope,
+            current,
+            assessed_by,
+            runs=runs,
+            writes=writes,
+            dependents=dependents,
+            evidence=tuple(held.values()),
+        )
 
     def resume(
         self,
@@ -169,6 +159,17 @@ class IncidentService:
     def _find(self, scope: SfxScope, scenario_id: str, incident_id: str) -> IncidentRecord | None:
         artifact_id = sfx_artifact_id(scenario_id, INCIDENT_RECORD_KIND, incident_id)
         return self._records.current(scope, artifact_id, IncidentRecord)
+
+    def _dependents(self, scope: SfxScope, scenario_id: str) -> tuple[str, ...] | None:
+        """Who is hit, read only after the stop holds; ``None`` says it could not be read."""
+        # The links read the register, which reads deployments: imported here to break that cycle.
+        from ..links.dependents import dependents_of
+        from ..links.errors import LinkRefused
+
+        try:
+            return dependents_of(self._records, scope, scenario_id)
+        except (LinkRefused, SfxPersistenceError, ValueError, OSError):
+            return None
 
     def _affected(
         self,

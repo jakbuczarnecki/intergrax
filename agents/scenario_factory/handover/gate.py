@@ -7,12 +7,15 @@ from __future__ import annotations
 from intergrax.collaborative_work.content_storage import ArtifactContentStore, GetArtifactContentRequest
 from intergrax.contracts.collaborative_work import ArtifactContentRef
 
+from ..deployment.errors import DeploymentRefused
+from ..deployment.suspension import SuspensionBoard
 from ..intake.dataplane import CustomerDataPlane
 from ..intake.errors import IntakeRefused
 from ..intake.processing_ref import ProcessingRef
 from ..links.contracts import OfferedPort
 from ..links.sources import current_declaration, offered_by
-from ..persistence import SfxArtifactStore, SfxScope
+from ..persistence import SfxArtifactStore, SfxScope, sfx_artifact_id
+from ..persistence.scope import DEPLOYMENT_RECORD_KIND
 from ..register.membership import live_scenarios
 from .contracts import Outcome, ScenarioResult
 from .errors import HandoverRefused
@@ -59,6 +62,34 @@ def require_link(records: SfxArtifactStore, scope: SfxScope, receiver: str, sour
                 f"{source}.{output_id} changed its meaning; confirm the link of {receiver} again",
             )
     raise HandoverRefused("sfx.handover.no_link", f"{receiver} declares no use of the result {source}.{output_id}")
+
+
+def require_sources_active(
+    records: SfxArtifactStore, board: SuspensionBoard | None, scope: SfxScope, result: ScenarioResult
+) -> None:
+    """Nothing of a suspended deployment is used while the stop holds, also through a derived result."""
+    source = result.scenario_id
+    prefix = sfx_artifact_id(source, DEPLOYMENT_RECORD_KIND) + ":"
+    for artifact_id in records.workspace_artifact_ids(scope):
+        if not artifact_id.startswith(prefix):
+            continue
+        if board is None:
+            raise HandoverRefused(
+                "sfx.handover.no_board", f"{source} is deployed; hand in the suspension board to use its results"
+            )
+        try:
+            board.require_active(scope, source, artifact_id.removeprefix(prefix))
+        except DeploymentRefused as refused:
+            suspended = refused.code == "sfx.suspension.suspended"
+            code = "source_suspended" if suspended else "source_state_unknown"
+            raise HandoverRefused(f"sfx.handover.{code}", f"the source {source} cannot be used: {refused}") from refused
+    for ref in result.upstream:
+        made_from = records.get(scope, ref.artifact_id, ref.version, ScenarioResult)
+        if made_from is None:
+            raise HandoverRefused(
+                "sfx.handover.missing", f"the result {ref.artifact_id} it was made from is not stored"
+            )
+        require_sources_active(records, board, scope, made_from)
 
 
 def invalid(

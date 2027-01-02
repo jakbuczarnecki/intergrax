@@ -26,6 +26,7 @@ from intergrax.collaborative_work.repository import (
     CreateArtifactWithInitialVersionCommand,
     CreateWorkItemCommand,
     PublishWorkArtifactVersionCommand,
+    UpdateWorkItemCommand,
     WorkArtifactAlreadyExists,
     WorkArtifactNotFound,
     WorkArtifactRepository,
@@ -35,6 +36,7 @@ from intergrax.collaborative_work.repository import (
     WorkArtifactVersionRepository,
     WorkItemAlreadyExists,
     WorkItemRepository,
+    WorkItemScopeKey,
 )
 from intergrax.contracts.collaborative_decision_binding import CollaborativeDecisionBinding
 from intergrax.contracts.collaborative_work import WorkArtifactVersion, WorkItem, WorkItemState
@@ -341,6 +343,25 @@ class SfxArtifactStore:
         """Every work item of the caller scope."""
         items = self._work_items.list_for_workspace(tenant_id=scope.tenant_id, workspace_id=scope.workspace_id)
         return tuple(sorted(item.work_item_id for item in items))
+
+    def neutralize_work_items(self, scope: SfxScope, *, title: str, at: datetime) -> int:
+        """Replace every title by ``title`` and drop every description; may be repeated. Returns the count."""
+        items = self._work_items.list_for_workspace(tenant_id=scope.tenant_id, workspace_id=scope.workspace_id)
+        for item in items:
+            if (item.title, item.description) == (title, None):
+                continue
+            self._work_items.update(
+                UpdateWorkItemCommand(
+                    scope=WorkItemScopeKey(
+                        tenant_id=scope.tenant_id, workspace_id=scope.workspace_id, work_item_id=item.work_item_id
+                    ),
+                    expected_revision=item.revision,
+                    state=item.state,
+                    updated_at=at,
+                    title=title,
+                )
+            )
+        return len(items)
 
     def stored_versions(self, scope: SfxScope, artifact_id: str) -> tuple[StoredVersion, ...]:
         """The published versions in version order as stored bytes, for an export of records of any type."""
