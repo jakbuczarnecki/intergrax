@@ -38,7 +38,7 @@ from .pack import (
 from .shared_part import METHOD, reached
 
 FAMILY_ID: Final = "reconciliation"
-FAMILY_VERSION: Final = "1.0.0"
+FAMILY_VERSION: Final = "1.0.1"
 
 
 class FamilyMember(SfxContractModel):

@@ -69,14 +69,19 @@ def _match(line: Row, orders: Sequence[Row]) -> _Match:
 
 
 def _repeats(line: NetLine, order: Row | None, earlier: Sequence[tuple[NetLine, Row | None]]) -> bool:
-    """The same supplier, delivery, quantity and price as a line billed before."""
+    """The same supplier, delivery and quantity as a line billed before, at whatever price."""
     compared = ("supplier_id", "item_id", "currency")
     for other, other_order in earlier:
         same = all(line.row.texts[c] == other.row.texts[c] for c in compared)
-        same = same and all(line.row.numbers[c] == other.row.numbers[c] for c in ("quantity", "unit_price"))
+        same = same and line.row.numbers["quantity"] == other.row.numbers["quantity"]
         if order is None:
-            # Without an order line only the same day tells a repeat from a recurring charge.
+            # Without an order line only the same day and reference tell a repeat from a recurring charge.
             same = same and line.row.dates["invoiced_on"] == other.row.dates["invoiced_on"]
+            same = same and all(line.row.texts[c] == other.row.texts[c] for c in ("order_id", "order_line_no"))
+            # With no item named, only the price is left to say that it is the same thing.
+            same = same and (
+                bool(line.row.texts["item_id"]) or line.row.numbers["unit_price"] == other.row.numbers["unit_price"]
+            )
         if same and other_order == order:
             return True
     return False

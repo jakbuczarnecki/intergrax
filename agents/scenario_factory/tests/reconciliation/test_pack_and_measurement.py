@@ -58,6 +58,7 @@ def test_precision_and_recall_are_counted_per_kind_and_overall(tmp_path: Path) -
     assert found.score("NO_ORDER").precision == NOT_MEASURED
     assert found.score("DUPLICATE_BILLING").recall == NOT_MEASURED
     assert (found.undecided_labelled, found.undecided_found, found.undecided_counted_as_loss) == (1, 1, 0)
+    assert found.undecided_unlabelled == 0
     assert (found.rule_pack_digest, found.labelled_by) == (rule_pack_digest(), "someone-else")
 
 
@@ -131,3 +132,13 @@ def test_one_versioned_deterministic_pack_serves_both_cases() -> None:
     assert {"netting.py", "invoice_to_order.py", "time_to_contract.py"} <= set(RULE_MODULES)
     assert rule_pack_content() == rule_pack_content()
     assert rule_pack_digest().startswith("sha256:")
+
+
+def test_caution_beyond_the_labels_is_counted_per_case_and_record(tmp_path: Path) -> None:
+    root = _set(tmp_path)
+    labels = root / "c001" / "labels.json"
+    stated = json.loads(labels.read_text(encoding="utf-8"))
+    labels.write_text(json.dumps({**stated, "undecided": []}), encoding="utf-8")
+    write_case(root / "c002", TIME, work([entry("E1", "2"), entry("E2", ""), entry("E3", "", "2026-03-04")]))
+    found = measure(root)
+    assert (found.undecided_labelled, found.undecided_unlabelled) == (0, 3)
