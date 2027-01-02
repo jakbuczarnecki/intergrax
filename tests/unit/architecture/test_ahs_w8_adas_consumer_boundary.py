@@ -29,6 +29,26 @@ _ALLOWED: dict[str, str] = {
         "W7 LAB host composition: constructs the durable W2 stores, journals, static gate, cost "
         "bound and accounting adapter of a search; the public contract offers no constructors"
     ),
+    "scripts/qualification/ahe_w7/campaign.py": (
+        "W7 campaign runner, not a composition root: imports only the constant "
+        "W2_ALLOWED_MAX_PARALLEL_NODES for the class-fit configuration grid; the import stays because the "
+        "file is a held path and a source repair needs its own approved exception"
+    ),
+    "scripts/qualification/ahe_w8/scenario_evidence.py": (
+        "W8-04 LAB promotion composition and report reader: composes the promotion and experience "
+        "services over the run's stores and reads the owner stores back; the import stays because the "
+        "file is a held path and a source repair needs its own approved exception"
+    ),
+    "scripts/qualification/ahe_w8/scenario_report.py": (
+        "W8-04 report model, not a composition root: imports only the enum AdasStage to require one entry "
+        "per stage; the import stays because the file is a held path and a source repair needs its own "
+        "approved exception"
+    ),
+    "scripts/qualification/ahe_w8/scenario_runner.py": (
+        "W8-04 scenario runner, not a composition root of ADAS internals: imports only the helper "
+        "approval_reference_id, the exception PromotionError and the enum PromotionStage; the import "
+        "stays because the file is a held path and a source repair needs its own approved exception"
+    ),
 }
 
 
