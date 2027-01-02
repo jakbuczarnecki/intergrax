@@ -17,6 +17,8 @@ agents/ MUST NOT import from applications/
 applications/ MAY import from agents/ and intergrax/
 ```
 
+New business scenarios are made, registered, tested and developed only through Scenario Factory; never by hand or from a hand-made template.
+
 **Execution scope:** core, Delivery specifications. Architecture/plan doc pairs are reference.
 
 ## Rule loading (Cursor · Claude Code)
