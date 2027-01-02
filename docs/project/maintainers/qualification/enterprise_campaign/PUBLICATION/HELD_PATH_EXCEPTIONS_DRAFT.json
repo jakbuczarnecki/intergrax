@@ -1,7 +1,7 @@
 {
   "exceptions": [
     {
-      "id": "HPX-0001",
+      "id": "HPX-0002",
       "paths": [
         {
           "path": "intergrax/applications/_shared/application_security_wiring.py",
@@ -40,7 +40,7 @@
       "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
     },
     {
-      "id": "HPX-0002",
+      "id": "HPX-0003",
       "paths": [
         {
           "path": "intergrax/applications/_shared/agent_runtime_governance_wiring.py",
@@ -67,7 +67,7 @@
       "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
     },
     {
-      "id": "HPX-0003",
+      "id": "HPX-0004",
       "paths": [
         {
           "path": "intergrax/agents/authoring/acp_run.py",
@@ -122,7 +122,7 @@
       "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
     },
     {
-      "id": "HPX-0004",
+      "id": "HPX-0005",
       "paths": [
         {
           "path": "applications/legal_application/.env.example",
@@ -165,7 +165,7 @@
       "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
     },
     {
-      "id": "HPX-0005",
+      "id": "HPX-0006",
       "paths": [
         {
           "path": "applications/local_workspace_application/.env.example",
@@ -364,7 +364,7 @@
       "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
     },
     {
-      "id": "HPX-0006",
+      "id": "HPX-0007",
       "paths": [
         {
           "path": "applications/lab_application/host/factory.py",
@@ -427,7 +427,7 @@
       "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
     },
     {
-      "id": "HPX-0007",
+      "id": "HPX-0008",
       "paths": [
         {
           "path": "intergrax/applications/_shared/queue_worker_wiring.py",
@@ -542,7 +542,7 @@
       "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
     },
     {
-      "id": "HPX-0008",
+      "id": "HPX-0009",
       "paths": [
         {
           "path": "applications/attestation_demo/docker/Dockerfile",
@@ -637,7 +637,7 @@
       "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
     },
     {
-      "id": "HPX-0009",
+      "id": "HPX-0010",
       "paths": [
         {
           "path": "intergrax/integrations/_shared/document_store_query_support.py",
@@ -672,7 +672,7 @@
       "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
     },
     {
-      "id": "HPX-0010",
+      "id": "HPX-0011",
       "paths": [
         {
           "path": "intergrax/skills/registry/factory.py",
@@ -683,7 +683,7 @@
       "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
     },
     {
-      "id": "HPX-0011",
+      "id": "HPX-0012",
       "paths": [
         {
           "path": "scripts/docs/generate_sk_exp2_usage.py",
@@ -734,7 +734,7 @@
       "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
     },
     {
-      "id": "HPX-0012",
+      "id": "HPX-0013",
       "paths": [
         {
           "path": "intergrax/runtime/architecture/cost_quota.py",
@@ -805,7 +805,7 @@
       "base_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999"
     },
     {
-      "id": "HPX-0013",
+      "id": "HPX-0014",
       "paths": [
         {
           "path": "intergrax/runtime/nexus/tools/invoker.py",

@@ -148,7 +148,8 @@ def build(head_rev: str) -> dict[str, Any]:
         "entries": entries,
     }
     records = []
-    for number, group in enumerate(sorted(groups), start=1):
+    # HPX-0001 is taken on development (Adaptive Harness); records are append-only.
+    for number, group in enumerate(sorted(groups), start=2):
         members = [e for e in entries if e["group"] == group]
         if not members:
             raise InventoryError(f"{group}: group without a changed path")
