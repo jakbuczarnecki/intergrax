@@ -1089,6 +1089,14 @@ describe.each([
     await sent("handover_withdraw");
   });
 
+  it("reads the customer model", async () => {
+    visit("/customer-model", {
+      ...scenarioHost(),
+      customer_model_read: () => ({ model_ref: null, terms: [], next_after_term_id: null }),
+    });
+    await sent("customer_model_read");
+  });
+
   it("cover every operation the sources of the web name", () => {
     const code = Object.values(sources).join("\n");
     const named = operations.filter((name) => code.includes(`"${name}"`)).sort();

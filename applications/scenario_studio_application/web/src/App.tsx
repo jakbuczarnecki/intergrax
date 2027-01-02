@@ -12,6 +12,7 @@ import { Help } from "./screens/help/Help";
 import { Home } from "./screens/home/Home";
 import { LanguageModels } from "./screens/models/Models";
 import { RegisterScreen } from "./screens/register/RegisterScreen";
+import { CustomerModel } from "./screens/customerModel/CustomerModel";
 import { Opportunities } from "./screens/opportunities/Opportunities";
 import { Resume } from "./screens/resume/Resume";
 import { CockpitRoute, DossierRoute, MeasurementRoute, MonitoringRoute, OperationRoute, ResultsRoute, ProposalRoute, TimelineRoute } from "./shell/screensD";
@@ -41,6 +42,7 @@ export function App() {
             <Route path="/catalog" element={<Catalog />} />
             <Route path="/opportunities" element={<Opportunities />} />
             <Route path="/register" element={<RegisterScreen />} />
+            <Route path="/customer-model" element={<CustomerModel />} />
             <Route path="/models" element={<LanguageModels />} />
             <Route path="/help" element={<Help />} />
             <Route path="/scenarios/:scenarioId" element={<Resume />} />

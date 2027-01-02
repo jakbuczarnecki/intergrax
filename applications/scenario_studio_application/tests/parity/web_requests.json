@@ -264,6 +264,17 @@
     }
   },
   {
+    "operation": "customer_model_read",
+    "method": "POST",
+    "path": "/v1/sfx/customer_model_read?workspace=workspace-a",
+    "body": {
+      "after_term_id": null,
+      "limit": 50,
+      "open_conflicts_only": false,
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "decide_opportunity",
     "method": "POST",
     "path": "/v1/sfx/decide_opportunity?workspace=workspace-a",

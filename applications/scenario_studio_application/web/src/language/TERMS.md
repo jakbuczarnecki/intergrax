@@ -75,6 +75,15 @@ One term for one thing. Write for business users: short sentences, no calques, n
 | proposal (of the factory to a customer) | propozycja |
 | measurement plan | plan pomiaru |
 | starting value (baseline) | wartość początkowa |
+| deployment | wdrożenie |
+| schedule (of a diagnosis) | harmonogram |
+| suspend / stop | zawiesić / zatrzymać |
+| indicator, limit | wskaźnik, granica |
+| replay on past data (back-test) | odtworzenie na danych z przeszłości |
+| register (of scenarios) | rejestr |
+| result handed between scenarios | wynik |
+| receipt | pokwitowanie |
+| customer model, term, meaning | model klienta, pojęcie, znaczenie |
 
 Steps: Opis, Rozpoznanie, Zrozumienie, Projekt, Konfiguracja, Zatwierdzenie, Budowa, Testy, Uruchomienie,
 Prezentacja, Ulepszanie.
