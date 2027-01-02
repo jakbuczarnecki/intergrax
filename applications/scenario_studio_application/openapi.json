@@ -97,6 +97,79 @@
         "title": "Actor",
         "type": "object"
       },
+      "AffectedRun": {
+        "additionalProperties": false,
+        "properties": {
+          "deployment_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Deployment Id",
+            "type": "string"
+          },
+          "run_key": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Run Key",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "QUEUED",
+              "STARTED",
+              "DONE",
+              "FAILED",
+              "REFUSED",
+              "NOT_RUN",
+              "OUTCOME_UNKNOWN"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_key",
+          "deployment_id",
+          "state"
+        ],
+        "title": "AffectedRun",
+        "type": "object"
+      },
+      "AffectedWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "attempt_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "IN_PROGRESS",
+              "DONE",
+              "REFUSED",
+              "OUTCOME_UNKNOWN"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attempt_id",
+          "idempotency_key",
+          "state"
+        ],
+        "title": "AffectedWrite",
+        "type": "object"
+      },
       "AllowedTool": {
         "additionalProperties": false,
         "properties": {
@@ -1003,6 +1076,258 @@
           "stop_on_stagnation_rounds"
         ],
         "title": "AutonomyEnvelope",
+        "type": "object"
+      },
+      "BackTestRecord": {
+        "additionalProperties": false,
+        "description": "One run. Runs of the same revision, data, package and moments are versions of one artifact.",
+        "properties": {
+          "artifact_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Artifact Id",
+            "type": "string"
+          },
+          "blueprint_ref": {
+            "$ref": "#/components/schemas/ArtifactVersionRef"
+          },
+          "canonical_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Canonical Digest",
+            "type": "string"
+          },
+          "compared_with": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArtifactVersionRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "created_at": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/PrincipalRef"
+          },
+          "data_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Data Digest",
+            "type": "string"
+          },
+          "data_origin": {
+            "const": "SYNTHETIC",
+            "title": "Data Origin",
+            "type": "string"
+          },
+          "dataset_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "differing_moments": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Differing Moments",
+            "type": "array"
+          },
+          "measurement_sha": {
+            "pattern": "^[0-9a-f]{40}$",
+            "title": "Measurement Sha",
+            "type": "string"
+          },
+          "package_tree_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Package Tree Digest",
+            "type": "string"
+          },
+          "replay_key": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Replay Key",
+            "type": "string"
+          },
+          "reproducibility": {
+            "enum": [
+              "NOT_MEASURED",
+              "REPRODUCED",
+              "NOT_REPRODUCIBLE"
+            ],
+            "title": "Reproducibility",
+            "type": "string"
+          },
+          "result_label": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Result Label"
+          },
+          "run_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "sandbox_profile_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Sandbox Profile Digest",
+            "type": "string"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "schema_version": {
+            "const": "sfx.back_test_run_record.v1",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/BackTestStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "tenant_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "version": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          },
+          "work_item_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Work Item Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "canonical_digest",
+          "tenant_id",
+          "workspace_id",
+          "work_item_id",
+          "scenario_id",
+          "artifact_id",
+          "version",
+          "created_at",
+          "created_by",
+          "schema_version",
+          "run_id",
+          "blueprint_ref",
+          "package_tree_digest",
+          "sandbox_profile_digest",
+          "measurement_sha",
+          "dataset_id",
+          "data_digest",
+          "data_origin",
+          "replay_key",
+          "steps",
+          "reproducibility"
+        ],
+        "title": "BackTestRecord",
+        "type": "object"
+      },
+      "BackTestStep": {
+        "additionalProperties": false,
+        "description": "One replayed moment. Counts describe what the scenario was not shown.",
+        "properties": {
+          "excluded_untimed_count": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Excluded Untimed Count",
+            "type": "integer"
+          },
+          "moment": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Moment",
+            "type": "string"
+          },
+          "output_digest": {
+            "anyOf": [
+              {
+                "pattern": "^sha256:[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Output Digest"
+          },
+          "state": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "State",
+            "type": "string"
+          },
+          "view_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "View Digest",
+            "type": "string"
+          },
+          "visible_count": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Visible Count",
+            "type": "integer"
+          },
+          "withheld_later_count": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Withheld Later Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "moment",
+          "view_digest",
+          "visible_count",
+          "withheld_later_count",
+          "excluded_untimed_count",
+          "state"
+        ],
+        "title": "BackTestStep",
         "type": "object"
       },
       "BlueprintAgent": {
@@ -4021,6 +4346,74 @@
         "title": "DecisionVersion",
         "type": "object"
       },
+      "DeclareIndicatorPlanCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "authoring_models": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ModelInstruction"
+            },
+            "title": "Authoring Models",
+            "type": "array"
+          },
+          "deployment_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Deployment Id",
+            "type": "string"
+          },
+          "detect_within_seconds": {
+            "minimum": 1,
+            "title": "Detect Within Seconds",
+            "type": "integer"
+          },
+          "indicators": {
+            "items": {
+              "$ref": "#/components/schemas/DeclaredIndicator"
+            },
+            "minItems": 1,
+            "title": "Indicators",
+            "type": "array"
+          },
+          "sampling": {
+            "$ref": "#/components/schemas/SamplingPlan"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "work_item_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Work Item Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "scenario_id",
+          "work_item_id",
+          "deployment_id",
+          "indicators",
+          "detect_within_seconds",
+          "sampling"
+        ],
+        "title": "DeclareIndicatorPlanCommand",
+        "type": "object"
+      },
       "DeclareMetricsCommand": {
         "additionalProperties": false,
         "properties": {
@@ -4068,6 +4461,62 @@
           "rules"
         ],
         "title": "DeclareMetricsCommand",
+        "type": "object"
+      },
+      "DeclaredIndicator": {
+        "additionalProperties": false,
+        "properties": {
+          "bound": {
+            "enum": [
+              "AT_MOST",
+              "AT_LEAST"
+            ],
+            "title": "Bound",
+            "type": "string"
+          },
+          "indicator_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Indicator Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "TECHNICAL",
+              "BUSINESS"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "max_age_seconds": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Max Age Seconds",
+            "type": "integer"
+          },
+          "unit": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "indicator_id",
+          "kind",
+          "bound",
+          "limit",
+          "unit",
+          "max_age_seconds"
+        ],
+        "title": "DeclaredIndicator",
         "type": "object"
       },
       "DeclaredMoney": {
@@ -4328,6 +4777,157 @@
           "value"
         ],
         "title": "Detail",
+        "type": "object"
+      },
+      "DiagnosisLimits": {
+        "additionalProperties": false,
+        "description": "Checked before every start. The cost is reserved per start as declared; it is not a measured cost.",
+        "properties": {
+          "cost_budget_minor_units": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Cost Budget Minor Units",
+            "type": "integer"
+          },
+          "cost_per_start_minor_units": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Cost Per Start Minor Units",
+            "type": "integer"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "max_starts": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Max Starts",
+            "type": "integer"
+          },
+          "window_seconds": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Window Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "max_starts",
+          "window_seconds",
+          "cost_per_start_minor_units",
+          "cost_budget_minor_units",
+          "currency"
+        ],
+        "title": "DiagnosisLimits",
+        "type": "object"
+      },
+      "DiagnosisSchedule": {
+        "additionalProperties": false,
+        "description": "The starts themselves are those of the deployment (``StartPlan``); this states what they may run.",
+        "properties": {
+          "approval": {
+            "$ref": "#/components/schemas/ScenarioApprovalRef"
+          },
+          "artifact_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Artifact Id",
+            "type": "string"
+          },
+          "blueprint_ref": {
+            "$ref": "#/components/schemas/ArtifactVersionRef"
+          },
+          "canonical_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Canonical Digest",
+            "type": "string"
+          },
+          "created_at": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/PrincipalRef"
+          },
+          "deployment_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Deployment Id",
+            "type": "string"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/DiagnosisLimits"
+          },
+          "package": {
+            "$ref": "#/components/schemas/PackageIdentity"
+          },
+          "qualification_ref": {
+            "$ref": "#/components/schemas/ArtifactVersionRef"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "schema_version": {
+            "const": "sfx.diagnosis_schedule.v1",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "tenant_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "version": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          },
+          "work_item_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Work Item Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "canonical_digest",
+          "tenant_id",
+          "workspace_id",
+          "work_item_id",
+          "scenario_id",
+          "artifact_id",
+          "version",
+          "created_at",
+          "created_by",
+          "schema_version",
+          "deployment_id",
+          "package",
+          "qualification_ref",
+          "blueprint_ref",
+          "approval",
+          "limits"
+        ],
+        "title": "DiagnosisSchedule",
         "type": "object"
       },
       "DiffBlueprintCommand": {
@@ -5806,6 +6406,31 @@
         "title": "EvaluationSummary",
         "type": "object"
       },
+      "EvaluatorIdentity": {
+        "additionalProperties": false,
+        "description": "A person, or an agent with its model and instruction.",
+        "properties": {
+          "model": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelInstruction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "principal": {
+            "$ref": "#/components/schemas/PrincipalRef"
+          }
+        },
+        "required": [
+          "principal",
+          "model"
+        ],
+        "title": "EvaluatorIdentity",
+        "type": "object"
+      },
       "EvidenceView": {
         "additionalProperties": false,
         "properties": {
@@ -6582,6 +7207,299 @@
           "actor_kind"
         ],
         "title": "HumanApprover",
+        "type": "object"
+      },
+      "IncidentEvidence": {
+        "additionalProperties": false,
+        "properties": {
+          "digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Digest",
+            "type": "string"
+          },
+          "evidence_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Evidence Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidence_id",
+          "digest"
+        ],
+        "title": "IncidentEvidence",
+        "type": "object"
+      },
+      "IncidentRecord": {
+        "additionalProperties": false,
+        "description": "One suspension and what it hit. Later versions add what became known; none removes it.",
+        "properties": {
+          "artifact_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Artifact Id",
+            "type": "string"
+          },
+          "canonical_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Canonical Digest",
+            "type": "string"
+          },
+          "cause_code": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Cause Code",
+            "type": "string"
+          },
+          "confirmed_after_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed After Ms"
+          },
+          "created_at": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/PrincipalRef"
+          },
+          "deployment_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Deployment Id",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/IncidentEvidence"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "incident_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "limit_ms": {
+            "title": "Limit Ms",
+            "type": "integer"
+          },
+          "package": {
+            "$ref": "#/components/schemas/PackageIdentity"
+          },
+          "resumption": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Resumption"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/AffectedRun"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "schema_version": {
+            "const": "sfx.incident_record.v1",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "suspended_at": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+            "title": "Suspended At",
+            "type": "string"
+          },
+          "suspended_by": {
+            "$ref": "#/components/schemas/PrincipalRef"
+          },
+          "tenant_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "version": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          },
+          "work_item_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Work Item Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          },
+          "writes": {
+            "items": {
+              "$ref": "#/components/schemas/AffectedWrite"
+            },
+            "title": "Writes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "canonical_digest",
+          "tenant_id",
+          "workspace_id",
+          "work_item_id",
+          "scenario_id",
+          "artifact_id",
+          "version",
+          "created_at",
+          "created_by",
+          "schema_version",
+          "incident_id",
+          "deployment_id",
+          "package",
+          "cause_code",
+          "suspended_at",
+          "suspended_by",
+          "confirmed_after_ms",
+          "limit_ms",
+          "runs",
+          "writes",
+          "evidence",
+          "resumption"
+        ],
+        "title": "IncidentRecord",
+        "type": "object"
+      },
+      "IndicatorResult": {
+        "additionalProperties": false,
+        "properties": {
+          "bound": {
+            "enum": [
+              "AT_MOST",
+              "AT_LEAST"
+            ],
+            "title": "Bound",
+            "type": "string"
+          },
+          "evidence_digest": {
+            "anyOf": [
+              {
+                "pattern": "^sha256:[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Digest"
+          },
+          "indicator_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Indicator Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "TECHNICAL",
+              "BUSINESS"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "measured_at": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured At"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "const": "WITHIN",
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "LIMIT_BREACHED",
+                  "INDICATOR_MISSING",
+                  "INDICATOR_STALE",
+                  "INDICATOR_UNREADABLE"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "Status"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "indicator_id",
+          "kind",
+          "bound",
+          "limit",
+          "status",
+          "value",
+          "measured_at",
+          "evidence_digest"
+        ],
+        "title": "IndicatorResult",
         "type": "object"
       },
       "InferredFact": {
@@ -9214,6 +10132,30 @@
         "title": "ModelConnection",
         "type": "object"
       },
+      "ModelInstruction": {
+        "additionalProperties": false,
+        "description": "A model together with the instruction it works under; that pair is the author or the judge.",
+        "properties": {
+          "instruction_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Instruction Digest",
+            "type": "string"
+          },
+          "model_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Model Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_id",
+          "instruction_digest"
+        ],
+        "title": "ModelInstruction",
+        "type": "object"
+      },
       "ModelProviderView": {
         "additionalProperties": false,
         "description": "One provider of the platform catalog.",
@@ -10640,6 +11582,427 @@
         "title": "ProdQualificationNeed",
         "type": "object"
       },
+      "ProductionAlert": {
+        "additionalProperties": false,
+        "description": "One cause that holds for one subject; a later episode after recovery is a newer version.",
+        "properties": {
+          "artifact_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Artifact Id",
+            "type": "string"
+          },
+          "canonical_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Canonical Digest",
+            "type": "string"
+          },
+          "cause": {
+            "enum": [
+              "LIMIT_BREACHED",
+              "INDICATOR_MISSING",
+              "INDICATOR_STALE",
+              "INDICATOR_UNREADABLE"
+            ],
+            "title": "Cause",
+            "type": "string"
+          },
+          "condition_began_at": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition Began At"
+          },
+          "created_at": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/PrincipalRef"
+          },
+          "deployment_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Deployment Id",
+            "type": "string"
+          },
+          "detect_within_seconds": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Detect Within Seconds",
+            "type": "integer"
+          },
+          "detection_seconds": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detection Seconds"
+          },
+          "evidence_digests": {
+            "items": {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "title": "Evidence Digests",
+            "type": "array"
+          },
+          "package": {
+            "$ref": "#/components/schemas/PackageIdentity"
+          },
+          "plan_ref": {
+            "$ref": "#/components/schemas/ArtifactVersionRef"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "schema_version": {
+            "const": "sfx.production_alert.v1",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "subject": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Subject",
+            "type": "string"
+          },
+          "tenant_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "version": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          },
+          "within_declared_time": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Within Declared Time"
+          },
+          "work_item_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Work Item Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "canonical_digest",
+          "tenant_id",
+          "workspace_id",
+          "work_item_id",
+          "scenario_id",
+          "artifact_id",
+          "version",
+          "created_at",
+          "created_by",
+          "schema_version",
+          "deployment_id",
+          "package",
+          "plan_ref",
+          "subject",
+          "cause",
+          "condition_began_at",
+          "detection_seconds",
+          "detect_within_seconds",
+          "within_declared_time",
+          "evidence_digests"
+        ],
+        "title": "ProductionAlert",
+        "type": "object"
+      },
+      "ProductionEvaluationRecord": {
+        "additionalProperties": false,
+        "description": "CON-P-17. A laboratory observation on synthetic runs; it proves nothing about production.",
+        "properties": {
+          "alert_refs": {
+            "items": {
+              "$ref": "#/components/schemas/ArtifactVersionRef"
+            },
+            "title": "Alert Refs",
+            "type": "array"
+          },
+          "artifact_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Artifact Id",
+            "type": "string"
+          },
+          "canonical_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Canonical Digest",
+            "type": "string"
+          },
+          "created_at": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/PrincipalRef"
+          },
+          "data_origin": {
+            "const": "SYNTHETIC",
+            "title": "Data Origin",
+            "type": "string"
+          },
+          "deployment_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Deployment Id",
+            "type": "string"
+          },
+          "environment_class": {
+            "const": "LAB",
+            "title": "Environment Class",
+            "type": "string"
+          },
+          "indicators": {
+            "items": {
+              "$ref": "#/components/schemas/IndicatorResult"
+            },
+            "title": "Indicators",
+            "type": "array"
+          },
+          "package": {
+            "$ref": "#/components/schemas/PackageIdentity"
+          },
+          "plan_ref": {
+            "$ref": "#/components/schemas/ArtifactVersionRef"
+          },
+          "production_proof": {
+            "const": "NONE",
+            "title": "Production Proof",
+            "type": "string"
+          },
+          "sample": {
+            "$ref": "#/components/schemas/SampleEvaluationResult"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "schema_version": {
+            "const": "sfx.production_evaluation_record.v1",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "tenant_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "version": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          },
+          "work_item_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Work Item Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "canonical_digest",
+          "tenant_id",
+          "workspace_id",
+          "work_item_id",
+          "scenario_id",
+          "artifact_id",
+          "version",
+          "created_at",
+          "created_by",
+          "schema_version",
+          "deployment_id",
+          "package",
+          "plan_ref",
+          "environment_class",
+          "data_origin",
+          "production_proof",
+          "indicators",
+          "sample",
+          "alert_refs"
+        ],
+        "title": "ProductionEvaluationRecord",
+        "type": "object"
+      },
+      "ProductionIndicatorPlan": {
+        "additionalProperties": false,
+        "description": "The declared limits of one deployed version and how its work is sampled.",
+        "properties": {
+          "artifact_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Artifact Id",
+            "type": "string"
+          },
+          "authoring_models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelInstruction"
+            },
+            "title": "Authoring Models",
+            "type": "array"
+          },
+          "canonical_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Canonical Digest",
+            "type": "string"
+          },
+          "created_at": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/PrincipalRef"
+          },
+          "deployment_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Deployment Id",
+            "type": "string"
+          },
+          "detect_within_seconds": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Detect Within Seconds",
+            "type": "integer"
+          },
+          "indicators": {
+            "items": {
+              "$ref": "#/components/schemas/DeclaredIndicator"
+            },
+            "minItems": 1,
+            "title": "Indicators",
+            "type": "array"
+          },
+          "package": {
+            "$ref": "#/components/schemas/PackageIdentity"
+          },
+          "sampling": {
+            "$ref": "#/components/schemas/SamplingPlan"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "schema_version": {
+            "const": "sfx.production_indicator_plan.v1",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "tenant_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Tenant Id",
+            "type": "string"
+          },
+          "version": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          },
+          "work_item_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Work Item Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "canonical_digest",
+          "tenant_id",
+          "workspace_id",
+          "work_item_id",
+          "scenario_id",
+          "artifact_id",
+          "version",
+          "created_at",
+          "created_by",
+          "schema_version",
+          "deployment_id",
+          "package",
+          "indicators",
+          "detect_within_seconds",
+          "sampling",
+          "authoring_models"
+        ],
+        "title": "ProductionIndicatorPlan",
+        "type": "object"
+      },
       "ProposalApprovalRef": {
         "additionalProperties": false,
         "description": "A person's approval of exactly one package digest, backed by a decision binding.",
@@ -11742,6 +13105,34 @@
         "title": "RequiredIntegration",
         "type": "object"
       },
+      "Resumption": {
+        "additionalProperties": false,
+        "description": "The separate decision of a person to let the deployment run again.",
+        "properties": {
+          "reason_code": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Reason Code",
+            "type": "string"
+          },
+          "resumed_at": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+            "title": "Resumed At",
+            "type": "string"
+          },
+          "resumed_by": {
+            "$ref": "#/components/schemas/PrincipalRef"
+          }
+        },
+        "required": [
+          "resumed_by",
+          "resumed_at",
+          "reason_code"
+        ],
+        "title": "Resumption",
+        "type": "object"
+      },
       "RuleCheck": {
         "additionalProperties": false,
         "description": "One statement of the specification with the records that implement and check it.",
@@ -12344,6 +13735,167 @@
           "report"
         ],
         "title": "SafetyReportRecord",
+        "type": "object"
+      },
+      "SampleEvaluationResult": {
+        "additionalProperties": false,
+        "properties": {
+          "declared_size": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Declared Size",
+            "type": "integer"
+          },
+          "evaluator": {
+            "$ref": "#/components/schemas/EvaluatorIdentity"
+          },
+          "judgements": {
+            "items": {
+              "$ref": "#/components/schemas/SampleJudgement"
+            },
+            "title": "Judgements",
+            "type": "array"
+          },
+          "min_pass": {
+            "maximum": 10000,
+            "minimum": 0,
+            "title": "Min Pass",
+            "type": "integer"
+          },
+          "pass_rate": {
+            "anyOf": [
+              {
+                "maximum": 10000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pass Rate"
+          },
+          "population_size": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Population Size",
+            "type": "integer"
+          },
+          "sample_size": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "title": "Sample Size",
+            "type": "integer"
+          },
+          "seed": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Seed",
+            "type": "string"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "const": "WITHIN",
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "LIMIT_BREACHED",
+                  "INDICATOR_MISSING",
+                  "INDICATOR_STALE",
+                  "INDICATOR_UNREADABLE"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "evaluator",
+          "seed",
+          "declared_size",
+          "population_size",
+          "sample_size",
+          "judgements",
+          "pass_rate",
+          "min_pass",
+          "status"
+        ],
+        "title": "SampleEvaluationResult",
+        "type": "object"
+      },
+      "SampleJudgement": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence_digest": {
+            "anyOf": [
+              {
+                "pattern": "^sha256:[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Digest"
+          },
+          "sample_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Sample Id",
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "PASS",
+              "FAIL",
+              "NOT_JUDGED"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sample_id",
+          "verdict",
+          "evidence_digest"
+        ],
+        "title": "SampleJudgement",
+        "type": "object"
+      },
+      "SamplingPlan": {
+        "additionalProperties": false,
+        "properties": {
+          "min_pass": {
+            "maximum": 10000,
+            "minimum": 0,
+            "title": "Min Pass",
+            "type": "integer"
+          },
+          "seed": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Seed",
+            "type": "string"
+          },
+          "size": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "size",
+          "seed",
+          "min_pass"
+        ],
+        "title": "SamplingPlan",
         "type": "object"
       },
       "SandboxRunListView": {
@@ -15033,6 +16585,55 @@
         "title": "ScenarioValueReport",
         "type": "object"
       },
+      "ScheduleDiagnosisCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "approval": {
+            "$ref": "#/components/schemas/ScenarioApprovalRef"
+          },
+          "blueprint_ref": {
+            "$ref": "#/components/schemas/ArtifactVersionRef"
+          },
+          "deployment_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Deployment Id",
+            "type": "string"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/DiagnosisLimits"
+          },
+          "qualification_ref": {
+            "$ref": "#/components/schemas/ArtifactVersionRef"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "scenario_id",
+          "deployment_id",
+          "qualification_ref",
+          "blueprint_ref",
+          "approval",
+          "limits"
+        ],
+        "title": "ScheduleDiagnosisCommand",
+        "type": "object"
+      },
       "SecretBinding": {
         "additionalProperties": false,
         "properties": {
@@ -16594,6 +18195,39 @@
           "record_ref"
         ],
         "title": "StepView",
+        "type": "object"
+      },
+      "StopDiagnosisCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "deployment_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Deployment Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "scenario_id",
+          "deployment_id"
+        ],
+        "title": "StopDiagnosisCommand",
         "type": "object"
       },
       "StoreBlueprintCommand": {
@@ -21963,6 +23597,174 @@
           }
         },
         "summary": "sfx.decide_opportunity (L2)",
+        "tags": [
+          "sfx"
+        ],
+        "x-sfx-authority-level": "L2"
+      }
+    },
+    "/v1/sfx/declare_indicator_plan": {
+      "post": {
+        "operationId": "sfx.declare_indicator_plan",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "MANUAL",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workspace",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workspace"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclareIndicatorPlanCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "canonical_digest": {
+                      "type": "string"
+                    },
+                    "operation_id": {
+                      "const": "sfx.declare_indicator_plan",
+                      "type": "string"
+                    },
+                    "record": {
+                      "$ref": "#/components/schemas/ProductionIndicatorPlan"
+                    },
+                    "schema_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation_id",
+                    "schema_id",
+                    "canonical_digest",
+                    "record"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The operation succeeded"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          }
+        },
+        "summary": "sfx.declare_indicator_plan (L2)",
         "tags": [
           "sfx"
         ],
@@ -30483,6 +32285,24 @@
                         },
                         {
                           "$ref": "#/components/schemas/ScenarioEvaluationReport"
+                        },
+                        {
+                          "$ref": "#/components/schemas/DiagnosisSchedule"
+                        },
+                        {
+                          "$ref": "#/components/schemas/IncidentRecord"
+                        },
+                        {
+                          "$ref": "#/components/schemas/ProductionIndicatorPlan"
+                        },
+                        {
+                          "$ref": "#/components/schemas/ProductionEvaluationRecord"
+                        },
+                        {
+                          "$ref": "#/components/schemas/ProductionAlert"
+                        },
+                        {
+                          "$ref": "#/components/schemas/BackTestRecord"
                         }
                       ]
                     },
@@ -32352,6 +34172,174 @@
         "x-sfx-authority-level": "L1"
       }
     },
+    "/v1/sfx/schedule_diagnosis": {
+      "post": {
+        "operationId": "sfx.schedule_diagnosis",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "MANUAL",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workspace",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workspace"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleDiagnosisCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "canonical_digest": {
+                      "type": "string"
+                    },
+                    "operation_id": {
+                      "const": "sfx.schedule_diagnosis",
+                      "type": "string"
+                    },
+                    "record": {
+                      "$ref": "#/components/schemas/DiagnosisSchedule"
+                    },
+                    "schema_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation_id",
+                    "schema_id",
+                    "canonical_digest",
+                    "record"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The operation succeeded"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          }
+        },
+        "summary": "sfx.schedule_diagnosis (L2)",
+        "tags": [
+          "sfx"
+        ],
+        "x-sfx-authority-level": "L2"
+      }
+    },
     "/v1/sfx/show": {
       "post": {
         "operationId": "sfx.show",
@@ -32959,6 +34947,174 @@
           "sfx"
         ],
         "x-sfx-authority-level": "L0"
+      }
+    },
+    "/v1/sfx/stop_diagnosis": {
+      "post": {
+        "operationId": "sfx.stop_diagnosis",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "MANUAL",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workspace",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workspace"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StopDiagnosisCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "canonical_digest": {
+                      "type": "string"
+                    },
+                    "operation_id": {
+                      "const": "sfx.stop_diagnosis",
+                      "type": "string"
+                    },
+                    "record": {
+                      "$ref": "#/components/schemas/IncidentRecord"
+                    },
+                    "schema_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation_id",
+                    "schema_id",
+                    "canonical_digest",
+                    "record"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The operation succeeded"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          }
+        },
+        "summary": "sfx.stop_diagnosis (L2)",
+        "tags": [
+          "sfx"
+        ],
+        "x-sfx-authority-level": "L2"
       }
     },
     "/v1/sfx/store_blueprint": {
