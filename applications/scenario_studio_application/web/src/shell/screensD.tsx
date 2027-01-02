@@ -1,4 +1,6 @@
 // The lifecycle steps and views of package D (Build to Improve, dossier, timeline) and the mission cockpit.
+import { shellTexts } from "../language/catalog/shell";
+import { useTexts } from "../language/context";
 import type { ComponentType } from "react";
 import { useParams } from "react-router";
 import { ScenarioName, ScenarioState } from "../screens/shared/ScenarioState";
@@ -25,11 +27,12 @@ export const STEP_SCREENS_D: Partial<Record<StepSlug, ComponentType<{ scenarioId
 
 /** Remounted per scenario, so no result of one scenario is shown on another. */
 function Scenario({ view: View }: { view: ComponentType<{ scenarioId: string }> }) {
+  const t = useTexts(shellTexts);
   const { scenarioId = "" } = useParams();
   return (
     <ScenarioProvider key={scenarioId} scenarioId={scenarioId}>
       <p>
-        Scenario <ScenarioName /> <ScenarioState />
+        {t.scenario} <ScenarioName /> <ScenarioState />
       </p>
       <View scenarioId={scenarioId} />
     </ScenarioProvider>

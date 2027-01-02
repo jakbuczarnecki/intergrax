@@ -1,4 +1,6 @@
 // SCR-16: the catalog sidecar entries. Metadata only.
+import { catalogTexts } from "../../language/catalog/home";
+import { useTexts } from "../../language/context";
 import { Digest } from "../../components/Digest";
 import { EmptyState } from "../../components/states";
 import { Table } from "../../components/Table";
@@ -9,6 +11,7 @@ import { levelWords } from "../shared/words";
 import { useSession } from "../../auth/session";
 
 export function Catalog() {
+  const t = useTexts(catalogTexts);
   const { client, workspace } = useSession();
   const catalog = useLoad<Schemas["ScenarioCatalogEntry"][]>(`catalog ${workspace}`, async () => {
     const { record } = await client.call(
@@ -20,24 +23,24 @@ export function Catalog() {
   });
 
   return (
-    <section aria-label="Catalog">
-      <h1>Catalog</h1>
-      <p>Metadata only: an entry never says what a run did. Listed packages are certified for the sandbox only.</p>
-      <Load state={catalog} label="the catalog">
+    <section aria-label={t.heading}>
+      <h1>{t.heading}</h1>
+      <p>{t.intro}</p>
+      <Load state={catalog} label={t.theCatalog}>
         {(entries) =>
           entries.length === 0 ? (
-            <EmptyState title="The catalog is empty" />
+            <EmptyState title={t.emptyCatalog} />
           ) : (
             <Table
-              caption="Catalog entries"
+              caption={t.caption}
               rows={entries}
               rowKey={(row) => row.artifact_id}
-              emptyText="No entry."
+              emptyText={t.noEntry}
               columns={[
-                { header: "Title", cell: (row) => row.title },
-                { header: "Summary", cell: (row) => row.summary },
+                { header: t.title, cell: (row) => row.title },
+                { header: t.summary, cell: (row) => row.summary },
                 {
-                  header: "State",
+                  header: t.state,
                   cell: (row) => (
                     <>
                       <Code value={row.listing_state} />
@@ -45,11 +48,11 @@ export function Catalog() {
                     </>
                   ),
                 },
-                { header: "Highest authority", cell: (row) => levelWords(row.max_authority_level) },
-                { header: "Package", cell: (row) => `${row.package_id} ${row.package_version}` },
-                { header: "Package checksum", cell: (row) => <Digest value={row.package_checksum} /> },
-                { header: "Entry digest", cell: (row) => <Digest value={row.canonical_digest} /> },
-                { header: "Tags", cell: (row) => row.tags.join(", ") },
+                { header: t.authority, cell: (row) => levelWords(row.max_authority_level) },
+                { header: t.package, cell: (row) => `${row.package_id} ${row.package_version}` },
+                { header: t.checksum, cell: (row) => <Digest value={row.package_checksum} /> },
+                { header: t.entryDigest, cell: (row) => <Digest value={row.canonical_digest} /> },
+                { header: t.tags, cell: (row) => row.tags.join(", ") },
               ]}
             />
           )
