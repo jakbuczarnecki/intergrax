@@ -44,6 +44,22 @@ NOT_SENT: dict[str, str] = {
     "sfx.customer_model_decide": "the read gives no digest per meaning; API, MCP and CLI carry it",
     **{f"sfx.{name}": _NO_SCREEN for name in ("incident_assess", "deployment_resume")},
     **{
+        f"sfx.{name}": "regeneration comparison: no Studio screen yet; API, MCP and CLI carry it"
+        for name in ("regeneration_freeze", "regeneration_read", "regeneration_judge")
+    },
+    **{
+        f"sfx.{name}": "takeover of described scenarios: no Studio screen yet; API, MCP and CLI carry it"
+        for name in ("takeover_take", "takeover_read")
+    },
+    **{
+        f"sfx.{name}": "catalog families: no Studio screen yet; API, MCP and CLI carry it"
+        for name in ("family_instantiate", "family_reuse_measure", "family_reuse_read")
+    },
+    **{
+        f"sfx.{name}": "data plane holdings: no Studio screen yet; API, MCP and CLI carry it"
+        for name in ("data_holding_read", "data_processing_delete", "data_deletion_verify")
+    },
+    **{
         f"sfx.{name}": "a check of one artifact, used by the command line and IDEs on files"
         for name in ("validate", "show")
     },

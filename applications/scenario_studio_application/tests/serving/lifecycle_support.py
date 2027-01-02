@@ -22,6 +22,7 @@ from agents.scenario_factory.catalog.reuse import PROBLEM_KIND
 from agents.scenario_factory.discovery.interview import Assumption, submit_answer
 from agents.scenario_factory.dossier.assembler import DossierRequest
 from agents.scenario_factory.engineering import DeterministicScaffoldAdapter
+from agents.scenario_factory.intake.erasure import ObjectStorageContentEraser
 from agents.scenario_factory.jobs import EngineeringJobService
 from agents.scenario_factory.persistence import (
     LifecycleStore,
@@ -33,6 +34,7 @@ from agents.scenario_factory.safety import SafetyGateService
 from agents.scenario_factory.services.approvals import RecordedBlueprintApprovals
 from agents.scenario_factory.services.decisions import PlatformApprovalDecisions
 from agents.scenario_factory.services.ports import SfxPorts
+from agents.scenario_factory.takeover.scenario_list import OperatorSignature, ScenarioList, ScenarioRow
 from agents.scenario_factory.tests.blueprint.support import _UnusedRuntimeEvaluator
 from agents.scenario_factory.tests.deployment.support import DurableStore
 from agents.scenario_factory.tests.execution import support as execution
@@ -98,6 +100,7 @@ TENANT = "tenant-a"
 WORKSPACE = "workspace-a"
 SCENARIO = "ref1"
 WORK_ITEM = "work-item-ref1"
+LISTED_PATH = "platform_proofs/scenarios/synthetic_orders"
 MISSION_ID = "mission-1"
 SCOPE = SfxScope(TENANT, WORKSPACE)
 #: Opens the scenario, writes the artifacts and records the qualification.
@@ -141,6 +144,23 @@ class SandboxRuntimeDouble(execution.SandboxRuntimeBinding):
             tenant_id=self.tenant_id, message=message, user_id=user_id, task_id=task_id
         )
         return await execution.Runtime(behaviour={message: self.answer}).execute(self.composition, request)
+
+
+def _listed() -> ScenarioList:
+    """A synthetic scenario list of one described scenario."""
+    row = ScenarioRow(
+        path=LISTED_PATH,
+        kind="BUSINESS_SCENARIO",
+        disposition="GENERATE",
+        reason="synthetic",
+        order=1,
+        state="DESCRIPTION_ONLY",
+        description_sources=(),
+        missing=(),
+        factory_record=None,
+    )
+    signature = OperatorSignature(signed_by=None, signed_on=None)
+    return ScenarioList(schema_version="sfx.existing_scenario_list.v1", operator_signature=signature, rows=(row,))
 
 
 def _composition(tenant_id: str) -> Any:
@@ -218,6 +238,7 @@ class Studio:
         self.human_records = InMemoryHumanDecisionPersistence()
         self._content = DictObjectStorage()
         resources = StudioResources(
+            content_eraser=ObjectStorageContentEraser(self._content),
             tenant_connections=DocumentStoreTenantConnectionRepository(InMemoryDocumentStore()),
             decisions=PlatformApprovalDecisions(
                 human_records=self.human_records,
@@ -256,6 +277,7 @@ class Studio:
                 measurement=execution.Source(),
             ),
             capability_catalog=resolution.catalog(),
+            scenario_list=_listed(),
         )
         assert resources.jobs is not None
         jobs_resources = resources.jobs

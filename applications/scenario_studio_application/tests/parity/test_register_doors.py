@@ -4,10 +4,15 @@
 
 from __future__ import annotations
 
+import base64
+from dataclasses import replace
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import pytest
+from agents.scenario_factory.contracts import PrincipalRef
+from agents.scenario_factory.regeneration.service import RegenerationComparisons
 from agents.scenario_factory.services.operations import build_service_layer
 from intergrax.http_auth.harness_principal import HarnessAuthenticatedPrincipal
 
@@ -229,3 +234,73 @@ def test_a_model_credential_cannot_decide_a_term_and_another_tenant_sees_no_term
     foreign = _send(studio, "sfx.customer_model_read", {}, _caller(studio_support.APPROVER, tenant_id="tenant-b"))
     assert "amount" not in str(foreign)
     assert studio.ok("sfx.customer_model_read", open_conflicts_only=True)["model_ref"] == command["model_ref"]
+
+
+def test_the_expectations_are_frozen_by_a_person_and_hidden_from_the_generator(tmp_path: Path) -> None:
+    studio = studio_support.Studio(tmp_path)
+    command = register_worlds.seed_freeze(studio)
+
+    service = _caller(studio_support.APPROVER, auth_mode="api_key")
+    assert "sfx.error" in _send(studio, "sfx.regeneration_freeze", command, service, "MCP")
+    own = {**command, "hand_built_by": [studio_support.OPERATOR]}
+    assert studio.refused("sfx.regeneration_freeze", **own) == "sfx.regeneration.author_not_independent"
+    other = {**command, "scenario_path": "platform_proofs/scenarios/unknown"}
+    assert studio.refused("sfx.regeneration_freeze", **other) == "sfx.regeneration.not_on_list"
+    frozen = studio.ok("sfx.regeneration_freeze", **command)
+    assert frozen["frozen"]["authored_by"]["principal_id"] == studio_support.OPERATOR
+    foreign = _send(studio, "sfx.regeneration_read", {"scenario_id": "regen-1"}, _caller("other", tenant_id="tenant-b"))
+    assert "sum of the lines" not in str(foreign)
+
+    assert studio.ports.records is not None
+    RegenerationComparisons(studio.ports.records).start_run(
+        studio_support.SCOPE,
+        "regen-1",
+        run_id="run-1",
+        criteria_digest=frozen["criteria_digest"],
+        generator=PrincipalRef(principal_id=studio_support.APPROVER, actor_kind="HUMAN"),
+        at=datetime.now(UTC),
+    )
+    hidden = studio.refused("sfx.regeneration_read", user=studio_support.APPROVER, scenario_id="regen-1")
+    assert hidden == "sfx.regeneration.author_not_independent"
+
+
+def test_a_description_is_taken_over_only_after_a_clean_scan_and_without_code(tmp_path: Path) -> None:
+    studio = studio_support.Studio(tmp_path)
+    command = register_worlds.seed_takeover(studio)
+    code = base64.b64encode(b"# Orders\n\n```python\nimport os\n```\n\ndef run():\n    return os\n")
+    coded = {**command, "documents": [{**command["documents"][0], "content_base64": code.decode("ascii")}]}
+    assert studio.refused("sfx.takeover_take", **coded).startswith("sfx.takeover.")
+
+    unscanned = build_service_layer(replace(studio.ports, malware_scanner=None))
+    content = encode({"workspace_id": studio_support.WORKSPACE, **command})
+    caller = _caller(studio_support.OPERATOR)
+    quarantined = DOORS["STUDIO"](unscanned, "sfx.takeover_take", content, caller, workspace=studio_support.WORKSPACE)
+    assert _code(quarantined).startswith("sfx.takeover.")
+    query = {"scenario_id": studio_support.SCENARIO}
+    taken = studio.ok("sfx.takeover_take", **command)
+    assert studio.ok("sfx.takeover_read", **query) == taken
+    assert studio.ok("sfx.takeover_take", **command) == taken
+    foreign = _send(studio, "sfx.takeover_read", query, _caller("other", tenant_id="tenant-b"))
+    assert "by hand" not in str(foreign) and "sfx.error" in foreign
+
+
+def test_only_a_person_of_the_tenant_erases_a_processing_and_the_proof_then_verifies(tmp_path: Path) -> None:
+    studio = studio_support.Studio(tmp_path)
+    command = register_worlds.seed_holding(studio)
+    person, machine = _caller(studio_support.OPERATOR), _caller(studio_support.OPERATOR, auth_mode="api_key")
+    stranger = _caller(studio_support.OPERATOR, tenant_id="tenant-b")
+    before = studio.stored()
+
+    held = _send(studio, "sfx.data_holding_read", command, person)["record"]
+    assert len(held["content_digests"]) == 1 and "synthetic,10" not in str(held)
+    unproven = _send(studio, "sfx.data_deletion_verify", command, person)
+    assert _code(unproven).startswith("sfx.intake")
+    for door in DOORS:
+        assert "sfx.error" in _send(studio, "sfx.data_processing_delete", command, machine, door)
+        for operation_id in ("sfx.data_holding_read", "sfx.data_processing_delete", "sfx.data_deletion_verify"):
+            assert _code(_send(studio, operation_id, command, stranger, door)) != ""
+    assert studio.stored() == before
+
+    proof = _send(studio, "sfx.data_processing_delete", command, person)["record"]
+    assert proof["outcome"] == "OWNED_STORES_ERASED"
+    assert _send(studio, "sfx.data_deletion_verify", command, person)["record"] == proof

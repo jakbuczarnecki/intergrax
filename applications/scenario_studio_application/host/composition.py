@@ -45,6 +45,7 @@ from agents.scenario_factory.execution import (
 )
 from agents.scenario_factory.handover.publish import ResultPublisher
 from agents.scenario_factory.intake import MalwareScanner
+from agents.scenario_factory.intake.erasure import ContentEraser
 from agents.scenario_factory.jobs import EngineeringJobService, SandboxRunClaims
 from agents.scenario_factory.mission.driver import MissionDriver
 from agents.scenario_factory.mission.engineering_adapter import DelegatedCandidateEngineering
@@ -76,6 +77,7 @@ from agents.scenario_factory.services.decisions import PlatformApprovalDecisions
 from agents.scenario_factory.services.discovery_records import StoredDiscoveryRecords
 from agents.scenario_factory.services.errors import SfxError
 from agents.scenario_factory.services.ports import SfxPorts
+from agents.scenario_factory.takeover.scenario_list import ScenarioList
 from agents.scenario_factory.testplan import RuntimeRequestFactory
 from agents.scenario_factory.value.service import BusinessMeasurementReader
 from intergrax.collaborative_work.content_storage import ArtifactContentStore
@@ -160,6 +162,10 @@ class StudioResources:
     business_measurements: BusinessMeasurementReader | None = None
     #: The capability catalog a blueprint resolves against.
     capability_catalog: CatalogSnapshotSource | None = None
+    #: The scenarios that exist, as the checkout of this host lists them.
+    scenario_list: ScenarioList | None = None
+    #: Over the object storage of the scenario records.
+    content_eraser: ContentEraser | None = None
     #: The platform decision mechanism; without it no approval is made or honoured.
     decisions: PlatformApprovalDecisions | None = None
     #: Used when no collaborative work (which carries its own) is composed.
@@ -210,6 +216,7 @@ def compose_ports(
         run_evidence=None if resources.run_events is None else PlatformEventEvidence(resources.run_events),
         business_measurements=resources.business_measurements,
         capability_catalog=resources.capability_catalog,
+        scenario_list=resources.scenario_list,
         memberships=resources.memberships,
         sandbox_budgets=budgets,
         sandbox_authority_level=sandbox_authority_level,
@@ -379,6 +386,7 @@ def compose_ports(
         discovery_records=StoredDiscoveryRecords(records),
         delegated=delegated,
         content_store=work.content,
+        content_eraser=resources.content_eraser,
         memberships=work.memberships,
         use_approvals=use_approvals,
         result_publisher=publisher,

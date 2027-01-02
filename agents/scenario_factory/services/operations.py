@@ -22,6 +22,7 @@ from ..blueprint import BlueprintError, blueprint_contributors, compose_sandbox_
 from ..candidates import CandidateError
 from ..canonical import canonical_digest
 from ..catalog.errors import CatalogError
+from ..catalog.family_operations import FAMILY_OPERATIONS
 from ..contracts import (
     BusinessScenarioSpecification,
     EngineeringHandoffRequest,
@@ -46,6 +47,7 @@ from ..execution import ApprovedPackageRun, DeliveredPackage, ExecutionRefused, 
 from ..handover.errors import HandoverRefused
 from ..handover.operations import HANDOVER_OPERATIONS
 from ..intake import IntakeRefused
+from ..intake.dataplane_operations import DATA_PLANE_OPERATIONS
 from ..jobs import SfxJobConfigurationError
 from ..links.errors import LinkRefused
 from ..links.operations import LINK_OPERATIONS
@@ -60,6 +62,8 @@ from ..persistence import (
     SfxScope,
     SfxTransitionRejected,
 )
+from ..regeneration.errors import RegenerationRefused
+from ..regeneration.operations import REGENERATION_OPERATIONS
 from ..register.errors import RegisterRefused
 from ..register.operations import REGISTER_OPERATIONS
 from ..reporting import ReportingError
@@ -67,6 +71,8 @@ from ..resolution.errors import ResolutionError
 from ..resolution.strategy_decision import require_strategy_decision
 from ..safety import GateRequest
 from ..specification.validator import SpecificationInvalidError
+from ..takeover.errors import TakeoverRefused
+from ..takeover.operations import TAKEOVER_OPERATIONS
 from ..testplan import ScenarioPlanError, plan_scenario_tests
 from . import commands as c
 from .access import require_member
@@ -121,12 +127,14 @@ _OWNER_REFUSALS = (
     MeasurementRefused,
     MonitoringRefused,
     ModelConfigurationError,
+    RegenerationRefused,
     RegisterRefused,
     ReportingError,
     ResolutionError,
     ScenarioPlanError,
     SfxJobConfigurationError,
     SfxPersistenceError,
+    TakeoverRefused,
 )
 
 
@@ -571,6 +579,10 @@ _OPERATIONS: tuple[Operation, ...] = (
     *HANDOVER_OPERATIONS,
     *LINK_OPERATIONS,
     *REGISTER_OPERATIONS,
+    *REGENERATION_OPERATIONS,
+    *TAKEOVER_OPERATIONS,
+    *FAMILY_OPERATIONS,
+    *DATA_PLANE_OPERATIONS,
 )
 
 #: Input model of every operation added here, for door schemas.

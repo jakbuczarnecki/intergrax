@@ -5,17 +5,29 @@
 from __future__ import annotations
 
 import base64
-from datetime import datetime
+from dataclasses import replace
+from datetime import datetime, timedelta
 from typing import Any
 
 from agents.scenario_factory import contracts as c
 from agents.scenario_factory.contracts.base import ArtifactVersionRef
 from agents.scenario_factory.customer_model import CustomerModelService
+from agents.scenario_factory.intake import (
+    CustomerDataPlane,
+    CustomerDataProcessingRecord,
+    IntakeScope,
+    ProcessingRef,
+    SourceIntakeService,
+)
 from agents.scenario_factory.persistence import SfxScope, sfx_artifact_id
 from agents.scenario_factory.persistence.scope import CATALOG_WORK_ITEM
+from agents.scenario_factory.regeneration.records import FrozenCriterion, Measurement
+from agents.scenario_factory.regeneration.service import FreezeRequest, RegenerationComparisons
 from agents.scenario_factory.register import IntegrationReuse, IntegrationUse, ReuseOrder
+from agents.scenario_factory.services.product import PROBLEM_KIND
 from agents.scenario_factory.tests.blueprint.support import evidence, principal
 from agents.scenario_factory.tests.customer_model import support as model_support
+from agents.scenario_factory.tests.intake.support import MarkerScannerDouble, upload
 from agents.scenario_factory.tests.links import support as link_support
 from agents.scenario_factory.tests.register import support as register_support
 from agents.scenario_factory.tests.resolution.support import AUTHOR
@@ -294,3 +306,151 @@ def seed_term_decision(studio: studio_support.Studio) -> dict[str, Any]:
         "reason": "finance reports use it",
         "model_ref": model.artifact_ref().model_dump(mode="json"),
     }
+
+
+def _freeze_command() -> dict[str, Any]:
+    return {
+        "scenario_id": "regen-1",
+        "work_item_id": studio_support.WORK_ITEM,
+        "scenario_path": studio_support.LISTED_PATH,
+        "criteria": [{"criterion_id": "total", "statement": "the total equals the sum of the lines"}],
+        "data": [{"data_id": "orders", "content_base64": base64.b64encode(b"1;2").decode("ascii")}],
+        "measures": [],
+        "hand_built": [
+            {"measure_id": name, "status": "NOT_RECORDED", "value": None, "unit": None, "evidence_ref": None}
+            for name in ("time", "cost", "interventions")
+        ],
+        "hand_built_by": ["somebody-else"],
+    }
+
+
+def seed_freeze(studio: studio_support.Studio) -> dict[str, Any]:
+    # The work item of the workspace comes with its first scenario.
+    studio.walk_to("DRAFT")
+    return _freeze_command()
+
+
+def _frozen(studio: studio_support.Studio) -> tuple[SfxScope, RegenerationComparisons, str]:
+    command = seed_freeze(studio)
+    assert studio.ports.records is not None and studio.ports.scenario_list is not None
+    service = RegenerationComparisons(studio.ports.records)
+    record = service.freeze(
+        studio_support.SCOPE,
+        FreezeRequest(
+            scenario_id=command["scenario_id"],
+            work_item_id=command["work_item_id"],
+            scenario_path=command["scenario_path"],
+            criteria=[FrozenCriterion.model_validate(item) for item in command["criteria"]],
+            data={"orders": b"1;2"},
+            measures=[],
+            hand_built=[Measurement.model_validate(item) for item in command["hand_built"]],
+            hand_built_by=command["hand_built_by"],
+        ),
+        listed=studio.ports.scenario_list,
+        author=AUTHOR,
+        at=datetime.fromisoformat(studio_support.NOW),
+    )
+    return studio_support.SCOPE, service, record.criteria_digest
+
+
+def seed_expectations_read(studio: studio_support.Studio) -> dict[str, Any]:
+    _frozen(studio)
+    return {"scenario_id": "regen-1"}
+
+
+def seed_judge(studio: studio_support.Studio) -> dict[str, Any]:
+    scope, service, digest = _frozen(studio)
+    at = datetime.fromisoformat(studio_support.NOW)
+    generator = c.PrincipalRef(principal_id="generator-1", actor_kind="AGENT")
+    service.start_run(scope, "regen-1", run_id="run-1", criteria_digest=digest, generator=generator, at=at)
+    service.finish_run(
+        scope,
+        "regen-1",
+        run_id="run-1",
+        data={"orders": b"1;2"},
+        cost=Measurement.not_recorded("cost"),
+        interventions=Measurement.not_recorded("interventions"),
+        measures=[],
+        at=at,
+    )
+    return {"scenario_id": "regen-1", "run_id": "run-1", "results": []}
+
+
+DESCRIPTION = b"# Orders\n\n## Problem\n\nInvoices are matched by hand.\n\n## Goals\n\n- match every invoice\n"
+
+
+def seed_takeover(studio: studio_support.Studio) -> dict[str, Any]:
+    studio.walk_to("DRAFT")
+    studio.ports = replace(studio.ports, malware_scanner=MarkerScannerDouble())
+    document = {
+        "source_id": "description",
+        "origin": "description.md",
+        "content_base64": base64.b64encode(DESCRIPTION).decode("ascii"),
+    }
+    return {
+        "scenario_id": studio_support.SCENARIO,
+        "mission_id": "mission-1",
+        "scenario_name": "orders",
+        "documents": [document],
+    }
+
+
+def seed_takeover_read(studio: studio_support.Studio) -> dict[str, Any]:
+    command = seed_takeover(studio)
+    studio.ok("sfx.takeover_take", **command)
+    return {"scenario_id": studio_support.SCENARIO}
+
+
+def seed_holding(studio: studio_support.Studio) -> dict[str, Any]:
+    """A registered processing with released synthetic data; registering and intake have no door."""
+    studio.walk_to("DRAFT")
+    records, content = studio.ports.records, studio.ports.content_store
+    assert records is not None and content is not None and studio.ports.content_eraser is not None
+    scope, scenario_id = studio_support.SCOPE, studio_support.SCENARIO
+    problem = records.current(scope, sfx_artifact_id(scenario_id, PROBLEM_KIND), c.BusinessProblemStatement)
+    assert problem is not None
+    ref = ProcessingRef(scope, problem.work_item_id, scenario_id, "processing-1")
+    person = c.PrincipalRef(principal_id=studio_support.OPERATOR, actor_kind="HUMAN")
+    plane = CustomerDataPlane(
+        records=records,
+        intake=SourceIntakeService(content_store=content, scanner=MarkerScannerDouble()),
+        eraser=studio.ports.content_eraser,
+        clock=studio.ports.clock,
+    )
+    plane.register(ref, _processing_record(ref, person, studio.ports.clock()))
+    plane.intake(
+        ref,
+        environment_class="CUSTOMER_SANDBOX",
+        requested=IntakeScope(scope.tenant_id, scope.workspace_id, "mission-1"),
+        uploads=[upload(b"customer,amount\nsynthetic,10\n")],
+        principal=person,
+    )
+    return {"scenario_id": scenario_id, "processing_id": "processing-1"}
+
+
+def seed_deleted(studio: studio_support.Studio) -> dict[str, Any]:
+    command = seed_holding(studio)
+    studio.ok("sfx.data_processing_delete", **command)
+    return command
+
+
+def _processing_record(ref: ProcessingRef, person: c.PrincipalRef, at: datetime) -> CustomerDataProcessingRecord:
+    return CustomerDataProcessingRecord.sealed(
+        tenant_id=ref.scope.tenant_id,
+        workspace_id=ref.scope.workspace_id,
+        work_item_id=ref.work_item_id,
+        scenario_id=ref.scenario_id,
+        artifact_id=ref.artifact_id(),
+        version=1,
+        created_at=at,
+        created_by=person,
+        processing_id=ref.processing_id,
+        mission_id="mission-1",
+        data_origin="SYNTHETIC",
+        legal_basis="synthetic test data",
+        purpose="invoice reconciliation",
+        environment_classes=("CUSTOMER_SANDBOX",),
+        source_origins=("REF-1 synthetic generator",),
+        retention_until=at + timedelta(days=30),
+        sub_processors=(),
+    )

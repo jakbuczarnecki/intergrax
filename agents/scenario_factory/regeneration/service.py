@@ -72,6 +72,16 @@ class RegenerationComparisons:
             )
         return found
 
+    def read_by(self, scope: SfxScope, scenario_id: str, reader: PrincipalRef) -> RegenerationComparisonRecord:
+        """The record for a person; whoever generates the scenario never sees the expectations."""
+        record = self.record(scope, scenario_id)
+        if any(run.generator.principal_id == reader.principal_id for run in record.runs):
+            raise RegenerationRefused(
+                RegenerationRefusalCode.AUTHOR_NOT_INDEPENDENT,
+                f"{scenario_id}: you generated this scenario; the expectations stay hidden from you",
+            )
+        return record
+
     def freeze(
         self, scope: SfxScope, request: FreezeRequest, *, listed: ScenarioList, author: PrincipalRef, at: datetime
     ) -> RegenerationComparisonRecord:
