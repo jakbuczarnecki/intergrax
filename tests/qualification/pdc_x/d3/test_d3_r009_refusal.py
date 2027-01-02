@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-D3-R009 — a refusal is normalized the same way for every provider."""
+"""PDC-D3-R009 - a refusal is normalized the same way for every provider."""
 
 from __future__ import annotations
 

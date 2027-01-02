@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-D3 F-D3-01 — every shipped stream path runs the provider guard, quota and cancel registration.
+"""PDC-D3 F-D3-01 - every shipped stream path runs the provider guard, quota and cancel registration.
 
 The streaming methods of the default OpenAI (Responses), Gemini / Vertex and LangChain Ollama
 adapters used to wrap the SDK stream only in ``_provider_dependency_attempt()``. They bypassed the

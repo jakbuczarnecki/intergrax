@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""R7-Q §C dimension 9 — integrated strict production failure-before-readiness gate."""
+"""R7-Q §C dimension 9 - integrated strict production failure-before-readiness gate."""
 
 from __future__ import annotations
 

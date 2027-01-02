@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-7 RPL-H disposition — structural inventory vs behavioral qualification."""
+"""EBH-7 RPL-H disposition - structural inventory vs behavioral qualification."""
 
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ def assert_ebh7_rpl_h_behavioral_qualification() -> None:
 
 
 def assert_ebh7_rpl_h_semantic_qualification_for_b6() -> None:
-    """B6 readiness — agent semantic verdicts must match normative SSOT (fail-closed)."""
+    """B6 readiness - agent semantic verdicts must match normative SSOT (fail-closed)."""
     from tests.qualification.ebh_7._rpl_h_normative_evidence import (
         assert_ebh7_rpl_h_normative_evidence_integrity,
         normative_rpl_verdict_counts,

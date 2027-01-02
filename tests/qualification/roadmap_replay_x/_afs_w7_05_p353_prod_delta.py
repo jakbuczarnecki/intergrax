@@ -2,7 +2,7 @@
 
 """AFS-W7-05-P353 dispositions: product paths of the tenant-isolation change (PR 2357 and PR 2361).
 
-IMPLEMENTED — PENDING VERIFICATION: no evidence file named here was run for these rows, and they are not an
+IMPLEMENTED - PENDING VERIFICATION: no evidence file named here was run for these rows, and they are not an
 independent replay or audit. Each row states, from the diff of the latest commit of the path, what that commit did
 and how its evidence file relates to the module; where no test exercises a path the row says so. The head of a row is
 that latest commit.

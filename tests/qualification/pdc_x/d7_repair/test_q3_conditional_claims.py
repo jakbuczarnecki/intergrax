@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""F-D7-07 — two queue instances over one conditional store must not double-claim or double-enqueue."""
+"""F-D7-07 - two queue instances over one conditional store must not double-claim or double-enqueue."""
 
 from __future__ import annotations
 

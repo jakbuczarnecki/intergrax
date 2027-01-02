@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P5 dimension L — admission and bounded resource behavior."""
+"""P5 dimension L - admission and bounded resource behavior."""
 
 from __future__ import annotations
 

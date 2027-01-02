@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""F-D7-04 — the occurrence identity is tenant- and task-qualified; conflicts are typed."""
+"""F-D7-04 - the occurrence identity is tenant- and task-qualified; conflicts are typed."""
 
 from __future__ import annotations
 

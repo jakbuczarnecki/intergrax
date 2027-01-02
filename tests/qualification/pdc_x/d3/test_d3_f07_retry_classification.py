@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-D3 F-D3-07 (defect part) — retry and failover classify by whole words, not by substrings.
+"""PDC-D3 F-D3-07 (defect part) - retry and failover classify by whole words, not by substrings.
 
 ``GenerateContentError`` contains ``rate`` ("gene-rate") and ``SeparateTenantError`` contains it too
 ("sepa-rate"); both used to count as transient, so a non-transient request error was retried and the

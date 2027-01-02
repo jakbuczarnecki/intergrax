@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-7 W1/W2 qualification reconciliation probes (PARTIAL evidence — not EXACT promotion)."""
+"""EBH-7 W1/W2 qualification reconciliation probes (PARTIAL evidence - not EXACT promotion)."""
 
 from __future__ import annotations
 

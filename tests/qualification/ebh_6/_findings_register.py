@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""CORE_HARDCODING_FINDINGS_REGISTER — mechanical SSOT (VENDOR_BACKEND spec §2.2)."""
+"""CORE_HARDCODING_FINDINGS_REGISTER - mechanical SSOT (VENDOR_BACKEND spec §2.2)."""
 
 from __future__ import annotations
 
@@ -33,16 +33,16 @@ class HardcodingDetectionClass(StrEnum):
 
 
 class HardcodingFindingClassification(StrEnum):
-    ALLOWED_ADAPTER = "ALLOWED — PROVIDER ADAPTER BOUNDARY"
-    ALLOWED_FIXED = "ALLOWED — EXPLICITLY RATIFIED FIXED SUBSTRATE"
-    ALLOWED_INTERNAL = "ALLOWED — INTERNAL NON-EXTENSIBLE MECHANISM"
-    PROHIBITED_CORE = "PROHIBITED — CORE VENDOR HARDCODING"
-    PROHIBITED_SHADOW = "PROHIBITED — SHADOW CONFIGURATION/SELECTION"
-    PROHIBITED_FALLBACK = "PROHIBITED — SILENT FALLBACK"
-    PROHIBITED_LEAKAGE = "PROHIBITED — VENDOR-SPECIFIC CONTRACT LEAKAGE"
+    ALLOWED_ADAPTER = "ALLOWED \u2014 PROVIDER ADAPTER BOUNDARY"
+    ALLOWED_FIXED = "ALLOWED \u2014 EXPLICITLY RATIFIED FIXED SUBSTRATE"
+    ALLOWED_INTERNAL = "ALLOWED \u2014 INTERNAL NON-EXTENSIBLE MECHANISM"
+    PROHIBITED_CORE = "PROHIBITED \u2014 CORE VENDOR HARDCODING"
+    PROHIBITED_SHADOW = "PROHIBITED \u2014 SHADOW CONFIGURATION/SELECTION"
+    PROHIBITED_FALLBACK = "PROHIBITED \u2014 SILENT FALLBACK"
+    PROHIBITED_LEAKAGE = "PROHIBITED \u2014 VENDOR-SPECIFIC CONTRACT LEAKAGE"
     REQUIRES_ADR = "REQUIRES ARCHITECTURE DECISION"
     EVIDENCE_REQUIRED = "EVIDENCE REQUIRED"
-    DISCOVERY_REQUIRED = "DISCOVERY REQUIRED — L9 LAYER SAMPLE"
+    DISCOVERY_REQUIRED = "DISCOVERY REQUIRED \u2014 L9 LAYER SAMPLE"
 
 
 class ProductionEffective(StrEnum):
@@ -117,7 +117,7 @@ def _sqlite_findings() -> tuple[HardcodingFindingRecord, ...]:
                 location=path,
                 production_effective=_sqlite_production_effective(record.classification),
                 concern_ids=concern,
-                violated_invariant="FRZ-STA / FRZ-RPL — SQLite annex accountability",
+                violated_invariant="FRZ-STA / FRZ-RPL \u2014 SQLite annex accountability",
                 remediation_class=RemediationClass.RATIFY_FIXED,
                 status=FindingStatus.RATIFIED,
                 evidence_sha=head,
@@ -128,7 +128,7 @@ def _sqlite_findings() -> tuple[HardcodingFindingRecord, ...]:
 
 
 def _layer_primary_detection_class(layer: str) -> HardcodingDetectionClass:
-    """Representative class for register row — full A–J matrix in `_layer_evidence.py`."""
+    """Representative class for register row - full A–J matrix in `_layer_evidence.py`."""
     primary: dict[str, HardcodingDetectionClass] = {
         "contracts": HardcodingDetectionClass.A,
         "semantic_core": HardcodingDetectionClass.B,
@@ -169,9 +169,9 @@ def _layer_coverage_findings() -> tuple[HardcodingFindingRecord, ...]:
         )
         status = FindingStatus.CANDIDATE_RESOLVED if layer_reconciled else FindingStatus.L9_EVIDENCE_SUBMITTED
         note_tail = (
-            "B3 layer controls reconciled — CANDIDATE-RESOLVED pending Protocol 03 acceptance."
+            "B3 layer controls reconciled \u2014 CANDIDATE-RESOLVED pending Protocol 03 acceptance."
             if layer_reconciled
-            else "Implementer L3 pack submitted — not independent RESOLVED."
+            else "Implementer L3 pack submitted \u2014 not independent RESOLVED."
         )
         rows.append(
             HardcodingFindingRecord(
@@ -180,12 +180,12 @@ def _layer_coverage_findings() -> tuple[HardcodingFindingRecord, ...]:
                 detection_class=det,
                 classification=HardcodingFindingClassification.ALLOWED_INTERNAL,
                 location=(
-                    "tests/qualification/ebh_6/_l3_reachability_evidence.py — "
+                    "tests/qualification/ebh_6/_l3_reachability_evidence.py \u2014 "
                     f"mechanisms={','.join(mech_ids)}; inventory_paths={path_count}"
                 ),
                 production_effective=ProductionEffective.YES,
                 concern_ids=evidence.sys_inv_refs[:2],
-                violated_invariant=f"Roadmap §3.0.8 layer `{layer}` — L3 evidence pack (implementer)",
+                violated_invariant=f"Roadmap §3.0.8 layer `{layer}` \u2014 L3 evidence pack (implementer)",
                 remediation_class=RemediationClass.MERGE,
                 status=status,
                 evidence_sha=head,
@@ -264,7 +264,7 @@ _TRACKED_DEBT: Final[tuple[HardcodingFindingRecord, ...]] = (
         evidence_sha=evidence_git_head_sha(),
         notes=(
             "Historical EBH-6 wave RATIFIED → Path B remediated and independently accepted (AFS-W7-11, "
-            "audits #1/#2); named residual FRZ-TYP-03-R-Q2D2-HOST-BINDING — not EBH-6 CLOSED"
+            "audits #1/#2); named residual FRZ-TYP-03-R-Q2D2-HOST-BINDING \u2014 not EBH-6 CLOSED"
         ),
     ),
     HardcodingFindingRecord(
@@ -279,7 +279,7 @@ _TRACKED_DEBT: Final[tuple[HardcodingFindingRecord, ...]] = (
         remediation_class=RemediationClass.FAIL_CLOSED,
         status=FindingStatus.RATIFIED,
         evidence_sha=evidence_git_head_sha(),
-        notes="Lab-only reachability — not production-effective",
+        notes="Lab-only reachability \u2014 not production-effective",
     ),
     HardcodingFindingRecord(
         finding_id="EBH6-VBN-INVENTORY-REPLAY",
@@ -309,7 +309,7 @@ def findings_by_id() -> dict[str, HardcodingFindingRecord]:
 
 
 def count_unclassified() -> int:
-    """Rows lacking explicit vendor classification — not L9 DISCOVERY_REQUIRED layer obligations."""
+    """Rows lacking explicit vendor classification - not L9 DISCOVERY_REQUIRED layer obligations."""
     return sum(
         1
         for row in all_hardcoding_findings()

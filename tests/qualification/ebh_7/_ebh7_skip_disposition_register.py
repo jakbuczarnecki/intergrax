@@ -45,7 +45,7 @@ class SkipAuditStatus(StrEnum):
 class SkipDispositionRecord:
     node_id: str
     skip_reason: str
-    skip_source: str  # pytest.skip call site (file:line) — mechanism: in-test ``pytest.skip``
+    skip_source: str  # pytest.skip call site (file:line) - mechanism: in-test ``pytest.skip``
     requirement: str
     mandatory: bool
     disposition: SkipDisposition
@@ -90,7 +90,7 @@ def _routed(
 _W6_TEST = "test_ebh7_w6_tenant_e2e_executes_registered_proof"
 _W7_TEST = "test_ebh7_w7_cross_domain_executes_registered_proof"
 _ASYNC_REASON = "async/governed_execution proofs run in tenant_platform_e2e module"
-_TMP_W6_REASON = "proof requires tmp_path — run in dedicated fixture test"
+_TMP_W6_REASON = "proof requires tmp_path \u2014 run in dedicated fixture test"
 _TMP_W7_REASON = "proof requires tmp_path"
 
 _ROUTE_NOTE = (
@@ -107,7 +107,7 @@ SKIP_DISPOSITION_REGISTER: Final[tuple[SkipDispositionRecord, ...]] = (
         scenario_id="EBH7-TEN-E2E-04",
         reason=_ASYNC_REASON,
         line=27,
-        requirement="EBH7-TEN-E2E-04 (Exec→Tool, DENY cross-tenant tool scope) — tenant E2E matrix 26/26 EXACT",
+        requirement="EBH7-TEN-E2E-04 (Exec→Tool, DENY cross-tenant tool scope) \u2014 tenant E2E matrix 26/26 EXACT",
         evidence_nodes=(f"{_TEN_PLATFORM}::test_ebh7_ten_e2e_04_exec_tool_tenant_boundary_tool_runtime",),
         justification=(
             "Registered proof `test_ebh7_ten_e2e_04_exec_tool_tenant_boundary_tool_runtime` is `async` and "
@@ -121,7 +121,7 @@ SKIP_DISPOSITION_REGISTER: Final[tuple[SkipDispositionRecord, ...]] = (
         scenario_id="EBH7-TEN-E2E-07",
         reason=_TMP_W6_REASON,
         line=29,
-        requirement="EBH7-TEN-E2E-07 (Persistence→Cache, DENY cross-tenant durable load) — tenant E2E matrix 26/26 EXACT",
+        requirement="EBH7-TEN-E2E-07 (Persistence→Cache, DENY cross-tenant durable load) \u2014 tenant E2E matrix 26/26 EXACT",
         evidence_nodes=(f"{_W6}::test_ebh7_w6_tenant_e2e_scenario_07_durable_cross_tenant",),
         justification=(
             "Proof `test_tx_r3_q07_adversarial_durable_load_cross_tenant` needs `tmp_path`. The dedicated "
@@ -136,7 +136,7 @@ SKIP_DISPOSITION_REGISTER: Final[tuple[SkipDispositionRecord, ...]] = (
         scenario_id="EBH7-TEN-E2E-11",
         reason=_ASYNC_REASON,
         line=27,
-        requirement="EBH7-TEN-E2E-11 (Trace→Evidence, REJECT cross export) — tenant E2E matrix 26/26 EXACT",
+        requirement="EBH7-TEN-E2E-11 (Trace→Evidence, REJECT cross export) \u2014 tenant E2E matrix 26/26 EXACT",
         evidence_nodes=(f"{_TEN_PLATFORM}::test_ebh7_ten_e2e_11_trace_attribution_cross_tenant_rejected",),
         justification=(
             "Proof requires the `governed_execution` pytest fixture; it is executed natively with that fixture "
@@ -149,7 +149,7 @@ SKIP_DISPOSITION_REGISTER: Final[tuple[SkipDispositionRecord, ...]] = (
         scenario_id="EBH7-TEN-E2E-14",
         reason=_TMP_W6_REASON,
         line=29,
-        requirement="EBH7-TEN-E2E-14 (Provider→Persistence, PRESERVE tenant on backend switch) — tenant E2E matrix 26/26 EXACT",
+        requirement="EBH7-TEN-E2E-14 (Provider→Persistence, PRESERVE tenant on backend switch) \u2014 tenant E2E matrix 26/26 EXACT",
         evidence_nodes=(f"{_TEN_PLATFORM}::test_ebh7_ten_e2e_14_backend_switch_preserves_tenant",),
         justification=(
             "Proof `test_ebh7_ten_e2e_14_backend_switch_preserves_tenant(tmp_path)` is executed natively by "
@@ -162,7 +162,7 @@ SKIP_DISPOSITION_REGISTER: Final[tuple[SkipDispositionRecord, ...]] = (
         scenario_id="EBH7-XDM-010",
         reason=_TMP_W7_REASON,
         line=25,
-        requirement="EBH7-XDM-010 (Backend x Persistence, REJECT sqlite bleed) — cross-domain matrix 34/34 EXACT",
+        requirement="EBH7-XDM-010 (Backend x Persistence, REJECT sqlite bleed) \u2014 cross-domain matrix 34/34 EXACT",
         evidence_nodes=(
             f"{_W7}::test_ebh7_w7_cross_domain_xdm_010_sqlite_behavioral",
             f"{_XDM_PLATFORM}::test_ebh7_xdm_010_backend_persistence_sqlite_behavioral",
@@ -178,7 +178,7 @@ SKIP_DISPOSITION_REGISTER: Final[tuple[SkipDispositionRecord, ...]] = (
         scenario_id="EBH7-XDM-016",
         reason=_TMP_W7_REASON,
         line=25,
-        requirement="EBH7-XDM-016 (VBN x Composition, REJECT hardcoded slug) — cross-domain matrix 34/34 EXACT",
+        requirement="EBH7-XDM-016 (VBN x Composition, REJECT hardcoded slug) \u2014 cross-domain matrix 34/34 EXACT",
         evidence_nodes=(f"{_XDM_PLATFORM}::test_ebh7_xdm_016_vbn_composition_factory_behavioral",),
         justification=(
             "Proof `test_ebh7_xdm_016_vbn_composition_factory_behavioral(tmp_path)` is executed natively by "
@@ -192,7 +192,7 @@ SKIP_DISPOSITION_REGISTER: Final[tuple[SkipDispositionRecord, ...]] = (
         scenario_id="EBH7-XDM-017",
         reason=_TMP_W7_REASON,
         line=25,
-        requirement="EBH7-XDM-017 (Failure x Diagnostics, REJECT tenant leak) — cross-domain matrix 34/34 EXACT",
+        requirement="EBH7-XDM-017 (Failure x Diagnostics, REJECT tenant leak) \u2014 cross-domain matrix 34/34 EXACT",
         evidence_nodes=(f"{_XDM_PLATFORM}::test_ebh7_xdm_017_failure_diagnostics_tenant_leak",),
         justification=(
             "Proof `test_ebh7_xdm_017_failure_diagnostics_tenant_leak` (Trace P5 configuration/profile tenant "
@@ -205,7 +205,7 @@ SKIP_DISPOSITION_REGISTER: Final[tuple[SkipDispositionRecord, ...]] = (
         scenario_id="EBH7-XDM-029",
         reason=_TMP_W7_REASON,
         line=25,
-        requirement="EBH7-XDM-029 (Integration x External, DENY DI bypass) — cross-domain matrix 34/34 EXACT",
+        requirement="EBH7-XDM-029 (Integration x External, DENY DI bypass) \u2014 cross-domain matrix 34/34 EXACT",
         evidence_nodes=(
             f"{_W7}::test_ebh7_w7_cross_domain_xdm_029_integration_external_di_boundary",
             f"{_XDM_PLATFORM}::test_ebh7_xdm_029_integration_external_di_boundary",
@@ -217,11 +217,11 @@ SKIP_DISPOSITION_REGISTER: Final[tuple[SkipDispositionRecord, ...]] = (
     ),
     SkipDispositionRecord(
         node_id=f"{_W9}::test_ebh7_w9_proof_staging_dir_exists",
-        skip_reason="gitignored local proof staging (.tmp/) — absent in a clean checkout; not replayable evidence",
+        skip_reason="gitignored local proof staging (.tmp/) \u2014 absent in a clean checkout; not replayable evidence",
         skip_source=f"{_W9}:26 pytest.skip ({_LOCAL})",
         requirement=(
             "EBH-7 W9 evidence dossier index lists `.tmp/proof/ebh-7-materialization/MANIFEST.md` as a staged, "
-            "gitignored local artifact (EBH_7_EVIDENCE_DOSSIER_INDEX.md) — not a replay-time obligation"
+            "gitignored local artifact (EBH_7_EVIDENCE_DOSSIER_INDEX.md) \u2014 not a replay-time obligation"
         ),
         mandatory=False,
         disposition=SkipDisposition.ACCEPTED_NA,

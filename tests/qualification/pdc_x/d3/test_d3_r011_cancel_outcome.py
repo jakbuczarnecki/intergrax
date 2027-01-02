@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-D3-R011 — cancel outcome is typed per provider (terminated / transport_closed / not_supported)."""
+"""PDC-D3-R011 - cancel outcome is typed per provider (terminated / transport_closed / not_supported)."""
 
 from __future__ import annotations
 

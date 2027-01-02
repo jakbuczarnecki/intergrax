@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-5 Package C v2 — dual-slug RPL-H batch C qualification tests."""
+"""EBH-5 Package C v2 - dual-slug RPL-H batch C qualification tests."""
 
 from __future__ import annotations
 

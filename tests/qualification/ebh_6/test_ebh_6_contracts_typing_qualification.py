@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-6 — FRZ-TYP behavioral gates for contracts_typing bundle (T2-AUD)."""
+"""EBH-6 - FRZ-TYP behavioral gates for contracts_typing bundle (T2-AUD)."""
 
 from __future__ import annotations
 

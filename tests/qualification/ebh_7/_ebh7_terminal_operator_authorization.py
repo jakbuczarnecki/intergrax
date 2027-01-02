@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-7 terminal operator authorization @ 2026-10-31 — normative classification SSOT."""
+"""EBH-7 terminal operator authorization @ 2026-10-31 - normative classification SSOT."""
 
 from __future__ import annotations
 

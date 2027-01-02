@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-12-A4-R3-R1 — Memory specialized governance enterprise qualification gates."""
+"""GR-12-A4-R3-R1 - Memory specialized governance enterprise qualification gates."""
 
 from __future__ import annotations
 

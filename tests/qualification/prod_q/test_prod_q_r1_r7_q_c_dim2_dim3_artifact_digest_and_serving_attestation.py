@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""R7-Q §C — dimensions 2 + 3 integrated strict-path qualification slice.
+"""R7-Q §C - dimensions 2 + 3 integrated strict-path qualification slice.
 
 Dimension 2: immutable artifact identity + digest validation on strict deploy/activate.
 Dimension 3: serving-unit liveness attestation on the traffic-serving unit after full session.

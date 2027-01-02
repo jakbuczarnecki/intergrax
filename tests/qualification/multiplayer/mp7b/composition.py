@@ -3,7 +3,7 @@
 """Composition-only fixture: materialize real platform MSE port for MP-7B proofs.
 
 Private ``intergrax.collaborative_work`` imports are confined to this module.
-The Tier-3 consumer never imports this graph — it receives only the public Protocol.
+The Tier-3 consumer never imports this graph - it receives only the public Protocol.
 """
 
 from __future__ import annotations

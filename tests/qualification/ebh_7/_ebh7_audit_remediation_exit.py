@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-7 audit remediation program — materialization gates (agent ≠ B6 PASS)."""
+"""EBH-7 audit remediation program - materialization gates (agent ≠ B6 PASS)."""
 
 from __future__ import annotations
 

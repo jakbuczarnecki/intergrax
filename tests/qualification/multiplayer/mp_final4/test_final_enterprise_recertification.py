@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-FINAL-4 — cross-cutting enterprise recertification architecture gates."""
+"""MP-FINAL-4 - cross-cutting enterprise recertification architecture gates."""
 
 from __future__ import annotations
 
@@ -128,8 +128,8 @@ def _imports_in_file(path: Path) -> list[str]:
 def test_mp_final4_evidence_closed_and_independent_audit() -> None:
     assert _MP_FINAL4_EVIDENCE.is_file()
     text = _MP_FINAL4_EVIDENCE.read_text(encoding="utf-8-sig")
-    assert "MP-FINAL-4 — FINAL ENTERPRISE CORE RECERTIFICATION PASSED / CLOSED" in text
-    assert "MULTIPLAYER ENTERPRISE CORE — FINAL CERTIFIED / CLOSED" in text
+    assert "MP-FINAL-4 \u2014 FINAL ENTERPRISE CORE RECERTIFICATION PASSED / CLOSED" in text
+    assert "MULTIPLAYER ENTERPRISE CORE \u2014 FINAL CERTIFIED / CLOSED" in text
     assert "MP-FINAL-4 TASK PRODUCTION CHANGES = NONE" in text
     assert "BLOCKING ARCHITECTURE FINDINGS: NONE" in text
     assert "independent" in text.lower() and "audit" in text.lower()
@@ -176,7 +176,7 @@ def test_mp_final4_evidence_canonical_provenance_chain() -> None:
 def test_mp_final4_r1_evidence_closed_and_no_mutable_head() -> None:
     assert _MP_FINAL4_R1_EVIDENCE.is_file()
     text = _MP_FINAL4_R1_EVIDENCE.read_text(encoding="utf-8-sig")
-    assert "MP-FINAL-4-R1 — FINAL CERTIFICATION EVIDENCE CHAIN INTEGRITY CORRECTION CLOSED / CERTIFIED" in text
+    assert "MP-FINAL-4-R1 \u2014 FINAL CERTIFICATION EVIDENCE CHAIN INTEGRITY CORRECTION CLOSED / CERTIFIED" in text
     assert "MP-FINAL-4-R1 TASK PRODUCTION CHANGES = NONE" in text
     assert "CURRENT_HEAD =" not in text
     assert "CURRENT_HEAD_AT" not in text
@@ -186,7 +186,7 @@ def test_mp_final4_r1_evidence_closed_and_no_mutable_head() -> None:
 def test_mp_final4_r1_b1_binder_immutable_evidence_binding() -> None:
     assert _MP_FINAL4_R1_B1_BINDER.is_file()
     text = _MP_FINAL4_R1_B1_BINDER.read_text(encoding="utf-8-sig")
-    assert "MP-FINAL-4-R1-B1 — FINAL R1 EVIDENCE BINDER CLOSED / CERTIFIED" in text
+    assert "MP-FINAL-4-R1-B1 \u2014 FINAL R1 EVIDENCE BINDER CLOSED / CERTIFIED" in text
     assert _R1_QUALIFICATION_SHA in text
     assert _R1_EVIDENCE_SHA in text
     assert "This binder does not introduce new certification content." in text

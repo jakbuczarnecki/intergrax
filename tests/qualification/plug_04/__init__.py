@@ -1,3 +1,3 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PLUG-04 qualification layer — discovery, admission, evidence hardening."""
+"""PLUG-04 qualification layer - discovery, admission, evidence hardening."""

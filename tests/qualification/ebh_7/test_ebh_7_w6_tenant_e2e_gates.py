@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-7 W6 tenant E2E — structural gates only."""
+"""EBH-7 W6 tenant E2E - structural gates only."""
 
 from __future__ import annotations
 

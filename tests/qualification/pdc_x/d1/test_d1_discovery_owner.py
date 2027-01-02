@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-D1-R020 — one owner for plugin discovery (core/plugins/discovery.py)."""
+"""PDC-D1-R020 - one owner for plugin discovery (core/plugins/discovery.py)."""
 
 from __future__ import annotations
 

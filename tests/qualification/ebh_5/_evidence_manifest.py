@@ -21,7 +21,7 @@ F01_OTLP_COMPOSITION_SHA: Final[str] = "3e9460465d46a64f82022d37130891d940a810e2
 
 
 def certification_handoff_sha() -> str:
-    """Independent auditor entry SHA — equals git HEAD when handoff bundle is published/consumed."""
+    """Independent auditor entry SHA - equals git HEAD when handoff bundle is published/consumed."""
     return evidence_git_head_sha()
 
 

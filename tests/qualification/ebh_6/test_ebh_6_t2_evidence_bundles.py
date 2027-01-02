@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""T2-AUD-03 — bundle review completeness vs 133× A–J pairs."""
+"""T2-AUD-03 - bundle review completeness vs 133× A–J pairs."""
 
 from __future__ import annotations
 

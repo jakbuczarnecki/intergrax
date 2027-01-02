@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-D6 F-D6-01 — the evidence-plane security audit trail writes only through a validating port.
+"""PDC-D6 F-D6-01 - the evidence-plane security audit trail writes only through a validating port.
 
 The F-35 COMPAT-X rule classifies ``EvidencePlaneSecurityAuditTrail.append`` as a canonical validating
 path. The trail used to store whatever port it was given, so a port that does not validate received the

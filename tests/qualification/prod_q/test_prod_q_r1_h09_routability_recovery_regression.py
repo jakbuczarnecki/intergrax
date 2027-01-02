@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1 H09 routability recovery — revision-bound registry routing regression (R01–R05)."""
+"""PROD-Q-R1 H09 routability recovery - revision-bound registry routing regression (R01–R05)."""
 
 from __future__ import annotations
 

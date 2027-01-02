@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARNESS-01-R5-W1 — public authoring surfaces must not teach Nexus imports."""
+"""HARNESS-01-R5-W1 - public authoring surfaces must not teach Nexus imports."""
 
 from __future__ import annotations
 

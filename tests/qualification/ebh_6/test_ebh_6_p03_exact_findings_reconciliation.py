@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Protocol 03 exact findings reconciliation — committed replay bundle integrity."""
+"""Protocol 03 exact findings reconciliation - committed replay bundle integrity."""
 
 from __future__ import annotations
 
@@ -136,7 +136,7 @@ def test_ebh6_p03_final_b5_replay_attestation_complete() -> None:
     assert att["ebh6_qualification"]["pytest_pass_count"] == 275
     assert b5["status"] == "COMPLETE"
     closure = manifest.get("operator_closure", {})
-    assert closure.get("status", "").startswith("EBH-6 — CLOSED")
+    assert closure.get("status", "").startswith("EBH-6 \u2014 CLOSED")
     if not closure:
         assert "PENDING" in str(att["independent_acceptance"])
     if head != b5["TEST_EXECUTION_SHA"]:

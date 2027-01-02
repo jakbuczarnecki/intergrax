@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""QUAL-X-P5 — enterprise freeze-oriented qualification selection manifest (Q12, FRZ-REG-10)."""
+"""QUAL-X-P5 - enterprise freeze-oriented qualification selection manifest (Q12, FRZ-REG-10)."""
 
 from __future__ import annotations
 
@@ -268,7 +268,7 @@ QUAL_X_P5_FREEZE_SELECTION_MANIFEST: tuple[QualXFreezeSelectionEntry, ...] = (
         expected_evidence_class=QualXFreezeEvidenceClass.COORDINATION_INTEGRITY_ONLY,
         evidence_status=QualXFreezeEvidenceStatus.PARTIAL_PLATFORM_GAP,
         acceptance_boundary=(
-            "P4 batch green; W2-C COLLECTABLE_DETERMINISTIC_STATIC @ R3 — not in 535-node list; "
+            "P4 batch green; W2-C COLLECTABLE_DETERMINISTIC_STATIC @ R3 \u2014 not in 535-node list; "
             "FRZ-REG-06 checklist OPEN"
         ),
         depends_on=("QUAL-X-P5-F06-PERSISTENCE-RECOVERY",),
@@ -350,13 +350,13 @@ QUAL_X_P5_FREEZE_SELECTION_MANIFEST: tuple[QualXFreezeSelectionEntry, ...] = (
 QUAL_X_P5_FRZ_REG_EVIDENCE_LEDGER: tuple[QualXFrzRegEvidenceLedgerRow, ...] = (
     QualXFrzRegEvidenceLedgerRow(
         criterion_id="FRZ-REG-01",
-        disposition_at_p5="OPEN — P5 links P1/P7 selections; no global PASS",
+        disposition_at_p5="OPEN \u2014 P5 links P1/P7 selections; no global PASS",
         p5_visibility="F07 + F01 gate credibility selections",
         owning_selection_ids=("QUAL-X-P5-F07-GATE-CREDIBILITY",),
     ),
     QualXFrzRegEvidenceLedgerRow(
         criterion_id="FRZ-REG-02",
-        disposition_at_p5="OPEN — architecture ownership gates linked",
+        disposition_at_p5="OPEN \u2014 architecture ownership gates linked",
         p5_visibility="F01–F03 selections",
         owning_selection_ids=(
             "QUAL-X-P5-F01-ARCH-BOUNDARIES",
@@ -366,7 +366,7 @@ QUAL_X_P5_FRZ_REG_EVIDENCE_LEDGER: tuple[QualXFrzRegEvidenceLedgerRow, ...] = (
     ),
     QualXFrzRegEvidenceLedgerRow(
         criterion_id="FRZ-REG-03",
-        disposition_at_p5="OPEN — P2 adversarial catalog linked",
+        disposition_at_p5="OPEN \u2014 P2 adversarial catalog linked",
         p5_visibility="F04/F05/F08",
         owning_selection_ids=(
             "QUAL-X-P5-F04-GOV-SEC-TENANT",
@@ -376,13 +376,13 @@ QUAL_X_P5_FRZ_REG_EVIDENCE_LEDGER: tuple[QualXFrzRegEvidenceLedgerRow, ...] = (
     ),
     QualXFrzRegEvidenceLedgerRow(
         criterion_id="FRZ-REG-04",
-        disposition_at_p5="OPEN — inventory integrity linked, platform gap explicit",
+        disposition_at_p5="OPEN \u2014 inventory integrity linked, platform gap explicit",
         p5_visibility="F11",
         owning_selection_ids=("QUAL-X-P5-F11-INVENTORY-ALLOWLIST",),
     ),
     QualXFrzRegEvidenceLedgerRow(
         criterion_id="FRZ-REG-05",
-        disposition_at_p5="OPEN — recovery + allowlist linkage",
+        disposition_at_p5="OPEN \u2014 recovery + allowlist linkage",
         p5_visibility="F02/F06/F11",
         owning_selection_ids=(
             "QUAL-X-P5-F02-OWNERSHIP-DUPLICATION",
@@ -393,7 +393,7 @@ QUAL_X_P5_FRZ_REG_EVIDENCE_LEDGER: tuple[QualXFrzRegEvidenceLedgerRow, ...] = (
     QualXFrzRegEvidenceLedgerRow(
         criterion_id="FRZ-REG-06",
         disposition_at_p5=(
-            "PARTIAL — P4 W2-C disposition COLLECTABLE_DETERMINISTIC_STATIC; storm @ 75b8f264…; checklist OPEN"
+            "PARTIAL \u2014 P4 W2-C disposition COLLECTABLE_DETERMINISTIC_STATIC; storm @ 75b8f264…; checklist OPEN"
         ),
         p5_visibility="F09 via P4 catalog",
         owning_selection_ids=("QUAL-X-P5-F09-DETERMINISM",),
@@ -406,7 +406,7 @@ QUAL_X_P5_FRZ_REG_EVIDENCE_LEDGER: tuple[QualXFrzRegEvidenceLedgerRow, ...] = (
     ),
     QualXFrzRegEvidenceLedgerRow(
         criterion_id="FRZ-REG-08",
-        disposition_at_p5="PARTIAL — env classification via P4; R1-SQLITE NOT_EXECUTED",
+        disposition_at_p5="PARTIAL \u2014 env classification via P4; R1-SQLITE NOT_EXECUTED",
         p5_visibility="F10 + DIM-B exclusion row",
         owning_selection_ids=(
             "QUAL-X-P5-F10-ENV-CLASSIFICATION",
@@ -415,7 +415,7 @@ QUAL_X_P5_FRZ_REG_EVIDENCE_LEDGER: tuple[QualXFrzRegEvidenceLedgerRow, ...] = (
     ),
     QualXFrzRegEvidenceLedgerRow(
         criterion_id="FRZ-REG-09",
-        disposition_at_p5="OPEN — strengthened gates linked",
+        disposition_at_p5="OPEN \u2014 strengthened gates linked",
         p5_visibility="F01/F07",
         owning_selection_ids=(
             "QUAL-X-P5-F01-ARCH-BOUNDARIES",
@@ -424,7 +424,7 @@ QUAL_X_P5_FRZ_REG_EVIDENCE_LEDGER: tuple[QualXFrzRegEvidenceLedgerRow, ...] = (
     ),
     QualXFrzRegEvidenceLedgerRow(
         criterion_id="FRZ-REG-10",
-        disposition_at_p5="DEFINED @ P5 — manifest SSOT; independent audit pending",
+        disposition_at_p5="DEFINED @ P5 \u2014 manifest SSOT; independent audit pending",
         p5_visibility="F12 + full manifest",
         owning_selection_ids=("QUAL-X-P5-F12-FREEZE-MANIFEST-INTEGRITY",),
     ),
@@ -554,7 +554,7 @@ QUAL_X_P5_CLEAN_CHECKOUT_PROCEDURE: QualXFreezeCleanCheckoutProcedure = QualXFre
     p5_integrity_execution_command=(f"uv run pytest -p no:xdist {_P5_TEST}"),
     dimension_a_execution_command=_qual_x_p5_dimension_a_execution_command(),
     verification_status=(
-        "PARTIAL — P5 integrity batch demonstrated on implementation worktree; "
+        "PARTIAL \u2014 P5 integrity batch demonstrated on implementation worktree; "
         "full Dimension A replay belongs to QUAL-X-FINAL with explicit env readiness"
     ),
     mandatory_qual_x_final_note=(

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-5 Package C v2 — dual-slug integration proofs (qualification integrity)."""
+"""EBH-5 Package C v2 - dual-slug integration proofs (qualification integrity)."""
 
 from __future__ import annotations
 

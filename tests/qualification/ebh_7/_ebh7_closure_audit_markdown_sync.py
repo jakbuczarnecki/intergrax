@@ -23,7 +23,7 @@ def render_closure_evidence_audit_markdown() -> str:
     test_sha = manifest["TEST_EXECUTION_SHA"]
     open_count = len(closure_open_findings())
     lines = [
-        "# EBH-7 — Closure evidence audit matrix (G01–G09)",
+        "# EBH-7 \u2014 Closure evidence audit matrix (G01–G09)",
         "",
         f"**TEST_EXECUTION_SHA:** `{test_sha}`",
         "",
@@ -49,9 +49,9 @@ def render_closure_evidence_audit_markdown() -> str:
             "",
             "| ID | Status |",
             "| --- | --- |",
-            "| G10 Protocol 03 B6 | PASS (SCOPED) — independent pass record published |",
-            "| G11 OD-EBH7-08 | APPROVED — operator signature recorded |",
-            "| G12 Roadmap EBH-7 | CLOSED — INDEPENDENTLY ACCEPTED (SCOPED) |",
+            "| G10 Protocol 03 B6 | PASS (SCOPED) \u2014 independent pass record published |",
+            "| G11 OD-EBH7-08 | APPROVED \u2014 operator signature recorded |",
+            "| G12 Roadmap EBH-7 | CLOSED \u2014 INDEPENDENTLY ACCEPTED (SCOPED) |",
             "",
             "**Non-claims:** global FRZ PASS, EVOL-X CLOSED, PROD-Q parent CLOSED.",
             "",
@@ -64,7 +64,7 @@ def assert_closure_audit_markdown_matches_ssot() -> None:
     expected = render_closure_evidence_audit_markdown()
     actual = _MD_PATH.read_text(encoding="utf-8")
     assert actual == expected, (
-        "EBH_7_CLOSURE_EVIDENCE_AUDIT_MATRIX.md out of sync — run render from SSOT or pytest gate"
+        "EBH_7_CLOSURE_EVIDENCE_AUDIT_MATRIX.md out of sync \u2014 run render from SSOT or pytest gate"
     )
 
 

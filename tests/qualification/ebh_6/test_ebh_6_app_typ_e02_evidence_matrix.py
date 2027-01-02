@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""E02 / IA-02 — per-debt APP-TYP behavioral + typing evidence (executed, not filename-only)."""
+"""E02 / IA-02 - per-debt APP-TYP behavioral + typing evidence (executed, not filename-only)."""
 
 from __future__ import annotations
 
@@ -170,5 +170,5 @@ def test_ebh6_app_typ_e02_op01_operator_ratification_recorded() -> None:
     typ = (_REPO / "docs/project/maintainers/qualification/EBH_6_APP_TYP_DEBT_DISPOSITION_REGISTER.md").read_text(
         encoding="utf-8",
     )
-    assert "E02-OP-01 — OPERATOR RATIFIED" in typ or "OPERATOR RATIFIED — 2026-10-29" in typ
-    assert "E02-AUD-01 — ACCEPT (SCOPED)" in typ or "E02-AUD-01 — PENDING" in typ
+    assert "E02-OP-01 \u2014 OPERATOR RATIFIED" in typ or "OPERATOR RATIFIED \u2014 2026-10-29" in typ
+    assert "E02-AUD-01 \u2014 ACCEPT (SCOPED)" in typ or "E02-AUD-01 \u2014 PENDING" in typ

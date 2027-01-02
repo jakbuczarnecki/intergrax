@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DIST-SCALE-X P1 L2 gates — evidence schema, manifest, and negative contracts."""
+"""DIST-SCALE-X P1 L2 gates - evidence schema, manifest, and negative contracts."""
 
 from __future__ import annotations
 
@@ -121,7 +121,7 @@ def test_l2_catalog_digest_binds_material_catalog_fields(monkeypatch: pytest.Mon
 
     first = dist_scale_x_catalog.DIST_SCALE_X_DIMENSION_CATALOG[0]
     mutated_catalog = (
-        replace(first, title=f"{first.title} — material-field probe"),
+        replace(first, title=f"{first.title} \u2014 material-field probe"),
         *dist_scale_x_catalog.DIST_SCALE_X_DIMENSION_CATALOG[1:],
     )
     monkeypatch.setattr(dist_scale_x_catalog, "DIST_SCALE_X_DIMENSION_CATALOG", mutated_catalog)

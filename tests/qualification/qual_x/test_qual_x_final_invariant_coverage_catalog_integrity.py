@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""QUAL-X-FINAL — closed-world catalog provenance and REG-01 credibility gates."""
+"""QUAL-X-FINAL - closed-world catalog provenance and REG-01 credibility gates."""
 
 from __future__ import annotations
 

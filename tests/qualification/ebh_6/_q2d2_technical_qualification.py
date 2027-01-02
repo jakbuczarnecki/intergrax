@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Q2-D2 — historical Path A eligibility vs executed Path B remediation (not operator OD)."""
+"""Q2-D2 - historical Path A eligibility vs executed Path B remediation (not operator OD)."""
 
 from __future__ import annotations
 
@@ -16,12 +16,12 @@ AUTHORITATIVE_ADR_PATH: Final[str] = (
 NEXUS_LOOP_PATH: Final[str] = "intergrax/runtime/nexus/nexus_loop.py"
 NEXUS_EXPOSURE_RESOLVER: Final[str] = "intergrax/runtime/nexus/orchestration/nexus_decision_exposure.py"
 
-PATH_A_ELIGIBLE: Final[str] = "PATH A — ELIGIBLE FOR OPERATOR RATIFICATION"
+PATH_A_ELIGIBLE: Final[str] = "PATH A \u2014 ELIGIBLE FOR OPERATOR RATIFICATION"
 PATH_A_NOT_ELIGIBLE: Final[str] = "PATH A NOT ELIGIBLE"
-PATH_B_MANDATORY: Final[str] = "PATH B — MANDATORY REMEDIATION"
-PATH_B_REMEDIATED_PENDING: Final[str] = "PATH B — TECHNICALLY REMEDIATED / PENDING INDEPENDENT ACCEPTANCE"
-PATH_B_ACCEPTED: Final[str] = "PATH B — REMEDIATED / INDEPENDENTLY ACCEPTED (AFS-W7-11)"
-POST_PATH_B_RECON_EXIT: Final[str] = "Q2-D2 PATH B — REMEDIATED / RECONCILED / INDEPENDENTLY ACCEPTED (AFS-W7-11)"
+PATH_B_MANDATORY: Final[str] = "PATH B \u2014 MANDATORY REMEDIATION"
+PATH_B_REMEDIATED_PENDING: Final[str] = "PATH B \u2014 TECHNICALLY REMEDIATED / PENDING INDEPENDENT ACCEPTANCE"
+PATH_B_ACCEPTED: Final[str] = "PATH B \u2014 REMEDIATED / INDEPENDENTLY ACCEPTED (AFS-W7-11)"
+POST_PATH_B_RECON_EXIT: Final[str] = "Q2-D2 PATH B \u2014 REMEDIATED / RECONCILED / INDEPENDENTLY ACCEPTED (AFS-W7-11)"
 GRAPH_RUNNER_PATH: Final[str] = "intergrax/runtime/nexus/orchestration/graph_runner.py"
 GRAPH_RUNNER_TYPED_SLOT: Final[str] = "decision_exposure_session: NexusDecisionExposureRunSession | None"
 
@@ -113,7 +113,7 @@ def assess_path_b_remediation(graph_runner_source: str | None = None) -> PathBRe
 
 
 def technical_q2d2_path_a_eligibility(assessment: Q2D2AdrAssessment) -> str:
-    """Historical / counterfactual Path A fork — not post-remediation status."""
+    """Historical / counterfactual Path A fork - not post-remediation status."""
     if not assessment.adr_exists or not assessment.adr_covers_exposure_model:
         return PATH_A_NOT_ELIGIBLE
     if assessment.nexus_loop_uses_object_erasure and not assessment.adr_covers_nexus_object_erasure_debt:

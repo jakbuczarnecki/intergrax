@@ -29,8 +29,8 @@ def ebh6_independently_closed_scoped() -> bool:
         return False
     text = _CLOSURE_RECORD.read_text(encoding="utf-8")
     return (
-        "OPERATOR APPROVED — EBH-6 CLOSED (OD-EBH6-08)" in text
-        and "**CLOSED — INDEPENDENTLY ACCEPTED (SCOPED)**" in text
+        "OPERATOR APPROVED \u2014 EBH-6 CLOSED (OD-EBH6-08)" in text
+        and "**CLOSED \u2014 INDEPENDENTLY ACCEPTED (SCOPED)**" in text
     )
 
 
@@ -50,17 +50,17 @@ def _p03_independent_acceptance_blockers() -> list[str]:
         blockers.append("OD-EBH6-Q2D2 OPEN")
     group = aj_group_by_layer_class()[("semantic_core", "F")]
     if group.outcome == AjControlOutcome.PASS_CANDIDATE:
-        blockers.append("semantic_core×F PASS_CANDIDATE — E01-PRE-01 / Protocol 03 pending")
+        blockers.append("semantic_core×F PASS_CANDIDATE \u2014 E01-PRE-01 / Protocol 03 pending")
     elif group.outcome == AjControlOutcome.FINDING:
         blockers.append("semantic_core×F FINDING unresolved")
     blockers.append("EBH-6 independent acceptance not recorded (OD-EBH6-08 OPEN)")
-    blockers.append("E02-AUD-01 PENDING (E02-OP-01 operator ratified — not auditor ACCEPT)")
+    blockers.append("E02-AUD-01 PENDING (E02-OP-01 operator ratified \u2014 not auditor ACCEPT)")
     return blockers
 
 
 def certification_banner_status() -> str:
     if ebh6_independently_closed_scoped():
-        return "EBH-6 — CLOSED — INDEPENDENTLY ACCEPTED (SCOPED)"
+        return "EBH-6 \u2014 CLOSED \u2014 INDEPENDENTLY ACCEPTED (SCOPED)"
     census = tier_census()
     t1 = census.get("T1", 0)
     blockers: list[str] = []
@@ -107,7 +107,7 @@ def export_l9_blocker_replay_map() -> dict[str, tuple[str, ...]]:
 
 
 def assert_family_gate_sync_complete() -> None:
-    """T-FAM-SYNC — catalog gate nodeids match L9 bundles with behavioral/arch tests."""
+    """T-FAM-SYNC - catalog gate nodeids match L9 bundles with behavioral/arch tests."""
     from pathlib import Path
 
     from tests.qualification.ebh_6._family_catalog import EBH6_FAMILY_CATALOG

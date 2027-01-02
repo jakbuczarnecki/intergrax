@@ -11,7 +11,7 @@ OD_EBH7_SCOPE_RESIDUAL_APPROVED: Final[bool] = False
 
 _SCOPE_RESIDUAL_CONCERN_IDS: Final[frozenset[str]] = frozenset(
     {
-        # Example placeholders — operator must approve before non-empty allowance at B6.
+        # Example placeholders - operator must approve before non-empty allowance at B6.
     }
 )
 

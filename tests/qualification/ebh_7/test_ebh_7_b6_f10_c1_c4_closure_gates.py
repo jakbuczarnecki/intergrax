@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""B6-F10 C1/C4 closure gates (T-IGX-036-Y) — closed-stage family evidence, C4 path classification, profile coverage.
+"""B6-F10 C1/C4 closure gates (T-IGX-036-Y) - closed-stage family evidence, C4 path classification, profile coverage.
 
 All checks run on identity-neutral canonical inputs of the pinned range: ``identity_violations`` is emptied because the
 executable-tree identity gate is, by design, broken between this batch and the final re-pin (wave-2 decision 6). The
@@ -99,7 +99,7 @@ def test_f10_c1_closed_stage_family_without_evidence_mapping_fails(family: str) 
     inputs = replace(_neutral(), c1_closed_stage_family_evidence={})
     result = _result(inputs, f"C1-FAM-{family}")
     assert result.status is ResultStatus.FAIL
-    assert any("already CLOSED — evidence required" in reason for reason in result.reasons), result.reasons
+    assert any("already CLOSED \u2014 evidence required" in reason for reason in result.reasons), result.reasons
     assert any("no executable evidence" in reason for reason in result.reasons), result.reasons
     assert result.binding is not None and result.binding.form is not EvidenceForm.NA_WITH_EVIDENCE
 

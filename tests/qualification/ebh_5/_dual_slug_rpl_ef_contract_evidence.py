@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Dual-slug RPL-E contract obligations + audit bindings (Package C v2 — not ID-only proof)."""
+"""Dual-slug RPL-E contract obligations + audit bindings (Package C v2 - not ID-only proof)."""
 
 from __future__ import annotations
 
@@ -95,7 +95,7 @@ def assert_dual_slug_rpl_e_contract_evidence(
     *,
     tmp_path: object | None = None,
 ) -> None:
-    """RPL-E — contract-level replaceability evidence beyond provider_id / lifecycle symmetry."""
+    """RPL-E - contract-level replaceability evidence beyond provider_id / lifecycle symmetry."""
     _assert_rpl_e_contract_typing(inst_a, inst_b, entry)
     _assert_rpl_e_provider_identity(inst_a, inst_b, entry)
     if entry.category.value == "relational_store":
@@ -105,7 +105,7 @@ def assert_dual_slug_rpl_e_contract_evidence(
 
 
 def dual_slug_rpl_ef_audit_errors(entry: IntegrationDualSlugCatalogEntry) -> tuple[str, ...]:
-    """Static audit — maps concern to executed pytest proof nodes + canonical RPL-E obligations."""
+    """Static audit - maps concern to executed pytest proof nodes + canonical RPL-E obligations."""
     errors: list[str] = []
     pos, neg = dual_slug_rpl_ef_positive_negative_nodes(entry)
     if not pytest_test_function_exists(_CDE_NODE):

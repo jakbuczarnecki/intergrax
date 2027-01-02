@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Protocol 03 L3 pytest_profile coverage — CORRECTIVE_PYTEST must be in replay scope."""
+"""Protocol 03 L3 pytest_profile coverage - CORRECTIVE_PYTEST must be in replay scope."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""F-D7-10 — ``run_at_utc`` is validated and normalized to UTC; ``now`` is converted to UTC."""
+"""F-D7-10 - ``run_at_utc`` is validated and normalized to UTC; ``now`` is converted to UTC."""
 
 from __future__ import annotations
 

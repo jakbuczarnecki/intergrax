@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""F-D7-02 / F-D7-13 — the recurrence chain survives crashes and ends explicitly."""
+"""F-D7-02 / F-D7-13 - the recurrence chain survives crashes and ends explicitly."""
 
 from __future__ import annotations
 

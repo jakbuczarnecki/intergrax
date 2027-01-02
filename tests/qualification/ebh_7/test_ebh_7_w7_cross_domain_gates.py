@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-7 W7 cross-domain — structural registry gates."""
+"""EBH-7 W7 cross-domain - structural registry gates."""
 
 from __future__ import annotations
 

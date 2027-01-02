@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-D3 F-D3-08 — LangChain Ollama streaming never silently re-issues the model call after output."""
+"""PDC-D3 F-D3-08 - LangChain Ollama streaming never silently re-issues the model call after output."""
 
 from __future__ import annotations
 

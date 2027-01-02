@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-7 W5 VBN — structural vs behavioral gates."""
+"""EBH-7 W5 VBN - structural vs behavioral gates."""
 
 from __future__ import annotations
 

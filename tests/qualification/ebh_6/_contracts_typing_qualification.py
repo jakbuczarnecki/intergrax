@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-6 — FRZ-TYP behavioral evidence for contracts × F and application_services × F."""
+"""EBH-6 - FRZ-TYP behavioral evidence for contracts × F and application_services × F."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ class ApplicationServicesTypingGateResult:
 
 # Production-effective @ HEAD = Tier-3 `applications/**/*_wiring.py` direct `_shared`
 # imports plus non-harness `intergrax/applications/_shared/*_wiring.py` seeds.
-# Transitive `_shared` helpers are internal composition — excluded from class-F public seam census.
+# Transitive `_shared` helpers are internal composition - excluded from class-F public seam census.
 APPLICATION_SERVICES_TYPING_DEBT: Final[tuple[ApplicationServicesTypingDebtEntry, ...]] = (
     ApplicationServicesTypingDebtEntry(
         finding_id="EBH6-DEBT-APP-TYP-01",
@@ -84,7 +84,7 @@ APPLICATION_SERVICES_TYPING_DEBT: Final[tuple[ApplicationServicesTypingDebtEntry
         line=71,
         rule_id="semantic_any_public_seam",
         symbol="build_scenario_lab_runtime",
-        rationale="Scenario lab runtime builder — diagnostic profile seam on wiring path.",
+        rationale="Scenario lab runtime builder \u2014 diagnostic profile seam on wiring path.",
     ),
     ApplicationServicesTypingDebtEntry(
         finding_id="EBH6-DEBT-APP-TYP-04",
@@ -92,7 +92,7 @@ APPLICATION_SERVICES_TYPING_DEBT: Final[tuple[ApplicationServicesTypingDebtEntry
         line=117,
         rule_id="semantic_any_public_seam",
         symbol="build_scenario_production_runtime",
-        rationale="Scenario production runtime builder — typed host export deferred.",
+        rationale="Scenario production runtime builder \u2014 typed host export deferred.",
     ),
     ApplicationServicesTypingDebtEntry(
         finding_id="EBH6-DEBT-APP-TYP-05",
@@ -272,7 +272,7 @@ def _debt_covers(
     violation: ApplicationServicesTypingViolation,
     entry: ApplicationServicesTypingDebtEntry,
 ) -> bool:
-    """Exact finding identity — rule_id must match (no cross-rule masking)."""
+    """Exact finding identity - rule_id must match (no cross-rule masking)."""
     return (
         violation.source_path == entry.source_path
         and violation.line == entry.line

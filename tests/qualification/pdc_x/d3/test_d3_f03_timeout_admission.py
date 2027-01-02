@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-D3 F-D3-03 (documentation honesty) — ``timeout_sec`` is an admission budget, not an SDK timeout.
+"""PDC-D3 F-D3-03 (documentation honesty) - ``timeout_sec`` is an admission budget, not an SDK timeout.
 
 Enforcing ``timeout_sec`` on the provider call is an excluded finding (it needs per-provider SDK timeout
 mapping that cannot be verified offline). These tests pin what the setting really does today so that a

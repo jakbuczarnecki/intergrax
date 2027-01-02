@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-D3 F-D3-02 — the provider stop / refusal signal reaches the response on every adapter path.
+"""PDC-D3 F-D3-02 - the provider stop / refusal signal reaches the response on every adapter path.
 
 Before the repair most stream paths and several buffered paths built the final response with the default
 finish reason, so a refused or filtered answer ended as ``COMPLETED`` with empty content. Each case drives a

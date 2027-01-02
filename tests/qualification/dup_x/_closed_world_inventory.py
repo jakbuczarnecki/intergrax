@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DUP-X closed-world inventory — responsibility families + mechanical census."""
+"""DUP-X closed-world inventory - responsibility families + mechanical census."""
 
 from __future__ import annotations
 
@@ -153,7 +153,7 @@ DUP_X_RESPONSIBILITY_FAMILIES: Final[tuple[ResponsibilityFamilyRow, ...]] = (
         "Legacy / compat seams",
         "docs/project/maintainers/qualification/COMPAT_X_CONTRACT_SCHEMA_EVOLUTION_CERTIFICATION.md",
         "intergrax/tools/tools_base.py",
-        "N/A — deprecation surface",
+        "N/A \u2014 deprecation surface",
         "legacy-reachable",
     ),
     ResponsibilityFamilyRow(
@@ -170,7 +170,7 @@ DUP_X_RESPONSIBILITY_FAMILIES: Final[tuple[ResponsibilityFamilyRow, ...]] = (
         "docs/project/architecture/INTERGRAX_ARCHITECTURE_PRINCIPLES.md",
         "applications/**",
         "applications/**/host/factory.py",
-        "production-effective — Tier-3 disposition doc (9 hosts)",
+        "production-effective \u2014 Tier-3 disposition doc (9 hosts)",
     ),
 )
 
@@ -211,7 +211,7 @@ def _is_candidate(path: Path) -> bool:
 
 @lru_cache(maxsize=1)
 def discover_normative_composition_root_union() -> frozenset[str]:
-    """DUP-14 / CONFIG-X SSOT — EBH-5 hints ∪ TRACE-X sanctioned ∪ wiring scan subset."""
+    """DUP-14 / CONFIG-X SSOT - EBH-5 hints ∪ TRACE-X sanctioned ∪ wiring scan subset."""
     from tests.qualification.config_x._config_x_discovery import (
         discover_composition_root_paths as discover_config_x_heuristic_paths,
     )
@@ -303,7 +303,7 @@ def discover_production_tools_base_imports() -> frozenset[str]:
 
 @lru_cache(maxsize=1)
 def discover_integration_env_slug_reads_outside_factory() -> frozenset[str]:
-    """Shadow selector probe — category slug env reads outside factory + _shared/config."""
+    """Shadow selector probe - category slug env reads outside factory + _shared/config."""
     allowed = frozenset(
         {
             "intergrax/integrations/registry/factory.py",

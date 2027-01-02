@@ -20,7 +20,7 @@ class ReplayBlockerRecord:
     closed_task: str | None = None
 
 
-# SSOT: empty @ handoff — increment only via explicit OPEN rows or register integrity failures.
+# SSOT: empty @ handoff - increment only via explicit OPEN rows or register integrity failures.
 REPLAY_BLOCKER_REGISTER: tuple[ReplayBlockerRecord, ...] = ()
 
 

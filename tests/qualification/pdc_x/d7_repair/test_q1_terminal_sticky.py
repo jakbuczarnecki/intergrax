@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""F-D7-06 — terminal queue states are sticky: no later transition may leave them."""
+"""F-D7-06 - terminal queue states are sticky: no later transition may leave them."""
 
 from __future__ import annotations
 

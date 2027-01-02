@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""DIST-SCALE-X P3 WL-6 — RabbitMQ M via AMQP + canonical Celery RetryPolicy (B01)."""
+"""DIST-SCALE-X P3 WL-6 - RabbitMQ M via AMQP + canonical Celery RetryPolicy (B01)."""
 
 from __future__ import annotations
 

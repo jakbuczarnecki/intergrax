@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""F-D7-01 — one failing resume must not abort or strand the rest of its claimed batch."""
+"""F-D7-01 - one failing resume must not abort or strand the rest of its claimed batch."""
 
 from __future__ import annotations
 

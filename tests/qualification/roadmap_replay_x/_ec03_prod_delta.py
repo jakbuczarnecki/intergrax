@@ -10,7 +10,7 @@ EC03_REPLAY_QUALIFICATION_HEAD: Final[str] = "4dc76c0eaf2375e617c9e5a3c3bb0c9a50
 EC03_LKW_POLICY_WIRING_PATH: Final[str] = (
     "applications/local_workspace_application/tests/host/test_local_workspace_policy_wiring.py"
 )
-# Owner witness settlement (T-IGX-075-D); path-exact — not a general EC03 qualification head.
+# Owner witness settlement (T-IGX-075-D); path-exact - not a general EC03 qualification head.
 EC03_LKW_REPLAY_QUALIFICATION_HEAD: Final[str] = "5d0b6c67bf960283cde669daf9ec878d3466a202"
 # ECS-S2-03: the five former LKW residuals (witness RED at the EC03 replay head) were re-run green at this
 # revision of `development`; path-exact, not a general EC03 qualification head. Not an independent replay.

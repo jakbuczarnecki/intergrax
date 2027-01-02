@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Package C — dual-slug catalog coverage @ Package C v2 (INT2E regression depth)."""
+"""Package C - dual-slug catalog coverage @ Package C v2 (INT2E regression depth)."""
 
 from __future__ import annotations
 

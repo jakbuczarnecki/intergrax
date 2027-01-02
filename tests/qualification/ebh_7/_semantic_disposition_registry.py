@@ -1,7 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 # ruff: noqa: E501
 
-"""Verified semantic dispositions — SSOT for EBH-7 proof-binding audit."""
+"""Verified semantic dispositions - SSOT for EBH-7 proof-binding audit."""
 
 from __future__ import annotations
 

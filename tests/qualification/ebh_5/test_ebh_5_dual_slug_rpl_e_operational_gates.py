@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""RPL-E operational probe fail-closed — adversarial negatives (F07)."""
+"""RPL-E operational probe fail-closed - adversarial negatives (F07)."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""R7-Q §C dimension 13 — strict production serving recovery across process-runtime restart.
+"""R7-Q §C dimension 13 - strict production serving recovery across process-runtime restart.
 
 Process boundary (qualification model):
 - **Process-owned** (released on ``close_process_resources``): continuation store, provider
@@ -9,7 +9,7 @@ Process boundary (qualification model):
   deployment instance records.
 - **Physical colocated units** live in the injected ``VenvBundleColocatedRuntimeDeploymentAdapter``
   (out-of-process memory). Recovery after restart requires the same adapter instance with a still-
-  attestable unit, or reconciliation fails closed (colocated unit loss — DIM14 scope).
+  attestable unit, or reconciliation fails closed (colocated unit loss - DIM14 scope).
 
 Event **A** (controlled strict session close / drain) is not used as the restart surrogate here.
 Event **B** uses lifecycle resource close without strict-session drain.
@@ -202,7 +202,7 @@ def _open_strict_session(
 
 
 def _simulate_process_runtime_restart(session: StrictProductionServingSession) -> None:
-    """Event B — release process-owned resources without strict-session drain (not event A)."""
+    """Event B - release process-owned resources without strict-session drain (not event A)."""
     session.lifecycle.close_process_resources()
     session._closed = True
 
@@ -306,7 +306,7 @@ def test_c_dim13_01_pre_restart_serving_baseline(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """DIM13-01 — durable ACTIVE serving, attestation, strict HTTP before restart."""
+    """DIM13-01 - durable ACTIVE serving, attestation, strict HTTP before restart."""
     d4, err = load_d4_launcher_module()
     assert err is None, f"integration import blocked: {err}"
     from testing_support.host_fixture_wiring import (
@@ -355,7 +355,7 @@ def test_c_dim13_02_03_recovery_attestation_handoff_and_http(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """DIM13-02/03 — reconcile after process-runtime restart; HTTP only after recovery."""
+    """DIM13-02/03 - reconcile after process-runtime restart; HTTP only after recovery."""
     d4, err = load_d4_launcher_module()
     assert err is None, f"integration import blocked: {err}"
     from testing_support.host_fixture_wiring import (
@@ -438,7 +438,7 @@ def test_c_dim13_02_03_recovery_attestation_handoff_and_http(
 def test_c_dim13_04_no_traffic_before_completed_reconciliation(
     tmp_path: Path,
 ) -> None:
-    """DIM13-04 — durable ACTIVE/READY in DB cannot admit strict HTTP without physical authority."""
+    """DIM13-04 - durable ACTIVE/READY in DB cannot admit strict HTTP without physical authority."""
     d4, err = load_d4_launcher_module()
     assert err is None, f"integration import blocked: {err}"
     environment = d4._ac3_environment()
@@ -488,7 +488,7 @@ def test_c_dim13_05_recovery_reconciliation_idempotent(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """DIM13-05 — repeated reconciliation without duplicate physical preparation or pointer move."""
+    """DIM13-05 - repeated reconciliation without duplicate physical preparation or pointer move."""
     d4, err = load_d4_launcher_module()
     assert err is None, f"integration import blocked: {err}"
     from testing_support.host_fixture_wiring import (

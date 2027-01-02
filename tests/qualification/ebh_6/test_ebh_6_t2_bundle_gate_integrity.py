@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""R4 — T2 bundle primary gate integrity (behavioral nodeids, not register-only)."""
+"""R4 - T2 bundle primary gate integrity (behavioral nodeids, not register-only)."""
 
 from __future__ import annotations
 

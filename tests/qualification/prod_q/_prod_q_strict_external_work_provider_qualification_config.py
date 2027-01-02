@@ -2,7 +2,7 @@
 
 """Typed strict external-work provider pin for PROD-Q qualification (laboratory only).
 
-Must match ``DeterministicExternalWorkFake.discover()`` — not production defaults.
+Must match ``DeterministicExternalWorkFake.discover()`` - not production defaults.
 """
 
 from __future__ import annotations

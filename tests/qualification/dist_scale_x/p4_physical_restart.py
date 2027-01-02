@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P4 dimension H — crash at G-06 boundary and recovery in new PID."""
+"""P4 dimension H - crash at G-06 boundary and recovery in new PID."""
 
 from __future__ import annotations
 

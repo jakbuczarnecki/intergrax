@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Annex F — cross-domain scenarios with explicit qualification state."""
+"""Annex F - cross-domain scenarios with explicit qualification state."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-5 Package C — batch behavioral proofs for EBH-7 RPL-H closure."""
+"""EBH-5 Package C - batch behavioral proofs for EBH-7 RPL-H closure."""
 
 from __future__ import annotations
 

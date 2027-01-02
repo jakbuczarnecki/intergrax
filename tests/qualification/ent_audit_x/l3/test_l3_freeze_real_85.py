@@ -43,7 +43,7 @@ def test_l3_first_candidate_freeze_85_no_accepted_baseline(tmp_path) -> None:
 
 @pytest.mark.ent_l3_heavy
 def test_l3_laboratory_normal_freeze_85_synthetic_accepted_fixture(tmp_path) -> None:
-    """Laboratory-only: synthetic accepted fixture — not operator OD-ENT-01 acceptance."""
+    """Laboratory-only: synthetic accepted fixture - not operator OD-ENT-01 acceptance."""
     if os.environ.get("ENT_AUDIT_RUN_L3_FREEZE") != "1":
         pytest.skip("Set ENT_AUDIT_RUN_L3_FREEZE=1 for certifying FREEZE full manifest (long-running)")
     if os.environ.get("ENT_AUDIT_LAB_FREEZE") != "1":

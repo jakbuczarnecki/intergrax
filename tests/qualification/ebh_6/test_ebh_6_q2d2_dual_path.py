@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Q2-D2 dual path — Path B reconciliation; independently accepted (AFS-W7-11)."""
+"""Q2-D2 dual path - Path B reconciliation; independently accepted (AFS-W7-11)."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-6 Batch B2 — T-LAY-* closed-world inventory + L3 linkage (16 layers)."""
+"""EBH-6 Batch B2 - T-LAY-* closed-world inventory + L3 linkage (16 layers)."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.qualification]
 
 
 def test_ebh6_b2_exit_t_lay_inventory_and_l3() -> None:
-    """B2 consolidated exit — all 8 T-LAY packages + 16-layer L3 annex."""
+    """B2 consolidated exit - all 8 T-LAY packages + 16-layer L3 annex."""
     assert_ebh6_b2_t_lay_package_surfaces()
     assert_ebh6_b2_layer_l3_inventory()
 

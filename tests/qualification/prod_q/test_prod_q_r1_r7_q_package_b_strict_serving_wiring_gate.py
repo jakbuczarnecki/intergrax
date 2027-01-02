@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-Q Package B — strict serving wiring (PB-S01…PB-S06 static + fail-closed)."""
+"""PROD-Q-R1-R7-Q Package B - strict serving wiring (PB-S01…PB-S06 static + fail-closed)."""
 
 from __future__ import annotations
 

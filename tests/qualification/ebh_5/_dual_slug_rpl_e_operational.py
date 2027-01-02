@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Category-scoped RPL-E operational surface — fail-closed; no swallowed probe exceptions."""
+"""Category-scoped RPL-E operational surface - fail-closed; no swallowed probe exceptions."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from tests.qualification.ebh_5._package_c_v2_dual_slug_catalog import Integratio
 
 _LIFECYCLE_METHODS: tuple[str, ...] = ("connect", "close")
 
-# Path B: presence checks only — no guessed method names; per-category ops added when contract SSOT pins them.
+# Path B: presence checks only - no guessed method names; per-category ops added when contract SSOT pins them.
 _REQUIRED_SYMMETRIC_OPERATIONS: dict[str, tuple[str, ...]] = {
     "message_bus": ("publish", "close"),
     "notification_channel": ("notify",),
@@ -93,7 +93,7 @@ def assert_strict_qualification_probe(
     *,
     concern_id: str,
 ) -> None:
-    """Invoke one sanctioned probe — any exception or unhealthy HealthStatus is FAIL."""
+    """Invoke one sanctioned probe - any exception or unhealthy HealthStatus is FAIL."""
     fn = optional(type(inst), method_name, None)
     if fn is None or not callable(optional(inst, method_name, None)):
         msg = f"{concern_id}: operational probe {method_name}() required but not available"
@@ -108,7 +108,7 @@ def assert_rpl_e_category_operational_surface(
     inst_a: object,
     inst_b: object,
 ) -> None:
-    """Path B — structural contract surface; relational execute is owned by contract_evidence layer."""
+    """Path B - structural contract surface; relational execute is owned by contract_evidence layer."""
     policy = operational_evidence_policy(entry)
     _assert_platform_contract_metadata(inst_a, inst_b, entry)
     _assert_symmetric_required_operations(inst_a, inst_b, entry, policy.required_symmetric_operations)

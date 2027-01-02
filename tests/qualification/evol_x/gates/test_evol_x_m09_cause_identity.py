@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EVOL-M-09H cause identity oracle — registry ↔ diagnostic derivation gates."""
+"""EVOL-M-09H cause identity oracle - registry ↔ diagnostic derivation gates."""
 
 from __future__ import annotations
 

@@ -75,8 +75,8 @@ def test_validator_fails_generic_oracle(baseline_plan_text: str) -> None:
 def test_validator_fails_duplicate_task_id_in_dag(baseline_plan_text: str) -> None:
     lib = _load_lib()
     mutated = baseline_plan_text.replace(
-        "| C001 | — | W-A |",
-        "| C001 | — | W-A |\n| C001 | — | W-A |",
+        "| C001 | \u2014 | W-A |",
+        "| C001 | \u2014 | W-A |\n| C001 | \u2014 | W-A |",
         1,
     )
     errors = lib.validate_master_plan(mutated, _repo_root())
@@ -106,7 +106,7 @@ def test_validator_accepts_published_internal_closure_disposition(baseline_plan_
 
 def test_validator_fails_unknown_disposition(baseline_plan_text: str) -> None:
     lib = _load_lib()
-    mutated = baseline_plan_text.replace(lib.INTERNALLY_CLOSED_DISPOSITION, "ENT-AUDIT-X — FULLY CERTIFIED", 1)
+    mutated = baseline_plan_text.replace(lib.INTERNALLY_CLOSED_DISPOSITION, "ENT-AUDIT-X \u2014 FULLY CERTIFIED", 1)
     errors = lib.validate_master_plan(mutated, _repo_root())
     assert any("disposition must declare" in e for e in errors), errors
 
@@ -114,7 +114,7 @@ def test_validator_fails_unknown_disposition(baseline_plan_text: str) -> None:
 def test_validator_fails_formal_iiac_closure_disposition(baseline_plan_text: str) -> None:
     """This plan only ever records internal closure; the formal IIAC headline must not satisfy it."""
     lib = _load_lib()
-    formal = "ENT-AUDIT-X — CLOSED — INDEPENDENTLY AUDITED (INTERNAL AGENT CERTIFICATION) — PUBLISHED"
+    formal = "ENT-AUDIT-X \u2014 CLOSED \u2014 INDEPENDENTLY AUDITED (INTERNAL AGENT CERTIFICATION) \u2014 PUBLISHED"
     mutated = baseline_plan_text.replace(lib.INTERNALLY_CLOSED_DISPOSITION, formal, 1)
     errors = lib.validate_master_plan(mutated, _repo_root())
     assert any("disposition must declare" in e for e in errors), errors
@@ -130,7 +130,7 @@ def test_validator_fails_missing_disposition_line(baseline_plan_text: str) -> No
 def test_validator_disposition_constant_elsewhere_does_not_satisfy(baseline_plan_text: str) -> None:
     """A known constant in the body must not rescue a wrong Disposition line."""
     lib = _load_lib()
-    bad = baseline_plan_text.replace(lib.INTERNALLY_CLOSED_DISPOSITION, "ENT-AUDIT-X — FULLY CERTIFIED", 1)
+    bad = baseline_plan_text.replace(lib.INTERNALLY_CLOSED_DISPOSITION, "ENT-AUDIT-X \u2014 FULLY CERTIFIED", 1)
     bad += f"\n\nNote: {lib.READY_DISPOSITION}\n"
     errors = lib.validate_master_plan(bad, _repo_root())
     assert any("disposition must declare" in e for e in errors), errors
@@ -184,7 +184,7 @@ def test_internally_closed_constant_matches_published_plan_line(baseline_plan_te
 
 def test_validator_fails_when_no_disposition_constant(baseline_plan_text: str) -> None:
     lib = _load_lib()
-    mutated = _with_disposition(baseline_plan_text, "**Disposition:** ENT-AUDIT-X — SOMETHING ELSE")
+    mutated = _with_disposition(baseline_plan_text, "**Disposition:** ENT-AUDIT-X \u2014 SOMETHING ELSE")
     errors = lib.validate_master_plan(mutated, _repo_root())
     assert any(e.startswith(_DISPOSITION_ERROR_PREFIX) for e in errors), errors
     assert not any("INTERNALLY CLOSED disposition incompatible" in e for e in errors), errors

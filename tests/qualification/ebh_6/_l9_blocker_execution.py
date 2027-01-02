@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Mandatory L9 blocker pytest nodeids — SSOT aligned with p03-handoff l9_blocker_replay."""
+"""Mandatory L9 blocker pytest nodeids - SSOT aligned with p03-handoff l9_blocker_replay."""
 
 from __future__ import annotations
 

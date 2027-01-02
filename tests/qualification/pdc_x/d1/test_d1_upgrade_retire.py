@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-D1-R011 (upgrade), R014 (retire), R017 (transition evidence) — ADR-PDC-01.
+"""PDC-D1-R011 (upgrade), R014 (retire), R017 (transition evidence) - ADR-PDC-01.
 
 Real ``AgentPlatformAdminService`` over in-memory stores; no mocks of the unit under test.
 """

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-7 W7 cross-domain — behavioral proof execution."""
+"""EBH-7 W7 cross-domain - behavioral proof execution."""
 
 from __future__ import annotations
 

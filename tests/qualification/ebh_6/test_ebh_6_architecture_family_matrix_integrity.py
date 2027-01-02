@@ -35,7 +35,7 @@ def test_ebh6_family_independent_disposition_not_closed() -> None:
     pending = [
         row for row in EBH6_FAMILY_CATALOG if row.independent_disposition == FamilyIndependentDisposition.PENDING
     ]
-    assert len(pending) == len(EBH6_FAMILY_CATALOG), "L9 auditor must set independent disposition — all PENDING"
+    assert len(pending) == len(EBH6_FAMILY_CATALOG), "L9 auditor must set independent disposition \u2014 all PENDING"
 
 
 def test_ebh6_family_implementer_proposed_disposition_populated() -> None:

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""RPL-F failure/recovery evidence per REPLACEABLE — QUALIFIED concern (Protocol 03)."""
+"""RPL-F failure/recovery evidence per REPLACEABLE - QUALIFIED concern (Protocol 03)."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ _RPL_F_ACTIVE_PROOF_NODES: Final[dict[str, tuple[str, ...]]] = {
 
 
 _PACKAGE_C_RPL_F_NA: Final[str] = (
-    "N/A — WITH EVIDENCE: Package C selection/reachability proof; "
+    "N/A \u2014 WITH EVIDENCE: Package C selection/reachability proof; "
     "active failure/recovery covered by category owner regression @ EBH-7"
 )
 
@@ -50,32 +50,32 @@ def normative_rpl_f_na_rationale(concern_id: str) -> str:
         cat = entry.category.value
         if cat == "relational_store":
             return (
-                "N/A — WITH EVIDENCE: relational_store active operational failure @ "
+                "N/A \u2014 WITH EVIDENCE: relational_store active operational failure @ "
                 "persistence.relational_sqlite_lab RPL-F PASS; dual-slug proves selection/isolation only"
             )
         if entry.operational_lifecycle:
             return (
-                f"N/A — WITH EVIDENCE: {cat} — connect/close parity @ Package C v2 RPL-D; "
+                f"N/A \u2014 WITH EVIDENCE: {cat} \u2014 connect/close parity @ Package C v2 RPL-D; "
                 "no active fault-injection port on this integration resolve surface"
             )
         return (
-            f"N/A — WITH EVIDENCE: {cat} — profile selection + unregistered fail-closed @ Package C v2; "
+            f"N/A \u2014 WITH EVIDENCE: {cat} \u2014 profile selection + unregistered fail-closed @ Package C v2; "
             "active failure/recovery not claimed on catalog resolve-only path"
         )
     if concern_id == "integration.external_work":
         return (
-            "N/A — WITH EVIDENCE: external_work replaceability @ dual-provider qualification proof; "
+            "N/A \u2014 WITH EVIDENCE: external_work replaceability @ dual-provider qualification proof; "
             "operational failure semantics owned by contractor contract tests"
         )
     if concern_id == "integration.marketplace":
         return (
-            "N/A — WITH EVIDENCE: marketplace catalog resolution @ factory one-pass; "
+            "N/A \u2014 WITH EVIDENCE: marketplace catalog resolution @ factory one-pass; "
             "no active backend fault surface on listing resolve path"
         )
     if concern_id.startswith("integration."):
         suffix = concern_id.removeprefix("integration.")
         return (
-            f"N/A — WITH EVIDENCE: {suffix} — sanctioned composition reachability; "
+            f"N/A \u2014 WITH EVIDENCE: {suffix} \u2014 sanctioned composition reachability; "
             "RPL-F active failure not applicable without second live backend @ EBH-7 scope"
         )
     return _PACKAGE_C_RPL_F_NA
@@ -135,8 +135,8 @@ def rpl_f_validation_errors() -> tuple[str, ...]:
                 if not pytest_test_function_exists(node):
                     errors.append(f"{concern_id}: RPL-F proof missing {node}")
         elif disp.gate == RplGateStatus.NA:
-            if not disp.normative_na_rationale.strip().startswith("N/A — WITH EVIDENCE"):
-                errors.append(f"{concern_id}: RPL-F NA requires normative N/A — WITH EVIDENCE rationale")
+            if not disp.normative_na_rationale.strip().startswith("N/A \u2014 WITH EVIDENCE"):
+                errors.append(f"{concern_id}: RPL-F NA requires normative N/A \u2014 WITH EVIDENCE rationale")
             if disp.proof_pytest_nodes:
                 errors.append(f"{concern_id}: RPL-F NA must not cite proof nodes")
             from tests.qualification.ebh_5._package_c_v2_dual_slug_catalog import catalog_by_concern_id

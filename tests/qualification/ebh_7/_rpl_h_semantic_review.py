@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Risk-based RPL-H Package C semantic review — evidence-derived verdicts."""
+"""Risk-based RPL-H Package C semantic review - evidence-derived verdicts."""
 
 from __future__ import annotations
 
@@ -71,6 +71,6 @@ def rpl_semantic_blocked_concern_ids() -> tuple[str, ...]:
     )
 
 
-# deprecated — see _rpl_h_semantic_evidence.LEGACY_BEHAVIORAL_QUALIFIED
+# deprecated - see _rpl_h_semantic_evidence.LEGACY_BEHAVIORAL_QUALIFIED
 LEGACY_QUALIFIED: Final[frozenset[str]] = frozenset()
-PACKAGE_C_V2_QUALIFIED: Final[frozenset[str]] = frozenset()  # removed — no static allowlist
+PACKAGE_C_V2_QUALIFIED: Final[frozenset[str]] = frozenset()  # removed - no static allowlist

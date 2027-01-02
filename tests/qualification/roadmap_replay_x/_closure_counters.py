@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Six ROADMAP-REPLAY-X exit counters — deterministic @ AUDITED_HEAD worktree."""
+"""Six ROADMAP-REPLAY-X exit counters - deterministic @ AUDITED_HEAD worktree."""
 
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ def _parse_section5_rows() -> list[tuple[str, str, str]]:
             continue
         cells = [p.strip() for p in line.strip().strip("|").split("|")]
         if len(cells) == 2:
-            raw.append((cells[0], "—", cells[1]))
+            raw.append((cells[0], "\u2014", cells[1]))
         elif len(cells) >= 3:
             raw.append((cells[0], cells[1], cells[2]))
     return raw

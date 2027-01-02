@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""B-M02-01: adversarial text vs graph — hidden consumers are not graph orphans when text oracle runs."""
+"""B-M02-01: adversarial text vs graph - hidden consumers are not graph orphans when text oracle runs."""
 
 import pytest
 from testing_support.change_safety.assess.consumers import (

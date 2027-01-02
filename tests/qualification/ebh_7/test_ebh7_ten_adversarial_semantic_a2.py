@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-7 Wave A2 — adversarial semantic integrity for promoted TEN-03/05 bindings."""
+"""EBH-7 Wave A2 - adversarial semantic integrity for promoted TEN-03/05 bindings."""
 
 from __future__ import annotations
 

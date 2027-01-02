@@ -1,8 +1,8 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-Q-P3-INTEGRATION-GATE — IG-E01 (strict activation intent, failed prepare).
+"""PROD-Q-R1-R7-Q-P3-INTEGRATION-GATE - IG-E01 (strict activation intent, failed prepare).
 
-Status: IMPLEMENTED — NOT EXECUTED — AWAITING OPERATOR AUTHORIZATION.
+Status: IMPLEMENTED - NOT EXECUTED - AWAITING OPERATOR AUTHORIZATION.
 """
 
 from __future__ import annotations
@@ -86,7 +86,7 @@ def _corrupt_on_disk_bundle_without_changing_admission_digests(artifact_root) ->
 
 
 def test_ig_e01_strict_activation_intent_fail_prepare_no_handoff(tmp_path) -> None:
-    """IG-E01: real A1 prepare failure on strict activation_intent path — no handoff/session."""
+    """IG-E01: real A1 prepare failure on strict activation_intent path - no handoff/session."""
     d4, err = load_d4_launcher_module()
     assert err is None, f"integration import blocked: {err}"
 

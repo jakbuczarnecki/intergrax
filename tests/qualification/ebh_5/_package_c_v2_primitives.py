@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Package C v2 — shared qualification primitives (fail-closed, no silent skips)."""
+"""Package C v2 - shared qualification primitives (fail-closed, no silent skips)."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ def require_python_module(module_name: str, *, qualification_context: str) -> No
         importlib.import_module(module_name)
     except ModuleNotFoundError as exc:
         raise RuntimeError(
-            f"{qualification_context}: mandatory dependency '{module_name}' missing — "
+            f"{qualification_context}: mandatory dependency '{module_name}' missing \u2014 "
             f"sync environment with sanctioned dev-ci / integration extras"
         ) from exc
 

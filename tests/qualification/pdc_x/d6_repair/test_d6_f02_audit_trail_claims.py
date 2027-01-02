@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-D6 F-D6-02 (relabel part) — the multi-region trail does not claim more than it proves.
+"""PDC-D6 F-D6-02 (relabel part) - the multi-region trail does not claim more than it proves.
 
 ``MultiRegionSecurityAuditTrail`` keeps per-region lists of entry ids in the same process and compares
 those lists with each other and with a sealed prefix of the same lists. It never reads the stored

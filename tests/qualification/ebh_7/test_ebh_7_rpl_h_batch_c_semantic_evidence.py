@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-7 Batch C — RPL-H semantic evidence integrity gates."""
+"""EBH-7 Batch C - RPL-H semantic evidence integrity gates."""
 
 from __future__ import annotations
 

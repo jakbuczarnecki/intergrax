@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PDC-D7-R009 / R013 — retry-budget exhaustion reaches a terminal DEAD_LETTERED state.
+"""PDC-D7-R009 / R013 - retry-budget exhaustion reaches a terminal DEAD_LETTERED state.
 
 Real ``DocumentStoreTaskQueue`` + ``DocumentStoreTaskWorker`` over the canonical
 background-execution admission wiring; handlers are real registry handlers.

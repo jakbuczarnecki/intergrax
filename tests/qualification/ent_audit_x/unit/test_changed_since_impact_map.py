@@ -108,7 +108,7 @@ def test_select_changed_since_requires_ancestor_sha() -> None:
 
 
 def test_development_tor_pdc_changed_since_is_fail_closed_clean() -> None:
-    """NT-043M-S4: slice-3 governance closure — CHANGED-SINCE over the PDC range at development head."""
+    """NT-043M-S4: slice-3 governance closure - CHANGED-SINCE over the PDC range at development head."""
     checks = load_default_manifest()
     baseline = _pdc_baseline_sha()
     changed = git_changed_files(REPO_ROOT, baseline)

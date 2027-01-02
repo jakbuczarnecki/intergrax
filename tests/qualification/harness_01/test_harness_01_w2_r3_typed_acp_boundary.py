@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARNESS-01-R5-W2-R3 — typed ACP runtime boundary assertions (targeted seams)."""
+"""HARNESS-01-R5-W2-R3 - typed ACP runtime boundary assertions (targeted seams)."""
 
 from __future__ import annotations
 

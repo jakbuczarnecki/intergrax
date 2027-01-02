@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-7 Batch D — integrated TEN D1 qualification gates."""
+"""EBH-7 Batch D - integrated TEN D1 qualification gates."""
 
 from __future__ import annotations
 

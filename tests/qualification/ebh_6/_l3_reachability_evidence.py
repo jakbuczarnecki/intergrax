@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""L3 production reachability evidence — per-mechanism records (Protocol 03 remediation R1)."""
+"""L3 production reachability evidence - per-mechanism records (Protocol 03 remediation R1)."""
 
 from __future__ import annotations
 
@@ -148,7 +148,7 @@ def _m(
     )
 
 
-# ≥3 mechanisms per roadmap §3.0.8 layer — concrete entrypoints and call chains @ HEAD.
+# ≥3 mechanisms per roadmap §3.0.8 layer - concrete entrypoints and call chains @ HEAD.
 _L3_MECHANISMS: Final[tuple[L3ReachabilityRecord, ...]] = (
     _m(
         "L3-CTR-01",

@@ -28,10 +28,10 @@ _FORBIDDEN_PLACEHOLDERS: frozenset[str] = frozenset(
     },
 )
 
-_PENDING_BEHAVIORAL_EVIDENCE: Final[str] = "PENDING — EBH_5 Package C"
+_PENDING_BEHAVIORAL_EVIDENCE: Final[str] = "PENDING \u2014 EBH_5 Package C"
 
 _DOMAIN_NA_WITH_EVIDENCE: dict[RoadmapVendorDomain, str] = {
-    disp.domain: f"N/A — WITH EVIDENCE: {disp.rationale}" for disp in roadmap_domain_na_dispositions()
+    disp.domain: f"N/A \u2014 WITH EVIDENCE: {disp.rationale}" for disp in roadmap_domain_na_dispositions()
 }
 
 
@@ -135,8 +135,8 @@ def inventory_validation_errors() -> tuple[str, ...]:
             continue
         na = _DOMAIN_NA_WITH_EVIDENCE.get(domain)
         if na is None:
-            errors.append(f"roadmap domain {domain.value} neither covered nor N/A — WITH EVIDENCE")
-        elif not na.startswith("N/A — WITH EVIDENCE"):
+            errors.append(f"roadmap domain {domain.value} neither covered nor N/A \u2014 WITH EVIDENCE")
+        elif not na.startswith("N/A \u2014 WITH EVIDENCE"):
             errors.append(f"roadmap domain {domain.value}: invalid N/A evidence string")
 
     return tuple(errors)

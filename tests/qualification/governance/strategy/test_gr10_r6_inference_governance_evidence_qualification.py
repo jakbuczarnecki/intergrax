@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""GR-10-R6 — INFERENCE Governance Evidence enterprise qualification."""
+"""GR-10-R6 - INFERENCE Governance Evidence enterprise qualification."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ _APPLICABLE_GEPS: tuple[_ApplicableGepRow, ...] = (
         True,
     ),
     _ApplicableGepRow("ROOT_EXECUTION_ADMISSION", False, "N/A for INFERENCE strategy root", False),
-    _ApplicableGepRow("MEANINGFUL_SIDE_EFFECT", False, "N/A — no MSE spine on inference seam", False),
+    _ApplicableGepRow("MEANINGFUL_SIDE_EFFECT", False, "N/A \u2014 no MSE spine on inference seam", False),
 )
 
 

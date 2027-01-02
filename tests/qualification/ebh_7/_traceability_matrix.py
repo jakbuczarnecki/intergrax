@@ -68,7 +68,7 @@ def _status_for_source(source_id: str) -> tuple[CertificationStatus, Certificati
     if source_id.startswith("EBH7-TEN-E2E-"):
         n = int(source_id.removeprefix("EBH7-TEN-E2E-"))
         scenario = EBH7_TENANT_E2E_SCENARIOS[n - 1]
-        evidence = scenario.proof_module or "OPEN — no current-HEAD proof node"
+        evidence = scenario.proof_module or "OPEN \u2014 no current-HEAD proof node"
         if scenario.proof_function:
             evidence = f"{scenario.proof_module}::{scenario.proof_function}"
         from tests.qualification.ebh_7._semantic_disposition_registry import qualification_status_from_disposition
@@ -78,7 +78,7 @@ def _status_for_source(source_id: str) -> tuple[CertificationStatus, Certificati
     if source_id.startswith("EBH7-XDM-"):
         n = int(source_id.removeprefix("EBH7-XDM-"))
         scenario = EBH7_CROSS_DOMAIN_SCENARIOS[n - 1]
-        evidence = scenario.proof_module or "OPEN — no current-HEAD proof node"
+        evidence = scenario.proof_module or "OPEN \u2014 no current-HEAD proof node"
         if scenario.proof_function:
             evidence = f"{scenario.proof_module}::{scenario.proof_function}"
         from tests.qualification.ebh_7._semantic_disposition_registry import qualification_status_from_disposition

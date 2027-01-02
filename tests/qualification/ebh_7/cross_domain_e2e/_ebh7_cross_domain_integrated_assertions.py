@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-7 integrated cross-domain assertions — orchestration entrypoints (no direct test_* calls)."""
+"""EBH-7 integrated cross-domain assertions - orchestration entrypoints (no direct test_* calls)."""
 
 from __future__ import annotations
 

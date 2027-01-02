@@ -35,8 +35,8 @@ def test_ebh7_w11_od_08_operator_closure_recorded() -> None:
     closure = (_REPO / "docs/project/maintainers/qualification/EBH_7_OD_EBH7_08_CLOSURE_SIGNATURE_RECORD.md").read_text(
         encoding="utf-8"
     )
-    assert "OPERATOR APPROVED — OD-EBH7-08" in closure
-    assert "CLOSED — INDEPENDENTLY ACCEPTED (SCOPED)" in closure
+    assert "OPERATOR APPROVED \u2014 OD-EBH7-08" in closure
+    assert "CLOSED \u2014 INDEPENDENTLY ACCEPTED (SCOPED)" in closure
 
 
 def test_ebh7_w11_remediation_artifacts_present() -> None:

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-7C — host composition boundary, lifecycle, and real ALLOW/DENY proofs."""
+"""MP-7C - host composition boundary, lifecycle, and real ALLOW/DENY proofs."""
 
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ def test_non_strict_host_returns_none_port_not_fail_open() -> None:
     wiring = resolve_host_wiring(non_strict_host_environment())
     assert wiring.authorization_port is None
     assert wiring.owned_collaborative_work_persistence is None
-    # Absence of port means capability not enabled for host mode — not ALLOW.
+    # Absence of port means capability not enabled for host mode - not ALLOW.
 
 
 def test_resolver_materialized_repositories_are_host_owned() -> None:

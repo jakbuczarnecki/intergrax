@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1-R7-Q — materialization-boundary gates for strict external-work roster."""
+"""PROD-Q-R1-R7-Q - materialization-boundary gates for strict external-work roster."""
 
 from __future__ import annotations
 

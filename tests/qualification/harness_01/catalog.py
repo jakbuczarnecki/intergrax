@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARNESS-01 — canonical execution matrix and zero-bypass evidence catalog."""
+"""HARNESS-01 - canonical execution matrix and zero-bypass evidence catalog."""
 
 from __future__ import annotations
 
@@ -122,7 +122,7 @@ def _ref(node_id: str, *kinds: str) -> Harness01EvidenceRef:
     return Harness01EvidenceRef(node_id, kinds)
 
 
-# Independent architecture inventory — MUST NOT be derived from HARNESS_01_EXECUTION_MATRIX.
+# Independent architecture inventory - MUST NOT be derived from HARNESS_01_EXECUTION_MATRIX.
 HARNESS_01_REQUIRED_FLOW_IDS: frozenset[str] = frozenset(
     {
         "execution.single_agent_nexus_loop",
@@ -272,7 +272,7 @@ HARNESS_01_EXECUTION_MATRIX: tuple[Harness01ExecutionRow, ...] = (
         "RAG profile composition",
         "Tool gateway for retrieve tool",
         "Profile-selected retriever/reranker",
-        "RAG managers — no agent→vectorstore direct",
+        "RAG managers \u2014 no agent→vectorstore direct",
         "Retrieve tool trace",
         "Vector store inside provider",
         "CANONICAL",
@@ -327,7 +327,7 @@ HARNESS_01_EXECUTION_MATRIX: tuple[Harness01ExecutionRow, ...] = (
         "Host composition only",
         "Plugins cannot mint invoker",
         "No alternate tool port from plugin hook",
-        "Hooks observe — execution stays in runtime",
+        "Hooks observe \u2014 execution stays in runtime",
         "Plugin evidence (PLUG-FINAL)",
         "Trust boundary: host-composed code",
         "AUTHORIZED_INTERNAL",
@@ -354,7 +354,7 @@ HARNESS_01_EXECUTION_MATRIX: tuple[Harness01ExecutionRow, ...] = (
         "Model profile + runtime config",
         "Token/context budget (CE-02 path)",
         "Policy on model usage where configured",
-        "intergrax.llm adapters — no vendor SDK in runtime execution",
+        "intergrax.llm adapters \u2014 no vendor SDK in runtime execution",
         "LLM trace / modality metrics",
         "Provider HTTP inside adapter",
         "CANONICAL",
@@ -367,7 +367,7 @@ HARNESS_01_EXECUTION_MATRIX: tuple[Harness01ExecutionRow, ...] = (
         "Context engine profile",
         "Budget degradation policies",
         "Context plugin registry",
-        "Nexus context assembly — not host string concat",
+        "Nexus context assembly \u2014 not host string concat",
         "Context evidence / compaction trace",
         "Context engine outputs",
         "CANONICAL",

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Grouped A–J evidence reconciliation — P03-01 (no unconditional PASS promotion)."""
+"""Grouped A–J evidence reconciliation - P03-01 (no unconditional PASS promotion)."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ class AjControlOutcome(StrEnum):
     PARTIAL_CANDIDATE = "PARTIAL_CANDIDATE"
     EVIDENCE_REQUIRED = "EVIDENCE_REQUIRED"
     FINDING = "FINDING"
-    NA_WITH_EVIDENCE = "N/A — WITH EVIDENCE"
+    NA_WITH_EVIDENCE = "N/A \u2014 WITH EVIDENCE"
 
 
 _REG_PROHIBITED = (
@@ -137,148 +137,148 @@ _ADJUDICATION: Final[dict[tuple[str, str], tuple[AjControlOutcome, str, tuple[st
         AjControlOutcome.PASS_CANDIDATE,
         "EE-A1 P0 inventory: zero production execution bypass paths (static scan).",
         (_EE_A1,),
-        "EE-A1 certified surface — not whole-platform class-B census.",
+        "EE-A1 certified surface \u2014 not whole-platform class-B census.",
     ),
     ("execution", "H"): (
         AjControlOutcome.PARTIAL_CANDIDATE,
         "L3 execution entrypoints + EE-A1 bypass inventory on execution layer samples.",
         (_EE_A1, _SANCTIONED),
-        "Sample L3 mechanisms — not exhaustive reachability proof.",
+        "Sample L3 mechanisms \u2014 not exhaustive reachability proof.",
     ),
     ("semantic_core", "B"): (
         AjControlOutcome.PARTIAL_CANDIDATE,
         "EE-A1 bypass inventory intersecting nexus/core execution surfaces.",
         (_EE_A1,),
-        "Execution bypass scan — not all semantic_core vendor literals.",
+        "Execution bypass scan \u2014 not all semantic_core vendor literals.",
     ),
     ("semantic_core", "H"): (
         AjControlOutcome.PARTIAL_CANDIDATE,
         "L3 nexus/execution call chains + sanctioned roots registry present.",
         (_SANCTIONED,),
-        "Mechanism-level L3 index — not independent reachability re-run.",
+        "Mechanism-level L3 index \u2014 not independent reachability re-run.",
     ),
     ("composition_roots", "H"): (
         AjControlOutcome.PARTIAL_CANDIDATE,
         "TRACE-X sanctioned production composition sites registered non-empty.",
         (_SANCTIONED,),
-        "Registry presence — not per-root wiring replay @ HEAD.",
+        "Registry presence \u2014 not per-root wiring replay @ HEAD.",
     ),
     ("governance", "H"): (
         AjControlOutcome.PARTIAL_CANDIDATE,
         "NPSC42 H1: governance planes do not mint execution identity.",
         (_GOV_H1,),
-        "NPSC42 frozen subset — not full GOV-X2 replay.",
+        "NPSC42 frozen subset \u2014 not full GOV-X2 replay.",
     ),
     ("state_persistence", "E"): (
         AjControlOutcome.PARTIAL_CANDIDATE,
         "SQLite annex paths accountable vs EBH-5 touchpoint registry.",
         (_SQLITE,),
-        "Annex accountability — not all shadow-store class-E obligations.",
+        "Annex accountability \u2014 not all shadow-store class-E obligations.",
     ),
     ("state_persistence", "H"): (
         AjControlOutcome.PARTIAL_CANDIDATE,
         "Persistence L3 chains + sqlite annex gate.",
         (_SQLITE,),
-        "Annex + samples — not canonical store behavioral qual.",
+        "Annex + samples \u2014 not canonical store behavioral qual.",
     ),
     ("integrations", "J"): (
         AjControlOutcome.PARTIAL_CANDIDATE,
         "RPL-G: CONFIG-X active blocker list empty @ HEAD.",
         (_RPLG,),
-        "RPL-G slice — 51 NYQ matrix rows remain deferred.",
+        "RPL-G slice \u2014 51 NYQ matrix rows remain deferred.",
     ),
     ("integrations", "A"): (
         AjControlOutcome.PARTIAL_CANDIDATE,
         "EBH-5 vendor inventory completeness (qual mechanical) on integration scope.",
         (_EBH5_INV, _REG_PROHIBITED),
-        "Inventory completeness — not live adapter construction audit.",
+        "Inventory completeness \u2014 not live adapter construction audit.",
     ),
     ("integrations", "H"): (
         AjControlOutcome.PARTIAL_CANDIDATE,
         "Integration bundle L3 call chains inventoried per mechanism records.",
         (_EBH5_INV,),
-        "L3 annex index — not integration factory behavioral replay.",
+        "L3 annex index \u2014 not integration factory behavioral replay.",
     ),
     ("observability_diagnostics", "G"): (
         AjControlOutcome.PARTIAL_CANDIDATE,
         "W5-B2: production composition wires bounded observability sink.",
         (_W5_SINK,),
-        "Single wiring scenario — not global OBS qualification.",
+        "Single wiring scenario \u2014 not global OBS qualification.",
     ),
     ("agent_distribution", "B"): (
         AjControlOutcome.PARTIAL_CANDIDATE,
         "HARDENING-3 contracts/runtime boundary + agent_distribution lifecycle gate.",
         (_BND_GATE, _LIFECYCLE),
-        "Boundary/lifecycle subset — not all agents/ backend literals.",
+        "Boundary/lifecycle subset \u2014 not all agents/ backend literals.",
     ),
     ("agent_distribution", "H"): (
         AjControlOutcome.PARTIAL_CANDIDATE,
         "Agent distribution L3 mechanisms + lifecycle architecture gate.",
         (_LIFECYCLE,),
-        "Integration gate — not full tier-2 agent census.",
+        "Integration gate \u2014 not full tier-2 agent census.",
     ),
     ("contracts", "F"): (
         AjControlOutcome.PARTIAL_CANDIDATE,
         "EBH-2I contract surface purity (CSP) on closed-world contracts layer @ HEAD.",
         (_CONTRACTS_TYPING_CSP, _EBH2I_CSP),
-        "Tier-0/integrations contracts surface — not supplemental EBH-2I application contract modules.",
+        "Tier-0/integrations contracts surface \u2014 not supplemental EBH-2I application contract modules.",
     ),
     ("semantic_core", "F"): (
         AjControlOutcome.FINDING,
-        "EBH6-DEBT-Q2-D2 / FRZ-TYP-03 — fallback when Path B remediation incomplete.",
+        "EBH6-DEBT-Q2-D2 / FRZ-TYP-03 \u2014 fallback when Path B remediation incomplete.",
         (_REG_DEBT, _REGISTER_SSOT),
-        "Registered debt — override to PASS_CANDIDATE when Path B reconciled @ HEAD.",
+        "Registered debt \u2014 override to PASS_CANDIDATE when Path B reconciled @ HEAD.",
     ),
     ("application_services", "F"): (
         AjControlOutcome.PARTIAL_CANDIDATE,
         "Direct Tier-3 wiring → _shared public seam FRZ-TYP gate with EBH6-DEBT-APP-TYP-* registry.",
         (_CONTRACTS_TYPING_APP,),
-        "Direct wiring imports only — transitive _shared helpers excluded; 11 registered typing debt rows.",
+        "Direct wiring imports only \u2014 transitive _shared helpers excluded; 11 registered typing debt rows.",
     ),
     ("integrations", "B"): (
         AjControlOutcome.PARTIAL_CANDIDATE,
         "Production code: registry factory enforces PlatformIntegrationContract + category "
         "match; no alternate materialization path in factory.py.",
         (_EBH5_REACH_SLUG, _EBH5_REACH_FACTORY, _REG_PROHIBITED),
-        "Factory module only — not all integration bundles statically rescanned @ HEAD.",
+        "Factory module only \u2014 not all integration bundles statically rescanned @ HEAD.",
     ),
     ("integrations", "C"): (
         AjControlOutcome.PARTIAL_CANDIDATE,
         "Production code: resolve() order explicit slug → profile → env → IntegrationConfigurationError (fail-closed).",
         (_EBH5_REACH_SLUG, _EBH5_REACH_FACTORY),
-        "Single sanctioned factory — not shadow config paths platform-wide.",
+        "Single sanctioned factory \u2014 not shadow config paths platform-wide.",
     ),
     ("integrations", "I"): (
         AjControlOutcome.PARTIAL_CANDIDATE,
         "Production code: IntegrationProfile + INTERGRAX_INTEGRATION_* env merge; "
         "application bridge attaches profile to RuntimeConfig without second selector.",
         (_EBH5_REACH_ENV, "intergrax/applications/_shared/integration_runtime_bridge.py"),
-        "Config authority on integration slice — not all hosting/runtime_hosting class-I cells.",
+        "Config authority on integration slice \u2014 not all hosting/runtime_hosting class-I cells.",
     ),
     ("composition_roots", "C"): (
         AjControlOutcome.PARTIAL_CANDIDATE,
         "EBH-5 reachability: integrations/registry/factory.py is sanctioned "
         "materialization owner (resolve_from_profile / resolve_slug).",
         (_EBH5_REACH_FACTORY, _SANCTIONED),
-        "Integration factory root — not every TRACE-X composition site replayed.",
+        "Integration factory root \u2014 not every TRACE-X composition site replayed.",
     ),
     ("reliability_recovery", "H"): (
         AjControlOutcome.PARTIAL_CANDIDATE,
         "L3 recovery mechanisms + NPSC5e no recovery god-object gate on production paths.",
         (_NPSC5E,),
-        "Sample L3 recovery admission — not full reachability replay.",
+        "Sample L3 recovery admission \u2014 not full reachability replay.",
     ),
     ("runtime_hosting", "C"): (
         AjControlOutcome.PARTIAL_CANDIDATE,
         "CONFIG-X 54/54 concern mapping @ HEAD (structural reconciliation).",
         (_CFGX,),
-        "Mapping completeness — not host profile materialization audit.",
+        "Mapping completeness \u2014 not host profile materialization audit.",
     ),
     ("runtime_hosting", "I"): (
         AjControlOutcome.PARTIAL_CANDIDATE,
         "CONFIG-X mapping + EBH-5 inventory for hosting-related concerns.",
         (_CFGX, _EBH5_INV),
-        "Reconciliation inventory — not install-time default proof.",
+        "Reconciliation inventory \u2014 not install-time default proof.",
     ),
 }
 
@@ -311,8 +311,8 @@ def _merge_adjudication_table() -> dict[tuple[str, str], tuple[AjControlOutcome,
                 AjControlOutcome.PASS_CANDIDATE,
             ):
                 outcome = AjControlOutcome.EVIDENCE_REQUIRED
-                proves = f"T2-AUD bundle INSUFFICIENT — {proves}"
-                scope = f"T2 independent review gap — {scope}"
+                proves = f"T2-AUD bundle INSUFFICIENT \u2014 {proves}"
+                scope = f"T2 independent review gap \u2014 {scope}"
             gate = class_gate_node_id(layer, aj.detection_class)
             if gate not in refs:
                 refs = (gate,) + refs
@@ -325,7 +325,7 @@ def _merge_adjudication_table() -> dict[tuple[str, str], tuple[AjControlOutcome,
         merged_refs = tuple(dict.fromkeys((_Q2D2_REMEDIATION_GATE,) + refs))
         table[scf] = (
             AjControlOutcome.PASS_CANDIDATE,
-            "EBH6-DEBT-Q2-D2 — Path B FRZ-TYP-03 remediation @ HEAD; independently accepted (AFS-W7-11).",
+            "EBH6-DEBT-Q2-D2 \u2014 Path B FRZ-TYP-03 remediation @ HEAD; independently accepted (AFS-W7-11).",
             merged_refs,
             "Historical RATIFIED debt remediated; independently accepted (AFS-W7-11).",
         )

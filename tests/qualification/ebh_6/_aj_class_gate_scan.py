@@ -463,7 +463,7 @@ def run_class_gate_scan(layer: str, detection_class: str) -> None:
 
 
 def scanner_effective(layer: str, detection_class: str) -> bool:
-    """Bundle-review proxy — True only when T2-AUD disposition is ACCEPTED."""
+    """Bundle-review proxy - True only when T2-AUD disposition is ACCEPTED."""
     from tests.qualification.ebh_6._t2_evidence_bundles import ImplementerReview, bundle_review_disposition
 
     return bundle_review_disposition(layer, detection_class) == ImplementerReview.ACCEPTED
@@ -493,25 +493,25 @@ def _default_proves(layer: str, detection_class: str) -> str:
         from tests.qualification.ebh_6._q2d2_technical_qualification import assess_path_b_remediation
 
         if assess_path_b_remediation().remediation_complete:
-            return "EBH6-DEBT-Q2-D2 — Path B FRZ-TYP-03 remediation @ HEAD; independently accepted (AFS-W7-11)."
-        return "EBH6-DEBT-Q2-D2 / FRZ-TYP-03 — tracked typing seam pending Path B or acceptance."
+            return "EBH6-DEBT-Q2-D2 \u2014 Path B FRZ-TYP-03 remediation @ HEAD; independently accepted (AFS-W7-11)."
+        return "EBH6-DEBT-Q2-D2 / FRZ-TYP-03 \u2014 tracked typing seam pending Path B or acceptance."
     from tests.qualification.ebh_6._t2_evidence_bundles import bundle_for_pair
 
     gate = class_gate_node_id(layer, detection_class)
     if not scanner_effective(layer, detection_class):
         bundle = bundle_for_pair(layer, detection_class)
         return (
-            f"T2 bundle `{bundle.bundle_id.value}` review={bundle.implementer_review.value} — "
+            f"T2 bundle `{bundle.bundle_id.value}` review={bundle.implementer_review.value} \u2014 "
             f"T1 mandatory gap (@ `{gate}`)."
         )
     if (layer, detection_class) == ("execution", "B"):
         return "EE-A1 P0 inventory: zero production execution bypass paths (static scan)."
-    return f"T-CLS-{detection_class} @ `{layer}` — T2 layer scan + reused qual gates (@ `{gate}`)."
+    return f"T-CLS-{detection_class} @ `{layer}` \u2014 T2 layer scan + reused qual gates (@ `{gate}`)."
 
 
 def _default_scope(detection_class: str) -> str:
     return (
-        f"Class-{detection_class} mechanical scan + reused qual gates only — "
+        f"Class-{detection_class} mechanical scan + reused qual gates only \u2014 "
         "not full platform behavioral qual (51 NYQ / DUP-X deferred where noted)."
     )
 
@@ -532,7 +532,7 @@ def class_gate_adjudication(layer: str, detection_class: str) -> ClassGateAdjudi
     outcome = _default_outcome(layer, detection_class)
     scope = _default_scope(detection_class)
     if outcome == "EVIDENCE_REQUIRED":
-        scope = f"T1 mandatory blocker — {scope}"
+        scope = f"T1 mandatory blocker \u2014 {scope}"
     return ClassGateAdjudication(
         outcome,
         _default_proves(layer, detection_class),

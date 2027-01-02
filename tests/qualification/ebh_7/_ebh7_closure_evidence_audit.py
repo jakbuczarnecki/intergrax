@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-7 G01–G09 closure evidence audit — programmatic SSOT before independent B6."""
+"""EBH-7 G01–G09 closure evidence audit - programmatic SSOT before independent B6."""
 
 from __future__ import annotations
 
@@ -94,7 +94,7 @@ def _dual_slug_rpl_rows() -> tuple[ClosureAuditRow, ...]:
             notes = "Missing RPL-F disposition"
         elif rpl_f.gate is RplGateStatus.NA and rpl_f.normative_na_rationale == _PACKAGE_C_RPL_F_NA:
             status = ClosureAuditStatus.OPEN_FINDING
-            notes = "Generic RPL-F N/A rationale — requires per-category text"
+            notes = "Generic RPL-F N/A rationale \u2014 requires per-category text"
         elif rpl_f.gate is RplGateStatus.NA:
             status = ClosureAuditStatus.NA_WITH_EVIDENCE
             notes = rpl_f.normative_na_rationale[:120]
@@ -209,7 +209,7 @@ def _int2e_row() -> ClosureAuditRow:
         evidence=(
             f"import_smoke_modules={len(modules)}; tests/qualification/ebh_7/test_ebh_7_int2e_bundle_regression.py"
         ),
-        notes="Not full platform E2E — changed-bundle import + relational/message_bus resolve spot checks",
+        notes="Not full platform E2E \u2014 changed-bundle import + relational/message_bus resolve spot checks",
     )
 
 
@@ -231,7 +231,7 @@ def _derive_ecap_gate_status() -> tuple[ClosureAuditStatus, str, str]:
         prohibited = count_prohibited_unresolved()
         if prohibited:
             errors.append(f"prohibited_unresolved={prohibited}")
-    except Exception as exc:  # noqa: BLE001 — fail-closed on register faults
+    except Exception as exc:  # noqa: BLE001 - fail-closed on register faults
         errors.append(f"prohibited_gate:{exc}")
     for node in _ECAP_MUTATION_NODES:
         if not _pytest_node_resolvable(node):
@@ -248,7 +248,7 @@ def _derive_ecap_gate_status() -> tuple[ClosureAuditStatus, str, str]:
             "assert_ebh7_rpl_certification_ssot + assert_ebh7_ten_xdm_evidence_ssot; "
             "count_prohibited_unresolved()==0; mutation/prohibited pytest nodes resolvable"
         ),
-        "ECAP C1–C5 derived @ HEAD — agent readiness only (not independent B6 acceptance)",
+        "ECAP C1–C5 derived @ HEAD \u2014 agent readiness only (not independent B6 acceptance)",
     )
 
 
@@ -278,7 +278,7 @@ def _derive_p03_gate_status() -> tuple[ClosureAuditStatus, str, str]:
         )
     return (
         ClosureAuditStatus.PASS,
-        "assert_ebh7_p03_* integrity bundle (excludes closure audit — replay vs acceptance separation)",
+        "assert_ebh7_p03_* integrity bundle (excludes closure audit \u2014 replay vs acceptance separation)",
         "Independent auditor must checkout TEST_EXECUTION_SHA and replay MANIFEST pytest_profile",
     )
 
@@ -318,7 +318,7 @@ def _findings_rows() -> tuple[ClosureAuditRow, ...]:
         res = finding_resolution(finding.gate_id)
         if res is None:
             status = ClosureAuditStatus.OPEN_FINDING
-            notes = "no resolution evidence — absence does not imply resolved"
+            notes = "no resolution evidence \u2014 absence does not imply resolved"
             evidence = finding.correction[:160]
         else:
             err = validate_finding_resolution(res)
@@ -407,7 +407,7 @@ def closure_open_findings() -> tuple[ClosureAuditRow, ...]:
 def assert_ebh7_closure_evidence_audit_ready() -> None:
     open_rows = closure_open_findings()
     assert open_rows == (), (
-        "Closure evidence audit OPEN findings — "
+        "Closure evidence audit OPEN findings \u2014 "
         + "; ".join(f"{r.gate_id}:{r.subject}" for r in open_rows[:8])
         + (f" (+{len(open_rows) - 8} more)" if len(open_rows) > 8 else "")
     )

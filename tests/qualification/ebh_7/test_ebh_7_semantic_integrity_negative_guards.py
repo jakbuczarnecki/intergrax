@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Negative guards — semantic qualification integrity (no whitelist of 60 IDs)."""
+"""Negative guards - semantic qualification integrity (no whitelist of 60 IDs)."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ def test_ebh7_guard_unrelated_proof_not_exact() -> None:
         production_boundaries="Synthetic",
         attack="cross",
         actual_test="tests.fake::test_unrelated",
-        assertions_inspected="Inspected tests.fake::test_unrelated — no tenant invariant",
+        assertions_inspected="Inspected tests.fake::test_unrelated \u2014 no tenant invariant",
         semantic_match=ProofBindingResult.MISMATCHED_PROOF,
         test_execution_evidence=f"SHA={EBH7_SEMANTIC_DISPOSITION_SHA}; synthetic guard",
     )

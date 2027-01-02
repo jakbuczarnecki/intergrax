@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-# Category A — mandatory parent replay anchors (exact §5 stage labels @ a2ed11f).
+# Category A - mandatory parent replay anchors (exact §5 stage labels @ a2ed11f).
 _CATEGORY_A_STAGE_IDS: frozenset[str] = frozenset(
     {
         "EBH-2F",
@@ -40,7 +40,7 @@ _CATEGORY_A_STAGE_IDS: frozenset[str] = frozenset(
     }
 )
 
-# Category C — rejected independent audit attempts (not accepted parent rows).
+# Category C - rejected independent audit attempts (not accepted parent rows).
 _CATEGORY_C_STAGE_IDS: frozenset[str] = frozenset(
     {
         "EBH-2F-R2",
@@ -73,7 +73,7 @@ def classify_ledger_row(stage_id: str, closure_sha: str, notes: str) -> Classifi
     if sid in _PLACEHOLDER_STAGE_IDS:
         return Classification("P", "RULE-PLACEHOLDER-ROW", "NOT_EVIDENCE_ROW")
 
-    if sid in _FUTURE_STAGE_IDS or (sha in {"—", "-", ""} and "not started" in nl):
+    if sid in _FUTURE_STAGE_IDS or (sha in {"\u2014", "-", ""} and "not started" in nl):
         return Classification("G", "RULE-FUTURE-MANDATORY", "NOT_REPLAY_CLOSURE_TARGET")
 
     if sid in _CATEGORY_C_STAGE_IDS and "independent audit rejected" in nl:

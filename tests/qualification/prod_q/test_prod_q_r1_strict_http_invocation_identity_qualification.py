@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PROD-Q-R1 — strict HTTP invocation identity qualification (DIM20 parent evidence)."""
+"""PROD-Q-R1 - strict HTTP invocation identity qualification (DIM20 parent evidence)."""
 
 from __future__ import annotations
 

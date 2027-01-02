@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""EBH-7 Wave 1 — INT2E integration bundle regression @ gap-closure production delta."""
+"""EBH-7 Wave 1 - INT2E integration bundle regression @ gap-closure production delta."""
 
 from __future__ import annotations
 
