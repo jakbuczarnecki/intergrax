@@ -9,6 +9,7 @@ the platform scenario runtime; findings are not drafted from its output.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal
 
 from agents.scenario_factory.canonical import canonical_digest
 from agents.scenario_factory.contracts import ArtifactVersionRef, ScenarioTestPlan
@@ -39,6 +40,9 @@ class OpenRun:
 class ScheduledRunRecording:
     records: SfxArtifactStore
     recorder: SandboxRunRecorder
+    #: What the record states ran, where it is not the platform scenario runtime of this process.
+    profile_digest: str = canonical_digest(_PROFILE)
+    result_label: Literal["SCAFFOLD_NOT_A_POC"] | None = None
 
     def open(self, job: StartJob, *, tenant_id: str, plan_ref: ArtifactVersionRef) -> OpenRun:
         """Refuses, before anything runs, a run that could not be recorded."""
@@ -75,9 +79,9 @@ class ScheduledRunRecording:
             test_plan_ref=opened.plan_ref,
             test_plan_digest=opened.plan.canonical_digest,
             package_tree_digest=composed.package.package_checksum,
-            sandbox_profile_digest=canonical_digest(_PROFILE),
+            sandbox_profile_digest=self.profile_digest,
             environment_class=opened.environment_class,
-            result_label=None,
+            result_label=self.result_label,
             code_verdict="PASSED" if completed else "FAILED",
             blocked_reason=None,
             observations=(
