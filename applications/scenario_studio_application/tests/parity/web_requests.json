@@ -172,6 +172,21 @@
     }
   },
   {
+    "operation": "compare_rediagnosis",
+    "method": "POST",
+    "path": "/v1/sfx/compare_rediagnosis?workspace=workspace-a",
+    "body": {
+      "diagnosis_scenario_id": "REF-1",
+      "effect_ref": {
+        "artifact_id": "sfx:inv:value-report",
+        "canonical_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "schema_id": "sfx.value_report.v1",
+        "version": 1
+      },
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "compare_versions",
     "method": "POST",
     "path": "/v1/sfx/compare_versions?workspace=workspace-a",
@@ -974,6 +989,16 @@
     }
   },
   {
+    "operation": "read_customer_map",
+    "method": "POST",
+    "path": "/v1/sfx/read_customer_map?workspace=workspace-a",
+    "body": {
+      "after_scenario_id": null,
+      "limit": 50,
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "read_evidence",
     "method": "POST",
     "path": "/v1/sfx/read_evidence?workspace=workspace-a",
@@ -989,6 +1014,23 @@
     "path": "/v1/sfx/read_interview?workspace=workspace-a",
     "body": {
       "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "read_rediagnosis",
+    "method": "POST",
+    "path": "/v1/sfx/read_rediagnosis?workspace=workspace-a",
+    "body": {
+      "after_version": null,
+      "diagnosis_scenario_id": "REF-1",
+      "effect_ref": {
+        "artifact_id": "sfx:inv:value-report",
+        "canonical_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "schema_id": "sfx.value_report.v1",
+        "version": 1
+      },
+      "limit": 50,
       "workspace_id": "workspace-a"
     }
   },
@@ -1091,6 +1133,23 @@
       "reason": "Checked",
       "reviewed_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
       "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "request_rediagnosis",
+    "method": "POST",
+    "path": "/v1/sfx/request_rediagnosis?workspace=workspace-a",
+    "body": {
+      "deployment_id": "dep-1",
+      "diagnosis_scenario_id": "REF-1",
+      "effect_ref": {
+        "artifact_id": "sfx:inv:value-report",
+        "canonical_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "schema_id": "sfx.value_report.v1",
+        "version": 1
+      },
+      "effect_scenario_id": "REF-1",
       "workspace_id": "workspace-a"
     }
   },

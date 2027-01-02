@@ -344,3 +344,28 @@ main {
 .canvas ul {
   padding-left: 0;
 }
+
+.graph-scroll {
+  overflow-x: auto;
+}
+
+.graph {
+  fill: currentcolor;
+  height: auto;
+}
+
+.graph rect,
+.graph-edge {
+  fill: none;
+  stroke: currentcolor;
+}
+
+.graph-note {
+  font-size: var(--size-1);
+  fill: var(--text-muted);
+}
+
+.graph-dashed rect,
+.graph-dashed .graph-edge {
+  stroke-dasharray: 6 4;
+}

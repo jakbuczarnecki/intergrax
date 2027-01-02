@@ -67,6 +67,13 @@ One term for one thing. Write for business users: short sentences, no calques, n
 | verdict | werdykt |
 | value report | raport o wartości |
 | comparison | porównanie |
+| customer map | mapa klienta |
+| link (between scenarios) | powiązanie |
+| finding | ustalenie |
+| measured effect | zmierzony efekt |
+| repeated diagnosis | ponowna diagnoza |
+| need without a scenario | potrzeba bez scenariusza |
+| next step (next scenario) | następny krok |
 
 Steps: Opis, Rozpoznanie, Zrozumienie, Projekt, Konfiguracja, Zatwierdzenie, Budowa, Testy, Uruchomienie,
 Prezentacja, Ulepszanie.

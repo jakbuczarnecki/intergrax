@@ -759,6 +759,45 @@ describe.each([
     await sent("read_comparison");
   });
 
+  it("reads the customer map and repeats a diagnosis", async () => {
+    const effectRef = ref("value-report", 1, "c");
+    visit("/map", {
+      read_customer_map: () => ({
+        schema_version: "sfx.customer_map_page.v1",
+        map_digest: digest("d"),
+        complete: true,
+        scenarios: [
+          {
+            scenario_id: "REF-1",
+            package_version: "0.1.0",
+            lifecycle_state: "SPECIFIED",
+            listing_state: null,
+            retired: false,
+            customer_owner: null,
+            needs: null,
+            produces: null,
+            deployments: [{ deployment_id: "dep-1", environment_class: "LAB" }],
+            integrations: [],
+          },
+        ],
+        links: [],
+        results: [{ scenario_id: "REF-1", kind: "VALUE_MEASURED", artifact_ref: effectRef, outcome: null }],
+        uncovered_needs: [],
+        terms: [],
+        gaps: [],
+        next_after_scenario_id: null,
+      }),
+      read_rediagnosis: () => ({ history: [], comparison: null, next_after_version: null }),
+      request_rediagnosis: () => ({}),
+      compare_rediagnosis: () => ({}),
+    });
+    await press(named("Repeat the diagnosis"));
+    await press("Ask for the diagnosis");
+    await sent("request_rediagnosis");
+    await press("Compare with the earlier result");
+    await sent("compare_rediagnosis");
+  });
+
   it("cover every operation the sources of the web name", () => {
     const code = Object.values(sources).join("\n");
     const named = operations.filter((name) => code.includes(`"${name}"`)).sort();

@@ -5,6 +5,7 @@ import { useSession } from "./auth/session";
 import { SignIn } from "./auth/SignIn";
 import { SignInAgain } from "./auth/SignInAgain";
 import { Catalog } from "./screens/catalog/Catalog";
+import { CustomerMap } from "./screens/customer-map/CustomerMap";
 import { ApprovalDetail, Inbox } from "./screens/approvals/Inbox";
 import { DraftProvider } from "./screens/shared/drafts";
 import { NewScenario } from "./screens/describe/Describe";
@@ -37,6 +38,7 @@ export function App() {
             <Route path="/approvals" element={<Inbox />} />
             <Route path="/approvals/:scenarioId/v/:version" element={<ApprovalDetail />} />
             <Route path="/catalog" element={<Catalog />} />
+            <Route path="/map" element={<CustomerMap />} />
             <Route path="/models" element={<LanguageModels />} />
             <Route path="/help" element={<Help />} />
             <Route path="/scenarios/:scenarioId" element={<Resume />} />
