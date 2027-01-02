@@ -82,7 +82,7 @@ from .model_views import ModelConfigurationView
 from .package_export import PocPackageView
 from .portfolio_doors import OpportunityPageView
 from .product import DiscoveryTurnView
-from .proposal_doors import ProposalExportView
+from .proposal_doors import ProposalExportView, ProposalView
 from .reads import (
     VERSIONED_TYPES,
     ApprovalListView,
@@ -220,7 +220,7 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.decide_opportunity": (OpportunityDecision,),
     "sfx.open_opportunity_scenario": (OpportunityBuildEntry,),
     "sfx.compose_proposal": (ProposalPackage,),
-    "sfx.read_proposal": (ProposalPackage,),
+    "sfx.read_proposal": (ProposalView,),
     "sfx.approve_proposal": (ProposalApprovalRef,),
     "sfx.export_proposal": (ProposalExportView,),
     "sfx.propose_measurement_plan": (MeasurementPlan,),

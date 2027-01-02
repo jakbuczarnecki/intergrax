@@ -40,7 +40,13 @@ def _call(world: World, door: str, operation_id: str, body: dict[str, Any], user
                 status=MembershipStatus.ACTIVE,
             )
         )
-    ports = SfxPorts(records=world.records, approvals=world.approvals, memberships=memberships, clock=lambda: NOW)
+    ports = SfxPorts(
+        records=world.records,
+        approvals=world.approvals,
+        decision_bindings=world.harness.bindings,
+        memberships=memberships,
+        clock=lambda: NOW,
+    )
     who = principal(tenant_id=caller.pop("tenant_id", SCOPE.tenant_id), user_id=user, **caller)
     content = encode({"workspace_id": SCOPE.workspace_id, "scenario_id": SCENARIO, **body})
     return DOORS[door](build_service_layer(ports), operation_id, content, who, workspace=SCOPE.workspace_id)
@@ -70,6 +76,10 @@ def test_a_plan_is_stated_approved_changed_and_read(door: str) -> None:
     assert page["record"]["entries"][0]["approval"]["binding_id"] == approval["binding_id"]
     assert page["record"]["next_after_version"] == 1
     assert [item["plan"]["version"] for item in rest["entries"]] == [2] and rest["next_after_version"] is None
+    assert rest["entries"][0]["approval"] is None
+    # A reloaded page holds no approval: the recorded one is still shown.
+    reloaded = _call(world, door, "sfx.read_measurement_plans", {}, _AUTHOR)["record"]
+    assert [item["approval"] for item in reloaded["entries"]] == [approval, None]
 
 
 @pytest.mark.parametrize("door", _DOOR_NAMES)
