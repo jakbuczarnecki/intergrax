@@ -77,6 +77,7 @@ PROPOSAL_PACKAGE_KIND = "proposal-package"
 CONNECTION_QUALIFICATION_KIND = "connection-qualification"
 OPPORTUNITY_SIGHTING_KIND = "opportunity-sighting"
 OPPORTUNITY_DECISION_KIND = "opportunity-decision"
+OPPORTUNITY_BUILD_KIND = "opportunity-build"
 DIAGNOSIS_SCHEDULE_KIND = "diagnosis-schedule"
 #: What a scenario uses from and offers to other scenarios (SFP-S16-02); written only by its service.
 LINK_DECLARATION_KIND = "link-declaration"
@@ -135,6 +136,7 @@ RESERVED_KINDS = frozenset(
         MEASUREMENT_PLAN_KIND,
         OPPORTUNITY_SIGHTING_KIND,
         OPPORTUNITY_DECISION_KIND,
+        OPPORTUNITY_BUILD_KIND,
         DIAGNOSIS_SCHEDULE_KIND,
         LINK_DECLARATION_KIND,
         CUSTOMER_MODEL_KIND,

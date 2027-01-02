@@ -99,6 +99,32 @@ class HistoryEvent(SfxContractModel):
     by: PrincipalRef | None
 
 
+class AnsweredBy(SfxContractModel):
+    """A scenario opened to answer an opportunity."""
+
+    scenario_id: Identifier
+    work_item_id: Identifier
+    build_entry_ref: ArtifactVersionRef
+
+
+class OpportunityBuildEntry(SfxArtifactRecord):
+    """The new scenario opened from an accepted opportunity. The envelope names that scenario.
+
+    It carries no approval: everything copied into the scenario is a proposal a person still confirms.
+    """
+
+    SCHEMA_ID: ClassVar[str] = "sfx.opportunity_build_entry.v1"
+
+    schema_version: Literal["sfx.opportunity_build_entry.v1"]
+    opportunity_id: Identifier
+    decision_ref: ArtifactVersionRef
+    loss_keys: Annotated[NonEmptyArrayOf[Digest], sorted_set()]
+    #: The amounts of the accepted decision.
+    amounts: Annotated[ArrayOf[Amount], sorted_set("currency")]
+    findings: NonEmptyArrayOf[PortfolioFinding]
+    problem_statement_ref: ArtifactVersionRef
+
+
 class PortfolioEntry(SfxContractModel):
     opportunity_id: Identifier
     state: State
@@ -112,6 +138,7 @@ class PortfolioEntry(SfxContractModel):
     changed_since_decision: bool
     loss_keys: Annotated[NonEmptyArrayOf[Digest], sorted_set()]
     history: NonEmptyArrayOf[HistoryEvent]
+    answered_by: ArrayOf[AnsweredBy] = ()
 
 
 class OpportunityPortfolio(SfxRecord):

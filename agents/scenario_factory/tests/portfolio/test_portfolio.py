@@ -280,7 +280,7 @@ def test_a_run_whose_findings_do_not_hold_admits_nothing(world: World) -> None:
 def test_a_service_that_only_verifies_approvals_decides_nothing(world: World) -> None:
     first = run_and_admit(world, RUN_ID, ("E1",), "15.00")
     harness = Harness(tenant=SCOPE.tenant_id, workspace=SCOPE.workspace_id)
-    verifying = ScenarioApprovalService(bindings=harness.bindings, artifact_versions=harness.artifacts.version)
+    verifying = ScenarioApprovalService(bindings=harness.binding_service, artifact_versions=harness.artifacts.version)
     with pytest.raises(ApprovalError) as caught:
         portfolio(world, verifying).decide(
             SCOPE,

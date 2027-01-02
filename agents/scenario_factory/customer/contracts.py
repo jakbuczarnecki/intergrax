@@ -127,6 +127,24 @@ class RemovedObject(SfxContractModel):
     held_by: Text
 
 
+class RemovedDirectory(SfxContractModel):
+    """A directory the factory made for one job or one deployed version, named without its root."""
+
+    store: Literal["job_workspace", "scenario_runtime"]
+    workspace_id: Identifier
+    name: Text
+
+
+class KeptField(SfxContractModel):
+    """A field of a kept record that a person may want to decide on."""
+
+    workspace_id: Identifier
+    artifact_id: Identifier
+    version: PositiveInt
+    field: Text
+    contains: Literal["free_text", "member_identifier"]
+
+
 class StoppedDeployment(SfxContractModel):
     workspace_id: Identifier
     scenario_id: Identifier
@@ -149,6 +167,7 @@ class CustomerClosureProgress(SfxArtifactRecord):
     export_manifest_digest: Digest | None = None
     records: ArrayOf[RemovedRecord] = ()
     objects: ArrayOf[RemovedObject] = ()
+    directories: ArrayOf[RemovedDirectory] = ()
     #: Written after the export; erased without being in it.
     unexported: ArrayOf[RemovedRecord] = ()
 
@@ -187,8 +206,13 @@ class CustomerClosureProof(SfxArtifactRecord):
     #: Written after the export and erased without being in it.
     removed_without_export: ArrayOf[RemovedRecord]
     deletion_proofs: ArrayOf[Digest]
+    removed_directories: ArrayOf[RemovedDirectory]
+    #: Work items of the customer, each left with a neutral title and no description.
+    neutral_work_items: NonNegativeInt
     memberships_revoked: NonNegativeInt
     authority_grants_revoked: NonNegativeInt
     stores: Annotated[NonEmptyArrayOf[StoreEntry], sorted_set("store_id")]
     kept: Annotated[NonEmptyArrayOf[KeptClass], sorted_set("name")]
+    #: Free text and member identifiers that stay readable in the kept records, field by field.
+    kept_fields: ArrayOf[KeptField]
     not_proven: Annotated[NonEmptyArrayOf[NotProvenItem], sorted_set("name")]

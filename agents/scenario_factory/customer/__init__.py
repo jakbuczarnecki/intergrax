@@ -18,6 +18,7 @@ from .contracts import (
     CustomerProfile,
 )
 from .errors import CustomerRefused
+from .files import CustomerFiles
 from .opening import CustomerOpening
 
 __all__ = [
@@ -29,6 +30,7 @@ __all__ = [
     "CustomerClosureProgress",
     "CustomerClosureProof",
     "CustomerClosureRequest",
+    "CustomerFiles",
     "CustomerLimits",
     "CustomerMember",
     "CustomerOpening",

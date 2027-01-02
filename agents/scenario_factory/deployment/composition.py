@@ -49,6 +49,13 @@ class ComposedScenario:
     runtime: ScenarioRuntime
 
 
+def deployment_storage(storage_root: Path, scope: SfxScope, deployment_id: str, package_checksum: str) -> Path:
+    """Where one composed deployment writes for itself."""
+    # Identifiers may hold path characters, so the directory is named by a digest of them.
+    name = "\x1f".join((scope.tenant_id, scope.workspace_id, deployment_id, package_checksum))
+    return storage_root / hashlib.sha256(name.encode("utf-8")).hexdigest()[:24]
+
+
 class ScenarioComposer:
     def __init__(
         self,
@@ -84,9 +91,7 @@ class ScenarioComposer:
     def compose(self, scope: SfxScope, package: PackageIdentity, *, deployment_id: str) -> ComposedScenario:
         """Only callers that passed the admission gate use this."""
         root = self.verified_root(scope, package)
-        # Identifiers may hold path characters, so the directory is named by a digest of them.
-        name = "\x1f".join((scope.tenant_id, scope.workspace_id, deployment_id, package.package_checksum))
-        storage = self._storage_root / hashlib.sha256(name.encode("utf-8")).hexdigest()[:24]
+        storage = deployment_storage(self._storage_root, scope, deployment_id, package.package_checksum)
         storage.mkdir(parents=True, exist_ok=True)
         runtime = self._builder.build(
             root, tenant_id=scope.tenant_id, storage=storage, document_store=self._document_store(scope.tenant_id)

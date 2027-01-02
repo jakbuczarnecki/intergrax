@@ -78,7 +78,7 @@ from ..mission.step_job import MissionStepView
 from ..model_configuration.contracts import ModelConfigurationRecord
 from ..monitoring.contracts import ProductionAlert, ProductionEvaluationRecord, ProductionIndicatorPlan
 from ..persistence.contracts import CandidateIteration, MissionRecord
-from ..portfolio.contracts import OpportunityDecision, OpportunityPortfolio, OpportunitySighting
+from ..portfolio.contracts import OpportunityBuildEntry, OpportunityDecision, OpportunityPortfolio, OpportunitySighting
 from ..proposal.contracts import ProposalApprovalRef, ProposalPackage
 from ..regeneration.records import RegenerationComparisonRecord
 from ..register.contracts import (
@@ -161,6 +161,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     MissionStatusView,
     MissionStepView,
     OpportunityAssessment,
+    OpportunityBuildEntry,
     OpportunityDecision,
     OpportunityPortfolio,
     OpportunitySighting,

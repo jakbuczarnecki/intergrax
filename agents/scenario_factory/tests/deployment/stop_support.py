@@ -12,6 +12,7 @@ from agents.scenario_factory.deployment import (
     ComposedScenario,
     IncidentRecord,
     IncidentService,
+    RunFollowUp,
     RunResult,
     StartJob,
     StartJobHandler,
@@ -37,8 +38,8 @@ class Runner:
         return RunResult(completed=self.completed)
 
 
-def worker(world: World, runner: Runner) -> DocumentStoreTaskWorker:
-    handler = StartJobHandler(
+def start_handler(world: World, runner: Runner, follow_up: RunFollowUp | None = None) -> StartJobHandler:
+    return StartJobHandler(
         records=world.backend.records,
         gate=world.gate,
         board=world.board,
@@ -46,7 +47,12 @@ def worker(world: World, runner: Runner) -> DocumentStoreTaskWorker:
         composer=world.composer,
         runner=runner,
         clock=world.clock,
+        follow_up=follow_up,
     )
+
+
+def worker(world: World, runner: Runner, follow_up: RunFollowUp | None = None) -> DocumentStoreTaskWorker:
+    handler = start_handler(world, runner, follow_up)
     return build_start_worker(world.queue, handler, document_store=world.documents)
 
 

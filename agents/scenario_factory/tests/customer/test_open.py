@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import ast
 from pathlib import Path
 
 import pytest
@@ -99,3 +100,23 @@ def test_the_limits_of_the_opening_hold_at_intake(tmp_path: Path) -> None:
     customer.opening.register_processing(HOME, ref, record)
     second_ref, second = customer.processing("processing:2")
     _refused("sfx.customer.limit", lambda: customer.opening.register_processing(HOME, second_ref, second))
+
+
+def test_only_register_processing_registers_a_processing_record() -> None:
+    """The opening limits cannot be passed by calling the data plane directly."""
+    root = Path(__file__).resolve().parents[4]
+    trees = (root / "agents" / "scenario_factory", root / "applications" / "scenario_studio_application")
+    callers = {
+        (path.relative_to(root).as_posix(), ast.unparse(node.value))
+        for tree in trees
+        for path in tree.rglob("*.py")
+        if "tests" not in path.relative_to(root).parts
+        for node in ast.walk(ast.parse(path.read_text("utf-8")))
+        if isinstance(node, ast.Attribute) and node.attr == "register"
+    }
+    # The data plane has one caller; the others are the suspension board and the task registry.
+    assert callers == {
+        ("agents/scenario_factory/customer/opening.py", "self._plane"),
+        ("agents/scenario_factory/deployment/service.py", "self._board"),
+        ("agents/scenario_factory/deployment/worker.py", "registry"),
+    }

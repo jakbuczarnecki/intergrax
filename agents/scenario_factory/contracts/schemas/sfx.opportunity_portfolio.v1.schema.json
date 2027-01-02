@@ -22,6 +22,36 @@
       "title": "Amount",
       "type": "object"
     },
+    "AnsweredBy": {
+      "additionalProperties": false,
+      "description": "A scenario opened to answer an opportunity.",
+      "properties": {
+        "build_entry_ref": {
+          "$ref": "#/$defs/ArtifactVersionRef"
+        },
+        "scenario_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Scenario Id",
+          "type": "string"
+        },
+        "work_item_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Work Item Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scenario_id",
+        "work_item_id",
+        "build_entry_ref"
+      ],
+      "title": "AnsweredBy",
+      "type": "object"
+    },
     "ArtifactVersionRef": {
       "additionalProperties": false,
       "description": "Immutable reference to one SFX artifact version (CW WorkArtifactVersion).",
@@ -152,6 +182,14 @@
             "$ref": "#/$defs/Amount"
           },
           "title": "Amounts",
+          "type": "array"
+        },
+        "answered_by": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/AnsweredBy"
+          },
+          "title": "Answered By",
           "type": "array"
         },
         "assessments": {

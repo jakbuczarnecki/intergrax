@@ -59,4 +59,4 @@ def test_a_stored_kind_nobody_classified_stops_the_closing_before_anything(
 
     assert refused.value.code == "sfx.customer.unclassified" and "deployment_record" in str(refused.value)
     assert customer.fuse.writes == writes and customer.marker_copies() == 1
-    assert customer.deployment.board.holder(*TARGET) is None
+    assert customer.deployment is not None and customer.deployment.board.holder(*TARGET) is None

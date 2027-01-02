@@ -28,7 +28,7 @@ from ..intake.dataplane import CustomerDataPlane
 from ..intake.erasure import ContentEraser
 from ..intake.stores import DATA_STORES
 from ..metering.contracts import MeteredPeriod
-from ..persistence import SfxArtifactStore, SfxScope
+from ..persistence import SfxArtifactStore, SfxScope, sfx_artifact_id
 from ..persistence.scope import (
     CUSTOMER_CLOSURE_PROGRESS_KIND,
     CUSTOMER_CLOSURE_PROOF_KIND,
@@ -45,17 +45,21 @@ from .contracts import (
     CustomerClosureRequest,
     CustomerProfile,
     KeptClass,
+    KeptField,
     NotProvenItem,
     StoppedDeployment,
     StoreEntry,
 )
 from .errors import CustomerRefused
-from .records import CustomerRecords, Found, after, require_host, scan
+from .files import CustomerFiles
+from .kept import kept_fields
+from .records import CUSTOMER_SCENARIO, CustomerRecords, Found, after, require_host, scan
 from .removal import Removal, removed
 
 #: Older than any record of the factory: the closing export covers everything.
 _EXPORT_START = "2000-01-01T00:00:00.000000Z"
 _STOP_CAUSE = "customer-closing"
+_NEUTRAL_TITLE = "closed customer"
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,6 +81,7 @@ class CustomerClosing:
         audit: AuditExportService,
         plane: CustomerDataPlane,
         eraser: ContentEraser,
+        files: CustomerFiles,
         clock: Callable[[], datetime],
     ) -> None:
         self._tenant = host_tenant_id
@@ -85,6 +90,7 @@ class CustomerClosing:
         self._approvals = approvals
         self._incidents = incidents
         self._audit = audit
+        self._files = files
         self._removal = Removal(records, plane, eraser)
 
     def request(self, home: SfxScope, *, reason_code: str, requested_by: PrincipalRef) -> CustomerClosureRequest:
@@ -207,6 +213,7 @@ class CustomerClosing:
             export_manifest_digest=manifest.canonical_digest,
             records=tuple(removed(item) for item in erasable),
             objects=self._removal.objects(found),
+            directories=self._files.plan(found),
         )
         return progress, None
 
@@ -224,7 +231,9 @@ class CustomerClosing:
         planned = (*progress.records, *progress.unexported)
         known = {(item.workspace_id, item.artifact_id, item.version) for item in planned}
         late = tuple(removed(item) for item in found if item.erasable and item.key not in known)
-        if late:
+        planned_directories = set(progress.directories)
+        late_directories = tuple(item for item in self._files.plan(found) if item not in planned_directories)
+        if late or late_directories:
             progress = self._save(
                 home,
                 request,
@@ -234,6 +243,7 @@ class CustomerClosing:
                 export_manifest_digest=progress.export_manifest_digest,
                 records=progress.records,
                 objects=progress.objects,
+                directories=(*progress.directories, *late_directories),
                 unexported=(*progress.unexported, *late),
             )
         processings = self._removal.processings(found)
@@ -244,11 +254,28 @@ class CustomerClosing:
             progress.objects,
             request.created_by,
         )
+        self._files.erase(progress.directories)
+        titled = sum(
+            self._records.store.neutralize_work_items(scope, title=_NEUTRAL_TITLE, at=self._records.clock())
+            for scope in scopes
+        )
         after_erasure = scan(self._records.store, scopes)
         if any(item.erasable and item.version.body is not None for item in after_erasure):
             raise CustomerRefused("sfx.customer.not_erased", "a record of the customer is still readable; run again")
         memberships, grants = self._access.revoked_counts(scopes, request.member_ids)
         assert progress.export_manifest_digest is not None
+        # The proof will be one of the kept records that name a member.
+        own = sfx_artifact_id(CUSTOMER_SCENARIO, CUSTOMER_CLOSURE_PROOF_KIND, "own")
+        of_proof = tuple(
+            KeptField(
+                workspace_id=home.workspace_id,
+                artifact_id=own,
+                version=1,
+                field=field,
+                contains="member_identifier",
+            )
+            for field in ("approver.principal_id", "created_by.principal_id")
+        )
         return self._records.append(
             home,
             CustomerClosureProof,
@@ -263,6 +290,9 @@ class CustomerClosing:
             removed_objects=progress.objects,
             removed_without_export=progress.unexported,
             deletion_proofs=deletion_proofs,
+            removed_directories=progress.directories,
+            neutral_work_items=titled,
+            kept_fields=(*kept_fields(after_erasure, request.member_ids), *of_proof),
             memberships_revoked=memberships,
             authority_grants_revoked=grants,
             stores=tuple(

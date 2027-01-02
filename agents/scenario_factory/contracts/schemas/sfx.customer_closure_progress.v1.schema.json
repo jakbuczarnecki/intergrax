@@ -28,6 +28,40 @@
       "title": "PrincipalRef",
       "type": "object"
     },
+    "RemovedDirectory": {
+      "additionalProperties": false,
+      "description": "A directory the factory made for one job or one deployed version, named without its root.",
+      "properties": {
+        "name": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "store": {
+          "enum": [
+            "job_workspace",
+            "scenario_runtime"
+          ],
+          "title": "Store",
+          "type": "string"
+        },
+        "workspace_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Workspace Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "store",
+        "workspace_id",
+        "name"
+      ],
+      "title": "RemovedDirectory",
+      "type": "object"
+    },
     "RemovedObject": {
       "additionalProperties": false,
       "description": "Source bytes, named by the digest only.",
@@ -171,6 +205,14 @@
     },
     "created_by": {
       "$ref": "#/$defs/PrincipalRef"
+    },
+    "directories": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/RemovedDirectory"
+      },
+      "title": "Directories",
+      "type": "array"
     },
     "export_manifest_digest": {
       "anyOf": [

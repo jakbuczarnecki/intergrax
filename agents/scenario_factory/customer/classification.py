@@ -25,7 +25,6 @@ KEPT_RECORD_SCHEMAS: Final[Mapping[str, str]] = {
     "sfx.customer_closure_proof.v1": "the proof of closing itself: identifiers, digests and reasons",
 }
 
-_INVENTORY: Final = "no customer content per the store inventory; this operation does not reach it"
 
 #: One entry per store of ``intake.stores.DATA_STORES``.
 STORE_TREATMENT: Final[Mapping[str, tuple[StoreTreatment, str]]] = {
@@ -39,11 +38,11 @@ STORE_TREATMENT: Final[Mapping[str, tuple[StoreTreatment, str]]] = {
     "sfx.audit_export": ("KEPT", "the manifest holds paths and digests; written files are the customer's copy"),
     "sfx.intake_datasets": ("NOT_PERSISTED", "imported tables are never stored"),
     "sfx.pdf_work_files": ("NOT_PERSISTED", "temporary copies are removed after reading"),
-    "sfx.engineering_files": ("KEPT", _INVENTORY),
-    "sfx.report_packages": ("KEPT", _INVENTORY),
-    "sfx.takeover_files": ("KEPT", _INVENTORY),
-    "sfx.job_state": ("KEPT", _INVENTORY),
-    "sfx.schema_files": ("KEPT", _INVENTORY),
+    "sfx.engineering_files": ("ERASED_VERIFIED", "job workspaces of the customer deleted and checked"),
+    "sfx.report_packages": ("KEPT", "written where the caller named; the factory keeps no copy to delete"),
+    "sfx.takeover_files": ("KEPT", "synthetic sources only, in a repository the caller named"),
+    "sfx.job_state": ("KEPT", "identifiers, states and failure codes of jobs and runs"),
+    "sfx.schema_files": ("KEPT", "schemas of the factory itself; nothing of a customer"),
     "platform.logs": ("NOT_PROVEN", "no erasure or search contract for logs"),
     "platform.backups": ("NOT_PROVEN", "backups and object versions cannot be reached"),
     "platform.event_store": ("NOT_PROVEN", "no erasure contract for runtime events"),
@@ -52,11 +51,13 @@ STORE_TREATMENT: Final[Mapping[str, tuple[StoreTreatment, str]]] = {
 
 #: Platform rows this operation cannot remove; named in every proof.
 NOT_PROVEN_PLATFORM: Final[Mapping[str, str]] = {
-    "platform.collaborative_work_rows": "work item and artifact rows stay: identifiers, digests, work item titles",
+    "platform.collaborative_work_rows": "work item and artifact rows stay: identifiers and digests; titles are neutral",
     "platform.decision_records": "recorded decisions, their reasons and bindings are kept by the platform",
-    "platform.membership_rows": "revoked memberships, grants and operation profiles stay as identifiers",
-    "sfx.scenario_runtime_storage": "what a deployed scenario stored for itself is not erased here",
-    "platform.session_storage": "session storage belongs to the platform owner and is not erased here",
+    "platform.membership_rows": "revoked memberships, grants, operation profiles and policy rules stay as identifiers",
+    "platform.scenario_document_rows": "rows a deployed scenario put in the tenant's document store are not erased",
+    "platform.session_storage": "no delete contract; factory sessions hold identifiers and user ids, no messages",
+    "sfx.exported_files": "exports and packages lie where the caller named; the host keeps no copy or index",
+    "sfx.package_store": "the factory has no package store; a delivery that keeps package trees erases its own",
 }
 
 #: Every other record schema: its body is erased when the customer is closed.
@@ -120,6 +121,7 @@ ERASED_RECORD_SCHEMAS: Final = frozenset(
         "sfx.mission_step.v1",
         "sfx.model_configuration.v1",
         "sfx.opportunity_assessment.v1",
+        "sfx.opportunity_build_entry.v1",
         "sfx.opportunity_criteria.v1",
         "sfx.opportunity_decision.v1",
         "sfx.opportunity_portfolio.v1",
