@@ -29,6 +29,7 @@ from agents.scenario_factory.contracts import (
     ScenarioBlueprint,
     SefJobRef,
 )
+from agents.scenario_factory.customer_map.rediagnosis import EventStarter
 from agents.scenario_factory.deployment import IncidentService, SuspensionBoard
 from agents.scenario_factory.engineering import DeterministicScaffoldAdapter, require_outside_checkout
 from agents.scenario_factory.engineering.agentic import AgenticEngineeringAdapter
@@ -383,6 +384,13 @@ def compose_ports(
         result_publisher=publisher,
         incidents=_incidents(resources.jobs, records, lambda: datetime.now(UTC)),
     )
+
+
+def with_rediagnosis_starter(ports: SfxPorts, starter: EventStarter | None) -> SfxPorts:
+    """Bind the event start of the scenario worker: it exists only with jobs, a durable store and hosted
+    packages, and without it a repeated diagnosis stays refused as unbound.
+    """
+    return ports if starter is None else replace(ports, rediagnosis_starter=starter)
 
 
 class _NoCandidateBuildRecords:

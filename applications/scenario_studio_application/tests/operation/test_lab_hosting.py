@@ -303,7 +303,11 @@ def _seed(ports: SfxPorts, documents: DurableStore, installation: Path, outside:
             plan_approval=approval_of(measurement_plan),
             rollback=RollbackTarget(package=earlier, decision_id=_EARLIER_DECISION),
             start=StartPlan.model_validate(
-                {"schedule": {**schedule, "start_at": start_at.isoformat()}, "event_types": (), "person": True}
+                {
+                    "schedule": {**schedule, "start_at": start_at.isoformat()},
+                    "event_types": ("effect.measured",),
+                    "person": True,
+                }
             ),
         ),
         deployed_by=author,

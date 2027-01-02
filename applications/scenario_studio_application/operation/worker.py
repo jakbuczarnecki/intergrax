@@ -228,6 +228,8 @@ class WorkerState:
     #: Class name of the fault of the last cycle; ``None`` when it completed.
     fault: str | None = None
     refused: tuple[str, ...] = field(default_factory=tuple)
+    #: The event start of the scheduled diagnoses the loop runs; ``None`` while no loop runs them.
+    starter: DeploymentStarter | None = None
 
 
 class SupervisedLoop:
