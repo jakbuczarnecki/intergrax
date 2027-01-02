@@ -10,6 +10,7 @@ import { listArtifacts, listVersions, notFound, readVersion, type Scope, type Ve
 import { useLoad, useScope } from "./hooks";
 import { Load, NotAvailable, Tech } from "./parts";
 import { effectWords } from "./designWords";
+import { ServerCode } from "./ServerCode";
 import { codeText, limitationText, openQuestionText, serverText } from "./serverCodes";
 import { partName } from "./summaryParts";
 import { label, words } from "./words";
@@ -39,7 +40,7 @@ const asWritten = (text: string) => text;
 
 /** Members that hold what a person or a document says: shown as written, also when the text equals a code. */
 const WRITTEN =
-  "answer_text_untrusted business_objective concern constraints description domain evaluation_goal expected_outcome measured_by model name objective problem_text_untrusted provider purpose question_text role statement tags text_untrusted title".split(
+  "answer_text_untrusted business_objective concern constraints description domain evaluation_goal expected_outcome measured_by model name objective problem_text_untrusted provider purpose question_text role scenario_slug settings statement tags text_untrusted title".split(
     " ",
   );
 
@@ -57,6 +58,12 @@ const SAY = new Map<string, (text: string) => string>([
   ["rationale", serverText],
   ["message", serverText],
 ]);
+
+/** Members that hold a code of the service and nothing else. */
+const SERVICE_CODES = new Set(["code", "detail_code", "failure_class"]);
+
+/** Maps whose keys are names of other members or of settings: what such an entry holds depends on the map. */
+const MAPS = new Set(["field_provenance", "settings"]);
 
 /** `name` is the member the value stands in: it decides whether a text is a code or what a person wrote. */
 export function Fields({ value, name = "" }: { value: unknown; name?: string }) {
@@ -79,7 +86,7 @@ export function Fields({ value, name = "" }: { value: unknown; name?: string }) 
         {Object.entries(value).map(([member, item]) => (
           <div key={member}>
             <Term name={fieldName(member)}>
-              <Fields value={item} name={member} />
+              <Fields value={item} name={MAPS.has(name) ? name : member} />
             </Term>
           </div>
         ))}
@@ -88,6 +95,9 @@ export function Fields({ value, name = "" }: { value: unknown; name?: string }) 
   }
   if (value === null || value === undefined) {
     return <span className="muted">not recorded</span>;
+  }
+  if (typeof value === "string" && SERVICE_CODES.has(name)) {
+    return <ServerCode value={value} />;
   }
   const say = SAY.get(name) ?? words;
   return <>{typeof value === "string" ? say(value) : typeof value === "boolean" ? (value ? "yes" : "no") : String(value)}</>;

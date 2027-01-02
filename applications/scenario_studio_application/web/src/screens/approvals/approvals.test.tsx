@@ -443,6 +443,7 @@ describe("approval inbox (SCR-08)", () => {
         changes: [
           change("goal", "actor:clerk", { actor_id: "clerk", kind: "HUMAN", role: "Clerk" }, { actor_id: "clerk", kind: "AGENT", role: "Clerk" }),
           change("goal", "non_functional", { volume_per_day: 5 }, { volume_per_day: 9 }),
+          change("goal", "title", "PLAN", "CLIENT"),
           change("blueprint", "authority_level", "L0", "L1"),
           change("resolution", "BR-001", { capability_id: null, resolution: "NEW_REQUIRED" }, { capability_id: "rules", resolution: "REUSE_AS_IS" }),
           change("tool", "erp.write", { side_effect: "READ", tool_id: "erp.write" }, { side_effect: "WRITE", tool_id: "erp.write" }),
@@ -457,6 +458,8 @@ describe("approval inbox (SCR-08)", () => {
     const expected = [
       ["Changed: Participant clerk", "Software agent"],
       ["Changed: Volume and speed", "9"],
+      // A title is shown as typed, also when it equals a code.
+      ["PLAN", "CLIENT"],
       ["Changed: Level of action", "Level 1: preparing and drafting"],
       ["Changed: How a need is met BR-001", "reused as it is"],
       ["Changed: Tool erp.write", "Writes: it can change data"],

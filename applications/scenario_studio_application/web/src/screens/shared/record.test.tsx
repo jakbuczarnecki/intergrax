@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Fields } from "./record";
 import { shownCodes } from "./testing/codes";
+import { specification } from "./testing/host";
 
 afterEach(cleanup);
 
@@ -25,6 +26,26 @@ describe("the fields of a record", () => {
     expect(shownCodes()).toEqual([]);
     expect(screen.getByText("Which rules decide the result?")).toBeTruthy();
     expect(screen.getByText("Customer data")).toBeTruthy();
+  });
+
+  it("says where each part of a summary comes from in words, also for the parts a person writes", () => {
+    render(<Fields value={{ field_provenance: specification.field_provenance }} />);
+    expect(shownCodes()).toEqual([]);
+    for (const code of Object.values(specification.field_provenance ?? {})) {
+      expect(screen.queryByText(String(code))).toBeNull();
+    }
+  });
+
+  it("says the code of a failure in words and keeps one it does not know as a technical detail", () => {
+    render(<Fields value={{ failure: { code: "sfx.execution.task_failed", detail_code: "sfx.safety.egress.denied" } }} />);
+    expect(screen.getByText("The task of the case failed")).toBeTruthy();
+    expect(screen.getByText("sfx.safety.egress.denied").closest("details")).toBeTruthy();
+  });
+
+  it("keeps a short name and the settings of a connection as typed", () => {
+    render(<Fields value={{ scenario_slug: "candidate", settings: { mode: "READ" } }} />);
+    expect(screen.getByText("candidate")).toBeTruthy();
+    expect(screen.getByText("READ")).toBeTruthy();
   });
 
   it("keeps what a person wrote, also when it equals a code", () => {

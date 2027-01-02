@@ -39,7 +39,7 @@ const OLD_NAME = /\b(specification|blueprint|engineering submission)\b/i;
  * code, a missing-capability mark or capitals with an underscore. Names of host variables and of secret references (`*_ref`)
  * are data a person types, so they are let through.
  */
-const SHAPE = /^(?:(?![a-z0-9_]*_ref$)[a-z]+(?:_[a-z0-9]+)+(?::[a-z0-9_]+)?|sfx\.[a-z_.]+|STOP-[A-Z]+|\[?gap[:[][a-z_:-]*\]?|(?![A-Z0-9_]*_(?:KEY|HOST|URL)$)[A-Z]+(?:_[A-Z0-9]+)+)$/;
+const SHAPE = /^(?:(?![a-z0-9_]*_ref$)[a-z]+(?:_[a-z0-9]+)+(?::[a-z0-9_]+)?|sfx\.[a-z_.]+|STOP-[A-Z]+|\[?gap[:[][A-Za-z0-9_:-]*\]?|(?![A-Z0-9_]*_(?:KEY|HOST|URL)$)[A-Z]+(?:_[A-Z0-9]+)+)$/;
 
 const shaped = (text: string) =>
   text

@@ -314,6 +314,7 @@ describe("Improve and versions", () => {
             binding_ids: [],
             test_ids: ["T9"],
           },
+          { section: "specification", key: "title", change: "CHANGED", before: "PLAN", after: "CLIENT", binding_ids: [], test_ids: [] },
         ],
       }),
     });
@@ -326,6 +327,9 @@ describe("Improve and versions", () => {
     expect(row?.textContent).toContain("T9");
     expect(row?.textContent).toContain("Rule R1");
     expect(row?.textContent).not.toMatch(/specification/i);
+    // A title is shown as typed, also when it equals a code.
+    expect(screen.getByText("PLAN")).toBeTruthy();
+    expect(screen.getByText("CLIENT")).toBeTruthy();
   });
 
   it("shows a refused save", async () => {
