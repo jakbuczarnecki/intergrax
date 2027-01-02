@@ -68,6 +68,7 @@
     "ECS-S2-01/REPIN_17.md": {"disposition": "no_finding", "statement": "Read (scan). Implementer re-pin record; it lists the tests it left not green with their causes as far as known, and no row is opened for them."},
     "ECS-S2-01/REPIN_19.md": {"disposition": "no_finding", "statement": "Read. Implementer re-pin record of ECS-S5-42-FIXK: one row for the compose edit, and its runs; it states no finding."},
     "ECS-S2-01/REPIN_20.md": {"disposition": "no_finding", "statement": "Read. Implementer re-pin record of the repairs merged after RP19: fifty ledger rows and its runs; open findings are rows of this register."},
+    "ECS-S2-01/REPIN_24.md": {"disposition": "no_finding", "statement": "Read. Implementer re-pin record of FIXAC and the merge of the Adaptive Harness: ledger rows, moved pins and its runs; no separate finding is opened."},
     "ECS-S2-01/REPIN_21.md": {"disposition": "no_finding", "statement": "Read. Implementer re-pin record of FIXR and FIXS: 35 ledger rows and its runs; open findings are rows of this register."}
   },
   "rows": [

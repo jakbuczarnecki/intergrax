@@ -12116,6 +12116,7 @@
       "ECS-S2-01/REPIN_21.md",
       "ECS-S2-01/REPIN_22.md",
       "ECS-S2-01/REPIN_23.md",
+      "ECS-S2-01/REPIN_24.md",
       "ECS-S2-01/REPIN_2_INDEPENDENT_VERDICT.md",
       "ECS-S2-01/REPIN_3.md",
       "ECS-S2-01/REPIN_3_INDEPENDENT_VERDICT.md",
@@ -12307,6 +12308,10 @@
       "ECS-S2-01/REPIN_21.md": {
         "disposition": "no_finding",
         "statement": "Read. Implementer re-pin record of FIXR and FIXS: 35 ledger rows and its runs; open findings are rows of this register."
+      },
+      "ECS-S2-01/REPIN_24.md": {
+        "disposition": "no_finding",
+        "statement": "Read. Implementer re-pin record of FIXAC and the merge of the Adaptive Harness: ledger rows, moved pins and its runs; no separate finding is opened."
       },
       "ECS-S2-01/REPIN_3.md": {
         "disposition": "covered_by_rows",
