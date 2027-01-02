@@ -91,6 +91,7 @@ from .reads import (
     ScenarioListView,
     VersionListView,
 )
+from .run_doors import DeploymentView, RunListView
 from .steps import StepListView
 
 
@@ -236,4 +237,6 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.declare_indicator_plan": (ProductionIndicatorPlan,),
     "sfx.schedule_diagnosis": (DiagnosisSchedule,),
     "sfx.stop_diagnosis": (IncidentRecord,),
+    "sfx.list_runs": (RunListView,),
+    "sfx.read_deployment": (DeploymentView,),
 }

@@ -211,6 +211,10 @@ def _scheduling(operation_id: str) -> worlds.Build:
                 command |= {"incident_id": stopped.incident_id}
         if operation_id == "sfx.deployment_resume":
             command |= {"reason_code": "cause-removed"}
+        if operation_id in ("sfx.list_runs", "sfx.read_deployment"):
+            incidents.suspend(
+                DEPLOYED_SCOPE, DEPLOYED_SCENARIO, DEPLOYMENT, cause_code="wrong-results", suspended_by=PERSON
+            )
         if operation_id == "sfx.schedule_diagnosis":
             blueprint, qualification = qualify(deployed, deployed.new)
             command |= {
@@ -253,6 +257,8 @@ DOOR_WORLDS: dict[str, worlds.Build] = {
             "declare_indicator_plan",
             "incident_assess",
             "deployment_resume",
+            "list_runs",
+            "read_deployment",
         )
     },
     **{

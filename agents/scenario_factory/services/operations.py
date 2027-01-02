@@ -88,6 +88,7 @@ from .product import PRODUCT_OPERATIONS
 from .reads import READ_OPERATIONS
 from .registration import PACKAGE_OPERATIONS
 from .results import SessionOpenedView
+from .run_doors import RUN_OPERATIONS
 from .steps import STEP_OPERATIONS
 from .support import (
     Operation,
@@ -556,6 +557,7 @@ _COMMAND_OPERATIONS = (
 _OPERATIONS: tuple[Operation, ...] = (
     *_COMMAND_OPERATIONS,
     *MISSION_RUN_OPERATIONS,
+    *RUN_OPERATIONS,
     *PACKAGE_OPERATIONS,
     *PRODUCT_OPERATIONS,
     *CERTIFICATION_OPERATIONS,

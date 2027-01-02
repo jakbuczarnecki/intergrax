@@ -178,6 +178,8 @@ LEVEL_FREE_SCHEMAS: Final[frozenset[str]] = frozenset(
         "sfx.measurement_plan_page.v1",
         "sfx.customer_map_page.v1",
         "sfx.rediagnosis_view.v1",
+        "sfx.run_list.v1",
+        "sfx.deployment_view.v1",
         "sfx.approval_list_view.v1",
         "sfx.approval_package_view.v1",
         "sfx.artifact_list_view.v1",

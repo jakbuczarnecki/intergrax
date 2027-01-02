@@ -555,6 +555,8 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
         limits=_DIAGNOSIS_LIMITS,
     ),
     "sfx.stop_diagnosis": lambda _: _scenario(deployment_id="deployment-1"),
+    "sfx.list_runs": lambda _: _scenario(deployment_id="deployment-1"),
+    "sfx.read_deployment": lambda _: _scenario(deployment_id="deployment-1"),
     "sfx.declare_indicator_plan": lambda _: _scenario(
         work_item_id="work-1",
         deployment_id="deployment-1",
