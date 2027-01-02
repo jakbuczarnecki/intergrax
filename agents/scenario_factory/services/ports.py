@@ -19,9 +19,12 @@ from intergrax.collaborative_work.repository import (
 )
 from intergrax.integrations.contracts.secrets_store import SecretsStore
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
+from intergrax.runtime.vendor_knowledge.tenant_connections import TenantConnectionRepository
 
 from ..blueprint import SandboxBudgets, ScenarioApprovalService
 from ..contracts import PrincipalRef
+from ..customer_map.rediagnosis import EventStarter
+from ..deployment.suspension import SuspensionBoard
 from ..engineering.agentic import AgenticEngineeringAdapter
 from ..engineering.delegated import DelegatedEngineeringAdapter
 from ..evaluation import ScenarioEvaluationService
@@ -33,6 +36,7 @@ from ..model_configuration.platform import AdapterFactory, platform_adapter
 from ..persistence import ScenarioSessionStore, SfxArtifactStore
 from ..persistence.lifecycle import DecisionApprovalReader
 from ..proposal.approval import ProposalApprovalService
+from ..register.approval import IntegrationUseApprovalService
 from ..reporting import EvidenceResolver
 from ..resolution.resolver import CatalogSnapshotSource
 from ..safety import RecordedSafetyGates, SafetyGateService
@@ -95,6 +99,13 @@ class SfxPorts:
     sandbox_authority_level: Literal["L1", "L2"] = "L2"
     #: The read side of the platform decision records, for gated lifecycle moves.
     decision_approvals: DecisionApprovalReader | None = None
+    #: What the scenario register of the customer map reads (SFP-S16-06).
+    connections: TenantConnectionRepository | None = None
+    integration_approvals: IntegrationUseApprovalService | None = None
+    #: The suspension state and run journal of deployed scenarios.
+    suspensions: SuspensionBoard | None = None
+    #: Starts the repeated diagnosis; ``None``: it cannot be requested or compared in this host.
+    rediagnosis_starter: EventStarter | None = None
     clock: Callable[[], datetime] = field(default=_now)
 
 

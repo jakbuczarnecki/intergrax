@@ -29,6 +29,7 @@ from agents.scenario_factory.contracts import (
     ScenarioBlueprint,
     SefJobRef,
 )
+from agents.scenario_factory.deployment.suspension import SuspensionBoard
 from agents.scenario_factory.engineering import DeterministicScaffoldAdapter, require_outside_checkout
 from agents.scenario_factory.engineering.agentic import AgenticEngineeringAdapter
 from agents.scenario_factory.engineering.agentic.ledger import DocumentStoreSubmissionLedger
@@ -58,6 +59,7 @@ from agents.scenario_factory.persistence import (
     SfxScope,
 )
 from agents.scenario_factory.proposal.approval import ProposalApprovalService
+from agents.scenario_factory.register.approval import IntegrationUseApprovalService
 from agents.scenario_factory.reporting import PlatformEventEvidence
 from agents.scenario_factory.resolution.resolver import CatalogSnapshotSource
 from agents.scenario_factory.safety import (
@@ -88,7 +90,12 @@ from intergrax.collaborative_work.repository import (
     WorkspaceMembershipRepository,
 )
 from intergrax.contracts.execution_evidence.persistence_port import EvidencePersistencePort
-from intergrax.integrations.contracts.document_store import ConditionalDocumentStore
+from intergrax.integrations.contracts.document_store import (
+    ConditionalDocumentStore,
+)
+from intergrax.integrations.contracts.document_store_process_durability import (
+    document_store_survives_process_restart,
+)
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.platform.enterprise_audit.repo_identity import read_repo_identity
 from intergrax.queueing.providers.document_store.document_store_task_queue import DocumentStoreTaskQueue
@@ -97,6 +104,9 @@ from intergrax.runtime.long_running.persistence_contract import TaskCheckpointPe
 from intergrax.runtime.nexus.session.session_manager import SessionManager
 from intergrax.runtime.replay.metrics import ExecutionMetricsEngine
 from intergrax.runtime.replay.replay_engine import ReplayEngine
+from intergrax.runtime.vendor_knowledge.tenant_connection_document_store import (
+    DocumentStoreTenantConnectionRepository,
+)
 
 #: The host writes the run record itself; no caller is its author.
 RUN_RECORDER_PRINCIPAL_ID = "scenario-studio-sandbox-runner"
@@ -321,8 +331,30 @@ def compose_ports(
             drivers=drivers,
         )
 
+    integration_approvals = IntegrationUseApprovalService(
+        bindings=build_collaborative_decision_binding_service(
+            work_item_repository=work.work_items,
+            work_artifact_version_repository=work.versions,
+            binding_repository=work.decision_bindings,
+            enforcement_gate=work.enforcement_gate,
+        ),
+        artifact_versions=work.versions,
+        authority=work.enforcement_gate,
+        decisions=resources.decisions,
+    )
+    connections = None
+    suspensions = None
+    if resources.jobs is not None:
+        connections = DocumentStoreTenantConnectionRepository(resources.jobs.documents)
+        # A store that forgets cannot say whether a deployment is suspended.
+        if document_store_survives_process_restart(resources.jobs.documents):
+            suspensions = SuspensionBoard(resources.jobs.documents)
+
     return replace(
         base,
+        connections=connections,
+        integration_approvals=integration_approvals,
+        suspensions=suspensions,
         records=records,
         work_items=work.work_items,
         decision_bindings=work.decision_bindings,

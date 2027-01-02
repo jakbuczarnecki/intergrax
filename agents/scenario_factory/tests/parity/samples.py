@@ -434,6 +434,31 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
     "sfx.verify_delivery": lambda _: _scenario(
         handoff_request_ref=_ref("sfx.engineering_handoff_request.v1", "sfx:ref1:engineering-handoff")
     ),
+    "sfx.read_customer_map": lambda _: {"workspace_id": WORKSPACE},
+    "sfx.request_rediagnosis": lambda _: {
+        "workspace_id": WORKSPACE,
+        "effect_ref": _ref("sfx.scenario_value_report.v1", "sfx:ref1:value-report"),
+        "effect_scenario_id": "ref1",
+        "diagnosis_scenario_id": "ref1",
+        "deployment_id": "dep-1",
+    },
+    "sfx.compare_rediagnosis": lambda _: {
+        "workspace_id": WORKSPACE,
+        "effect_ref": _ref("sfx.scenario_value_report.v1", "sfx:ref1:value-report"),
+        "diagnosis_scenario_id": "ref1",
+    },
+    "sfx.read_rediagnosis": lambda _: {
+        "workspace_id": WORKSPACE,
+        "effect_ref": _ref("sfx.scenario_value_report.v1", "sfx:ref1:value-report"),
+        "diagnosis_scenario_id": "ref1",
+    },
+    "sfx.list_next_steps": lambda _: {"workspace_id": WORKSPACE},
+    "sfx.choose_next_step": lambda _: {
+        "workspace_id": WORKSPACE,
+        "proposal_digest": _DIGEST,
+        "opportunity_id": "opportunity-1",
+        "reason": "checked",
+    },
     "sfx.list_opportunities": lambda _: {"workspace_id": WORKSPACE},
     "sfx.decide_opportunity": lambda _: {
         "workspace_id": WORKSPACE,
