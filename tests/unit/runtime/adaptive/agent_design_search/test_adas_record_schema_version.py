@@ -61,7 +61,7 @@ def test_new_report_carries_the_version(tmp_path: Path) -> None:
     SQLiteSelectionReportStore(db).put(report)
     stored = json.loads(_sql(db, "SELECT payload FROM adas_selection_reports")[0][0])
     assert stored["schema_version"] == SCHEMA_SELECTION_REPORT_V1
-    assert SQLiteSelectionReportStore(db).get(TENANT, "run-1") == report
+    assert SQLiteSelectionReportStore(db).get(TENANT, "ws-a", "run-1") == report
 
 
 def test_unknown_report_version_is_refused_on_read_and_put(tmp_path: Path) -> None:
@@ -76,7 +76,7 @@ def test_unknown_report_version_is_refused_on_read_and_put(tmp_path: Path) -> No
         "adas_selection_report.v9",
     )
     with pytest.raises(SelectionReportSchemaError, match="unsupported selection report schema version"):
-        store.get(TENANT, "run-1")
+        store.get(TENANT, "ws-a", "run-1")
     with pytest.raises(SelectionReportSchemaError):
         store.put(report)
 
@@ -85,7 +85,7 @@ def test_in_memory_refuses_unknown_version() -> None:
     _, report = _report()
     store = InMemorySelectionReportStore()
     store.put(report)
-    key = (TENANT, "run-1")
+    key = (TENANT, "ws-a", "run-1")
     store._reports[key] = store._reports[key].replace(SCHEMA_SELECTION_REPORT_V1, "other")
     with pytest.raises(SelectionReportSchemaError):
         store.get(*key)
@@ -98,7 +98,7 @@ def test_legacy_report_row_is_read_unchanged_and_reput_is_idempotent(tmp_path: P
     store.put(report)
     _legacy_report_row(db)
     before = _sql(db, "SELECT payload FROM adas_selection_reports")
-    assert store.get(TENANT, "run-1") == report
+    assert store.get(TENANT, "ws-a", "run-1") == report
     store.put(report)
     with pytest.raises(ValueError, match="different selection report"):
         store.put(report.model_copy(update={"decision_reason": "x"}))
@@ -120,7 +120,7 @@ def test_tampered_legacy_and_versioned_report_rows_are_refused(tmp_path: Path) -
             '"decision_reason": "tampered"',
         )
         with pytest.raises(ValueError, match="does not match its digest"):
-            store.get(TENANT, "run-1")
+            store.get(TENANT, "ws-a", "run-1")
 
 
 def test_report_store_conflicting_put_is_refused(report_store) -> None:
@@ -129,7 +129,7 @@ def test_report_store_conflicting_put_is_refused(report_store) -> None:
     report_store.put(report)
     with pytest.raises(ValueError, match="different selection report"):
         report_store.put(report.model_copy(update={"decision_reason": "x"}))
-    assert isinstance(report_store.get(TENANT, "run-1"), SelectionReport)
+    assert isinstance(report_store.get(TENANT, "ws-a", "run-1"), SelectionReport)
 
 
 # ---- W2 store ----

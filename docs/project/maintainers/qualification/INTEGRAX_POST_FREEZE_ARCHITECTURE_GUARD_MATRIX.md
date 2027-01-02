@@ -260,7 +260,7 @@ From `G2` the held paths of [`scripts/governance/held_paths.py`](../../../../scr
 - `FREEZE_HOLD`: no exception exists; a needed held change is an escalation and a new `G2`.
 - `POST_FREEZE`: a held change needs an exception record in the format of [`HELD_PATH_EXCEPTION_RECORD_FORMAT.md`](arch_freeze_program/HELD_PATH_EXCEPTION_RECORD_FORMAT.md).
 
-The `ACTIVE` status and the baseline SHA in this document's metadata belong to the Core Platform Freeze (baseline `a185403d0`). They are not the ARCH-FREEZE held-path baseline, which is `G2` = `bcb445293091656b47c22d6589b23398c0c23666` (`held_path_freeze.v1.json`, status `ACTIVE`, phase `FREEZE_HOLD`). FRZ-FRZ-10 stays OPEN until the Operator activates the post-freeze policy (AFS-W5-07, PENDING OPERATOR) and AFS-W8-01 verifies it.
+The `ACTIVE` status and the baseline SHA in this document's metadata belong to the Core Platform Freeze (baseline `a185403d0`). They are not the ARCH-FREEZE held-path baseline, which is `G2` = `4d605cc0ce7ed1a469ee4b9a42441a91e411d999` (`held_path_freeze.v1.json`, status `ACTIVE`, phase `POST_FREEZE` since [OD-AHE-01](arch_freeze_program/operator_decisions/OD-AHE-01-POST-FREEZE-EXCEPTION-2027-01-01.md)). FRZ-FRZ-10 stays OPEN until the Operator activates the post-freeze policy (AFS-W5-07, PENDING OPERATOR) and AFS-W8-01 verifies it.
 
 This section sets no SHA and changes no existing change class or gate.
 

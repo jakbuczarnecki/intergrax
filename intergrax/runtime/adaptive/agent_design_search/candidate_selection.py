@@ -16,7 +16,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from intergrax.contracts.canonical_payload_hash import stable_payload_hash
-from intergrax.contracts.evaluation_contracts import EvalContractError, EvalDataset
+from intergrax.contracts.evaluation_contracts import EvalContractError, EvalDataset, EvalThresholds
 from intergrax.eval.eval_comparison import compare_eval_runs
 from intergrax.runtime.adaptive.agent_design_search.blinded_comparison import blind_submission, blinded_label
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
@@ -88,6 +88,8 @@ class SelectionDecision(BaseModel):
     baseline: ArmAssessment
     candidates: tuple[ArmAssessment, ...]
     rubric_report: RubricReport | None = None
+    # Composites that beat the baseline at the winner's gain and yielded to a single change.
+    composite_yielded: tuple[str, ...] = ()
 
     @property
     def search_outcome(self) -> SearchSelectionOutcome:
@@ -105,6 +107,8 @@ class SelectionDecision(BaseModel):
         for arm in (payload["baseline"], *payload["candidates"]):
             if not arm["findings"]:
                 del arm["findings"]
+        if not payload["composite_yielded"]:
+            del payload["composite_yielded"]
         return stable_payload_hash(payload)
 
 
@@ -165,8 +169,17 @@ def select_among_candidates(
     prior_reports: tuple[RubricReport, ...] = (),
     errors_observed: bool = False,
     robustness: RobustnessPolicy | None = None,
+    eligible_arm_ids: frozenset[str] | None = None,
+    composite_arm_ids: frozenset[str] = frozenset(),
+    thresholds: EvalThresholds | None = None,
 ) -> SelectionDecision:
-    """Gate every arm, rank the acceptable ones and decide, with explicit abstention."""
+    """Gate every arm, rank the acceptable ones and decide, with explicit abstention.
+
+    ``eligible_arm_ids`` names the candidates an independent comparison also selected; it can only
+    withdraw a candidate from winning, never add one. ``composite_arm_ids`` marks composites: between
+    candidates that beat the baseline at equal gain a single change wins over a composite.
+    ``thresholds`` are those of the comparison applied to the arms; they bind the comparison ids.
+    """
     if (assessor is None) != (rubric is None):
         raise EvalContractError("rubric assessment needs both an assessor and a rubric")
     # Earlier assessments join this selection only under the very same rubric version.
@@ -182,7 +195,7 @@ def select_among_candidates(
         card = score_arm(tenant_id=tenant_id, dataset=dataset, arm=arm, policy=policy, errors_observed=errors_observed)
         comparison_id = None
         if arm is not baseline:
-            comparison_id = adas_eval_comparison_id(compare_eval_runs(baseline.run, arm.run))
+            comparison_id = adas_eval_comparison_id(compare_eval_runs(baseline.run, arm.run, thresholds=thresholds))
         return ArmAssessment(
             arm_id=arm.arm_id,
             label=blinded_label(salt=blinding_salt, tenant_id=tenant_id, arm_id=arm.arm_id),
@@ -233,6 +246,7 @@ def select_among_candidates(
         *,
         selected: str | None = None,
         tie_broken: bool = False,
+        composite_yielded: tuple[str, ...] = (),
     ) -> SelectionDecision:
         return SelectionDecision(
             tenant_id=tenant_id,
@@ -241,6 +255,7 @@ def select_among_candidates(
             reason=reason,
             selected_arm_id=selected,
             tie_broken=tie_broken,
+            composite_yielded=composite_yielded,
             baseline=base,
             candidates=ranked,
             rubric_report=report,
@@ -277,6 +292,9 @@ def select_among_candidates(
         mine, theirs = report.score(arm.label), report.score(base.label)
         return mine is not None and theirs is not None and mine - theirs > policy.advisory_tolerance
 
+    def compared(item: ArmAssessment) -> bool:
+        return eligible_arm_ids is None or item.arm_id in eligible_arm_ids
+
     if base.status is ArmStatus.ACCEPTABLE:
         improved = []
         for item in acceptable:
@@ -289,6 +307,7 @@ def select_among_candidates(
             checked = {item.arm_id: _improvement_review(item) for item in improved}
             ranked = tuple(checked.get(item.arm_id, item) for item in ranked)
             improved = [item for item in improved if checked[item.arm_id].status is ArmStatus.ACCEPTABLE]
+        improved = [item for item in improved if compared(item)]
         if not improved:
             if any(item.status is ArmStatus.INSUFFICIENT_EVIDENCE and item.findings for item in ranked):
                 return decide(SelectionDecisionKind.INSUFFICIENT_EVIDENCE, "robustness_evidence_insufficient")
@@ -298,21 +317,16 @@ def select_among_candidates(
     else:
         improved = acceptable
         if robustness is not None and improved:
-            # No baseline to compare against: only the leakage coverage can still be judged.
-            unchecked = {
-                item.arm_id: item.model_copy(update={"status": ArmStatus.INSUFFICIENT_EVIDENCE, "findings": found})
-                for item in improved
-                if (
-                    found := tuple(
-                        f
-                        for f in leakage_findings(robustness, by_id[item.arm_id])
-                        if f.verdict is FindingVerdict.INSUFFICIENT
-                    )
-                )
-            }
-            ranked = tuple(unchecked.get(item.arm_id, item) for item in ranked)
-            improved = [item for item in improved if item.arm_id not in unchecked]
+            # The baseline fails a mandatory gate, but its evidence is measured: a repair seen only on
+            # the tuning data is still overfitting, so the same checks bind as for any improvement.
+            checked = {item.arm_id: _improvement_review(item) for item in improved}
+            ranked = tuple(checked.get(item.arm_id, item) for item in ranked)
+            improved = [item for item in improved if checked[item.arm_id].status is ArmStatus.ACCEPTABLE]
+        withheld = any(not compared(item) for item in improved)
+        improved = [item for item in improved if compared(item)]
         if not improved:
+            if withheld:
+                return decide(SelectionDecisionKind.NO_ACCEPTABLE_CANDIDATE, "no_candidate_passed_comparison")
             if any(item.status is ArmStatus.INSUFFICIENT_EVIDENCE for item in ranked):
                 return decide(SelectionDecisionKind.INSUFFICIENT_EVIDENCE, "candidate_evidence_insufficient")
             if any(item.status is ArmStatus.ROBUSTNESS_REJECTED for item in ranked):
@@ -324,6 +338,11 @@ def select_among_candidates(
         scores = {item.label: report.score(item.label) for item in winners}
         if all(score is not None for score in scores.values()):
             winners = _keep_best(winners, lambda item: scores[item.label] or 0.0, policy.advisory_tolerance)
+    yielded: tuple[str, ...] = ()
+    singles = [item for item in winners if item.arm_id not in composite_arm_ids]
+    if singles and len(singles) < len(winners):
+        yielded = tuple(sorted(item.arm_id for item in winners if item.arm_id in composite_arm_ids))
+        winners = singles
     # Remaining ties are equivalent under the policy; the keyed label picks without order or origin.
     winner = min(winners, key=lambda item: item.label)
     return decide(
@@ -331,4 +350,5 @@ def select_among_candidates(
         "candidate_improves_on_baseline",
         selected=winner.arm_id,
         tie_broken=len(winners) > 1,
+        composite_yielded=yielded,
     )

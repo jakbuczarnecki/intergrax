@@ -36,7 +36,8 @@ def _ecs_s2_01_record() -> dict:
 
 
 # Reviewed later members (ECS-S2-01 Acceptance), by name, so that a joint edit of fixture and record fails.
-# With the three added and one removed R10 members they make 34 added and two removed.
+# With the three added and one removed R10 members, less the one that no longer matches, they make 37 added and two
+# removed.
 _REVIEWED_LATER_ADDED = frozenset(
     {
         "intergrax/runtime/events/tool_event_summary.py",
@@ -70,6 +71,17 @@ _REVIEWED_LATER_ADDED = frozenset(
         "intergrax/tools/providers/graph/handlers.py",
         "intergrax/tools/providers/records/handlers.py",
         "intergrax/applications/_shared/host_tenant_refusal.py",
+        # AHS-W7-02: accepted by the Operator by name on 2026-12-31.
+        "intergrax/runtime/adaptive/agent_design_search/promotion_composition.py",
+        "intergrax/runtime/adaptive/agent_design_search/promotion_shadow.py",
+        "intergrax/runtime/adaptive/agent_design_search/trials.py",
+        "intergrax/runtime/adaptive/agent_design_search/w2_settings.py",
+    }
+)
+# Reviewed later members that no longer match the heuristic (AHS-W7-02, same Operator acceptance), by name.
+_REVIEWED_NO_LONGER_MATCHING = frozenset(
+    {
+        "intergrax/runtime/adaptive/agent_design_search/promotion_approvals.py",
     }
 )
 _REVIEWED_LATER_REMOVED = frozenset(
@@ -81,6 +93,14 @@ _REVIEWED_LATER_REMOVED = frozenset(
 
 def _later_paths(side: str) -> frozenset[str]:
     return frozenset(entry["path"] for repin in _ecs_s2_01_record()["later_membership"] for entry in repin[side])
+
+
+def _no_longer_matching_paths() -> frozenset[str]:
+    return frozenset(
+        entry["path"]
+        for repin in _ecs_s2_01_record()["later_membership"]
+        for entry in repin.get("no_longer_matching", ())
+    )
 
 
 def test_ecs_s2_01_record_r10_membership_is_exactly_three_added_one_removed() -> None:
@@ -97,14 +117,15 @@ def _assert_reviewed_membership(added: frozenset[str], removed: frozenset[str]) 
     expected_add, expected_remove = _ec03_accepted_sets()
     assert _later_paths("added") == _REVIEWED_LATER_ADDED
     assert _later_paths("removed") == _REVIEWED_LATER_REMOVED
-    assert added == expected_add | _REVIEWED_LATER_ADDED
+    assert _no_longer_matching_paths() == _REVIEWED_NO_LONGER_MATCHING
+    assert added == (expected_add | _REVIEWED_LATER_ADDED) - _REVIEWED_NO_LONGER_MATCHING
     assert removed == expected_remove | _REVIEWED_LATER_REMOVED
 
 
 def test_ec04_fixture_matches_ec03_exact_accepted_membership() -> None:
     accepted = load_replay_x_accepted_shim_delta()
     r10 = _ecs_s2_01_record()["r10_membership"]
-    assert len(r10["added"]) + len(_REVIEWED_LATER_ADDED) == 34
+    assert len(r10["added"]) + len(_REVIEWED_LATER_ADDED - _REVIEWED_NO_LONGER_MATCHING) == 37
     assert len(r10["removed"]) + len(_REVIEWED_LATER_REMOVED) == 2
     _assert_reviewed_membership(frozenset(accepted.added_paths), frozenset(accepted.removed_paths))
 
@@ -118,6 +139,16 @@ def test_ec04_joint_edit_of_fixture_and_record_fails(monkeypatch: pytest.MonkeyP
 
     with pytest.raises(AssertionError):
         _assert_reviewed_membership(frozenset(accepted.added_paths) | {seeded}, frozenset(accepted.removed_paths))
+
+
+def test_ecs_s2_01_no_longer_matching_paths_were_added_earlier_and_are_absent_now() -> None:
+    current = current_compat_shim_paths()
+    added_earlier: set[str] = set()
+    for repin in _ecs_s2_01_record()["later_membership"]:
+        for entry in repin.get("no_longer_matching", ()):
+            assert entry["path"] in added_earlier
+            assert entry["path"] not in current
+        added_earlier.update(entry["path"] for entry in repin["added"])
 
 
 def test_ec04_shim_delta_gate_accepts_exact_recorded_delta() -> None:

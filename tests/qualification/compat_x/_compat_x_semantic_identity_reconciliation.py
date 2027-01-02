@@ -36,7 +36,7 @@ ACCEPTED_P0_STABLE_INVENTORY_SHA256 = "7a39eec8a37f4af21d9a6aca90981a4e6f5ed83fc
 # Current-head closed-world inventory after COMPAT-X-R3 envelope version authority (lineage preserved above).
 # ROADMAP-REPLAY-X L2 corrective wave @ 05549f9 — current-head replay remainder (historical P0 @ 0e526219 frozen).
 REPLAY_X_COMPAT_LINEAGE_HEAD_SHA = "05549f9acb9ecedf910c7470d442bba5d0a27337"
-PDC_X_P7_REPIN_MEASURED_AT_SHA = "47c7841f5dc50630ffdec4fc572177406e20cc69"
+PDC_X_P7_REPIN_MEASURED_AT_SHA = "2d5d84ef2d8e356174e95dc6da38c230b0ad5172"
 # T-IGX-041-L (debt item Z-D1): re-pinned at 63005e290 after the PDC-X product changes (D1, D4 to D8, MCP-SERVER-X).
 # Replay-accepted values at 05549f9: remainder 7355, raw 7356, semantic surfaces 2031, legacy-projected 1933,
 # exclusions 5325, remainder fingerprint 9dfd146f3b50bd56a8b997664569ac538396d322ceb21eb6682aa75a862716fa.
@@ -108,14 +108,29 @@ PDC_X_P7_REPIN_MEASURED_AT_SHA = "47c7841f5dc50630ffdec4fc572177406e20cc69"
 # another line of that module; one exclusion id follows it, no count changes.
 # ECS-S2-01 RP17 re-pin at 4ce53fc64b: five wire exclusion ids moved by line (tool invoker, both task checkpoint
 # stores, checkpoint_resume_validation.py), no count or fingerprint changes.
-REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7648
-REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "c3197abb1fea855596849f0d71c8cd2d1f87b2d2c616d329bdb1f5a614b06456"
-ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES = 7649
-ACCEPTED_CURRENT_HEAD_SEMANTIC_SURFACES = 2139
 # ECS-S2-01 RP23: 2042 to 2043. befefcb819 (FIXX) moved QuotaGovernanceReport and TenantFairnessQuotaPlan
 # schema_version from 1.0.0 to 2.0.0, which adds the one legacy identity schema.literal:2.0.0.
-ACCEPTED_CURRENT_HEAD_LEGACY_PROJECTED_SEMANTIC_SURFACES = 2043
-ACCEPTED_CURRENT_HEAD_EXCLUSIONS = 5510
+# Adaptive Harness repair join at 40d60032c6: 74 pinned exclusion ids of the p7 fixture re-keyed (same source line,
+# new line number). 14 stay open for the publication re-pin: 6 whose statement changed and 8 in nexus files this
+# campaign does not touch. Counts, candidates and the fingerprint are not re-pinned here.
+# AHS-W7-02 publication re-pin: development b54522df57 merged into the Adaptive Harness line bd8d705efa (closes
+# the 14 ids left open above). Against development: 79 exclusion ids moved (same statement), 35 new and 5 gone by
+# Adaptive Harness code; candidates +77/-23, raw 7703; surfaces +29/-5, 2163, legacy-projected 2065; exclusions
+# 5540; persisted-without-version 25 (20 on development), every added row assessed not_a_persisted_schema, the
+# optional eval_thresholds bundle field (1437716ae4) included; the promotion_approvals.py schema constant is
+# recorded as removed. The accepted shim delta is NOT re-pinned: no recorded acceptance covers it.
+# AHS-W8-05 correction round: 28 wire exclusion ids in repin_pdc_x_p7_delta.json re-keyed, statement and
+# scope unchanged (line movement only); raw ids, surfaces, counters and the fingerprint are unchanged.
+# ECS-S2-01 RP24: development f530dfec71 merged into the campaign branch, measured on the merged tree. Against
+# development: one candidate and one surface more (the FIXAC parameter persist_shared makes the scanner read
+# ContextManager as persisted-without-version; assessed not_a_persisted_schema), legacy-projected two more
+# (that surface and the RP23 schema.literal:2.0.0); exclusion count unchanged, ids moved by line.
+REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7703
+REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "f8389a3f312579ce447025f5b36b84fe61962e8ca09ccdd069a7ad3918737507"
+ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES = 7704
+ACCEPTED_CURRENT_HEAD_SEMANTIC_SURFACES = 2164
+ACCEPTED_CURRENT_HEAD_LEGACY_PROJECTED_SEMANTIC_SURFACES = 2067
+ACCEPTED_CURRENT_HEAD_EXCLUSIONS = 5540
 R3_PRODUCTION_IMPLEMENTATION_SHA = "69f5e6fcb34918a43a602c1e00b079656c79c9a5"
 R3_RECONCILIATION_LINEAGE_HEAD_SHA = REPLAY_X_COMPAT_LINEAGE_HEAD_SHA
 R3_RUNTIME_EVENT_SCHEMA_VERSION_CANDIDATE_ID = (

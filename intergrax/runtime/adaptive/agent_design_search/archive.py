@@ -5,12 +5,15 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
-from typing import Protocol
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field, replace
+from datetime import datetime, timedelta
+from typing import Any, Protocol
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError
 
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
+    ADAS_CONTRACT_SCHEMA_VERSION,
     AdasJsonValue,
     AgentCandidateEvidenceBundle,
     AgentCandidateRecord,
@@ -25,6 +28,12 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     validate_w1_candidate_record_state,
     verify_evidence_bundle_digest,
 )
+from intergrax.runtime.adaptive.agent_design_search.data_authorization import (
+    AdasDataAction,
+    AdasDataAuthorization,
+    require_data_authorization,
+)
+from intergrax.runtime.adaptive.agent_design_search.secret_rule import find_secret_locations
 
 _W1_STATUS_TRANSITIONS: dict[AgentCandidateStatus, frozenset[AgentCandidateStatus]] = {
     AgentCandidateStatus.DRAFT: frozenset(
@@ -103,6 +112,271 @@ def replayed_deployment_state(
     if incoming.status not in _DEPLOYMENT_TRANSITIONS.get(prior, frozenset()):
         raise AgentDesignArchiveError("invalid deployment state transition")
     return None
+
+
+def require_secret_free(entry: BaseModel, what: str) -> None:
+    """Refuse an archive write that carries a secret-like value; the error names locations only."""
+    locations = sorted(set(find_secret_locations(entry.model_dump(mode="json", warnings=False))))
+    if locations:
+        raise AgentDesignArchiveError(f"{what} carries a secret-like value at {', '.join(locations)}")
+
+
+_ACTIVE_DEPLOYMENT = frozenset(
+    {AgentCandidateStatus.SHADOW.value, AgentCandidateStatus.CANARY.value, AgentCandidateStatus.PROMOTED.value}
+)
+
+
+@dataclass(frozen=True, slots=True)
+class AdasRetentionPolicy:
+    """What the envelope's ``retention_policy`` means to the archive.
+
+    The value names a rule; the rule is the longest time a candidate's evidence is kept after its
+    last write. A name with no entry here is unknown, and its evidence is kept.
+    """
+
+    maximum_age: Mapping[str, timedelta] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if any(age <= timedelta(0) for age in self.maximum_age.values()):
+            raise AgentDesignArchiveError("retention limits must be positive")
+
+
+@dataclass(frozen=True, slots=True)
+class AdasArchiveRemovalReport:
+    """Outcome of a compaction or purge of one tenant and workspace."""
+
+    removed_ids: tuple[str, ...] = ()
+    #: Candidates that were due for removal and stay because of a legal hold (on them or a descendant).
+    held_ids: tuple[str, ...] = ()
+    #: Search runs of the held candidates: other stores must not purge their evidence either.
+    held_search_run_ids: tuple[str, ...] = ()
+    #: Candidates kept because a deployment is active (on them or a descendant), or cannot be read.
+    #: They are not legal holds: withdraw the deployment and repeat the purge.
+    active_candidate_ids: tuple[str, ...] = ()
+    #: Search runs of those candidates: other stores keep their evidence too.
+    active_deployment_search_run_ids: tuple[str, ...] = ()
+    #: (candidate, search run) of the candidates removed now; the archive keeps them with the tombstone.
+    removed_candidate_runs: tuple[tuple[str, str], ...] = ()
+    #: Search runs that still have a candidate in the archive.
+    retained_search_run_ids: tuple[str, ...] = ()
+    #: Below: derived from the tombstones too, so a repeat after a crash reports the same.
+    #: Every candidate ever removed from this scope.
+    expired_candidate_ids: tuple[str, ...] = ()
+    #: Runs with removed candidates and no retained one.
+    expired_search_run_ids: tuple[str, ...] = ()
+    #: Candidates, removed ones included, of held, deployed or protected runs.
+    held_run_candidate_ids: tuple[str, ...] = ()
+
+
+def with_removal_history(
+    report: AdasArchiveRemovalReport,
+    *,
+    removed_ids: Iterable[str],
+    removed_runs: Iterable[tuple[str, str]],
+    protected_search_run_ids: frozenset[str],
+) -> AdasArchiveRemovalReport:
+    """Complete a removal report with everything the tombstones of the scope still know."""
+    history = set(removed_runs)
+    kept_runs = set(report.held_search_run_ids) | set(report.active_deployment_search_run_ids)
+    kept_runs |= protected_search_run_ids
+    return replace(
+        report,
+        expired_candidate_ids=tuple(sorted(set(removed_ids))),
+        expired_search_run_ids=tuple(sorted({run for _, run in history} - set(report.retained_search_run_ids))),
+        held_run_candidate_ids=tuple(
+            sorted(set(report.held_run_candidate_ids) | {item for item, run in history if run in kept_runs})
+        ),
+    )
+
+
+def purge_selects(search_run_id: str, held: frozenset[str], only: frozenset[str] | None) -> bool:
+    """Whether a purge of another ADAS store removes the rows of this run; a held run stays whole."""
+    return search_run_id not in held and (only is None or search_run_id in only)
+
+
+class AgentDesignArchiveRetention(Protocol):
+    def place_legal_hold(
+        self, candidate_id: str, *, authorization: AdasDataAuthorization, tenant_id: str, workspace_id: str
+    ) -> bool: ...
+
+    def release_legal_hold(
+        self, candidate_id: str, *, authorization: AdasDataAuthorization, tenant_id: str, workspace_id: str
+    ) -> bool: ...
+
+    def compact(
+        self,
+        *,
+        authorization: AdasDataAuthorization,
+        tenant_id: str,
+        workspace_id: str,
+        policy: AdasRetentionPolicy,
+        now: datetime,
+        protected_search_run_ids: frozenset[str] = frozenset(),
+        unfinished_promotion_candidate_ids: frozenset[str] = frozenset(),
+    ) -> AdasArchiveRemovalReport: ...
+
+    def purge_scope(
+        self,
+        *,
+        authorization: AdasDataAuthorization,
+        tenant_id: str,
+        workspace_id: str,
+        protected_search_run_ids: frozenset[str] = frozenset(),
+        unfinished_promotion_candidate_ids: frozenset[str] = frozenset(),
+    ) -> AdasArchiveRemovalReport: ...
+
+
+@dataclass(slots=True)
+class _CandidateFacts:
+    """What removal needs to know about one candidate, read from the stored JSON of its entries."""
+
+    parents: set[str] = field(default_factory=set)
+    policies: set[str] = field(default_factory=set)
+    search_run_ids: set[str] = field(default_factory=set)
+    last_written: datetime | None = None
+    deployment_status: str | None = None
+    #: Set when the latest deployment entry cannot be read: it then counts as active.
+    deployment_unreadable: bool = False
+    #: Set when an entry cannot be interpreted: such a candidate never expires.
+    unreadable: bool = False
+
+    @property
+    def active_deployment(self) -> bool:
+        return self.deployment_unreadable or self.deployment_status in _ACTIVE_DEPLOYMENT
+
+    def wrote(self, stamp: object) -> None:
+        try:
+            moment = datetime.fromisoformat(str(stamp))
+        except ValueError:
+            self.unreadable = True
+            return
+        if moment.utcoffset() is None:
+            self.unreadable = True
+        elif self.last_written is None or moment > self.last_written:
+            self.last_written = moment
+
+    def expired(self, policy: AdasRetentionPolicy, now: datetime) -> bool:
+        if self.unreadable or self.last_written is None or not self.policies:
+            return False
+        if self.active_deployment:
+            return False
+        if any(name not in policy.maximum_age for name in self.policies):
+            return False
+        return now - self.last_written >= max(policy.maximum_age[name] for name in self.policies)
+
+
+def _record_facts(facts: _CandidateFacts, record: Mapping[str, Any]) -> None:
+    envelope = record.get("envelope") or {}
+    if envelope.get("schema_version") != ADAS_CONTRACT_SCHEMA_VERSION:
+        facts.unreadable = True
+    if envelope.get("retention_policy"):
+        facts.policies.add(envelope["retention_policy"])
+    delta = record.get("configuration_delta") or {}
+    facts.parents.update(delta.get("parent_candidate_ids") or ())
+    if record.get("parent_candidate_id"):
+        facts.parents.add(record["parent_candidate_id"])
+    if record.get("search_run_id"):
+        facts.search_run_ids.add(record["search_run_id"])
+    facts.wrote(record.get("created_at"))
+
+
+def _readable_deployment(state: Mapping[str, Any]) -> bool:
+    try:
+        AgentCandidateDeploymentState.model_validate(dict(state))
+    except ValueError:
+        return False
+    return True
+
+
+def plan_archive_removal(
+    *,
+    records: Iterable[Mapping[str, Any]],
+    bundles: Iterable[Mapping[str, Any]],
+    deployments: Iterable[Mapping[str, Any]],
+    held: Iterable[str],
+    policy: AdasRetentionPolicy | None,
+    now: datetime | None,
+    protected_search_run_ids: frozenset[str] = frozenset(),
+    unfinished_promotion_candidate_ids: frozenset[str] = frozenset(),
+) -> AdasArchiveRemovalReport:
+    """Which candidates of one scope leave the archive. ``policy`` ``None`` is a purge of all of them.
+
+    Entries are the stored JSON of one scope, deployment states in their append order. A candidate
+    that stays keeps every ancestor, so the lineage of retained records is never broken. Candidates of
+    a protected run (one in progress) stay without being reported as held. A candidate with an active
+    or unreadable latest deployment entry stays under a purge too, and is reported apart from holds.
+    So does a candidate the caller names as still needed by an unfinished promotion.
+    """
+    candidates: dict[str, _CandidateFacts] = {}
+    for record in records:
+        _record_facts(candidates.setdefault(record["candidate_id"], _CandidateFacts()), record)
+    for bundle in bundles:
+        facts = candidates.setdefault(bundle["candidate_id"], _CandidateFacts())
+        if bundle.get("schema_version") != ADAS_CONTRACT_SCHEMA_VERSION:
+            facts.unreadable = True
+        if bundle.get("retention_policy"):
+            facts.policies.add(bundle["retention_policy"])
+        facts.wrote(bundle.get("created_at"))
+    for state in deployments:
+        facts = candidates.setdefault(state["candidate_id"], _CandidateFacts())
+        facts.deployment_status = state.get("status")
+        facts.deployment_unreadable = not _readable_deployment(state)
+        facts.wrote(state.get("recorded_at"))
+
+    def closure(ids: Iterable[str]) -> set[str]:
+        seen: set[str] = set()
+        pending = list(ids)
+        while pending:
+            current = pending.pop()
+            if current in candidates and current not in seen:
+                seen.add(current)
+                pending.extend(candidates[current].parents)
+        return seen
+
+    if policy is None:
+        due = set(candidates)
+    elif now is None or now.utcoffset() is None:
+        raise AgentDesignArchiveError("compaction needs a timezone-aware time")
+    else:
+        due = {candidate_id for candidate_id, facts in candidates.items() if facts.expired(policy, now)}
+    held_closure = closure(held)
+    running = closure(
+        item for item, facts in candidates.items() if not facts.search_run_ids.isdisjoint(protected_search_run_ids)
+    )
+    active_closure = closure(
+        item
+        for item, facts in candidates.items()
+        if facts.active_deployment or item in unfinished_promotion_candidate_ids
+    )
+    removed = due - held_closure - running - active_closure - closure(set(candidates) - due)
+    blocked = due & held_closure
+    held_runs = {run for item in held_closure for run in candidates[item].search_run_ids}
+    active_runs = {run for item in active_closure for run in candidates[item].search_run_ids}
+    kept_runs = held_runs | active_runs | protected_search_run_ids
+    return AdasArchiveRemovalReport(
+        removed_ids=tuple(sorted(removed)),
+        held_ids=tuple(sorted(blocked)),
+        held_search_run_ids=tuple(sorted(held_runs)),
+        active_candidate_ids=tuple(sorted(active_closure)),
+        active_deployment_search_run_ids=tuple(sorted(active_runs)),
+        removed_candidate_runs=tuple(
+            sorted((item, run) for item in removed for run in candidates[item].search_run_ids)
+        ),
+        retained_search_run_ids=tuple(
+            sorted({run for item, facts in candidates.items() if item not in removed for run in facts.search_run_ids})
+        ),
+        held_run_candidate_ids=tuple(
+            sorted(
+                held_closure
+                | running
+                | active_closure
+                | {item for item, facts in candidates.items() if not facts.search_run_ids.isdisjoint(kept_runs)}
+            )
+        ),
+    )
+
+
+REMOVED_CANDIDATE_MESSAGE = "candidate was removed by retention or purge and cannot be written again"
 
 
 class AgentDesignArchive(Protocol):
@@ -481,13 +755,160 @@ def _ensure_global_candidate_scope(
 class InMemoryAgentDesignArchive:
     """Process-local append-only archive."""
 
+    is_durable = False
+
     def __init__(self) -> None:
         self._history: dict[str, list[AgentCandidateRecord]] = {}
         self._snapshots: dict[str, AgentCandidateRecord] = {}
         self._bundles: dict[str, AgentCandidateEvidenceBundle] = {}
         self._deployments: dict[tuple[str, str, str], list[AgentCandidateDeploymentState]] = {}
+        self._holds: set[tuple[str, str, str]] = set()
+        self._removed: set[tuple[str, str, str]] = set()
+        self._removed_runs: set[tuple[str, str, str, str]] = set()
+
+    def place_legal_hold(
+        self, candidate_id: str, *, authorization: AdasDataAuthorization, tenant_id: str, workspace_id: str
+    ) -> bool:
+        require_data_authorization(
+            authorization,
+            AdasDataAction.PLACE_LEGAL_HOLD,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            candidate_id=candidate_id,
+        )
+        if not self.get_candidate_history(candidate_id, tenant_id=tenant_id, workspace_id=workspace_id):
+            return False
+        self._holds.add((tenant_id, workspace_id, candidate_id))
+        return True
+
+    def release_legal_hold(
+        self, candidate_id: str, *, authorization: AdasDataAuthorization, tenant_id: str, workspace_id: str
+    ) -> bool:
+        require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        require_data_authorization(
+            authorization,
+            AdasDataAction.RELEASE_LEGAL_HOLD,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            candidate_id=candidate_id,
+        )
+        key = (tenant_id, workspace_id, candidate_id)
+        held = key in self._holds
+        self._holds.discard(key)
+        return held
+
+    def compact(
+        self,
+        *,
+        authorization: AdasDataAuthorization,
+        tenant_id: str,
+        workspace_id: str,
+        policy: AdasRetentionPolicy,
+        now: datetime,
+        protected_search_run_ids: frozenset[str] = frozenset(),
+        unfinished_promotion_candidate_ids: frozenset[str] = frozenset(),
+    ) -> AdasArchiveRemovalReport:
+        require_data_authorization(
+            authorization,
+            AdasDataAction.COMPACT,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+        )
+        return self._remove(
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            policy=policy,
+            now=now,
+            protected=protected_search_run_ids,
+            unfinished=unfinished_promotion_candidate_ids,
+        )
+
+    def purge_scope(
+        self,
+        *,
+        authorization: AdasDataAuthorization,
+        tenant_id: str,
+        workspace_id: str,
+        protected_search_run_ids: frozenset[str] = frozenset(),
+        unfinished_promotion_candidate_ids: frozenset[str] = frozenset(),
+    ) -> AdasArchiveRemovalReport:
+        require_data_authorization(
+            authorization,
+            AdasDataAction.PURGE,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+        )
+        return self._remove(
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            policy=None,
+            now=None,
+            protected=protected_search_run_ids,
+            unfinished=unfinished_promotion_candidate_ids,
+        )
+
+    def _remove(
+        self,
+        *,
+        tenant_id: str,
+        workspace_id: str,
+        policy: AdasRetentionPolicy | None,
+        now: datetime | None,
+        protected: frozenset[str],
+        unfinished: frozenset[str],
+    ) -> AdasArchiveRemovalReport:
+        require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        scope = (tenant_id, workspace_id)
+        report = plan_archive_removal(
+            records=[
+                item.model_dump(mode="json")
+                for item in self._snapshots.values()
+                if (item.tenant_id, item.workspace_id) == scope
+            ],
+            bundles=[
+                item.model_dump(mode="json")
+                for item in self._bundles.values()
+                if (item.tenant_id, item.workspace_id) == scope
+            ],
+            deployments=[
+                item.model_dump(mode="json")
+                for key, history in self._deployments.items()
+                if key[:2] == scope
+                for item in history
+            ],
+            held={key[2] for key in self._holds if key[:2] == scope},
+            policy=policy,
+            now=now,
+            protected_search_run_ids=protected,
+            unfinished_promotion_candidate_ids=unfinished,
+        )
+        removed = set(report.removed_ids)
+        self._removed_runs.update((*scope, item, run) for item, run in report.removed_candidate_runs)
+        for candidate_id in removed:
+            self._removed.add((*scope, candidate_id))
+            self._deployments.pop((*scope, candidate_id), None)
+            history = self._history.get(candidate_id)
+            if history and (history[0].tenant_id, history[0].workspace_id) == scope:
+                del self._history[candidate_id]
+        self._snapshots = {
+            key: item
+            for key, item in self._snapshots.items()
+            if (item.tenant_id, item.workspace_id) != scope or item.candidate_id not in removed
+        }
+        self._bundles = {
+            key: item
+            for key, item in self._bundles.items()
+            if (item.tenant_id, item.workspace_id) != scope or item.candidate_id not in removed
+        }
+        return with_removal_history(
+            report,
+            removed_ids=(key[2] for key in self._removed if key[:2] == scope),
+            removed_runs=((key[2], key[3]) for key in self._removed_runs if key[:2] == scope),
+            protected_search_run_ids=protected,
+        )
 
     def append_deployment_state(self, state: AgentCandidateDeploymentState) -> AgentCandidateDeploymentState:
+        require_secret_free(state, "deployment state")
         scope = {"tenant_id": state.tenant_id, "workspace_id": state.workspace_id}
         history = self.get_deployment_history(state.candidate_id, **scope)
         latest = self.get_latest_candidate_snapshot(state.candidate_id, **scope)
@@ -531,8 +952,11 @@ class InMemoryAgentDesignArchive:
     ) -> AgentCandidateRecord:
         require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
         _assert_record_write_scope(record, tenant_id=tenant_id, workspace_id=workspace_id)
+        require_secret_free(record, "candidate snapshot")
         frozen = freeze_candidate_record(record)
         _ensure_global_candidate_scope(self._history, frozen, tenant_id=tenant_id, workspace_id=workspace_id)
+        if (tenant_id, workspace_id, frozen.candidate_id) in self._removed:
+            raise AgentDesignArchiveError(REMOVED_CANDIDATE_MESSAGE)
         prior = self._history.get(frozen.candidate_id, [None])[-1]  # type: ignore[list-item]
         if frozen.snapshot_id in self._snapshots:
             existing = self._snapshots[frozen.snapshot_id]
@@ -652,6 +1076,7 @@ class InMemoryAgentDesignArchive:
             raise AgentDesignArchiveScopeError("bundle scope mismatch")
         if not bundle.sealed:
             raise AgentDesignArchiveError("bundle must be sealed before append")
+        require_secret_free(bundle, "evidence bundle")
         archived = self._get_scoped_snapshot(
             bundle.candidate_record.snapshot_id,
             tenant_id=tenant_id,

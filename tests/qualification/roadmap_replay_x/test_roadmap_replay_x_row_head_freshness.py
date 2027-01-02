@@ -129,6 +129,14 @@ def _without_p27_rows_for(rows: tuple[ProdDeltaDisposition, ...], paths: set[str
         ECS_S2_01_RP23_PROD_DELTA_BATCHES,
         ECS_S2_01_RP23_QUALIFICATION_HEAD,
     )
+    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp24_merge_prod_delta import (
+        ECS_S2_01_RP24_MERGE_PROD_DELTA_BATCHES,
+        ECS_S2_01_RP24_MERGE_QUALIFICATION_HEAD,
+    )
+    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp24_prod_delta import (
+        ECS_S2_01_RP24_PROD_DELTA_BATCHES,
+        ECS_S2_01_RP24_QUALIFICATION_HEAD,
+    )
 
     p27_keys = {
         (head, path) for head, path, _, _ in (*AFS_W3_22_P27_PROD_DELTA_ROWS, *AFS_W7_PROD_DELTA_ROWS) if path in paths
@@ -147,7 +155,13 @@ def _without_p27_rows_for(rows: tuple[ProdDeltaDisposition, ...], paths: set[str
     rp21_keys = {(ECS_S2_01_RP21_QUALIFICATION_HEAD, p) for p, _, _ in ECS_S2_01_RP21_PROD_DELTA_BATCHES if p in paths}
     rp22_keys = {(ECS_S2_01_RP22_QUALIFICATION_HEAD, p) for p, _, _ in ECS_S2_01_RP22_PROD_DELTA_BATCHES if p in paths}
     rp23_keys = {(ECS_S2_01_RP23_QUALIFICATION_HEAD, p) for p, _, _ in ECS_S2_01_RP23_PROD_DELTA_BATCHES if p in paths}
-    later_keys |= rp18_keys | rp19_keys | rp20_keys | rp21_keys | rp22_keys | rp23_keys
+    rp24_keys = {(ECS_S2_01_RP24_QUALIFICATION_HEAD, p) for p, _, _ in ECS_S2_01_RP24_PROD_DELTA_BATCHES if p in paths}
+    later_keys |= rp18_keys | rp19_keys | rp20_keys | rp21_keys | rp22_keys | rp23_keys | rp24_keys
+    later_keys |= {
+        (ECS_S2_01_RP24_MERGE_QUALIFICATION_HEAD, p)
+        for p, _, _ in ECS_S2_01_RP24_MERGE_PROD_DELTA_BATCHES
+        if p in paths
+    }
     return tuple(r for r in rows if (r.qualification_head_sha, r.path) not in later_keys)
 
 
@@ -369,7 +383,7 @@ def test_real_ledger_with_a_stale_rp7_head_is_red() -> None:
 
     repo_root = Path(__file__).resolve().parents[3]
     older = "01ba0eda4c89f77166d63f49c862324d357a9fbc"
-    victim = "intergrax/runtime/adaptive/agent_design_search/promotion_bridge.py"  # covered only by its RP7 row
+    victim = "intergrax/runtime/adaptive/agent_design_search/promotion_bridge.py"  # RP7 row; later rows dropped below
     rows = tuple(
         ProdDeltaDisposition(
             path=r.path,
@@ -381,6 +395,7 @@ def test_real_ledger_with_a_stale_rp7_head_is_red() -> None:
         else r
         for r in REPLAY_X_L2_SCOPED_PROD_DELTA
     )
+    rows = _without_p27_rows_for(rows, {victim})
     latest = fresh.latest_change_commits(repo_root)
     found = fresh.row_head_freshness_violations(repo_root, rows, latest)
     assert tuple(v for v in found if v not in KNOWN_PENDING_RP4_VIOLATIONS) == (f"stale_row_head:{victim}",)

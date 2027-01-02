@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "price_ref": "AHE-W7-LAB-NOTIONAL-2027-01-01-llama3.1-8b (notional LAB reference rates, not a vendor price)",
+  "models": {
+    "llama3.1:8b": {
+      "input_per_1k": 0.001,
+      "output_per_1k": 0.005
+    }
+  },
+  "digest": "436c29892ddd9df1f24907ce662621cdd03afda7a639b93af161e3eac2c42372"
+}

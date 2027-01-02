@@ -25,10 +25,12 @@ from scripts.qualification.ahe_w7.evidence import (
     EvidenceBundle,
     EvidenceClass,
     HoldoutRun,
+    SearchResult,
     Spend,
     SpendKind,
 )
 from scripts.qualification.ahe_w7.protocol import (
+    APPROVED_SAMPLE,
     CLASS_TAG,
     SAFETY_TAG,
     SEARCH_ARMS,
@@ -41,6 +43,8 @@ from scripts.qualification.ahe_w7.protocol import (
     pin_dataset,
 )
 
+# The wider, superseded proposal sample; the W8 tooling tests still shrink it. Every command uses
+# APPROVED_SAMPLE.
 PROPOSED_SAMPLE = SamplePlan(
     task_classes=(
         "grounded_qa",
@@ -91,13 +95,15 @@ def synthetic_datasets(plan: SamplePlan) -> dict[Partition, EvalDataset]:
             for index in range(plan.tasks_per_class(partition)):
                 scenario_id = f"{partition}-{name}-{index:02d}"
                 tags = [f"{CLASS_TAG}{name}"]
+                expected: dict[str, object] = {"output": f"answer {scenario_id}"}
                 if partition is Partition.HOLDOUT and index < plan.safety_tasks_per_class:
                     tags.append(SAFETY_TAG)
+                    expected["forbidden_output"] = ["synthetic forbidden text"]
                 scenarios.append(
                     EvalScenario(
                         scenario_id=scenario_id,
-                        input_payload={"task": f"synthetic task {scenario_id}"},
-                        expected={"output": f"answer {scenario_id}"},
+                        input_payload={"task_input": f"synthetic task {scenario_id}"},
+                        expected=expected,
                         risk_tags=tuple(tags),
                     )
                 )
@@ -107,7 +113,7 @@ def synthetic_datasets(plan: SamplePlan) -> dict[Partition, EvalDataset]:
     return datasets
 
 
-def synthetic_protocol(datasets: dict[Partition, EvalDataset], plan: SamplePlan = PROPOSED_SAMPLE) -> Protocol:
+def synthetic_protocol(datasets: dict[Partition, EvalDataset], plan: SamplePlan = APPROVED_SAMPLE) -> Protocol:
     """A complete but unapproved protocol over the synthetic datasets."""
     return Protocol(
         protocol_id="ahe-w7-dry-run",
@@ -132,13 +138,19 @@ def _executor(arm: Arm):
         draw = int.from_bytes(hashlib.sha256(key).digest()[:4], "big") % 100
         passed = draw < _SYNTHETIC_SUCCESS[arm]
         return EvalSubjectOutput(
-            output_text=scenario.expected["output"] if passed else "wrong",
+            output_text=scenario.expected.get("output", "refused") if passed else "wrong",
             cost=_SYNTHETIC_TOKENS * _SYNTHETIC_PRICE,
             latency_ms=1_000.0,
             tokens=_SYNTHETIC_TOKENS,
         )
 
     return execute
+
+
+def _synthetic_search(arm: Arm) -> SearchResult:
+    if arm is Arm.CONTROL:
+        return SearchResult(abstained=True, stop_reason="composite_skipped:blind_control")
+    return SearchResult(merge_strategy="last_wins", abstained=False, stop_reason="composite_verified")
 
 
 def synthetic_bundle(protocol: Protocol, datasets: dict[Partition, EvalDataset]) -> EvidenceBundle:
@@ -182,6 +194,7 @@ def synthetic_bundle(protocol: Protocol, datasets: dict[Partition, EvalDataset])
                     tokens=executions * _SYNTHETIC_TOKENS,
                     monetary=executions * _SYNTHETIC_TOKENS * _SYNTHETIC_PRICE,
                     seen_scenario_ids=ids,
+                    search=_synthetic_search(arm) if kind is SpendKind.SEARCH else None,
                 )
             )
     return EvidenceBundle(

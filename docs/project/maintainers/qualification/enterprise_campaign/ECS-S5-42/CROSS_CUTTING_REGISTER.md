@@ -114,7 +114,7 @@ Input revision: `2a3876fc03685ae2da429fcc9aa019650d19474c`. Rows: 584.
 | R-REG6-A2029-CITING | UNRATED | Under the EC records folder no document was found that calls the three EBH-6 records independent without the OPD-120 downgrade, so nothing was edited there. Left, outside this item's scope: the qualifier 'accepted by the Operator, not independent' (OPD-120) at plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md:588 and :2275, EBH_6_APP_TYP_DEBT_DISPOSITION_REGISTER.md:10, EBH_6_OD_EBH6_08_CLOSURE_SIGNATURE_RECORD.md:5, :9 and :29, and EBH_6_OPERATOR_DECISION_REGISTER.md:14 and :15. The exact wording is in the FIXK section of CROSS_CUTTING_REGISTER_RECORD.md. No status label changes. |
 | R-REG6-FRZ-EVOL | UNRATED | First change evol_x_closure_publication_preflight.py (B-06, B-11), then move the qualifiers to a separate column as OPD-123 orders, statuses unchanged. |
 | REC-E2-G3 | LOW | Operator decision (question A22): may a Local Workspace run take its user from the request body? fastapi_router.bind_run_request_identity uses body.user_id when the request context has no user; a verified principal is required only on a fail-closed host with an API key configured. Read again at 2a3876fc03 (REG10): still present. |
-| RP23-PENDING-RUNS | UNRATED | Campaign: run COMPAT-X parts 2 and 3, the three files of part 1 that read the reconciliation module and the row-head freshness gate on the pin commit, and record the result. Status at this refresh: running, not claimed. |
+| RP23-PENDING-RUNS | UNRATED | Campaign: ECS-S2-01-RP24 runs the row-head freshness gate once over the rows of both re-pins and records the result in ECS-S2-01/REPIN_24.md. The other RP23 runs are recorded in REPIN_23.md. |
 | S34V4-10 | LOW | After the Operator answers OQ-1 (row DSTQ-NO-ADMISSION-LIMIT), align DIST_SCALE_X_PARENT_QUALIFICATION_EVIDENCE.md row 4 and PARENT_FORMAL_CLOSURE_RECONCILIATION.md with the answer. |
 | S34V4-2 | MEDIUM | OPD-147 allows one repetition of the one-hour WL-7 (local Docker, images on disk). Permission is not a result. Work: ECS-S5-34-DK5 states a growth criterion before the run, runs it and keeps the raw samples. |
 | S34V4-PHYSICAL | UNRATED | OPD-147 allows the two new physical cases of V4H. Permission is not a result. Work: ECS-S5-34-DK5 runs them. |
@@ -639,7 +639,7 @@ Input revision: `2a3876fc03685ae2da429fcc9aa019650d19474c`. Rows: 584.
 | FIXZ-Z3 | INFO | OPEN_EC | ECS-S5-42/INDEPENDENT_DELTA_FIXY_FIXZ.md:76 | A scheduler due report of exactly 1000 rows says the check was incomplete |
 | FIXY-MONGO-NULL | UNRATED | FIXED | ECS-S5-42/FIXY_RECORD.md:69 | MongoDB sorted paging skipped rows after a null or missing sort value |
 | FIXAB-LIMIT-BSON-TYPES | UNRATED | OPEN_EC | ECS-S5-42/FIXAB_RECORD.md:25 | MongoDB paging is incomplete when one sort path holds different non-null types |
-| RP23-PENDING-RUNS | UNRATED | OPEN_EC | ECS-S2-01/REPIN_23.md:67 | The RP23 pins are not yet confirmed by a run |
+| RP23-PENDING-RUNS | UNRATED | OPEN_EC | ECS-S2-01/REPIN_23.md:72 | The row-head freshness gate did not run on the RP23 pins |
 | JOINT-Q1 | UNRATED | EXACT_BLOCKED | ECS-S6-01/JOINT_RUN_PLAN.md:154 | No consented CI profile runs ENT-AUDIT, prod_q, broad LKW or DUP-X |
 | JOINT-Q2 | UNRATED | EXACT_BLOCKED | ECS-S6-01/JOINT_RUN_PLAN.md:155 | The meaning of the DUP-X semantic matrix and of the ENT-AUDIT semantic checks is not fixed |
 | JOINT-Q3 | UNRATED | EXACT_BLOCKED | ECS-S6-01/JOINT_RUN_PLAN.md:156 | Whether KR-31, the ext4 node and the F10 pair count against R19 element 2 at the EC candidate |

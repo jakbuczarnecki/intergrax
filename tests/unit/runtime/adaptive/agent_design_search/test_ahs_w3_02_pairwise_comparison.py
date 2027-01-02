@@ -29,6 +29,7 @@ from intergrax.runtime.adaptive.agent_design_search.blinded_comparison import (
     blind_pair,
     blind_submission,
 )
+from intergrax.runtime.adaptive.agent_design_search.model_call_accounting import ModelUsageDrain
 from intergrax.runtime.adaptive.agent_design_search.multi_criteria import ArmEvidence
 from intergrax.runtime.adaptive.agent_design_search.pairwise_comparison import (
     ComparisonIdRegistry,
@@ -47,7 +48,6 @@ from intergrax.runtime.adaptive.agent_design_search.rubric_assessment import (
     RubricCriterion,
     RubricScores,
 )
-from intergrax.runtime.adaptive.agent_design_search.search_controller import _ModelUsageDrain
 from intergrax.runtime.execution.budget.aggregate_accounting import ModelUsage
 
 pytestmark = pytest.mark.unit
@@ -309,7 +309,7 @@ def test_every_answered_call_reports_its_usage_through_the_assessor_drain() -> N
     _compare(port=judge, left=left, right=right)
 
     assert isinstance(judge, PairwiseUsageSink)
-    assert isinstance(judge, _ModelUsageDrain)
+    assert isinstance(judge, ModelUsageDrain)
     usages = judge.drain_model_usages()
     # One usage per judge call: nothing dropped, nothing counted twice.
     assert len(usages) == len(judge.calls) == 2

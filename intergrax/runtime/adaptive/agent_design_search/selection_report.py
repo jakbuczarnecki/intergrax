@@ -20,24 +20,35 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
 
 from intergrax.contracts.canonical_payload_hash import stable_payload_hash
 from intergrax.contracts.evaluation_contracts import (
     EvalContractError,
     EvalDataset,
     EvalRun,
+    EvalThresholds,
     EvaluatorKind,
     EvaluatorOutcomeStatus,
 )
+from intergrax.runtime.adaptive.agent_design_search.archive import purge_selects
 from intergrax.runtime.adaptive.agent_design_search.candidate_selection import (
     ArmAssessment,
     ArmStatus,
     SelectionDecision,
     SelectionDecisionKind,
 )
-from intergrax.runtime.adaptive.agent_design_search.contracts import SearchSelectionOutcome
+from intergrax.runtime.adaptive.agent_design_search.contracts import (
+    SearchSelectionOutcome,
+    adas_golden_floor,
+    adas_ordinary_golden_ids,
+)
+from intergrax.runtime.adaptive.agent_design_search.data_authorization import (
+    AdasDataAuthorization,
+    require_run_purge_authorization,
+)
 from intergrax.runtime.adaptive.agent_design_search.multi_criteria import ArmEvidence
+from intergrax.runtime.adaptive.agent_design_search.pairwise_comparison import PairwiseVerdict
 from intergrax.runtime.adaptive.agent_design_search.selection_robustness import RobustnessFinding
 
 SCENARIO_CLASSES = ("negative", "adversarial")
@@ -52,6 +63,7 @@ class ReportOutcome(StrEnum):
     MANDATORY_FAILURE = "mandatory_failure"
     ROBUSTNESS_REJECTED = "robustness_rejected"
     INSUFFICIENT_EVIDENCE = "insufficient_evidence"
+    NOT_EVALUATED = "not_evaluated"
 
 
 class ScenarioClassResult(BaseModel):
@@ -86,6 +98,7 @@ class SelectionReport(BaseModel):
     # "completed", or the failure that ended the search after the comparison (rejected candidates are kept).
     run_status: str = "completed"
     tenant_id: str
+    workspace_id: str
     search_run_id: str
     dataset_digest: str
     decision_kind: SelectionDecisionKind
@@ -104,9 +117,14 @@ class SelectionReport(BaseModel):
         return self
 
 
-def _digest(report: SelectionReport | dict[str, Any]) -> str:
-    payload = report.model_dump(mode="json") if isinstance(report, SelectionReport) else dict(report)
+def _digest(report: BaseModel | dict[str, Any]) -> str:
+    payload = report.model_dump(mode="json") if isinstance(report, BaseModel) else dict(report)
     payload.pop("report_digest", None)
+    # Added later: absent keeps the digest of records sealed without it.
+    if payload.get("economics") is None:
+        payload.pop("economics", None)
+    if not payload.get("pairwise"):
+        payload.pop("pairwise", None)
     return stable_payload_hash(payload)
 
 
@@ -174,6 +192,7 @@ def _candidate_entry(
 def build_selection_report(
     *,
     search_run_id: str,
+    workspace_id: str,
     decision: SelectionDecision,
     dataset: EvalDataset,
     baseline: ArmEvidence,
@@ -207,6 +226,7 @@ def build_selection_report(
         "basis": "w3_selection",
         "search_outcome": decision.search_outcome if search_outcome is None else search_outcome,
         "tenant_id": decision.tenant_id,
+        "workspace_id": workspace_id,
         "search_run_id": search_run_id,
         "dataset_digest": decision.dataset_digest,
         "decision_kind": decision.kind,
@@ -226,12 +246,22 @@ _W1_KIND = {
 }
 
 
-def _failures(run: EvalRun) -> tuple[str, ...]:
+def disqualifying_verdicts(
+    dataset: EvalDataset, run: EvalRun, thresholds: EvalThresholds | None = None
+) -> tuple[str, ...]:
+    """Failed rule or human verdicts that bar an arm from selection; a model-assisted one is advisory.
+
+    Below a golden floor of 1.0 a failed deterministic rule on an ordinary golden scenario does not
+    bar the arm: the evaluator's verdict already applies the floor. Everything else always does.
+    """
+    tolerated = adas_ordinary_golden_ids(dataset) if adas_golden_floor(thresholds) < 1.0 else frozenset()
     return tuple(
         sorted(
             f"verdict_failed:{item.kind.value}:{item.evaluator_id}:{item.scenario_id}"
             for item in run.outcomes
-            if item.status is EvaluatorOutcomeStatus.FAILED and item.kind is not EvaluatorKind.MODEL_ASSISTED
+            if item.status is EvaluatorOutcomeStatus.FAILED
+            and item.kind is not EvaluatorKind.MODEL_ASSISTED
+            and not (item.kind is EvaluatorKind.DETERMINISTIC and item.scenario_id in tolerated)
         )
     )
 
@@ -240,17 +270,19 @@ def build_w1_selection_report(
     *,
     search_run_id: str,
     tenant_id: str,
+    workspace_id: str,
     dataset: EvalDataset,
     baseline_id: str,
     candidate_id: str,
     baseline_run: EvalRun,
     candidate_run: EvalRun,
     outcome: SearchSelectionOutcome,
+    thresholds: EvalThresholds | None = None,
 ) -> SelectionReport:
     """Report of a search without W3 selection settings: the W1 comparison outcome, per arm, with reasons."""
     reason = f"w1_comparison:{outcome.value}"
     selected = outcome is SearchSelectionOutcome.SELECT_CANDIDATE
-    candidate_failures = _failures(candidate_run)
+    candidate_failures = disqualifying_verdicts(dataset, candidate_run, thresholds)
     if selected:
         candidate_outcome, candidate_reasons = ReportOutcome.SELECTED, (reason,)
     elif candidate_failures:
@@ -279,6 +311,7 @@ def build_w1_selection_report(
         "basis": "w1_comparison",
         "search_outcome": outcome,
         "tenant_id": tenant_id,
+        "workspace_id": workspace_id,
         "search_run_id": search_run_id,
         "dataset_digest": dataset.content_digest,
         "decision_kind": _W1_KIND[outcome],
@@ -296,6 +329,151 @@ def build_w1_selection_report(
     }
     unsealed = SelectionReport.model_construct(report_digest="", **fields)
     return SelectionReport(report_digest=_digest(unsealed), **fields)
+
+
+SCHEMA_SEARCH_RUN_REPORT_V1 = "adas_search_run_report.v1"
+
+
+class RunReportEntry(ReportEntry):
+    """One arm of a search run. A candidate that was never evaluated has no scenario results."""
+
+    composite: bool = False
+    comparison_outcome: SearchSelectionOutcome | None = None
+    utility_delta: float | None = None
+
+
+class RunEconomicsSummary(BaseModel):
+    """What the economic evaluation of the selected arm concluded (W5-05)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    conclusion: str
+    quality_conclusion: str
+    cost_conclusion: str
+    paired_tasks: int | None = None
+
+
+class PairwiseReportEntry(BaseModel):
+    """Advisory blinded comparison of one candidate with the baseline (W3-02)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    arm_id: str
+    # The blinded label the candidate carried, so a winner label can be read back.
+    candidate_label: str | None = None
+    verdict: PairwiseVerdict
+
+
+class SearchRunReport(BaseModel):
+    """Report of one search run over N candidates, scoped to tenant and workspace and sealed by digest.
+
+    The single-candidate ``SelectionReport`` stays as it is and stays readable; this is a new record.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
+
+    authorizes_promotion: bool = False
+    basis: Literal["canonical_comparison", "w3_selection"]
+    tenant_id: str
+    workspace_id: str
+    search_run_id: str
+    objective_id: str
+    run_status: str = "completed"
+    search_note: str = ""
+    dataset_digest: str
+    # Thresholds and partition identity the robustness checks ran under; None means they did not run.
+    robustness: dict[str, Any] | None = None
+    search_outcome: SearchSelectionOutcome
+    decision_kind: SelectionDecisionKind
+    decision_reason: str
+    decision_digest: str
+    selected_arm_id: str | None
+    entries: tuple[RunReportEntry, ...]
+    economics: RunEconomicsSummary | None = None
+    pairwise: tuple[PairwiseReportEntry, ...] = ()
+    report_digest: str
+
+    @model_validator(mode="after")
+    def _sealed(self) -> SearchRunReport:
+        if self.authorizes_promotion:
+            raise ValueError("a selection report grants nothing")
+        if self.report_digest != _digest(self):
+            raise EvalContractError("search run report does not match its digest")
+        return self
+
+
+def seal_search_run_report(**fields: Any) -> SearchRunReport:
+    """Build a report from every field but the digest."""
+    unsealed = SearchRunReport.model_construct(report_digest="", **fields)
+    return SearchRunReport(report_digest=_digest(unsealed), **fields)
+
+
+def with_search_run_status(report: SearchRunReport, run_status: str) -> SearchRunReport:
+    """The same report, re-sealed with the status the search ended in."""
+    fields = {name: getattr(report, name) for name in SearchRunReport.model_fields if name != "report_digest"}
+    fields["run_status"] = run_status
+    return seal_search_run_report(**fields)
+
+
+def with_search_run_economics(report: SearchRunReport, economics: RunEconomicsSummary | None) -> SearchRunReport:
+    """The same report, re-sealed with the economic conclusions of the selected arm."""
+    fields = {name: getattr(report, name) for name in SearchRunReport.model_fields if name != "report_digest"}
+    fields["economics"] = economics
+    return seal_search_run_report(**fields)
+
+
+def with_search_run_pairwise(report: SearchRunReport, pairwise: tuple[PairwiseReportEntry, ...]) -> SearchRunReport:
+    """The same report, re-sealed with the advisory comparisons; the decision is untouched."""
+    fields = {name: getattr(report, name) for name in SearchRunReport.model_fields if name != "report_digest"}
+    fields["pairwise"] = pairwise
+    return seal_search_run_report(**fields)
+
+
+def with_search_run_winner(report: SearchRunReport, arm_id: str, *, reason: str, loser_reason: str) -> SearchRunReport:
+    """The same report with another of the equally good candidates selected, re-sealed."""
+    previous = report.selected_arm_id
+    entries: list[RunReportEntry] = []
+    for entry in report.entries:
+        if entry.arm_id == arm_id:
+            entry = entry.model_copy(update={"outcome": ReportOutcome.SELECTED, "reasons": (reason,)})
+        elif entry.arm_id == previous:
+            entry = entry.model_copy(update={"outcome": ReportOutcome.OUTRANKED, "reasons": (loser_reason,)})
+        entries.append(entry)
+    fields = {name: getattr(report, name) for name in SearchRunReport.model_fields if name != "report_digest"}
+    fields["selected_arm_id"] = arm_id
+    fields["entries"] = tuple(entries)
+    fields["decision_digest"] = stable_payload_hash(
+        {"basis": reason, "decision_digest": report.decision_digest, "selected": arm_id}
+    )
+    return seal_search_run_report(**fields)
+
+
+def scenario_class_results(dataset: EvalDataset, run: EvalRun) -> tuple[ScenarioClassResult, ...]:
+    """Negative and adversarial rule verdicts of one arm (PS 30.5)."""
+    return _class_results(dataset, run)
+
+
+def _encode_run_report(report: SearchRunReport) -> str:
+    return json.dumps(
+        {"schema_version": SCHEMA_SEARCH_RUN_REPORT_V1, **report.model_dump(mode="json")},
+        sort_keys=True,
+        allow_nan=False,
+    )
+
+
+def _decode_run_report(payload: str) -> SearchRunReport:
+    data = json.loads(payload)
+    if not isinstance(data, dict) or data.pop("schema_version", None) != SCHEMA_SEARCH_RUN_REPORT_V1:
+        raise SelectionReportSchemaError(
+            f"unsupported search run report schema; expected {SCHEMA_SEARCH_RUN_REPORT_V1!r}"
+        )
+    try:
+        return SearchRunReport.model_validate(data)
+    except ValidationError as invalid:
+        raise EvalContractError("stored search run report does not pass validation") from invalid
+
+
+_DIFFERENT_RUN_REPORT = "a different search run report is already stored for this search run"
 
 
 SCHEMA_SELECTION_REPORT_V1 = "adas_selection_report.v1"
@@ -349,9 +527,13 @@ class SelectionReportStore(Protocol):
 
     def put(self, report: SelectionReport) -> None: ...
 
-    def get(self, tenant_id: str, search_run_id: str) -> SelectionReport | None: ...
+    def get(self, tenant_id: str, workspace_id: str, search_run_id: str) -> SelectionReport | None: ...
 
     def sink(self, search_run_id: str, report: SelectionReport) -> None: ...
+
+    def put_run(self, report: SearchRunReport) -> None: ...
+
+    def get_run(self, tenant_id: str, workspace_id: str, search_run_id: str) -> SearchRunReport | None: ...
 
 
 class InMemorySelectionReportStore:
@@ -366,10 +548,53 @@ class InMemorySelectionReportStore:
         if max_reports < 1:
             raise ValueError("max_reports must be positive")
         self._max = max_reports
-        self._reports: OrderedDict[tuple[str, str], str] = OrderedDict()
+        self._reports: OrderedDict[tuple[str, str, str], str] = OrderedDict()
+        self._run_reports: OrderedDict[tuple[str, str, str], str] = OrderedDict()
+
+    def put_run(self, report: SearchRunReport) -> None:
+        key = (report.tenant_id, report.workspace_id, report.search_run_id)
+        if key not in self._run_reports:
+            self._run_reports[key] = _encode_run_report(report)
+            while len(self._run_reports) > self._max:
+                self._run_reports.popitem(last=False)
+        elif _decode_run_report(self._run_reports[key]) != report:
+            raise ValueError(_DIFFERENT_RUN_REPORT)
+
+    def get_run(self, tenant_id: str, workspace_id: str, search_run_id: str) -> SearchRunReport | None:
+        payload = self._run_reports.get((tenant_id, workspace_id, search_run_id))
+        return None if payload is None else _decode_run_report(payload)
+
+    def purge_scope(
+        self,
+        tenant_id: str,
+        workspace_id: str,
+        *,
+        authorization: AdasDataAuthorization,
+        held_search_run_ids: frozenset[str] = frozenset(),
+        only_search_run_ids: frozenset[str] | None = None,
+    ) -> int:
+        """Remove the reports of one scope, held runs excepted; ``only`` limits it to those runs."""
+        _require_purge_scope(tenant_id, workspace_id)
+        require_run_purge_authorization(
+            authorization,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            only_search_run_ids=only_search_run_ids,
+        )
+        removed = 0
+        for store in (self._reports, self._run_reports):
+            selected = [
+                k
+                for k in store
+                if k[:2] == (tenant_id, workspace_id) and purge_selects(k[2], held_search_run_ids, only_search_run_ids)
+            ]
+            for key in selected:
+                del store[key]
+                removed += 1
+        return removed
 
     def put(self, report: SelectionReport) -> None:
-        key = (report.tenant_id, report.search_run_id)
+        key = (report.tenant_id, report.workspace_id, report.search_run_id)
         if key not in self._reports:
             self._reports[key] = _encode_report(report)
             while len(self._reports) > self._max:
@@ -377,8 +602,8 @@ class InMemorySelectionReportStore:
         elif not _same_report(self._reports[key], report):
             raise ValueError("a different selection report is already stored for this search run")
 
-    def get(self, tenant_id: str, search_run_id: str) -> SelectionReport | None:
-        payload = self._reports.get((tenant_id, search_run_id))
+    def get(self, tenant_id: str, workspace_id: str, search_run_id: str) -> SelectionReport | None:
+        payload = self._reports.get((tenant_id, workspace_id, search_run_id))
         return None if payload is None else _decode_report(payload)
 
     def sink(self, search_run_id: str, report: SelectionReport) -> None:
@@ -390,15 +615,57 @@ class InMemorySelectionReportStore:
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS adas_selection_reports (
     tenant_id TEXT NOT NULL,
+    workspace_id TEXT NOT NULL,
     search_run_id TEXT NOT NULL,
     payload TEXT NOT NULL,
-    PRIMARY KEY (tenant_id, search_run_id)
+    PRIMARY KEY (tenant_id, workspace_id, search_run_id)
+);
+CREATE TABLE IF NOT EXISTS adas_search_run_reports (
+    tenant_id TEXT NOT NULL,
+    workspace_id TEXT NOT NULL,
+    search_run_id TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    PRIMARY KEY (tenant_id, workspace_id, search_run_id)
 );
 """
 
 
+def _require_purge_scope(tenant_id: str, workspace_id: str) -> None:
+    if not tenant_id.strip() or not workspace_id.strip():
+        raise ValueError("a purge needs a tenant and a workspace")
+
+
+def _bind_workspace_column(conn: sqlite3.Connection) -> None:
+    """Migrate the tenant-only table. Its rows name no workspace, so they are kept under '' and never served."""
+
+    def unbound() -> bool:
+        columns = [row[1] for row in conn.execute("PRAGMA table_info(adas_selection_reports)")]
+        return bool(columns) and "workspace_id" not in columns
+
+    if not unbound():
+        return
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        if unbound():  # another process may have migrated while this one waited for the lock
+            conn.execute("ALTER TABLE adas_selection_reports RENAME TO adas_selection_reports_unbound")
+            conn.execute(
+                "CREATE TABLE adas_selection_reports (tenant_id TEXT NOT NULL, workspace_id TEXT NOT NULL, "
+                "search_run_id TEXT NOT NULL, payload TEXT NOT NULL, "
+                "PRIMARY KEY (tenant_id, workspace_id, search_run_id))"
+            )
+            conn.execute(
+                "INSERT INTO adas_selection_reports "
+                "SELECT tenant_id, '', search_run_id, payload FROM adas_selection_reports_unbound"
+            )
+            conn.execute("DROP TABLE adas_selection_reports_unbound")
+        conn.execute("COMMIT")
+    finally:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
+
+
 class SQLiteSelectionReportStore:
-    """Restart-safe, tenant-scoped, write-once store of per-run selection reports."""
+    """Restart-safe, tenant- and workspace-scoped, write-once store of per-run selection reports."""
 
     is_durable = True
 
@@ -407,23 +674,63 @@ class SQLiteSelectionReportStore:
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self._db_path, isolation_level=None)
+        _bind_workspace_column(conn)
         conn.executescript(_SCHEMA)
         return conn
+
+    def purge_scope(
+        self,
+        tenant_id: str,
+        workspace_id: str,
+        *,
+        authorization: AdasDataAuthorization,
+        held_search_run_ids: frozenset[str] = frozenset(),
+        only_search_run_ids: frozenset[str] | None = None,
+    ) -> int:
+        """Remove the reports of one scope, held runs excepted; ``only`` limits it to those runs."""
+        _require_purge_scope(tenant_id, workspace_id)
+        require_run_purge_authorization(
+            authorization,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            only_search_run_ids=only_search_run_ids,
+        )
+        conn = self._connect()
+        removed = 0
+        try:
+            conn.execute("PRAGMA secure_delete = ON")
+            conn.execute("BEGIN IMMEDIATE")
+            for table in ("adas_selection_reports", "adas_search_run_reports"):
+                run_ids = conn.execute(
+                    f"SELECT search_run_id FROM {table} WHERE tenant_id = ? AND workspace_id = ?",
+                    (tenant_id, workspace_id),
+                ).fetchall()
+                for (run_id,) in run_ids:
+                    if not purge_selects(run_id, held_search_run_ids, only_search_run_ids):
+                        continue
+                    conn.execute(
+                        f"DELETE FROM {table} WHERE tenant_id = ? AND workspace_id = ? AND search_run_id = ?",
+                        (tenant_id, workspace_id, run_id),
+                    )
+                    removed += 1
+            conn.execute("COMMIT")
+        finally:
+            conn.close()
+        return removed
 
     def put(self, report: SelectionReport) -> None:
         payload = _encode_report(report)
         conn = self._connect()
         try:
             conn.execute("BEGIN IMMEDIATE")
+            key = (report.tenant_id, report.workspace_id, report.search_run_id)
             row = conn.execute(
-                "SELECT payload FROM adas_selection_reports WHERE tenant_id = ? AND search_run_id = ?",
-                (report.tenant_id, report.search_run_id),
+                "SELECT payload FROM adas_selection_reports "
+                "WHERE tenant_id = ? AND workspace_id = ? AND search_run_id = ?",
+                key,
             ).fetchone()
             if row is None:
-                conn.execute(
-                    "INSERT INTO adas_selection_reports VALUES (?, ?, ?)",
-                    (report.tenant_id, report.search_run_id, payload),
-                )
+                conn.execute("INSERT INTO adas_selection_reports VALUES (?, ?, ?, ?)", (*key, payload))
             elif not _same_report(row[0], report):
                 conn.execute("ROLLBACK")
                 raise ValueError("a different selection report is already stored for this search run")
@@ -432,17 +739,54 @@ class SQLiteSelectionReportStore:
         finally:
             conn.close()
 
-    def get(self, tenant_id: str, search_run_id: str) -> SelectionReport | None:
+    def get(self, tenant_id: str, workspace_id: str, search_run_id: str) -> SelectionReport | None:
         """The stored report; a tampered row fails its digest check instead of being returned."""
+        if not workspace_id.strip():
+            return None
         conn = self._connect()
         try:
             row = conn.execute(
-                "SELECT payload FROM adas_selection_reports WHERE tenant_id = ? AND search_run_id = ?",
-                (tenant_id, search_run_id),
+                "SELECT payload FROM adas_selection_reports "
+                "WHERE tenant_id = ? AND workspace_id = ? AND search_run_id = ?",
+                (tenant_id, workspace_id, search_run_id),
             ).fetchone()
         finally:
             conn.close()
         return None if row is None else _decode_report(row[0])
+
+    def put_run(self, report: SearchRunReport) -> None:
+        key = (report.tenant_id, report.workspace_id, report.search_run_id)
+        conn = self._connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT payload FROM adas_search_run_reports "
+                "WHERE tenant_id = ? AND workspace_id = ? AND search_run_id = ?",
+                key,
+            ).fetchone()
+            if row is None:
+                conn.execute(
+                    "INSERT INTO adas_search_run_reports VALUES (?, ?, ?, ?)", (*key, _encode_run_report(report))
+                )
+            elif _decode_run_report(row[0]) != report:
+                raise ValueError(_DIFFERENT_RUN_REPORT)
+            conn.execute("COMMIT")
+        finally:
+            # Closing with an open transaction rolls it back.
+            conn.close()
+
+    def get_run(self, tenant_id: str, workspace_id: str, search_run_id: str) -> SearchRunReport | None:
+        """The stored report of this tenant and workspace; a tampered row is refused."""
+        conn = self._connect()
+        try:
+            row = conn.execute(
+                "SELECT payload FROM adas_search_run_reports "
+                "WHERE tenant_id = ? AND workspace_id = ? AND search_run_id = ?",
+                (tenant_id, workspace_id, search_run_id),
+            ).fetchone()
+        finally:
+            conn.close()
+        return None if row is None else _decode_run_report(row[0])
 
     def sink(self, search_run_id: str, report: SelectionReport) -> None:
         """``AdasSelectionSettings.report_sink`` shape."""

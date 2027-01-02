@@ -68,6 +68,13 @@ _IDENTITY = RequestIdentity(tenant_id="tenant-a", user_id="user-a")
 _RETENTION = timedelta(days=90)
 
 
+@pytest.fixture(autouse=True)
+def _lab_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The ADAS SQLite store is LAB-only (AHS-W4-02); these tests exercise it in LAB."""
+    monkeypatch.setenv("INTERGRAX_ENV", "dev")
+    monkeypatch.setenv("INTERGRAX_ADAS_LAB", "1")
+
+
 @dataclass
 class _Authority:
     """Test double for the Memory-owner publication authority."""
@@ -325,7 +332,9 @@ async def test_verified_experience_is_cited_by_a_later_proposal() -> None:
         baseline_merge_strategy=MergeStrategy.LAST_WINS,
     )
     assert draft is not None
-    assert reference.experience_id in draft.design_rationale
+    (usage,) = guided.usage.for_search(tenant_id="tenant-a", workspace_id="ws-a", search_run_id="run-2")
+    assert usage.used_experience_ids == (reference.experience_id,)
+    assert reference.experience_id not in draft.design_rationale  # the journal carries the trace
 
     _, run, _ = await _search(world.archive, strategy=guided)
     assert run.selection_outcome is SearchSelectionOutcome.SELECT_CANDIDATE
@@ -341,14 +350,16 @@ async def test_deletion_removes_influence() -> None:
     )
     assert removed == 1
     assert world.memory.recall(_IDENTITY, _query()) == ExperienceRecall()
-    draft = ExperienceGuidedVariantStrategy(memory=world.memory, identity=_IDENTITY).propose(
+    guided = ExperienceGuidedVariantStrategy(memory=world.memory, identity=_IDENTITY)
+    draft = guided.propose(
         objective=objective,
         search_run_id="run-3",
         baseline=objective.baseline,
         baseline_merge_strategy=MergeStrategy.CONCAT,
     )
     assert draft is not None
-    assert reference.experience_id not in draft.design_rationale
+    (usage,) = guided.usage.for_search(tenant_id="tenant-a", workspace_id="ws-a", search_run_id="run-3")
+    assert usage.used_experience_ids == ()
 
 
 @pytest.mark.asyncio
