@@ -1,8 +1,9 @@
 import { fireEvent, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Schemas } from "../shared/api";
 import { click, installDom, refuse, renderSignedIn, type, type Handlers } from "../testHarness";
 import { LanguageModels } from "./Models";
+import { LanguageProvider } from "../../language/context";
 import { shownCodes } from "../shared/testing/codes";
 
 installDom();
@@ -186,5 +187,30 @@ describe("Language models with the values the service writes", () => {
     await ready();
 
     expect(shownCodes()).toEqual([]);
+  });
+});
+
+describe("Language models in Polish", () => {
+  it("stores a provider and says in Polish why a test failed", async () => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["pl-PL"]);
+    const failed = { connection_id: "local", model: "llama3.1:8b", passed: false, cause: "CONNECTION" };
+    renderSignedIn(
+      <LanguageProvider>
+        <LanguageModels />
+      </LanguageProvider>,
+      { model_configuration: () => view(), model_configure: () => ({}), model_test: () => failed },
+    );
+    await screen.findByRole("heading", { name: "Używane modele" });
+    expect(screen.getByText("120 s, 2 ponowienia, 1024 tokeny na odpowiedź")).toBeTruthy();
+
+    type("Nazwa", "second");
+    type("Dostawca", "ollama");
+    tick("Wewnętrzne");
+    click("Zapisz dostawcę");
+    expect(await screen.findByText("Dostawcę second zapisano.")).toBeTruthy();
+
+    type("Model do sprawdzenia u dostawcy local", "llama3.1:8b");
+    click("Sprawdź połączenie");
+    expect(await screen.findByText(/Test modelu llama3\.1:8b się nie udał\. Brak połączenia z dostawcą\./)).toBeTruthy();
   });
 });
