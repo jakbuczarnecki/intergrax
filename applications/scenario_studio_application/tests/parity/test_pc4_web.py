@@ -42,16 +42,6 @@ _NO_SCREEN = "no screen of the web offers it"
 NOT_SENT: dict[str, str] = {
     "sfx.schedule_diagnosis": "no read returns the approval view it needs; API, MCP and CLI carry it",
     **{
-        f"sfx.{name}": "customer register and integration reuse: no Studio screen yet; API, MCP and CLI carry it"
-        for name in (
-            "register_read",
-            "register_read_use",
-            "register_approve_use",
-            "register_declare_use",
-            "register_declare_owner",
-        )
-    },
-    **{
         f"sfx.{name}": "customer model: no Studio screen yet; API, MCP and CLI carry it"
         for name in ("customer_model_read", "customer_model_decide")
     },

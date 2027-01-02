@@ -1332,6 +1332,83 @@
     }
   },
   {
+    "operation": "register_approve_use",
+    "method": "POST",
+    "path": "/v1/sfx/register_approve_use?workspace=workspace-a",
+    "body": {
+      "reason": "Same data as before.",
+      "reviewed_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "scenario_id": "inv",
+      "use_ref": {
+        "artifact_id": "sfx:inv:integration-use:u1",
+        "canonical_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "schema_id": "sfx.stored.v1",
+        "version": 1
+      },
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "register_declare_owner",
+    "method": "POST",
+    "path": "/v1/sfx/register_declare_owner?workspace=workspace-a",
+    "body": {
+      "customer_owner_id": "kim",
+      "scenario_id": "inv",
+      "work_item_id": "wi-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "register_declare_use",
+    "method": "POST",
+    "path": "/v1/sfx/register_declare_use?workspace=workspace-a",
+    "body": {
+      "data_origin": "SYNTHETIC",
+      "inventory_ref": {
+        "artifact_id": "sfx:inv:system-inventory",
+        "canonical_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "schema_id": "sfx.stored.v1",
+        "version": 1
+      },
+      "operation_ids": [
+        "read-invoices"
+      ],
+      "qualification_ref": {
+        "artifact_id": "sfx:crm:connection-qualification:q1",
+        "canonical_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "schema_id": "sfx.stored.v1",
+        "version": 1
+      },
+      "scenario_id": "inv",
+      "source_scenario_id": "crm",
+      "system_id": "erp",
+      "work_item_id": "wi-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "register_read",
+    "method": "POST",
+    "path": "/v1/sfx/register_read?workspace=workspace-a",
+    "body": {
+      "after_scenario_id": null,
+      "limit": 50,
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "register_read_use",
+    "method": "POST",
+    "path": "/v1/sfx/register_read_use?workspace=workspace-a",
+    "body": {
+      "scenario_id": "inv",
+      "source_scenario_id": "crm",
+      "system_id": "erp",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "reject_blueprint",
     "method": "POST",
     "path": "/v1/sfx/reject_blueprint?workspace=workspace-a",

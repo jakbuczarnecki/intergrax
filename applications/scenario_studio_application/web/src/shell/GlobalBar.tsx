@@ -25,6 +25,7 @@ export function GlobalBar() {
         <NavLink to="/approvals">{t.approvalInbox}</NavLink>
         <NavLink to="/catalog">{t.catalog}</NavLink>
         <NavLink to="/opportunities">{t.opportunities}</NavLink>
+        <NavLink to="/register">{t.register}</NavLink>
         <NavLink to="/models">{t.languageModels}</NavLink>
         <NavLink to="/help">{t.help}</NavLink>
       </nav>

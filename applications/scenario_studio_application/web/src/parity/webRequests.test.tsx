@@ -970,6 +970,85 @@ describe.each([
     await sent("declare_indicator_plan");
   });
 
+  it("reads the register, states an owner and declares and approves a reuse", async () => {
+    const used = {
+      system_id: "erp",
+      system_name: "Accounting",
+      operation_ids: ["read-invoices"],
+      connection_ref: "conn-1",
+      configuration_version: 1,
+      connection_state: "ACTIVE",
+    };
+    const entry = (scenario_id: string, integration: Record<string, unknown>) => ({
+      scenario_id,
+      package_id: null,
+      package_version: null,
+      lifecycle_state: "APPROVED",
+      listing_state: null,
+      retired: false,
+      customer_owner: null,
+      needs: null,
+      produces: null,
+      deployments: [],
+      integrations: [{ ...used, ...integration }],
+    });
+    const stored = (artifact_id: string) => ({ schema_version: "sfx.stored.v1", artifact_id, version: 1, canonical_digest: digest("c") });
+    const source = stored("sfx:crm:connection-qualification:q1");
+    const inventory = stored("sfx:inv:system-inventory");
+    visit("/register", {
+      ...scenarioHost(),
+      register_read: () => ({
+        complete: true,
+        gaps: [],
+        next_after_scenario_id: null,
+        scenarios: [
+          entry("crm", { basis: "QUALIFIED_HERE", reused_from_scenario_id: null, approved: true }),
+          entry("inv", { basis: "REUSED", reused_from_scenario_id: "crm", approved: false }),
+        ],
+      }),
+      register_declare_owner: () => ({}),
+      register_declare_use: () => ({}),
+      register_read_use: () => ({
+        approval: null,
+        approved: false,
+        use: {
+          ...stored("sfx:inv:integration-use:u1"),
+          operation_ids: ["read-invoices"],
+          data_origin: "SYNTHETIC",
+          connection_ref: "conn-1",
+          configuration_version: 1,
+        },
+      }),
+      register_approve_use: () => ({}),
+      list_artifacts: (body: { scenario_id: string }) => {
+        const record = body.scenario_id === "crm" ? source : inventory;
+        const kind = body.scenario_id === "crm" ? "connection-qualification" : "system-inventory";
+        return { artifacts: [{ ...record, kind, latest_version: 1 }], next_after_artifact_id: null };
+      },
+      read_version: (body: { scenario_id: string }) =>
+        body.scenario_id === "crm"
+          ? { ...source, system_id: "erp", connection_ref: "conn-1", data_origin: "SYNTHETIC" }
+          : inventory,
+    });
+    const owners = await screen.findAllByLabelText(
+      named("Person ID of the owner at the customer"),
+      {},
+      { timeout: 5000 },
+    );
+    fireEvent.change(owners[1] as HTMLElement, { target: { value: "kim" } });
+    const record = await screen.findAllByRole("button", { name: named("Record the owner", "( ?L\\d)?") });
+    fireEvent.click(record[1] as HTMLElement);
+    await sent("register_declare_owner");
+    await press("Declare the use");
+    await sent("register_declare_use");
+    await press(/^(Review this use|Przejrzyj to użycie): erp$/);
+    await sent("register_read_use");
+    await fill("Reason", "Same data as before.");
+    await press("Approve version 1");
+    await press("Yes, approve it");
+    await sent("register_approve_use");
+  });
+
   it("cover every operation the sources of the web name", () => {
     const code = Object.values(sources).join("\n");
     const named = operations.filter((name) => code.includes(`"${name}"`)).sort();
