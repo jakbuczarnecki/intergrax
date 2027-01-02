@@ -12,12 +12,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
-from typing import Protocol
+from typing import Final, Protocol
 
 __all__ = [
     "ExperienceAuthorizationDenied",
     "ExperienceMemoryError",
     "ExperienceOutcomeKind",
+    "ExperiencePermission",
     "ExperiencePublicationConflict",
     "ExperiencePublicationRequest",
     "ExperienceRecordStatus",
@@ -25,9 +26,14 @@ __all__ = [
     "ExperienceRetrievalQuery",
     "ExperienceScope",
     "PublicationAuthorization",
+    "TRUSTED_EXPERIENCE_PORT_CONTRACT_VERSION",
     "TrustedExperiencePort",
     "TrustedExperienceRecord",
+    "require_caller",
 ]
+
+
+TRUSTED_EXPERIENCE_PORT_CONTRACT_VERSION: Final = "trusted_experience_port.v2"
 
 
 class ExperienceMemoryError(ValueError):
@@ -35,7 +41,27 @@ class ExperienceMemoryError(ValueError):
 
 
 class ExperienceAuthorizationDenied(ExperienceMemoryError):
-    """The publisher is not authorized to publish in the requested scope; nothing was stored."""
+    """The caller holds no grant for the operation in the requested scope; nothing was read or changed.
+
+    It is raised, never answered with an empty result, so a refusal is distinguishable from "no records".
+    """
+
+
+class ExperiencePermission(StrEnum):
+    """Typed permission of one grant: one principal in one tenant and workspace."""
+
+    PUBLISH = "publish"
+    #: Retrieval and inspection of quality state.
+    READ = "read"
+    #: Delete, quarantine, demote, legal hold and release, compaction and purge.
+    ADMINISTER = "administer"
+
+
+def require_caller(caller_id: str) -> str:
+    """A blank or missing identity is refused; it never stands for an anonymous or default caller."""
+    if not isinstance(caller_id, str) or not caller_id.strip():
+        raise ExperienceAuthorizationDenied("a caller identity is required")
+    return caller_id
 
 
 class ExperiencePublicationConflict(ExperienceMemoryError):
@@ -102,6 +128,8 @@ class PublicationAuthorization:
     publisher_id: str
     experience_id: str
     granted_at: datetime
+    # True when Memory stored the record but quarantined it: it is never retrieved.
+    quarantined: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,12 +166,20 @@ class ExperienceRetrievalQuery:
 
 
 class TrustedExperiencePort(Protocol):
+    """``publish`` is authorized by ``request.publisher_id``; every other operation names its ``caller_id``.
+
+    Version ``TRUSTED_EXPERIENCE_PORT_CONTRACT_VERSION``. Incompatible with the previous, unversioned port,
+    and no shim is provided. A caller passes ``caller_id`` to ``retrieve``, ``delete``, ``place_legal_hold``
+    and ``release_legal_hold``, and that principal holds the Memory grant in the scope (``read`` to retrieve,
+    ``administer`` for the others). An implementer accepts ``caller_id`` and refuses a caller without the grant.
+    """
+
     def publish(self, request: ExperiencePublicationRequest) -> PublicationAuthorization: ...
 
-    def retrieve(self, query: ExperienceRetrievalQuery) -> tuple[ExperienceReference, ...]: ...
+    def retrieve(self, query: ExperienceRetrievalQuery, *, caller_id: str) -> tuple[ExperienceReference, ...]: ...
 
-    def delete(self, scope: ExperienceScope, experience_id: str, *, at: datetime) -> bool: ...
+    def delete(self, scope: ExperienceScope, experience_id: str, *, at: datetime, caller_id: str) -> bool: ...
 
-    def place_legal_hold(self, scope: ExperienceScope, experience_id: str) -> bool: ...
+    def place_legal_hold(self, scope: ExperienceScope, experience_id: str, *, caller_id: str) -> bool: ...
 
-    def release_legal_hold(self, scope: ExperienceScope, experience_id: str) -> bool: ...
+    def release_legal_hold(self, scope: ExperienceScope, experience_id: str, *, caller_id: str) -> bool: ...

@@ -6,17 +6,12 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 from intergrax.contracts.runtime_policy import PolicyAction
 from intergrax.runtime.adaptive.agent_design_search.contracts import AgentCandidateStatus
-from intergrax.runtime.adaptive.agent_design_search.promotion_approvals import (
-    SQLitePromotionApprovalStore,
-)
 from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import (
-    PromotionApproval,
     PromotionApprovalError,
     PromotionConflictError,
     PromotionEvidenceKind,
@@ -110,8 +105,8 @@ async def test_replay_reconciles_a_crash_before_the_journal_commit(tmp_path: Pat
     prior = dict(world.evidence.stages)
     crashing = replace(world.bridge, journal=_CrashingCommit())
     with pytest.raises(sqlite3.OperationalError):
-        crashing.promote(_PRINCIPAL, request, prior_operations=prior)
-    world.bridge.promote(_PRINCIPAL, request, prior_operations=prior)
+        crashing.promote(_PRINCIPAL, request, approval_reference=world.grant(request), prior_operations=prior)
+    world.bridge.promote(_PRINCIPAL, request, approval_reference=world.grant(request), prior_operations=prior)
     assert _states(world).count(AgentCandidateStatus.PROMOTED) == 1
     assert len(_registrations(world, request.objective_id)) == 1
 
@@ -129,33 +124,14 @@ def test_workspace_pointer_leaves_stored_tenant_pointers_readable(tmp_path: Path
     assert "workspace_id" not in payload
 
 
-async def test_durable_approvals_survive_restart_and_stay_revoked(tmp_path: Path) -> None:
+async def test_durable_approvals_survive_restart_and_stay_revoked() -> None:
     world = await _world()
     request = world.request(PromotionStage.SHADOW)
-    approval = PromotionApproval(
-        approval_id="governance-1",
-        operation_id=request.operation_id,
-        tenant_id="tenant-a",
-        workspace_id="ws-a",
-        approver_id="approver-a",
-        expires_at=datetime.now(UTC) + timedelta(hours=1),
-    )
-    path = tmp_path / "approvals.db"
-    store = SQLitePromotionApprovalStore(path)
-    store.record(approval)
-    store.record(approval)
-    with pytest.raises(PromotionApprovalError, match="reused"):
-        store.record(approval.model_copy(update={"approver_id": "approver-b"}))
-    assert SQLitePromotionApprovalStore(path).approval_for(request) == approval
-    other = request.model_copy(update={"workspace_id": "ws-b"})
-    assert SQLitePromotionApprovalStore(path).approval_for(other) is None
-
-    store.revoke("governance-1", tenant_id="tenant-a", workspace_id="ws-a")
-    store.record(approval)  # re-delivery does not revive a revoked approval
-    assert SQLitePromotionApprovalStore(path).approval_for(request) is None
-    bridge = replace(world.bridge, authority=SQLitePromotionApprovalStore(path))
-    with pytest.raises(PromotionApprovalError):
-        bridge.promote(_PRINCIPAL, request)
+    reference = world.grant(request)
+    world.approvals.revoke(request.operation_id)
+    bridge = replace(world.bridge, approvals=world.approvals.store)  # a new store over the same database
+    with pytest.raises(PromotionApprovalError, match="revoked"):
+        bridge.promote(_PRINCIPAL, request, approval_reference=reference)
 
 
 @dataclass
@@ -180,12 +156,14 @@ class _Evaluation:
 class _Execution:
     workspace_id: str = "ws-a"
     effects: int | None = 0
+    bundle_digest: str | None = None
 
     def effects_for(self, request, *, stage_operation_id):  # type: ignore[no-untyped-def]
         return ExecutionEffectObservation(
             tenant_id=request.tenant_id,
             workspace_id=self.workspace_id,
             candidate_id=request.candidate_id,
+            evidence_bundle_digest=self.bundle_digest or request.evidence_bundle_digest,
             stage_operation_id=stage_operation_id,
             external_effects_observed=self.effects,
             execution_ref="run-1",
@@ -194,7 +172,12 @@ class _Execution:
 
 @pytest.mark.parametrize(
     ("execution", "expected"),
-    [(_Execution(), 0), (_Execution(effects=None), None), (_Execution(workspace_id="ws-b"), None)],
+    [
+        (_Execution(), 0),
+        (_Execution(effects=None), None),
+        (_Execution(workspace_id="ws-b"), None),
+        (_Execution(bundle_digest="other"), None),
+    ],
 )
 async def test_owner_adapter_keeps_unknown_effects_unknown(execution: _Execution, expected: int | None) -> None:
     world = await _world()

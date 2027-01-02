@@ -7,10 +7,10 @@
   "basis_record": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_03_4dc76c0e/COMPAT_EXACT_DELTA.json",
   "counts": {
     "historical_candidates": 474,
-    "current_candidates": 534,
-    "added_vs_historical_pin": 63,
+    "current_candidates": 537,
+    "added_vs_historical_pin": 66,
     "removed_vs_historical_pin": 3,
-    "added_vs_basis_accepted": 34,
+    "added_vs_basis_accepted": 37,
     "removed_vs_basis_accepted": 2
   },
   "r10_membership": {
@@ -352,6 +352,50 @@
       ],
       "removed": [],
       "cause": "Host tenant refusal at run admission (PR 2361) imports ExecutionAdapter. Heuristic hit, class TRANSLATION_ONLY, not a compatibility shim."
+    },
+    {
+      "repin": "AHS-W7-02",
+      "decision": "Operator accepted by name, in chat, on 2026-12-31 the change of the list: added promotion_composition.py, promotion_shadow.py, trials.py and w2_settings.py; removed promotion_approvals.py (all in intergrax/runtime/adaptive/agent_design_search/), as heuristic false hits. Answer translated from Polish: 'I accept the change of the list'. The decision has no OD-AF number.",
+      "measured_at_sha": "7a6aff3a837a249b38277281fa7838f25408d272",
+      "added": [
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/promotion_composition.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "fff0af6f3a"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/promotion_shadow.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "fff0af6f3a"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/trials.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "e6bc0a5d55"
+        },
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/w2_settings.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "e6bc0a5d55"
+        }
+      ],
+      "removed": [],
+      "no_longer_matching": [
+        {
+          "path": "intergrax/runtime/adaptive/agent_design_search/promotion_approvals.py",
+          "reason": "The module still exists but no longer matches the candidate heuristic. It was never in the 0612c2a7 baseline, so it is not a removed historical path.",
+          "last_changed_by": "0a33b69965"
+        }
+      ],
+      "cause": "Adaptive Harness modules import classes and modules whose names contain 'adapter' (heuristic hits), class TRANSLATION_ONLY, not compatibility shims; promotion_approvals.py lost its only such text."
     }
   ],
   "classifier_source": {

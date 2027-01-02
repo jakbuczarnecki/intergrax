@@ -93,7 +93,7 @@ def test_consumer_contract_fields_are_stable() -> None:
             "evidence_class",
             "protocol_approved",
         ),
-        "IntelligencePackageEvidence": ("package", "supply", "references", "gaps"),
+        "IntelligencePackageEvidence": ("package", "supply", "references", "gaps", "w7_evidence"),
         "IntelligenceEvidenceMap": (
             "contract_version",
             "closes_intelligence_packages",
@@ -168,7 +168,7 @@ async def test_experience_supplies_outcome_pattern_and_retention_references() ->
     assert recall.experiences
 
     result = map_intelligence_evidence(
-        archive=world.archive, candidate_ids=(reference.candidate_id,), recall=recall, **_SCOPE
+        archive=world.archive, candidate_ids=(reference.candidate_id,), recall=recall, w7=_w7(), **_SCOPE
     )
 
     supply = _supply(result)
@@ -233,5 +233,5 @@ def test_recommendations_count_only_when_evidence_backed() -> None:
     hollow = AdasResourceRecommendation(None, None, None, None, ())
     cases = ((backed, EvidenceSupply.SUPPLIED), (abstained, EvidenceSupply.MISSING), (hollow, EvidenceSupply.MISSING))
     for recommendation, expected in cases:
-        result = map_intelligence_evidence(archive=archive, recommendations=(recommendation,), **_SCOPE)
+        result = map_intelligence_evidence(archive=archive, recommendations=(recommendation,), w7=_w7(), **_SCOPE)
         assert _supply(result)[IntelligencePackage.II_W7_04] is expected

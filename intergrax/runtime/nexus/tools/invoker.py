@@ -72,6 +72,7 @@ from intergrax.runtime.execution.deadline_scope import (
     peek_active_execution_monotonic_clock,
     peek_active_execution_protected_work_admission,
 )
+from intergrax.runtime.execution.external_effect_scope import active_external_effect_recorder
 from intergrax.runtime.execution.live_deadline_evaluator import (
     execution_live_remaining_seconds,
 )
@@ -606,6 +607,16 @@ class RuntimeToolInvoker:
             )
 
         contract = reg.contract
+
+        recorder = active_external_effect_recorder()
+        if recorder is not None and contract.side_effects:
+            # Shadow execution (AHS-W6-03): the effect is recorded and never reaches the executor.
+            recorder.record_refused(contract.tool_id)
+            return ToolExecutionResult.fail(
+                RuntimeErrorCode.PERMISSION_ERROR,
+                "external_effect_refused_in_shadow",
+                effect_certainty=ToolEffectCertainty.NOT_STARTED,
+            )
 
         self._require_canonical_inner_execution_guard(
             state=state,

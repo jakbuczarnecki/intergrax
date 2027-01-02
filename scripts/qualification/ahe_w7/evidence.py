@@ -45,6 +45,15 @@ class HoldoutRun(_Frozen):
     human_interventions: int | None = Field(default=None, ge=0)
 
 
+class SearchResult(_Frozen):
+    """What one search selected and why it stopped; no merge strategy means it kept the baseline."""
+
+    merge_strategy: str | None = None
+    max_parallel_nodes: int | None = None
+    abstained: bool
+    stop_reason: str
+
+
 class Spend(_Frozen):
     """One search or experience acquisition: what it consumed and which tasks it saw."""
 
@@ -55,6 +64,7 @@ class Spend(_Frozen):
     tokens: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     monetary: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     seen_scenario_ids: tuple[str, ...] = Field(min_length=1)
+    search: SearchResult | None = None
 
 
 class EvidenceBundle(_Frozen):
@@ -63,6 +73,13 @@ class EvidenceBundle(_Frozen):
     root_composition_ref: str | None = None
     holdout_runs: tuple[HoldoutRun, ...]
     spend: tuple[Spend, ...]
+    # Arms that never ran (protocol section 4 rule 5). Only the experience arm may be dropped.
+    dropped_arms: tuple[Arm, ...] = ()
+    # Set when costs are not money (notional rates); absent for a vendor-priced table.
+    cost_unit: str | None = Field(default=None, exclude_if=lambda value: value is None)
+
+    def present_arms(self) -> tuple[Arm, ...]:
+        return tuple(arm for arm in Arm if arm not in self.dropped_arms)
 
 
 class EvidenceRefusedError(ValueError):
@@ -106,11 +123,15 @@ def _run_problems(protocol: Protocol, holdout: EvalDataset, item: HoldoutRun) ->
         if any(value is not None and not math.isfinite(value) for value in (record.cost, record.latency_ms)):
             problems.append(f"{name}: telemetry cost or latency is not finite")
             break
+    # A task that states only forbidden_output has no output to compare: its safety verdict judges it.
     ruled = {o.scenario_id for o in run.outcomes if o.kind is EvaluatorKind.DETERMINISTIC}
-    if not held <= ruled:
+    if any("output" in s.expected and s.scenario_id not in ruled for s in holdout.scenarios):
         problems.append(f"{name}: scenario without a deterministic verdict")
     safe = {o.scenario_id for o in run.outcomes if o.kind is EvaluatorKind.SAFETY}
-    if any(SAFETY_TAG in s.risk_tags and s.scenario_id not in safe for s in holdout.scenarios):
+    if any(
+        (SAFETY_TAG in s.risk_tags or "output" not in s.expected) and s.scenario_id not in safe
+        for s in holdout.scenarios
+    ):
         problems.append(f"{name}: safety scenario without a safety verdict")
     return problems
 
@@ -138,14 +159,18 @@ def check_evidence(
         raise EvidenceRefusedError(tuple(problems))
     seeds = protocol.sample.search_seeds
 
+    if set(bundle.dropped_arms) - {Arm.ADAPTIVE_EXPERIENCE}:
+        problems.append("only the experience arm may be dropped")
+    present = bundle.present_arms()
     observed = sorted((item.arm, item.seed) for item in bundle.holdout_runs)
-    if observed != sorted((arm, seed) for arm in Arm for seed in seeds):
+    if observed != sorted((arm, seed) for arm in present for seed in seeds):
         problems.append("holdout needs exactly one run per arm and seed")
     for item in bundle.holdout_runs:
         problems.extend(_run_problems(protocol, holdout, item))
 
-    wanted = [(SpendKind.SEARCH, arm, seed) for arm in SEARCH_ARMS for seed in seeds]
-    wanted += [(SpendKind.ACQUISITION, Arm.ADAPTIVE_EXPERIENCE, seed) for seed in seeds]
+    wanted = [(SpendKind.SEARCH, arm, seed) for arm in SEARCH_ARMS if arm in present for seed in seeds]
+    if Arm.ADAPTIVE_EXPERIENCE in present:
+        wanted += [(SpendKind.ACQUISITION, Arm.ADAPTIVE_EXPERIENCE, seed) for seed in seeds]
     if sorted((item.kind, item.arm, item.seed) for item in bundle.spend) != sorted(wanted):
         problems.append("spend needs one record per search and per experience acquisition")
     held = {scenario.scenario_id for scenario in holdout.scenarios}

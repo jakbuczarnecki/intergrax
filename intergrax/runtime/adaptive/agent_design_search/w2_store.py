@@ -15,6 +15,7 @@ from intergrax.runtime.adaptive.agent_design_search.archive import (
     AgentDesignArchive,
     AgentDesignArchiveError,
     AgentDesignArchiveScopeError,
+    purge_selects,
     require_archive_read_scope,
 )
 from intergrax.runtime.adaptive.agent_design_search.composition import (
@@ -23,9 +24,14 @@ from intergrax.runtime.adaptive.agent_design_search.composition import (
     verify_composite_integrity,
 )
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
+    W2_MAX_ROOT_EXECUTIONS,
     AgentCandidateEvaluationResult,
     AgentCandidateStatus,
     SearchSelectionOutcome,
+)
+from intergrax.runtime.adaptive.agent_design_search.data_authorization import (
+    AdasDataAuthorization,
+    require_run_purge_authorization,
 )
 
 _Key = tuple[str, str, str, str]
@@ -62,6 +68,14 @@ def _body(payload: str) -> dict[str, Any]:
     return data
 
 
+def _composite_run(payload: str) -> str | None:
+    try:
+        run_id = _body(payload).get("search_run_id")
+    except (W2RecordSchemaError, json.JSONDecodeError):
+        return None
+    return run_id if isinstance(run_id, str) else None
+
+
 class W2CandidateVerdict(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -82,7 +96,7 @@ class W2ResourceAccounting(BaseModel):
 
     tokens_consumed: float | None = Field(ge=0)
     monetary_consumed: float | None = Field(ge=0)
-    root_executions_consumed: int = Field(ge=0, le=4)
+    root_executions_consumed: int = Field(ge=0, le=W2_MAX_ROOT_EXECUTIONS)
 
 
 class W2SearchResult(BaseModel):
@@ -98,12 +112,18 @@ class W2SearchResult(BaseModel):
     stop_reason: str
     detail: str = ""
     baseline_execution_id: str | None = None
+    # Optional additions; records written before them read back with the defaults.
+    used_experience_ids: tuple[str, ...] = ()
+    allocation_stop_reason: str | None = None
+    report_digest: str | None = None
     execution_ids: tuple[str, ...] = ()
     candidates: tuple[W2CandidateVerdict, ...] = ()
     resource_accounting: W2ResourceAccounting
 
 
 class InMemoryW2Store:
+    is_durable = False
+
     def __init__(self) -> None:
         self._rows: dict[_Key, str] = {}
 
@@ -113,6 +133,38 @@ class InMemoryW2Store:
     def _insert(self, key: _Key, payload: str) -> str:
         """Insert once and return what is stored under the key."""
         return self._rows.setdefault(key, payload)
+
+    def _scoped_rows(self, tenant_id: str, workspace_id: str) -> list[tuple[_Key, str]]:
+        return [(key, payload) for key, payload in self._rows.items() if key[1:3] == (tenant_id, workspace_id)]
+
+    def _delete(self, keys: list[_Key]) -> int:
+        for key in keys:
+            del self._rows[key]
+        return len(keys)
+
+    def purge_scope(
+        self,
+        tenant_id: str,
+        workspace_id: str,
+        *,
+        authorization: AdasDataAuthorization,
+        held_search_run_ids: frozenset[str] = frozenset(),
+        only_search_run_ids: frozenset[str] | None = None,
+    ) -> int:
+        """Remove composites and results of one scope; a row whose run cannot be read is kept."""
+        require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        require_run_purge_authorization(
+            authorization,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            only_search_run_ids=only_search_run_ids,
+        )
+        doomed: list[_Key] = []
+        for key, payload in self._scoped_rows(tenant_id, workspace_id):
+            run_id = key[3] if key[0] == "search" else _composite_run(payload)
+            if run_id is not None and purge_selects(run_id, held_search_run_ids, only_search_run_ids):
+                doomed.append(key)
+        return self._delete(doomed)
 
     def _append(self, key: _Key, model: BaseModel) -> None:
         stored = self._insert(key, _encode(model))
@@ -172,6 +224,7 @@ class InMemoryW2Store:
 class SQLiteW2Store(InMemoryW2Store):
     def __init__(self, db_path: Path) -> None:
         super().__init__()
+        self.is_durable = str(db_path) != ":memory:"
         self._connection = sqlite3.connect(Path(db_path), isolation_level=None)
         self._connection.execute(
             "CREATE TABLE IF NOT EXISTS adas_w2_records (kind TEXT NOT NULL, "
@@ -196,3 +249,25 @@ class SQLiteW2Store(InMemoryW2Store):
         if stored is None:
             raise AgentDesignArchiveError("record was not stored")
         return stored
+
+    def _scoped_rows(self, tenant_id: str, workspace_id: str) -> list[tuple[_Key, str]]:
+        rows = self._connection.execute(
+            "SELECT kind, identity, payload FROM adas_w2_records WHERE tenant_id = ? AND workspace_id = ?",
+            (tenant_id, workspace_id),
+        ).fetchall()
+        return [((kind, tenant_id, workspace_id, identity), str(payload)) for kind, identity, payload in rows]
+
+    def _delete(self, keys: list[_Key]) -> int:
+        connection = self._connection
+        connection.execute("PRAGMA secure_delete = ON")
+        connection.execute("BEGIN IMMEDIATE")
+        try:
+            removed = connection.executemany(
+                "DELETE FROM adas_w2_records WHERE kind = ? AND tenant_id = ? AND workspace_id = ? AND identity = ?",
+                keys,
+            ).rowcount
+            connection.execute("COMMIT")
+        finally:
+            if connection.in_transaction:
+                connection.execute("ROLLBACK")
+        return max(removed, 0)

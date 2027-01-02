@@ -89,10 +89,12 @@ class AdaptiveProfileMutationStore(Protocol):
         artifact_type: ProfileArtifactType,
         target_version_id: str,
         expected_active_version_id: str,
+        operation_id: str | None = None,
     ) -> ProfileActivePointer:
         """Override one workspace; the expected version is the effective active one.
 
-        Versions shared with the tenant or other workspaces are never retired.
+        Versions shared with the tenant or other workspaces are never retired. With ``operation_id``
+        a repeat returns the recorded result and a changed repeat is refused.
         """
         ...
 
@@ -104,7 +106,74 @@ class AdaptiveProfileMutationStore(Protocol):
         task_class: str,
         artifact_type: ProfileArtifactType,
         expected_active_version_id: str,
+        operation_id: str | None = None,
     ) -> ProfileActivePointer: ...
+
+
+def _workspace_replay(
+    recorded: ActivationOperation | None,
+    *,
+    operation_id: str,
+    kind: ActivationOperationKind,
+    tenant_id: str,
+    workspace_id: str,
+    task_class: str,
+    artifact_type: ProfileArtifactType,
+    target_version_id: str | None,
+    expected_active_version_id: str,
+) -> ProfileActivePointer | None:
+    """The recorded result of a repeated workspace operation; ``None`` when the identity is new.
+
+    A workspace operation is recorded only together with its effect, so it is never pending.
+    """
+    validate_operation_id(operation_id)
+    if recorded is None:
+        return None
+    probe = ActivationOperation(
+        operation_id=operation_id,
+        kind=kind,
+        tenant_id=tenant_id,
+        task_class=task_class,
+        artifact_type=artifact_type,
+        # A rollback target is not a caller argument; it is what was recorded.
+        target_version_id=recorded.target_version_id if kind == ActivationOperationKind.ROLLBACK else target_version_id,
+        expected_active_version_id=expected_active_version_id,
+    )
+    if (
+        recorded.fingerprint() != probe.fingerprint()
+        or recorded.result is None
+        or recorded.result.workspace_id != workspace_id
+    ):
+        raise ActivationOperationConflictError(
+            f"Activation operation {operation_id!r} reused with different parameters"
+        )
+    return recorded.result
+
+
+def _workspace_record(
+    operation_id: str,
+    kind: ActivationOperationKind,
+    pointer: ProfileActivePointer,
+    *,
+    expected_active_version_id: str,
+) -> ActivationOperation:
+    return ActivationOperation(
+        operation_id=operation_id,
+        kind=kind,
+        tenant_id=pointer.tenant_id,
+        task_class=pointer.task_class,
+        artifact_type=pointer.artifact_type,
+        target_version_id=pointer.active_version_id,
+        expected_active_version_id=expected_active_version_id,
+        state=ActivationOperationState.COMMITTED,
+        result=pointer,
+    )
+
+
+def _refuse_workspace_identity(recorded: ActivationOperation | None) -> None:
+    """A tenant-wide commit never reuses the identity of a workspace operation."""
+    if recorded is not None and recorded.result is not None and recorded.result.workspace_id is not None:
+        raise ActivationOperationConflictError(f"Activation operation {recorded.operation_id!r} belongs to a workspace")
 
 
 def _validate_scoped_version(
@@ -215,6 +284,7 @@ class InMemoryAdaptiveProfileMutationStore:
             expected_active_version_id=expected_active_version_id,
         )
         recorded = self._operations.get(operation_id)
+        _refuse_workspace_identity(recorded)
         if kind == ActivationOperationKind.ROLLBACK and recorded is not None:
             probe = probe.model_copy(update={"target_version_id": recorded.target_version_id})
         existing = require_matching_operation(
@@ -428,8 +498,21 @@ class InMemoryAdaptiveProfileMutationStore:
         artifact_type: ProfileArtifactType,
         target_version_id: str,
         expected_active_version_id: str,
+        operation_id: str | None = None,
     ) -> ProfileActivePointer:
         scope = {"tenant_id": tenant_id, "task_class": task_class, "artifact_type": artifact_type}
+        if operation_id is not None:
+            replay = _workspace_replay(
+                self._operations.get(operation_id),
+                operation_id=operation_id,
+                kind=ActivationOperationKind.APPLY,
+                workspace_id=workspace_id,
+                target_version_id=target_version_id,
+                expected_active_version_id=expected_active_version_id,
+                **scope,
+            )
+            if replay is not None:
+                return replay
         override = self._pointer_store.get_pointer(**scope, workspace_id=workspace_id)
         effective = override or self._pointer_store.get_pointer(**scope)
         if effective is None or effective.active_version_id != expected_active_version_id:
@@ -447,6 +530,13 @@ class InMemoryAdaptiveProfileMutationStore:
             previous_version_id=expected_active_version_id,
         )
         self._pointer_store.put_workspace_pointer(pointer)
+        if operation_id is not None:
+            self._operations[operation_id] = _workspace_record(
+                operation_id,
+                ActivationOperationKind.APPLY,
+                pointer,
+                expected_active_version_id=expected_active_version_id,
+            )
         return pointer
 
     def commit_workspace_rollback(
@@ -457,8 +547,21 @@ class InMemoryAdaptiveProfileMutationStore:
         task_class: str,
         artifact_type: ProfileArtifactType,
         expected_active_version_id: str,
+        operation_id: str | None = None,
     ) -> ProfileActivePointer:
         scope = {"tenant_id": tenant_id, "task_class": task_class, "artifact_type": artifact_type}
+        if operation_id is not None:
+            replay = _workspace_replay(
+                self._operations.get(operation_id),
+                operation_id=operation_id,
+                kind=ActivationOperationKind.ROLLBACK,
+                workspace_id=workspace_id,
+                target_version_id=None,
+                expected_active_version_id=expected_active_version_id,
+                **scope,
+            )
+            if replay is not None:
+                return replay
         override = self._pointer_store.get_pointer(**scope, workspace_id=workspace_id)
         if override is None or override.previous_version_id is None:
             raise ValueError("No rollback pointer available for active profile version")
@@ -475,12 +578,20 @@ class InMemoryAdaptiveProfileMutationStore:
         previous = self._version_store.get(override.previous_version_id)
         if previous is not None and previous.status == ProfileVersionStatus.RETIRED:
             self._version_store.save_status(previous.model_copy(update={"status": ProfileVersionStatus.ACTIVE}))
-        return self._pointer_store.swap_active(
+        restored = self._pointer_store.swap_active(
             **scope,
             workspace_id=workspace_id,
             new_active_version_id=override.previous_version_id,
             expected_active_version_id=expected_active_version_id,
         )
+        if operation_id is not None:
+            self._operations[operation_id] = _workspace_record(
+                operation_id,
+                ActivationOperationKind.ROLLBACK,
+                restored,
+                expected_active_version_id=expected_active_version_id,
+            )
+        return restored
 
 
 class SQLiteAdaptiveProfileMutationStore:
@@ -631,6 +742,7 @@ class SQLiteAdaptiveProfileMutationStore:
             expected_active_version_id=expected_active_version_id,
         )
         recorded = self._read_operation(conn, operation_id)
+        _refuse_workspace_identity(recorded)
         if kind == ActivationOperationKind.ROLLBACK and recorded is not None:
             probe = probe.model_copy(update={"target_version_id": recorded.target_version_id})
         existing = require_matching_operation(
@@ -984,12 +1096,26 @@ class SQLiteAdaptiveProfileMutationStore:
         artifact_type: ProfileArtifactType,
         target_version_id: str,
         expected_active_version_id: str,
+        operation_id: str | None = None,
     ) -> ProfileActivePointer:
         scope = {"tenant_id": tenant_id, "task_class": task_class, "artifact_type": artifact_type}
         conn = self._connection()
         try:
             ensure_workspace_pointer_schema(conn)
             conn.execute("BEGIN IMMEDIATE")
+            if operation_id is not None:
+                replay = _workspace_replay(
+                    self._read_operation(conn, operation_id),
+                    operation_id=operation_id,
+                    kind=ActivationOperationKind.APPLY,
+                    workspace_id=workspace_id,
+                    target_version_id=target_version_id,
+                    expected_active_version_id=expected_active_version_id,
+                    **scope,
+                )
+                if replay is not None:
+                    conn.execute("COMMIT")
+                    return replay
             override = read_workspace_pointer(conn, workspace_id=workspace_id, **scope)
             effective = override or self._read_pointer(conn, **scope)
             if effective is None or effective.active_version_id != expected_active_version_id:
@@ -1011,6 +1137,16 @@ class SQLiteAdaptiveProfileMutationStore:
                 pointer,
                 expected_active_version_id=None if override is None else expected_active_version_id,
             )
+            if operation_id is not None:
+                self._write_operation(
+                    conn,
+                    _workspace_record(
+                        operation_id,
+                        ActivationOperationKind.APPLY,
+                        pointer,
+                        expected_active_version_id=expected_active_version_id,
+                    ),
+                )
             conn.execute("COMMIT")
             return pointer
         except Exception:
@@ -1027,12 +1163,26 @@ class SQLiteAdaptiveProfileMutationStore:
         task_class: str,
         artifact_type: ProfileArtifactType,
         expected_active_version_id: str,
+        operation_id: str | None = None,
     ) -> ProfileActivePointer:
         scope = {"tenant_id": tenant_id, "task_class": task_class, "artifact_type": artifact_type}
         conn = self._connection()
         try:
             ensure_workspace_pointer_schema(conn)
             conn.execute("BEGIN IMMEDIATE")
+            if operation_id is not None:
+                replay = _workspace_replay(
+                    self._read_operation(conn, operation_id),
+                    operation_id=operation_id,
+                    kind=ActivationOperationKind.ROLLBACK,
+                    workspace_id=workspace_id,
+                    target_version_id=None,
+                    expected_active_version_id=expected_active_version_id,
+                    **scope,
+                )
+                if replay is not None:
+                    conn.execute("COMMIT")
+                    return replay
             override = read_workspace_pointer(conn, workspace_id=workspace_id, **scope)
             if override is None or override.previous_version_id is None:
                 raise ValueError("No rollback pointer available for active profile version")
@@ -1056,6 +1206,16 @@ class SQLiteAdaptiveProfileMutationStore:
                 previous_version_id=expected_active_version_id,
             )
             write_workspace_pointer(conn, pointer, expected_active_version_id=expected_active_version_id)
+            if operation_id is not None:
+                self._write_operation(
+                    conn,
+                    _workspace_record(
+                        operation_id,
+                        ActivationOperationKind.ROLLBACK,
+                        pointer,
+                        expected_active_version_id=expected_active_version_id,
+                    ),
+                )
             conn.execute("COMMIT")
             return pointer
         except Exception:

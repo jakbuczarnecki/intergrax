@@ -26,6 +26,11 @@ from intergrax.runtime.adaptive.agent_design_search.experience_memory import (
     ExperienceQuery,
     ExperienceRecall,
 )
+from intergrax.runtime.adaptive.agent_design_search.experience_usage import (
+    ExperienceUsageJournal,
+    ExperienceUsageRecord,
+    InMemoryExperienceUsageJournal,
+)
 from intergrax.runtime.adaptive.agent_design_search.hooks import AgentDesignContext
 from intergrax.runtime.adaptive.agent_design_search.static_gate import (
     w2_configuration_digest,
@@ -36,6 +41,7 @@ from intergrax.runtime.adaptive.agent_design_search.strategies import (
     RuleBasedVariantStrategy,
     RuleBasedW2VariantStrategy,
     _require_scope,
+    admitted_w2_variants,
 )
 
 
@@ -70,7 +76,8 @@ def _recall_for(
     )
 
 
-def _annotated[DraftT: (AgentCandidateDraft, W2AgentCandidateDraft)](draft: DraftT, recall: ExperienceRecall) -> DraftT:
+def _supporting_ids(draft: AgentCandidateDraft | W2AgentCandidateDraft, recall: ExperienceRecall) -> tuple[str, ...]:
+    """Experience that supports the draft; recorded in the usage journal, never in the rationale."""
     delta = draft.configuration_delta
     supporting = recall.supporting(
         ExperienceDelta(
@@ -79,10 +86,35 @@ def _annotated[DraftT: (AgentCandidateDraft, W2AgentCandidateDraft)](draft: Draf
             replacement_value=_plain(delta.replacement_value),
         )
     )
-    if not supporting:
-        return draft
-    ids = ",".join(item.reference.experience_id for item in supporting)
-    return draft.model_copy(update={"design_rationale": f"{draft.design_rationale}; experience={ids}"})
+    return tuple(item.reference.experience_id for item in supporting)
+
+
+def _record_usage(
+    journal: ExperienceUsageJournal,
+    *,
+    objective: AgentDesignObjective | W2AgentDesignObjective,
+    search_run_id: str,
+    recall: ExperienceRecall,
+    recorded_at: datetime,
+    candidate_id: str | None,
+    used: tuple[str, ...] = (),
+    blocking: tuple[str, ...] = (),
+) -> None:
+    journal.record(
+        ExperienceUsageRecord(
+            tenant_id=objective.tenant_id,
+            workspace_id=objective.workspace_id,
+            objective_id=objective.objective_id,
+            search_run_id=search_run_id,
+            candidate_id=candidate_id,
+            retrieved_experience_ids=tuple(item.reference.experience_id for item in recall.experiences),
+            used_experience_ids=used,
+            blocking_experience_ids=blocking,
+            truncated=recall.truncated,
+            recorded_at=recorded_at,
+            recall_reason_code=recall.reason_code,
+        )
+    )
 
 
 def _plain(value: object) -> str | int | None:
@@ -92,7 +124,7 @@ def _plain(value: object) -> str | int | None:
 
 
 class ExperienceGuidedVariantStrategy:
-    """W1 strategy: do not retry a verified counterexample; cite verified support."""
+    """W1 strategy: do not retry a harmful counterexample; record verified support."""
 
     def __init__(
         self,
@@ -102,7 +134,9 @@ class ExperienceGuidedVariantStrategy:
         base: RuleBasedVariantStrategy | None = None,
         max_age: timedelta = timedelta(days=30),
         clock: Callable[[], datetime] = _utc_now,
+        usage: ExperienceUsageJournal | None = None,
     ) -> None:
+        self.usage: ExperienceUsageJournal = usage or InMemoryExperienceUsageJournal()
         self._memory = memory
         self._identity = identity
         self._base = base or RuleBasedVariantStrategy()
@@ -140,9 +174,8 @@ class ExperienceGuidedVariantStrategy:
         )
         if draft is None:
             return ExplainedProposal(None)
-        recall = _recall_for(
-            self._memory, self._identity, objective, reference_time=self._clock(), max_age=self._max_age
-        )
+        now = self._clock()
+        recall = _recall_for(self._memory, self._identity, objective, reference_time=now, max_age=self._max_age)
         delta = ExperienceDelta(
             surface=draft.configuration_delta.admitted_field,
             prior_value=draft.configuration_delta.prior_value.value,
@@ -151,11 +184,23 @@ class ExperienceGuidedVariantStrategy:
         blocked_by = tuple(
             item.reference.experience_id
             for item in recall.experiences
-            if item.reference.delta == delta and item.reference.outcome is ExperienceOutcome.COUNTEREXAMPLE
+            if item.reference.delta == delta
+            and item.reference.outcome is ExperienceOutcome.COUNTEREXAMPLE
+            and item.reference.harmful
         )
-        if blocked_by:
-            return ExplainedProposal(None, blocked_by)
-        return ExplainedProposal(_annotated(draft, recall))
+        proposed = None if blocked_by else draft
+        used = () if proposed is None else _supporting_ids(proposed, recall)
+        _record_usage(
+            self.usage,
+            objective=objective,
+            search_run_id=search_run_id,
+            recall=recall,
+            recorded_at=now,
+            candidate_id=None if proposed is None else proposed.candidate_id,
+            used=used,
+            blocking=blocked_by,
+        )
+        return ExplainedProposal(proposed, blocked_by)
 
 
 def propose_w2_with_experience(
@@ -170,8 +215,9 @@ def propose_w2_with_experience(
     max_age: timedelta = timedelta(days=30),
     context: AgentDesignContext,
     base: RuleBasedW2VariantStrategy | None = None,
+    usage: ExperienceUsageJournal | None = None,
 ) -> tuple[W2AgentCandidateDraft, ...]:
-    """Exclude counterexample configurations so the bounded budget goes to other admitted variants."""
+    """Exclude harmful counterexamples and rank the rest, so the bounded budget goes to the better variants."""
     # A foreign objective is refused before any memory read.
     _require_scope(
         context,
@@ -182,29 +228,75 @@ def propose_w2_with_experience(
         search_run_id=search_run_id,
     )
     recall = _recall_for(memory, identity, objective, reference_time=reference_time, max_age=max_age)
-    blocked: set[str] = set()
-    for delta in recall.blocked_deltas:
+
+    def digest_of(delta: ExperienceDelta) -> str | None:
+        """Configuration the change yields from this baseline; None when it does not apply to it."""
         if delta.surface == "merge_strategy" and delta.prior_value == baseline_merge_strategy.value:
-            replacement = MergeStrategy(str(delta.replacement_value))
-            blocked.add(w2_configuration_digest(replacement, baseline_max_parallel_nodes))
-        elif (
+            return w2_configuration_digest(MergeStrategy(str(delta.replacement_value)), baseline_max_parallel_nodes)
+        if (
             delta.surface == "max_parallel_nodes"
             and delta.prior_value == baseline_max_parallel_nodes
             and type(delta.replacement_value) is int
         ):
-            blocked.add(w2_configuration_digest(baseline_merge_strategy, delta.replacement_value))
-    drafts = (base or RuleBasedW2VariantStrategy()).propose(
+            return w2_configuration_digest(baseline_merge_strategy, delta.replacement_value)
+        return None
+
+    def digests(deltas: frozenset[ExperienceDelta]) -> frozenset[str]:
+        return frozenset(found for found in map(digest_of, deltas) if found is not None)
+
+    blocked = digests(recall.blocked_deltas)
+    strategy = base or RuleBasedW2VariantStrategy()
+    drafts = strategy.propose(
         objective=objective,
         search_run_id=search_run_id,
         baseline_merge_strategy=baseline_merge_strategy,
         baseline_max_parallel_nodes=baseline_max_parallel_nodes,
         context=context,
-        known_configuration_digests=frozenset(blocked),
+        known_configuration_digests=blocked,
+        preferred_configuration_digests=digests(recall.preferred_deltas),
+        deprioritized_configuration_digests=digests(recall.deprioritized_deltas),
     )
-    kept = (
-        draft
-        for draft in drafts
-        if w2_executed_digest(draft.configuration_delta, baseline_merge_strategy, baseline_max_parallel_nodes)
-        not in blocked
+    # Blocking is only what really excluded an admitted variant of this objective.
+    excluded = blocked & frozenset(
+        digest
+        for surface, _, _, digest in admitted_w2_variants(
+            objective, baseline_merge_strategy, baseline_max_parallel_nodes
+        )
+        if surface in objective.admitted_configuration_surface
     )
-    return tuple(_annotated(draft, recall) for draft in kept)
+    proposals: list[W2AgentCandidateDraft] = []
+    blocking = tuple(
+        item.reference.experience_id
+        for item in recall.experiences
+        if item.reference.outcome is ExperienceOutcome.COUNTEREXAMPLE
+        and item.reference.harmful
+        and digest_of(item.reference.delta) in excluded
+    )
+    for draft in drafts:
+        if w2_executed_digest(draft.configuration_delta, baseline_merge_strategy, baseline_max_parallel_nodes) in (
+            blocked
+        ):
+            continue
+        proposals.append(draft)
+        if usage is not None:
+            _record_usage(
+                usage,
+                objective=objective,
+                search_run_id=search_run_id,
+                recall=recall,
+                recorded_at=reference_time,
+                candidate_id=draft.candidate_id,
+                used=_supporting_ids(draft, recall),
+                blocking=blocking,
+            )
+    if usage is not None and not proposals:
+        _record_usage(
+            usage,
+            objective=objective,
+            search_run_id=search_run_id,
+            recall=recall,
+            recorded_at=reference_time,
+            candidate_id=None,
+            blocking=blocking,
+        )
+    return tuple(proposals)

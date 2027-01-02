@@ -10,6 +10,15 @@ mismatch is a failure. A consumer reads and reserves
 through this port; it holds no budget of its own (no second budget authority) and widens no
 existing budget authority: limits come from the caller's authorized objective and this port only
 enforces them.
+
+Arms and model calls are reserved before dispatch in the same locked admission step and settled into
+their consumption record. A model call takes no execution or candidate slot. A model reservation
+found unsettled when the log is replayed reads as unknown and blocks admission.
+
+Guarantee: admission is atomic within one owner instance. An instance replays the event log once,
+when it is built, so it does not see what another instance or process appends afterwards: there is
+no cross-process admission guarantee. A durable store keeps every appended reservation, and the
+next instance charges it.
 """
 
 from __future__ import annotations
@@ -304,6 +313,17 @@ class AggregateAccountingPort(Protocol):
         wall_seconds: float | None,
     ) -> ConsumptionRecord: ...
 
+    def reserve_model_call(
+        self,
+        scope: AccountingScope,
+        call_id: str,
+        kind: ConsumptionKind,
+        *,
+        tokens: float,
+        monetary: float,
+        now: datetime,
+    ) -> None: ...
+
     def reconcile_from_execution(
         self,
         scope: AccountingScope,
@@ -318,6 +338,37 @@ class AggregateAccountingPort(Protocol):
     def read_usage(self, scope: AccountingScope) -> AggregateUsage: ...
 
     def verify(self, scope: AccountingScope) -> AggregateVerification: ...
+
+
+@dataclass(frozen=True, slots=True)
+class ReservationView:
+    """One arm reservation as recorded, including arms still in flight or left unknown."""
+
+    reservation_id: str
+    tokens: float
+    monetary: float
+    reconciled: bool
+    unknown: bool
+    candidate: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ModelReservationView:
+    """One model call reserved and not settled; ``unknown`` when an earlier instance left it open."""
+
+    call_id: str
+    kind: ConsumptionKind
+    tokens: float
+    monetary: float
+    unknown: bool
+
+
+@dataclass(slots=True)
+class _ModelReservation:
+    kind: ConsumptionKind
+    tokens: float
+    monetary: float
+    unknown: bool = False
 
 
 @dataclass(slots=True)
@@ -336,6 +387,8 @@ class _ScopeBook:
         self.max_candidates: int | None = None
         self.candidate_reservations: set[str] = set()
         self.reservations: dict[str, _Reservation] = {}
+        # Open model calls only: the settling record removes the entry.
+        self.model_reservations: dict[str, _ModelReservation] = {}
         self.records: list[ConsumptionRecord] = []
 
 
@@ -463,6 +516,10 @@ class ExecutionAggregateAccounting:
         self._lock = threading.Lock()
         for event in self._store.load():
             self._apply(event)
+        # Whoever reserved these calls may have dispatched them and never reported what they used.
+        for book in self._books.values():
+            for item in book.model_reservations.values():
+                item.unknown = True
 
     @property
     def is_durable(self) -> bool:
@@ -487,6 +544,12 @@ class ExecutionAggregateAccounting:
             )
             if payload.get("candidate") is True:
                 book.candidate_reservations.add(event.key)
+        elif event.kind == "model_call_reserved":
+            book.model_reservations[event.key] = _ModelReservation(
+                ConsumptionKind(str(payload["kind"])),
+                _payload_number(payload, "tokens"),
+                _payload_number(payload, "monetary"),
+            )
         elif event.kind == "candidate_limit_bound":
             book.max_candidates = _payload_int(payload, "max_candidates")
         elif event.kind == "arm_unknown":
@@ -497,6 +560,8 @@ class ExecutionAggregateAccounting:
                 reservation = book.reservations[event.key]
                 reservation.reconciled = True
                 reservation.unknown = False
+            else:
+                book.model_reservations.pop(event.key, None)
             book.records.append(record)
         else:
             raise AggregateAccountingError(f"unknown accounting event: {event.kind}")
@@ -561,26 +626,17 @@ class ExecutionAggregateAccounting:
             book = self._books.get(scope)
             if book is None:
                 raise AggregateAccountingRefused(AccountingRefusal.UNAVAILABLE)
-            if execution_id in book.reservations or any(r.record_id == execution_id for r in book.records):
+            if self._accounted(book, execution_id):
                 raise AggregateAccountingError("execution is already accounted")
-            used = self._usage(book)
-            # An arm whose consumption is not reconciled to a known amount blocks admission.
-            if used.tokens is None or used.monetary is None:
-                raise AggregateAccountingRefused(AccountingRefusal.UNKNOWN)
-            limits = book.limits
-            if now >= limits.deadline_at:
-                raise AggregateAccountingRefused(AccountingRefusal.DEADLINE_EXCEEDED)
-            if (used.executions or 0) >= limits.max_executions:
+            used = self._known_usage(book, now)
+            if (used.executions or 0) >= book.limits.max_executions:
                 raise AggregateAccountingRefused(AccountingRefusal.EXECUTIONS_EXHAUSTED)
             if candidate:
                 if book.max_candidates is None:
                     raise AggregateAccountingRefused(AccountingRefusal.UNKNOWN)
                 if len(book.candidate_reservations) >= book.max_candidates:
                     raise AggregateAccountingRefused(AccountingRefusal.CANDIDATES_EXHAUSTED)
-            if used.tokens >= limits.token_allowance or used.tokens + tokens > limits.token_allowance:
-                raise AggregateAccountingRefused(AccountingRefusal.TOKENS_EXHAUSTED)
-            if used.monetary >= limits.monetary_allowance or used.monetary + monetary > limits.monetary_allowance:
-                raise AggregateAccountingRefused(AccountingRefusal.COST_EXHAUSTED)
+            self._check_fits(book.limits, used, tokens=tokens, monetary=monetary)
             payload: dict[str, object] = {"tokens": float(tokens), "monetary": float(monetary)}
             if candidate:
                 payload["candidate"] = True
@@ -594,6 +650,60 @@ class ExecutionAggregateAccounting:
         if reservation.reconciled:
             raise AggregateAccountingError("execution is already reconciled")
         return reservation
+
+    @staticmethod
+    def _accounted(book: _ScopeBook, item_id: str) -> bool:
+        return (
+            item_id in book.reservations
+            or item_id in book.model_reservations
+            or any(r.record_id == item_id for r in book.records)
+        )
+
+    def _known_usage(self, book: _ScopeBook, now: datetime) -> AggregateUsage:
+        """The usage an admission is decided on; unknown consumption or a passed deadline refuses."""
+        used = self._usage(book)
+        # Consumption not reconciled to a known amount blocks admission.
+        if used.tokens is None or used.monetary is None:
+            raise AggregateAccountingRefused(AccountingRefusal.UNKNOWN)
+        if now >= book.limits.deadline_at:
+            raise AggregateAccountingRefused(AccountingRefusal.DEADLINE_EXCEEDED)
+        return used
+
+    @staticmethod
+    def _check_fits(limits: AccountingLimits, used: AggregateUsage, *, tokens: float, monetary: float) -> None:
+        assert used.tokens is not None and used.monetary is not None
+        if used.tokens >= limits.token_allowance or used.tokens + tokens > limits.token_allowance:
+            raise AggregateAccountingRefused(AccountingRefusal.TOKENS_EXHAUSTED)
+        if used.monetary >= limits.monetary_allowance or used.monetary + monetary > limits.monetary_allowance:
+            raise AggregateAccountingRefused(AccountingRefusal.COST_EXHAUSTED)
+
+    def reserve_model_call(
+        self,
+        scope: AccountingScope,
+        call_id: str,
+        kind: ConsumptionKind,
+        *,
+        tokens: float,
+        monetary: float,
+        now: datetime,
+    ) -> None:
+        """Charge the most one model call can use before it is dispatched; no execution slot is taken.
+
+        ``record_model_call`` with the same id and kind settles it.
+        """
+        if kind is ConsumptionKind.ARM_EXECUTION or not call_id.strip():
+            raise AggregateAccountingError("a model call needs an id and a non-arm kind")
+        if not _known(tokens) or not _known(monetary):
+            raise AggregateAccountingRefused(AccountingRefusal.UNKNOWN)
+        with self._lock:
+            book = self._books.get(scope)
+            if book is None:
+                raise AggregateAccountingRefused(AccountingRefusal.UNAVAILABLE)
+            if self._accounted(book, call_id):
+                raise AggregateAccountingError("call is already accounted")
+            self._check_fits(book.limits, self._known_usage(book, now), tokens=tokens, monetary=monetary)
+            payload: dict[str, object] = {"kind": kind.value, "tokens": float(tokens), "monetary": float(monetary)}
+            self._emit(AccountingEvent(scope, "model_call_reserved", call_id, payload))
 
     def _leave_unknown(self, scope: AccountingScope, reservation_id: str) -> None:
         self._emit(AccountingEvent(scope, "arm_unknown", reservation_id, {}))
@@ -780,6 +890,9 @@ class ExecutionAggregateAccounting:
                 raise AggregateAccountingRefused(AccountingRefusal.UNAVAILABLE)
             if any(r.record_id == call_id for r in book.records) or call_id in book.reservations:
                 raise AggregateAccountingError("call is already accounted")
+            reserved = book.model_reservations.get(call_id)
+            if reserved is not None and reserved.kind is not kind:
+                raise AggregateAccountingError("the call was reserved as another kind")
             monetary, refs = price_usages(usages, self._prices)
             record = ConsumptionRecord(
                 scope=scope,
@@ -806,6 +919,41 @@ class ExecutionAggregateAccounting:
             book = self._books.get(scope)
             return () if book is None else tuple(book.records)
 
+    def reservations(self, scope: AccountingScope) -> tuple[ReservationView, ...]:
+        """Every reservation of the scope in admission order; empty for an unknown scope."""
+        with self._lock:
+            book = self._books.get(scope)
+            if book is None:
+                return ()
+            return tuple(
+                ReservationView(
+                    key,
+                    item.tokens,
+                    item.monetary,
+                    item.reconciled,
+                    item.unknown,
+                    key in book.candidate_reservations,
+                )
+                for key, item in book.reservations.items()
+            )
+
+    def model_reservations(self, scope: AccountingScope) -> tuple[ModelReservationView, ...]:
+        """Model calls reserved and not settled, in admission order; empty for an unknown scope."""
+        with self._lock:
+            book = self._books.get(scope)
+            if book is None:
+                return ()
+            return tuple(
+                ModelReservationView(key, item.kind, item.tokens, item.monetary, item.unknown)
+                for key, item in book.model_reservations.items()
+            )
+
+    def limits(self, scope: AccountingScope) -> AccountingLimits | None:
+        """The limits bound to the scope, replayed from the event log; None when never opened."""
+        with self._lock:
+            book = self._books.get(scope)
+            return None if book is None else book.limits
+
     def aggregate(self, scope: AccountingScope) -> AggregateConsumption:
         with self._lock:
             book = self._books.get(scope)
@@ -816,7 +964,7 @@ class ExecutionAggregateAccounting:
                 kinds[record.kind] = kinds.get(record.kind, 0) + 1
             # An arm that is reserved but not reconciled to a record, or any unmeasured record,
             # makes the dimension unknown: the total is None, never a partial sum.
-            complete = all(r.reconciled for r in book.reservations.values())
+            complete = not book.model_reservations and all(r.reconciled for r in book.reservations.values())
             walls = [r.wall_seconds for r in book.records]
             peaks = [r.parallel_work for r in book.records]
             wall_total = math.fsum(w for w in walls if w is not None) if complete and None not in walls else None
@@ -885,6 +1033,12 @@ class ExecutionAggregateAccounting:
             else:
                 tokens.append(reservation.tokens)
                 money.append(reservation.monetary)
+        for call in book.model_reservations.values():
+            if call.unknown:
+                unknown = True
+            else:
+                tokens.append(call.tokens)
+                money.append(call.monetary)
         return AggregateUsage(
             executions=len(book.reservations),
             tokens=None if unknown else math.fsum(tokens),

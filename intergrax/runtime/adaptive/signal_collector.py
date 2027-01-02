@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from intergrax.contracts.run_budget import RunBudget
 from intergrax.runtime.adaptive.contracts import (
     HarnessOutcomeSignal,
     OutcomeEvalMode,
@@ -20,7 +21,6 @@ from intergrax.runtime.architecture.online_evaluation_models import (
     OnlineEvaluationObservation,
 )
 from intergrax.runtime.metrics.export import RunMetricsExport
-from intergrax.contracts.run_budget import RunBudget
 from intergrax.runtime.replay.regression import RegressionSignals
 
 
@@ -69,6 +69,7 @@ class SignalAssemblyInput:
     hitl_interventions: int = 0
     business_outcome: float | None = None
     last_llm_call: LLMCallSummary | None = None
+    workspace_id: str | None = None
 
 
 class SignalCollector:
@@ -123,9 +124,7 @@ class SignalCollector:
         )
 
         observation = assembly.evaluation_observation
-        quality_score = observation.score if observation is not None else (
-            1.0 if assembly.validation_passed else 0.0
-        )
+        quality_score = observation.score if observation is not None else (1.0 if assembly.validation_passed else 0.0)
         eval_mode = eval_mode_from_observation(observation)
         regression_flags = regression_flags_from_signals(assembly.regression)
         last_llm = assembly.last_llm_call
@@ -136,6 +135,7 @@ class SignalCollector:
             application_id=assembly.application_id or self._application_id,
             agent_id=assembly.agent_id,
             task_class=assembly.task_class,
+            workspace_id=assembly.workspace_id,
             quality_score=quality_score,
             validation_passed=assembly.validation_passed,
             eval_mode=eval_mode,

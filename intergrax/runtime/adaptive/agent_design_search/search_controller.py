@@ -13,15 +13,14 @@ import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
-from typing import Protocol, runtime_checkable
+from typing import Protocol
 
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.canonical_payload_hash import canonical_json_bytes
 from intergrax.contracts.evaluation_contracts import EvalContractError, EvaluatorKind, EvaluatorOutcomeStatus
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.run_budget import RunBudget
-from intergrax.memory.contracts.experience_consent import ExperienceConsentDenied, ExperiencePublicationGrant
-from intergrax.memory.contracts.trusted_experience import ExperienceScope
+from intergrax.memory.contracts.experience_consent import ExperiencePublicationGrant
 from intergrax.runtime.adaptive.agent_design_search.adaptive_stopping import (
     AdasContinuationGate,
     AdasTrialObservation,
@@ -59,11 +58,17 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     ResourceAccountingEvidence,
     SearchSelectionOutcome,
     StructuredSearchStopReason,
+    adas_golden_floor,
     compute_evidence_bundle_digest,
     evidence_bundle_id_for_candidate,
     infer_w1_terminal_evidence_outcome,
 )
-from intergrax.runtime.adaptive.agent_design_search.experience_contracts import ExperiencePublicationDenied
+from intergrax.runtime.adaptive.agent_design_search.experience_completion import (
+    AdasExperienceFollowUp,
+    AdasSearchExperienceResult,
+    ExperiencePublicationResult,
+    publish_experience,
+)
 from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
     AdasExperimentBridge,
     AdasRootExecutionOutcome,
@@ -75,10 +80,15 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
     experiment_limits_from_aggregate,
     is_known_amount,
 )
+from intergrax.runtime.adaptive.agent_design_search.model_call_accounting import (
+    record_drained_calls,
+    recorder_of,
+)
 from intergrax.runtime.adaptive.agent_design_search.multi_criteria import ArmEvidence, SelectionPolicy
 from intergrax.runtime.adaptive.agent_design_search.owner_accounting_adapter import (
     OwnerAggregateAccountingAdapter,
 )
+from intergrax.runtime.adaptive.agent_design_search.pairwise_comparison import PairwiseAssessorPort
 from intergrax.runtime.adaptive.agent_design_search.resource_economics import (
     AdasEconomicReport,
     AdasTaskTrial,
@@ -89,6 +99,7 @@ from intergrax.runtime.adaptive.agent_design_search.search_policy import (
     AgentDesignSearchPolicy,
     SearchAdmissionOutcome,
 )
+from intergrax.runtime.adaptive.agent_design_search.secret_rule import find_secret_locations
 from intergrax.runtime.adaptive.agent_design_search.selection_report import (
     SelectionReport,
     SelectionReportStore,
@@ -112,7 +123,6 @@ from intergrax.runtime.adaptive.agent_design_search.strategies import (
 from intergrax.runtime.execution.budget.aggregate_accounting import (
     ConsumptionKind,
     ExecutionAggregateAccounting,
-    ModelUsage,
 )
 from intergrax.runtime.execution.budget.owner_accounting_factory import (
     build_owner_accounting_from_environment,
@@ -131,19 +141,6 @@ class ArmMeasurement:
 
     wall_seconds: float | None
     parallel_work: int | None
-
-
-def _measured_call_seconds(component: object) -> float | None:
-    """The component's measured wall time of its drained calls; ``None`` when it did not measure."""
-    if not isinstance(component, _ModelCallTiming):
-        return None
-    try:
-        value = component.drain_model_wall_seconds()
-    except Exception:
-        return None
-    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value) or value < 0:
-        return None
-    return float(value)
 
 
 class _ArmMeter:
@@ -208,6 +205,14 @@ class AdasAdmissionContext:
 
 
 @dataclass(frozen=True, slots=True)
+class AdasPairwiseSettings:
+    """Blinded pairwise comparison of each candidate with the baseline: recorded, advisory only."""
+
+    assessor: PairwiseAssessorPort
+    rubric: Rubric
+
+
+@dataclass(frozen=True, slots=True)
 class AdasSelectionSettings:
     """W3 gates applied on top of the W1 comparison: they can withdraw a selection, never grant one."""
 
@@ -218,6 +223,8 @@ class AdasSelectionSettings:
     robustness: RobustnessPolicy | None = None
     # Receives the per-run selection report (AHS-W3-04); a sink that fails fails the evaluation.
     report_sink: Callable[[str, SelectionReport], None] | None = None
+    # W2 search only; None (the default) runs no comparison.
+    pairwise: AdasPairwiseSettings | None = None
 
 
 class AdasTrialHistoryPort(Protocol):
@@ -262,31 +269,6 @@ class AdasBudgetAccountingPort(Protocol):
         tokens: float | None,
         monetary: float | None,
     ) -> None: ...
-
-
-@runtime_checkable
-class _ModelUsageDrain(Protocol):
-    """A strategy or assessor that reports the model calls it made."""
-
-    def drain_model_usages(self) -> object: ...
-
-
-@runtime_checkable
-class _ModelCallTiming(Protocol):
-    """A component that also reports the measured wall time of the calls it made."""
-
-    def drain_model_wall_seconds(self) -> object: ...
-
-
-@runtime_checkable
-class _ModelCallRecorder(Protocol):
-    """An accounting that records model calls."""
-
-    def record_model_call(self, *args: object, **kwargs: object) -> object: ...
-
-
-def _recorder_of(accounting: object) -> Callable[..., object] | None:
-    return accounting.record_model_call if isinstance(accounting, _ModelCallRecorder) else None
 
 
 @dataclass(frozen=True, slots=True)
@@ -446,9 +428,15 @@ class AgentDesignSearchController:
         owner_accounting: ExecutionAggregateAccounting | None = None,
         production_mode: bool = True,
         report_store: SelectionReportStore | None = None,
+        experience: AdasExperienceFollowUp | None = None,
     ) -> None:
+        if accounting is not None and production_execution is not None:
+            # An arm reports its money as a token proxy; only the owner prices it.
+            raise ValueError("injected accounting is not supported with production execution")
         if trial_history is not None and continuation_gate is None:
             raise ValueError("trial_history requires a continuation_gate that reads it")
+        if production_mode and adas_golden_floor(evaluator.thresholds) < 1.0:
+            raise ValueError("production mode needs a golden pass rate floor of 1.0")
         self._archive = archive
         self._static_gate = static_gate
         self._strategy = strategy
@@ -488,6 +476,8 @@ class AgentDesignSearchController:
         if publication is not None and type(publication) is not AdasPublicationSettings:
             raise TypeError("publication must be AdasPublicationSettings built from a consent grant")
         self._publication = publication
+        self._experience = experience
+        self._experience_results: dict[str, AdasSearchExperienceResult] = {}
         self._arm_meter = _ArmMeter()
 
     @property
@@ -501,8 +491,10 @@ class AgentDesignSearchController:
             result = await self._search(objective, search_run_id, arms)
         except BaseException:
             self._report_economics(search_run_id, False, arms)
+            self._complete_experience(objective, search_run_id, None)
             raise
         self._report_economics(search_run_id, result.status == "completed", arms)
+        self._complete_experience(objective, search_run_id, result)
         return result
 
     async def _search(
@@ -541,7 +533,9 @@ class AgentDesignSearchController:
             )
         # One root execution per arm: distinct scenario inputs run inside it, and only on a port that does so.
         scenario_inputs = self._evaluator.scenario_dispatches(self._task_input)
-        if scenario_inputs is None or (scenario_inputs and not self._bridge.dispatches_scenarios):
+        if scenario_inputs is None or (
+            scenario_inputs and (not self._bridge.dispatches_scenarios or self._bridge.one_root_per_scenario)
+        ):
             return self._failed_run(
                 objective=objective,
                 search_run_id=search_run_id,
@@ -639,6 +633,8 @@ class AgentDesignSearchController:
                 baseline_ref=baseline_exec.execution_id,
             )
         blocked_by: tuple[str, ...] = ()
+        draft = None
+        proposal_error: Exception | None = None
         try:
             if isinstance(self._strategy, ExplainingAgentDesignStrategy):
                 proposal = self._strategy.propose_explained(
@@ -656,6 +652,20 @@ class AgentDesignSearchController:
                     baseline_merge_strategy=self._baseline_merge,
                 )
         except Exception as exc:
+            proposal_error = exc
+        # Calls already made are accounted whether the strategy returned or raised.
+        call_error = self._account_model_calls(objective, search_run_id, ConsumptionKind.PROPOSAL_CALL, self._strategy)
+        if call_error is not None:
+            return self._failed_run(
+                objective=objective,
+                search_run_id=search_run_id,
+                started=started,
+                reason="model call accounting failed",
+                detail=call_error,
+                accounting=accounting,
+                baseline_ref=baseline_exec.execution_id,
+            )
+        if proposal_error is not None:
             # Only the exception type is evidence; messages may carry sensitive data.
             if self._policy.cancelled:
                 return self._cancelled_run(
@@ -671,18 +681,7 @@ class AgentDesignSearchController:
                 search_run_id=search_run_id,
                 started=started,
                 reason="candidate proposal failed",
-                detail=type(exc).__name__,
-                accounting=accounting,
-                baseline_ref=baseline_exec.execution_id,
-            )
-        call_error = self._account_model_calls(objective, search_run_id, ConsumptionKind.PROPOSAL_CALL, self._strategy)
-        if call_error is not None:
-            return self._failed_run(
-                objective=objective,
-                search_run_id=search_run_id,
-                started=started,
-                reason="model call accounting failed",
-                detail=call_error,
+                detail=type(proposal_error).__name__,
                 accounting=accounting,
                 baseline_ref=baseline_exec.execution_id,
             )
@@ -746,7 +745,12 @@ class AgentDesignSearchController:
         try:
             if in_scope:
                 draft_record = self._record_from_draft(draft, objective, sequence=0, status=AgentCandidateStatus.DRAFT)
-                self._archive.append_candidate_snapshot(draft_record, tenant_id=tenant_id, workspace_id=workspace_id)
+                # A record that would carry a secret is never written; the run result records the rejection.
+                in_scope = not any(find_secret_locations(draft_record.model_dump(mode="json")))
+                if in_scope:
+                    self._archive.append_candidate_snapshot(
+                        draft_record, tenant_id=tenant_id, workspace_id=workspace_id
+                    )
             gate = self._static_gate.validate_candidate(
                 draft,
                 objective=objective,
@@ -1027,6 +1031,7 @@ class AgentDesignSearchController:
                 outcome = _combined_outcome(outcome, decision)
                 report = build_selection_report(
                     search_run_id=search_run_id,
+                    workspace_id=workspace_id,
                     decision=decision,
                     dataset=evaluation.dataset,
                     baseline=base_arm,
@@ -1038,12 +1043,14 @@ class AgentDesignSearchController:
                     report = build_w1_selection_report(
                         search_run_id=search_run_id,
                         tenant_id=tenant_id,
+                        workspace_id=workspace_id,
                         dataset=evaluation.dataset,
                         baseline_id=objective.baseline.baseline_version_id,
                         candidate_id=draft.candidate_id,
                         baseline_run=evaluation.baseline_run,
                         candidate_run=evaluation.candidate_run,
                         outcome=outcome,
+                        thresholds=self._evaluator.thresholds,
                     )
                 except Exception as report_exc:
                     # The W1 report is a record, not a decision: its failure does not fail the search.
@@ -1188,6 +1195,7 @@ class AgentDesignSearchController:
                 objective=objective,
                 baseline_scenario_outputs=evaluation.baseline_outputs,
                 candidate_scenario_outputs=evaluation.candidate_outputs,
+                eval_thresholds=evaluation.sealed_thresholds,
             )
             bundle = bundle.model_copy(update={"bundle_digest": compute_evidence_bundle_digest(bundle)})
             validate_evidence_bundle_against_archive(bundle, evaluated)
@@ -1210,8 +1218,6 @@ class AgentDesignSearchController:
         if history_error is not None:
             # The evidence is sealed; a history that misses the success only errs on the safe side.
             _LOGGER.warning("ADAS trial outcome not recorded: %s", history_error)
-        self._publish_experience(objective, draft.candidate_id, outcome)
-
         return self._completed_run(
             objective,
             search_run_id,
@@ -1276,6 +1282,7 @@ class AgentDesignSearchController:
             assessor=settings.assessor,
             rubric=settings.rubric,
             robustness=settings.robustness,
+            thresholds=self._evaluator.thresholds,
         )
         return decision, baseline, candidate
 
@@ -1304,8 +1311,8 @@ class AgentDesignSearchController:
             self._settle(objective, request, None, self._arm_meter.finish(token, started))
             raise
         measurement = self._arm_meter.finish(token, started)
+        settle_error, outcome = self._settle_priced(objective, request, outcome, measurement)
         arms.append(self._task_trial(objective, request.search_run_id, request.label, outcome))
-        settle_error = self._settle(objective, request, outcome, measurement)
         if settle_error is None:
             return outcome
         # An arm the durable accounting did not take cannot support a success.
@@ -1353,6 +1360,32 @@ class AgentDesignSearchController:
             now=datetime.now(UTC),
         )
         return replace(request, admitted_run_budget=replace(admitted, max_total_tokens=tokens))
+
+    def _settle_priced(
+        self,
+        objective: AgentDesignObjective,
+        request: AdasRootExecutionRequest,
+        outcome: AdasRootExecutionOutcome,
+        measurement: ArmMeasurement,
+    ) -> tuple[str | None, AdasRootExecutionOutcome]:
+        """Settle the arm; when the owner prices it, the outcome carries the owner's money.
+
+        The reported money of such an arm is a token proxy, so it is never kept: an arm the owner
+        could not price stays unknown.
+        """
+        error = self._settle(objective, request, outcome, measurement)
+        if not (self._canonical_settlement and self._accounting is None and outcome.execution_id):
+            return error, outcome
+        money = None
+        if error is None:
+            try:
+                records = self._owner_default.read_records(AdasExperimentScope.from_envelope(objective.envelope))
+                key = _reservation_id(request)
+                money = next((r.actual_monetary for r in records or () if r.execution_id == key), None)
+            except Exception as exc:
+                error = type(exc).__name__
+        bound = outcome.monetary_upper_bound if money is None else None
+        return error, replace(outcome, monetary_consumed=money, monetary_upper_bound=bound)
 
     def _settle(
         self,
@@ -1406,27 +1439,40 @@ class AgentDesignSearchController:
         objective: AgentDesignObjective,
         candidate_id: str,
         outcome: SearchSelectionOutcome,
-    ) -> None:
+    ) -> ExperiencePublicationResult | None:
         """Offer a sealed outcome to Memory; it never changes the search result."""
-        settings = self._publication
-        if settings is None or outcome is SearchSelectionOutcome.ABSTAIN:
+        return publish_experience(self._publication, objective, candidate_id, outcome)
+
+    def experience_result(self, search_run_id: str) -> AdasSearchExperienceResult | None:
+        """What happened to experience after a search of this controller."""
+        return self._experience_results.get(search_run_id)
+
+    def _complete_experience(
+        self,
+        objective: AgentDesignObjective,
+        search_run_id: str,
+        run: AgentDesignSearchRun | None,
+    ) -> None:
+        """After the run is recorded: follow-up for every search, publication for a completed one."""
+        scope = (self._admission_context.tenant_id, self._admission_context.workspace_id)
+        if (objective.tenant_id, objective.workspace_id) != scope:
             return
-        try:
-            # Re-checked at every publication: a revoked consent, a foreign workspace or a non-LAB
-            # environment refuses here, and nothing reaches Memory.
-            settings.grant.assert_active(ExperienceScope(objective.tenant_id, objective.workspace_id))
-            settings.publisher.publish(
-                settings.identity,
-                objective=objective,
-                candidate_id=candidate_id,
-                retention=settings.retention,
-            )
-        except ExperienceConsentDenied:
-            _LOGGER.info("ADAS experience publication refused: no active LAB consent")
-        except ExperiencePublicationDenied:
-            _LOGGER.info("ADAS experience publication denied by its authority")
-        except Exception as exc:
-            _LOGGER.warning("ADAS experience publication failed: %s", type(exc).__name__)
+        follow_up = (
+            None
+            if self._experience is None
+            else self._experience.after_search(objective=objective, search_run_id=search_run_id, retrieval_enabled=True)
+        )
+        published: ExperiencePublicationResult | None = None
+        if (
+            run is not None
+            and run.status == "completed"
+            and run.selection_outcome is not None
+            and len(run.generated_candidate_ids) == 1
+        ):
+            published = self._publish_experience(objective, run.generated_candidate_ids[0], run.selection_outcome)
+        self._experience_results[search_run_id] = AdasSearchExperienceResult(
+            search_run_id, follow_up, () if published is None else (published,)
+        )
 
     def _task_trial(
         self,
@@ -1479,41 +1525,20 @@ class AgentDesignSearchController:
         kind: ConsumptionKind,
         component: object,
     ) -> str | None:
-        """Record the model calls a strategy or assessor made through the owner; returns a failure type.
-
-        A component that makes model calls reports them through ``drain_model_usages`` and their
-        measured duration through ``drain_model_wall_seconds``. A component that does not report
-        the duration is recorded with an unknown wall time (``None``, never zero); one that does not
-        report usages makes no accounted call (no production component makes model calls today).
-        """
-        if not isinstance(component, _ModelUsageDrain):
-            return None
-        drain = component.drain_model_usages
-        try:
-            usages: tuple[ModelUsage, ...] = tuple(drain())
-            wall_seconds = _measured_call_seconds(component)
-            if not usages:
-                return None
-            record = (
+        """Record the model calls a strategy or assessor made through the owner; returns a failure type."""
+        return record_drained_calls(
+            component,
+            record=(
                 self._owner_default.record_model_call
                 if self._accounting is None
-                else _recorder_of(self._accounting.accounting)
-            )
-            if record is None:
-                # The injected accounting cannot record model calls: charge the per-run budget.
-                self._policy.charge_model_call(tokens=sum(item.tokens for item in usages), monetary=None)
-                return None
-            record(
-                AdasExperimentScope.from_envelope(objective.envelope),
-                f"{search_run_id}:{kind.value}",
-                kind,
-                usages,
-                wall_seconds=wall_seconds,
-            )
-        except Exception as exc:
-            _LOGGER.warning("ADAS model call accounting failed: %s", type(exc).__name__)
-            return type(exc).__name__
-        return None
+                else recorder_of(self._accounting.accounting)
+            ),
+            scope=AdasExperimentScope.from_envelope(objective.envelope),
+            call_id=f"{search_run_id}:{kind.value}",
+            kind=kind,
+            # The injected accounting cannot record model calls: charge the per-run budget.
+            unrecordable=lambda tokens: self._policy.charge_model_call(tokens=tokens, monetary=None),
+        )
 
     def _verify_owner_aggregate(self, objective: AgentDesignObjective) -> str | None:
         """Re-derive the aggregate from canonical execution records; a mismatch is a failure."""
