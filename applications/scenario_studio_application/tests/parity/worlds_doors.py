@@ -209,6 +209,8 @@ def _scheduling(operation_id: str) -> worlds.Build:
             if operation_id == "sfx.incident_assess":
                 command.pop("deployment_id")
                 command |= {"incident_id": stopped.incident_id}
+        if operation_id == "sfx.read_schedule_approval":
+            qualify(deployed, deployed.new, name="sandbox_tested")
         if operation_id == "sfx.deployment_resume":
             command |= {"reason_code": "cause-removed"}
         if operation_id in ("sfx.list_runs", "sfx.read_deployment"):
@@ -259,6 +261,7 @@ DOOR_WORLDS: dict[str, worlds.Build] = {
             "deployment_resume",
             "list_runs",
             "read_deployment",
+            "read_schedule_approval",
         )
     },
     **{

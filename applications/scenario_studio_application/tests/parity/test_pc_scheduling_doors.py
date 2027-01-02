@@ -10,11 +10,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from agents.scenario_factory.persistence.artifacts import version_id
 from agents.scenario_factory.services.operations import build_service_layer
 from agents.scenario_factory.services.ports import SfxPorts
+from agents.scenario_factory.tests.blueprint.support import proposal
 from agents.scenario_factory.tests.deployment.support import DEPLOYMENT, PERSON, DurableStore, World
 from agents.scenario_factory.tests.parity.samples import encode
-from agents.scenario_factory.tests.persistence.support import SCENARIO, SCOPE, Platform, open_scenario
+from agents.scenario_factory.tests.persistence.support import SCENARIO, SCOPE, Platform, at, open_scenario
 from agents.scenario_factory.tests.scheduling.support import (
     CoveringApprovals,
     approval_of,
@@ -24,8 +26,11 @@ from agents.scenario_factory.tests.scheduling.support import (
 )
 from intergrax.applications._shared.integration_wiring import bootstrap_application_integration_catalog
 from intergrax.collaborative_work.in_memory_repository import InMemoryWorkspaceMembershipRepository
-from intergrax.collaborative_work.repository import CreateWorkspaceMembershipCommand
-from intergrax.contracts.collaborative_work import MembershipStatus, WorkspaceMembershipRole
+from intergrax.collaborative_work.repository import (
+    CreateCollaborativeDecisionBindingCommand,
+    CreateWorkspaceMembershipCommand,
+)
+from intergrax.contracts.collaborative_work import MembershipStatus, WorkArtifactVersionRef, WorkspaceMembershipRole
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.queueing.worker.retry_policy import RetryPolicy
 
@@ -72,6 +77,7 @@ def _call(
         approvals=CoveringApprovals(),  # type: ignore[arg-type]
         memberships=memberships,
         suspensions=world.board if bound else None,
+        decision_bindings=world.backend.bindings,
         clock=world.clock,
     )
     who = principal(tenant_id=caller.pop("tenant_id", SCOPE.tenant_id), user_id=_PERSON, **caller)
@@ -177,3 +183,57 @@ def test_the_host_binds_a_stop_only_over_a_store_that_survives_a_restart(tmp_pat
         built.close()
 
     assert found == [True, False]
+
+
+def _certify(world: World, package: Any) -> str:
+    """A tested record of ``package`` and the binding of its certification approval."""
+    _, tested = qualify(world, package, name="sandbox_tested")
+    world.backend.bindings.create(
+        CreateCollaborativeDecisionBindingCommand(
+            tenant_id=SCOPE.tenant_id,
+            workspace_id=SCOPE.workspace_id,
+            binding_id="binding-certification",
+            work_item_id=tested.work_item_id,
+            work_artifact_version=WorkArtifactVersionRef(
+                tenant_id=SCOPE.tenant_id,
+                workspace_id=SCOPE.workspace_id,
+                work_item_id=tested.work_item_id,
+                work_artifact_id=tested.artifact_id,
+                work_artifact_version_id=version_id(tested.artifact_id, tested.version),
+            ),
+            decision_proposal=proposal(SCOPE.tenant_id),
+            created_by_principal_id="user-approver",
+            created_at=at(0),
+        )
+    )
+    return tested.canonical_digest
+
+
+@pytest.mark.parametrize("door", _DOOR_NAMES)
+def test_what_the_read_returns_schedules_the_diagnosis(world: World, door: str) -> None:
+    digest = _certify(world, world.new)
+
+    read = _call(world, door, "sfx.read_schedule_approval", {"deployment_id": DEPLOYMENT})["record"]
+    order = {key: read[key] for key in ("deployment_id", "qualification_ref", "blueprint_ref", "approval")}
+    schedule = _call(world, door, "sfx.schedule_diagnosis", {**order, "limits": limits().model_dump(mode="json")})
+
+    assert read["approval"]["approved_artifact_digest"] == digest
+    assert schedule["record"]["approval"] == read["approval"]
+
+
+@pytest.mark.parametrize("door", _DOOR_NAMES)
+def test_the_approval_of_another_version_is_not_returned(world: World, door: str) -> None:
+    _certify(world, world.old)
+
+    read = _call(world, door, "sfx.read_schedule_approval", {"deployment_id": DEPLOYMENT})["record"]
+
+    assert (read["qualification_ref"], read["blueprint_ref"], read["approval"]) == (None, None, None)
+
+
+@pytest.mark.parametrize("door", _DOOR_NAMES)
+def test_another_tenant_does_not_read_the_approval(world: World, door: str) -> None:
+    _certify(world, world.new)
+
+    refused = _call(world, door, "sfx.read_schedule_approval", {"deployment_id": DEPLOYMENT}, tenant_id="tenant-other")
+
+    assert refused["sfx.error"]["code"] in ("sfx.policy.not_a_workspace_member", "sfx.policy.tenant_mismatch")
