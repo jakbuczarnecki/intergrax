@@ -94,7 +94,6 @@ const NOT_YET_TRANSLATED = [
   "screens/run",
   "screens/test",
   "screens/timeline",
-  "screens/understand",
 ];
 const SOURCES = join(__dirname, "..");
 /** Not shown to a person: the catalog itself, what tests are made of and the generated contract. */

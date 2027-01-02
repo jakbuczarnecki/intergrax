@@ -187,11 +187,11 @@ describe.each([
     await sent("preview_specification");
 
     visit("/scenarios/inv/understand", scenarioHost(undefined));
-    await press(/^Confirm as it stands \(Unknown supplier/);
+    await press(/^(Confirm as it stands|Potwierdź bez zmian) \(Unknown supplier/);
     await sent("confirm_statement");
 
     visit("/scenarios/inv/understand", scenarioHost(undefined));
-    await press("This is wrong (Rules 1)");
+    await press(/^(This is wrong \(Rules|To się nie zgadza \(Reguły) 1\)$/);
     await fill("Rule", "Unknown supplier goes to a person");
     await press("Save correction");
     await sent("store_specification");

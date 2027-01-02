@@ -11,6 +11,8 @@ import { toEntries, type Entry, type FieldShape } from "./fields";
 import { Source } from "../shared/statements";
 import { draftKey, type Save, type FieldDraft } from "./entries";
 import { Statement, Editor } from "./Editor";
+import { understandScreenTexts } from "../../language/catalog/screens/understand";
+import { useTexts } from "../../language/context";
 
 export type Statement_ = Sources["statements"][number];
 
@@ -39,13 +41,14 @@ export function Section({
   const [, , , started] = useDraft<FieldDraft | null>(draftKey(specification, field), null);
   const [editing, setEditing] = useState<number | undefined>(started ? 0 : undefined);
   const source = specification.field_provenance[field.name];
+  const t = useTexts(understandScreenTexts).section;
   const entries = toEntries(field, specification);
   const idKey = ENTRY_ID[field.name];
   const origin = (entry: Entry) =>
     !idKey ? null : sources ? (
       <Origin statement={sourceOf(sources, field.name, String(entry[idKey]))} discovery={sources.discovery} />
     ) : (
-      <span className="muted">Reading the source of this version…</span>
+      <span className="muted">{t.readingSource}</span>
     );
   const asItStands = (entry: Entry) => {
     const statement = idKey && sources ? sourceOf(sources, field.name, String(entry[idKey])) : undefined;
@@ -55,14 +58,14 @@ export function Section({
     return (
       <>
         <span className="muted">
-          {statement.turn_index === null ? "Source not recorded." : `Interview turn ${statement.turn_index + 1}.`}
+          {statement.turn_index === null ? t.noSource : t.turn(statement.turn_index + 1)}
         </span>
         {statement.source === "ANSWERED" ? null : (
           <Button
-            disabledReason={confirming.action.busy ? "A confirmation is being recorded." : undefined}
+            disabledReason={confirming.action.busy ? t.recording : undefined}
             onClick={() => confirming.run(statement)}
           >
-            Confirm as it stands <span className="visually-hidden">{`(${statement.text})`}</span>
+            {t.asItStands} <span className="visually-hidden">{`(${statement.text})`}</span>
           </Button>
         )}
         {confirming.target === statementKey(statement) ? <ActionFeedback banner action={confirming.action} /> : null}
@@ -71,7 +74,7 @@ export function Section({
   };
   const wrong = (index: number) => (
     <Button onClick={() => setEditing(index)}>
-      This is wrong <span className="visually-hidden">{`(${field.label} ${index + 1})`}</span>
+      {t.wrong} <span className="visually-hidden">{`(${field.label} ${index + 1})`}</span>
     </Button>
   );
   return (
@@ -82,7 +85,7 @@ export function Section({
       {idKey || !sources ? null : <PartAnswer part={field.name} discovery={sources.discovery} />}
       {editing === undefined ? (
         <>
-          {entries.length === 0 ? <p className="muted">Nothing is listed.</p> : null}
+          {entries.length === 0 ? <p className="muted">{t.nothing}</p> : null}
           <ul>
             {entries.map((entry, index) => (
               <li key={index}>
@@ -90,20 +93,19 @@ export function Section({
               </li>
             ))}
           </ul>
-          <Button onClick={() => setEditing(0)}>Edit {field.label.toLowerCase()}</Button>
+          <Button onClick={() => setEditing(0)}>{t.edit(field.label)}</Button>
           {source && UNCONFIRMED.has(source) ? (
             <Button
               onClick={() =>
-                save(field, specification[field.name], `${field.label}: confirmed by you and saved as a new version.`)
+                save(field, specification[field.name], t.confirmedSaved(field.label))
               }
             >
-              Confirm {field.label.toLowerCase()} as correct
+              {t.confirmCorrect(field.label)}
             </Button>
           ) : null}
           {idKey && source && UNCONFIRMED.has(source) ? (
             <p className="muted">
-              Confirming records the list as edited by you. The service keeps the mark of each statement whose words
-              stay the same.
+              {t.listNote}
             </p>
           ) : null}
         </>
