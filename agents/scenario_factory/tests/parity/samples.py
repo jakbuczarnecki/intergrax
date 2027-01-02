@@ -244,6 +244,17 @@ _DOSSIER: Final = _ref("sfx.scenario_dossier.v1", "sfx:ref1:dossier")
 _RUN: Final = {"run_id": "run-1", "mission_id": "mission-1", "candidate_id": "candidate-1"}
 
 
+_PLAN_TERMS: dict[str, Any] = {
+    "metric": "manual share",
+    "unit": "percent",
+    "baseline": "40",
+    "period": {"start": "2027-01-01T00:00:00+00:00", "end": "2027-04-01T00:00:00+00:00"},
+    "source": "the ledger",
+    "calculation": "manual over all",
+    "owner": {"principal_id": "user-owner", "actor_kind": "HUMAN"},
+}
+
+
 def _proposal_export(_: Door) -> dict[str, Any]:
     source = _approval()
     kept = ("binding_id", "work_artifact_version_ref", "decision_proposal_ref", "approver", "created_at")
@@ -442,6 +453,10 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
     "sfx.read_proposal": lambda _: _scenario(),
     "sfx.approve_proposal": lambda _: _scenario(reviewed_digest=_DIGEST, reason="reviewed"),
     "sfx.export_proposal": _proposal_export,
+    "sfx.propose_measurement_plan": lambda _: _scenario(work_item_id="work-1", terms=_PLAN_TERMS),
+    "sfx.change_measurement_plan": lambda _: _scenario(terms=_PLAN_TERMS, reason="re-read"),
+    "sfx.read_measurement_plans": lambda _: _scenario(),
+    "sfx.approve_measurement_plan": lambda _: _scenario(reviewed_digest=_DIGEST, reason="reviewed"),
 }
 
 

@@ -48,6 +48,7 @@ from ..value.service import ScenarioValueService
 from .catalog import SfxOperation
 from .layer import OperationHandler, SfxResult
 from .lifecycle_read import LIFECYCLE_READ, LifecycleQuery, read_lifecycle
+from .measurement_doors import MEASUREMENT_OPERATIONS
 from .policy import SfxRequestContext
 from .portfolio_doors import PORTFOLIO_OPERATIONS
 from .ports import SfxPorts, bound
@@ -177,4 +178,5 @@ PACKAGE_OPERATIONS: tuple[Operation, ...] = (
     ),
     *PORTFOLIO_OPERATIONS,
     *PROPOSAL_OPERATIONS,
+    *MEASUREMENT_OPERATIONS,
 )

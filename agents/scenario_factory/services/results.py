@@ -39,6 +39,7 @@ from ..dossier.models import DossierAssembly
 from ..evaluation.contracts import ScenarioEvaluationVerdict
 from ..execution.models import SandboxRunResult
 from ..intake.manifest import SourceIntakeManifest
+from ..measurement.contracts import MeasurementPlan
 from ..mission.operations import MissionStatusView
 from ..mission.step_job import MissionStepView
 from ..model_configuration.contracts import ModelConfigurationRecord
@@ -62,6 +63,7 @@ from .history_reads import (
 )
 from .interview_reads import InterviewView, SpecificationPreviewView, StatementSourceListView
 from .lifecycle_read import LifecycleStreamView
+from .measurement_doors import MeasurementPlanPageView
 from .model_operations import ModelTestView
 from .model_views import ModelConfigurationView
 from .package_export import PocPackageView
@@ -190,4 +192,8 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.read_proposal": (ProposalPackage,),
     "sfx.approve_proposal": (ProposalApprovalRef,),
     "sfx.export_proposal": (ProposalExportView,),
+    "sfx.propose_measurement_plan": (MeasurementPlan,),
+    "sfx.change_measurement_plan": (MeasurementPlan,),
+    "sfx.read_measurement_plans": (MeasurementPlanPageView,),
+    "sfx.approve_measurement_plan": (ScenarioApprovalRef,),
 }
