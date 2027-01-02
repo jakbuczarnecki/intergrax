@@ -163,6 +163,17 @@ def _interval(value: str, env: Mapping[str, str]) -> str | None:
     return "not a whole number of seconds of at least 1"
 
 
+def _decisions(value: str, env: Mapping[str, str]) -> str | None:
+    path = Path(value)
+    if not path.is_file() and not path.is_dir():
+        return "no file or directory there; the operator writes it, the host never does"
+    for name in ("DATA_DIR", "WORKSPACE_ROOT"):
+        root = env.get(PREFIX + name, "").strip()
+        if root and path.resolve().is_relative_to(Path(root).resolve()):
+            return f"lies inside {PREFIX}{name}, which the application writes; keep it outside"
+    return None
+
+
 SETTINGS: tuple[Setting, ...] = (
     Setting("HOST_TENANT_ID", "the one tenant this host serves", _tenant, required=True),
     Setting("IDENTITY_PROVIDER", "the identity provider that verifies bearer tokens", _needs_audience, required=True),
@@ -180,6 +191,7 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("WEB_DIST_DIR", "the built web client", _web_dist),
     Setting("SCHEDULE_WORKSPACES", "the workspaces whose diagnosis schedules the host runs", _identifiers),
     Setting("WORKER_INTERVAL_SECONDS", "seconds between two cycles of the worker", _interval),
+    Setting("TEST_ADMISSION_DECISIONS", "a file or directory of TEST admission decisions (LAB)", _decisions),
 )
 
 

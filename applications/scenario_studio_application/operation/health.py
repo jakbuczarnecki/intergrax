@@ -44,6 +44,8 @@ class Readiness:
     scanner_bound: bool
     worker: WorkerState
     loop: SupervisedLoop | None
+    #: What the composed hosting says about its admission decisions; ``None`` without one.
+    admission_note: str | None = None
 
     def missing(self) -> list[dict[str, str]]:
         checks = (
@@ -54,6 +56,15 @@ class Readiness:
             ("worker", self._worker()),
         )
         return [{"component": name, "reason": reason} for name, reason in checks if reason is not None]
+
+    def statements(self) -> dict[str, object]:
+        """Said beside the status, ready or not: the kind of decisions and the codes of refused starts."""
+        said: dict[str, object] = {}
+        if self.admission_note is not None and self.loop is not None:
+            said["admission"] = self.admission_note
+        if self.worker.refused:
+            said["refused_starts"] = sorted(set(self.worker.refused))
+        return said
 
     def _storage(self) -> str | None:
         if not self.records_bound or self.data_dir is None:
@@ -88,8 +99,8 @@ def register_readiness(app: FastAPI, readiness: Readiness) -> None:
     def ready() -> JSONResponse:
         missing = readiness.missing()
         if not missing:
-            return JSONResponse({"status": "ready", "missing": []})
-        return JSONResponse({"status": "not_ready", "missing": missing}, status_code=503)
+            return JSONResponse({"status": "ready", "missing": [], **readiness.statements()})
+        return JSONResponse({"status": "not_ready", "missing": missing, **readiness.statements()}, status_code=503)
 
     app.add_api_route(_PATH, ready, methods=["GET"], tags=["health"], operation_id="scenario_studio_ready")
     # The first matching route answers.

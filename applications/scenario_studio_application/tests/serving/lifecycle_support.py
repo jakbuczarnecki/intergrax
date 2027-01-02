@@ -34,6 +34,7 @@ from agents.scenario_factory.services.approvals import RecordedBlueprintApproval
 from agents.scenario_factory.services.decisions import PlatformApprovalDecisions
 from agents.scenario_factory.services.ports import SfxPorts
 from agents.scenario_factory.tests.blueprint.support import _UnusedRuntimeEvaluator
+from agents.scenario_factory.tests.deployment.support import DurableStore
 from agents.scenario_factory.tests.execution import support as execution
 from agents.scenario_factory.tests.intake import support as intake
 from agents.scenario_factory.tests.persistence.support import DictObjectStorage
@@ -79,6 +80,9 @@ from intergrax.runtime.execution.in_memory_decision_finalization_persistence imp
 )
 from intergrax.runtime.human.persistence_contract import InMemoryHumanDecisionPersistence
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
+from intergrax.runtime.vendor_knowledge.tenant_connection_document_store import (
+    DocumentStoreTenantConnectionRepository,
+)
 
 from scenario_studio_application.host.composition import (
     CollaborativeWorkResources,
@@ -214,6 +218,7 @@ class Studio:
         self.human_records = InMemoryHumanDecisionPersistence()
         self._content = DictObjectStorage()
         resources = StudioResources(
+            tenant_connections=DocumentStoreTenantConnectionRepository(InMemoryDocumentStore()),
             decisions=PlatformApprovalDecisions(
                 human_records=self.human_records,
                 finalizations=InMemoryDecisionFinalizationPersistence(),
@@ -229,7 +234,7 @@ class Studio:
                 memberships=memberships,
             ),
             jobs=JobResources(
-                documents=InMemoryDocumentStore(),
+                documents=DurableStore(root / "documents.jsonl"),
                 checkpoints=SQLiteTaskCheckpointStore(db_path=root / "checkpoints.sqlite"),
                 assignments=InMemoryAssignmentRepository(),
                 execution_links=InMemoryWorkItemExecutionLinkRepository(),

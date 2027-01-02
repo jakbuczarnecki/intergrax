@@ -24,11 +24,13 @@ from intergrax.runtime.vendor_knowledge.tenant_connections import TenantConnecti
 from ..blueprint import SandboxBudgets, ScenarioApprovalService
 from ..contracts import PrincipalRef
 from ..customer_map.rediagnosis import EventStarter
+from ..deployment.incident import IncidentService
 from ..deployment.suspension import SuspensionBoard
 from ..engineering.agentic import AgenticEngineeringAdapter
 from ..engineering.delegated import DelegatedEngineeringAdapter
 from ..evaluation import ScenarioEvaluationService
 from ..execution import DeliveredPackage, SandboxRuntime, SandboxScenarioRunner
+from ..handover.publish import ResultPublisher
 from ..intake import MalwareScanner
 from ..jobs import EngineeringJobService, SandboxRunClaims
 from ..mission.step_job import MissionStepService
@@ -56,6 +58,8 @@ class SfxPorts:
     approvals: ScenarioApprovalService | None = None
     #: The decision on one proposal export (SFP-S8-08).
     proposal_approvals: ProposalApprovalService | None = None
+    #: Unbound where the host has no document store that survives a restart: a stop must not be forgotten.
+    suspensions: SuspensionBoard | None = None
     jobs: EngineeringJobService | None = None
     #: One mission step of one caller as a queued job.
     mission_steps: MissionStepService | None = None
@@ -99,14 +103,14 @@ class SfxPorts:
     sandbox_authority_level: Literal["L1", "L2"] = "L2"
     #: The read side of the platform decision records, for gated lifecycle moves.
     decision_approvals: DecisionApprovalReader | None = None
-    #: What the scenario register of the customer map reads (SFP-S16-06).
-    connections: TenantConnectionRepository | None = None
-    integration_approvals: IntegrationUseApprovalService | None = None
-    #: The suspension state and run journal of deployed scenarios.
-    suspensions: SuspensionBoard | None = None
     #: Starts the repeated diagnosis; ``None``: it cannot be requested or compared in this host.
     rediagnosis_starter: EventStarter | None = None
     clock: Callable[[], datetime] = field(default=_now)
+    #: The tenant's connections to the customer's systems, and the approvals of their reuse.
+    connections: TenantConnectionRepository | None = None
+    incidents: IncidentService | None = None
+    result_publisher: ResultPublisher | None = None
+    use_approvals: IntegrationUseApprovalService | None = None
 
 
 def bound[PortT](port: PortT | None, name: str) -> PortT:

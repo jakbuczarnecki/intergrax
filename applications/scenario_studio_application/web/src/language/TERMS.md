@@ -69,11 +69,18 @@ One term for one thing. Write for business users: short sentences, no calques, n
 | comparison | porównanie |
 | customer map | mapa klienta |
 | link (between scenarios) | powiązanie |
-| finding | ustalenie |
 | measured effect | zmierzony efekt |
 | repeated diagnosis | ponowna diagnoza |
 | need without a scenario | potrzeba bez scenariusza |
 | next step (next scenario) | następny krok |
+| opportunity | możliwość (usprawnienia) |
+| finding (of a diagnosis) | uwaga diagnostyczna |
+| diagnostic run | uruchomienie diagnostyczne |
+| loss | strata |
+| decision (of a person) | decyzja |
+| proposal (of the factory to a customer) | propozycja |
+| measurement plan | plan pomiaru |
+| starting value (baseline) | wartość początkowa |
 
 Steps: Opis, Rozpoznanie, Zrozumienie, Projekt, Konfiguracja, Zatwierdzenie, Budowa, Testy, Uruchomienie,
 Prezentacja, Ulepszanie.

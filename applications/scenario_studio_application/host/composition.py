@@ -29,7 +29,7 @@ from agents.scenario_factory.contracts import (
     ScenarioBlueprint,
     SefJobRef,
 )
-from agents.scenario_factory.deployment.suspension import SuspensionBoard
+from agents.scenario_factory.deployment import IncidentService, SuspensionBoard
 from agents.scenario_factory.engineering import DeterministicScaffoldAdapter, require_outside_checkout
 from agents.scenario_factory.engineering.agentic import AgenticEngineeringAdapter
 from agents.scenario_factory.engineering.agentic.ledger import DocumentStoreSubmissionLedger
@@ -42,6 +42,7 @@ from agents.scenario_factory.execution import (
     SandboxRuntime,
     SandboxScenarioRunner,
 )
+from agents.scenario_factory.handover.publish import ResultPublisher
 from agents.scenario_factory.intake import MalwareScanner
 from agents.scenario_factory.jobs import EngineeringJobService, SandboxRunClaims
 from agents.scenario_factory.mission.driver import MissionDriver
@@ -107,6 +108,7 @@ from intergrax.runtime.replay.replay_engine import ReplayEngine
 from intergrax.runtime.vendor_knowledge.tenant_connection_document_store import (
     DocumentStoreTenantConnectionRepository,
 )
+from intergrax.runtime.vendor_knowledge.tenant_connections import TenantConnectionRepository
 
 #: The host writes the run record itself; no caller is its author.
 RUN_RECORDER_PRINCIPAL_ID = "scenario-studio-sandbox-runner"
@@ -161,6 +163,8 @@ class StudioResources:
     decisions: PlatformApprovalDecisions | None = None
     #: Used when no collaborative work (which carries its own) is composed.
     memberships: WorkspaceMembershipRepository | None = None
+    #: The tenant's connection records of the platform; without them the register refuses as unbound.
+    tenant_connections: TenantConnectionRepository | None = None
 
 
 class CheckoutMeasurementSha:
@@ -222,6 +226,7 @@ def compose_ports(
         content=work.content,
         decision_bindings=work.decision_bindings,
     )
+    publisher = ResultPublisher(records=records, content=work.content, clock=lambda: datetime.now(UTC))
     approvals = ScenarioApprovalService(
         bindings=build_collaborative_decision_binding_service(
             work_item_repository=work.work_items,
@@ -244,7 +249,22 @@ def compose_ports(
         authority=work.enforcement_gate,
         decisions=resources.decisions,
     )
+    use_approvals = IntegrationUseApprovalService(
+        bindings=build_collaborative_decision_binding_service(
+            work_item_repository=work.work_items,
+            work_artifact_version_repository=work.versions,
+            binding_repository=work.decision_bindings,
+            enforcement_gate=work.enforcement_gate,
+        ),
+        artifact_versions=work.versions,
+        authority=work.enforcement_gate,
+        decisions=resources.decisions,
+    )
     approval_source = RecordedBlueprintApprovals(records, approvals)
+    # A stop holds for the scenario worker that reads the same document store.
+    suspensions = None
+    if resources.jobs is not None and document_store_survives_process_restart(resources.jobs.documents):
+        suspensions = SuspensionBoard(resources.jobs.documents)
     recorded_safety = RecordedSafetyGates(records)
     jobs = None
     agentic = None
@@ -331,29 +351,13 @@ def compose_ports(
             drivers=drivers,
         )
 
-    integration_approvals = IntegrationUseApprovalService(
-        bindings=build_collaborative_decision_binding_service(
-            work_item_repository=work.work_items,
-            work_artifact_version_repository=work.versions,
-            binding_repository=work.decision_bindings,
-            enforcement_gate=work.enforcement_gate,
-        ),
-        artifact_versions=work.versions,
-        authority=work.enforcement_gate,
-        decisions=resources.decisions,
-    )
-    connections = None
-    suspensions = None
-    if resources.jobs is not None:
+    connections = resources.tenant_connections
+    if connections is None and resources.jobs is not None:
         connections = DocumentStoreTenantConnectionRepository(resources.jobs.documents)
-        # A store that forgets cannot say whether a deployment is suspended.
-        if document_store_survives_process_restart(resources.jobs.documents):
-            suspensions = SuspensionBoard(resources.jobs.documents)
 
     return replace(
         base,
         connections=connections,
-        integration_approvals=integration_approvals,
         suspensions=suspensions,
         records=records,
         work_items=work.work_items,
@@ -375,6 +379,9 @@ def compose_ports(
         delegated=delegated,
         content_store=work.content,
         memberships=work.memberships,
+        use_approvals=use_approvals,
+        result_publisher=publisher,
+        incidents=_incidents(resources.jobs, records, lambda: datetime.now(UTC)),
     )
 
 
@@ -395,6 +402,15 @@ class _NoCandidateBuildRecords:
         actor: PrincipalRef,
     ) -> object:
         raise MissionRefused("builds_unavailable", "this host cannot record the build of a candidate")
+
+
+def _incidents(
+    jobs: JobResources | None, records: SfxArtifactStore, clock: Callable[[], datetime]
+) -> IncidentService | None:
+    """The kill switch needs a store that keeps a stop across a restart; without one it refuses as unbound."""
+    if jobs is None or not document_store_survives_process_restart(jobs.documents):
+        return None
+    return IncidentService(records=records, board=SuspensionBoard(jobs.documents), clock=clock)
 
 
 def _mission_drivers(

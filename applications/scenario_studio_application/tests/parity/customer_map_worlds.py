@@ -61,7 +61,7 @@ class Parts:
             "approvals": rights(),
             "content_store": object(),
             "connections": self.register.connections,
-            "integration_approvals": self.register.approvals,
+            "use_approvals": self.register.approvals,
             "suspensions": self.world.board,
             "rediagnosis_starter": starter(self.world),
             "clock": lambda: at(40),

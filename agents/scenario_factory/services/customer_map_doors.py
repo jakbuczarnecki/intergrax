@@ -146,7 +146,7 @@ def _register(ports: SfxPorts) -> ScenarioRegisterBuilder:
     return ScenarioRegisterBuilder(
         records=bound(ports.records, "records"),
         connections=bound(ports.connections, "tenant connections"),
-        approvals=bound(ports.integration_approvals, "integration use approvals"),
+        approvals=bound(ports.use_approvals, "integration use approvals"),
     )
 
 

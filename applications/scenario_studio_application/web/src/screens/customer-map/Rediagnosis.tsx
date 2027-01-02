@@ -11,7 +11,6 @@ import type { Schemas } from "../shared/api";
 import { useAction, useLoad } from "../shared/hooks";
 import { ActionFeedback, Load } from "../shared/parts";
 import { ScreenIntro } from "../shared/ScreenIntro";
-import { useWords } from "../shared/words";
 import { amountsText, type Result, type Scenario } from "./useCustomerMap";
 
 type View = Schemas["RediagnosisView"];
@@ -140,7 +139,6 @@ function Requests({ effect, diagnosis, deployment }: { effect: Result; diagnosis
 
 function Comparison({ delta }: { delta: NonNullable<View["comparison"]> }) {
   const t = useTexts(mapTexts).again;
-  const { words } = useWords();
   return (
     <>
       <Banner tone={delta.nothing_new ? "ok" : "warning"}>{delta.nothing_new ? t.nothingNew : t.somethingNew}</Banner>
@@ -152,7 +150,7 @@ function Comparison({ delta }: { delta: NonNullable<View["comparison"]> }) {
         rows={delta.items.map((item, index) => ({ ...item, index }))}
         rowKey={(row) => `${row.index}`}
         columns={[
-          { header: t.status, cell: (row) => words(row.status) },
+          { header: t.status, cell: (row) => t.itemStatus[row.status] },
           { header: t.reason, cell: (row) => row.reason },
           { header: t.earlier, cell: (row) => amountsText(row.earlier_amounts) },
           { header: t.later, cell: (row) => amountsText(row.later_amounts) },

@@ -36,18 +36,29 @@ from ..contracts import (
 )
 from ..contracts.base import ArrayOf
 from ..customer_map.contracts import DiagnosisDelta, RediagnosisRequest
+from ..customer_model.contracts import CustomerDomainModel
+from ..customer_model.operations import CustomerModelView
+from ..deployment.incident_contracts import IncidentRecord
 from ..dossier.models import DossierAssembly
 from ..evaluation.contracts import ScenarioEvaluationVerdict
 from ..execution.models import SandboxRunResult
+from ..handover.contracts import ScenarioResult
+from ..handover.operations import ReceiptPageView, WithdrawalView
 from ..intake.manifest import SourceIntakeManifest
+from ..links.contracts import ScenarioLinkDeclaration
+from ..links.operations import LinkDeclarationView, LinkProposalsView
 from ..measurement.contracts import MeasurementPlan
 from ..mission.operations import MissionStatusView
 from ..mission.step_job import MissionStepView
 from ..model_configuration.contracts import ModelConfigurationRecord
+from ..monitoring.contracts import ProductionIndicatorPlan
 from ..persistence.contracts import CandidateIteration, MissionRecord
 from ..portfolio import OpportunityBuildEntry, OpportunityDecision
 from ..proposal.contracts import ProposalApprovalRef, ProposalPackage
+from ..register.contracts import IntegrationUse, IntegrationUseApproval, ScenarioOwnerDeclaration
+from ..register.operations import IntegrationUseView, RegisterPageView
 from ..safety.recorded import SafetyReportRecord
+from ..scheduling.contracts import DiagnosisSchedule
 from ..value.contracts import CommercialHandoff
 from .approval_reads import ApprovalPackageView, PendingApprovalListView, RejectionListView, RejectionSummary
 from .customer_map_doors import CustomerMapPageView, NextStepPageView, RediagnosisView
@@ -161,6 +172,22 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.model_configuration": (ModelConfigurationView,),
     "sfx.model_configure": (ModelConfigurationRecord,),
     "sfx.model_test": (ModelTestView,),
+    # The scenario register and integration reuse.
+    "sfx.deployment_suspend": (IncidentRecord,),
+    "sfx.handover_publish": (ScenarioResult,),
+    "sfx.handover_withdraw": (WithdrawalView,),
+    "sfx.handover_read_result": (ScenarioResult,),
+    "sfx.handover_receipts": (ReceiptPageView,),
+    "sfx.customer_model_read": (CustomerModelView,),
+    "sfx.customer_model_decide": (CustomerDomainModel,),
+    "sfx.links_propose": (LinkProposalsView,),
+    "sfx.links_read": (LinkDeclarationView,),
+    "sfx.links_confirm": (ScenarioLinkDeclaration,),
+    "sfx.register_read": (RegisterPageView,),
+    "sfx.register_declare_owner": (ScenarioOwnerDeclaration,),
+    "sfx.register_declare_use": (IntegrationUse,),
+    "sfx.register_read_use": (IntegrationUseView,),
+    "sfx.register_approve_use": (IntegrationUseApproval,),
     "sfx.store_specification": (BusinessScenarioSpecification,),
     "sfx.store_blueprint": (ScenarioBlueprint,),
     "sfx.store_mission": (MissionRecord,),
@@ -204,4 +231,7 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.read_rediagnosis": (RediagnosisView,),
     "sfx.list_next_steps": (NextStepPageView,),
     "sfx.choose_next_step": (OpportunityDecision,),
+    "sfx.declare_indicator_plan": (ProductionIndicatorPlan,),
+    "sfx.schedule_diagnosis": (DiagnosisSchedule,),
+    "sfx.stop_diagnosis": (IncidentRecord,),
 }

@@ -91,7 +91,7 @@ def _ports(world: World, register: RegisterWorld) -> SfxPorts:
         memberships=_members(_APPROVER, "user-other"),
         content_store=object(),  # type: ignore[arg-type]  # the run data above stands in for it
         connections=register.connections,
-        integration_approvals=register.approvals,
+        use_approvals=register.approvals,
         suspensions=world.board,
         rediagnosis_starter=starter(world),
         clock=lambda: at(40),

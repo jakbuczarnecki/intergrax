@@ -89,6 +89,7 @@ export const mapTexts = defineCatalog(
       empty: "No record is reported as missing.",
     },
     again: {
+      itemStatus: { GONE: "No longer found", STILL_THERE: "Still there", CHANGED: "Changed", NEW: "New", NOT_COMPARABLE: "Not comparable" },
       title: (scenario: string, version: number) => `Repeat of the diagnosis after the effect of ${scenario}, version ${version}`,
       question: "Did the loss go away after the measured effect?",
       nextRequest: "A person asks for the diagnosis again.",
@@ -131,7 +132,7 @@ export const mapTexts = defineCatalog(
     incomplete: "Mapa jest niepełna: części zapisów nie dało się użyć. Zobacz brakujące zapisy poniżej.",
     changedWhileRead: "Mapa zmieniła się w trakcie odczytu. Odczytaj ją ponownie.",
     emptyTitle: "Nie ma jeszcze czego pokazać",
-    empty: "W tej przestrzeni roboczej nie ma scenariusza ani ustalenia.",
+    empty: "W tej przestrzeni roboczej nie ma scenariusza ani uwagi diagnostycznej.",
     picture: "Rysunek scenariuszy, potrzeb bez scenariusza i ich powiązań. Tabele mówią to samo.",
     needNote: "Potrzeba bez scenariusza",
     foundBy: "wykrył tę potrzebę",
@@ -178,8 +179,8 @@ export const mapTexts = defineCatalog(
       id: "Szansa",
       state: "Stan",
       foundBy: "Wykryta przez",
-      findings: "Ustalenia (uruchomienie)",
-      empty: "Każde ustalenie ma scenariusz albo żadnego nie było.",
+      findings: "Uwagi diagnostyczne (uruchomienie)",
+      empty: "Każda uwaga diagnostyczna ma scenariusz albo żadnej nie było.",
     },
     results: {
       title: "Wyniki i zmierzone efekty",
@@ -209,6 +210,7 @@ export const mapTexts = defineCatalog(
       empty: "Usługa nie zgłasza brakujących zapisów.",
     },
     again: {
+      itemStatus: { GONE: "Już niewykrywane", STILL_THERE: "Nadal występuje", CHANGED: "Zmienione", NEW: "Nowe", NOT_COMPARABLE: "Nieporównywalne" },
       title: (scenario: string, version: number) => `Ponowna diagnoza po efekcie scenariusza ${scenario}, wersja ${version}`,
       question: "Czy po zmierzonym efekcie strata zniknęła?",
       nextRequest: "Człowiek zleca ponowną diagnozę.",

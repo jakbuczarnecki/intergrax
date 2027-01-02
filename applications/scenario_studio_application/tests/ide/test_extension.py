@@ -14,15 +14,18 @@ from typing import Any
 import pytest
 from agents.scenario_factory.cli.main import main
 from agents.scenario_factory.contracts import BusinessProblemStatement, SfxSessionState
+from agents.scenario_factory.deployment import DeploymentRefused
 from agents.scenario_factory.measurement.errors import MeasurementRefused
 from agents.scenario_factory.persistence import SfxPersistenceError
 from agents.scenario_factory.services import (
     SfxError,
     measurement_doors,
+    monitoring_doors,
     operations,
     portfolio_doors,
     proposal_doors,
     registration,
+    scheduling_doors,
 )
 from agents.scenario_factory.services.operations import SERVICE_CATALOG, build_service_layer
 from agents.scenario_factory.services.ports import SfxPorts
@@ -102,7 +105,8 @@ def _package_operations_that_ask(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     def asked(*_: object) -> None:
         raise _Asked
 
-    for module in (registration, portfolio_doors, proposal_doors, measurement_doors):
+    modules = (registration, portfolio_doors, proposal_doors, measurement_doors, monitoring_doors, scheduling_doors)
+    for module in modules:
         monkeypatch.setattr(module, "human_approver", asked)
     backend = Platform("memory", tmp_path).open()
     ports = SfxPorts(records=backend.records, approvals=object(), memberships=members())  # type: ignore[arg-type]
@@ -116,7 +120,7 @@ def _package_operations_that_ask(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
             item.handle(ports, item.load(encode(sample(operation_id, "MCP"))), context)
         except _Asked:
             asking.add(tool_name(operation_id))
-        except (SfxError, SfxPersistenceError, MeasurementRefused):
+        except (SfxError, SfxPersistenceError, MeasurementRefused, DeploymentRefused):
             pass  # refused for another reason
     return asking
 

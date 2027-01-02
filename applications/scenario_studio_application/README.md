@@ -61,6 +61,13 @@ Start-up logs one warning per capability that stays unbound. Today:
 - Business measurements (no source); SEF-X submission, delegated engineering, the mission
   driver and grants (off).
 
+Scheduled diagnoses (LAB, synthetic data only) run when `SCENARIO_STUDIO_TEST_ADMISSION_DECISIONS` names a
+file or folder of TEST admission decisions, outside the data and workspace folders, together with
+`SCENARIO_STUDIO_WORKSPACE_ROOT`, `SCENARIO_STUDIO_SANDBOX_BUDGETS`,
+`SCENARIO_STUDIO_MEASUREMENT_REPO_ROOT` and `SCENARIO_STUDIO_SCHEDULE_WORKSPACES`. The operator writes the
+decisions; the host only reads them. Only deterministic scaffold packages start, in the sandbox child process.
+Production hosting waits for OD-P-05. Format: installation guide, section 4.
+
 The capability catalog is the shipped tool and skill bundles of the platform, registered at start.
 
 Durable under the data directory: collaborative work and memberships, scenario records, sessions,
