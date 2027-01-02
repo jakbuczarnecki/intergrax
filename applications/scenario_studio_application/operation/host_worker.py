@@ -1,0 +1,65 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""The worker of a composed host, or the plain statement of what it misses."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from agents.scenario_factory.intake.masking import masked_logger
+from agents.scenario_factory.services.ports import SfxPorts
+
+from scenario_studio_application.host.composition import CheckoutMeasurementSha, StudioResources
+from scenario_studio_application.host.settings import ScenarioStudioApplicationSettings
+from scenario_studio_application.operation.worker import (
+    ScenarioHosting,
+    SupervisedLoop,
+    WorkerState,
+    build_schedule_worker,
+)
+
+_LOGGER = masked_logger(__name__)
+
+
+def compose_host_worker(
+    settings: ScenarioStudioApplicationSettings,
+    resources: StudioResources,
+    ports: SfxPorts,
+    hosting: ScenarioHosting | None,
+    *,
+    tenant_id: str,
+) -> tuple[WorkerState, SupervisedLoop | None]:
+    measurement = None if resources.sandbox is None else resources.sandbox.measurement
+    if measurement is None and settings.measurement_repo_root is not None:
+        measurement = CheckoutMeasurementSha(Path(settings.measurement_repo_root).resolve())
+    work, jobs = resources.collaborative_work, resources.jobs
+    records, approvals, data_dir = ports.records, ports.approvals, settings.data_dir
+    missing = tuple(
+        text
+        for absent, text in (
+            (hosting is None, "no scenario hosting: admission decisions, delivered packages and a loader (OD-P-05)"),
+            (records is None or approvals is None or data_dir is None, "no record storage (SCENARIO_STUDIO_DATA_DIR)"),
+            (jobs is None, "no durable document store for jobs (PostgreSQL)"),
+            (measurement is None, "no measurement source (SCENARIO_STUDIO_MEASUREMENT_REPO_ROOT)"),
+            (not settings.schedule_workspaces, "no workspace named (SCENARIO_STUDIO_SCHEDULE_WORKSPACES)"),
+        )
+        if absent
+    )
+    if missing:
+        _LOGGER.warning("scenario studio worker not started: %s", "; ".join(missing))
+        return WorkerState(missing=missing), None
+    assert hosting is not None and work is not None and jobs is not None
+    assert records is not None and approvals is not None and data_dir is not None and measurement is not None
+    worker = build_schedule_worker(
+        hosting,
+        tenant_id=tenant_id,
+        workspaces=sorted(settings.schedule_workspaces),
+        records=records,
+        approvals=approvals,
+        content=work.content,
+        documents=jobs.documents,
+        measurement=measurement,
+        data_dir=Path(data_dir).resolve(),
+    )
+    state = WorkerState()
+    return state, SupervisedLoop(worker, interval_seconds=settings.worker_interval_seconds, state=state)
