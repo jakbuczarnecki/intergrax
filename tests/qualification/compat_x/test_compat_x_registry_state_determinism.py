@@ -106,15 +106,19 @@ _WITNESS_CODE = (
     "import tests.qualification.compat_x._compat_x_closed_world as cw\n"
     "from tests.qualification.compat_x import _compat_x_clean_registry_state as state\n"
     "import intergrax.runtime.security.security_audit_trail  # noqa: F401  the polluting module\n"
-    "unprotected = [c.candidate_id for c in cw._registry_event_candidates()]\n"
+    "without_conftest = [c.candidate_id for c in cw._registry_event_candidates()]\n"
     "state.install()\n"
     "protected = [c.candidate_id for c in cw._registry_event_candidates()]\n"
-    f"print({_WITNESS_SENTINEL!r} + json.dumps({{'unprotected': unprotected, 'protected': protected}}))\n"
+    "from intergrax.runtime.events.payload_registry import list_registered_payload_schema_ids\n"
+    "cw.list_registered_payload_schema_ids = list_registered_payload_schema_ids  # the reader the repair removed\n"
+    "unprotected = [c.candidate_id for c in cw._registry_event_candidates()]\n"
+    "seen = {'unprotected': unprotected, 'protected': protected, 'without_conftest': without_conftest}\n"
+    f"print({_WITNESS_SENTINEL!r} + json.dumps(seen))"
 )
 
 
 def test_unprotected_run_with_the_polluter_differs_from_the_protected_one() -> None:
-    """ECS-S2-01 F6: in a child process (no state leaks into this one) the unprotected count is larger."""
+    """ECS-S2-01 F6: in a child process (no state leaks into this one) a live reader counts more than the classifier."""
     done = subprocess.run(
         [sys.executable, "-c", _WITNESS_CODE],
         cwd=state._REPO_ROOT,
@@ -133,3 +137,4 @@ def test_unprotected_run_with_the_polluter_differs_from_the_protected_one() -> N
     assert polluter_candidate not in seen["protected"]
     assert len(seen["unprotected"]) > len(seen["protected"])
     assert set(seen["unprotected"]) - set(seen["protected"]) == {polluter_candidate}
+    assert seen["without_conftest"] == seen["protected"]

@@ -11,7 +11,6 @@ from pathlib import Path
 from typing import Final
 
 from intergrax.contracts.migrations.registry import CONTRACT_SCHEMA_REGISTRY
-from intergrax.runtime.events.payload_registry import list_registered_payload_schema_ids
 from intergrax.runtime.schema.registry import RUNTIME_SCHEMA_REGISTRY
 from testing_support.relocated_application_modules import RELOCATED_APPLICATION_MODULES, python_files
 from tests.qualification.compat_x._compat_x_ast_signals import (
@@ -27,6 +26,9 @@ from tests.qualification.compat_x._compat_x_ast_signals import (
     parse_module,
 )
 from tests.qualification.compat_x._compat_x_classifiers import classify_migration_module, classify_shim_module
+from tests.qualification.compat_x._compat_x_clean_registry_state import (
+    clean_list_registered_payload_schema_ids as list_registered_payload_schema_ids,
+)
 from tests.qualification.compat_x._compat_x_types import (
     CompatDiscoveryExclusion,
     DiscoveredCompatSurface,
