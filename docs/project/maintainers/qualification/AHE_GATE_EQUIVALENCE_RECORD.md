@@ -4,7 +4,7 @@ Specification: [`ADAPTIVE_HARNESS_DELIVERY_SPECIFICATION.md`](../delivery-specif
 
 ## 1. Nature of this record
 
-- This is an **implementing-side analysis**. It gives **no gate verdict and no PASS**. The independent evaluator reviewed it on 2027-01-02, before W7-PIN (section 2). Until the conditions of that review for citing a verdict are met (the authority acts and the merge, review section 1), the verdicts of [`AHE_CONSOLIDATED_QUALIFICATION_REPORT_R2.md`](AHE_CONSOLIDATED_QUALIFICATION_REPORT_R2.md) ("R2") must not be cited as verdicts on the later code (finding R2-3 of [`AHE_POST_FREEZE_INDEPENDENT_REVIEW.md`](AHE_POST_FREEZE_INDEPENDENT_REVIEW.md)).
+- This is an **implementing-side analysis**. It gives **no gate verdict and no PASS**. The independent evaluator reviewed it on 2027-01-02, before W7-PIN (section 2). The conditions of review section 1 for citing a verdict (the merge and the authority acts) are met: W7-PIN is `2fb8de3c775a372f31faec3584a3dd2d4da04e72` and the acts are in [`AHE_W7_PIN_AUTHORITY_ACTS_RECORD.md`](AHE_W7_PIN_AUTHORITY_ACTS_RECORD.md). The verdicts of [`AHE_CONSOLIDATED_QUALIFICATION_REPORT_R2.md`](AHE_CONSOLIDATED_QUALIFICATION_REPORT_R2.md) ("R2") may be cited for the code at W7-PIN only as the table of review section 1 allows (AHE-G4 only as `FAIL` with deviation A; LAB scope only). The result of the boundary test at W7-PIN is recorded in the acts record. Finding R2-3 of [`AHE_POST_FREEZE_INDEPENDENT_REVIEW.md`](AHE_POST_FREEZE_INDEPENDENT_REVIEW.md) is what this record answers.
 - **AHE-G4 / W4-04 stays `FAIL`.** The Operator's deviation A ([decision record](AHE_CONSOLIDATED_GATE_DECISION_RECORD.md)) is bound to `8fb79b51f5` and does not turn the FAIL into a pass.
 - Old SHA: `8fb79b51f5b16b7196dc2535acaa848036e61152`. Later SHA: `0456563dab88b0c4981c6dd1aa65a8de9418f8f0`, the final head of publication pull request 2461, merged into `development` as `f530dfec71fd2a60008dd5d29da40adb6130bfb8` (no content difference between the two). The tables and the local runs were made at `1a1b51c09bb2c0bbec46d0963384ba655222e55b`; section 2.1 shows why they hold at the later SHA.
 
@@ -14,7 +14,7 @@ Specification: [`ADAPTIVE_HARNESS_DELIVERY_SPECIFICATION.md`](../delivery-specif
 - **RERUN:** inputs changed, and a check at the later SHA covers the criterion. RERUN says a check ran, not that it passed; a negative result is stated.
 - **OPEN:** inputs changed and no check covers the criterion, or only a reading or an authority act can.
 - **REVIEWED:** was OPEN; closed by the independent review [`AHE_GATE_EQUIVALENCE_INDEPENDENT_REVIEW.md`](AHE_GATE_EQUIVALENCE_INDEPENDENT_REVIEW.md) (SHA-256 `bf060a028c8bfe009caf1c1767432bb747281961975e4d1ab2f573e6d88c8c6b`, a byte-identical copy; cited below as "review"). It reviewed this record at `c9b21daa4e`. Limits of that closure: it is the evaluator's judgement (review 3.1) from reading the code, with a sample of test files run one at a time on an exported copy of `f530dfec71`; coverage was judged for some criteria only (review section 2); the R2 mutation checks were not repeated and the further items of review section 7 are not verified. It is not a gate verdict and not an authority act.
-- **WAITS FOR ACT:** the review closes the row except for the authority act named in it.
+- **CLOSED BY ACT:** closed by reference to an authority act of 2027-01-02 bound to W7-PIN. The act carries the acceptance; it changes no verdict.
 - **Inputs:** the static first-party import closure of the named seed files, plus their `conftest.py` chain, intersected with `git diff 8fb79b51f5 1a1b51c09b`. Limits: dynamic imports and files read by path are not followed. `pyproject.toml` and `uv.lock` did not change. One changed input is read by path and so is not followed: `configs/pricing/model_price_table.json`, whose digest is pinned in `owner_accounting_factory.py`. The review read both (two rows added and the digest updated) and found no effect on a verdict, because the budget rows were repeated anyway. A change that looks harmless (comment, em dash replacement) still counts as a change.
 - The choice of seed files per criterion is this record's own mapping; R2 names evidence by file group, not by test file.
 - **R2 evidence** column: JUnit files of R2 section 2, in the integration worktree `.tmp/proof/ahs-q/` (not in the repository). Digests (first 16 characters of SHA-256), recomputed for this record and equal to R2: u1 `12e239cf81329c40` (ADAS unit), u4 `938647f470786938` (integration), u6 `001f34ddfdf19d8f` (architecture, root port), t3 `ab119301786a4d22` (memory), t5 `908cf6f55f8eb35a` (other adaptive), t10 `43714264f7c6f215` (budget). R2 does not record their commands. "W4-04 run": design digest `sha256:3dd0918c...`, result digest `sha256:374b7987...`. "record" and "code reading" are not test evidence.
@@ -62,21 +62,21 @@ Not run for this record: `tenant_x`, `state_x`, `ebh_5`, `compat_x`, the W8 tool
 2. **CI job `adas-tests` of pull request 2461: history and final result.** At `1a1b51c09b` it failed (run `53215239170`, job `164793042345`, merged head `f0121a0d` with `8bc5728e1c`): 2559 passed, 1 skipped, and the no-skip assertion failed because `anthropic` was not installed (saved log SHA-256 `4d7e96c55056a2b672f33f1247ec1a530efe57005e557d78d8b10f37a5b8ed0d`). At the intermediate head `2b969cc587` it failed 6 tests of `test_ahs_w8_04_scenario_runner.py` that compared real elapsed time (delta audit, finding D-1). At the final head `0456563dab` it **passed**: run `53222480778`, job `164816213733`, 2559 passed, 0 skipped (count from [`AHE_POST_FREEZE_INDEPENDENT_REVIEW_R2_DELTA.md`](AHE_POST_FREEZE_INDEPENDENT_REVIEW_R2_DELTA.md) section 4; the success of the job was read again from GitHub for this record).
 3. At `0456563dab` the same pull request also shows `governance-fast` and `arch-freeze-manifest-drift` as failed, both informational. The delta audit reports the 8 `governance-fast` failures as the same ones as on the base, and the manifest drift as caused by the package. They are not inputs of any criterion below.
 4. **W4-04** is still not met (section 3).
-5. **The boundary test and the pin.** The boundary test is red at `f530dfec71`; W7-PIN must be the merge of PR 2462 or later, and the test must be run at that SHA, because no pull request job selects it. The exemption of item 1 covers whole files, not the named symbols, so a new internal import in one of the four files would pass unnoticed. Owner of the repair: the Adaptive Harness campaign. End condition: the needed symbols are exported through `public_contract` under a held-path exception, or the scripts are retired. It must be settled, or explicitly accepted, in the closure record.
+5. **The boundary test and the pin.** The boundary test is red at `f530dfec71`; W7-PIN must be the merge of PR 2462 or later, and the test must be run at that SHA, because no pull request job selects it. The exemption of item 1 covers whole files, not the named symbols, so a new internal import in one of the four files would pass unnoticed. Owner of the repair: the Adaptive Harness campaign. End condition: the needed symbols are exported through `public_contract` under a held-path exception, or the scripts are retired. It must be settled, or explicitly accepted, in the closure record. The pin is that merge: W7-PIN is `2fb8de3c775a372f31faec3584a3dd2d4da04e72`. It differs from `f530dfec71fd2a60008dd5d29da40adb6130bfb8` only in files under `docs/` and in the boundary test (`git diff --name-status f530dfec71fd2a60008dd5d29da40adb6130bfb8 2fb8de3c775a372f31faec3584a3dd2d4da04e72`).
 6. **Regression tolerances are not refused in production mode** (review 3.3, **MINOR, open**). Since `1437716ae4` the evaluator accepts `EvalThresholds`; the production, shadow and promotion checks test only the golden floor, not `rate_regression_tolerance` or `cost_latency_regression_ratio`. It is limited by strict defaults, by the W7 lab host being the only caller in the repository that sets thresholds, by a previously passing task that now fails still barring the candidate, by the values being sealed in the evidence, and by production activation being prohibited. It comes from code reading only. It does not change a verdict and does not block the pin. It must be fixed, or accepted by the authority, before any production activation. It is the same gap as finding R2-2 of [`AHE_POST_FREEZE_INDEPENDENT_REVIEW.md`](AHE_POST_FREEZE_INDEPENDENT_REVIEW.md), compared for this record.
 
 ## 5. Counts
 
-After the independent review; before it the record had CARRIED 0, RERUN 37, OPEN 12.
+After the review and the authority acts. Before the review the record had CARRIED 0, RERUN 37, OPEN 12; after the review REVIEWED 6, WAITS FOR ACT 2, OPEN 4.
 
-| Verdict of R2 | CARRIED | RERUN | REVIEWED | WAITS FOR ACT | OPEN |
+| Verdict of R2 | CARRIED | RERUN | REVIEWED | CLOSED BY ACT | OPEN |
 | -- | -- | -- | -- | -- | -- |
-| W2-CERT | 0 | 6 | 3 | 0 | 1 |
-| AHE-G3 | 0 | 6 | 0 | 1 | 1 |
-| AHE-G4 (`FAIL`) | 0 | 13 | 1 | 0 | 1 |
-| AHE-G5 | 0 | 7 | 1 | 1 | 1 |
+| W2-CERT | 0 | 6 | 3 | 1 | 0 |
+| AHE-G3 | 0 | 6 | 0 | 2 | 0 |
+| AHE-G4 (`FAIL`) | 0 | 13 | 1 | 1 | 0 |
+| AHE-G5 | 0 | 7 | 1 | 2 | 0 |
 | W6-06 isolation | 0 | 5 | 1 | 0 | 0 |
-| Total (49 rows) | 0 | 37 | 6 | 2 | 4 |
+| Total (49 rows) | 0 | 37 | 6 | 6 | 0 |
 
 Path shorthand in section 7: `ADS/` = `intergrax/runtime/adaptive/agent_design_search/`, `ig/` = `intergrax/`, `QUAL/` = this directory.
 
@@ -93,7 +93,7 @@ Path shorthand in section 7: `ADS/` = `intergrax/runtime/adaptive/agent_design_s
 | W2-05 selection | PASS_WITH_FINDINGS | u1, u4 | test_ahs_w2_05_selection.py, test_w2_search.py, test_ahs_w2_06_full_lifecycle.py | yes: S2 (67 files) | RERUN | Named test files pass at `1a1b51c09b` (section 3: adas-unit, integration) |
 | W2-08 outcome B (no scaffold bridge) | PASS | code reading | *.py | yes: S3 (64 files) | REVIEWED | Review 3.1: holds. No scaffold generator was added in the diff; the same 14 `scaffold` hits at both SHAs (fields typed `None`, event and hook names, a stub text). A reading, not a test |
 | W2-09 per-package verdict | PASS | code reading, u1 | *.py, test_ahs_w2_0*.py | yes: S4 (65 files) | REVIEWED | Review 3.1: holds, with finding 3.3 (regression tolerances are not limited in production mode, section 4 item 6). Basis: the changes strengthen checks or are neutral at their defaults; the evaluator's sample is green |
-| W2-09 formal acceptance | NOT_VERIFIABLE (recorded later, decision record D-W2-1..9) | record | AHE_CONSOLIDATED_GATE_DECISION_RECORD.md | yes: S5 (1 files) | OPEN | Authority act (review 3.2, W2-09, D-W2-1..9): the evaluator checked this record; OPEN until the authority records, bound to the W7-PIN SHA, whether the acceptance stands |
+| W2-09 formal acceptance | NOT_VERIFIABLE (recorded later, decision record D-W2-1..9) | record | AHE_CONSOLIDATED_GATE_DECISION_RECORD.md | yes: S5 (1 files) | CLOSED BY ACT | Authority act (review 3.2, W2-09, D-W2-1..9): the evaluator checked this record. Closed by act W2-09 of [`AHE_W7_PIN_AUTHORITY_ACTS_RECORD.md`](AHE_W7_PIN_AUTHORITY_ACTS_RECORD.md) (2027-01-02) |
 | W2-09 no ADAS phase closed by W2 alone | PASS | record | ahe_w2/AHS_W2_09_FORMAL_ACCEPTANCE_REQUEST.md, ahe_w2/AHS_W2_06_AND_ROOT_FANOUT_ACCEPTANCE_RECORD.md | yes: S6 (2 files) | REVIEWED | Review 3.1: holds. The updated request and the W2-06 and root fan-out acceptance record claim no phase closure |
 | W2-09 regression set collected by CI | NOT_VERIFIABLE | code reading, u1 | .github/workflows/unit-tests.yml, test_ahs_w2_0*.py | yes: S7 (62 files) | RERUN | CI job `adas-tests` at `0456563dab` (run `53222480778`): 2559 passed, 0 skipped. Earlier failures of the same job are in section 4 |
 
@@ -101,14 +101,14 @@ Path shorthand in section 7: `ADS/` = `intergrax/runtime/adaptive/agent_design_s
 
 | Criterion | R2 verdict | R2 evidence | Inputs (seeds of the closure) | Inputs touched | Status | Check at the later SHA, or cheapest way to close |
 | -- | -- | -- | -- | -- | -- | -- |
-| RM W2 exit | PASS_WITH_FINDINGS | u1, u4 | test_ahs_w2_0*.py, test_ahs_w2_06_full_lifecycle.py | yes: S2 (67 files) | WAITS FOR ACT | Review 3.1: follows rows 87-90; open only through row 89 (the W2-09 act) |
+| RM W2 exit | PASS_WITH_FINDINGS | u1, u4 | test_ahs_w2_0*.py, test_ahs_w2_06_full_lifecycle.py | yes: S2 (67 files) | CLOSED BY ACT | Review 3.1: follows rows 87-90; which were open only through row 89 (the W2-09 act). Closed by act W2-09 of [`AHE_W7_PIN_AUTHORITY_ACTS_RECORD.md`](AHE_W7_PIN_AUTHORITY_ACTS_RECORD.md) (2027-01-02) |
 | RM W3 exit | PASS | u1, code reading | test_ahs_w3_*.py, test_adas_w3_selection.py, multi_criteria.py, candidate_selection.py | yes: S8 (50 files) | RERUN | Named test files pass at `1a1b51c09b` (section 3: adas-unit) |
 | W3-01 multi-criteria evaluation | PASS | u1, u4 | test_ahs_w3_01_search_evaluator.py, test_ahs_w3_01_production_evaluation.py | yes: S9 (43 files) | RERUN | Named test files pass at `1a1b51c09b` (section 3: adas-unit, integration). Finding of review 3.3 (MINOR, open): the evaluator of this path accepts comparison tolerances that production mode does not refuse (section 4 item 6) |
 | W3-02 blinded pairwise comparison | PASS | u1 | test_ahs_w3_02_pairwise_comparison.py, test_w2_model_call_accounting.py | yes: S1 (61 files) | RERUN | Named test files pass at `1a1b51c09b` (section 3: adas-unit) |
 | W3-03 version, score, confidence | PASS | u1 | test_ahs_w3_03_rubric_assessment.py | yes: S10 (49 files) | RERUN | Named test files pass at `1a1b51c09b` (section 3: adas-unit) |
 | W3-03 consumption in accounting | PASS | u1, u4 | test_w2_model_call_accounting.py, test_ahs_w5_01_model_call_reservation.py, test_ahs_w3_03_assessment_accounting.py | yes: S11 (62 files) | RERUN | Named test files pass at `1a1b51c09b` (section 3: adas-unit, integration) |
 | W3-04 selection robustness and report | PASS | u1 | test_ahs_w3_04_*.py | yes: S8 (50 files) | RERUN | Named test files pass at `1a1b51c09b` (section 3: adas-unit) |
-| W3-05 authority record | NOT_VERIFIABLE (recorded later, decision record) | record | AHE_CONSOLIDATED_GATE_DECISION_RECORD.md | yes: S5 (1 files) | OPEN | Authority act (review 3.2, W3-05, AHE-G3): the evaluator checked this record; OPEN until the authority records, bound to the W7-PIN SHA, whether the acceptance stands |
+| W3-05 authority record | NOT_VERIFIABLE (recorded later, decision record) | record | AHE_CONSOLIDATED_GATE_DECISION_RECORD.md | yes: S5 (1 files) | CLOSED BY ACT | Authority act (review 3.2, W3-05, AHE-G3): the evaluator checked this record. Closed by act W3-05 of [`AHE_W7_PIN_AUTHORITY_ACTS_RECORD.md`](AHE_W7_PIN_AUTHORITY_ACTS_RECORD.md) (2027-01-02) |
 
 ### AHE-G4 (stays FAIL)
 
@@ -127,14 +127,14 @@ Path shorthand in section 7: `ADS/` = `intergrax/runtime/adaptive/agent_design_s
 | W5-03 | PASS_WITH_FINDINGS | u1 | test_ahs_w5_02_03_allocation.py, test_w2_stops.py, test_w5_stopping_and_economics.py | yes: S1 (61 files) | RERUN | Named test files pass at `1a1b51c09b` (section 3: adas-unit) |
 | W5-04 | PASS | u1 | test_ahs_w5_04_05_economics.py | yes: S15 (40 files) | RERUN | Named test files pass at `1a1b51c09b` (section 3: adas-unit) |
 | W5-05 | PASS | u1 | test_ahs_w5_04_05_economics.py, test_w5_stopping_and_economics.py | yes: S15 (40 files) | RERUN | Named test files pass at `1a1b51c09b` (section 3: adas-unit) |
-| W5-06 authority record | NOT_VERIFIABLE (recorded later, with deviation A) | record | AHE_CONSOLIDATED_GATE_DECISION_RECORD.md | yes: S5 (1 files) | OPEN | Authority act (review 3.2, W5-06, AHE-G4 with deviation A): OPEN until the authority records, bound to the W7-PIN SHA, whether the acceptance stands. The verdict stays FAIL and the deviation is no precedent for W7 or a later measurement |
+| W5-06 authority record | NOT_VERIFIABLE (recorded later, with deviation A) | record | AHE_CONSOLIDATED_GATE_DECISION_RECORD.md | yes: S5 (1 files) | CLOSED BY ACT | Authority act (review 3.2, W5-06, AHE-G4 with deviation A): The verdict stays FAIL and the deviation is no precedent for W7 or a later measurement. The verdict is unchanged. Closed by act W5-06 of [`AHE_W7_PIN_AUTHORITY_ACTS_RECORD.md`](AHE_W7_PIN_AUTHORITY_ACTS_RECORD.md) (2027-01-02) |
 | Special check: root port bounded consumption unchanged | PASS | u6 | tests/unit/runtime/task/test_root_execution_port.py | yes: S16 (41 files) | RERUN | Named test files pass at `1a1b51c09b` (section 3: arch) |
 
 ### AHE-G5
 
 | Criterion | R2 verdict | R2 evidence | Inputs (seeds of the closure) | Inputs touched | Status | Check at the later SHA, or cheapest way to close |
 | -- | -- | -- | -- | -- | -- | -- |
-| RM W6 exit | PASS_WITH_FINDINGS (LAB) | u1 | test_ahs_w6_*.py, test_w6_*.py | yes: S17 (73 files) | WAITS FOR ACT | Review 3.1: follows rows 138 and 150; the gate itself waits for row 139 (the W6-07 act) |
+| RM W6 exit | PASS_WITH_FINDINGS (LAB) | u1 | test_ahs_w6_*.py, test_w6_*.py | yes: S17 (73 files) | CLOSED BY ACT | Review 3.1: follows rows 138 and 150; the gate itself waited for row 139 (the W6-07 act). Closed by act W6-07 of [`AHE_W7_PIN_AUTHORITY_ACTS_RECORD.md`](AHE_W7_PIN_AUTHORITY_ACTS_RECORD.md) (2027-01-02) |
 | W6-01 single promotion path | PASS | u1, t5, u6 | test_ahs_w6_01_single_promotion_path.py, test_w6_promotion.py, test_w6_gap_closure.py, test_ahs_w6_candidate_authority.py, test_ahs_w2_06_single_production_search.py, test_ahs_w8_adas_consumer_boundary.py | yes: S18 (52 files) | RERUN | Promotion path tests pass (adas-unit, adaptive-rest, single production search). The consumer boundary test of R2 file u6 **failed** on the package; it passes only with the four disclosed allow-list entries, an open finding (section 4) |
 | W6-02 stage evidence | PASS | u1, t5 | test_ahs_w6_02_stage_evidence.py, test_profile_promotion_evidence_xp05.py | yes: S19 (51 files) | RERUN | Named test files pass at `1a1b51c09b` (section 3: adas-unit, adaptive-rest) |
 | W6-03 LAB only | PASS | u1 | test_ahs_w6_03_shadow_execution.py, test_ahs_w6_03_shadow_canary.py, test_ahs_w6_03_host_canary.py | yes: S20 (56 files) | RERUN | Named test files pass at `1a1b51c09b` (section 3: adas-unit) |
@@ -143,7 +143,7 @@ Path shorthand in section 7: `ADS/` = `intergrax/runtime/adaptive/agent_design_s
 | W6-04 activation consistency | PASS | u1, t5 | test_ahs_w6_04_idempotent_activation.py, test_activation_consistency*.py | yes: S19 (51 files) | RERUN | Named test files pass at `1a1b51c09b` (section 3: adas-unit, adaptive-rest) |
 | W6-05 verification and rollback | PASS_WITH_FINDINGS | u1, t5 | test_ahs_w6_05_*.py, test_verification_loop_wave5.py | yes: S20 (56 files) | RERUN | Named test files pass at `1a1b51c09b` (section 3: adas-unit, adaptive-rest) |
 | W6-06 isolation and hardening | PASS_WITH_FINDINGS | u1 | test_ahs_w6_06_*.py | yes: S21 (69 files) | REVIEWED | Review 3.1: holds (LAB). The evaluator's 275 W6-06 tests and 144 grant tests pass; the changes add checks. LAB composition only, no production isolation claim |
-| W6-07 authority record | NOT_VERIFIABLE (recorded later, decision record) | record | AHE_CONSOLIDATED_GATE_DECISION_RECORD.md | yes: S5 (1 files) | OPEN | Authority act (review 3.2, W6-07, AHE-G5, with the W6-06 isolation acceptance): the evaluator checked this record; OPEN until the authority records, bound to the W7-PIN SHA, whether the acceptance stands |
+| W6-07 authority record | NOT_VERIFIABLE (recorded later, decision record) | record | AHE_CONSOLIDATED_GATE_DECISION_RECORD.md | yes: S5 (1 files) | CLOSED BY ACT | Authority act (review 3.2, W6-07, AHE-G5, with the W6-06 isolation acceptance): the evaluator checked this record. Closed by act W6-07 of [`AHE_W7_PIN_AUTHORITY_ACTS_RECORD.md`](AHE_W7_PIN_AUTHORITY_ACTS_RECORD.md) (2027-01-02) |
 
 ### W6-06 isolation
 

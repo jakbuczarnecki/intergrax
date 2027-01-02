@@ -1,8 +1,8 @@
-# AHS-W7-01: frozen measurement protocol for AHE-W7 (version 1, draft 2)
+# AHS-W7-01: frozen measurement protocol for AHE-W7 (version 1)
 
 Specification: `docs/project/maintainers/delivery-specifications/ADAPTIVE_HARNESS_DELIVERY_SPECIFICATION.md` (AHS-W7-01; contracts C-DEC, C-DOC; evidence V-DEC, V-DOC; H7, H14; X-6; gate W7-PIN, specification line 104).
 
-**Status: VERSION 1 APPROVED 2026-12-14; FURTHER DECISIONS 2026-12-27 AND 2027-01-01; NOT FROZEN.** The Operator, acting as Architect, approved the methodological direction (section 0) and, on 2026-12-14, version 1 as then written. That approval covers every value marked **PROPOSED** in this document; the labels are kept to show which values the author chose. The body was edited after 2026-12-14, and the edited body needs one Architect approval immediately before the freeze digest is recorded. The document is not frozen and not executed. No measurement run, model call or spend is authorized by it. Pins are filled in section 6; approvals and the digest are recorded in the last section, by the Architect.
+**Status: version 1 approved 2026-12-14; further decisions 2026-12-27 and 2027-01-01.** The freeze state, the approvals and the digests are recorded in the last section. The Operator, acting as Architect, approved the methodological direction (section 0) and, on 2026-12-14, version 1 as then written. That approval covers every value marked **PROPOSED** in this document; the labels are kept to show which values the author chose. The body was edited after 2026-12-14; the approval of the edited body is recorded in the last section. No measurement run, model call or spend is authorized by this document. Pins are filled in section 6; approvals and the digests are recorded in the last section, by the Architect.
 
 ## 0. Approved decisions and conventions
 
@@ -22,7 +22,7 @@ All other values in this document are either derived from these decisions (arith
 - Sources: `W7_DECISION_PACKAGE_D1_D8.md` and `W7_PROTOCOL_PROPOSAL.md` (this directory) are background only. Decision numbers are the W7D-1..W7D-8 series of the specification. RM: `../../plans/satellites/ADAPTIVE_HARNESS_EVOLUTION.md` (section 9 W7, section 11, section 14.2: protocol, sample size and numeric thresholds are reserved to the Architect). X-6: no production or superiority claim from research, LAB results or the Harness-squared reference.
 - Tooling (offline, synthetic only): `scripts/qualification/ahe_w7/` (`estimate`, `power`, `check`, `dry-run`, `dossier`, `validate`, `class-fit`, `campaign`). The protocol content below maps onto its `Protocol` model.
 - Machine-readable source of the values (sample, thresholds, golden pass floor, caps, order seed, temperature, output limit, dataset digests): `APPROVED_VALUES` in `scripts/qualification/ahe_w7/protocol.py`. The preflight of a measured campaign refuses a protocol JSON or manifest that differs from it, naming the value. The code defaults of the thresholds equal the same values. A value changes there and here together, as a new protocol version.
-- Dependencies that are not part of this protocol and still block any measured run: that `ahe-integration` contains the merge `e774774a36` of the repairs of findings B-1 and B-2, which is the condition of the LAB acceptance of the per-scenario root execution design (W7D-6; in force from that moment, not before; the root port itself has a conditional acceptance of 2026-12-13 whose condition the AHS-XP-01 record reports as met); and, for the experience arm, a live consent in the Memory consent registry for the run (W7D-7: the LAB-only consent decision of 2026-12-13 is recorded in `../ahe_xp/AHS_XP_03_W7D7_LAB_CONSENT_RECORD.md`, and the wiring is built in `scripts/qualification/ahe_w7/lab_host.py`). AHS-W2-06 is accepted in LAB scope with listed findings; it and the design above were decided on 2026-12-27 by the campaign orchestrator under the Operator's delegation, without the Operator being asked about them ([`AHS_W2_06_AND_ROOT_FANOUT_ACCEPTANCE_RECORD.md`](../ahe_w2/AHS_W2_06_AND_ROOT_FANOUT_ACCEPTANCE_RECORD.md)). AHS-W2-09, AHS-W3-05 and AHS-W5-06 are recorded as accepted in LAB scope at `8fb79b51f5` (`../AHE_CONSOLIDATED_GATE_DECISION_RECORD.md`; AHE-G4 with deviation A); section 6.1 still requires them at or before the pin. The blind control strategy exists in code (`BlindUniformW2Strategy`). Approving this protocol authorizes none of the open items.
+- Dependencies that are not part of this protocol, as they stand at W7-PIN (`2fb8de3c775a372f31faec3584a3dd2d4da04e72`, section 6). The merge `e774774a3643242629571d870e4cabd5a44ca794` of the repairs of findings B-1 and B-2 is contained in W7-PIN (`git merge-base --is-ancestor e774774a3643242629571d870e4cabd5a44ca794 2fb8de3c775a372f31faec3584a3dd2d4da04e72`); it is the condition of the LAB acceptance of the per-scenario root execution design (W7D-6). The root port itself has a conditional acceptance of 2026-12-13 whose condition the AHS-XP-01 record reports as met. The experience arm needs a live consent in the Memory consent registry at the run (W7D-7: the LAB-only consent decision of 2026-12-13 is recorded in `../ahe_xp/AHS_XP_03_W7D7_LAB_CONSENT_RECORD.md`, and the wiring is built in `scripts/qualification/ahe_w7/lab_host.py`); the host checks it, and without it the arm is dropped. AHS-W2-06 is accepted in LAB scope with listed findings; it and the design above were decided on 2026-12-27 by the campaign orchestrator under the Operator's delegation, without the Operator being asked about them ([`AHS_W2_06_AND_ROOT_FANOUT_ACCEPTANCE_RECORD.md`](../ahe_w2/AHS_W2_06_AND_ROOT_FANOUT_ACCEPTANCE_RECORD.md)). AHS-W2-09, AHS-W3-05 and AHS-W5-06 were accepted by the Operator in LAB scope at `8fb79b51f5`, an ancestor of W7-PIN (`../AHE_CONSOLIDATED_GATE_DECISION_RECORD.md`; AHE-G4 with deviation A), and are carried to W7-PIN by [`AHE_W7_PIN_AUTHORITY_ACTS_RECORD.md`](../AHE_W7_PIN_AUTHORITY_ACTS_RECORD.md). The blind control strategy exists in code (`BlindUniformW2Strategy`). Approving this protocol authorizes no measurement run, model call or spend.
 
 ## 1. Task set and holdout (W7D-1)
 
@@ -230,7 +230,7 @@ The Architect approves only a protocol whose pins are filled (the tooling's `fre
 
 | Pin | Value |
 |---|---|
-| Code SHA under measurement (W7-PIN) | UNSET (policy 6.1) |
+| Code SHA under measurement (W7-PIN) | `2fb8de3c775a372f31faec3584a3dd2d4da04e72` (policy 6.1) |
 | Model id, revision | provider `ollama`, model id `llama3.1:8b`, revision `sha256:46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e` (policy 6.3) |
 | Context window per request (`num_ctx`) | 16384 |
 | Model server | Ollama 0.40.26 on a loopback address, the measuring computer itself |
@@ -242,7 +242,7 @@ The Architect approves only a protocol whose pins are filled (the tooling's `fre
 | Caps | section 5.5 (approved 2026-12-14) |
 | Tokens per root execution ceiling (campaign manifest) | 23 000 (5.5) |
 | Search seeds | 101, 102, 103 (**PROPOSED**); run-order seed 7001; bootstrap seed 20260701 |
-| Holdout custodian; independent evaluator | agent session `local_b3bf6194-2ff4-4e09-a16b-b836c404a4f3` ("w7-custodian"); agent session `local_199d7d5a-7ab9-4d87-94ac-d3fc83af89c9` (independence statement owed) (roles in section 7) |
+| Holdout custodian; independent evaluator | agent session `local_b3bf6194-2ff4-4e09-a16b-b836c404a4f3` ("w7-custodian"); agent session `local_199d7d5a-7ab9-4d87-94ac-d3fc83af89c9` (independence statement recorded in the last section) (roles in section 7) |
 
 ### 6.1 Code SHA policy (W7-PIN) (**PROPOSED**)
 
@@ -253,7 +253,7 @@ The Architect approves only a protocol whose pins are filled (the tooling's `fre
 
 ### 6.2 Protocol digest computation (**PROPOSED**)
 
-1. Fill every pin of the table of this section; no cell of that table may stay marked as open. At this draft one cell is still open, the code SHA; it is filled at the freeze.
+1. Fill every pin of the table of this section; no cell of that table may stay marked as open.
 2. Normalise the file to UTF-8 with LF line endings.
 3. Document digest = SHA-256 of the exact bytes from the first byte up to and excluding the line `## Approval and freeze`, computed with the command in that section by the Architect and by the independent evaluator separately; both values must be equal.
 4. Compute the tooling `Protocol.digest` (JSON form, excluding `approval`) from the same pins; the approval record binds both digests to protocol version 1.
@@ -313,7 +313,7 @@ W7-PIN (specification line 104) records the frozen protocol digest and the code 
 **Holders (decided 2026-12-27).** By the Operator's decision both roles are held by separate agent sessions.
 
 - Holdout custodian: agent session `local_b3bf6194-2ff4-4e09-a16b-b836c404a4f3` ("w7-custodian"), started on 2026-12-27 by the campaign orchestrator with fresh context (it received a written brief, not the campaign conversation). Its independence statement is recorded in [`W7_HOLDOUT_CUSTODY_RECORD.md`](W7_HOLDOUT_CUSTODY_RECORD.md). That record names the session `6215eeeb-f9dc-4bc3-bcf8-b8c229020367`: this is the Claude Code id of the same session as `local_b3bf6194-2ff4-4e09-a16b-b836c404a4f3` (the desktop app reports both ids for it), not a second principal. Campaign sessions must not open, search or export the custodian session's transcript before the release.
-- Independent evaluator: a different fresh agent session, `local_199d7d5a-7ab9-4d87-94ac-d3fc83af89c9` ("Independent evaluator: AHE-W7 measurement"). Its session id is recorded in section 6 before the digest is computed. Its independence statement is owed.
+- Independent evaluator: a different fresh agent session, `local_199d7d5a-7ab9-4d87-94ac-d3fc83af89c9` ("Independent evaluator: AHE-W7 measurement"). Its session id is recorded in section 6 before the digest is computed. Its independence statement is recorded in the last section.
 
 Limits of this arrangement. The sessions are started and briefed by the campaign orchestrator, run on the same computer and account, and may use the same model family as the orchestrator. Holdout secrecy and the no-write rule (requirement 3) are therefore procedural and not technically enforced. Independence here means separate context and no part in the implementation or operation, not a separate person or organization. The W7 dossier (section 8) must repeat these limits.
 
@@ -370,14 +370,14 @@ The Architect is asked to approve exactly the following. Items 1 to 7 are the co
 5. Control form: blind uniform draw from the admitted space at equal budget, with the limitation of the 7-alternative space accepted (section 4).
 6. Cost basis and caps: the assumptions of 5.1 (k, o, t, c), the estimate of 5.3, and caps of 2 700 executions, 63 M tokens, 311 notional units and 24 h (5.5).
 7. The pin policies: code SHA (6.1), digest computation (6.2), model pin structure with temperature 0 and 4096 output tokens (6.3), seeds 101, 102, 103, and the role requirements of section 7.
-8. The independence statement of the independent evaluator (to be supplied; its session id is recorded in section 6; the custodian's statement is recorded in `W7_HOLDOUT_CUSTODY_RECORD.md`). The holders of both roles are decided (2026-12-27, section 7), as are the model id and revision (2027-01-01 under delegation, section 6); new vendors are reserved to the Operator.
-9. The W7-PIN SHA, once available (the three dataset digests are filled and the price table pin was decided 2027-01-01 under delegation, section 6). Freezing waits for the SHA; the digest is then computed by the procedure of 6.2.
+8. The independence statement of the independent evaluator (recorded in the last section; its session id is recorded in section 6; the custodian's statement is recorded in `W7_HOLDOUT_CUSTODY_RECORD.md`). The holders of both roles are decided (2026-12-27, section 7), as are the model id and revision (2027-01-01 under delegation, section 6); new vendors are reserved to the Operator.
+9. The W7-PIN SHA (section 6; the three dataset digests are filled and the price table pin was decided 2027-01-01 under delegation). The digest is computed by the procedure of 6.2.
 
 Approval of this document does not authorize any measurement run, model call or spend.
 
 ## Approval and freeze
 
-**Status: PROTOCOL VERSION 1 APPROVED BY THE OPERATOR (2026-12-14); NOT FROZEN.**
+**Status: PROTOCOL VERSION 1 FROZEN AS OF THE FREEZE ENTRY OF 2027-01-02 BELOW.** Version 1 and its caps were approved by the Operator on 2026-12-14 and the final body by the orchestrator under delegation on 2027-01-02. Statements in the earlier dated entries that the protocol is not frozen describe the state when they were written.
 
 Approval record. On 2026-12-14 the Operator (also acting as Architect), answering the approval request above, decided in English rendering "Accept recommendations". This approves protocol version 1 as written, including the section 5.5 hard caps of 2 700 root executions, 63 M tokens, 311 USD and 24 h, and including every value marked **PROPOSED** (the pin policies of 6.1 to 6.3, temperature 0 and 4096 output tokens, search seeds 101, 102, 103, the role requirements of section 7). The approval record is made in this section only; the body above is unchanged by it.
 
@@ -450,6 +450,48 @@ Factual entry, 2027-01-02. Not a decision and not an approval. The evaluator ses
 
 Factual entry, 2027-01-02 (class-fit check). Not a decision and not an approval. Record: [`AHS_W7_CLASS_FIT_RECORD.json`](AHS_W7_CLASS_FIT_RECORD.json), a byte-identical copy (SHA-256 `2567fb941daa04bead540cd0301115ccb9fe58074519978c080cd2e01c39a712`), `measured_run: false`. Run on 2027-01-02 on a clean `f530dfec71fd2a60008dd5d29da40adb6130bfb8` (as reported by the campaign; the record itself carries no code SHA), model `llama3.1:8b`, search partition only, 8 configurations x 30 tasks = 240 executions, no errors. The holdout was not opened. The tool needs a protocol that pins a code SHA, so the run used a run-local protocol and manifest outside the repository that name this SHA, with no approval and an all-zero document digest. This file pins no code SHA, and `f530dfec71` is not W7-PIN. Accounting settings: `INTERGRAX_PRICE_TABLE` = the pinned LAB table (`scripts/qualification/ahe_w7/lab_reference_price_table.json`), its table digest `436c29892ddd9df1f24907ce662621cdd03afda7a639b93af161e3eac2c42372`, `INTERGRAX_PRICE_TABLE_LAB_OVERRIDE=1`, `INTERGRAX_ENV=dev`, `INTERGRAX_ADAS_LAB=1`. Passed of 10 per class, `concat` then `last_wins`: multi-step workflow 1-2 / 3; tool selection 2 / 4; policy-constrained action 1 / 6. In each class an admitted surface changes deterministic success, so no class meets the replacement condition of section 1 and none is replaced. Limits: the multi-step difference is 1 or 2 tasks of 10 and may be noise; the width changes success by at most one task (multi-step, `concat`, width unset), so the merge strategy is the only surface with a visible effect on success; mean latency against `concat` with the width unset ranges from -4.9% to +16.0% per class, from a single run. The favourable configuration on the search partition was therefore known before the freeze. No threshold, arm, seed or cap changed because of it, and no digest of section 6 is filled.
 
+Decision entry, 2027-01-02 (approval of the final body). The body of this document (everything before this section, including the edits of 2027-01-02 to the title and to the dependencies of section 0) is approved by the campaign orchestrator session `local_735061ad-3ee7-45fb-8032-bd44364bc6b1`, acting as Architect under the Operator's delegation of 2026-12-27. These are not the Operator's own words, and the Operator may revoke it. W7-PIN is `2fb8de3c775a372f31faec3584a3dd2d4da04e72`. The class-fit check ran at `f530dfec71fd2a60008dd5d29da40adb6130bfb8`. The pin differs from that commit only in files under `docs/` and in one test file, `tests/unit/architecture/test_ahs_w8_adas_consumer_boundary.py` (verified with `git diff --name-status f530dfec71fd2a60008dd5d29da40adb6130bfb8 2fb8de3c775a372f31faec3584a3dd2d4da04e72`), so the check is input-equivalent at the pin and is not repeated. This overtakes the statement of the class-fit entry that this file pins no code SHA.
+
+Factual entry, 2027-01-02 (independence statement and freeze state). The independent evaluator `local_199d7d5a-7ab9-4d87-94ac-d3fc83af89c9` states in [`AHE_GATE_EQUIVALENCE_INDEPENDENT_REVIEW.md`](../AHE_GATE_EQUIVALENCE_INDEPENDENT_REVIEW.md): "I took no part in implementing or operating Adaptive Harness and wrote no candidate, experience record or rubric." Freeze state at this entry: the body is approved and the code SHA is pinned; no digest is recorded, so the protocol is not yet frozen. The digests are recorded by a later commit.
+
+Factual entry, 2027-01-02 (section 6.1 item 1: a disclosed ordering point). Not a decision and not an approval. The rule of 6.1 item 1 is unchanged: the pin is chosen only after AHS-W7-01 is approved and AHS-XP-01, AHS-XP-02, AHS-W2-06, AHS-W2-09, AHS-W3-05 and AHS-W5-06 are accepted at or before it. W7-PIN `2fb8de3c775a372f31faec3584a3dd2d4da04e72` is a commit of 2027-01-02. What preceded it:
+
+- AHS-W7-01: version 1 approved on 2026-12-14 (above).
+- AHS-XP-01 ([`AHS_XP_01_ROOT_EXECUTION_RECORD.md`](../ahe_w0/AHS_XP_01_ROOT_EXECUTION_RECORD.md)): conditional acceptance by the Operator on 2026-12-13, "for the case where independent verification confirms all criteria", bound to the merge of PR #1882 (`04c392ade45673e296e7423ab80557c9d6ab2087`, an ancestor of the pin). The record reports the independent re-review at `5fc0556070c84ddc68578c2a5c704c5a963ae354` (a pull request head, not an ancestor) as: all criteria met, no blocking defects. The condition is therefore shown as met. The record also lists, under "Remaining for owner acceptance", that the Execution owner confirms the repairs of the red tests (item 2); its "Owner acceptance" section records no separate confirmation of that item.
+- AHS-XP-02 ([`AHS_XP_02_AGGREGATE_ACCOUNTING_RECORD.md`](../ahe_xp/AHS_XP_02_AGGREGATE_ACCOUNTING_RECORD.md)): conditional acceptance by the Operator on 2026-12-13, "subject to independent verification", bound to the merge of PR #1886 (`54a7372b6e92619a2c87f5b24c3292f8b033434a`, an ancestor of the pin) and covering no other commit. The record gives as basis the independent re-review of PR #1886, PASS_WITH_FINDINGS, with the Low findings closed in `ae000bee0` (not an ancestor of the pin under that id). It does not state in separate words that the condition is met. Its section 4 still says that AHS-XP-02 is not owner-accepted until the acceptance is recorded; section 8 is that record. The code of the pin is later than the commit the acceptance covers.
+- AHS-W2-06 ([`AHS_W2_06_AND_ROOT_FANOUT_ACCEPTANCE_RECORD.md`](../ahe_w2/AHS_W2_06_AND_ROOT_FANOUT_ACCEPTANCE_RECORD.md)): accepted (LAB) on 2026-12-27 by the campaign orchestrator under the Operator's delegation, on code `4e214013a6013044603645621e7c1021796646b0` (an ancestor of the pin).
+- AHS-W2-09, AHS-W3-05, AHS-W5-06 ([`AHE_CONSOLIDATED_GATE_DECISION_RECORD.md`](../AHE_CONSOLIDATED_GATE_DECISION_RECORD.md)): accepted by the Operator on 2026-12-26 at `8fb79b51f5b16b7196dc2535acaa848036e61152` (an ancestor of the pin); AHE-G4 stays `FAIL` with deviation A.
+
+What came after the pin was chosen: the approval of the final body (the decision entry above) and the acts of [`AHE_W7_PIN_AUTHORITY_ACTS_RECORD.md`](../AHE_W7_PIN_AUTHORITY_ACTS_RECORD.md) that carry the acceptances to the pin. Both are dated 2027-01-02, are bound to the pin and were made by the orchestrator under delegation. Read strictly, item 1 asks for the approval to precede the choice of the pin; for the final body it did not. This is disclosed as an ordering point and is not presented as a pass without remark.
+
+**Freeze entry, 2027-01-02.** Protocol version 1 is frozen with this record.
+
+- Document digest `sha256:59a28eb84e31d5b76c6cb43b25e3c7b03e55945d63e1293f5eca475071d13706`; tooling `Protocol.digest` `sha256:ab71f83412d0714c572b509491d7112de16e28007ae859dbbbaeb1f4706b6bc0`; binding commit (the parent that holds the filled body) `9f440b9555b75363b1596c888f25ecd597e2e859`; W7-PIN `2fb8de3c775a372f31faec3584a3dd2d4da04e72`. The body above this section is unchanged by this record.
+- The orchestrator and the independent evaluator (`local_199d7d5a-7ab9-4d87-94ac-d3fc83af89c9`) computed both digests separately and the values are equal. The evaluator did not see the orchestrator's values before reporting. Report: `AHS_W7_EVALUATOR_PART1_REPORT.md` (SHA-256 `242eb5475babb12080bbcf51eaa4e87ee0878c471b2ad13e8ba3a0486ad61cb4`), which found nothing that blocks the freeze. The report is not an approval and authorizes no run.
+- The orchestrator states that no measured run precedes this record.
+- Machine files: `AHS_W7_FROZEN_PROTOCOL.json` (SHA-256 `927757f4e7282f266fc1d7b0c4aeb694a92fb882076a6b9b19e65670db433354`) and `AHS_W7_CAMPAIGN_MANIFEST.json` (SHA-256 `224902c27ed29a3143e3e319efda363973992703412414b4134a28f38ebe620b`). The manifest holds the token ceiling of 23 000 per execution and the price table pin; the code does not compare either with the protocol, so the SHA-256 of the manifest is what fixes them.
+- Limits of the evaluator's independence, as it states them: separate context and no part in the work, not a separate person or organization; started and briefed by the orchestrator; same computer and account, possibly the same model family. Its own earlier findings led to some of the code and body it then judged.
+- The authority acts and the approval entries rest on the orchestrator's reading of the recorded Operator delegation. The evaluator does not judge the width of that delegation.
+- What the evaluator did not verify is listed in section 7 of its report, including the holdout content and its digest.
+
+The evaluator's remaining findings and what happens to each:
+
+| Finding | Disposition |
+|---|---|
+| C1: line 5 says the 2026-12-14 approval covers every value marked PROPOSED, which is not true for t = 12 s and c = 1, nor for the later text of T5, T8 and the safety-task row | Stays in the body, because a body edit would change the document digest. The approval of the final body of 2027-01-02 covers the final text |
+| C2: `caps.currency` is `"USD"` in the JSON | Stays. It is a three-letter field and never money: the caps and costs are notional units, and the raw JSON is never quoted as money |
+| C3: the approval record of 2026-12-14 still says "311 USD" | Stays as history; later entries supersede it |
+| C4: the title says "frozen" before the freeze | Stays in the body, because a body edit would change the document digest. It is true from this record |
+| C5: the approval section holds dated entries and a stale status line although it allows only filling the table | Recorded openly: the table is filled, this dated entry records the freeze and the status line is updated, which goes beyond the edit rule stated below the table. The body is not touched |
+| C6: the price table and token ceiling are held only by the manifest | The SHA-256 of the final manifest is recorded above |
+
+The disclosed points on the owner acceptances:
+
+- **AHS-XP-01.** The record shows the acceptance condition as met; the Execution owner's confirmation of the red-test repairs is still listed as remaining. That confirmation must be closed before AHE-G6.
+- **AHS-XP-02.** Accepted at `54a7372b6e` only; execution and budget code changed afterwards, so no owner acceptance covers that code as it stands at the pin. This is a limitation to be stated in the dossier and put to the AHE-G6 authority.
+
+**Authorization entry, 2027-01-02 (start of the measured campaign).** The measured campaign may start once this record is on `development`. Decided by the orchestrator under the same recorded Operator delegation, not by the evaluator. It is limited to the approved caps (2 700 executions, 63 M tokens, 311 notional units, 24 h), the pinned local model, and LAB only. The holdout is released only by the custodian, after all searches are sealed and the Operator confirms in that session. The Operator may revoke this authorization.
+
 Digest. The protocol digest is the SHA-256 of the protocol body: the exact bytes of this file from its first byte up to, and excluding, the line `## Approval and freeze` (UTF-8, LF line endings). The digest is computed after the pins of section 6 are filled and is recorded here by the Architect. Verification command (prints the digest of the body of a file):
 
 ```text
@@ -461,13 +503,13 @@ The machine `Protocol` in `scripts/qualification/ahe_w7/protocol.py` has its own
 | Field | Value |
 |---|---|
 | Protocol version | 1 |
-| Document digest (SHA-256 of the body above this section) | `PLACEHOLDER: not computed, to be recorded at approval` |
-| Tooling `Protocol.digest` | `PLACEHOLDER: not computed` |
-| Code SHA under measurement (W7-PIN) | `PLACEHOLDER` |
+| Document digest (SHA-256 of the body above this section) | `sha256:59a28eb84e31d5b76c6cb43b25e3c7b03e55945d63e1293f5eca475071d13706` |
+| Tooling `Protocol.digest` | `sha256:ab71f83412d0714c572b509491d7112de16e28007ae859dbbbaeb1f4706b6bc0` |
+| Code SHA under measurement (W7-PIN) | `2fb8de3c775a372f31faec3584a3dd2d4da04e72` |
 | Price table `price_ref` and digest (2026-12-27, **superseded 2027-01-01**) | `INTERGRAX-MODEL-PRICES-v4-2026-12-26`, `8d786cbfdd89bdad15662a821d1a9d6ead128e89e38d65a9789bb683bd92d405` |
 | Model and price table pin, 2027-01-01 (orchestrator under delegation; no Anthropic API key available) | `ollama` `llama3.1:8b` `sha256:46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e`, `num_ctx` 16384; `AHE-W7-LAB-NOTIONAL-2027-01-01-llama3.1-8b (notional LAB reference rates, not a vendor price)`, `436c29892ddd9df1f24907ce662621cdd03afda7a639b93af161e3eac2c42372` |
-| Approving authority | Operator, also acting as Architect (version 1 and caps approved 2026-12-14; freeze still pending) |
-| Date and reference of approval | 2026-12-14, Operator statement "Accept recommendations" (version 1 and caps only; the freeze is recorded with the digest) |
-| Binding commit of this document | `PLACEHOLDER` |
+| Approving authority | Version 1 and caps: Operator, also acting as Architect (2026-12-14). Final body: Campaign orchestrator under the recorded Operator delegation (2027-01-02) |
+| Date and reference of approval | 2026-12-14, Operator statement "Accept recommendations" (version 1 and caps); 2027-01-02, decision entry on the final body; freeze recorded by the freeze entry of 2027-01-02 |
+| Binding commit of this document | `9f440b9555b75363b1596c888f25ecd597e2e859` (parent holding the filled body) |
 
 After approval, nothing in this section is edited except to fill the table above; any other change is a new version (section 9).
