@@ -906,6 +906,45 @@ describe.each([
     await sent("approve_measurement_plan");
   });
 
+  it("stops a scheduled diagnosis and suspends a deployment", async () => {
+    const path = "/scenarios/inv/operation";
+    const artifact = (kind: string) => ({ kind, artifact_id: `sfx:inv:${kind}:dep-1`, latest_version: 1 });
+    const schedule = {
+      deployment_id: "dep-1",
+      created_by: { actor_kind: "HUMAN", principal_id: "user-1" },
+      package: { package_version: "1.0.0" },
+      approval: { approver: { actor_kind: "HUMAN", principal_id: "user-2" } },
+      limits: {
+        max_starts: 4,
+        window_seconds: 86_400,
+        cost_per_start_minor_units: 10,
+        cost_budget_minor_units: 100,
+        currency: "EUR",
+      },
+    };
+    const incident = { dependents: [] };
+    const host = {
+      ...scenarioHost(),
+      list_artifacts: () => ({
+        artifacts: [artifact("deployment-record"), artifact("diagnosis-schedule")],
+        next_after_artifact_id: null,
+      }),
+      read_version: () => schedule,
+      stop_diagnosis: () => incident,
+      deployment_suspend: () => incident,
+    };
+    visit(path, host);
+    await press("Stop the diagnosis");
+    await press("Yes, stop it");
+    await sent("stop_diagnosis");
+
+    visit(path, host);
+    await fill("Why", "security-concern");
+    await press("Suspend");
+    await press("Yes, suspend it");
+    await sent("deployment_suspend");
+  });
+
   it("cover every operation the sources of the web name", () => {
     const code = Object.values(sources).join("\n");
     const named = operations.filter((name) => code.includes(`"${name}"`)).sort();

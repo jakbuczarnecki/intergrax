@@ -40,7 +40,8 @@ _REQUESTS: list[dict[str, Any]] = json.loads(
 _NO_SCREEN = "no screen of the web offers it"
 #: Operations of the service the web never sends, each with its reason.
 NOT_SENT: dict[str, str] = {
-    **{f"sfx.{name}": _NO_SCREEN for name in ("schedule_diagnosis", "stop_diagnosis", "declare_indicator_plan")},
+    "sfx.schedule_diagnosis": "no read returns the approval view it needs; API, MCP and CLI carry it",
+    "sfx.declare_indicator_plan": _NO_SCREEN,
     **{
         f"sfx.{name}": "customer register and integration reuse: no Studio screen yet; API, MCP and CLI carry it"
         for name in (
@@ -56,8 +57,8 @@ NOT_SENT: dict[str, str] = {
         for name in ("customer_model_read", "customer_model_decide")
     },
     **{
-        f"sfx.{name}": "scenario links and the kill switch: no Studio screen yet; API, MCP and CLI carry it"
-        for name in ("links_propose", "links_read", "links_confirm", "deployment_suspend")
+        f"sfx.{name}": "scenario links: no Studio screen yet; API, MCP and CLI carry it"
+        for name in ("links_propose", "links_read", "links_confirm")
     },
     **{
         f"sfx.{name}": "results between scenarios: no Studio screen yet; API, MCP and CLI carry it"

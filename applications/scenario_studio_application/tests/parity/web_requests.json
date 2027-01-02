@@ -293,6 +293,17 @@
     }
   },
   {
+    "operation": "deployment_suspend",
+    "method": "POST",
+    "path": "/v1/sfx/deployment_suspend?workspace=workspace-a",
+    "body": {
+      "cause_code": "security-concern",
+      "deployment_id": "dep-1",
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "diff_blueprint",
     "method": "POST",
     "path": "/v1/sfx/diff_blueprint?workspace=workspace-a",
@@ -1375,6 +1386,16 @@
       "mission_id": "mission-1",
       "run_id": "run-1",
       "scenario_id": "REF-1",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "stop_diagnosis",
+    "method": "POST",
+    "path": "/v1/sfx/stop_diagnosis?workspace=workspace-a",
+    "body": {
+      "deployment_id": "dep-1",
+      "scenario_id": "inv",
       "workspace_id": "workspace-a"
     }
   },

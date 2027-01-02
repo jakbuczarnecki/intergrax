@@ -136,6 +136,9 @@ export const words: Translation<typeof en> = {
     "session-state": "zapisana sesja",
   },
   other: {
+    STARTED: "Rozpoczęte",
+    DONE: "Zakończone",
+    OUTCOME_UNKNOWN: "Wynik nieznany",
     ACCEPTED: "Przyjęte",
     DECLINED: "Odrzucone",
     FOUND: "Wykryte",

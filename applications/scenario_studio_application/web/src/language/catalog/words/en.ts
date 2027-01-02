@@ -145,6 +145,9 @@ export const words = {
     "session-state": "saved session",
   },
   other: {
+    STARTED: "Started",
+    DONE: "Done",
+    OUTCOME_UNKNOWN: "Outcome not known",
     ACCEPTED: "Accepted",
     DECLINED: "Declined",
     FOUND: "Found",
