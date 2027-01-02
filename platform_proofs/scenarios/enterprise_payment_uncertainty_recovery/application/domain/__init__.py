@@ -1,4 +1,4 @@
-"""Scenario application domain model — business simulation only."""
+"""Scenario application domain model - business simulation only."""
 
 from platform_proofs.scenarios.enterprise_payment_uncertainty_recovery.application.domain.entities import (
     EnterpriseOrganization,

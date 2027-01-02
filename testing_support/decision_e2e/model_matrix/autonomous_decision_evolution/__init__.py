@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Autonomous decision evolution — controlled proposals only (DS-E2E-15J-L11)."""
+"""Autonomous decision evolution - controlled proposals only (DS-E2E-15J-L11)."""
 
 from testing_support.decision_e2e.model_matrix.autonomous_decision_evolution.approval_providers import (
     HumanReviewApprovalProvider,

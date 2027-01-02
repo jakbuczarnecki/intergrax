@@ -1,7 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 # Intergrax framework – proprietary and confidential.
 
-"""Harness Tier A — HITL escalation notifies PagerDuty channel via runtime adapter."""
+"""Harness Tier A - HITL escalation notifies PagerDuty channel via runtime adapter."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Approval gate providers — explicit outcomes only."""
+"""Approval gate providers - explicit outcomes only."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from testing_support.decision_e2e.model_matrix.autonomous_decision_evolution.con
 
 
 class HumanReviewApprovalProvider:
-    """Default gate: always requires human review — never auto-approves."""
+    """Default gate: always requires human review - never auto-approves."""
 
     provider_id = "human_review_approval"
     provider_version = "1"

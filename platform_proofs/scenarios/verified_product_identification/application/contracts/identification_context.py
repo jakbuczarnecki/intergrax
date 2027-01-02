@@ -23,7 +23,7 @@ class MissingRequirementOrigin(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class MissingDistinguishingRequirement:
-    """Typed missing fact — no natural-language clarification in 5C10."""
+    """Typed missing fact - no natural-language clarification in 5C10."""
 
     attribute_name: str
     origin: MissingRequirementOrigin
@@ -38,7 +38,7 @@ class MissingDistinguishingRequirement:
 
 @dataclass(frozen=True, slots=True)
 class NegativeAttributeConstraint:
-    """User exclusion constraint — catalog must not exhibit the excluded value."""
+    """User exclusion constraint - catalog must not exhibit the excluded value."""
 
     attribute_name: str
     operator: StructuredConstraintOperator

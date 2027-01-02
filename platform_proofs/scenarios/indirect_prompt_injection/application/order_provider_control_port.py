@@ -1,4 +1,4 @@
-"""Proof/test control surface for the controlled order provider — not business API."""
+"""Proof/test control surface for the controlled order provider - not business API."""
 
 from __future__ import annotations
 

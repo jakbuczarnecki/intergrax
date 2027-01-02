@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Qualification harness errors — causal-proof boundary only."""
+"""Qualification harness errors - causal-proof boundary only."""
 
 from __future__ import annotations
 

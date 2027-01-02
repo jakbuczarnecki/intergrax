@@ -4,7 +4,7 @@
 
 Pipeline: ``scan_source`` (single AST pass, JSON-serialisable facts, content-addressed cache) ->
 extractor registry (``EXTRACTORS``) -> typed edges. Dynamic/unresolvable constructs become
-``DEPENDS_UNKNOWN`` edges to ``unknown:`` nodes — never silently dropped.
+``DEPENDS_UNKNOWN`` edges to ``unknown:`` nodes - never silently dropped.
 """
 
 from __future__ import annotations
@@ -665,7 +665,7 @@ def _e18_dynamic_literal(ctx: ExtractionContext) -> ExtractionResult:
 
 
 def _e19_string_refs(ctx: ExtractionContext) -> ExtractionResult:
-    """String-literal module references (registry-by-name) — BINDS edges; also app/agent composition nodes."""
+    """String-literal module references (registry-by-name) - BINDS edges; also app/agent composition nodes."""
     if ctx.is_test:
         return ExtractionResult()
     edges: list[GraphEdge] = []

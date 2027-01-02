@@ -79,7 +79,7 @@ def apply_egress_policy_netns(
     )
     if verified.enforced_hosts.fingerprint() != requested.fingerprint():
         raise ReferenceSubstratePolicyError(
-            "kernel policy verification failed after apply — scope mismatch",
+            "kernel policy verification failed after apply \u2014 scope mismatch",
         )
 
 
@@ -297,7 +297,7 @@ def reject_forged_request_echo(
     *,
     forged_hosts: tuple[str, ...],
 ) -> None:
-    """Adversarial guard — requested scope copied without kernel verification must fail."""
+    """Adversarial guard - requested scope copied without kernel verification must fail."""
     forged = canonicalize_network_egress_allowlist(forged_hosts)
     if forged.fingerprint() == requested.fingerprint():
         raise NetworkEgressScopeError("forged attestation must not mirror request without kernel proof")

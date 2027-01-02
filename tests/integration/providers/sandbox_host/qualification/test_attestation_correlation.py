@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Unit-style attestation correlation tests — no physical provider required."""
+"""Unit-style attestation correlation tests - no physical provider required."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-FINAL-AUDIT-5C — reusable real MongoDB UserProfile qualification harness."""
+"""MEM-FINAL-AUDIT-5C - reusable real MongoDB UserProfile qualification harness."""
 
 from __future__ import annotations
 

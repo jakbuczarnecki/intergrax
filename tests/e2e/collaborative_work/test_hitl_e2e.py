@@ -301,7 +301,7 @@ def test_sqlite_stale_policy_bundle_invalidates_grant(
 def test_sqlite_side_effect_scope_id_distinct_from_resource_scope(
     sqlite_e2e_context: MultiplayerE2EContext,
 ) -> None:
-    """ENFORCE-SCOPE-1 — downstream matching treats dimensions separately."""
+    """ENFORCE-SCOPE-1 - downstream matching treats dimensions separately."""
     seed_direct_allow_fixture(sqlite_e2e_context.bundle)
     _configure_hitl(sqlite_e2e_context)
     task = _task()

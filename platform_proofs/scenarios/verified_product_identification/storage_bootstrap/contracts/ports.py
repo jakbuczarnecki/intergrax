@@ -1,4 +1,4 @@
-"""Provider-neutral bootstrap ports — orchestrator depends on contracts only."""
+"""Provider-neutral bootstrap ports - orchestrator depends on contracts only."""
 
 from __future__ import annotations
 

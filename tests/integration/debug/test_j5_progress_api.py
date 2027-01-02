@@ -2,7 +2,7 @@
 
 import pytest
 from fastapi.testclient import TestClient
-from intergrax.agents.agent_contract import Agent  # noqa: F401 — stabilize import order
+from intergrax.agents.agent_contract import Agent  # noqa: F401 - stabilize import order
 from intergrax.contracts.execution_identity import (
     mint_run_id,
     peek_active_execution_identity,

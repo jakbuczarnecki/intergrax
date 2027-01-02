@@ -1,4 +1,4 @@
-"""Scenario-owned ERL reconciliation identifiers — generic at the plugin boundary."""
+"""Scenario-owned ERL reconciliation identifiers - generic at the plugin boundary."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ SCENARIO_EXTERNAL_EFFECT_CONTRACT_ID = "erl-qual-004-external-effect-capture"
 
 
 def scenario_external_effect_contract() -> ExternalEffectContract:
-    """Contract for UNKNOWN capture episodes — probe ref is domain-neutral."""
+    """Contract for UNKNOWN capture episodes - probe ref is domain-neutral."""
     return ExternalEffectContract(
         contract_id=SCENARIO_EXTERNAL_EFFECT_CONTRACT_ID,
         operation_key="external_effect.capture",

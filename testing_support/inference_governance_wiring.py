@@ -35,7 +35,7 @@ TEST_INFERENCE_PRINCIPAL_ID = "principal_inference_governance"
 
 
 def default_test_inference_evidence_persistence() -> GovernanceEvidencePersistencePort:
-    """Explicit test composition choice — in-memory GR-8 port (not production default)."""
+    """Explicit test composition choice - in-memory GR-8 port (not production default)."""
     return build_in_memory_governance_evidence_persistence()
 
 

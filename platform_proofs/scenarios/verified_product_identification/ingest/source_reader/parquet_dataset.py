@@ -1,4 +1,4 @@
-"""Streaming parquet dataset reader — bounded memory."""
+"""Streaming parquet dataset reader - bounded memory."""
 
 from __future__ import annotations
 

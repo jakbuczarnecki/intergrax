@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Incident investigation application entry — Nexus-backed execution via scenario runtime."""
+"""Incident investigation application entry - Nexus-backed execution via scenario runtime."""
 
 from __future__ import annotations
 

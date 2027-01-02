@@ -39,7 +39,7 @@ def _validate_search_result_state(
 
 @dataclass(frozen=True, slots=True)
 class ExactIdentifierLookupResult:
-    """Exact lookup outcome — success candidates or failure, never both."""
+    """Exact lookup outcome - success candidates or failure, never both."""
 
     candidates: tuple[ProductCandidate, ...]
     failure: CatalogSearchFailure | None = None
@@ -51,7 +51,7 @@ class ExactIdentifierLookupResult:
 
 @dataclass(frozen=True, slots=True)
 class LexicalSearchResult:
-    """Lexical search outcome — success candidates or failure, never both."""
+    """Lexical search outcome - success candidates or failure, never both."""
 
     candidates: tuple[ProductCandidate, ...]
     failure: CatalogSearchFailure | None = None
@@ -63,7 +63,7 @@ class LexicalSearchResult:
 
 @dataclass(frozen=True, slots=True)
 class StructuredSearchResult:
-    """Structured search outcome — success candidates or failure, never both."""
+    """Structured search outcome - success candidates or failure, never both."""
 
     candidates: tuple[ProductCandidate, ...]
     failure: CatalogSearchFailure | None = None
@@ -78,7 +78,7 @@ class StructuredSearchResult:
 
 @dataclass(frozen=True, slots=True)
 class VectorSearchResult:
-    """Vector search outcome — success candidates or failure, never both."""
+    """Vector search outcome - success candidates or failure, never both."""
 
     candidates: tuple[ProductCandidate, ...]
     failure: CatalogSearchFailure | None = None
@@ -90,7 +90,7 @@ class VectorSearchResult:
 
 @dataclass(frozen=True, slots=True)
 class SourceRecordFetchResult:
-    """Source fetch outcome — resolved record or failure, never both."""
+    """Source fetch outcome - resolved record or failure, never both."""
 
     record: ProductSourceRecord | None
     failure: CatalogSearchFailure | None = None

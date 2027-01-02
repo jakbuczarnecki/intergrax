@@ -1,4 +1,4 @@
-"""Identity hypothesis layer failures — distinct from retrieval or fusion errors."""
+"""Identity hypothesis layer failures - distinct from retrieval or fusion errors."""
 
 from __future__ import annotations
 

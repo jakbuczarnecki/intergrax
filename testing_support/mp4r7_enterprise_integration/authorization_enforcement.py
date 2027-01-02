@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-4R7 execution-time authorization gate — delegates to canonical platform validator."""
+"""MP-4R7 execution-time authorization gate - delegates to canonical platform validator."""
 
 from __future__ import annotations
 

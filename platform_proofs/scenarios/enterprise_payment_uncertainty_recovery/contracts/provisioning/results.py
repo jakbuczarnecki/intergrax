@@ -15,7 +15,7 @@ from platform_proofs.scenarios.enterprise_payment_uncertainty_recovery.contracts
 
 @dataclass(frozen=True, slots=True)
 class ProvisioningPreparationHandle:
-    """Harness-visible result of Prepare — required input to Provision."""
+    """Harness-visible result of Prepare - required input to Provision."""
 
     qualification_id: str
     variant_id: str
@@ -45,7 +45,7 @@ class ProvisioningPhaseOutcome:
 
 @dataclass(frozen=True, slots=True)
 class StateAvailabilityOutcome:
-    """Result of State Availability — confirms provisioned state is ready for runtime entry."""
+    """Result of State Availability - confirms provisioned state is ready for runtime entry."""
 
     phase: ProvisioningPhase
     status: ProvisioningOutcomeStatus
@@ -56,7 +56,7 @@ class StateAvailabilityOutcome:
 
 @dataclass(frozen=True, slots=True)
 class CleanupPhaseOutcome:
-    """Result of Cleanup — tear-down or reset of lab materialization."""
+    """Result of Cleanup - tear-down or reset of lab materialization."""
 
     phase: ProvisioningPhase
     status: ProvisioningOutcomeStatus

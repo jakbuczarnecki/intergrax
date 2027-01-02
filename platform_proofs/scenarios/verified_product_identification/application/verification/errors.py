@@ -1,4 +1,4 @@
-"""Verification layer errors — distinct from catalog infrastructure failures."""
+"""Verification layer errors - distinct from catalog infrastructure failures."""
 
 
 class ProductIdentificationVerificationError(ValueError):

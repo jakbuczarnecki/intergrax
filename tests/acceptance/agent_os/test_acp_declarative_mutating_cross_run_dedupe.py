@@ -1,7 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 
 """
-ACP-CLOSE-PROD-6 acceptance — cross-run idempotency store dedupe.
+ACP-CLOSE-PROD-6 acceptance - cross-run idempotency store dedupe.
 
 Ensures a committed idempotency key is replay-skipped on a new run_id when
 ``ReliabilityProfile.idempotency_store`` is wired (not only checkpoint resume).

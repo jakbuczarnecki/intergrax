@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F/R1 Final — ownership-scoped production drift classification (qualification only)."""
+"""NPSC-5F/R1 Final - ownership-scoped production drift classification (qualification only)."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ R1_IMPLEMENTATION_SHA = "455d3b216f0ad56ea9cdf9db6e0f760b50063a81"
 # Re-advanced H9 pre-gate: contract-pure event sink delivery + bounded critical completion (29d6dd660, 8621ee133).
 # HARDENING_9_NPSC5F: ``runtime_event.py`` contract shim (OBS-CONTRACT-BOUNDARY-1-R1); R1 durability unchanged.
 # HARDENING_9_NPSC5F V2: OBS-CONTRACT-BOUNDARY-2 / persistence contract cleanup / runtime history bounds
-# (``event_bus.py``, ``persistence_contract.py``) — contract-first; durable commit path unchanged.
+# (``event_bus.py``, ``persistence_contract.py``) - contract-first; durable commit path unchanged.
 # Prior re-signoff baseline: ``a2b33ba965c57cd3c812720f7b5f84b40b2b32f1`` (V2 freeze @ ``22c4793da``).
 # HARDENING_9_NPSC5F V3: OBS-RUNTIME-HISTORY-BOUNDS-R1 + identity remediation (``36de9ed76``, ``4c809e84a``);
 # ``event_bus.py`` event_count + composition validation; durable commit-before-delivery unchanged.

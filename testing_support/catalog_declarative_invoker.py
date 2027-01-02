@@ -13,7 +13,7 @@ from intergrax.tools.registry import ToolRegistry
 def build_catalog_declarative_invoker_from_registry(
     registry: ToolRegistry,
 ) -> CatalogDeclarativeToolInvoker:
-    """Ungoverned RuntimeToolInvoker for tests only — use host wiring in production."""
+    """Ungoverned RuntimeToolInvoker for tests only - use host wiring in production."""
     invoker = RuntimeToolInvoker(
         registry=registry,
         executor=RegistryToolExecutor(registry),

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDEN-3F — canonical HOS external OTLP proof through operator wiring."""
+"""HARDEN-3F - canonical HOS external OTLP proof through operator wiring."""
 
 from __future__ import annotations
 

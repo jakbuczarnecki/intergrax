@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""CONFIG-X final reconciliation — active exit + FRZ-CFG parent evidence."""
+"""CONFIG-X final reconciliation - active exit + FRZ-CFG parent evidence."""
 
 from __future__ import annotations
 

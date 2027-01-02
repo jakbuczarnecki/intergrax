@@ -41,7 +41,7 @@ class AnalysisPayloadKind(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class DecisionObservationMetadata:
-    """Factual metadata only — no interpretive quality labels."""
+    """Factual metadata only - no interpretive quality labels."""
 
     event_kind: ObservationEventKind
     observed_at: datetime

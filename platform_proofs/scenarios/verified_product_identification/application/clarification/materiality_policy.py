@@ -38,7 +38,7 @@ _WEAK_EVIDENCE_TYPES = frozenset(
 
 
 class DeterministicClarificationMaterialityPolicy:
-    """Scenario-owned allow-list — extend only with tested fixture attributes."""
+    """Scenario-owned allow-list - extend only with tested fixture attributes."""
 
     def is_material_attribute(self, attribute_name: str) -> bool:
         return attribute_name.casefold() in _MATERIAL_ATTRIBUTE_KEYS

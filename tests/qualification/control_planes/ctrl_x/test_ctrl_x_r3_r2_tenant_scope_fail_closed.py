@@ -64,7 +64,7 @@ _SUBJECT_PRODUCER_INVENTORY: tuple[_SubjectProducerClassification, ...] = (
         "RuntimeState.tenant_id",
         "same as request (request-scoped tool)",
         "Security middleware normalizes at enforcement",
-        "no — tool path sets both from state.tenant_id",
+        "no \u2014 tool path sets both from state.tenant_id",
     ),
     _SubjectProducerClassification(
         "llm_hooks.llm_hook_context",

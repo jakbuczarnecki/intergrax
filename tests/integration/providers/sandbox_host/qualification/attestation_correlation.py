@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Provider attestation correlation — requested vs attested vs observed scope."""
+"""Provider attestation correlation - requested vs attested vs observed scope."""
 
 from __future__ import annotations
 

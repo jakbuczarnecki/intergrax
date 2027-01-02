@@ -1,4 +1,4 @@
-"""Inbound capture contract — commerce application toward external acquirer."""
+"""Inbound capture contract - commerce application toward external acquirer."""
 
 from __future__ import annotations
 

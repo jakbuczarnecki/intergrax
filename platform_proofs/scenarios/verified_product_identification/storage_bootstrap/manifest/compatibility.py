@@ -1,4 +1,4 @@
-"""Manifest compatibility rules — fail closed on identity drift."""
+"""Manifest compatibility rules - fail closed on identity drift."""
 
 from __future__ import annotations
 
@@ -75,5 +75,5 @@ def assert_manifest_compatible(
         joined = ", ".join(mismatches)
         raise VpiBootstrapCompatibilityError(
             f"existing bootstrap manifest is incompatible ({joined}); "
-            "explicit rebuild is required — destructive auto-rebuild is not performed"
+            "explicit rebuild is required \u2014 destructive auto-rebuild is not performed"
         )

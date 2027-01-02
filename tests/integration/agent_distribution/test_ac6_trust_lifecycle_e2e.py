@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""AC-6 Phase 5 — production-path trust + lifecycle end-to-end closure."""
+"""AC-6 Phase 5 - production-path trust + lifecycle end-to-end closure."""
 
 from __future__ import annotations
 

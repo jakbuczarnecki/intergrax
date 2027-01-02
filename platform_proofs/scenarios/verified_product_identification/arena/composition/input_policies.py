@@ -1,4 +1,4 @@
-"""Arena candidate input policies — composition boundary only."""
+"""Arena candidate input policies - composition boundary only."""
 
 from __future__ import annotations
 

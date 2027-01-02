@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MP-4R7 — enterprise Collaborative Work → Decision → Governance/HITL → continuation E2E qualification."""
+"""MP-4R7 - enterprise Collaborative Work → Decision → Governance/HITL → continuation E2E qualification."""
 
 from testing_support.mp4r7_enterprise_integration.composition import (
     Mp4R7EnterpriseIntegrationComposition,

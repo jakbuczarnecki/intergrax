@@ -1,4 +1,4 @@
-"""Scenario-owned payment governance inputs — not part of platform contracts."""
+"""Scenario-owned payment governance inputs - not part of platform contracts."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import Protocol
 
 @dataclass(frozen=True, slots=True)
 class PaymentEnterpriseGovernancePolicy:
-    """Injectable enterprise thresholds — no global registry."""
+    """Injectable enterprise thresholds - no global registry."""
 
     human_approval_threshold_amount: Decimal
     currency: str = "EUR"

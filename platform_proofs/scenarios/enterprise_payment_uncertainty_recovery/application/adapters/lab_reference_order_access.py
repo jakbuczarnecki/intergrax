@@ -1,4 +1,4 @@
-"""Lab dataset order access — canonical commerce row for in-memory proof runs."""
+"""Lab dataset order access - canonical commerce row for in-memory proof runs."""
 
 from __future__ import annotations
 

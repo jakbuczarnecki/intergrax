@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-DIAG-X3 — AST gates for illegal diagnostic authority and tier-3 bypass patterns."""
+"""OBS-DIAG-X3 - AST gates for illegal diagnostic authority and tier-3 bypass patterns."""
 
 from __future__ import annotations
 

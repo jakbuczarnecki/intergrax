@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Architecture gates — E2E harness vendor neutrality and typed wiring."""
+"""Architecture gates - E2E harness vendor neutrality and typed wiring."""
 
 from __future__ import annotations
 

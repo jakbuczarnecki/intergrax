@@ -1,4 +1,4 @@
-"""Query benchmark contracts — benchmark-only ground truth."""
+"""Query benchmark contracts - benchmark-only ground truth."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from platform_proofs.scenarios.verified_product_identification.arena.contracts.c
 
 @dataclass(frozen=True, slots=True)
 class ArenaSourceRef:
-    """Arena document identity — offer_id within the fixed sample corpus."""
+    """Arena document identity - offer_id within the fixed sample corpus."""
 
     offer_id: str
     global_row_index: int
@@ -19,7 +19,7 @@ class ArenaSourceRef:
 
 @dataclass(frozen=True, slots=True)
 class BenchmarkClusterEvidence:
-    """Benchmark-only cluster reference — never used at retrieval runtime."""
+    """Benchmark-only cluster reference - never used at retrieval runtime."""
 
     cluster_id: int
     purpose: str

@@ -85,7 +85,7 @@ class OptimizationInsight:
 
 @dataclass(frozen=True, slots=True)
 class DecisionOptimizationSuggestion:
-    """Describes what may be considered — not an executable system change."""
+    """Describes what may be considered - not an executable system change."""
 
     suggestion_id: str
     source_decisions: tuple[str, ...]
@@ -113,7 +113,7 @@ class DecisionOptimizationAuditMetadata:
 
 @dataclass(frozen=True, slots=True)
 class DecisionOptimizationContext:
-    """Read-only inputs from existing decision pipelines — no duplicate stores."""
+    """Read-only inputs from existing decision pipelines - no duplicate stores."""
 
     analytics_results: tuple[DecisionAnalyticsResult, ...]
     observations: tuple[DecisionObservation, ...] = ()

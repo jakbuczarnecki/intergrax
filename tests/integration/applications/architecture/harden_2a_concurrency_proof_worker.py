@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDEN-2A/2C subprocess worker — cross-process Problem persistence and lifecycle proofs."""
+"""HARDEN-2A/2C subprocess worker - cross-process Problem persistence and lifecycle proofs."""
 
 from __future__ import annotations
 

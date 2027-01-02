@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""FRZ-CFG-05 — closed-world semantic production selection discovery."""
+"""FRZ-CFG-05 - closed-world semantic production selection discovery."""
 
 from __future__ import annotations
 
@@ -453,7 +453,7 @@ def classify_semantic_defaults_in_module_source(
     source: str,
     rel: str,
 ) -> tuple[SemanticProductionFinding, ...]:
-    """Qualification helper — classify semantic defaults in a synthetic module snippet."""
+    """Qualification helper - classify semantic defaults in a synthetic module snippet."""
     tree = ast.parse(source)
     bindings = _module_level_string_constants(tree)
     findings: list[SemanticProductionFinding] = []

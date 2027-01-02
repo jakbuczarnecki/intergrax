@@ -1,4 +1,4 @@
-"""Typed execution budget for embedding arena stages — provider-neutral."""
+"""Typed execution budget for embedding arena stages - provider-neutral."""
 
 from __future__ import annotations
 

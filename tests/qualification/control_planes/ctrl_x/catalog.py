@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""CTRL-X plane catalog (CX-01..CX-12) — mechanical evidence SSOT for FRZ-CTL-01..12."""
+"""CTRL-X plane catalog (CX-01..CX-12) - mechanical evidence SSOT for FRZ-CTL-01..12."""
 
 from __future__ import annotations
 
@@ -13,12 +13,12 @@ CTRL_X_START_HEAD: Final[str] = "3e574ea35ee2e3f9e9adac4088cd51ae89ed469c"
 
 class CtrlXPlaneResult(StrEnum):
     PASS = "PASS"
-    NOT_APPLICABLE_WITH_EVIDENCE = "N/A — WITH EVIDENCE"
+    NOT_APPLICABLE_WITH_EVIDENCE = "N/A \u2014 WITH EVIDENCE"
 
 
 class CtrlXTenantVerdict(StrEnum):
     PASS = "PASS"
-    NOT_APPLICABLE_WITH_EVIDENCE = "N/A — WITH EVIDENCE"
+    NOT_APPLICABLE_WITH_EVIDENCE = "N/A \u2014 WITH EVIDENCE"
 
 
 @dataclass(frozen=True, slots=True)
@@ -137,7 +137,7 @@ CTRL_X_PLANE_CATALOG: tuple[CtrlXPlaneEvidence, ...] = (
             _nid(_R2_EVAL, "test_r2_eval_04_decision_verification_distinct_from_evaluation_registry"),
             _nid(_R2_EVAL, "test_r2_eval_05_base_observation_tenant_id_contract"),
         ),
-        ("Offline RAG evaluation harness — product scope; not runtime permission",),
+        ("Offline RAG evaluation harness \u2014 product scope; not runtime permission",),
         notes="OnlineEvaluationObservation carries optional tenant_id; blank values are rejected at construction.",
     ),
     CtrlXPlaneEvidence(
@@ -245,7 +245,7 @@ CTRL_X_PLANE_CATALOG: tuple[CtrlXPlaneEvidence, ...] = (
         "CX-12",
         "FRZ-CTL-12",
         "Context Engineering (exactly-one model-call assembly owner)",
-        "intergrax.context / CE entry surfaces — select/rank/filter/fit/assemble",
+        "intergrax.context / CE entry surfaces \u2014 select/rank/filter/fit/assemble",
         CtrlXTenantVerdict.PASS,
         CtrlXPlaneResult.PASS,
         (

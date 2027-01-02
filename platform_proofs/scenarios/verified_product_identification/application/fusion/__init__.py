@@ -1,4 +1,4 @@
-"""Offer-level candidate fusion — ranks offers, does not verify products."""
+"""Offer-level candidate fusion - ranks offers, does not verify products."""
 
 from platform_proofs.scenarios.verified_product_identification.application.fusion.composition import (
     build_offer_candidate_fusion,

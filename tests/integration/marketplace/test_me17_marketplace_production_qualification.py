@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ME-17 — Marketplace production qualification (failure, concurrency, isolation, boundaries)."""
+"""ME-17 - Marketplace production qualification (failure, concurrency, isolation, boundaries)."""
 
 from __future__ import annotations
 

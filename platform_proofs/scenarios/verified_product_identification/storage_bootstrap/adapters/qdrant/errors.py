@@ -1,4 +1,4 @@
-"""Qdrant vector bootstrap adapter errors — translated at port boundary."""
+"""Qdrant vector bootstrap adapter errors - translated at port boundary."""
 
 from __future__ import annotations
 

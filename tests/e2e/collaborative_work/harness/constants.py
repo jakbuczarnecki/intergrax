@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Shared scenario identifiers — business-oriented, not provider-specific."""
+"""Shared scenario identifiers - business-oriented, not provider-specific."""
 
 from __future__ import annotations
 

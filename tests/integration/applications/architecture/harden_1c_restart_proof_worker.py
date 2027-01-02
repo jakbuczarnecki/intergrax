@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDEN-1C subprocess worker — platform document-store restart proof phases."""
+"""HARDEN-1C subprocess worker - platform document-store restart proof phases."""
 
 from __future__ import annotations
 

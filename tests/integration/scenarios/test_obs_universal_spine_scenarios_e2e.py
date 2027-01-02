@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-UNIVERSAL-SPINE-E2E — initialized scenario surfaces on canonical spine."""
+"""OBS-UNIVERSAL-SPINE-E2E - initialized scenario surfaces on canonical spine."""
 
 from __future__ import annotations
 

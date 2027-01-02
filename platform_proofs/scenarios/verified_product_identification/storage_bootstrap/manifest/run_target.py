@@ -1,4 +1,4 @@
-"""Run-target semantics — separate from immutable environment compatibility identity."""
+"""Run-target semantics - separate from immutable environment compatibility identity."""
 
 from __future__ import annotations
 

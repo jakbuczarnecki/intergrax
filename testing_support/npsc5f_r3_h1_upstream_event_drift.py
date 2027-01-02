@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""NPSC-5F/R3 Final H1 — post-R3 upstream event-surface drift classification (qualification only)."""
+"""NPSC-5F/R3 Final H1 - post-R3 upstream event-surface drift classification (qualification only)."""
 
 from __future__ import annotations
 

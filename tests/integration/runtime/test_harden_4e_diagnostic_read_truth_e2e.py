@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDEN-4E — product-host diagnostic read truth: reconstruction, unavailable, fail-closed."""
+"""HARDEN-4E - product-host diagnostic read truth: reconstruction, unavailable, fail-closed."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Investigator agent — lifecycle via UAEP; model-owned reasoning with bounded tool loop."""
+"""Investigator agent - lifecycle via UAEP; model-owned reasoning with bounded tool loop."""
 
 from __future__ import annotations
 

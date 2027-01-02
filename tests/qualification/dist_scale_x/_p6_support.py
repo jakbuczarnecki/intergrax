@@ -25,7 +25,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 P6_ENVELOPE_RECORD_ID = "DIST-SCALE-X-ENVELOPE-P6-v1"
 P6_ENV_DEFINITION = f"{LOCK_ENV_DEFINITION}; P6 envelope {P6_ENVELOPE_RECORD_ID}; WL-7 soak + chaos N"
 
-# Envelope target 14400 s — override for full soak qualification.
+# Envelope target 14400 s - override for full soak qualification.
 WL7_DURATION_SECONDS = int(os.environ.get("DIST_SCALE_X_WL7_DURATION_SECONDS", "120"))
 WL7_RSS_SAMPLE_SECONDS = int(os.environ.get("DIST_SCALE_X_WL7_RSS_SAMPLE_SECONDS", "300"))
 WL7_QUEUE_SAMPLE_SECONDS = int(os.environ.get("DIST_SCALE_X_WL7_QUEUE_SAMPLE_SECONDS", "60"))

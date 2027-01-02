@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDEN-1D — durable Problem Store failure & recovery through terminal diagnostics."""
+"""HARDEN-1D - durable Problem Store failure & recovery through terminal diagnostics."""
 
 from __future__ import annotations
 

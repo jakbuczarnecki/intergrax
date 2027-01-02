@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P0C-8A — production composition roots share one terminal authority."""
+"""P0C-8A - production composition roots share one terminal authority."""
 
 from __future__ import annotations
 

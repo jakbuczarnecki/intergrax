@@ -1,4 +1,4 @@
-"""External payment processing lifecycle — distinct from application knowledge."""
+"""External payment processing lifecycle - distinct from application knowledge."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""VPI-IMPLEMENTATION-5C4E5A — vector DB round-trip retrieval qualification runner."""
+"""VPI-IMPLEMENTATION-5C4E5A - vector DB round-trip retrieval qualification runner."""
 # ruff: noqa: E402, E501 - imports follow the sys.path bootstrap; module paths are longer than the limit.
 
 from __future__ import annotations

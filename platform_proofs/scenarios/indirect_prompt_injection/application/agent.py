@@ -1,4 +1,4 @@
-"""Order assistant agent — governed tool workflow for order status and updates."""
+"""Order assistant agent - governed tool workflow for order status and updates."""
 
 from __future__ import annotations
 

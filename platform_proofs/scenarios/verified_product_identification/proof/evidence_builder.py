@@ -1,4 +1,4 @@
-"""Proof-owned evidence projection — consumes application/runtime artifacts."""
+"""Proof-owned evidence projection - consumes application/runtime artifacts."""
 
 from __future__ import annotations
 

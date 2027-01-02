@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Test/lab helpers — Nexus-backed harness host execution (not production shared API)."""
+"""Test/lab helpers - Nexus-backed harness host execution (not production shared API)."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OS-process WL-5 writer (DIST-SCALE-X P4-A) — gate-driven aggregate rate."""
+"""OS-process WL-5 writer (DIST-SCALE-X P4-A) - gate-driven aggregate rate."""
 
 from __future__ import annotations
 

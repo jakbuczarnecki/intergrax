@@ -1,4 +1,4 @@
-"""Provider batch microbenchmark — integration-side torch usage allowed."""
+"""Provider batch microbenchmark - integration-side torch usage allowed."""
 
 from __future__ import annotations
 

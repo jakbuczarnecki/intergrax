@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""J-1 — research_application entry converges on UnifiedTaskRunner."""
+"""J-1 - research_application entry converges on UnifiedTaskRunner."""
 
 from __future__ import annotations
 

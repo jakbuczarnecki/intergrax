@@ -22,7 +22,7 @@ def kafka_broker_ready(
             client = AdminClient({"bootstrap.servers": bootstrap_servers})
             client.list_topics(timeout=5.0)
             return True
-        except Exception as exc:  # noqa: BLE001 — qualification probe
+        except Exception as exc:  # noqa: BLE001 - qualification probe
             last_error = str(exc)
             time.sleep(poll_interval_seconds)
     raise TimeoutError(

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ME-18 — final enterprise audit vertical and isolation qualification gates."""
+"""ME-18 - final enterprise audit vertical and isolation qualification gates."""
 
 from __future__ import annotations
 

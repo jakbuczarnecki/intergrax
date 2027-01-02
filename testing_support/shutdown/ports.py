@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 
 @dataclass
 class RecordingMandatoryEvidenceFlush:
-    """Mandatory evidence flush — failure fails shutdown closed."""
+    """Mandatory evidence flush - failure fails shutdown closed."""
 
     fail_on_call: int | None = None
     calls: int = 0
@@ -41,7 +41,7 @@ class InMemoryFinalStateStore:
 
 @dataclass
 class RecordingObservabilityExporter:
-    """Best-effort OTLP-style export — must not block mandatory persistence."""
+    """Best-effort OTLP-style export - must not block mandatory persistence."""
 
     fail_on_call: int | None = None
     calls: int = 0

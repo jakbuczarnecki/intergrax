@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""OBS-UNIVERSAL-SPINE-E2E — async worker ingress through canonical diagnostics."""
+"""OBS-UNIVERSAL-SPINE-E2E - async worker ingress through canonical diagnostics."""
 
 from __future__ import annotations
 

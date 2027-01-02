@@ -13,7 +13,7 @@ from intergrax.runtime.governance.governance_evidence_composition import (
 
 
 def default_test_orchestration_evidence_persistence() -> GovernanceEvidencePersistencePort:
-    """Explicit test composition — in-memory GR-8 port (not production default)."""
+    """Explicit test composition - in-memory GR-8 port (not production default)."""
     return build_in_memory_governance_evidence_persistence()
 
 

@@ -26,7 +26,7 @@ def lab_admitted_root_governance_identity(
 def lab_admitted_root_governance_identity_for_task(
     task: Task,
 ) -> AdmittedRootGovernanceIdentity:
-    """Deterministic harness mapping — requires explicit tenant_id and user_id on the task."""
+    """Deterministic harness mapping - requires explicit tenant_id and user_id on the task."""
     tenant = task.tenant_id.strip()
     principal = (task.user_id or "").strip()
     if not tenant or not principal:

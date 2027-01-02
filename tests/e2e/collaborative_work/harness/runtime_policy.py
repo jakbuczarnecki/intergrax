@@ -9,7 +9,7 @@ from intergrax.contracts.runtime_policy import PolicyDecision
 
 
 class MutableRuntimePolicyEvaluator:
-    """Typed runtime policy surface — no mocks, explicit decision control."""
+    """Typed runtime policy surface - no mocks, explicit decision control."""
 
     def __init__(self, decision: PolicyDecision) -> None:
         self._decision = decision

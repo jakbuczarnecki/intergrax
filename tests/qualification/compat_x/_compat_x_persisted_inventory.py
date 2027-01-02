@@ -551,7 +551,7 @@ def persisted_schema_families() -> tuple[PersistedSchemaFamily, ...]:
                 "intergrax/distributed/providers/redis_kv_store.py",
             ),
             ("FRZ-CMP-03",),
-            "Opaque byte carrier; payload schema/version owned by caller — not provider envelope.",
+            "Opaque byte carrier; payload schema/version owned by caller \u2014 not provider envelope.",
         ),
         _family(
             "runtime.tool_idempotency_ledger",

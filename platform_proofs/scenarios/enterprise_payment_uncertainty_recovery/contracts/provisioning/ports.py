@@ -1,4 +1,4 @@
-"""Scenario provisioning port — plugin surface for interchangeable implementations."""
+"""Scenario provisioning port - plugin surface for interchangeable implementations."""
 
 from __future__ import annotations
 

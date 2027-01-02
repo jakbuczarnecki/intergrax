@@ -52,7 +52,7 @@ class _ReferenceSessionState:
 
 
 class ReferenceSandboxBackend:
-    """Linux netns backend — qualification harness only, not a production provider."""
+    """Linux netns backend - qualification harness only, not a production provider."""
 
     def __init__(
         self,

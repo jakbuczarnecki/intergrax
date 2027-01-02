@@ -142,7 +142,7 @@ def ctrl_x_wide_diagnostic_classification(
         )
     if plane != "EBH-6":
         return (
-            "NON-BLOCKING IMPLEMENTATION TYPING DEBT — WITH EVIDENCE",
+            "NON-BLOCKING IMPLEMENTATION TYPING DEBT \u2014 WITH EVIDENCE",
             "implementation-local",
             (
                 f"CTRL-X plane surface ({plane}) implementation typing; "
@@ -150,7 +150,7 @@ def ctrl_x_wide_diagnostic_classification(
             ),
         )
     return (
-        "NON-BLOCKING IMPLEMENTATION TYPING DEBT — WITH EVIDENCE",
+        "NON-BLOCKING IMPLEMENTATION TYPING DEBT \u2014 WITH EVIDENCE",
         "implementation-local",
         "Pre-existing wide-tree typing debt outside CTRL-X plane surfaces (EBH-6).",
     )

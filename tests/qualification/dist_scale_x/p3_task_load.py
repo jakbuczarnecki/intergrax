@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""P3 completed-work load — 85% hot-tenant distribution (17/20 exact rational)."""
+"""P3 completed-work load - 85% hot-tenant distribution (17/20 exact rational)."""
 
 from __future__ import annotations
 

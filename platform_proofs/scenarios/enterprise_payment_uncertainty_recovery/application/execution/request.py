@@ -1,4 +1,4 @@
-"""Harness input for one full scenario execution — variant selects dataset slice only."""
+"""Harness input for one full scenario execution - variant selects dataset slice only."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from platform_proofs.scenarios.enterprise_payment_uncertainty_recovery.applicati
 
 @dataclass(frozen=True, slots=True)
 class EnterprisePaymentScenarioExecutionRequest:
-    """Single enterprise proof run — business semantics come from provisioned data."""
+    """Single enterprise proof run - business semantics come from provisioned data."""
 
     variant_id: str
     run_id: str

@@ -165,11 +165,11 @@ def main(argv: list[str] | None = None) -> int:
         if config.performance_output_dir is not None:
             print(f"performance evidence: {config.performance_output_dir}")
     if report.interrupted:
-        print("build interrupted — resume with --resume")
+        print("build interrupted \u2014 resume with --resume")
     if report.finalized:
         print(f"manifest: {args.output_root / 'manifest' / 'manifest.json'}")
     else:
-        print("partial build — not distributable (no READY manifest)")
+        print("partial build \u2014 not distributable (no READY manifest)")
     return 0 if report.status is DataPackStatus.READY and report.finalized else 1
 
 

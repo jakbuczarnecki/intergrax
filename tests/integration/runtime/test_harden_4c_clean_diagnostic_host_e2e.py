@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDEN-4C — product-host clean execution / no false-positive Problem E2E."""
+"""HARDEN-4C - product-host clean execution / no false-positive Problem E2E."""
 
 from __future__ import annotations
 

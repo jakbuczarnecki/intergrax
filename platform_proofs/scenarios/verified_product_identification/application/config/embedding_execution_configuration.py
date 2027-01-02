@@ -1,4 +1,4 @@
-"""Scenario-owned embedding provider execution tuning — not artifact identity."""
+"""Scenario-owned embedding provider execution tuning - not artifact identity."""
 
 from __future__ import annotations
 

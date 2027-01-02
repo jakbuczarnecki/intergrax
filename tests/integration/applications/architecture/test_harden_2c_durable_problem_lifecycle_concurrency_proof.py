@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""HARDEN-2C — real cross-process ProblemLifecycleEngine OCC proof."""
+"""HARDEN-2C - real cross-process ProblemLifecycleEngine OCC proof."""
 
 from __future__ import annotations
 

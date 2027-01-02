@@ -1,4 +1,4 @@
-"""VPI embedding model quality / throughput arena — scenario-owned qualification."""
+"""VPI embedding model quality / throughput arena - scenario-owned qualification."""
 
 from platform_proofs.scenarios.verified_product_identification.arena.contracts.versioning import (
     ARENA_QUERY_BENCHMARK_VERSION,

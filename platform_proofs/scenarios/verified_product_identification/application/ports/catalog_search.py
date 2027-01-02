@@ -1,4 +1,4 @@
-"""Provider-neutral catalog/search ports — no backend implementations."""
+"""Provider-neutral catalog/search ports - no backend implementations."""
 
 from __future__ import annotations
 

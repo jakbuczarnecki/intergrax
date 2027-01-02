@@ -29,7 +29,7 @@ class HostProbeEvidence:
 
 @dataclass(frozen=True, slots=True)
 class ProviderAttestationEvidence:
-    """Provider-reported security attestation — not requested configuration."""
+    """Provider-reported security attestation - not requested configuration."""
 
     provider_id: str
     network_egress_allowlist_enforced: bool | None
@@ -38,7 +38,7 @@ class ProviderAttestationEvidence:
 
 @dataclass(frozen=True, slots=True)
 class ControlPhaseEvidence:
-    """C0 baseline — both hosts must be reachable without allowlist policy."""
+    """C0 baseline - both hosts must be reachable without allowlist policy."""
 
     allowed_host: HostProbeEvidence
     denied_host: HostProbeEvidence
@@ -77,7 +77,7 @@ class ProviderAttestationCorrelationEvidence:
 
 @dataclass(frozen=True, slots=True)
 class QualifiedPhaseEvidence:
-    """C3 allowlist — declared host reachable, undeclared host blocked."""
+    """C3 allowlist - declared host reachable, undeclared host blocked."""
 
     allowed_host: HostProbeEvidence
     denied_host: HostProbeEvidence
@@ -104,7 +104,7 @@ class RedirectPhaseEvidence:
 
 @dataclass(frozen=True, slots=True)
 class CleanupEvidence:
-    """Sandbox teardown outcome — failures do not hide phase failures."""
+    """Sandbox teardown outcome - failures do not hide phase failures."""
 
     session_id: str
     destroyed: bool

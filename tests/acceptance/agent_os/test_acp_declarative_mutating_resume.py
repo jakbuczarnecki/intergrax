@@ -1,7 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 
 """
-ACP-PROD-1/2 acceptance — declarative mutating tool + checkpoint resume.
+ACP-PROD-1/2 acceptance - declarative mutating tool + checkpoint resume.
 
 Ensures a committed idempotency key is replay-skipped after checkpoint resume
 (no double mutating tool invoke).

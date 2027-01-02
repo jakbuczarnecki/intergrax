@@ -1,4 +1,4 @@
-"""Enterprise payment workflow — order exists, then payment capture is requested."""
+"""Enterprise payment workflow - order exists, then payment capture is requested."""
 
 from __future__ import annotations
 

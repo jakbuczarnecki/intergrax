@@ -114,7 +114,7 @@ class PostgreSqlScenarioProvisioner:
         try:
             with connect(settings) as conn:
                 ensure_lab_schema(conn)
-        except Exception as exc:  # noqa: BLE001 — surfaced as typed provisioning failure
+        except Exception as exc:  # noqa: BLE001 - surfaced as typed provisioning failure
             return ProvisioningPhaseOutcome(
                 phase=ProvisioningPhase.PREPARE,
                 status=ProvisioningOutcomeStatus.FAILED,

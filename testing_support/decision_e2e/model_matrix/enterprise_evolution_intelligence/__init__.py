@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Enterprise evolution intelligence — read-only analysis of adaptation history (L15)."""
+"""Enterprise evolution intelligence - read-only analysis of adaptation history (L15)."""
 
 from testing_support.decision_e2e.model_matrix.enterprise_evolution_intelligence.analyzer_providers import (
     AdaptationEffectivenessAnalyzer,

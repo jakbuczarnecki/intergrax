@@ -49,7 +49,7 @@ def _restore_integration_catalog(_catalog_before_module: dict[str, IntegrationEn
 
 @pytest.fixture(autouse=True)
 def _disable_guardrail_e2e_ltm_recall(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Lab NexusLoop without memory plane — focus on guardrail wiring, not MEM-XINT."""
+    """Lab NexusLoop without memory plane - focus on guardrail wiring, not MEM-XINT."""
     monkeypatch.setattr(
         "intergrax.runtime.nexus.context.memory_context_invocation.populate_request_memory_recall_metadata",
         AsyncMock(return_value=None),

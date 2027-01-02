@@ -16,7 +16,7 @@ from testing_support.decision_e2e.model_matrix.enterprise_evolution_assurance.co
 
 
 class EnterpriseEvolutionAssuranceProvider(Protocol):
-    """Top-level assurance plugin — validates evolution process quality, never mutates."""
+    """Top-level assurance plugin - validates evolution process quality, never mutates."""
 
     @property
     def provider_id(self) -> str: ...
@@ -33,7 +33,7 @@ class EnterpriseEvolutionAssuranceProvider(Protocol):
 
 
 class EvolutionQualityValidatorProvider(Protocol):
-    """Pluggable quality check — new validation equals new plugin."""
+    """Pluggable quality check - new validation equals new plugin."""
 
     @property
     def provider_id(self) -> str: ...
@@ -48,7 +48,7 @@ class EvolutionQualityValidatorProvider(Protocol):
 
 
 class EvolutionComplianceValidatorProvider(Protocol):
-    """Process contract compliance — does not execute compliance actions."""
+    """Process contract compliance - does not execute compliance actions."""
 
     @property
     def provider_id(self) -> str: ...

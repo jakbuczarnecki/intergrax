@@ -20,7 +20,7 @@ from testing_support.decision_e2e.model_matrix.autonomous_decision_evolution.con
 
 
 class EvolutionProposalGenerator(Protocol):
-    """Creates evolution proposals from insights — never applies changes."""
+    """Creates evolution proposals from insights - never applies changes."""
 
     @property
     def generator_id(self) -> str: ...
@@ -40,7 +40,7 @@ class EvolutionProposalGenerator(Protocol):
 
 
 class EvolutionExperimentProvider(Protocol):
-    """Designs a controlled experiment for a proposal — no production rollout."""
+    """Designs a controlled experiment for a proposal - no production rollout."""
 
     @property
     def provider_id(self) -> str: ...
@@ -55,7 +55,7 @@ class EvolutionExperimentProvider(Protocol):
 
 
 class EvolutionEvaluationProvider(Protocol):
-    """Evaluates an experiment design along one dimension — no hidden aggregation."""
+    """Evaluates an experiment design along one dimension - no hidden aggregation."""
 
     @property
     def evaluator_id(self) -> str: ...
@@ -72,7 +72,7 @@ class EvolutionEvaluationProvider(Protocol):
 
 
 class EvolutionApprovalProvider(Protocol):
-    """Human or governance gate — never auto-approves from confidence alone."""
+    """Human or governance gate - never auto-approves from confidence alone."""
 
     @property
     def provider_id(self) -> str: ...

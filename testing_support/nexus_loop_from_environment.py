@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Test-only helper — Nexus materialization must go through Execution Engine in production."""
+"""Test-only helper - Nexus materialization must go through Execution Engine in production."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ def build_nexus_loop_from_environment(
 ) -> NexusLoop:
     spec = build_host_orchestration_loop_init_spec_from_environment(registry, **kwargs)
     materialization = materialize_host_orchestration_backend(registry, spec)
-    return materialization._backend  # noqa: SLF001 — TEST_ONLY EE materialization escape
+    return materialization._backend  # noqa: SLF001 - TEST_ONLY EE materialization escape
 
 
 __all__ = ["build_nexus_loop_from_environment"]

@@ -1,4 +1,4 @@
-"""Order read port — application never imports storage technology."""
+"""Order read port - application never imports storage technology."""
 
 from __future__ import annotations
 

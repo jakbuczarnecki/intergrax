@@ -34,7 +34,7 @@ class OrderRetrievalDiagV1(DiagnosticPayload):
 
 @dataclass(frozen=True, slots=True)
 class OrderWorkflowCompletionDiagV1(DiagnosticPayload):
-    """Business workflow outcome only — policy authority is platform DeclarativePolicyEvaluationDiagV1."""
+    """Business workflow outcome only - policy authority is platform DeclarativePolicyEvaluationDiagV1."""
 
     workflow_kind: str
     outcome: str

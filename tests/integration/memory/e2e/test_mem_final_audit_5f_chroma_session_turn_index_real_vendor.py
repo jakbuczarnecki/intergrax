@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""MEM-FINAL-AUDIT-5F — Chroma SessionTurnIndex real-vendor qualification."""
+"""MEM-FINAL-AUDIT-5F - Chroma SessionTurnIndex real-vendor qualification."""
 
 from __future__ import annotations
 

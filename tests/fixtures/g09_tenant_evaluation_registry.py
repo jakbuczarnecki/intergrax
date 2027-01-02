@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""G-09 gate fixtures — tenant-scoped online evaluation registry handles."""
+"""G-09 gate fixtures - tenant-scoped online evaluation registry handles."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Crash-point worker — staged F01/F03/F07/F09 boundaries."""
+"""Crash-point worker - staged F01/F03/F07/F09 boundaries."""
 
 from __future__ import annotations
 

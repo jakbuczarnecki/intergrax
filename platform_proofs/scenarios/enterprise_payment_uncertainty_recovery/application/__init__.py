@@ -1,1 +1,1 @@
-"""ERL-QUAL-004 scenario application — business simulation layer."""
+"""ERL-QUAL-004 scenario application - business simulation layer."""

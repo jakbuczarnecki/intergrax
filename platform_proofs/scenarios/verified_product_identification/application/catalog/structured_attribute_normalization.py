@@ -14,7 +14,7 @@ _WHITESPACE_RE = re.compile(r"\s+")
 
 @dataclass(frozen=True, slots=True)
 class DefaultStructuredAttributeNormalizationPolicy:
-    """Minimal normalization — no ontology mapping in v1."""
+    """Minimal normalization - no ontology mapping in v1."""
 
     def canonical_key(self, *, source_key: str, source_field: str) -> str | None:
         del source_field

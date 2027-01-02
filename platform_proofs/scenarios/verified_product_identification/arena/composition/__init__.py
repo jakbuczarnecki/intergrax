@@ -1,1 +1,1 @@
-"""Arena composition — candidate and input policy wiring."""
+"""Arena composition - candidate and input policy wiring."""

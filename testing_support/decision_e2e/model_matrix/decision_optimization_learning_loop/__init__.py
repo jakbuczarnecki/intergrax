@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Decision optimization learning loop — suggestions only (DS-E2E-15J-L9)."""
+"""Decision optimization learning loop - suggestions only (DS-E2E-15J-L9)."""
 
 from testing_support.decision_e2e.model_matrix.decision_optimization_learning_loop.contracts import (
     OPTIMIZATION_TASK_ID,

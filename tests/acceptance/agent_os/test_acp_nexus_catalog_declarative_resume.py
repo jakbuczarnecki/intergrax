@@ -1,7 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 
 """
-ACP-CLOSE-PROD-4 — Tier-3 harness catalog declarative invoker composition.
+ACP-CLOSE-PROD-4 - Tier-3 harness catalog declarative invoker composition.
 
 Proves ``build_harness_host_runtime`` wires the canonical
 ``build_declarative_invoker_for_application_host`` product into

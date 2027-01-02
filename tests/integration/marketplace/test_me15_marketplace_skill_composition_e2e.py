@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ME-15 — Marketplace → Skill domain → composition/binding reference E2E."""
+"""ME-15 - Marketplace → Skill domain → composition/binding reference E2E."""
 
 from __future__ import annotations
 

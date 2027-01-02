@@ -438,7 +438,7 @@ def run_canonical_execution_success() -> DockerSystemScenarioResult:
     scenario_id = "canonical-execution-success"
     try:
         evidence = asyncio.run(_canonical_success_async())
-    except Exception as exc:  # noqa: BLE001 — qualification boundary
+    except Exception as exc:  # noqa: BLE001 - qualification boundary
         return _fail(scenario_id, f"canonical success failed: {exc}")
     if evidence.recording_execution_provider_used:
         return _fail(scenario_id, "RecordingExecutionProvider must not be used")

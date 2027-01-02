@@ -19,7 +19,7 @@ class SideEffectExecutionRecord:
 
 @dataclass
 class SideEffectProbe:
-    """Records whether execution happened and proposal identity — no vendor logic."""
+    """Records whether execution happened and proposal identity - no vendor logic."""
 
     executions: list[SideEffectExecutionRecord] = field(default_factory=list)
 

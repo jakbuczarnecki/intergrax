@@ -1,4 +1,4 @@
-"""PostgreSQL lab connection helpers — adapter boundary only."""
+"""PostgreSQL lab connection helpers - adapter boundary only."""
 
 from __future__ import annotations
 

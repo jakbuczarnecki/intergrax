@@ -16,7 +16,7 @@ from intergrax.tools.invocation_pattern.contracts import (
 
 
 class ReferenceEnterpriseSinglePassPattern:
-    """Deterministic offline pattern — returns empty tool calls without network."""
+    """Deterministic offline pattern - returns empty tool calls without network."""
 
     @property
     def pattern_id(self) -> str:
