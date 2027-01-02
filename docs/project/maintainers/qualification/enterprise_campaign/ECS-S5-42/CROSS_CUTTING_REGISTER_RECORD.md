@@ -981,3 +981,37 @@ Counts: total 552 to 584; FIXED 211 to 221; DISPOSITIONED 190 to 197; EXACT_BLOC
 - `OPERATOR_QUESTIONS.md`: A3 removed, A12 to A24 added; list A is not answered.
 - `PUBLICATION/MIGRATION_AND_ROLLBACK.md`: behaviour changes of FIXY, FIXZ, FIXAA and FIXAB added; the sentence that decision checkpoints are not checked was corrected. The held-path inventory was not regenerated.
 - Record statements that do not hold: FIXAA_RECORD says a repeat of a settled task writes nothing; the independent review (AA-1) shows a concurrent repeat can reset the status.
+
+## ECS-S5-42-REG11 (2027-01-02)
+
+Input revision `e62b9dc87a6571ee65af7864a124b01daabbc927`. Producer refresh. No new acceptance and no new Operator decision is made here: OPD-148 to OPD-157 are applied, and `INDEPENDENT_DELTA_FIXAC.md` is cited. No product code and no test changed.
+
+Counts: total 584 to 595; FIXED 221 to 227; DISPOSITIONED 197 to 217; EXACT_BLOCKED 98 to 77; OPEN_EC 68 to 74.
+
+Per actor, for the 151 rows that are not settled (producer grouping by the `owner` and `settle` texts):
+
+| Actor | OPEN_EC | EXACT_BLOCKED |
+| --- | --- | --- |
+| Operator (a question or an input of the Operator) | 7 | 28 |
+| Campaign work | 47 | 0 |
+| Later repair, or an acceptance when somebody asks for one | 20 | 0 |
+| Named role or programme owner outside the campaign | 0 | 23 |
+| Nobody named since ARCH-FREEZE closed (the Operator can name one) | 0 | 26 |
+
+| Rows | Old state | New state | Basis |
+| --- | --- | --- | --- |
+| FIXAA-AA1, FIXAA-AA2, FIXAB-AB1, INVOKER-INV1, AUDC-OBS-CONTEXT-HOOK, TEN3-F5 | OPEN_EC | FIXED | FIXAC, `bfa0d1e384`; accepted in `INDEPENDENT_DELTA_FIXAC.md`; TEN3-F5 also `f8aa983aea` for the generated host |
+| DSTQ-NO-ADMISSION-LIMIT, FIXW-LIMIT-LEGACY-MSG, FIXW-LIMIT-SCHEDULER, FIXX-LIMIT-CLAIM, FIXX-LIMIT-BIND-RUN, FIXX-LIMIT-AUDIT-SINK, DSX-F10, DSX-E2-RES | EXACT_BLOCKED | DISPOSITIONED | `accepted_limitation`; OPD-150 to OPD-153 |
+| WL7G-AUDIT-RETENTION, FIXM-F9, FIXM-F14, PGS-DECISION-DIRECT, PGC-CALLER-STATEMENTS, FIXE-CONTAINER-ENTRY, REC-E2-G3 | OPEN_EC | DISPOSITIONED | `accepted_limitation`; OPD-151, OPD-152, OPD-156, OPD-157 |
+| S34V4-CELERY, JOINT-Q1, JOINT-Q3 | EXACT_BLOCKED | DISPOSITIONED | `owner_decision`; OPD-153, OPD-148, OPD-149 |
+| C-SKILL-X, C-PDC-X, C-CONFIG-X, C-GOV-X, C-CTRL-X, C-EBH-567, C-SURFACES-NO-VERDICT | EXACT_BLOCKED | OPEN_EC | OPD-154: one joint independent review on the final candidate; no verdict |
+| S2-F7, RP5-5b-7-CLS, C-COMPAT-X | EXACT_BLOCKED | OPEN_EC | OPD-155, work item ECS-S2-01-CLX; not fixed |
+| RP23-PENDING-RUNS | OPEN_EC | DISPOSITIONED | RP24: freshness 15 passed on `44afae9e4e` plus the corrected node on `94e04faeca`, not 16 on one commit |
+| PUBDEC-1-PHASE | OPEN_EC | DISPOSITIONED | OD-AHE-01 switched the phase to `POST_FREEZE`; that part of OPD-143 is moot |
+| FIXAC-AC1 to FIXAC-AC10, FIXAC-COMPOSITION | new | OPEN_EC | delta review of FIXAC and the composition finding of `FIXAC_RECORD.md`; not repaired |
+
+- Not applied as a closure, because the decision wording does not cover the whole row: S34V4-10 stays OPEN_EC (OPD-150 answers the question; the two evidence documents are not aligned); FIXM-F16 stays OPEN_EC (option (a) of A5 keeps the end of the former partition query). C-COMPAT-X: OPD-155 covers the classifier; no owner is named for the DF-292 result of the surface verdict.
+- Not decided: FIXAA-AA5 (A14), JOINT-Q2 (A19), TEN3-F6-F8 (A24), list B, the exception records.
+- Stale texts: 32 exact blockers that named ARCH-FREEZE or one of its tasks as the acting owner now say who can act; the sentence that the held-path phase is `FREEZE_HOLD` was replaced; the A5-007 rows, `B:CF-S5-36-BLOCKERS` and `B:EQOA-A3-019` no longer wait for ARCH-FREEZE owners.
+- Facts that did not hold: the FIXAC record on the index status (AC-1), corrected there; the verdict path `intergrax/file_watcher/runtime.py` is `applications/local_workspace_application/file_watcher/runtime.py`.
+- Publication drafts: exception drafts renumbered HPX-0002 to HPX-0014; `invoker.py` is also under HPX-0001 with another blob; the dashboard tenant change is assigned to GOVERNANCE_BOUNDARY (producer assignment, not reviewed). The inventory and hashes were not regenerated.
