@@ -1,5 +1,37 @@
 {
   "$defs": {
+    "FactorRef": {
+      "additionalProperties": false,
+      "description": "One column of another referenced record, multiplied into a term.",
+      "properties": {
+        "column": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Column",
+          "type": "string"
+        },
+        "record_key": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Record Key",
+          "type": "string"
+        },
+        "source": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "record_key",
+        "column"
+      ],
+      "title": "FactorRef",
+      "type": "object"
+    },
     "Loss": {
       "additionalProperties": false,
       "properties": {
@@ -34,6 +66,17 @@
       "additionalProperties": false,
       "description": "One loss that is counted as a whole; the records added (``PLUS``) say which loss it is.",
       "properties": {
+        "ceiling": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LossTerm"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "line_id": {
           "maxLength": 256,
           "minLength": 1,
@@ -59,8 +102,13 @@
     },
     "LossTerm": {
       "additionalProperties": false,
-      "description": "``sign`` times the product of the factor columns of one referenced record.",
+      "description": "``sign`` times the factor columns of one referenced record, times columns of other records.",
       "properties": {
+        "context": {
+          "default": false,
+          "title": "Context",
+          "type": "boolean"
+        },
         "factors": {
           "items": {
             "maxLength": 200,
@@ -91,6 +139,14 @@
           "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
           "title": "Source",
           "type": "string"
+        },
+        "times": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/FactorRef"
+          },
+          "title": "Times",
+          "type": "array"
         }
       },
       "required": [
@@ -199,6 +255,16 @@
           ],
           "default": null,
           "title": "Delimiter"
+        },
+        "extra_key_columns": {
+          "default": [],
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Extra Key Columns",
+          "type": "array"
         },
         "format": {
           "enum": [

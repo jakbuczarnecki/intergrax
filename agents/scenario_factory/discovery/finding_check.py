@@ -28,7 +28,7 @@ from agents.scenario_factory.intake.tabular import ExportLimits
 from agents.scenario_factory.testplan import CaseInputSource
 
 from .errors import DiscoveryError
-from .findings import LossLine, RecordRef, SourceLayout
+from .findings import LossLine, LossTerm, RecordRef, SourceLayout
 
 _MAX_PLACES: Final = 20
 #: Enough digits for three factors of fifty digits; a result that still needs rounding is refused.
@@ -111,14 +111,19 @@ class RunData:
         place = f"source {ref.source!r}"
         matches: list[tuple[DataTable, DataRecord]] = []
         keyed = False
+        columns = (layout.key_column, *layout.extra_key_columns)
         for table in self._tables[ref.source]:
-            index = table.column_index(layout.key_column)
-            if index is None:
+            indexes = [index for name in columns if (index := table.column_index(name)) is not None]
+            if len(indexes) != len(columns):
                 continue
             keyed = True
-            matches.extend((table, item) for item in table.records if item.values[index].text.strip() == ref.record_key)
+            matches.extend(
+                (table, item)
+                for item in table.records
+                if ":".join(item.values[index].text.strip() for index in indexes) == ref.record_key
+            )
         if not keyed:
-            raise refused("column_missing", f"{place}: there is no key column {layout.key_column!r}")
+            raise refused("column_missing", f"{place}: there is no key column {', '.join(columns)!r}")
         if not matches:
             raise refused("record_missing", f"{place}: no record with the key of a reference; check the key")
         if len(matches) > 1:
@@ -193,8 +198,8 @@ def _read(content: bytes, layout: SourceLayout, digest: str, limits: ExportLimit
     return reader(content, table=layout.source, source_id=layout.source, digest=digest, limits=limits)
 
 
-def _currency(found: FoundRecord, columns: Collection[str], place: str) -> str:
-    """The currency of one record: its currency column, else the unit its factor columns state."""
+def _currencies(found: FoundRecord, columns: Collection[str], place: str) -> set[str]:
+    """What one record states: its currency column and the unit of its factor columns."""
     units = {
         unit
         for column in found.table.columns
@@ -204,11 +209,33 @@ def _currency(found: FoundRecord, columns: Collection[str], place: str) -> str:
     }
     if found.layout.currency_column is not None:
         units.add(found.text(found.layout.currency_column, place))
+    return units
+
+
+def _term(
+    data: RunData, by_key: dict[tuple[str, str], RecordRef], term: LossTerm, line_id: str, currency: str
+) -> tuple[FoundRecord, Decimal]:
+    """The record of the term and its product; every record that states a currency states this one."""
+    found = data.find(by_key[(term.source, term.record_key)])
+    place = f"line {line_id}, {found.record.pointer.describe()}"
+    units = _currencies(found, term.factors, place)
+    product = Decimal(1)
+    for column in term.factors:
+        product *= found.number(column, place)
+    for factor in term.times:
+        other = data.find(by_key[(factor.source, factor.record_key)])
+        there = f"line {line_id}, {other.record.pointer.describe()}"
+        units |= _currencies(other, (factor.column,), there)
+        product *= other.number(factor.column, there)
     if not units or "" in units:
         raise refused("no_currency", f"{place}: the record states no currency; name the currency column")
-    if len(units) > 1:
-        raise refused("currency_mismatch", f"{place}: the record states several currencies; they are not converted")
-    return units.pop()
+    if len(units) > 1 or units != {currency}:
+        stated = ", ".join(sorted(units))
+        raise refused(
+            "currency_mismatch",
+            f"{place}: the record is in {stated} and the finding in {currency}; nothing is converted",
+        )
+    return found, product
 
 
 def check_lines(
@@ -220,28 +247,34 @@ def check_lines(
     seen: dict[str, str] = {}
     with localcontext(_EXACT):
         for line in lines:
-            total = Decimal(0)
+            added = Decimal(0)
+            taken = Decimal(0)
+            lost = Decimal(0)
             counted: list[str] = []
             keys: set[str] = set()
             for term in line.terms:
-                found = data.find(by_key[(term.source, term.record_key)])
-                place = f"line {line.line_id}, {found.record.pointer.describe()}"
-                stated = _currency(found, term.factors, place)
-                if stated != currency:
-                    raise refused(
-                        "currency_mismatch",
-                        f"{place}: the record is in {stated} and the finding in {currency}; nothing is converted",
-                    )
-                product = Decimal(1)
-                for column in term.factors:
-                    product *= found.number(column, place)
-                total += product if term.sign == "PLUS" else -product
-                if term.sign == "PLUS":
+                found, product = _term(data, by_key, term, line.line_id, currency)
+                if term.sign == "MINUS":
+                    taken += product
+                    continue
+                added += product
+                if not term.context:
+                    lost += product
                     name = f"{term.source}/{term.record_key}"
+                    place = f"line {line.line_id}, {found.record.pointer.describe()}"
                     counted.append(name)
                     keys |= {f"record:{name}", f"content:{found.digest}", f"item:{found.identity(place)}"}
+            if line.ceiling is not None:
+                added = min(added, _term(data, by_key, line.ceiling, line.line_id, currency)[1])
+            total = added - taken
             if total <= 0:
                 raise refused("no_loss", f"line {line.line_id} adds up to {total}; a loss is above zero")
+            bounded = line.ceiling is not None or any(term.context for term in line.terms)
+            if bounded and total > lost:
+                raise refused(
+                    "exceeds_records",
+                    f"line {line.line_id} states more than the records counted as lost hold; count the others too",
+                )
             total = total.normalize()
             if int(total.as_tuple().exponent) < -_MAX_PLACES:
                 raise refused("too_precise", f"line {line.line_id} has more than {_MAX_PLACES} decimal places")
@@ -264,11 +297,11 @@ def require_keys_may_be_stored(data: RunData, refs: Sequence[RecordRef]) -> None
     """A record key is stored as it stands, so it must not be a personal value."""
     for ref in refs:
         found = data.find(ref)
-        column = found.layout.key_column
-        index = found.table.column_index(column) or 0
-        values = [item.values[index].text for item in found.table.records]
-        if detect_field(column, values) != "NONE":
-            raise refused(
-                "personal_key",
-                f"source {ref.source!r}: key column {column!r} holds personal values; name a technical key",
-            )
+        for column in (found.layout.key_column, *found.layout.extra_key_columns):
+            index = found.table.column_index(column) or 0
+            values = [item.values[index].text for item in found.table.records]
+            if detect_field(column, values) != "NONE":
+                raise refused(
+                    "personal_key",
+                    f"source {ref.source!r}: key column {column!r} holds personal values; name a technical key",
+                )
