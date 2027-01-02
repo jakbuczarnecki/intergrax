@@ -75,14 +75,13 @@ export function ActionFeedback({ action, banner = false }: { action: Action; ban
   const ref = useRef<HTMLDivElement>(null);
   const t = useTexts(sharedTexts);
   const shown = action.message ?? action.blocked ?? action.error;
+  // The result of an action takes the focus, also a success: a decision is not left unannounced.
   useEffect(() => {
     if (shown) {
       ref.current?.scrollIntoView?.({ block: "nearest" });
-      if (typeof shown !== "string" || action.blocked) {
-        ref.current?.focus();
-      }
+      ref.current?.focus();
     }
-  }, [shown, action.blocked]);
+  }, [shown]);
   return (
     <div ref={ref} tabIndex={-1} className={banner ? "action-result" : undefined}>
       <p role="status" className={banner ? "muted" : undefined}>
