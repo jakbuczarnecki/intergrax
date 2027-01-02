@@ -2,7 +2,7 @@ Specification: docs/project/maintainers/delivery-specifications/INTERGRAX_INTELL
 
 # IIS-W8-03 Recovery after process loss (phase A candidate)
 
-Base `8623c90d31`. Tests are written and not run. DEC-07 is decided (2027-01-02, option B: several processes, one Windows host, native PostgreSQL; `../w7/II-W7-07_DEC-07_DOSSIER.md`); this note still claims nothing about several processes or hosts. `R/` = `intergrax/runtime/long_running/`.
+Base `8623c90d31`. Tests are written and not run. DEC-07 is decided (2027-01-02, option B: several processes, one Windows host, native PostgreSQL; `../w7/II-W7-07_DEC-07_DOSSIER.md`); section "Several processes" below covers one host; nothing is claimed for several hosts. `R/` = `intergrax/runtime/long_running/`.
 
 ## Existing owners (no new store, claim or lease owner)
 
@@ -64,5 +64,31 @@ No lines are needed in `goal_checkpoint.py` or `runtime/execution/retry/**`.
 - Run `tests/unit/runtime/long_running/test_iis_w8_03_process_loss.py`.
 - Call `claim_schedules_and_die` and `claim_effect_and_die` from separate real processes that exit hard, on the approved topology; replace `expire_leases` with a short lease if time must really elapse.
 - Kill between effect and settlement against a local fake sink and count effects.
-- Measure recovery latency (II-OPR-03.15); not measured now.
+- Measure recovery latency (II-OPR-03.15) as qualification; so far only the diagnostic readings below.
 - Host loss, clock skew, failover and real external uncertainty stay unproven on one host.
+
+## Several processes on one host (IMPLEMENTED, not qualified)
+
+DEC-07 option B: real worker processes over one throwaway native PostgreSQL 17 on 127.0.0.1
+(`testing_support/native_postgresql_cluster.py`), tests in `tests/integration/distributed/`
+(`integration`, `network`). Local runs are diagnostics, not qualification. No claim about several hosts.
+
+`test_iis_w8_03_multiprocess_loss.py`: a worker process is killed hard after claim and between an effect on a
+local sink and its settlement; schedule and ledger claims of a dead process are held until the real lease ends.
+No effect is repeated; the ledger entry ends UNCERTAIN; a task without declared effects runs again and succeeds,
+one with declared effects ends FAILED; independent work continues. Observed kill-to-terminal time on local
+runs: 7.9 to 11.1 s with a 4 s lease, 13.7 to 17.0 s with the 10 s lease used now (no threshold).
+
+What is not held:
+
+- A live worker can strand a task. The lease heartbeat starts only with the handler, after the identity and
+  reentry writes. If those outlast the lease, the claim is stale, the worker drops the row without a log line
+  (`colocated_worker.py:373`) and it stays RUNNING until some worker starts. Shown by
+  `test_a_live_worker_that_outlives_its_lease_before_the_handler_strands_the_task` with a delayed first claim.
+  With the product lease of 300 s this needs a store stall of that length. One earlier local run, with a 4 s lease
+  on every worker and little free memory, timed out in a way that matches this; its cause was not recorded.
+  Healthy workers in the tests now keep the product lease. Owner: queueing.
+- A RUNNING row is recovered only when a worker starts (`colocated_worker.py:157`). A live worker never takes it
+  over; the deployment needs a restart or a new worker. Owner: queueing.
+- The row lease is the constant `_CLAIM_LEASE_SECONDS = 300` (`colocated_worker.py:65`), not host-configurable.
+  The test child shortens that private constant. Owner: queueing.

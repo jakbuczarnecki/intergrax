@@ -42,6 +42,7 @@ first, then the runtime owners, then hosts, then integration.
 | 7 | `tests/unit/runtime` | 78 | W2..W6 W8 |
 | 8 | `tests/unit/applications` | 27 | W2 W4 W6..W8 |
 | 9 | `tests/integration/runtime` | 1 | W2 W6 |
+| 10 | `tests/integration/distributed` | 4 | W8 |
 
 Files of one area, from the CSV (replace the prefix):
 
@@ -61,8 +62,8 @@ start processes or wait on time; run them with little else beside them.
 | Live model | W1-06 W2-06 W2-07 W3-01 W3-03 W3-07 W4-05 W4-08 W5-01 W5-05 W5-06 W5-08 W6-04 W6-07 W6-09 W7-02 W7-03 W7-04 W7-08 W8-01 W8-04 W8-05 |
 | Sealed population | W1-05 W1-06 W3-03 W7-03 (custody: U-05) |
 | Second process | W2-05 W7-05 W7-06 W8-01 W8-02 W8-03 |
-| PostgreSQL | W2-05 W8-06 |
-| Operator decisions | DEC-07 decided 2027-01-02 (option B; its topology is still to be built and run for W8-01..W8-04), DEC-10 (W6-07), IIS-W0-08 (W1-01) |
+| PostgreSQL | W2-05 W8-01..W8-04 W8-06 |
+| Operator decisions | DEC-07 decided 2027-01-02 (option B; its one-host multi-process tests for W8-01..W8-04 are built; no qualified run), DEC-10 (W6-07), IIS-W0-08 (W1-01) |
 | Gates and environment | ENV-QUALIFIED (W1-08, and before any W2+ result is accepted), GATE-II-ARCH, -CORE, -ADAPTIVE, -ENTERPRISE |
 
 ## One acceptance round
@@ -82,7 +83,7 @@ record is verified independently, and the Operator has signed GATE-II-ENTRY with
 | 3 | Threshold lock, including the interval level (90% or 95%) | W1-07 | Operator, before any candidate number is seen |
 | 4 | Environment check and GATE-II-ARCH | W1-08, W1-09 | independent reviewer, then Operator |
 | 5 | Candidate fixed: `development` merged in, sealed public manifest committed, one SHA | - | integrator |
-| 6 | Run groups 1..9, the nested suites and the second-process and PostgreSQL rows, all failures collected | every row with a test | CI or Operator-mode run |
+| 6 | Run groups 1..10, the nested suites and the second-process and PostgreSQL rows, all failures collected | every row with a test | CI or Operator-mode run |
 | 7 | Live and sealed wave runs, one campaign, recorded per wave | rows with `live model` or `sealed population` | custodian and runner, not the producer |
 | 8 | One repair batch; only touched rows run again | failures of 6 and 7 | producer repairs, reviewer confirms scope |
 | 9 | Review of the task outputs per wave, W2 to W8 in order | all `R` rows | independent reviewer |

@@ -77,8 +77,8 @@ The numbers above are placeholders from no measurement; the host must choose the
 DEC-07 (2027-01-02): several processes on one Windows host over native PostgreSQL, no broker
 (`../w7/II-W7-07_DEC-07_DOSSIER.md`).
 
-Distributed topology and independent workers (II-OPR-04.01), distributed admission (04.02),
-cross-process fairness and queue bounds (04.08, 04.09), mixed-consumer load across processes.
+Distributed admission (II-OPR-04.02), cross-process fairness and queue bounds (04.08, 04.09), mixed-consumer
+load across processes. The topology with independent workers (04.01) is described in section 9.
 
 ## 6. Open also without DEC-07
 
@@ -116,3 +116,22 @@ Since this note was written the host composes root admission
 Tenant rule: root slots are never partitioned or reserved per tenant (`ADR_ENTERPRISE_DEPENDENCY_CONCURRENCY_ADMISSION.md`); the tenant only bounds its share of the waiting queue and takes its turn when a slot is freed (IIS-W8-01, no starvation).
 
 Host wiring (IMPLEMENTED, not qualified): `build_harness_host_runtime` with configured root admission exposes `execution_capacity_admission` and `capacity_scaling`, whose collector receives queued and refused admissions and reads the depth of this process's queue. The harness starts no capacity scheduler.
+
+## 9. Several processes on one host (IMPLEMENTED, not qualified)
+
+DEC-07 option B: real worker processes over one throwaway native PostgreSQL 17 on 127.0.0.1
+(`testing_support/native_postgresql_cluster.py`), tests in `tests/integration/distributed/`
+(`integration`, `network`). Local runs are diagnostics, not qualification. No claim about several hosts.
+
+`test_iis_w8_01_multiprocess_topology.py`: two `DocumentStoreTaskWorker` processes, one PostgreSQL queue, one
+idempotency ledger file. Each task runs exactly once, two processes hold work at once; a one-process run is
+refused as distributed proof.
+
+What is not held:
+
+- Root admission and its waiting bound are per process; `DocumentStoreTaskWorker` itself consults neither (the
+  test handler does). There is no cross-process bound.
+- The pending index is ordered by `tenant_id:task_id` (`document_store_task_queue.py:100`): a tenant sorting
+  first is served first while its flood lasts. The other tenant finishes, later. No fairness claim.
+- Rows are claimed only when the queue has an idempotency store. Without it, a starting worker's recovery sweep
+  treats a live peer's RUNNING rows as interrupted (`colocated_worker.py:157`).

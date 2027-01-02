@@ -104,3 +104,13 @@ Tests: `tests/unit/tools/providers/message_bus/test_message_bus_idempotency_scop
   tenant only) and `rag.purge_collection`, which removes the whole tenant, is refused
   (`tools/providers/rag/index_lifecycle_service.py`). Tests:
   `tests/unit/tools/providers/rag/test_rag_lifecycle_bound_scope.py`.
+
+## Several processes on one host (IMPLEMENTED, not qualified)
+
+DEC-07 option B: real worker processes over one throwaway native PostgreSQL 17 on 127.0.0.1
+(`testing_support/native_postgresql_cluster.py`), tests in `tests/integration/distributed/`
+(`integration`, `network`). Local runs are diagnostics, not qualification. No claim about several hosts.
+
+`test_iis_w8_04_multiprocess_isolation.py`: a process of another tenant cannot read, list, cancel, renew or claim
+the owner's rows, ledger entry or budget. Isolation is the tenant argument of the store calls: a process that
+names the owner reads its rows. The processes share one database role and the ledger files.

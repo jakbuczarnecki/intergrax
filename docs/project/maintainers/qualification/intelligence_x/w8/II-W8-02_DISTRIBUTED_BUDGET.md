@@ -64,3 +64,14 @@ call without an active parent budget. Inside a run the child is charged to the r
 
 Open: a `ledger=` injected directly into `ChildExecutionRunner` or `child_execution_work_port` still overrides the
 parent's ledger. Existing tests rely on it, so refusing it needs a decision to change them.
+
+## Several processes on one host (IMPLEMENTED, not qualified)
+
+DEC-07 option B: real worker processes over one throwaway native PostgreSQL 17 on 127.0.0.1
+(`testing_support/native_postgresql_cluster.py`), tests in `tests/integration/distributed/`
+(`integration`, `network`). Local runs are diagnostics, not qualification. No claim about several hosts.
+
+`test_iis_w8_02_multiprocess_budget.py`: processes sharing one ledger file through `INTERGRAX_RUN_BUDGET_LEDGER_DB`
+admit exactly to the token limit and the remainder is exact. Stated effect, asserted: a worker with another file
+gets its own full limit and nothing detects it; a worker with the setting unset gets no durable ledger from the
+factory, so the shared limit neither limits nor records it.
