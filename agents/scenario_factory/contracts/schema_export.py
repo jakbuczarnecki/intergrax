@@ -80,6 +80,7 @@ from ..resolution.inventory import SystemInventory
 from ..resolution.strategy import SolutionStrategyComparison, StrategyCriteria
 from ..resolution.strategy_decision import StrategyDecision
 from ..safety.recorded import SafetyReportRecord
+from ..scheduling.contracts import DiagnosisSchedule
 from ..services.lifecycle_read import LifecycleQuery, LifecycleStreamView
 from ..specification.domain_model import FamilyDomainModel
 from ..specification.semantic_mapping import SemanticMapping
@@ -117,6 +118,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     DataDeletionProof,
     DataHoldingRecord,
     DeploymentRecord,
+    DiagnosisSchedule,
     IncidentRecord,
     DiagnosticFinding,
     DiagnosticFindingsReport,

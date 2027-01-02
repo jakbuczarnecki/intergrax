@@ -67,6 +67,7 @@ MEASUREMENT_PLAN_KIND = "measurement-plan"
 BACK_TEST_RUN_KIND = "back-test"
 OPPORTUNITY_SIGHTING_KIND = "opportunity-sighting"
 OPPORTUNITY_DECISION_KIND = "opportunity-decision"
+DIAGNOSIS_SCHEDULE_KIND = "diagnosis-schedule"
 RESERVED_KINDS = frozenset(
     {
         LIFECYCLE_KIND,
@@ -114,6 +115,7 @@ RESERVED_KINDS = frozenset(
         MEASUREMENT_PLAN_KIND,
         OPPORTUNITY_SIGHTING_KIND,
         OPPORTUNITY_DECISION_KIND,
+        DIAGNOSIS_SCHEDULE_KIND,
         BACK_TEST_RUN_KIND,
     }
 )

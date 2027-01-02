@@ -70,6 +70,7 @@ DATA_STORES: tuple[DataStore, ...] = (
             "resolution/strategy.py",
             "resolution/strategy_decision.py",
             "safety/recorded.py",
+            "scheduling/service.py",
             "services/certification.py",
             "services/delivery.py",
             "services/discovery_records.py",
@@ -93,7 +94,7 @@ DATA_STORES: tuple[DataStore, ...] = (
         "SFX deployment, on the platform conditional document store and task queue",
         "NO_CUSTOMER_CONTENT",
         "start keys (event, request and occurrence identifiers), times and digests; no event body is taken",
-        ("deployment/ledger.py",),
+        ("deployment/ledger.py", "scheduling/guard.py"),
     ),
     DataStore(
         "sfx.suspension_state",
