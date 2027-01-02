@@ -41,6 +41,7 @@ from ..contracts import (
 from ..contracts.base import ArrayOf, ArtifactVersionRef, Digest, NonNegativeInt, PositiveInt, SfxArtifactRecord
 from ..deployment.incident_contracts import IncidentRecord
 from ..evaluation.contracts import ScenarioEvaluationReport
+from ..monitoring.contracts import ProductionAlert, ProductionEvaluationRecord, ProductionIndicatorPlan
 from ..persistence import SfxArtifactStore, SfxIntegrityError, SfxScope, sfx_artifact_id
 from ..persistence.approval_subject import ApprovalSubject
 from ..persistence.lifecycle import LifecycleStore
@@ -49,7 +50,10 @@ from ..persistence.scope import (
     DIAGNOSIS_SCHEDULE_KIND,
     EVALUATION_REPORT_KIND,
     INCIDENT_RECORD_KIND,
+    INDICATOR_PLAN_KIND,
     LIFECYCLE_KIND,
+    PRODUCTION_ALERT_KIND,
+    PRODUCTION_EVALUATION_KIND,
     RUN_REPORT_KIND,
     SAFETY_REPORT_KIND,
     VALUE_REPORT_KIND,
@@ -98,6 +102,9 @@ _VERSIONED: Final[dict[str, type[SfxArtifactRecord]]] = {
     EVALUATION_REPORT_KIND: ScenarioEvaluationReport,
     DIAGNOSIS_SCHEDULE_KIND: DiagnosisSchedule,
     INCIDENT_RECORD_KIND: IncidentRecord,
+    INDICATOR_PLAN_KIND: ProductionIndicatorPlan,
+    PRODUCTION_EVALUATION_KIND: ProductionEvaluationRecord,
+    PRODUCTION_ALERT_KIND: ProductionAlert,
 }
 #: The models ``sfx.read_version`` answers with.
 VERSIONED_TYPES: Final = tuple(_VERSIONED.values())

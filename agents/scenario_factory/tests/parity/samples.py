@@ -260,6 +260,10 @@ def _reference(contract: type[c.SfxRecord]) -> dict[str, Any]:
     }
 
 
+_INDICATORS: list[dict[str, Any]] = [
+    {"indicator_id": name, "kind": kind, "bound": "AT_MOST", "limit": 10, "unit": "count", "max_age_seconds": 60}
+    for name, kind in (("error-rate", "TECHNICAL"), ("open-cases", "BUSINESS"))
+]
 _PLAN_TERMS: dict[str, Any] = {
     "metric": "manual share",
     "unit": "percent",
@@ -481,6 +485,13 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
         limits=_DIAGNOSIS_LIMITS,
     ),
     "sfx.stop_diagnosis": lambda _: _scenario(deployment_id="deployment-1"),
+    "sfx.declare_indicator_plan": lambda _: _scenario(
+        work_item_id="work-1",
+        deployment_id="deployment-1",
+        indicators=_INDICATORS,
+        detect_within_seconds=300,
+        sampling={"size": 5, "seed": "seed-1", "min_pass": 8_000},
+    ),
 }
 
 

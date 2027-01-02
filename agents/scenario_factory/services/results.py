@@ -44,6 +44,7 @@ from ..measurement.contracts import MeasurementPlan
 from ..mission.operations import MissionStatusView
 from ..mission.step_job import MissionStepView
 from ..model_configuration.contracts import ModelConfigurationRecord
+from ..monitoring.contracts import ProductionIndicatorPlan
 from ..persistence.contracts import CandidateIteration, MissionRecord
 from ..portfolio import OpportunityBuildEntry, OpportunityDecision
 from ..proposal.contracts import ProposalApprovalRef, ProposalPackage
@@ -198,6 +199,7 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.change_measurement_plan": (MeasurementPlan,),
     "sfx.read_measurement_plans": (MeasurementPlanPageView,),
     "sfx.approve_measurement_plan": (ScenarioApprovalRef,),
+    "sfx.declare_indicator_plan": (ProductionIndicatorPlan,),
     "sfx.schedule_diagnosis": (DiagnosisSchedule,),
     "sfx.stop_diagnosis": (IncidentRecord,),
 }

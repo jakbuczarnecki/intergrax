@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""PC-4 worlds of the portfolio, proposal, measurement and scheduling doors (SFP-S13-01)."""
+"""PC-4 worlds of the portfolio, proposal, measurement, scheduling and monitoring doors (SFP-S13-01)."""
 
 from __future__ import annotations
 
@@ -209,6 +209,12 @@ def _scheduling(operation_id: str) -> worlds.Build:
                 "approval": approval_of(qualification).model_dump(mode="json"),
                 "limits": limits().model_dump(mode="json"),
             }
+        if operation_id == "sfx.declare_indicator_plan":
+            command |= {
+                key: value
+                for key, value in sample(operation_id, "STUDIO").items()
+                if key in ("indicators", "detect_within_seconds", "sampling")
+            } | {"work_item_id": WORK_ITEM}
         ports = {
             "records": backend.records,
             "approvals": CoveringApprovals(),
@@ -228,7 +234,10 @@ def _scheduling(operation_id: str) -> worlds.Build:
 
 
 DOOR_WORLDS: dict[str, worlds.Build] = {
-    **{f"sfx.{name}": _scheduling(f"sfx.{name}") for name in ("schedule_diagnosis", "stop_diagnosis")},
+    **{
+        f"sfx.{name}": _scheduling(f"sfx.{name}")
+        for name in ("schedule_diagnosis", "stop_diagnosis", "declare_indicator_plan")
+    },
     **{
         f"sfx.{name}": _portfolio(f"sfx.{name}")
         for name in ("list_opportunities", "decide_opportunity", "open_opportunity_scenario")

@@ -20,6 +20,7 @@ from agents.scenario_factory.persistence import SfxPersistenceError
 from agents.scenario_factory.services import (
     SfxError,
     measurement_doors,
+    monitoring_doors,
     operations,
     portfolio_doors,
     proposal_doors,
@@ -104,7 +105,7 @@ def _package_operations_that_ask(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     def asked(*_: object) -> None:
         raise _Asked
 
-    modules = (registration, portfolio_doors, proposal_doors, measurement_doors, scheduling_doors)
+    modules = (registration, portfolio_doors, proposal_doors, measurement_doors, monitoring_doors, scheduling_doors)
     for module in modules:
         monkeypatch.setattr(module, "human_approver", asked)
     backend = Platform("memory", tmp_path).open()
