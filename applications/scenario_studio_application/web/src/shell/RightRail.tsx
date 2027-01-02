@@ -11,7 +11,8 @@ import { OpenRecord } from "../screens/shared/record";
 import { StepStatusChip } from "../screens/shared/ScenarioState";
 import type { StepSlug } from "../screens/shared/steps";
 import { useSteps, type StepView } from "./useSteps";
-import { issueText, serverText } from "../screens/shared/serverCodes";
+import { useCodes } from "../screens/shared/serverCodes";
+import { useStepSentence } from "../screens/shared/stepSentences";
 import { OldContent } from "../screens/shared/parts";
 
 const ISSUES_IN_VIEW = 5;
@@ -57,17 +58,18 @@ function Context({ step }: { step: StepView }) {
   const t = useTexts(shellTexts);
   const { language } = useLanguage();
   const { scenarioId } = useScenario();
+  const said = useStepSentence();
   return (
     <>
       <h2>{t.whyHeading}</h2>
-      <p>{serverText(step.purpose)}</p>
+      <p>{said(step.purpose)}</p>
       <p>
         {step.status ? <StepStatusChip status={step.status} /> : <StatusChip tone="neutral" label={t.statusUnknown} />}
       </p>
-      {step.reason ? <p>{serverText(step.reason)}</p> : null}
+      {step.reason ? <p>{said(step.reason)}</p> : null}
       {step.since ? <p>{t.since(formatMoment(language, step.since))}</p> : null}
       <h3>{t.needed}</h3>
-      <p>{serverText(step.needed)}</p>
+      <p>{said(step.needed)}</p>
       <h2>{t.issuesHeading}</h2>
       <Issues issues={step.issues} />
       <h2>{t.evidenceHeading}</h2>
@@ -79,7 +81,7 @@ function Context({ step }: { step: StepView }) {
             const target = item.artifact_ref ?? item.evidence_ref;
             return (
               <li key={target ? JSON.stringify(target) : item.name}>
-                {target ? <OpenRecord scenarioId={scenarioId} target={target} name={item.name} /> : item.name}
+                {target ? <OpenRecord scenarioId={scenarioId} target={target} name={said(item.name)} /> : said(item.name)}
               </li>
             );
           })}
@@ -91,6 +93,8 @@ function Context({ step }: { step: StepView }) {
 
 function Issues({ issues }: { issues: StepView["issues"] }) {
   const t = useTexts(shellTexts);
+  const { issueText } = useCodes();
+  const said = useStepSentence();
   if (issues.length === 0) {
     return <p className="muted">{t.noIssue}</p>;
   }
@@ -98,7 +102,7 @@ function Issues({ issues }: { issues: StepView["issues"] }) {
     <ul>
       {issues.map((issue, index) => (
         <li key={index} className="user-text">
-          {issueText(issue.message)}
+          {said(issueText(issue.message))}
         </li>
       ))}
     </ul>

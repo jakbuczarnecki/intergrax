@@ -14,7 +14,7 @@ import { useWords } from "../shared/words";
 import { Submit } from "./Submit";
 import { useCodes } from "../shared/serverCodes";
 import { buildJobTexts } from "../../language/catalog/screens/buildJob";
-import { useTexts } from "../../language/context";
+import { useLanguage, useTexts } from "../../language/context";
 
 type Job = Schemas["EngineeringJobRecord"];
 
@@ -45,9 +45,18 @@ const GATE_TONES: Record<Schemas["GateStatus"], Tone> = { PASSED: "ok", FAILED: 
 function JobPanel({ scope, job, onChanged }: { scope: Scope; job: Job; onChanged: () => void }) {
   const t = useTexts(buildJobTexts);
   const { when, words } = useWords();
-  const { serverText } = useCodes();
+  const { codeWords, serverText } = useCodes();
+  const { language } = useLanguage();
   // The service stores the code of a refusal, not its text; these codes need a person outside Studio.
   const refusals: Partial<Record<string, string>> = t.refusal;
+  const causes: Partial<Record<string, string>> = t.cause;
+  const areas: Partial<Record<string, string>> = t.findingArea;
+  /** The words of the code; else the sentence of the service, which is shown only in its own language. */
+  const cause = (failure: NonNullable<Job["failure"]>) =>
+    refusals[failure.code] ??
+    causes[failure.code] ??
+    codeWords(failure.code) ??
+    (language === "en" ? serverText(failure.message) : t.causeUnknown);
   // The service returns an ended job unchanged, so the button would do nothing.
   const ended: Partial<Record<Job["job_state"], string>> = t.ended;
   const run = useAction();
@@ -65,9 +74,9 @@ function JobPanel({ scope, job, onChanged }: { scope: Scope; job: Job; onChanged
       <p>{t.recorded(when(job.created_at), job.attempt, job.max_attempts)}</p>
       {job.failure ? (
         <div className="tone-danger">
-          <p>{t.failure(refusals[job.failure.code] ?? serverText(job.failure.message))}</p>
+          <p>{t.failure(cause(job.failure))}</p>
           <Tech>
-            {refusals[job.failure.code] ? <p>{job.failure.message}</p> : null}
+            <p>{job.failure.message}</p>
             <code>{job.failure.code}</code>
           </Tech>
         </div>
@@ -149,7 +158,12 @@ function JobPanel({ scope, job, onChanged }: { scope: Scope; job: Job; onChanged
                   <ul>
                     {row.findings.map((finding) => (
                       <li key={`${finding.path}:${finding.line}:${finding.code}`}>
-                        {t.finding(finding.detail, finding.path, finding.line)}
+                        {t.finding(areas[finding.code.split(".")[2] ?? ""] ?? t.findingOther, finding.path, finding.line)}
+                        <Tech>
+                          <p>{t.findingTechnical}</p>
+                          <p>{finding.detail}</p>
+                          <code>{finding.code}</code>
+                        </Tech>
                       </li>
                     ))}
                   </ul>
