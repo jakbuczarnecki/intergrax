@@ -43,6 +43,7 @@ from ..catalog.operations import (
     ScenarioCloneRequest,
 )
 from ..catalog.reuse import ScenarioCloneLineage
+from ..customer_model.contracts import CustomerDomainModel
 from ..deployment.contracts import DeploymentRecord
 from ..deployment.incident_contracts import IncidentRecord
 from ..discovery.finding_report import DiagnosticFindingsReport
@@ -60,6 +61,7 @@ from ..intake.manifest import SourceIntakeManifest
 from ..intake.processing_contracts import CustomerDataProcessingRecord, DataDeletionProof, DataHoldingRecord
 from ..intake.quality_contracts import DataQualityProfile
 from ..intake.replica_contracts import SyntheticReplicaRecord
+from ..links.contracts import ScenarioLinkDeclaration
 from ..measurement.contracts import MeasurementPlan
 from ..metering.contracts import UsageCostStatement
 from ..metering.reconcile import UsageReconciliation
@@ -176,6 +178,8 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
     IntegrationUse,
     IntegrationUseApproval,
     ScenarioOwnerDeclaration,
+    ScenarioLinkDeclaration,
+    CustomerDomainModel,
     ProductionAlert,
     ProductionEvaluationRecord,
     ProductionIndicatorPlan,
@@ -203,6 +207,9 @@ DESIGN_DIFFERENCES: Final[Mapping[tuple[str, str], str]] = {
         ): "Release 2 SFP-S8-01, SFP-S10-04: the diagnostic and measuring scenario types"
         for name in ("business_scenario_specification", "scenario_blueprint", "scenario_test_plan")
     },
+    ("sfx.scenario_blueprint.v1", "/properties/link_declaration_ref"): (
+        "Release 2 SFP-S16-02: the blueprint names the link declaration it was created under"
+    ),
 }
 
 

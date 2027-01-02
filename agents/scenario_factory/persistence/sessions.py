@@ -16,6 +16,7 @@ from .artifacts import SfxArtifactStore
 from .errors import SfxConflict, SfxNotFound, SfxScopeViolation
 from .scope import (
     CATALOG_WORK_ITEM,
+    CUSTOMER_MODEL_WORK_ITEM,
     MODEL_CONFIGURATION_WORK_ITEM,
     SESSION_STATE_KIND,
     SfxScope,
@@ -58,7 +59,7 @@ class ScenarioSessionStore:
         user_id: str,
     ) -> ChatSession:
         sfx_artifact_id(scenario_id, SESSION_STATE_KIND)
-        if work_item_id in (CATALOG_WORK_ITEM, MODEL_CONFIGURATION_WORK_ITEM):
+        if work_item_id in (CATALOG_WORK_ITEM, MODEL_CONFIGURATION_WORK_ITEM, CUSTOMER_MODEL_WORK_ITEM):
             raise SfxScopeViolation("this work item is reserved")
         self._records.require_work_item(scope, work_item_id)
         # Some storages overwrite on create, so an existing session is refused here.

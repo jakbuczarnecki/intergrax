@@ -112,6 +112,8 @@ class ScenarioBlueprint(SfxArtifactRecord):
     authority_level: AuthorityLevel
     environment_profile: Literal["LAB"]
     scenario_type: ScenarioType | None = None
+    #: The confirmed links to the customer's other scenarios (CON-P-22); absent when there were none.
+    link_declaration_ref: ArtifactVersionRef | None = None
 
     @model_validator(mode="after")
     def _diagnostic_has_no_write_tool(self) -> ScenarioBlueprint:
@@ -127,6 +129,8 @@ class ScenarioBlueprint(SfxArtifactRecord):
         data = handler(self)
         if self.scenario_type is None:
             data.pop("scenario_type", None)
+        if self.link_declaration_ref is None:
+            data.pop("link_declaration_ref", None)
         return data
 
 

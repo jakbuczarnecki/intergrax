@@ -17,6 +17,9 @@ FAMILY_ASSET_KIND = "family-asset"
 #: The one work item of a workspace that holds its model choices and nothing else.
 MODEL_CONFIGURATION_WORK_ITEM = "sfx-model-configuration"
 MODEL_CONFIGURATION_KIND = "model-configuration"
+#: The one work item of a workspace that holds the customer domain model and nothing else (SFP-S16-03).
+CUSTOMER_MODEL_WORK_ITEM = "sfx-customer-model"
+CUSTOMER_MODEL_KIND = "customer-domain-model"
 LIFECYCLE_KIND = "lifecycle"
 SESSION_STATE_KIND = "session-state"
 MISSION_KIND = "mission"
@@ -75,6 +78,8 @@ CONNECTION_QUALIFICATION_KIND = "connection-qualification"
 OPPORTUNITY_SIGHTING_KIND = "opportunity-sighting"
 OPPORTUNITY_DECISION_KIND = "opportunity-decision"
 DIAGNOSIS_SCHEDULE_KIND = "diagnosis-schedule"
+#: What a scenario uses from and offers to other scenarios (SFP-S16-02); written only by its service.
+LINK_DECLARATION_KIND = "link-declaration"
 RESERVED_KINDS = frozenset(
     {
         CONNECTION_QUALIFICATION_KIND,
@@ -126,6 +131,8 @@ RESERVED_KINDS = frozenset(
         OPPORTUNITY_SIGHTING_KIND,
         OPPORTUNITY_DECISION_KIND,
         DIAGNOSIS_SCHEDULE_KIND,
+        LINK_DECLARATION_KIND,
+        CUSTOMER_MODEL_KIND,
         BACK_TEST_RUN_KIND,
         PROPOSAL_PACKAGE_KIND,
     }

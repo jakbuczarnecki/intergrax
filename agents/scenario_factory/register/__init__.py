@@ -16,6 +16,7 @@ from .contracts import (
     UsedIntegration,
 )
 from .errors import RegisterRefused
+from .membership import live_scenarios
 from .owners import declare_owner
 from .reuse import IntegrationReuse, ReuseOrder
 
@@ -35,4 +36,5 @@ __all__ = [
     "ScenarioRegisterBuilder",
     "UsedIntegration",
     "declare_owner",
+    "live_scenarios",
 ]

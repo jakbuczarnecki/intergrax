@@ -41,6 +41,7 @@ from ..evaluation import EvaluationError, EvaluationRequest
 from ..execution import ApprovedPackageRun, DeliveredPackage, ExecutionRefused, RecordedSandboxRuns
 from ..intake import IntakeRefused
 from ..jobs import SfxJobConfigurationError
+from ..links.errors import LinkRefused
 from ..mission.step_job import MISSION_STEP_PREFIX, MissionStepView
 from ..model_configuration.errors import ModelConfigurationError
 from ..persistence import (
@@ -102,6 +103,7 @@ _OWNER_REFUSALS = (
     EvaluationError,
     ExecutionRefused,
     IntakeRefused,
+    LinkRefused,
     ModelConfigurationError,
     ReportingError,
     ResolutionError,

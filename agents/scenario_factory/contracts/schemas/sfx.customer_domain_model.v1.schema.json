@@ -1,0 +1,335 @@
+{
+  "$defs": {
+    "ArtifactVersionRef": {
+      "additionalProperties": false,
+      "description": "Immutable reference to one SFX artifact version (CW WorkArtifactVersion).",
+      "properties": {
+        "artifact_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Artifact Id",
+          "type": "string"
+        },
+        "canonical_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Canonical Digest",
+          "type": "string"
+        },
+        "schema_id": {
+          "pattern": "^sfx\\.[a-z_]+\\.v[0-9]+$",
+          "title": "Schema Id",
+          "type": "string"
+        },
+        "version": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_id",
+        "artifact_id",
+        "version",
+        "canonical_digest"
+      ],
+      "title": "ArtifactVersionRef",
+      "type": "object"
+    },
+    "CustomerTerm": {
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TermDecision"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "definitions": {
+          "items": {
+            "$ref": "#/$defs/TermDefinition"
+          },
+          "minItems": 1,
+          "title": "Definitions",
+          "type": "array"
+        },
+        "entity_id": {
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "field_id": {
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Field Id",
+          "type": "string"
+        },
+        "needs": {
+          "items": {
+            "$ref": "#/$defs/TermNeed"
+          },
+          "minItems": 1,
+          "title": "Needs",
+          "type": "array"
+        },
+        "term_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Term Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "term_id",
+        "entity_id",
+        "field_id",
+        "definitions",
+        "needs",
+        "decision"
+      ],
+      "title": "CustomerTerm",
+      "type": "object"
+    },
+    "PrincipalRef": {
+      "additionalProperties": false,
+      "description": "Harness principal reference.",
+      "properties": {
+        "actor_kind": {
+          "enum": [
+            "HUMAN",
+            "AGENT",
+            "SYSTEM"
+          ],
+          "title": "Actor Kind",
+          "type": "string"
+        },
+        "principal_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Principal Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "principal_id",
+        "actor_kind"
+      ],
+      "title": "PrincipalRef",
+      "type": "object"
+    },
+    "TermDecision": {
+      "additionalProperties": false,
+      "description": "A person's choice between the definitions of one term, backed by a decision binding.",
+      "properties": {
+        "binding_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Binding Id",
+          "type": "string"
+        },
+        "decided_by": {
+          "$ref": "#/$defs/PrincipalRef"
+        },
+        "definition_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Definition Digest",
+          "type": "string"
+        },
+        "model_ref": {
+          "$ref": "#/$defs/ArtifactVersionRef"
+        },
+        "reason": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "definition_digest",
+        "reason",
+        "decided_by",
+        "binding_id",
+        "model_ref"
+      ],
+      "title": "TermDecision",
+      "type": "object"
+    },
+    "TermDefinition": {
+      "additionalProperties": false,
+      "description": "What a scenario means by a term: the words, the type and the unit of its values.",
+      "properties": {
+        "field_type": {
+          "enum": [
+            "TEXT",
+            "IDENTIFIER",
+            "DECIMAL",
+            "QUANTITY",
+            "MONEY",
+            "DATE",
+            "BOOLEAN"
+          ],
+          "title": "Field Type",
+          "type": "string"
+        },
+        "meaning": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Meaning",
+          "type": "string"
+        },
+        "units": {
+          "items": {
+            "maxLength": 12,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Units",
+          "type": "array"
+        }
+      },
+      "required": [
+        "meaning",
+        "field_type",
+        "units"
+      ],
+      "title": "TermDefinition",
+      "type": "object"
+    },
+    "TermNeed": {
+      "additionalProperties": false,
+      "description": "One scenario that needs a term, the approved mapping that shows it and what it means by it.",
+      "properties": {
+        "definition_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Definition Digest",
+          "type": "string"
+        },
+        "mapping_ref": {
+          "$ref": "#/$defs/ArtifactVersionRef"
+        },
+        "scenario_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Scenario Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scenario_id",
+        "mapping_ref",
+        "definition_digest"
+      ],
+      "title": "TermNeed",
+      "type": "object"
+    }
+  },
+  "$id": "sfx.customer_domain_model.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One per customer; an older version stays a readable artifact version.",
+  "properties": {
+    "artifact_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Artifact Id",
+      "type": "string"
+    },
+    "canonical_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Canonical Digest",
+      "type": "string"
+    },
+    "contributors": {
+      "items": {
+        "maxLength": 256,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+        "type": "string"
+      },
+      "title": "Contributors",
+      "type": "array"
+    },
+    "created_at": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+      "title": "Created At",
+      "type": "string"
+    },
+    "created_by": {
+      "$ref": "#/$defs/PrincipalRef"
+    },
+    "scenario_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Scenario Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "sfx.customer_domain_model.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tenant_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "terms": {
+      "items": {
+        "$ref": "#/$defs/CustomerTerm"
+      },
+      "title": "Terms",
+      "type": "array"
+    },
+    "version": {
+      "maximum": 9007199254740991,
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "work_item_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Work Item Id",
+      "type": "string"
+    },
+    "workspace_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Workspace Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "canonical_digest",
+    "tenant_id",
+    "workspace_id",
+    "work_item_id",
+    "scenario_id",
+    "artifact_id",
+    "version",
+    "created_at",
+    "created_by",
+    "schema_version",
+    "terms",
+    "contributors"
+  ],
+  "title": "CustomerDomainModel",
+  "type": "object"
+}
