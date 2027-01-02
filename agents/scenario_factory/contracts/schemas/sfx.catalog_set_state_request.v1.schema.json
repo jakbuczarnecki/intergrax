@@ -4,6 +4,24 @@
   "additionalProperties": false,
   "description": "Deprecates or retires one listed package version; ``retired`` is final.",
   "properties": {
+    "accepted_dependents": {
+      "anyOf": [
+        {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Accepted Dependents"
+    },
     "canonical_digest": {
       "pattern": "^sha256:[0-9a-f]{64}$",
       "title": "Canonical Digest",

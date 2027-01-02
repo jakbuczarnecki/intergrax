@@ -34,6 +34,7 @@ from agents.scenario_factory.services.approvals import RecordedBlueprintApproval
 from agents.scenario_factory.services.decisions import PlatformApprovalDecisions
 from agents.scenario_factory.services.ports import SfxPorts
 from agents.scenario_factory.tests.blueprint.support import _UnusedRuntimeEvaluator
+from agents.scenario_factory.tests.deployment.support import DurableStore
 from agents.scenario_factory.tests.execution import support as execution
 from agents.scenario_factory.tests.intake import support as intake
 from agents.scenario_factory.tests.persistence.support import DictObjectStorage
@@ -233,7 +234,7 @@ class Studio:
                 memberships=memberships,
             ),
             jobs=JobResources(
-                documents=InMemoryDocumentStore(),
+                documents=DurableStore(root / "documents.jsonl"),
                 checkpoints=SQLiteTaskCheckpointStore(db_path=root / "checkpoints.sqlite"),
                 assignments=InMemoryAssignmentRepository(),
                 execution_links=InMemoryWorkItemExecutionLinkRepository(),

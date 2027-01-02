@@ -23,10 +23,12 @@ from intergrax.runtime.vendor_knowledge.tenant_connections import TenantConnecti
 
 from ..blueprint import SandboxBudgets, ScenarioApprovalService
 from ..contracts import PrincipalRef
+from ..deployment.incident import IncidentService
 from ..engineering.agentic import AgenticEngineeringAdapter
 from ..engineering.delegated import DelegatedEngineeringAdapter
 from ..evaluation import ScenarioEvaluationService
 from ..execution import DeliveredPackage, SandboxRuntime, SandboxScenarioRunner
+from ..handover.publish import ResultPublisher
 from ..intake import MalwareScanner
 from ..jobs import EngineeringJobService, SandboxRunClaims
 from ..mission.step_job import MissionStepService
@@ -97,6 +99,8 @@ class SfxPorts:
     clock: Callable[[], datetime] = field(default=_now)
     #: The tenant's connections to the customer's systems, and the approvals of their reuse.
     connections: TenantConnectionRepository | None = None
+    incidents: IncidentService | None = None
+    result_publisher: ResultPublisher | None = None
     use_approvals: IntegrationUseApprovalService | None = None
 
 

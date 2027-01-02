@@ -50,6 +50,14 @@ NOT_SENT: dict[str, str] = {
         )
     },
     **{
+        f"sfx.{name}": "scenario links and the kill switch: no Studio screen yet; API, MCP and CLI carry it"
+        for name in ("links_propose", "links_read", "links_confirm", "deployment_suspend")
+    },
+    **{
+        f"sfx.{name}": "results between scenarios: no Studio screen yet; API, MCP and CLI carry it"
+        for name in ("handover_publish", "handover_withdraw", "handover_read_result", "handover_receipts")
+    },
+    **{
         f"sfx.{name}": "a check of one artifact, used by the command line and IDEs on files"
         for name in ("validate", "show")
     },

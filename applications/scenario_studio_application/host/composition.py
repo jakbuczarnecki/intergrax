@@ -29,6 +29,7 @@ from agents.scenario_factory.contracts import (
     ScenarioBlueprint,
     SefJobRef,
 )
+from agents.scenario_factory.deployment import IncidentService, SuspensionBoard
 from agents.scenario_factory.engineering import DeterministicScaffoldAdapter, require_outside_checkout
 from agents.scenario_factory.engineering.agentic import AgenticEngineeringAdapter
 from agents.scenario_factory.engineering.agentic.ledger import DocumentStoreSubmissionLedger
@@ -41,6 +42,7 @@ from agents.scenario_factory.execution import (
     SandboxRuntime,
     SandboxScenarioRunner,
 )
+from agents.scenario_factory.handover.publish import ResultPublisher
 from agents.scenario_factory.intake import MalwareScanner
 from agents.scenario_factory.jobs import EngineeringJobService, SandboxRunClaims
 from agents.scenario_factory.mission.driver import MissionDriver
@@ -89,6 +91,9 @@ from intergrax.collaborative_work.repository import (
 )
 from intergrax.contracts.execution_evidence.persistence_port import EvidencePersistencePort
 from intergrax.integrations.contracts.document_store import ConditionalDocumentStore
+from intergrax.integrations.contracts.document_store_process_durability import (
+    document_store_survives_process_restart,
+)
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.platform.enterprise_audit.repo_identity import read_repo_identity
 from intergrax.queueing.providers.document_store.document_store_task_queue import DocumentStoreTaskQueue
@@ -215,6 +220,7 @@ def compose_ports(
         content=work.content,
         decision_bindings=work.decision_bindings,
     )
+    publisher = ResultPublisher(records=records, content=work.content, clock=lambda: datetime.now(UTC))
     approvals = ScenarioApprovalService(
         bindings=build_collaborative_decision_binding_service(
             work_item_repository=work.work_items,
@@ -347,6 +353,8 @@ def compose_ports(
         memberships=work.memberships,
         connections=resources.tenant_connections,
         use_approvals=use_approvals,
+        result_publisher=publisher,
+        incidents=_incidents(resources.jobs, records, lambda: datetime.now(UTC)),
     )
 
 
@@ -367,6 +375,15 @@ class _NoCandidateBuildRecords:
         actor: PrincipalRef,
     ) -> object:
         raise MissionRefused("builds_unavailable", "this host cannot record the build of a candidate")
+
+
+def _incidents(
+    jobs: JobResources | None, records: SfxArtifactStore, clock: Callable[[], datetime]
+) -> IncidentService | None:
+    """The kill switch needs a store that keeps a stop across a restart; without one it refuses as unbound."""
+    if jobs is None or not document_store_survives_process_restart(jobs.documents):
+        return None
+    return IncidentService(records=records, board=SuspensionBoard(jobs.documents), clock=clock)
 
 
 def _mission_drivers(

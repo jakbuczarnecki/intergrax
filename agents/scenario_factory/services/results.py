@@ -35,10 +35,15 @@ from ..contracts import (
     SfxSessionState,
 )
 from ..contracts.base import ArrayOf
+from ..deployment.incident_contracts import IncidentRecord
 from ..dossier.models import DossierAssembly
 from ..evaluation.contracts import ScenarioEvaluationVerdict
 from ..execution.models import SandboxRunResult
+from ..handover.contracts import ScenarioResult
+from ..handover.operations import ReceiptPageView, WithdrawalView
 from ..intake.manifest import SourceIntakeManifest
+from ..links.contracts import ScenarioLinkDeclaration
+from ..links.operations import LinkDeclarationView, LinkProposalsView
 from ..mission.operations import MissionStatusView
 from ..mission.step_job import MissionStepView
 from ..model_configuration.contracts import ModelConfigurationRecord
@@ -156,6 +161,14 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.model_configure": (ModelConfigurationRecord,),
     "sfx.model_test": (ModelTestView,),
     # The scenario register and integration reuse.
+    "sfx.deployment_suspend": (IncidentRecord,),
+    "sfx.handover_publish": (ScenarioResult,),
+    "sfx.handover_withdraw": (WithdrawalView,),
+    "sfx.handover_read_result": (ScenarioResult,),
+    "sfx.handover_receipts": (ReceiptPageView,),
+    "sfx.links_propose": (LinkProposalsView,),
+    "sfx.links_read": (LinkDeclarationView,),
+    "sfx.links_confirm": (ScenarioLinkDeclaration,),
     "sfx.register_read": (RegisterPageView,),
     "sfx.register_declare_owner": (ScenarioOwnerDeclaration,),
     "sfx.register_declare_use": (IntegrationUse,),

@@ -266,6 +266,21 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
     "sfx.register_approve_use": lambda _: _scenario(
         use_ref=_ref("sfx.integration_use.v1", "ref1:integration_use:1"), reviewed_digest=_DIGEST, reason="reviewed"
     ),
+    "sfx.links_propose": lambda _: _scenario(),
+    "sfx.links_read": lambda _: _scenario(),
+    "sfx.links_confirm": lambda _: _scenario(offers=[], uses=[], states_no_links=True),
+    "sfx.deployment_suspend": lambda _: _scenario(deployment_id="dep-1", cause_code="wrong-results"),
+    "sfx.handover_publish": lambda _: _scenario(
+        output_id="invoice",
+        result_key="2027-01",
+        content_base64="e30=",
+        media_type="application/json",
+        data_origin="SYNTHETIC",
+        simulated=True,
+    ),
+    "sfx.handover_withdraw": lambda _: _scenario(output_id="invoice", result_key="2027-01", reason="wrong input"),
+    "sfx.handover_read_result": lambda _: _scenario(output_id="invoice", result_key="2027-01"),
+    "sfx.handover_receipts": lambda _: _scenario(),
     "sfx.model_test": lambda _: {"workspace_id": WORKSPACE, "connection_id": "local", "model": "llama3.1:8b"},
     "sfx.show": _artifact,
     "sfx.canonicalize": _artifact,

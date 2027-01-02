@@ -108,3 +108,66 @@ def test_the_register_is_read_one_page_of_scenarios_at_a_time(tmp_path: Path) ->
 
     assert seen == sorted(set(seen))
     assert {"alpha", "beta", "ref1"} <= set(seen)
+
+
+def _linked(studio: studio_support.Studio) -> register_worlds.StudioCustomer:
+    """``beta`` uses what ``alpha`` offers, both declared at the door by the approver."""
+    customer, offering = register_worlds.offering(studio)
+    approver = _caller(studio_support.APPROVER)
+    for command in (offering, register_worlds.use_of(offering)):
+        body = _send(studio, "sfx.links_confirm", command, approver)
+        assert "sfx.error" not in body, body
+    return customer
+
+
+def test_the_kill_switch_stops_first_and_answers_with_the_dependents(tmp_path: Path) -> None:
+    studio = studio_support.Studio(tmp_path)
+    customer = _linked(studio)
+    customer.deployed(customer.scope, "alpha")
+    command = {"scenario_id": "alpha", "deployment_id": "dep-1", "cause_code": "wrong-results"}
+
+    stranger = _send(studio, "sfx.deployment_suspend", command, _caller(studio_support.APPROVER, tenant_id="tenant-b"))
+    body = _send(studio, "sfx.deployment_suspend", command, _caller(studio_support.OPERATOR))
+
+    assert "sfx.error" in stranger and "beta" not in str(stranger)
+    assert body["record"]["dependents"] == ["beta"] and "accepted_dependents" not in command
+
+
+def test_retiring_a_used_scenario_needs_exactly_its_dependents(tmp_path: Path) -> None:
+    studio = studio_support.Studio(tmp_path)
+    _linked(studio)
+    command = {
+        "schema_version": "sfx.catalog_set_state_request.v1",
+        "tenant_id": studio_support.TENANT,
+        "package_id": "pkg.alpha",
+        "package_version": "1.0.0",
+        "state": "retired",
+        "reason": "replaced by a new one",
+        "replacement_package_id": None,
+    }
+    person = _caller(studio_support.APPROVER)
+
+    refused = _send(studio, "sfx.catalog_set_state", command, person)
+    wrong = _send(studio, "sfx.catalog_set_state", {**command, "accepted_dependents": ["gamma"]}, person)
+    done = _send(studio, "sfx.catalog_set_state", {**command, "accepted_dependents": ["beta"]}, person)
+
+    assert _code(refused) == _code(wrong) == "sfx.catalog.dependents"
+    assert "beta" in refused["sfx.error"]["message"]
+    assert done["record"]["listing_state"] == "retired"
+
+
+def test_only_a_person_of_the_tenant_withdraws_a_result(tmp_path: Path) -> None:
+    studio = studio_support.Studio(tmp_path)
+    withdraw = register_worlds.seed_published(studio)
+    agent = _caller("agent-1", auth_mode="api_key")
+
+    by_agent = _send(studio, "sfx.handover_withdraw", withdraw, agent, "MCP")
+    by_stranger = _send(
+        studio, "sfx.handover_withdraw", withdraw, _caller(studio_support.APPROVER, tenant_id="tenant-b")
+    )
+    read = _send(studio, "sfx.handover_read_result", register_worlds.seed_query(withdraw), _caller("user-operator"))
+    done = _send(studio, "sfx.handover_withdraw", withdraw, _caller(studio_support.APPROVER))
+
+    assert "sfx.error" in by_agent and "sfx.error" in by_stranger and "alpha" not in str(by_stranger)
+    assert read["record"]["state"] == "PUBLISHED" and "total" not in str(read)
+    assert done["record"]["dependents"] == []
