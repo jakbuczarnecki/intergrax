@@ -589,6 +589,42 @@
     }
   },
   {
+    "operation": "links_confirm",
+    "method": "POST",
+    "path": "/v1/sfx/links_confirm?workspace=workspace-a",
+    "body": {
+      "accepted_dependents": [],
+      "offers": [
+        {
+          "kind": "RESULT",
+          "meaning": "Booked invoice",
+          "output_id": "OUT-001"
+        }
+      ],
+      "scenario_id": "inv",
+      "specification_ref": {
+        "artifact_id": "sfx:inv:specification",
+        "canonical_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "schema_id": "sfx.specification.v1",
+        "version": 1
+      },
+      "states_no_links": true,
+      "uses": [],
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
+    "operation": "links_read",
+    "method": "POST",
+    "path": "/v1/sfx/links_read?workspace=workspace-a",
+    "body": {
+      "after_scenario_id": null,
+      "limit": 50,
+      "scenario_id": "inv",
+      "workspace_id": "workspace-a"
+    }
+  },
+  {
     "operation": "list_approvals",
     "method": "POST",
     "path": "/v1/sfx/list_approvals?workspace=workspace-a",

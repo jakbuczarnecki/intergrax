@@ -14,6 +14,8 @@ import { orReload, requireCurrent } from "../shared/reads";
 import type { Blueprint, Resolution, Specification } from "../shared/types";
 import { useAction, useScope } from "../shared/hooks";
 import { ActionFeedback, Tech } from "../shared/parts";
+import { linkTexts } from "../../language/catalog/screens/links";
+import { Links, linksNeeded, useLinks } from "./Links";
 import { useDesignWords } from "../shared/designWords";
 import {
   NONE,
@@ -56,6 +58,8 @@ export function Compose({
   const formStored = useDraftStored<Form>(`compose ${scenarioId}`);
   const stale = form.base.specification !== now.base.specification || form.base.design !== now.base.design;
   const action = useAction();
+  const links = useLinks(scenarioId, specification);
+  const linkWords = useTexts(linkTexts);
   const rows = [...statementsOf(specification)];
   const claim = (id: string) => form.claims[id] ?? NONE;
   const change = (id: string, next: Partial<Claim>) =>
@@ -189,6 +193,8 @@ export function Compose({
       <Button onClick={() => setForm({ ...form, tools: [...form.tools, { id: "", effect: "NONE" }] })}>{t.addTool}</Button>
       <p className="muted">{t.toolHint}</p>
 
+      <Links scenarioId={scenarioId} summary={specification} links={links} />
+
       <StaleInput
         stale={stale}
         onKeep={keep}
@@ -203,7 +209,8 @@ export function Compose({
         disabledReason={
           stale ? statements.staleReason
             : unnamed ? t.unnamed
-            : unfinished ? t.unfinished : undefined
+            : unfinished ? t.unfinished
+            : linksNeeded(links.data) ? linkWords.publishNeedsLinks : undefined
         }
         onClick={() =>
           action.run(() => orReload(onPublished, async () => {

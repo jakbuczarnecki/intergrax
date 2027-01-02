@@ -238,6 +238,21 @@ describe.each([
     await sent("store_blueprint");
   });
 
+  it("declares the links of a design's summary", async () => {
+    const links = () => ({
+      schema_version: "sfx.link_declaration_view.v1",
+      scenario_id: "inv",
+      declaration: null,
+      specification_ref: ref("specification", 1, "b"),
+      declared_for_current: false,
+      other_scenarios: [{ scenario_id: "other-1", offers: [] }],
+      next_after_scenario_id: null,
+    });
+    visit("/scenarios/inv/design", scenarioHost(undefined, { links_read: links, links_confirm: () => ({}) }));
+    await press(/^(?:State that there are no links|Stwierdź, że .* nie ma powiązań)/);
+    await sent("links_confirm");
+  });
+
   it("plans the tests and submits an approved design", async () => {
     visit("/scenarios/REF-1/test", approvedDesign(false, { plan_tests: () => ({}) }));
     for (const [title, kind] of [
