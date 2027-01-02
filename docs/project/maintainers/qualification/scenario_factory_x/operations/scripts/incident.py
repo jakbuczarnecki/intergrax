@@ -8,12 +8,36 @@ import argparse
 from pathlib import Path
 
 from agents.scenario_factory.deployment import DeploymentRefused, IncidentEvidence, IncidentRecord, SuspensionBoard
+from agents.scenario_factory.deployment.journal import RunRef
 from agents.scenario_factory.deployment.partitions import suspension_partition
 from agents.scenario_factory.monitoring import ProductionAlert
-from agents.scenario_factory.persistence.scope import INCIDENT_RECORD_KIND, PRODUCTION_ALERT_KIND
+from agents.scenario_factory.persistence.scope import INCIDENT_RECORD_KIND, PRODUCTION_ALERT_KIND, SfxScope
 from intergrax.contracts.validation import compute_sha256_content_digest
 from ops_common import Stores, open_stores, parser, person, run
 from ops_deployment import deployment_service, deployments, incident_service, kind_ids
+
+
+def journal_lines(board: SuspensionBoard, scope: SfxScope, scenario_id: str, deployment_id: str) -> None:
+    partition = suspension_partition(scope, scenario_id)
+    runs = board.journal.run_rows(partition)
+    for row in runs.values():
+        if row["deployment_id"] != deployment_id:
+            continue
+        print(f"  run {row['start']} {row['state']}")
+        if row.get("admission"):
+            print(f"    portfolio admission {row['admission']} {row.get('admission_code') or ''}".rstrip())
+    for key, row in board.journal.accepted_rows(partition).items():
+        if row["deployment_id"] != deployment_id or key.replace("accepted:", "run:", 1) in runs:
+            continue
+        try:
+            active = board.require_active(scope, scenario_id, deployment_id)
+        except DeploymentRefused:
+            active = None
+        accepted = board.journal.accepted_epoch(RunRef(scope, scenario_id, deployment_id, str(row["start"])))
+        stale = "" if accepted == active else "  STALE: admitted before a suspension, a worker refuses it"
+        print(f"  queued start {row['start']}{stale}")
+    for ticket, row in board.journal.write_rows(partition).items():
+        print(f"  write {ticket} {row['state']}")
 
 
 def status(stores: Stores, arguments: argparse.Namespace) -> None:
@@ -32,16 +56,7 @@ def status(stores: Stores, arguments: argparse.Namespace) -> None:
         print(f"  admission {record.admission.decision_id} {record.admission.kind} until {record.admission.expires_at}")
         print(f"  rollback target {record.rollback.package.package_version} ({record.rollback.decision_id})")
         print(f"  state {state}")
-        partition = suspension_partition(stores.scope, record.scenario_id)
-        runs = board.journal.run_rows(partition)
-        for row in runs.values():
-            if row["deployment_id"] == record.deployment_id:
-                print(f"  run {row['start']} {row['state']}")
-        for key, row in board.journal.accepted_rows(partition).items():
-            if row["deployment_id"] == record.deployment_id and key.replace("accepted:", "run:", 1) not in runs:
-                print(f"  queued start {row['start']}")
-        for ticket, row in board.journal.write_rows(partition).items():
-            print(f"  write {ticket} {row['state']}")
+        journal_lines(board, stores.scope, record.scenario_id, record.deployment_id)
     for artifact_id in kind_ids(stores, INCIDENT_RECORD_KIND):
         incident = stores.records.current(stores.scope, artifact_id, IncidentRecord)
         if incident is not None:
